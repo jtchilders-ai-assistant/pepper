@@ -1,0 +1,54 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(bg2)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED True)
+
+configure_file (
+  "${PROJECT_SOURCE_DIR}/config.h.in"
+  "${PROJECT_BINARY_DIR}/config.h"
+  )
+include_directories("${PROJECT_BINARY_DIR}")
+
+if (NOT GENERATOR_IS_MULTI_CONFIG)
+  message(STATUS "This is a ${CMAKE_BUILD_TYPE} build.")
+endif()
+
+# For reference, the default CMake configurations and their initial flags are:
+#
+# - Release="-O3 -DNDEBUG"
+# - Debug="-g"
+# - RelWithDebInfo="-O2 -g -DNDEBUG"
+# - MinSizeRel="-Os -DNDEBUG"
+#
+# This information has been found using:
+#
+#include(CMakePrintHelpers)
+#cmake_print_variables(CMAKE_CXX_FLAGS_RELEASE
+#  CMAKE_CXX_FLAGS_DEBUG
+#  CMAKE_CXX_FLAGS_RELWITHDEBINFO
+#  CMAKE_CXX_FLAGS_MINSIZEREL)
+#
+# Below, we define our own, "Trace", which is suited e.g. to generate flame graphs.
+
+add_compile_options(
+  -Wall -Wextra -Wshadow
+  $<$<CONFIG:Trace>:-O2>
+  $<$<CONFIG:Trace>:-g>
+  $<$<CONFIG:Trace>:-fno-omit-frame-pointer>)
+
+include_directories(.)
+
+set(SRC
+  src/main.cpp
+  src/event_data.h
+  src/settings.h
+  src/settings.cpp
+  src/system.h
+  src/system.cpp
+  src/process.h
+  src/process.cpp
+  src/utilities.h
+  src/utilities.cpp)
+
+add_executable(bg2 ${SRC})
