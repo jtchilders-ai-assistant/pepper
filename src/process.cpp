@@ -1,5 +1,6 @@
 #include "process.h"
 #include "math.h"
+#include "print.h"
 #include "utilities.h"
 #include <iostream>
 #include <sstream>
@@ -11,6 +12,8 @@ Process::Process(const std::string& _proc_str)
 
   // The user can use underscores or whitespace between tokens.
   replace_all(proc_str, "_", " ");
+
+  VAR(proc_str);
 
   // Extract tokens from the process string.
   std::istringstream process_iss {proc_str};
@@ -26,12 +29,17 @@ Process::Process(const std::string& _proc_str)
   n = particles.size();
   for (int i {0}; i < n; ++i) {
     if (particles[i] == 0) {
-      n_gluons++;
+      _n_gluons++;
     }
     else if (particle_all_outgoing(i) > 0) {
-      n_quarkpairs++;
+      _n_quark_pairs++;
     }
   }
+}
+
+int Process::particle_all_outgoing(int i) const
+{
+  return ((i < 2) ? -1 : 1) * particles[i];
 }
 
 int Process::n_perm() const
@@ -39,7 +47,19 @@ int Process::n_perm() const
   int symm_fac = 1;
   for (auto kv : n_flavour_pairs())
     symm_fac *= factorial(kv.second);
-  return factorial(n - 2) / factorial(n_quarkpairs) * symm_fac;
+  return factorial(n - 2) / factorial(_n_quark_pairs) * symm_fac;
+}
+
+std::map<int, int> Process::n_flavour_pairs() const
+{
+  std::map<int, int> flav_pairs;
+  for (int i {0}; i < n; ++i) {
+    const int ptcl {particle_all_outgoing(i)};
+    if (ptcl > 0) {
+      flav_pairs[ptcl]++;
+    }
+  }
+  return flav_pairs;
 }
 
 std::string Process::uid() const
@@ -50,22 +70,6 @@ std::string Process::uid() const
   }
   id += particle_name(n - 1);
   return id;
-}
-
-std::map<int, int> Process::n_flavour_pairs() const
-{
-  std::map<int, int> flav_pairs;
-  for (int i {0}; i < n; ++i) {
-    if (particle_all_outgoing(i) > 0) {
-      flav_pairs[i]++;
-    }
-  }
-  return flav_pairs;
-}
-
-int Process::particle_all_outgoing(int i) const
-{
-  return ((i < 2) ? -1 : 1) * particles[i];
 }
 
 int ptcl_atoi(const std::string& s)

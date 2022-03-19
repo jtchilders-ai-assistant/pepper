@@ -2,6 +2,8 @@
 
 #include "colour_factors.h"
 #include "event_data.h"
+#include "permutation.h"
+#include "print.h"
 #include "process.h"
 #include "settings.h"
 
@@ -9,9 +11,26 @@ int main(int argc, char* argv[])
 {
   Settings s;
   s.read(argc, argv);
-  Process proc {s.process};
+  const Process proc {s.process};
+  const int n_perm {proc.n_perm()};
+  const int n_ptcl {proc.n_ptcl()};
   Colour_factors cf {proc, s};
   const int n_currents = (proc.n_ptcl() * (proc.n_ptcl() - 1)) / 2;
   Event_data evt {proc.n_ptcl(), n_currents, s.n_batches};
+  Permutations perm {proc};
+
+  for (int b {0}; b < s.n_batches; ++b) {
+    println("Batch ", b);
+
+    for (int p {0}; p < n_perm; ++p) {
+      // Fetch current permuation
+      print("Permutation ");
+      for (int i {0}; i < n_ptcl; ++i) {
+        print(perm.get(p, i), ' ');
+      }
+      println();
+    }
+  }
+
   return EXIT_SUCCESS;
 }

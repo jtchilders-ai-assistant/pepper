@@ -13,17 +13,20 @@ class Process {
 
 public:
   Process(const std::string& proc_str);
+  int operator[](int i) const { return particles[i]; }
+  int particle_all_outgoing(int i) const;
   int n_ptcl() const { return n; };
+  int n_gluons() const { return _n_gluons; };
+  int n_quark_pairs() const { return _n_quark_pairs; };
   int n_perm() const; // the number of *all* Melia permutations
+  std::map<int, int> n_flavour_pairs() const;
   std::string uid() const;
 
 private:
-  std::map<int, int> n_flavour_pairs() const;
-  int particle_all_outgoing(int i) const;
   std::string particle_name(int i) const { return ptcl_itoa(particles[i]); }
   int n {0};
-  int n_gluons {0};
-  int n_quarkpairs {0};
+  int _n_gluons {0};
+  int _n_quark_pairs {0};
   std::vector<int> particles;
 };
 

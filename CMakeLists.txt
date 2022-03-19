@@ -54,6 +54,10 @@ set(SRC
   src/math.cpp
   src/colour_factors.h
   src/colour_factors.cpp
-  src/print.h)
+  src/print.h
+  src/permutation.cpp
+  src/permutation.h
+  src/dyck_permutation.cpp
+  src/dyck_permutation.h)
 
 add_executable(bg2 ${SRC})
