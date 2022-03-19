@@ -49,6 +49,11 @@ set(SRC
   src/process.h
   src/process.cpp
   src/utilities.h
-  src/utilities.cpp)
+  src/utilities.cpp
+  src/math.h
+  src/math.cpp
+  src/colour_factors.h
+  src/colour_factors.cpp
+  src/print.h)
 
 add_executable(bg2 ${SRC})

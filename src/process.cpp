@@ -1,4 +1,5 @@
 #include "process.h"
+#include "math.h"
 #include "utilities.h"
 #include <iostream>
 #include <sstream>
@@ -23,6 +24,48 @@ Process::Process(const std::string& _proc_str)
                  std::back_inserter(particles),
                  [](const std::string& s) -> int { return ptcl_atoi(s); });
   n = particles.size();
+  for (int i {0}; i < n; ++i) {
+    if (particles[i] == 0) {
+      n_gluons++;
+    }
+    else if (particle_all_outgoing(i) > 0) {
+      n_quarkpairs++;
+    }
+  }
+}
+
+int Process::n_perm() const
+{
+  int symm_fac = 1;
+  for (auto kv : n_flavour_pairs())
+    symm_fac *= factorial(kv.second);
+  return factorial(n - 2) / factorial(n_quarkpairs) * symm_fac;
+}
+
+std::string Process::uid() const
+{
+  std::string id = "2_" + std::to_string(n - 2) + "__";
+  for (int i {0}; i < n - 1; ++i) {
+    id += particle_name(i) + "__";
+  }
+  id += particle_name(n - 1);
+  return id;
+}
+
+std::map<int, int> Process::n_flavour_pairs() const
+{
+  std::map<int, int> flav_pairs;
+  for (int i {0}; i < n; ++i) {
+    if (particle_all_outgoing(i) > 0) {
+      flav_pairs[i]++;
+    }
+  }
+  return flav_pairs;
+}
+
+int Process::particle_all_outgoing(int i) const
+{
+  return ((i < 2) ? -1 : 1) * particles[i];
 }
 
 int ptcl_atoi(const std::string& s)
@@ -63,4 +106,36 @@ int ptcl_atoi(const std::string& s)
     }
   }
   return p;
+}
+
+std::string ptcl_itoa(int i)
+{
+  std::string s;
+  switch (std::abs(i)) {
+  case 0:
+    s = "g";
+    break;
+  case 1:
+    s = "d";
+    break;
+  case 2:
+    s = "u";
+    break;
+  case 3:
+    s = "s";
+    break;
+  case 4:
+    s = "c";
+    break;
+  case 5:
+    s = "b";
+    break;
+  default:
+    std::cout << "Error parsing particle integer '" << i << "'\n";
+    abort();
+  }
+  if (i < 0) { // this used to be a *, I hope this also works everywhere
+    s += "b";
+  }
+  return s;
 }
