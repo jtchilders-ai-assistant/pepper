@@ -1,9 +1,9 @@
 #include <cstdlib>
 
+#include "colour_factors.h"
 #include "event_data.h"
 #include "process.h"
 #include "settings.h"
-#include "src/colour_factors.h"
 
 int main(int argc, char* argv[])
 {
