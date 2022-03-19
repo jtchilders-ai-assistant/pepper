@@ -16,7 +16,7 @@ void Settings::read(int argc, char** argv)
                               {0, 0, 0, 0}};
   int getopt_err = 0;
   int c;
-  while ((c = getopt_long(argc, argv, ":p:b:n", longopts, NULL)) != -1) {
+  while ((c = getopt_long(argc, argv, ":p:b:n:", longopts, NULL)) != -1) {
     switch (c) {
     case 'p':
       process = optarg;
