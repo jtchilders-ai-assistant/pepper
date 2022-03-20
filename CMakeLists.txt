@@ -57,7 +57,9 @@ set(SRC
   src/permutation.cpp
   src/permutation.h
   src/dyck_permutation.cpp
-  src/dyck_permutation.h)
+  src/dyck_permutation.h
+  src/dyck_generator.cpp
+  src/dyck_generator.h)
 
 add_executable(bg2 src/main.cpp ${SRC})
 add_executable(bg2_test tests/main.cpp ${SRC})

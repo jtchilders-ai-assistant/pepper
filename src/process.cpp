@@ -42,14 +42,6 @@ int Process::particle_all_outgoing(int i) const
   return ((i < 2) ? -1 : 1) * particles[i];
 }
 
-int Process::n_perm() const
-{
-  int symm_fac = 1;
-  for (auto kv : n_flavour_pairs())
-    symm_fac *= factorial(kv.second);
-  return factorial(n - 2) / factorial(_n_quark_pairs) * symm_fac;
-}
-
 std::map<int, int> Process::n_flavour_pairs() const
 {
   std::map<int, int> flav_pairs;

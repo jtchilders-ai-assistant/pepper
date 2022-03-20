@@ -18,7 +18,6 @@ public:
   int n_ptcl() const { return n; };
   int n_gluons() const { return _n_gluons; };
   int n_quark_pairs() const { return _n_quark_pairs; };
-  int n_perm() const; // the number of *all* Melia permutations
   std::map<int, int> n_flavour_pairs() const;
   std::string uid() const;
 

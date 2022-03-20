@@ -4,12 +4,11 @@
 #include <vector>
 
 struct Settings;
-class Process;
 
 class Colour_factors {
 
 public:
-  Colour_factors(const Process& proc, const Settings& settings);
+  Colour_factors(const std::string& proc_uid, int n_perm, const Settings&);
   double operator[](int i) const { return factors[i]; }
   double& operator[](int i) { return factors[i]; }
 

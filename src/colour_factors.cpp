@@ -1,14 +1,14 @@
 #include "colour_factors.h"
-#include "process.h"
 #include "settings.h"
 
 #include <fstream>
 #include <iostream>
 #include <string>
 
-Colour_factors::Colour_factors(const Process& proc, const Settings& s)
+Colour_factors::Colour_factors(const std::string& proc_uid, int n_perm,
+                               const Settings& s)
 {
-  std::string filename {s.data_path + "/colorfactor_" + proc.uid() + ".dat"};
+  std::string filename {s.data_path + "/colorfactor_" + proc_uid + ".dat"};
   std::ifstream ifstream {filename};
   if (!ifstream.is_open()) {
     std::cerr << "ERROR: Could not open \"" + filename + "\". Abort.\n";
@@ -16,8 +16,7 @@ Colour_factors::Colour_factors(const Process& proc, const Settings& s)
   }
 
   // Allocate space
-  const int n_perms = proc.n_perm();
-  const int n_entries = (n_perms * (n_perms + 1)) / 2;
+  const int n_entries = (n_perm * (n_perm + 1)) / 2;
   factors.resize(n_entries);
 
   // Read in

@@ -11,13 +11,17 @@ int main(int argc, char* argv[])
 {
   Settings s;
   s.read(argc, argv);
+
   const Process proc {s.process};
-  const int n_perm {proc.n_perm()};
+
+  const Permutations perm {proc};
+
+  const int n_perm {perm.n()};
+  const Colour_factors cf {proc.uid(), n_perm, s};
+
   const int n_ptcl {proc.n_ptcl()};
-  Colour_factors cf {proc, s};
   const int n_currents = (proc.n_ptcl() * (proc.n_ptcl() - 1)) / 2;
   Event_data evt {proc.n_ptcl(), n_currents, s.n_batches};
-  Permutations perm {proc};
 
   for (int b {0}; b < s.n_batches; ++b) {
     println("Batch ", b);
