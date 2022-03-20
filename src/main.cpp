@@ -6,11 +6,14 @@
 #include "print.h"
 #include "process.h"
 #include "settings.h"
+#include "rambo.h"
 
 int main(int argc, char* argv[])
 {
   Settings s;
   s.read(argc, argv);
+
+  std::srand(0);
 
   const Process proc {s.process};
 
@@ -22,6 +25,8 @@ int main(int argc, char* argv[])
   const int n_ptcl {proc.n_ptcl()};
   const int n_currents = (proc.n_ptcl() * (proc.n_ptcl() - 1)) / 2;
   Event_data evt {proc.n_ptcl(), n_currents, s.n_batches};
+
+  Massless_rambo rambo {n_ptcl, 14000};
 
   for (int b {0}; b < s.n_batches; ++b) {
     println("Batch ", b);
