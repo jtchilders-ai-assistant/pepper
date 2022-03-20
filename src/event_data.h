@@ -4,10 +4,13 @@
 #include <complex>
 #include <vector>
 
+inline constexpr int random_numbers_per_event = 4;
+
 struct Event_data {
 
   Event_data(int _n_ptcl, int _n_currents, int _batch_size = 1)
       : batch_size {_batch_size}, w(_batch_size, 1.0),
+        r(_batch_size * random_numbers_per_event, -1.0),
         e(_batch_size * _n_ptcl, 0.0), px(_batch_size * _n_ptcl, 0.0),
         py(_batch_size * _n_ptcl, 0.0), pz(_batch_size * _n_ptcl, 0.0),
         x1(_batch_size, 1.0), x2(_batch_size, 1.0),
@@ -21,6 +24,9 @@ struct Event_data {
 
   // Weights
   std::vector<double> w;
+
+  // Random numbers
+  std::vector<double> r;
 
   // Momenta
   std::vector<double> e;

@@ -61,7 +61,9 @@ set(SRC
   src/melia_dyck_generator.cpp
   src/melia_dyck_generator.h
   src/rambo.cpp
-  src/rambo.h)
+  src/rambo.h
+  src/rng.cpp
+  src/rng.h)
 
 add_executable(bg2 src/main.cpp ${SRC})
 add_executable(bg2_test tests/main.cpp ${SRC})
