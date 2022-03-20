@@ -13,6 +13,7 @@ public:
   {
     return permutations[perm_size * perm_idx + inner_idx];
   }
+  const std::vector<int>& get() const { return permutations; }
 
 private:
   int perm_size {0};

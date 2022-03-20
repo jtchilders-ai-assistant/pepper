@@ -40,7 +40,6 @@ add_compile_options(
 include_directories(.)
 
 set(SRC
-  src/main.cpp
   src/event_data.h
   src/settings.h
   src/settings.cpp
@@ -60,4 +59,5 @@ set(SRC
   src/dyck_permutation.cpp
   src/dyck_permutation.h)
 
-add_executable(bg2 ${SRC})
+add_executable(bg2 src/main.cpp ${SRC})
+add_executable(bg2_test tests/main.cpp ${SRC})
