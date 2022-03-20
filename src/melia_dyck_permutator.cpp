@@ -1,8 +1,8 @@
-#include "dyck_permutation.h"
+#include "melia_dyck_permutator.h"
 
 #include <numeric>
 
-Dyck_permutator::Dyck_permutator(int n, int k,
+Melia_dyck_permutator::Melia_dyck_permutator(int n, int k,
                                  const std::vector<int>& _dyck_array,
                                  const std::vector<int>& _flavour_dyck_array)
     : dyck_array {_dyck_array}, n_inner_quark_pairs {std::max(0, k - 1)},
@@ -56,7 +56,7 @@ Dyck_permutator::Dyck_permutator(int n, int k,
   }
 }
 
-bool Dyck_permutator::advance()
+bool Melia_dyck_permutator::advance()
 {
   bool res {false};
   res = std::next_permutation(gluon_ordering.begin(), gluon_ordering.end());
@@ -74,7 +74,7 @@ bool Dyck_permutator::advance()
   return res;
 }
 
-std::vector<int> Dyck_permutator::current()
+std::vector<int> Melia_dyck_permutator::current()
 {
   // first build a permutation from gluon and quark pair orderings
   std::vector<int> perm;

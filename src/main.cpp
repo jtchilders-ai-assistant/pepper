@@ -2,7 +2,7 @@
 
 #include "colour_factors.h"
 #include "event_data.h"
-#include "permutation.h"
+#include "melia_permutations.h"
 #include "print.h"
 #include "process.h"
 #include "settings.h"
@@ -14,7 +14,7 @@ int main(int argc, char* argv[])
 
   const Process proc {s.process};
 
-  const Permutations perm {proc};
+  const Melia_permutations perm {proc};
 
   const int n_perm {perm.n()};
   const Colour_factors cf {proc.uid(), n_perm, s};

@@ -54,12 +54,12 @@ set(SRC
   src/colour_factors.h
   src/colour_factors.cpp
   src/print.h
-  src/permutation.cpp
-  src/permutation.h
-  src/dyck_permutation.cpp
-  src/dyck_permutation.h
-  src/dyck_generator.cpp
-  src/dyck_generator.h)
+  src/melia_permutations.cpp
+  src/melia_permutations.h
+  src/melia_dyck_permutator.cpp
+  src/melia_dyck_permutator.h
+  src/melia_dyck_generator.cpp
+  src/melia_dyck_generator.h)
 
 add_executable(bg2 src/main.cpp ${SRC})
 add_executable(bg2_test tests/main.cpp ${SRC})

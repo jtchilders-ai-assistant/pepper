@@ -1,13 +1,14 @@
-#include "permutation.h"
-#include "dyck_permutation.h"
-#include "dyck_generator.h"
+#include "melia_permutations.h"
+#include "melia_dyck_permutator.h"
+#include "melia_dyck_generator.h"
 #include "math.h"
 #include "print.h"
 #include "process.h"
 #include <numeric>
 #include <stack>
 
-Permutations::Permutations(const Process& proc) : perm_size {proc.n_ptcl()}
+Melia_permutations::Melia_permutations(const Process& proc)
+    : perm_size {proc.n_ptcl()}
 {
   Melia_dyck_generator dyck_gen {proc};
   std::vector<std::vector<int>> dyck_arrays = dyck_gen.generate();
@@ -15,7 +16,8 @@ Permutations::Permutations(const Process& proc) : perm_size {proc.n_ptcl()}
   int symm_fac = 1;
   for (auto kv : proc.n_flavour_pairs())
     symm_fac *= factorial(kv.second);
-  n_perm = factorial(perm_size - 2) / factorial(proc.n_quark_pairs()) * symm_fac;
+  n_perm =
+      factorial(perm_size - 2) / factorial(proc.n_quark_pairs()) * symm_fac;
 
   permutations.resize(n_perm * dyck_arrays[0].size());
   signs.resize(n_perm);
@@ -33,8 +35,8 @@ Permutations::Permutations(const Process& proc) : perm_size {proc.n_ptcl()}
       flavour_dyck_array[base_to_current_dyck_perm[i]] = flavoured_base_dyck[i];
     }
     // Iterate over permutations within each dyck word.
-    Dyck_permutator dyck_permutator {perm_size, proc.n_quark_pairs(),
-                                     dyck_array, flavour_dyck_array};
+    Melia_dyck_permutator dyck_permutator {perm_size, proc.n_quark_pairs(),
+                                           dyck_array, flavour_dyck_array};
     do {
       auto quark_pair_and_gluon_perm = dyck_permutator.current();
       auto permuted_indizes =

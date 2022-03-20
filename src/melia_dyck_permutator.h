@@ -4,11 +4,11 @@
 #include <map>
 #include <vector>
 
-class Dyck_permutator {
+class Melia_dyck_permutator {
 public:
   // The first dyck array must have distinct quark labels, while the second
   // should have flavour labels (which can occur more than once of course).
-  Dyck_permutator(int n, int k, const std::vector<int>&,
+  Melia_dyck_permutator(int n, int k, const std::vector<int>&,
                   const std::vector<int>&);
 
   bool advance();

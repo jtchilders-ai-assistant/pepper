@@ -3,7 +3,7 @@
 #include "doctest.h"
 
 #include "src/math.h"
-#include "src/permutation.h"
+#include "src/melia_permutations.h"
 #include "src/process.h"
 #include "src/settings.h"
 
@@ -45,7 +45,7 @@ TEST_CASE("Factorials")
 void check_permutation(const std::string& proc_str, const std::vector<int>& expected)
 {
   const Process proc {proc_str};
-  const Permutations perm {proc};
+  const Melia_permutations perm {proc};
   CHECK(perm.get() == expected);
 }
 
