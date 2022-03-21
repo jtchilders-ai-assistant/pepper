@@ -114,16 +114,4 @@ void Rambo::generatePoint(real_float* p, const real_float x1,
   }
 }
 
-real_float Rambo::generateWeight(real_float* p, real_float x1, real_float x2)
-{
-  (void)p;
-  // Corresponds to (2.14) in Computer Physics Communications 40 (1986) 359—373
-  const real_float w = sqrt(x1 * x2) * ecm;
-  const real_float dlips = pow(2 * M_PI, 4) * 1. / pow(2 * M_PI, 3 * nout);
-  // const real_float dlips = 1.;
-  const real_float Vn =
-      pow(M_PI / 2., nout - 1) * pow(w, 2 * nout - 4) / GammaProd * dlips;
-  return Vn;
-}
-
 #endif

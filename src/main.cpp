@@ -32,6 +32,8 @@ int main(int argc, char* argv[])
   for (int b {0}; b < s.n_batches; ++b) {
     println("Batch ", b);
     fill_random_numbers(evt);
+    rambo.fill_weights(evt);
+    println(evt.w);
 
     for (int p {0}; p < n_perm; ++p) {
       // Fetch current permuation
