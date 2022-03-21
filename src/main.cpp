@@ -34,7 +34,13 @@ int main(int argc, char* argv[])
     println("Batch ", b);
     fill_random_numbers(evt);
     rambo.fill_momenta(evt);
+
+    // TODO: Do this only when the cuts have been passed.
     rambo.fill_weights(evt);
+
+    for (int ptcl {0}; ptcl < n_ptcl; ++ptcl) {
+      evt.debug_p(0, ptcl);
+    }
 
     for (int p {0}; p < n_perm; ++p) {
       // Fetch current permuation

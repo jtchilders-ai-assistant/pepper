@@ -39,7 +39,8 @@ add_compile_options(
 
 include_directories(.)
 
-set(SRC
+add_library(bg2lib
+  src/event_data.cpp
   src/event_data.h
   src/settings.h
   src/settings.cpp
@@ -65,5 +66,8 @@ set(SRC
   src/rng.cpp
   src/rng.h)
 
-add_executable(bg2 src/main.cpp ${SRC})
-add_executable(bg2_test tests/main.cpp ${SRC})
+add_executable(bg2 src/main.cpp)
+add_executable(bg2_test tests/main.cpp)
+
+target_link_libraries(bg2 bg2lib)
+target_link_libraries(bg2_test bg2lib)

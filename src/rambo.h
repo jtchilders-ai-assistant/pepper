@@ -1,7 +1,7 @@
 #ifndef MASSLESS_RAMBO_H
 #define MASSLESS_RAMBO_H
 
-struct Event_data;
+class Event_data;
 
 class Massless_rambo {
 

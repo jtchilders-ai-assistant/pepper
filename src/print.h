@@ -12,7 +12,7 @@
 #else
 #define VAR(a)                                                                 \
   do {                                                                         \
-    std::cerr << "DEBUG: " << #a " = " << (a) << '\n';                         \
+    std::cerr << "[DEBUG] " << #a " = " << (a) << '\n';                        \
   } while (false)
 #endif
 #endif
@@ -64,4 +64,3 @@ template <typename... Args> void println(const Args&... args)
 {
   (std::cerr << ... << args) << "\n";
 }
-

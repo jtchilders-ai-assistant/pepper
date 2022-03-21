@@ -4,43 +4,78 @@
 #include <complex>
 #include <vector>
 
-struct Event_data {
+class Event_data {
 
-  Event_data(int _n_ptcl, int _n_currents, int n_random_numbers_per_event, int _batch_size = 1)
-      : batch_size {_batch_size}, w(_batch_size, 1.0),
-        r(_batch_size * n_random_numbers_per_event, -1.0),
-        e(_batch_size * _n_ptcl, 0.0), px(_batch_size * _n_ptcl, 0.0),
-        py(_batch_size * _n_ptcl, 0.0), pz(_batch_size * _n_ptcl, 0.0),
-        x1(_batch_size, 1.0), x2(_batch_size, 1.0),
-        c0(_batch_size * _n_currents), c1(_batch_size * _n_currents),
-        c2(_batch_size * _n_currents), c3(_batch_size * _n_currents)
+public:
+  Event_data(int _n_ptcl, int _n_currents, int _n_random_numbers_per_event,
+             int __batch_size = 1)
+      : _batch_size {__batch_size}, _w(_batch_size, 1.0),
+        _r(_batch_size * _n_random_numbers_per_event, -1.0),
+        _e(_batch_size * _n_ptcl, 0.0), _px(_batch_size * _n_ptcl, 0.0),
+        _py(_batch_size * _n_ptcl, 0.0), _pz(_batch_size * _n_ptcl, 0.0),
+        _x1(_batch_size, 1.0), _x2(_batch_size, 1.0),
+        _c0(_batch_size * _n_currents), _c1(_batch_size * _n_currents),
+        _c2(_batch_size * _n_currents), _c3(_batch_size * _n_currents)
   {
   }
 
+  int batch_size() { return _batch_size; };
+
+  double& w(int evt) { return _w[evt]; }
+  double w(int evt) const { return _w[evt]; }
+
+  // This must not be used to change the form of _r, just to update its entries.
+  std::vector<double>& r() { return _r; }
+  double r(int evt, int i) const { return _r[i * _batch_size + evt]; }
+
+  double& e(int evt, int ptcl) { return _e[ptcl * _batch_size + evt]; }
+  double e(int evt, int ptcl) const { return _e[ptcl * _batch_size + evt]; }
+
+  double& px(int evt, int ptcl) { return _px[ptcl * _batch_size + evt]; }
+  double px(int evt, int ptcl) const { return _px[ptcl * _batch_size + evt]; }
+
+  double& py(int evt, int ptcl) { return _py[ptcl * _batch_size + evt]; }
+  double py(int evt, int ptcl) const { return _py[ptcl * _batch_size + evt]; }
+
+  double& pz(int evt, int ptcl) { return _pz[ptcl * _batch_size + evt]; }
+  double pz(int evt, int ptcl) const { return _pz[ptcl * _batch_size + evt]; }
+
+  double& x1(int evt) { return _x1[evt]; }
+  double x1(int evt) const { return _x1[evt]; }
+
+  double& x2(int evt) { return _x2[evt]; }
+  double x2(int evt) const { return _x2[evt]; }
+
+  std::complex<double>& c0(int evt, int c) { return _c0[c * _batch_size + evt]; }
+  std::complex<double> c0(int evt, int c) const { return _c0[c * _batch_size + evt]; }
+
+  void debug_p(int evt, int ptcl);
+
+private:
   // Number of events per batch
-  int batch_size;
+  int _batch_size;
 
   // Weights
-  std::vector<double> w;
+  std::vector<double> _w;
 
   // Random numbers
-  std::vector<double> r;
+  std::vector<double> _r;
 
   // Momenta
-  std::vector<double> e;
-  std::vector<double> px;
-  std::vector<double> py;
-  std::vector<double> pz;
+  std::vector<double> _e;
+  std::vector<double> _px;
+  std::vector<double> _py;
+  std::vector<double> _pz;
 
   // Longitudinal momentum fractions
-  std::vector<double> x1;
-  std::vector<double> x2;
+  std::vector<double> _x1;
+  std::vector<double> _x2;
 
   // Currents
-  std::vector<std::complex<double>> c0;
-  std::vector<std::complex<double>> c1;
-  std::vector<std::complex<double>> c2;
-  std::vector<std::complex<double>> c3;
+  std::vector<std::complex<double>> _c0;
+  std::vector<std::complex<double>> _c1;
+  std::vector<std::complex<double>> _c2;
+  std::vector<std::complex<double>> _c3;
 };
 
 #endif
