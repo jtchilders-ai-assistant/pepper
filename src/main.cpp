@@ -25,15 +25,16 @@ int main(int argc, char* argv[])
 
   const int n_ptcl {proc.n_ptcl()};
   const int n_currents = (proc.n_ptcl() * (proc.n_ptcl() - 1)) / 2;
-  Event_data evt {proc.n_ptcl(), n_currents, s.batch_size};
+  const int n_random_numbers_per_event = 4 * (n_ptcl - 2);
+  Event_data evt {n_ptcl, n_currents, n_random_numbers_per_event, s.batch_size};
 
   Massless_rambo rambo {n_ptcl, 14000};
 
   for (int b {0}; b < s.n_batches; ++b) {
     println("Batch ", b);
     fill_random_numbers(evt);
+    rambo.fill_momenta(evt);
     rambo.fill_weights(evt);
-    println(evt.w);
 
     for (int p {0}; p < n_perm; ++p) {
       // Fetch current permuation
