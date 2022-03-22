@@ -7,9 +7,10 @@
 class Event_data {
 
 public:
-  Event_data(int _n_ptcl, int _n_currents, int _n_random_numbers_per_event,
+  Event_data(int __n_ptcl, int _n_currents, int _n_random_numbers_per_event,
              int _n_perm, int _n_me, int __batch_size = 1)
-      : _batch_size {__batch_size}, n_perm {_n_perm}, _w(_batch_size, 1.0),
+      : _batch_size {__batch_size}, _n_ptcl {__n_ptcl}, n_perm {_n_perm},
+        _w(_batch_size, 1.0),
         _r(_batch_size * _n_random_numbers_per_event, -1.0),
         _e(_batch_size * _n_ptcl, 0.0), _px(_batch_size * _n_ptcl, 0.0),
         _py(_batch_size * _n_ptcl, 0.0), _pz(_batch_size * _n_ptcl, 0.0),
@@ -21,6 +22,7 @@ public:
   }
 
   int batch_size() { return _batch_size; };
+  int n_ptcl() { return _n_ptcl; };
 
   double& w(int evt) { return _w[evt]; }
   double w(int evt) const { return _w[evt]; }
@@ -97,6 +99,7 @@ public:
 private:
   // Number of events per batch
   int _batch_size;
+  int _n_ptcl;
   int n_perm;
 
   // Weights

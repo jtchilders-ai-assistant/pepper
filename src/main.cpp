@@ -55,9 +55,16 @@ int main(int argc, char* argv[])
     n_passed += cuts.apply(evt);
     rambo.update_weights(evt);
 
+    if (s.helicity_mode != Helicity_mode::sampling)
+      hel_conf.precalculate_all_external_states(evt, proc);
+
     for (hel_conf.reset(); hel_conf.advance();) {
+
+      if (s.helicity_mode != Helicity_mode::sampling)
+        hel_conf.precalculate_external_states(evt, proc);
+
       for (int p {0}; p < n_perm; ++p) {
-        // Fetch current permuation
+        // Fetch current permutation
         print("Permutation ");
         for (int i {0}; i < n_ptcl; ++i) {
           print(perm.get(p, i), ' ');
