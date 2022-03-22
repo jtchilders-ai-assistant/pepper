@@ -42,7 +42,6 @@ Melia_permutations::Melia_permutations(const Process& proc)
       auto permuted_indizes =
           concat_perms(proc_to_base_perm, base_to_current_dyck_perm,
                        quark_pair_and_gluon_perm);
-      VAR(permuted_indizes);
       for (int i {0}; i < perm_size; ++i, ++j) {
         permutations[j] = permuted_indizes[i];
       }
