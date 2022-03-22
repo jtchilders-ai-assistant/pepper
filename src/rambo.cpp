@@ -34,7 +34,7 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
     std::array<double, 4> Q {0.0, 0.0, 0.0, 0.0};
     for (int p {2}; p < n; p++) {
       const double c = 2.0 * evt.r(i, (p - 2) * 4 + 0) - 1.0;
-      const double phi = 2.0 * M_PI * evt.r(i, p - 2 * 4 + 1);
+      const double phi = 2.0 * M_PI * evt.r(i, (p - 2) * 4 + 1);
       evt.e(i, p) =
           -std::log(evt.r(i, (p - 2) * 4 + 2) * evt.r(i, (p - 2) * 4 + 3));
       evt.px(i, p) = evt.e(i, p) * std::sqrt(1.0 - c * c) * std::cos(phi);
