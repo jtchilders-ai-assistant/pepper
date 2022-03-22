@@ -27,7 +27,6 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
 
     // In the cms frame, p1+p2 = (w,0,0,0).
     const double w = sqrt(evt.x1(i) * evt.x2(i)) * e_cms;
-    VAR(w);
 
     // Apply trafo (3.1) in Computer Physics Communications 40 (1986) 359—373
     // and calculate sum of momenta Q to prepare the transformation in (2.5).
@@ -45,6 +44,8 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
       Q[2] += evt.py(i, p);
       Q[3] += evt.pz(i, p);
     }
+
+    VAR(Q);
 
     // Apply trafo (2.5) in Computer Physics Communications 40 (1986) 359—373
     const double M =
@@ -76,15 +77,17 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
   }
 }
 
-void Massless_rambo::fill_weights(Event_data& evt) const
+void Massless_rambo::update_weights(Event_data& evt) const
 {
   for (int i {0}; i < evt.batch_size(); ++i) {
+    if (evt.w(i) == 0.0)
+      continue;
     // Corresponds to (2.14) in Computer Physics Communications 40 (1986)
     // 359—373
     const double w = sqrt(evt.x1(i) * evt.x2(i)) * e_cms;
     const double dlips = pow(2 * M_PI, 4) * 1. / pow(2 * M_PI, 3 * (n - 2));
     const double Vn =
         pow(M_PI / 2., n - 3) * pow(w, 2 * (n - 2) - 4) / gamma_product * dlips;
-    evt.w(i) = Vn;
+    evt.w(i) *= Vn;
   }
 }

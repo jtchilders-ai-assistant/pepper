@@ -35,6 +35,23 @@ std::ostream& operator<<(std::ostream& o, const std::vector<T>& v)
   return o;
 }
 
+template <typename T, size_t Size>
+std::ostream& operator<<(std::ostream& o, const std::array<T, Size>& v)
+{
+  o << "[";
+  if (v.empty()) {
+    o << "]";
+    return o;
+  }
+  // For every item except the last write "Item, "
+  for (auto it = v.begin(); it + 1 != v.end(); it++) {
+    o << *it << ", ";
+  }
+  // Write out the last item
+  o << v.back() << "]";
+  return o;
+}
+
 template <typename KeyT, typename ValueT>
 std::ostream& operator<<(std::ostream& o, const std::map<KeyT, ValueT>& m)
 {

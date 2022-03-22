@@ -63,6 +63,8 @@ add_library(bg2lib
   src/melia_dyck_generator.h
   src/rambo.cpp
   src/rambo.h
+  src/cuts.cpp
+  src/cuts.h
   src/rng.cpp
   src/rng.h)
 

@@ -8,7 +8,7 @@ class Massless_rambo {
 public:
   Massless_rambo(int _n, double _e_cms);
   void fill_momenta(Event_data&) const;
-  void fill_weights(Event_data&) const;
+  void update_weights(Event_data&) const;
 
 private:
   int n;
