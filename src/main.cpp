@@ -15,7 +15,6 @@ int main(int argc, char* argv[])
 {
   Settings s;
   s.read(argc, argv);
-  VAR(to_string(s.helicity_mode));
 
   init_random_seed();
 
@@ -29,8 +28,14 @@ int main(int argc, char* argv[])
   const int n_me {n_perm *
                   (s.helicity_mode == Helicity_mode::cached_summing ? 2 : 1)};
   const int n_ptcl {proc.n_ptcl()};
-  const int n_currents = (n_ptcl * (n_ptcl - 1)) / 2;
-  const int n_random_numbers_per_event = 4 * (n_ptcl - 2);
+  int n_currents = (n_ptcl * (n_ptcl - 1)) / 2;
+  int n_random_numbers_per_event = 4 * (n_ptcl - 2);
+  if (s.helicity_mode == Helicity_mode::sampling) {
+    n_random_numbers_per_event++;
+  }
+  else {
+    n_currents += 2 * n_ptcl;
+  }
   Event_data evt {n_ptcl, n_currents, n_random_numbers_per_event,
                   n_perm, n_me,       s.batch_size};
 
