@@ -8,14 +8,15 @@ class Event_data {
 
 public:
   Event_data(int _n_ptcl, int _n_currents, int _n_random_numbers_per_event,
-             int __batch_size = 1)
-      : _batch_size {__batch_size}, _w(_batch_size, 1.0),
+             int _n_perm, int _n_me, int __batch_size = 1)
+      : _batch_size {__batch_size}, n_perm {_n_perm}, _w(_batch_size, 1.0),
         _r(_batch_size * _n_random_numbers_per_event, -1.0),
         _e(_batch_size * _n_ptcl, 0.0), _px(_batch_size * _n_ptcl, 0.0),
         _py(_batch_size * _n_ptcl, 0.0), _pz(_batch_size * _n_ptcl, 0.0),
         _x1(_batch_size, 1.0), _x2(_batch_size, 1.0),
         _c0(_batch_size * _n_currents), _c1(_batch_size * _n_currents),
-        _c2(_batch_size * _n_currents), _c3(_batch_size * _n_currents)
+        _c2(_batch_size * _n_currents), _c3(_batch_size * _n_currents),
+        _me_real(_batch_size * _n_me, 0.0), _me_imag(_batch_size * _n_me, 0.0)
   {
   }
 
@@ -46,14 +47,57 @@ public:
   double& x2(int evt) { return _x2[evt]; }
   double x2(int evt) const { return _x2[evt]; }
 
-  std::complex<double>& c0(int evt, int c) { return _c0[c * _batch_size + evt]; }
-  std::complex<double> c0(int evt, int c) const { return _c0[c * _batch_size + evt]; }
+  std::complex<double>& c0(int evt, int c)
+  {
+    return _c0[c * _batch_size + evt];
+  }
+  std::complex<double> c0(int evt, int c) const
+  {
+    return _c0[c * _batch_size + evt];
+  }
+
+  double& me_real(int evt, int perm)
+  {
+    return _me_real[perm * _batch_size + evt];
+  }
+  double me_real(int evt, int perm) const
+  {
+    return _me_real[perm * _batch_size + evt];
+  }
+
+  double& me_imag(int evt, int perm)
+  {
+    return _me_imag[perm * _batch_size + evt];
+  }
+  double me_imag(int evt, int perm) const
+  {
+    return _me_imag[perm * _batch_size + evt];
+  }
+
+  double& alt_me_real(int evt, int perm)
+  {
+    return _me_real[(n_perm + perm) * _batch_size + evt];
+  }
+  double alt_me_real(int evt, int perm) const
+  {
+    return _me_real[(n_perm + perm) * _batch_size + evt];
+  }
+
+  double& alt_me_imag(int evt, int perm)
+  {
+    return _me_imag[(n_perm + perm) * _batch_size + evt];
+  }
+  double alt_me_imag(int evt, int perm) const
+  {
+    return _me_imag[(n_perm + perm) * _batch_size + evt];
+  }
 
   void debug_p(int evt, int ptcl);
 
 private:
   // Number of events per batch
   int _batch_size;
+  int n_perm;
 
   // Weights
   std::vector<double> _w;
@@ -76,6 +120,10 @@ private:
   std::vector<std::complex<double>> _c1;
   std::vector<std::complex<double>> _c2;
   std::vector<std::complex<double>> _c3;
+
+  // Matrix elements
+  std::vector<double> _me_real;
+  std::vector<double> _me_imag;
 };
 
 #endif

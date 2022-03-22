@@ -3,6 +3,7 @@
 #include "colour_factors.h"
 #include "cuts.h"
 #include "event_data.h"
+#include "helicity_configurations.h"
 #include "melia_permutations.h"
 #include "print.h"
 #include "process.h"
@@ -14,8 +15,9 @@ int main(int argc, char* argv[])
 {
   Settings s;
   s.read(argc, argv);
+  VAR(to_string(s.helicity_mode));
 
-  std::srand(0);
+  init_random_seed();
 
   const Process proc {s.process};
 
@@ -24,14 +26,19 @@ int main(int argc, char* argv[])
   const int n_perm {perm.n()};
   const Colour_factors cf {proc.uid(), n_perm, s};
 
+  const int n_me {n_perm *
+                  (s.helicity_mode == Helicity_mode::cached_summing ? 2 : 1)};
   const int n_ptcl {proc.n_ptcl()};
-  const int n_currents = (proc.n_ptcl() * (proc.n_ptcl() - 1)) / 2;
+  const int n_currents = (n_ptcl * (n_ptcl - 1)) / 2;
   const int n_random_numbers_per_event = 4 * (n_ptcl - 2);
-  Event_data evt {n_ptcl, n_currents, n_random_numbers_per_event, s.batch_size};
+  Event_data evt {n_ptcl, n_currents, n_random_numbers_per_event,
+                  n_perm, n_me,       s.batch_size};
 
   int n_passed = 0;
   Massless_rambo rambo {n_ptcl, 14000};
   Cuts cuts {n_ptcl, 20.0, 2.5, 0.4};
+
+  Helicity_configurations hel_conf {s.helicity_mode, n_ptcl};
 
   for (int b {0}; b < s.n_batches; ++b) {
     println("Batch ", b);
@@ -43,13 +50,15 @@ int main(int argc, char* argv[])
     n_passed += cuts.apply(evt);
     rambo.update_weights(evt);
 
-    for (int p {0}; p < n_perm; ++p) {
-      // Fetch current permuation
-      print("Permutation ");
-      for (int i {0}; i < n_ptcl; ++i) {
-        print(perm.get(p, i), ' ');
+    for (hel_conf.reset(); hel_conf.advance();) {
+      for (int p {0}; p < n_perm; ++p) {
+        // Fetch current permuation
+        print("Permutation ");
+        for (int i {0}; i < n_ptcl; ++i) {
+          print(perm.get(p, i), ' ');
+        }
+        println();
       }
-      println();
     }
   }
 

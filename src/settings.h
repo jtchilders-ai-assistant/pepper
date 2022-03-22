@@ -1,7 +1,9 @@
 #ifndef SETTINGS_H
 #define SETTINGS_H
 
+#include "helicity_configurations.h"
 #include <string>
+#include <unordered_map>
 
 // user options (set to their default values)
 struct Settings {
@@ -10,6 +12,7 @@ struct Settings {
   std::string data_path {"."};
   int batch_size {1};
   int n_batches {1};
+  Helicity_mode helicity_mode {Helicity_mode::sampling};
 
 private:
   int print_short_help_and_exit(int argc, char** argv);

@@ -1,6 +1,8 @@
 #include "rng.h"
 #include "event_data.h"
 
+void init_random_seed() { std::srand(0); }
+
 void fill_random_numbers(Event_data& evt)
 {
   size_t size = evt.r().size();

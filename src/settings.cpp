@@ -1,4 +1,5 @@
 #include "settings.h"
+#include "print.h"
 #include "system.h"
 #include <cassert>
 #include <getopt.h>
@@ -13,10 +14,11 @@ void Settings::read(int argc, char** argv)
   struct option longopts[] = {{"process", required_argument, NULL, 'p'},
                               {"batch-size", required_argument, NULL, 'b'},
                               {"n-batches", required_argument, NULL, 'n'},
+                              {"helicity-mode", required_argument, NULL, 'H'},
                               {0, 0, 0, 0}};
   int getopt_err = 0;
-  int c;
-  while ((c = getopt_long(argc, argv, ":p:b:n:", longopts, NULL)) != -1) {
+  char c;
+  while ((c = getopt_long(argc, argv, ":p:b:n:H:", longopts, NULL)) != -1) {
     switch (c) {
     case 'p':
       process = optarg;
@@ -26,6 +28,15 @@ void Settings::read(int argc, char** argv)
       break;
     case 'n':
       n_batches = atoi(optarg);
+      break;
+    case 'H':
+      try {
+        helicity_mode = to_helicity_mode(optarg);
+      }
+      catch (std::invalid_argument& e) {
+        println("ERROR when parsing value for option `-", c, "': ", e.what());
+        getopt_err = 1;
+      }
       break;
     case ':': /* missing option argument */
       fprintf(stderr, "ERROR: option `-%c' requires an argument.\n", optopt);
@@ -54,7 +65,7 @@ int Settings::print_short_help_and_exit(int argc, char** argv)
 {
   (void)argc;
   assert(argc > 0);
-  std::cout << "Usage: " << argv[0]
-            << " -p <process_string> -b <batch_size> -n <n_batches>\n";
+  println("Usage: ", argv[0], " [-p <process_string>]", " [-b <batch_size>]",
+          " [-n <n_batches>]", " [-H sample|sum|cache]", '\n');
   exit(1);
 }
