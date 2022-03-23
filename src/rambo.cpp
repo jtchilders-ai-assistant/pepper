@@ -1,5 +1,6 @@
 #include "rambo.h"
 #include "event_data.h"
+#include "four_vector.h"
 #include "math.h"
 #include "print.h"
 
@@ -13,8 +14,6 @@ Massless_rambo::Massless_rambo(int _n, double _e_cms)
 
 void Massless_rambo::fill_momenta(Event_data& evt) const
 {
-  // TODO: Use the new Four_vector class and only fill momentum at the end, to
-  // clean up the code.
   for (int i {0}; i < evt.batch_size(); ++i) {
 
     // Incoming particles
@@ -32,7 +31,7 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
 
     // Apply trafo (3.1) in Computer Physics Communications 40 (1986) 359—373
     // and calculate sum of momenta Q to prepare the transformation in (2.5).
-    std::array<double, 4> Q {0.0, 0.0, 0.0, 0.0};
+    Four_vector Q {0.0, 0.0, 0.0, 0.0};
     for (int p {2}; p < n; p++) {
       const double c = 2.0 * evt.r(i, (p - 2) * 4 + 0) - 1.0;
       const double phi = 2.0 * M_PI * evt.r(i, (p - 2) * 4 + 1);
@@ -48,12 +47,11 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
     }
 
     // Apply trafo (2.5) in Computer Physics Communications 40 (1986) 359—373
-    const double M =
-        sqrt(Q[0] * Q[0] - Q[1] * Q[1] - Q[2] * Q[2] - Q[3] * Q[3]);
+    const double M = Q.abs();
     const double gamma = Q[0] / M;
     const double a = 1.0 / (1.0 + gamma);
     const double x = w / M;
-    std::array<double, 3> b {-Q[1] / M, -Q[2] / M, -Q[3] / M};
+    Three_vector b = Q.three_vector() / (-M);
 
     // Apply trafo (2.4) in Computer Physics Communications 40 (1986) 359—373
     for (int p {2}; p < n; p++) {
