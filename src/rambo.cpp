@@ -3,6 +3,7 @@
 #include "four_vector.h"
 #include "math.h"
 #include "print.h"
+#include "three_vector.h"
 
 #include <array>
 
@@ -31,7 +32,7 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
 
     // Apply trafo (3.1) in Computer Physics Communications 40 (1986) 359—373
     // and calculate sum of momenta Q to prepare the transformation in (2.5).
-    Four_vector Q {0.0, 0.0, 0.0, 0.0};
+    Vec4 Q {0.0, 0.0, 0.0, 0.0};
     for (int p {2}; p < n; p++) {
       const double c = 2.0 * evt.r(i, (p - 2) * 4 + 0) - 1.0;
       const double phi = 2.0 * M_PI * evt.r(i, (p - 2) * 4 + 1);
@@ -51,7 +52,7 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
     const double gamma = Q[0] / M;
     const double a = 1.0 / (1.0 + gamma);
     const double x = w / M;
-    Three_vector b = Q.three_vector() / (-M);
+    Vec3 b = Q.three_vector() / (-M);
 
     // Apply trafo (2.4) in Computer Physics Communications 40 (1986) 359—373
     for (int p {2}; p < n; p++) {
