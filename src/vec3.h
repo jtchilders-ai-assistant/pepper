@@ -1,5 +1,5 @@
-#ifndef THREE_VECTOR_H
-#define THREE_VECTOR_H
+#ifndef VEC3_H
+#define VEC3_H
 
 #include <array>
 #include <cmath>

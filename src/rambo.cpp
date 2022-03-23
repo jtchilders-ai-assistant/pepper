@@ -1,9 +1,9 @@
 #include "rambo.h"
 #include "event_data.h"
-#include "four_vector.h"
 #include "math.h"
 #include "print.h"
-#include "three_vector.h"
+#include "vec3.h"
+#include "vec4.h"
 
 #include <array>
 
@@ -52,7 +52,7 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
     const double gamma = Q[0] / M;
     const double a = 1.0 / (1.0 + gamma);
     const double x = w / M;
-    Vec3 b = Q.three_vector() / (-M);
+    Vec3 b = Q.vec3() / (-M);
 
     // Apply trafo (2.4) in Computer Physics Communications 40 (1986) 359—373
     for (int p {2}; p < n; p++) {
