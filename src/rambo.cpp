@@ -13,6 +13,8 @@ Massless_rambo::Massless_rambo(int _n, double _e_cms)
 
 void Massless_rambo::fill_momenta(Event_data& evt) const
 {
+  // TODO: Use the new Four_vector class and only fill momentum at the end, to
+  // clean up the code.
   for (int i {0}; i < evt.batch_size(); ++i) {
 
     // Incoming particles
@@ -44,8 +46,6 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
       Q[2] += evt.py(i, p);
       Q[3] += evt.pz(i, p);
     }
-
-    VAR(Q);
 
     // Apply trafo (2.5) in Computer Physics Communications 40 (1986) 359—373
     const double M =

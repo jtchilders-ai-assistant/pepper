@@ -3,6 +3,8 @@
 
 int Cuts::apply(Event_data& evt) const
 {
+  // TODO: Use the new Four_vector class and only fill momentum at the end, to
+  // clean up the code.
   int n_passed {0};
   const int batch_size = evt.batch_size();
   for (int i {0}; i < batch_size; ++i) {

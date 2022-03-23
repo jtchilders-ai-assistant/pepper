@@ -67,6 +67,8 @@ add_library(bg2lib
   src/cuts.h
   src/helicity_configurations.cpp
   src/helicity_configurations.h
+  src/current.h
+  src/four_vector.h
   src/rng.cpp
   src/rng.h)
 
