@@ -61,7 +61,7 @@ void Helicity_configurations::construct_external_state(
       // Determine helicity
       int helicity {fixed_helicity};
       if (helicity == -1) {
-        helicity = ((current_i & (1 << p)) >> p) * 2 - 1;
+        helicity = (current_i & (1 << p)) >> p;
       }
 
       const int ptcl {proc.particle_all_outgoing(p)};
@@ -70,6 +70,14 @@ void Helicity_configurations::construct_external_state(
       // Then fill appropriately into evt.external_currents
       // (which holds either n_ptcl or 2*n_ptcl states, make sure indexing is
       // correct)
+      //
+      if (ptcl == 0) {
+        // TODO: Implement gluon-only case first and test it against BlockGen-MELIA
+        // NOTE: It does need no rs or bs, for now, only the polarisation vectors
+        // must be calculated and correctly stored for now.
+        // TODO: replace this nonsensical rhs in this assignment.
+        evt.external_c0(i, p, fixed_helicity) = evt.e(i, p);
+      }
     }
   }
 }

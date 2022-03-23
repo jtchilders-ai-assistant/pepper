@@ -7,16 +7,19 @@
 class Event_data {
 
 public:
-  Event_data(int __n_ptcl, int _n_currents, int _n_random_numbers_per_event,
-             int _n_perm, int _n_me, int __batch_size = 1)
+  Event_data(int __n_ptcl, int _n_currents, int _n_external_currents,
+             int _n_random_numbers_per_event, int _n_perm, int _n_me,
+             int __batch_size = 1)
       : _batch_size {__batch_size}, _n_ptcl {__n_ptcl}, n_perm {_n_perm},
-        _w(_batch_size, 1.0),
+        n_currents {_n_currents}, _w(_batch_size, 1.0),
         _r(_batch_size * _n_random_numbers_per_event, -1.0),
         _e(_batch_size * _n_ptcl, 0.0), _px(_batch_size * _n_ptcl, 0.0),
         _py(_batch_size * _n_ptcl, 0.0), _pz(_batch_size * _n_ptcl, 0.0),
         _x1(_batch_size, 1.0), _x2(_batch_size, 1.0),
-        _c0(_batch_size * _n_currents), _c1(_batch_size * _n_currents),
-        _c2(_batch_size * _n_currents), _c3(_batch_size * _n_currents),
+        _c0(_batch_size * (n_currents + _n_external_currents)),
+        _c1(_batch_size * (n_currents + _n_external_currents)),
+        _c2(_batch_size * (n_currents + _n_external_currents)),
+        _c3(_batch_size * (n_currents + _n_external_currents)),
         _me_real(_batch_size * _n_me, 0.0), _me_imag(_batch_size * _n_me, 0.0)
   {
   }
@@ -58,6 +61,15 @@ public:
     return _c0[c * _batch_size + evt];
   }
 
+  std::complex<double>& external_c0(int evt, int c, int helicity = -1)
+  {
+    return _c0[(n_currents + c + (helicity + 1) % 2) * _batch_size + evt];
+  }
+  std::complex<double> external_c0(int evt, int c, int helicity = -1) const
+  {
+    return _c0[(n_currents + c + (helicity + 1) % 2) * _batch_size + evt];
+  }
+
   double& me_real(int evt, int perm)
   {
     return _me_real[perm * _batch_size + evt];
@@ -94,13 +106,14 @@ public:
     return _me_imag[(n_perm + perm) * _batch_size + evt];
   }
 
-  void debug_p(int evt, int ptcl);
+  void debug_p(int evt);
+  void debug_c(int evt);
 
 private:
-  // Number of events per batch
   int _batch_size;
   int _n_ptcl;
   int n_perm;
+  int n_currents;
 
   // Weights
   std::vector<double> _w;
