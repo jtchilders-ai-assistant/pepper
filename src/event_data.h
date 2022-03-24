@@ -1,6 +1,7 @@
 #ifndef EVENT_DATA_H
 #define EVENT_DATA_H
 
+#include "vec4.h"
 #include <complex>
 #include <vector>
 
@@ -33,6 +34,8 @@ public:
   // This must not be used to change the form of _r, just to update its entries.
   std::vector<double>& r() { return _r; }
   double r(int evt, int i) const { return _r[i * _batch_size + evt]; }
+
+  Vec4 p(int evt, int ptcl) const;
 
   double& e(int evt, int ptcl) { return _e[ptcl * _batch_size + evt]; }
   double e(int evt, int ptcl) const { return _e[ptcl * _batch_size + evt]; }

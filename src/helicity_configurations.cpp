@@ -3,6 +3,7 @@
 #include "print.h"
 #include "process.h"
 #include "rng.h"
+#include "vec4.h"
 #include <array>
 #include <string>
 
@@ -67,17 +68,45 @@ void Helicity_configurations::construct_external_state(
         helicity = static_cast<Helicity>((current_i & (1 << p)) >> p);
       }
 
+      Vec4 mom = evt.p(i, p);
+
       if (ptcl == 0) {
+        build_polarisation_vector(mom, helicity);
         // TODO: Implement gluon-only case first and test it against
         // BlockGen-MELIA NOTE: It does need no rs or bs, for now, only the
         // polarisation vectors must be calculated and correctly stored for now.
         // TODO: replace this nonsensical rhs in this assignment.
-        // TODO: Use the new Four_vector class and only fill momentum at the
+        // TODO: Use the new Vec4 class and only fill momentum at the
         // end, to clean up the code.
         // evt.external_c0(i, p, fixed_helicity) = evt.e(i, p);
         // std::array<double, 4> mom {evt.e(i, p), evt.px(i, p), evt.py(i, p),
         //                           evt.pz(i, p)};
 
+      }
+    }
+  }
+}
+
+void Helicity_configurations::precalculate_all_external_states(
+    Event_data& evt, const Process& proc) const
+{
+  for (int h {0}; h < 2; ++h) {
+    construct_external_state(evt, proc, static_cast<Helicity>(h));
+  }
+}
+
+void Helicity_configurations::precalculate_external_states(
+    Event_data& evt, const Process& proc) const
+{
+  construct_external_state(evt, proc);
+}
+
+Current build_polarisation_vector(const Vec4& mom, Helicity h)
+{
+  // TODO: implement
+  (void)mom;
+  (void)h;
+  return {};
         /*
          *
          * MINUS::
@@ -135,29 +164,4 @@ CVec4 VT(Weyl &a, Weyl &b) {
 
   inline T PMinus() const { return data[0] - data[3]; }
         */
-      }
-    }
-  }
-}
-
-void Helicity_configurations::precalculate_all_external_states(
-    Event_data& evt, const Process& proc) const
-{
-  for (int h {0}; h < 2; ++h) {
-    construct_external_state(evt, proc, static_cast<Helicity>(h));
-  }
-}
-
-void Helicity_configurations::precalculate_external_states(
-    Event_data& evt, const Process& proc) const
-{
-  construct_external_state(evt, proc);
-}
-
-Current build_polarisation_vector(const Four_vector& mom, Helicity h)
-{
-  // TODO: implement
-  (void)mom;
-  (void)h;
-  return {};
 }

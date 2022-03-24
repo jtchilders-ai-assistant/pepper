@@ -3,15 +3,18 @@
 
 #include <array>
 
+Vec4 Event_data::p(int evt, int ptcl) const
+{
+  return {e(evt, ptcl), px(evt, ptcl), py(evt, ptcl), pz(evt, ptcl)};
+}
+
 void Event_data::debug_p(int evt)
 {
   (void)evt;
 #if !NDEBUG
   for (int ptcl {0}; ptcl < _n_ptcl; ++ptcl) {
-    std::vector<double> p {e(evt, ptcl), px(evt, ptcl), py(evt, ptcl),
-                           pz(evt, ptcl)};
     println("[DEBUG] Event ", evt + 1, "/", _batch_size, " momentum #", ptcl,
-            " = ", p);
+            " = ", p(evt, ptcl));
   }
 #endif
 }

@@ -13,7 +13,7 @@ Helicity_mode to_helicity_mode(const std::string&);
 
 class Event_data;
 class Process;
-class Four_vector;
+class Vec4;
 
 class Helicity_configurations {
 
@@ -40,6 +40,6 @@ private:
   std::vector<int> active_helicities;
 };
 
-Current build_polarisation_vector(const Four_vector& mom, Helicity);
+Current build_polarisation_vector(const Vec4& mom, Helicity);
 
 #endif
