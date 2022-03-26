@@ -65,13 +65,20 @@ add_library(bg2lib
   src/rambo.h
   src/cuts.cpp
   src/cuts.h
+  src/helicity.cpp
+  src/helicity.h
   src/helicity_configurations.cpp
   src/helicity_configurations.h
-  src/current.h
-  src/three_vector.h
-  src/four_vector.h
+  src/vec3.h
+  src/vec4.h
+  src/cvec4.h
+  src/cvec4.cpp
+  src/weyl.h
+  src/weyl.cpp
   src/rng.cpp
-  src/rng.h)
+  src/floating_point_comparisons.h
+  src/rng.h
+  doctest.h)
 
 add_executable(bg2 src/main.cpp)
 add_executable(bg2_test tests/main.cpp)

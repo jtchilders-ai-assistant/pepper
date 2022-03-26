@@ -1,8 +1,8 @@
 #ifndef EVENT_DATA_H
 #define EVENT_DATA_H
 
+#include "math.h"
 #include "vec4.h"
-#include <complex>
 #include <vector>
 
 class Event_data {
@@ -55,20 +55,20 @@ public:
   double& x2(int evt) { return _x2[evt]; }
   double x2(int evt) const { return _x2[evt]; }
 
-  std::complex<double>& c0(int evt, int c)
+  C& c0(int evt, int c)
   {
     return _c0[c * _batch_size + evt];
   }
-  std::complex<double> c0(int evt, int c) const
+  C c0(int evt, int c) const
   {
     return _c0[c * _batch_size + evt];
   }
 
-  std::complex<double>& external_c0(int evt, int c, int helicity = -1)
+  C& external_c0(int evt, int c, int helicity = -1)
   {
     return _c0[(n_currents + c + (helicity + 1) % 2) * _batch_size + evt];
   }
-  std::complex<double> external_c0(int evt, int c, int helicity = -1) const
+  C external_c0(int evt, int c, int helicity = -1) const
   {
     return _c0[(n_currents + c + (helicity + 1) % 2) * _batch_size + evt];
   }
@@ -135,10 +135,10 @@ private:
   std::vector<double> _x2;
 
   // Currents
-  std::vector<std::complex<double>> _c0;
-  std::vector<std::complex<double>> _c1;
-  std::vector<std::complex<double>> _c2;
-  std::vector<std::complex<double>> _c3;
+  std::vector<C> _c0;
+  std::vector<C> _c1;
+  std::vector<C> _c2;
+  std::vector<C> _c3;
 
   // Matrix elements
   std::vector<double> _me_real;

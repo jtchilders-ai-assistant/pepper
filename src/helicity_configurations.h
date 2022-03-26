@@ -1,11 +1,8 @@
 #ifndef HELICITY_CONFIGURATIONS_H
 #define HELICITY_CONFIGURATIONS_H
 
-#include "current.h"
-#include <complex>
+#include "helicity.h"
 #include <vector>
-
-enum class Helicity { random = -1, plus, minus };
 
 enum class Helicity_mode { sampling, summing, cached_summing };
 std::string to_string(Helicity_mode);
@@ -13,7 +10,6 @@ Helicity_mode to_helicity_mode(const std::string&);
 
 class Event_data;
 class Process;
-class Vec4;
 
 class Helicity_configurations {
 
@@ -39,7 +35,5 @@ private:
   int current;
   std::vector<int> active_helicities;
 };
-
-Current build_polarisation_vector(const Vec4& mom, Helicity);
 
 #endif

@@ -25,15 +25,15 @@ void Event_data::debug_c(int evt)
 #if !NDEBUG
   println("[DEBUG] Internal currents:");
   for (int c {0}; c < n_currents; ++c) {
-    std::vector<std::complex<double>> current {c0(evt, c)};
-    println("[DEBUG] Event ", evt + 1, "/", _batch_size, " current #", c,
-            " = ", current);
+    std::vector<C> current {c0(evt, c)};
+    println("[DEBUG] Event ", evt + 1, "/", _batch_size, " current #", c, " = ",
+            current);
   }
   println("[DEBUG] External currents (omitting possible alternates):");
   for (size_t c {0}; c < _c0.size() / _batch_size - n_currents; ++c) {
-    std::vector<std::complex<double>> current {external_c0(evt, c, -1)};
-    println("[DEBUG] Event ", evt + 1, "/", _batch_size, " external current #", c,
-            " = ", current);
+    std::vector<C> current {external_c0(evt, c, -1)};
+    println("[DEBUG] Event ", evt + 1, "/", _batch_size, " external current #",
+            c, " = ", current);
   }
 #endif
 }

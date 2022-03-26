@@ -1,7 +1,11 @@
 #ifndef MATH_H
 #define MATH_H
 
+#include <complex>
 #include <vector>
+
+using namespace std::complex_literals;
+using C = std::complex<double>;
 
 int factorial(int n) noexcept;
 
