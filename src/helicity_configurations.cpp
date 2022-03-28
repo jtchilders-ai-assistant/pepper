@@ -76,13 +76,8 @@ void Helicity_configurations::construct_external_state(
       Vec4 mom = evt.p(i, p);
 
       if (ptcl == 0) {
-        // TODO: Implement gluon-only case first and test it against
-        // BlockGen-MELIA NOTE: It does need no rs or bs, for now, only the
-        // polarisation vectors must be calculated and correctly stored for now.
-        // evt.external_c0(i, p, fixed_helicity) = evt.e(i, p);
-
-        CVec4 j {build_massless_polarisation_vector(mom, helicity)};
-        (void)j;
+        const CVec4 j {build_massless_polarisation_vector(mom, helicity)};
+        evt.set_external_c(i, p, j, helicity);
       } else {
         // TODO: Implement quark spinor construction
       }

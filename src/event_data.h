@@ -1,6 +1,8 @@
 #ifndef EVENT_DATA_H
 #define EVENT_DATA_H
 
+#include "cvec4.h"
+#include "helicity.h"
 #include "math.h"
 #include "vec4.h"
 #include <vector>
@@ -55,22 +57,81 @@ public:
   double& x2(int evt) { return _x2[evt]; }
   double x2(int evt) const { return _x2[evt]; }
 
-  C& c0(int evt, int c)
-  {
-    return _c0[c * _batch_size + evt];
-  }
-  C c0(int evt, int c) const
-  {
-    return _c0[c * _batch_size + evt];
-  }
+  C& c0(int evt, int c) { return _c0[c * _batch_size + evt]; }
+  C c0(int evt, int c) const { return _c0[c * _batch_size + evt]; }
 
-  C& external_c0(int evt, int c, int helicity = -1)
+  CVec4 external_c(int evt, int i, Helicity helicity = Helicity::random)
   {
-    return _c0[(n_currents + c + (helicity + 1) % 2) * _batch_size + evt];
+    CVec4 ret;
+    ret[0] = external_c0(evt, i, helicity);
+    ret[1] = external_c1(evt, i, helicity);
+    ret[2] = external_c2(evt, i, helicity);
+    ret[3] = external_c3(evt, i, helicity);
+    return ret;
   }
-  C external_c0(int evt, int c, int helicity = -1) const
+  void set_external_c(int evt, int i, const CVec4& c,
+                      Helicity helicity = Helicity::random)
   {
-    return _c0[(n_currents + c + (helicity + 1) % 2) * _batch_size + evt];
+    external_c0(evt, i, helicity) = c[0];
+    external_c1(evt, i, helicity) = c[1];
+    external_c2(evt, i, helicity) = c[2];
+    external_c3(evt, i, helicity) = c[3];
+  }
+  C& external_c0(int evt, int i, Helicity helicity = Helicity::random)
+  {
+    return _c0[(n_currents +
+                (i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl)) *
+                   _batch_size +
+               evt];
+  }
+  C external_c0(int evt, int i, Helicity helicity = Helicity::random) const
+  {
+    return _c0[(n_currents +
+                (i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl)) *
+                   _batch_size +
+               evt];
+  }
+  C& external_c1(int evt, int i, Helicity helicity = Helicity::random)
+  {
+    return _c1[(n_currents +
+                (i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl)) *
+                   _batch_size +
+               evt];
+  }
+  C external_c1(int evt, int i, Helicity helicity = Helicity::random) const
+  {
+    return _c1[(n_currents +
+                (i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl)) *
+                   _batch_size +
+               evt];
+  }
+  C& external_c2(int evt, int i, Helicity helicity = Helicity::random)
+  {
+    return _c2[(n_currents +
+                (i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl)) *
+                   _batch_size +
+               evt];
+  }
+  C external_c2(int evt, int i, Helicity helicity = Helicity::random) const
+  {
+    return _c2[(n_currents +
+                (i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl)) *
+                   _batch_size +
+               evt];
+  }
+  C& external_c3(int evt, int i, Helicity helicity = Helicity::random)
+  {
+    return _c3[(n_currents +
+                (i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl)) *
+                   _batch_size +
+               evt];
+  }
+  C external_c3(int evt, int i, Helicity helicity = Helicity::random) const
+  {
+    return _c3[(n_currents +
+                (i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl)) *
+                   _batch_size +
+               evt];
   }
 
   double& me_real(int evt, int perm)

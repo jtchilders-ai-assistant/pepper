@@ -9,6 +9,9 @@ struct Weyl;
 
 struct CVec4 : std::array<C, 4> {
 
+  // Make base class constructors available
+  using std::array<C, 4>::array;
+
   // Construct a complex (contravariant Lorentz) 4-vector from two Weyl spinors,
   // using the construction in
   // https://de.m.wikipedia.org/wiki/Spinor-Helizitäts-Formalismus .  This
