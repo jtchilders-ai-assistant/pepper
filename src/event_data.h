@@ -48,6 +48,7 @@ public:
 
         _me_real(_batch_size * n_me, 0.0), _me_imag(_batch_size * n_me, 0.0)
   {
+    (void)helicity_mode;
   }
 
   int batch_size() { return _batch_size; };
@@ -80,81 +81,136 @@ public:
   double& x2(int evt) { return _x2[evt]; }
   double x2(int evt) const { return _x2[evt]; }
 
-  C& c0(int evt, int c) { return _c0[c * _batch_size + evt]; }
-  C c0(int evt, int c) const { return _c0[c * _batch_size + evt]; }
+  double& internal_e(int evt, int ptcl)
+  {
+    return _e[(n_external_states + ptcl) * _batch_size + evt];
+  }
+  double internal_e(int evt, int ptcl) const
+  {
+    return _e[(n_external_states + ptcl) * _batch_size + evt];
+  }
+  double& internal_px(int evt, int ptcl)
+  {
+    return _px[(n_external_states + ptcl) * _batch_size + evt];
+  }
+  double internal_px(int evt, int ptcl) const
+  {
+    return _px[(n_external_states + ptcl) * _batch_size + evt];
+  }
+  double& internal_py(int evt, int ptcl)
+  {
+    return _py[(n_external_states + ptcl) * _batch_size + evt];
+  }
+  double internal_py(int evt, int ptcl) const
+  {
+    return _py[(n_external_states + ptcl) * _batch_size + evt];
+  }
+  double& internal_pz(int evt, int ptcl)
+  {
+    return _pz[(n_external_states + ptcl) * _batch_size + evt];
+  }
+  double internal_pz(int evt, int ptcl) const
+  {
+    return _pz[(n_external_states + ptcl) * _batch_size + evt];
+  }
 
-  CVec4 external_c(int evt, int i, Helicity helicity = Helicity::random)
+  CVec4 c(int evt, int i, Helicity helicity = Helicity::random)
   {
     CVec4 ret;
-    ret[0] = external_c0(evt, i, helicity);
-    ret[1] = external_c1(evt, i, helicity);
-    ret[2] = external_c2(evt, i, helicity);
-    ret[3] = external_c3(evt, i, helicity);
+    ret[0] = c0(evt, i, helicity);
+    ret[1] = c1(evt, i, helicity);
+    ret[2] = c2(evt, i, helicity);
+    ret[3] = c3(evt, i, helicity);
     return ret;
   }
-  void set_external_c(int evt, int i, const CVec4& c,
-                      Helicity helicity = Helicity::random)
+  void set_c(int evt, int i, const CVec4& c,
+             Helicity helicity = Helicity::random)
   {
-    external_c0(evt, i, helicity) = c[0];
-    external_c1(evt, i, helicity) = c[1];
-    external_c2(evt, i, helicity) = c[2];
-    external_c3(evt, i, helicity) = c[3];
+    c0(evt, i, helicity) = c[0];
+    c1(evt, i, helicity) = c[1];
+    c2(evt, i, helicity) = c[2];
+    c3(evt, i, helicity) = c[3];
   }
-  C& external_c0(int evt, int i, Helicity helicity = Helicity::random)
+  C& c0(int evt, int i, Helicity helicity = Helicity::random)
   {
-    return _c0[(n_internal_states +
-                (i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl)) *
+    return _c0[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
                    _batch_size +
                evt];
   }
-  C external_c0(int evt, int i, Helicity helicity = Helicity::random) const
+  C c0(int evt, int i, Helicity helicity = Helicity::random) const
   {
-    return _c0[(n_internal_states +
-                (i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl)) *
+    return _c0[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
                    _batch_size +
                evt];
   }
-  C& external_c1(int evt, int i, Helicity helicity = Helicity::random)
+  C& c1(int evt, int i, Helicity helicity = Helicity::random)
   {
-    return _c1[(n_internal_states +
-                (i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl)) *
+    return _c1[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
                    _batch_size +
                evt];
   }
-  C external_c1(int evt, int i, Helicity helicity = Helicity::random) const
+  C c1(int evt, int i, Helicity helicity = Helicity::random) const
   {
-    return _c1[(n_internal_states +
-                (i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl)) *
+    return _c1[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
                    _batch_size +
                evt];
   }
-  C& external_c2(int evt, int i, Helicity helicity = Helicity::random)
+  C& c2(int evt, int i, Helicity helicity = Helicity::random)
   {
-    return _c2[(n_internal_states +
-                (i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl)) *
+    return _c2[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
                    _batch_size +
                evt];
   }
-  C external_c2(int evt, int i, Helicity helicity = Helicity::random) const
+  C c2(int evt, int i, Helicity helicity = Helicity::random) const
   {
-    return _c2[(n_internal_states +
-                (i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl)) *
+    return _c2[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
                    _batch_size +
                evt];
   }
-  C& external_c3(int evt, int i, Helicity helicity = Helicity::random)
+  C& c3(int evt, int i, Helicity helicity = Helicity::random)
   {
-    return _c3[(n_internal_states +
-                (i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl)) *
+    return _c3[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
                    _batch_size +
                evt];
   }
-  C external_c3(int evt, int i, Helicity helicity = Helicity::random) const
+  C c3(int evt, int i, Helicity helicity = Helicity::random) const
   {
-    return _c3[(n_internal_states +
-                (i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl)) *
+    return _c3[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
                    _batch_size +
                evt];
+  }
+
+  C& internal_c0(int evt, int c)
+  {
+    return _c0[(n_external_helicity_states + c) * _batch_size + evt];
+  }
+  C internal_c0(int evt, int c) const
+  {
+    return _c0[(n_external_helicity_states + c) * _batch_size + evt];
+  }
+  C& internal_c1(int evt, int c)
+  {
+    return _c1[(n_external_helicity_states + c) * _batch_size + evt];
+  }
+  C internal_c1(int evt, int c) const
+  {
+    return _c1[(n_external_helicity_states + c) * _batch_size + evt];
+  }
+  C& internal_c2(int evt, int c)
+  {
+    return _c2[(n_external_helicity_states + c) * _batch_size + evt];
+  }
+  C internal_c2(int evt, int c) const
+  {
+    return _c2[(n_external_helicity_states + c) * _batch_size + evt];
+  }
+  C& internal_c3(int evt, int c)
+  {
+    return _c3[(n_external_helicity_states + c) * _batch_size + evt];
+  }
+  C internal_c3(int evt, int c) const
+  {
+    return _c3[(n_external_helicity_states + c) * _batch_size + evt];
   }
 
   double& me_real(int evt, int perm)

@@ -35,7 +35,7 @@ void Event_data::debug_c(int evt)
     println("[DEBUG] External currents for evt ", evt + 1, "/", _batch_size,
             ':');
     for (int p {0}; p < _n_ptcl; ++p) {
-      CVec4 current {external_c(evt, p, Helicity::random)};
+      CVec4 current {c(evt, p, Helicity::random)};
       println("[DEBUG] Evt ", evt + 1, "/", _batch_size, " j_ext for ptcl #", p,
               " = ", current);
     }
@@ -48,7 +48,7 @@ void Event_data::debug_c(int evt)
       println("[DEBUG] External currents for evt ", evt + 1, "/", _batch_size,
               ", helicity=", h, ':');
       for (int p {0}; p < _n_ptcl; ++p) {
-        CVec4 current {external_c(evt, p, static_cast<Helicity>(h))};
+        CVec4 current {c(evt, p, static_cast<Helicity>(h))};
         println("[DEBUG] ptcl #", p, " = ", current);
       }
     }
