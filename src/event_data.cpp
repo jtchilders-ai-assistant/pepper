@@ -24,13 +24,12 @@ void Event_data::debug_c(int evt)
   (void)evt;
 #if !NDEBUG
   println("[DEBUG] Internal currents:");
-  for (int c {0}; c < n_currents; ++c) {
+  for (int c {0}; c < n_internal_states; ++c) {
     std::vector<C> current {c0(evt, c)};
     println("[DEBUG] Evt ", evt + 1, "/", _batch_size, " j #", c, " = ",
             current);
   }
-  const int n_external_currents = int(_c0.size() / _batch_size - n_currents);
-  if (n_external_currents == _n_ptcl) {
+  if (n_external_helicity_states == _n_ptcl) {
     // For each particle, only a single helicity has been stored. This means
     // that we are dealing with a random sample of helicities.
     println("[DEBUG] External currents for evt ", evt + 1, "/", _batch_size,

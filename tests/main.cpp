@@ -94,16 +94,7 @@ TEST_CASE("gggg event")
 {
   const Process proc {"g g -> g g"};
   const int n_ptcl {proc.n_ptcl()};
-  int n_currents = (n_ptcl * (n_ptcl - 1)) / 2;
-  int n_random_numbers_per_event = 4 * (n_ptcl - 2);
-  int n_external_currents = 2 * n_ptcl;
-  Event_data evt {n_ptcl,
-                  n_currents,
-                  n_external_currents,
-                  n_random_numbers_per_event,
-                  0,
-                  0,
-                  1};
+  Event_data evt {n_ptcl, Helicity_mode::summing, 0, 1};
   Helicity_configurations hel_conf {Helicity_mode::summing, n_ptcl};
 
   // TODO: Hard-code random numbers instead, because as long as we have no

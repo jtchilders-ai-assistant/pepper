@@ -25,27 +25,11 @@ int main(int argc, char* argv[])
   const int n_perm {perm.n()};
   const Colour_factors cf {proc.uid(), n_perm, s};
 
-  const int n_me {n_perm *
-                  (s.helicity_mode == Helicity_mode::cached_summing ? 2 : 1)};
   const int n_ptcl {proc.n_ptcl()};
-  int n_currents = (n_ptcl * (n_ptcl - 1)) / 2;
-  int n_external_currents = 0;
-  int n_random_numbers_per_event = 4 * (n_ptcl - 2);
-  if (s.helicity_mode == Helicity_mode::sampling) {
-    // For helicity sampling, we need a random number per event to sample its
-    // helicity configuration, and we need to hold the corresponding external
-    // states.
-    n_random_numbers_per_event++;
-    n_external_currents = n_ptcl;
-  }
-  else {
-    // For helicity summing, we want to precalculate and hold external states
-    // in both their "+" and "-" helicities.
-    n_external_currents = 2 * n_ptcl;
-  }
-  Event_data evt {
-      n_ptcl, n_currents, n_external_currents, n_random_numbers_per_event,
-      n_perm, n_me,       s.batch_size};
+  Event_data evt {n_ptcl,
+                  s.helicity_mode,
+                  n_perm,
+                  s.batch_size};
 
   int n_passed = 0;
   Massless_rambo rambo {n_ptcl, 14000};

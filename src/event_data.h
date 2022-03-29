@@ -3,6 +3,7 @@
 
 #include "cvec4.h"
 #include "helicity.h"
+#include "helicity_configurations.h"
 #include "math.h"
 #include "vec4.h"
 #include <vector>
@@ -10,20 +11,42 @@
 class Event_data {
 
 public:
-  Event_data(int __n_ptcl, int _n_currents, int _n_external_currents,
-             int _n_random_numbers_per_event, int _n_perm, int _n_me,
+  Event_data(int __n_ptcl, Helicity_mode hmode, int _n_perm,
              int __batch_size = 1)
       : _batch_size {__batch_size}, _n_ptcl {__n_ptcl}, n_perm {_n_perm},
-        n_currents {_n_currents}, _w(_batch_size, 1.0),
-        _r(_batch_size * _n_random_numbers_per_event, -1.0),
-        _e(_batch_size * _n_ptcl, 0.0), _px(_batch_size * _n_ptcl, 0.0),
-        _py(_batch_size * _n_ptcl, 0.0), _pz(_batch_size * _n_ptcl, 0.0),
+        helicity_mode {hmode},
+
+        n_internal_states {(_n_ptcl * (_n_ptcl - 1)) / 2},
+        n_external_states {_n_ptcl},
+
+        // For helicity sampling, we need a random number per event to sample
+        // its helicity configuration, and we need to hold the corresponding
+        // external states.
+        // For helicity summing, we want to precalculate and hold external
+        // states in both their "+" and "-" helicities.
+        n_external_helicity_states {
+            hmode == Helicity_mode::sampling ? _n_ptcl : 2 * _n_ptcl},
+        n_random_numbers_per_event {hmode == Helicity_mode::sampling
+                                        ? 4 * (_n_ptcl - 2) + 1
+                                        : 4 * (_n_ptcl - 2)},
+        n_me {n_perm * (hmode == Helicity_mode::cached_summing ? 2 : 1)},
+
+        _w(_batch_size, 1.0),
+        _r(_batch_size * n_random_numbers_per_event, -1.0),
+
+        _e(_batch_size * (n_internal_states + n_external_states), 0.0),
+        _px(_batch_size * (n_internal_states + n_external_states), 0.0),
+        _py(_batch_size * (n_internal_states + n_external_states), 0.0),
+        _pz(_batch_size * (n_internal_states + n_external_states), 0.0),
+
         _x1(_batch_size, 1.0), _x2(_batch_size, 1.0),
-        _c0(_batch_size * (n_currents + _n_external_currents)),
-        _c1(_batch_size * (n_currents + _n_external_currents)),
-        _c2(_batch_size * (n_currents + _n_external_currents)),
-        _c3(_batch_size * (n_currents + _n_external_currents)),
-        _me_real(_batch_size * _n_me, 0.0), _me_imag(_batch_size * _n_me, 0.0)
+
+        _c0(_batch_size * (n_internal_states + n_external_helicity_states)),
+        _c1(_batch_size * (n_internal_states + n_external_helicity_states)),
+        _c2(_batch_size * (n_internal_states + n_external_helicity_states)),
+        _c3(_batch_size * (n_internal_states + n_external_helicity_states)),
+
+        _me_real(_batch_size * n_me, 0.0), _me_imag(_batch_size * n_me, 0.0)
   {
   }
 
@@ -79,56 +102,56 @@ public:
   }
   C& external_c0(int evt, int i, Helicity helicity = Helicity::random)
   {
-    return _c0[(n_currents +
+    return _c0[(n_internal_states +
                 (i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl)) *
                    _batch_size +
                evt];
   }
   C external_c0(int evt, int i, Helicity helicity = Helicity::random) const
   {
-    return _c0[(n_currents +
+    return _c0[(n_internal_states +
                 (i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl)) *
                    _batch_size +
                evt];
   }
   C& external_c1(int evt, int i, Helicity helicity = Helicity::random)
   {
-    return _c1[(n_currents +
+    return _c1[(n_internal_states +
                 (i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl)) *
                    _batch_size +
                evt];
   }
   C external_c1(int evt, int i, Helicity helicity = Helicity::random) const
   {
-    return _c1[(n_currents +
+    return _c1[(n_internal_states +
                 (i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl)) *
                    _batch_size +
                evt];
   }
   C& external_c2(int evt, int i, Helicity helicity = Helicity::random)
   {
-    return _c2[(n_currents +
+    return _c2[(n_internal_states +
                 (i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl)) *
                    _batch_size +
                evt];
   }
   C external_c2(int evt, int i, Helicity helicity = Helicity::random) const
   {
-    return _c2[(n_currents +
+    return _c2[(n_internal_states +
                 (i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl)) *
                    _batch_size +
                evt];
   }
   C& external_c3(int evt, int i, Helicity helicity = Helicity::random)
   {
-    return _c3[(n_currents +
+    return _c3[(n_internal_states +
                 (i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl)) *
                    _batch_size +
                evt];
   }
   C external_c3(int evt, int i, Helicity helicity = Helicity::random) const
   {
-    return _c3[(n_currents +
+    return _c3[(n_internal_states +
                 (i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl)) *
                    _batch_size +
                evt];
@@ -177,7 +200,12 @@ private:
   int _batch_size;
   int _n_ptcl;
   int n_perm;
-  int n_currents;
+  Helicity_mode helicity_mode;
+  int n_internal_states;
+  int n_external_states;
+  int n_external_helicity_states;
+  int n_random_numbers_per_event;
+  int n_me;
 
   // Weights
   std::vector<double> _w;
