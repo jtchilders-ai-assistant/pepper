@@ -8,6 +8,7 @@
 #include "print.h"
 #include "process.h"
 #include "rambo.h"
+#include "recursion.h"
 #include "rng.h"
 #include "settings.h"
 
@@ -64,6 +65,7 @@ int main(int argc, char* argv[])
           print(perm.get(p, i), ' ');
         }
         println();
+        prepare_recursion(evt, perm, p);
       }
     }
   }

@@ -3,15 +3,16 @@
 
 #include <array>
 
-Vec4 Event_data::p(int evt, int ptcl) const
-{
-  return {e(evt, ptcl), px(evt, ptcl), py(evt, ptcl), pz(evt, ptcl)};
-}
-
 void Event_data::debug_p(int evt)
 {
   (void)evt;
 #if !NDEBUG
+  println("[DEBUG] Internal momenta:");
+  for (int i {0}; i < n_internal_states; ++i) {
+    Vec4 current {internal_p(evt, i)};
+    println("[DEBUG] Evt ", evt + 1, "/", _batch_size, " j #", i, " = ",
+            current);
+  }
   for (int ptcl {0}; ptcl < _n_ptcl; ++ptcl) {
     println("[DEBUG] Evt ", evt + 1, "/", _batch_size, " p #", ptcl, " = ",
             p(evt, ptcl));
@@ -25,7 +26,7 @@ void Event_data::debug_c(int evt)
 #if !NDEBUG
   println("[DEBUG] Internal currents:");
   for (int c {0}; c < n_internal_states; ++c) {
-    std::vector<C> current {c0(evt, c)};
+    CVec4 current {internal_c(evt, c)};
     println("[DEBUG] Evt ", evt + 1, "/", _batch_size, " j #", c, " = ",
             current);
   }

@@ -61,7 +61,15 @@ public:
   std::vector<double>& r() { return _r; }
   double r(int evt, int i) const { return _r[i * _batch_size + evt]; }
 
-  Vec4 p(int evt, int ptcl) const;
+  Vec4 p(int evt, int ptcl) const
+  {
+    return {e(evt, ptcl), px(evt, ptcl), py(evt, ptcl), pz(evt, ptcl)};
+  }
+  Vec4 internal_p(int evt, int i) const
+  {
+    return {internal_e(evt, i), internal_px(evt, i), internal_py(evt, i),
+            internal_pz(evt, i)};
+  }
 
   double& e(int evt, int ptcl) { return _e[ptcl * _batch_size + evt]; }
   double e(int evt, int ptcl) const { return _e[ptcl * _batch_size + evt]; }
@@ -81,37 +89,37 @@ public:
   double& x2(int evt) { return _x2[evt]; }
   double x2(int evt) const { return _x2[evt]; }
 
-  double& internal_e(int evt, int ptcl)
+  double& internal_e(int evt, int i)
   {
-    return _e[(n_external_states + ptcl) * _batch_size + evt];
+    return _e[(n_external_states + i) * _batch_size + evt];
   }
-  double internal_e(int evt, int ptcl) const
+  double internal_e(int evt, int i) const
   {
-    return _e[(n_external_states + ptcl) * _batch_size + evt];
+    return _e[(n_external_states + i) * _batch_size + evt];
   }
-  double& internal_px(int evt, int ptcl)
+  double& internal_px(int evt, int i)
   {
-    return _px[(n_external_states + ptcl) * _batch_size + evt];
+    return _px[(n_external_states + i) * _batch_size + evt];
   }
-  double internal_px(int evt, int ptcl) const
+  double internal_px(int evt, int i) const
   {
-    return _px[(n_external_states + ptcl) * _batch_size + evt];
+    return _px[(n_external_states + i) * _batch_size + evt];
   }
-  double& internal_py(int evt, int ptcl)
+  double& internal_py(int evt, int i)
   {
-    return _py[(n_external_states + ptcl) * _batch_size + evt];
+    return _py[(n_external_states + i) * _batch_size + evt];
   }
-  double internal_py(int evt, int ptcl) const
+  double internal_py(int evt, int i) const
   {
-    return _py[(n_external_states + ptcl) * _batch_size + evt];
+    return _py[(n_external_states + i) * _batch_size + evt];
   }
-  double& internal_pz(int evt, int ptcl)
+  double& internal_pz(int evt, int i)
   {
-    return _pz[(n_external_states + ptcl) * _batch_size + evt];
+    return _pz[(n_external_states + i) * _batch_size + evt];
   }
-  double internal_pz(int evt, int ptcl) const
+  double internal_pz(int evt, int i) const
   {
-    return _pz[(n_external_states + ptcl) * _batch_size + evt];
+    return _pz[(n_external_states + i) * _batch_size + evt];
   }
 
   CVec4 c(int evt, int i, Helicity helicity = Helicity::random)
@@ -121,6 +129,15 @@ public:
     ret[1] = c1(evt, i, helicity);
     ret[2] = c2(evt, i, helicity);
     ret[3] = c3(evt, i, helicity);
+    return ret;
+  }
+  CVec4 internal_c(int evt, int i)
+  {
+    CVec4 ret;
+    ret[0] = internal_c0(evt, i);
+    ret[1] = internal_c1(evt, i);
+    ret[2] = internal_c2(evt, i);
+    ret[3] = internal_c3(evt, i);
     return ret;
   }
   void set_c(int evt, int i, const CVec4& c,

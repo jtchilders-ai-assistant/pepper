@@ -75,6 +75,8 @@ add_library(bg2lib
   src/cvec4.cpp
   src/weyl.h
   src/weyl.cpp
+  src/recursion.h
+  src/recursion.cpp
   src/rng.cpp
   src/floating_point_comparisons.h
   src/rng.h
