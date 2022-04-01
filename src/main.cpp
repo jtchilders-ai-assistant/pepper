@@ -57,6 +57,7 @@ int main(int argc, char* argv[])
         hel_conf.precalculate_external_states(evt, proc);
         evt.debug_c(0);
       }
+      hel_conf.debug_current(evt, 0);
 
       for (int p {0}; p < n_perm; ++p) {
         // Fetch current permutation
@@ -65,7 +66,8 @@ int main(int argc, char* argv[])
           print(perm.get(p, i), ' ');
         }
         println();
-        prepare_recursion(evt, perm, p);
+        prepare_recursion(evt, hel_conf, perm, p);
+        evt.debug_c(0);
       }
     }
   }

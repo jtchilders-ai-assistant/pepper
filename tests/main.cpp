@@ -201,7 +201,7 @@ TEST_CASE("gggg event")
   const int n_perm {perm.n()};
   for (int p {0}; p < n_perm; ++p) {
     const int finally_contracted_index {perm.get(p, 0)};
-    prepare_recursion(evt, perm, p);
+    prepare_recursion(evt, hel_conf, perm, p);
     // Check momentum conservation after summing internal momenta.
     CHECK(evt.internal_e(0, n_ptcl * (n_ptcl - 1) / 2 - 1) ==
           doctest::Approx(-evt.e(0, finally_contracted_index)));

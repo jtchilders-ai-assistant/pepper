@@ -122,7 +122,7 @@ public:
     return _pz[(n_external_states + i) * _batch_size + evt];
   }
 
-  CVec4 c(int evt, int i, Helicity helicity = Helicity::random)
+  CVec4 c(int evt, int i, Helicity helicity = Helicity::random) const
   {
     CVec4 ret;
     ret[0] = c0(evt, i, helicity);
@@ -131,7 +131,7 @@ public:
     ret[3] = c3(evt, i, helicity);
     return ret;
   }
-  CVec4 internal_c(int evt, int i)
+  CVec4 internal_c(int evt, int i) const
   {
     CVec4 ret;
     ret[0] = internal_c0(evt, i);
@@ -147,6 +147,13 @@ public:
     c1(evt, i, helicity) = c[1];
     c2(evt, i, helicity) = c[2];
     c3(evt, i, helicity) = c[3];
+  }
+  void set_internal_c(int evt, int i, const CVec4& c)
+  {
+    internal_c0(evt, i) = c[0];
+    internal_c1(evt, i) = c[1];
+    internal_c2(evt, i) = c[2];
+    internal_c3(evt, i) = c[3];
   }
   C& c0(int evt, int i, Helicity helicity = Helicity::random)
   {

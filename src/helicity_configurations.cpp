@@ -39,8 +39,7 @@ Helicity_mode to_helicity_mode(const std::string& s)
 bool Helicity_configurations::advance()
 {
   current++;
-  VAR(current);
-  switch (mode) {
+  switch (_mode) {
   case Helicity_mode::summing:
   case Helicity_mode::cached_summing:
     return (current < n_helicities);
@@ -49,40 +48,24 @@ bool Helicity_configurations::advance()
   }
 }
 
-void Helicity_configurations::construct_external_state(
-    Event_data& evt, const Process& proc, const Helicity fixed_helicity) const
+void Helicity_configurations::debug_current(Event_data& evt, int evt_idx) const
 {
-  const int n_ptcl = evt.n_ptcl();
-  const int batch_size = evt.batch_size();
-
-  for (int p {0}; p < n_ptcl; ++p) {
-    const int ptcl {proc.particle_all_outgoing(p)};
-
-    for (int i {0}; i < batch_size; ++i) {
-
-      // Determine selected helicity configuration
-      int current_i {-1};
-      if (fixed_helicity == Helicity::random) {
-        current_i =
-            r_to_int_range(evt.r(i, (n_ptcl - 2) * 4), 0, n_helicities - 1);
-      }
-
-      // Determine helicity
-      Helicity helicity {fixed_helicity};
-      if (helicity == Helicity::random) {
-        helicity = static_cast<Helicity>((current_i & (1 << p)) >> p);
-      }
-
-      Vec4 mom = evt.p(i, p);
-
-      if (ptcl == 0) {
-        const CVec4 j {build_massless_polarisation_vector(mom, helicity)};
-        evt.set_c(i, p, j, helicity);
-      } else {
-        // TODO: Implement quark spinor construction
-      }
-    }
+#ifndef NDEBUG
+  print("Helicity configuration ", current, " = (");
+  for (int p {0}; p < evt.n_ptcl(); ++p) {
+    print(helicity(evt, evt_idx, p));
   }
+  println(")");
+#endif
+}
+
+Helicity Helicity_configurations::helicity(Event_data& evt, int evt_idx,
+                                           int particle_index) const
+{
+  // Determine selected helicity configuration
+  int current_i = resolve_current(evt, evt_idx);
+  return static_cast<Helicity>((current_i & (1 << particle_index)) >>
+                               particle_index);
 }
 
 void Helicity_configurations::precalculate_all_external_states(
@@ -97,4 +80,43 @@ void Helicity_configurations::precalculate_external_states(
     Event_data& evt, const Process& proc) const
 {
   construct_external_state(evt, proc);
+}
+
+void Helicity_configurations::construct_external_state(
+    Event_data& evt, const Process& proc, const Helicity fixed_helicity) const
+{
+  const int n_ptcl = evt.n_ptcl();
+  const int batch_size = evt.batch_size();
+  Helicity current_helicity {fixed_helicity};
+
+  for (int p {0}; p < n_ptcl; ++p) {
+    const int ptcl {proc.particle_all_outgoing(p)};
+
+    for (int i {0}; i < batch_size; ++i) {
+
+      // Resolve helicity if to be chosen randomly
+      if (fixed_helicity == Helicity::random) {
+        current_helicity = helicity(evt, i, p);
+      }
+
+      if (ptcl == 0) {
+        const CVec4 j {
+            build_massless_polarisation_vector(evt.p(i, p), current_helicity)};
+        evt.set_c(i, p, j, current_helicity);
+      }
+      else {
+        // TODO: Implement quark spinor construction
+      }
+    }
+  }
+}
+
+int Helicity_configurations::resolve_current(Event_data& evt, int evt_idx) const
+{
+  int current_i {current};
+  if (_mode == Helicity_mode::sampling) {
+    current_i = r_to_int_range(evt.r(evt_idx, (evt.n_ptcl() - 2) * 4), 0,
+                               n_helicities - 1);
+  }
+  return current_i;
 }
