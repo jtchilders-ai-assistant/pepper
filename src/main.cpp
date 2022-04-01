@@ -38,6 +38,8 @@ int main(int argc, char* argv[])
 
   Helicity_configurations hel_conf {s.helicity_mode, n_ptcl};
 
+  const BG_recursion bg {n_ptcl};
+
   for (int b {0}; b < s.n_batches; ++b) {
     println("Batch ", b);
     fill_random_numbers(evt);
@@ -66,8 +68,9 @@ int main(int argc, char* argv[])
           print(perm.get(p, i), ' ');
         }
         println();
-        prepare_recursion(evt, hel_conf, perm, p);
+        bg.prepare(evt, hel_conf, perm, p);
         evt.debug_c(0);
+        bg.perform(evt);
       }
     }
   }

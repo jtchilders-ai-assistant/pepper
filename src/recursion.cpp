@@ -4,16 +4,16 @@
 #include "melia_permutations.h"
 #include "print.h"
 
-void prepare_recursion(Event_data& evt, const Helicity_configurations& hel_conf,
-                       const Melia_permutations& perm, int perm_index)
+void BG_recursion::prepare(Event_data& evt,
+                           const Helicity_configurations& hel_conf,
+                           const Melia_permutations& perm, int perm_index) const
 {
-  const int n_ptcl {evt.n_ptcl()};
   const int batch_size {evt.batch_size()};
 
   // Copy external momenta into internal momentum storage re-ordered according
   // to the permutation, leaving out the momentum of the particle which takes
   // part in the final contraction only.
-  for (int to {0}; to < n_ptcl - 1; ++to) {
+  for (int to {0}; to < n - 1; ++to) {
     for (int i {0}; i < batch_size; ++i) {
       const int from {perm.get(perm_index, to + 1)};
       evt.internal_e(i, to) = evt.e(i, from);
@@ -24,11 +24,11 @@ void prepare_recursion(Event_data& evt, const Helicity_configurations& hel_conf,
   }
 
   // Calculate intermal momenta sums.
-  for (int d {0}, from2 {1}, to {n_ptcl - 1}; d < n_ptcl - 1; ++d) {
+  for (int d {0}, from2 {1}, to {n - 1}; d < n - 1; ++d) {
     // d gives the diagonal of the "current matrix", with 0 being the main
     // diagonal, 1 the first side diagonal, etc.
     // Pick first index from main diagonal.
-    for (int from1 {0}; from1 < n_ptcl - 2 - d; from1++, from2++, to++) {
+    for (int from1 {0}; from1 < n - 2 - d; from1++, from2++, to++) {
       for (int i {0}; i < batch_size; ++i) {
         evt.internal_e(i, to) =
             evt.internal_e(i, from1) + evt.internal_e(i, from2);
@@ -50,7 +50,7 @@ void prepare_recursion(Event_data& evt, const Helicity_configurations& hel_conf,
   // summing, we must copy the correct state according to the current helicity
   // configuration.
   Helicity helicity {Helicity::random};
-  for (int to {0}; to < n_ptcl - 1; ++to) {
+  for (int to {0}; to < n - 1; ++to) {
     for (int i {0}; i < batch_size; ++i) {
       const int from {perm.get(perm_index, to + 1)};
       if (hel_conf.mode() != Helicity_mode::sampling) {
@@ -59,4 +59,35 @@ void prepare_recursion(Event_data& evt, const Helicity_configurations& hel_conf,
       evt.set_internal_c(i, to, evt.c(i, from, helicity));
     }
   }
+}
+
+void BG_recursion::perform(Event_data& evt) const
+{
+  // Iterate diagonals of the current matrix.
+  for (int m {1}; m < n; m++) {
+
+    // TODO: Monitor if a diagonal is zero and bail out early as in v1?
+
+    // Iterate entries on the mth diagonal.
+    for (int k {0}; k < n - m - 1; k++) {
+
+      // Iterate possible three vertices.
+      for (int i {k}; i < k + m; i++) {
+        // TODO: evaluate three vertex
+
+        // Iterate possible four vertices.
+        for (int j {i + 1}; j < k + m; j++) {
+          // TODO: evaluate three vertex
+        }
+      }
+      if (m < n - 2)
+        // TODO: add propagator
+        index(k, k + m);
+    }
+  }
+}
+
+void BG_recursion::evaluate_propagator(Event_data& evt, int idx) const
+{
+  // TODO: implement
 }
