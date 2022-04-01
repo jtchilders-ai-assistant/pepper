@@ -81,13 +81,20 @@ void BG_recursion::perform(Event_data& evt) const
         }
       }
       if (m < n - 2)
-        // TODO: add propagator
-        index(k, k + m);
+        evaluate_propagator(evt, index(k, k + m));
     }
   }
 }
 
 void BG_recursion::evaluate_propagator(Event_data& evt, int idx) const
 {
-  // TODO: implement
+  const int batch_size {evt.batch_size()};
+  for (int i {0}; i < batch_size; ++i) {
+    Vec4 mom {evt.internal_p(i, idx)};
+    double prop {1.0 / mom.abs2()};
+    evt.internal_c0(i, idx) *= prop;
+    evt.internal_c1(i, idx) *= prop;
+    evt.internal_c2(i, idx) *= prop;
+    evt.internal_c3(i, idx) *= prop;
+  }
 }
