@@ -1,6 +1,18 @@
 #include "helicity.h"
 #include "weyl.h"
 
+std::ostream& operator<<(std::ostream& os, Helicity h)
+{
+  switch (h) {
+    case Helicity::random:
+      return os << "random";
+    case Helicity::plus:
+      return os << "+";
+    case Helicity::minus:
+      return os << "-";
+  }
+}
+
 // Auxiliary vector k used to build polarisation vectors.
 // These correspond to the k^\pm defined in arXiv:0808.3674.
 const Vec4 k {1.0, M_SQRT1_2, M_SQRT1_2, 0.0};
