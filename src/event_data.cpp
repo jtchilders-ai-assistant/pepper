@@ -56,3 +56,16 @@ void Event_data::debug_c(int evt)
   }
 #endif
 }
+
+void Event_data::debug_me(int evt)
+{
+  (void)evt;
+#if !NDEBUG
+  println("[DEBUG] Matrix elements:");
+  for (int p {0}; p < n_perm; ++p) {
+    C me {me_real(evt, p), me_imag(evt, p)};
+    println("[DEBUG] perm #", p, " = ", me);
+  }
+#endif
+}
+

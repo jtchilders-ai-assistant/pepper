@@ -11,6 +11,12 @@ struct Vec4 : std::array<double, 4> {
   double abs2() const { return (*this) * (*this); };
   double p_plus() const { return (*this)[0] + (*this)[3]; }
   double p_minus() const { return (*this)[0] - (*this)[3]; }
+  Vec4& operator+=(const Vec4& rhs)
+  {
+    for (int i {0}; i < 4; ++i)
+      (*this)[i] += rhs[i];
+    return *this;
+  }
   Vec4& operator-=(const Vec4& rhs)
   {
     for (int i {0}; i < 4; ++i)
@@ -25,6 +31,7 @@ struct Vec4 : std::array<double, 4> {
   }
   friend Vec4 operator*(Vec4 lhs, double rhs) { return lhs *= rhs; }
   friend Vec4 operator*(double lhs, Vec4 rhs) { return rhs *= lhs; }
+  friend Vec4 operator+(Vec4 lhs, const Vec4& rhs) { return lhs += rhs; }
   friend Vec4 operator-(Vec4 lhs, const Vec4& rhs) { return lhs -= rhs; }
   friend double operator*(const Vec4& lhs, const Vec4& rhs)
   {

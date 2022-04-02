@@ -22,8 +22,8 @@ int main(int argc, char* argv[])
   const Process proc {s.process};
 
   const Melia_permutations perm {proc};
-
   const int n_perm {perm.n()};
+
   const Colour_factors cf {proc.uid(), n_perm, s};
 
   const int n_ptcl {proc.n_ptcl()};
@@ -44,34 +44,28 @@ int main(int argc, char* argv[])
     println("Batch ", b);
     fill_random_numbers(evt);
     rambo.fill_momenta(evt);
-    evt.debug_p(0);
     n_passed += cuts.apply(evt);
     rambo.update_weights(evt);
 
     if (s.helicity_mode != Helicity_mode::sampling) {
       hel_conf.precalculate_all_external_states(evt, proc);
-      evt.debug_c(0);
     }
 
     for (hel_conf.reset(); hel_conf.advance();) {
 
-      if (s.helicity_mode == Helicity_mode::sampling) {
-        hel_conf.precalculate_external_states(evt, proc);
-        evt.debug_c(0);
-      }
       hel_conf.debug_current(evt, 0);
 
-      for (int p {0}; p < n_perm; ++p) {
-        // Fetch current permutation
-        print("Permutation ");
-        for (int i {0}; i < n_ptcl; ++i) {
-          print(perm.get(p, i), ' ');
-        }
-        println();
-        bg.prepare(evt, hel_conf, perm, p);
-        evt.debug_c(0);
-        bg.perform(evt);
+      if (s.helicity_mode == Helicity_mode::sampling) {
+        hel_conf.precalculate_external_states(evt, proc);
       }
+
+      for (int p {0}; p < n_perm; ++p) {
+        bg.prepare(evt, hel_conf, perm, p);
+        bg.perform(evt);
+        bg.fill_matrix_elements(evt, hel_conf, perm, p);
+      }
+
+      evt.debug_me(0);
     }
   }
 
