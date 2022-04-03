@@ -7,6 +7,7 @@
 
 // user options (set to their default values)
 struct Settings {
+  Settings();
   void read(int argc, char** argv);
   std::string process {"d u -> d u"};
   std::string data_path {"."};

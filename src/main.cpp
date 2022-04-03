@@ -1,76 +1,13 @@
 #include <cstdlib>
 
-#include "colour_factors.h"
-#include "cuts.h"
-#include "event_data.h"
-#include "helicity_configurations.h"
-#include "melia_permutations.h"
-#include "print.h"
-#include "process.h"
-#include "rambo.h"
-#include "recursion.h"
-#include "rng.h"
+#include "generator.h"
 #include "settings.h"
 
 int main(int argc, char* argv[])
 {
   Settings s;
   s.read(argc, argv);
-
-  init_random_seed();
-
-  const Process proc {s.process};
-
-  const Melia_permutations perm {proc};
-  const int n_perm {perm.n()};
-
-  const Colour_factors cf {proc.uid(), n_perm, s};
-
-  const int n_ptcl {proc.n_ptcl()};
-  Event_data evt {n_ptcl,
-                  s.helicity_mode,
-                  n_perm,
-                  s.batch_size};
-
-  int n_passed = 0;
-  Massless_rambo rambo {n_ptcl, 14000};
-  Cuts cuts {n_ptcl, 20.0, 2.5, 0.4};
-
-  Helicity_configurations hel_conf {s.helicity_mode, n_ptcl};
-
-  const BG_recursion bg {n_ptcl};
-
-  for (int b {0}; b < s.n_batches; ++b) {
-    println("Batch ", b);
-    fill_random_numbers(evt);
-    rambo.fill_momenta(evt);
-    n_passed += cuts.apply(evt);
-    rambo.update_weights(evt);
-
-    if (s.helicity_mode != Helicity_mode::sampling) {
-      hel_conf.precalculate_all_external_states(evt, proc);
-    }
-
-    for (hel_conf.reset(); hel_conf.advance();) {
-
-      hel_conf.debug_current(evt, 0);
-
-      if (s.helicity_mode == Helicity_mode::sampling) {
-        hel_conf.precalculate_external_states(evt, proc);
-      }
-
-      for (int p {0}; p < n_perm; ++p) {
-        bg.prepare(evt, hel_conf, perm, p);
-        bg.perform(evt);
-        bg.fill_matrix_elements(evt, hel_conf, perm, p);
-      }
-
-      evt.debug_me(0);
-    }
-  }
-
-  println("Sampling efficiency ",
-          n_passed / (double)(s.n_batches * s.batch_size));
-
+  Generator gen {s};
+  gen.generate_batches(s.n_batches);
   return EXIT_SUCCESS;
 }

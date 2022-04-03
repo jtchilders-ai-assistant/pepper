@@ -46,7 +46,8 @@ public:
         _c2(_batch_size * (n_internal_states + n_external_helicity_states)),
         _c3(_batch_size * (n_internal_states + n_external_helicity_states)),
 
-        _me_real(_batch_size * n_me, 0.0), _me_imag(_batch_size * n_me, 0.0)
+        _me_real(_batch_size * n_me, 0.0), _me_imag(_batch_size * n_me, 0.0),
+        _me2(_batch_size, 0.0)
   {
     (void)helicity_mode;
   }
@@ -273,6 +274,9 @@ public:
     return _me_imag[(n_perm + perm) * _batch_size + evt];
   }
 
+  double& me2(int evt) { return _me2[evt]; }
+  double me2(int evt) const { return _me2[evt]; }
+
   void debug_p(int evt);
   void debug_c(int evt);
   void debug_me(int evt);
@@ -313,6 +317,7 @@ private:
   // Matrix elements
   std::vector<double> _me_real;
   std::vector<double> _me_imag;
+  std::vector<double> _me2;
 };
 
 #endif

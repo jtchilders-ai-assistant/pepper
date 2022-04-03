@@ -46,12 +46,15 @@ add_library(bg2lib
   src/settings.cpp
   src/system.h
   src/system.cpp
+  src/generator.cpp
+  src/generator.h
   src/process.h
   src/process.cpp
   src/utilities.h
   src/utilities.cpp
   src/math.h
   src/math.cpp
+  src/colour_summer.h
   src/colour_factors.h
   src/colour_factors.cpp
   src/print.h

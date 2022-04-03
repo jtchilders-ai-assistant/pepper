@@ -4,6 +4,7 @@
 
 #include "src/cuts.h"
 #include "src/event_data.h"
+#include "src/generator.h"
 #include "src/math.h"
 #include "src/melia_permutations.h"
 #include "src/process.h"
@@ -47,7 +48,8 @@ TEST_CASE("Factorials")
   CHECK(factorial(10) == 3628800);
 }
 
-void check_permutation(const std::string& proc_str, const std::vector<int>& expected)
+void check_permutation(const std::string& proc_str,
+                       const std::vector<int>& expected)
 {
   const Process proc {proc_str};
   const Melia_permutations perm {proc};
@@ -93,19 +95,20 @@ TEST_CASE("Melia permutations")
 
 TEST_CASE("gggg event")
 {
-  const Process proc {"g g -> g g"};
-  const int n_ptcl {proc.n_ptcl()};
-  Event_data evt {n_ptcl, Helicity_mode::summing, 0, 1};
-  Helicity_configurations hel_conf {Helicity_mode::summing, n_ptcl};
+  // Setup a generator for a single g g -> g g event.
+  Settings s;
+  s.process = "g g -> g g";
+  s.helicity_mode = Helicity_mode::summing;
+  s.batch_size = 1;
+  s.n_batches = 1;
+  Generator gen {s};
+  MC_result mc_result = gen.generate_batches(s.n_batches);
 
   // TODO: Hard-code random numbers instead, because as long as we have no
   // custom rng, we can not be sure that we get te same random numbers on
   // different machines.
-  init_random_seed();
-  fill_random_numbers(evt);
-  
-  Massless_rambo rambo {n_ptcl, 14000};
-  rambo.fill_momenta(evt);
+
+  Event_data evt {gen.event_data()};
   CHECK(evt.e(0, 0) == doctest::Approx(-7000));
   CHECK(evt.e(0, 1) == doctest::Approx(-7000));
   CHECK(evt.e(0, 2) == doctest::Approx(6999.9999999999627));
@@ -123,11 +126,8 @@ TEST_CASE("gggg event")
   CHECK(evt.pz(0, 2) == doctest::Approx(3549.0639821432928));
   CHECK(evt.pz(0, 3) == doctest::Approx(-3549.063982143311));
 
-  Cuts cuts {n_ptcl, 20.0, 2.5, 0.4};
-  int n_passed = cuts.apply(evt);
-  CHECK(n_passed == 1);
+  CHECK(mc_result.n_nonzero == 1);
 
-  hel_conf.precalculate_all_external_states(evt, proc);
   // Polarisation vectors for gluon 0
   CHECK(evt.c0(0, 0, Helicity::plus).real() == doctest::Approx(-0.49999999999999994));
   CHECK(evt.c0(0, 0, Helicity::plus).imag() == doctest::Approx(0.49999999999999994));
@@ -197,14 +197,15 @@ TEST_CASE("gggg event")
   CHECK(evt.c3(0, 3, Helicity::minus).real() == doctest::Approx(-0.70578531013445467));
   CHECK(evt.c3(0, 3, Helicity::minus).imag() == doctest::Approx(-0.043209906253214421));
 
-  const Melia_permutations perm {proc};
-  const BG_recursion bg {n_ptcl};
-  const int n_perm {perm.n()};
-  for (int p {0}; p < n_perm; ++p) {
-    const int finally_contracted_index {perm.get(p, 0)};
-    bg.prepare(evt, hel_conf, perm, p);
+  int n_ptcl {gen.process().n_ptcl()};
+  for (int p {0}; p < gen.permutations().n(); ++p) {
+    const int finally_contracted_index {gen.permutations().get(p, 0)};
+    gen.bg_recursion().prepare(evt, gen.helicity_configurations(),
+                               gen.permutations(), p);
     // Check momentum conservation after summing internal momenta.
     CHECK(evt.internal_e(0, n_ptcl * (n_ptcl - 1) / 2 - 1) ==
           doctest::Approx(-evt.e(0, finally_contracted_index)));
   }
+
+  CHECK(evt.me2(0) / 18028.49877237227 == doctest::Approx(1.0).epsilon(1e-12));
 }

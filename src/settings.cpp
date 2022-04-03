@@ -6,6 +6,11 @@
 #include <iostream>
 #include <string>
 
+Settings::Settings()
+{
+  data_path = get_environment_variable("BG2_DATA_PATH", data_path);
+}
+
 void Settings::read(int argc, char** argv)
 {
   // Disable getopt.h error reporting, we do it ourselves.
@@ -56,9 +61,6 @@ void Settings::read(int argc, char** argv)
   }
   if (getopt_err)
     print_short_help_and_exit(argc, argv);
-
-  // parse environment variables
-  data_path = get_environment_variable("BG2_DATA_PATH", data_path);
 }
 
 int Settings::print_short_help_and_exit(int argc, char** argv)
