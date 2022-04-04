@@ -20,10 +20,11 @@ void Settings::read(int argc, char** argv)
                               {"batch-size", required_argument, NULL, 'b'},
                               {"n-batches", required_argument, NULL, 'n'},
                               {"helicity-mode", required_argument, NULL, 'H'},
+                              {"me2-only", no_argument, NULL, 'm'},
                               {0, 0, 0, 0}};
   int getopt_err = 0;
   char c;
-  while ((c = getopt_long(argc, argv, ":p:b:n:H:", longopts, NULL)) != -1) {
+  while ((c = getopt_long(argc, argv, ":p:b:n:H:m", longopts, NULL)) != -1) {
     switch (c) {
     case 'p':
       process = optarg;
@@ -42,6 +43,9 @@ void Settings::read(int argc, char** argv)
         println("ERROR when parsing value for option `-", c, "': ", e.what());
         getopt_err = 1;
       }
+      break;
+    case 'm':
+      me2_only = true;
       break;
     case ':': /* missing option argument */
       fprintf(stderr, "ERROR: option `-%c' requires an argument.\n", optopt);

@@ -23,6 +23,8 @@ public:
   std::map<int, int> n_flavour_pairs() const;
   std::string uid() const;
   double averaging_factor(const Helicity_configurations&) const;
+  double coupling_factor() const;
+  double final_state_symmetry_factor() const;
 
 private:
   std::string particle_name(int i) const { return ptcl_itoa(particles[i]); }

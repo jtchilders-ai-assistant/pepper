@@ -3,6 +3,22 @@
 
 #include <array>
 
+double Event_data::xs_sum() const
+{
+  double sum {0.0};
+  for (int i {0}; i < _batch_size; ++i)
+    sum += _w[i] * _me2[i];
+  return sum;
+}
+
+double Event_data::xs2_sum() const
+{
+  double sum {0.0};
+  for (int i {0}; i < _batch_size; ++i)
+    sum += _w[i] * _w[i] * _me2[i] * _me2[i];
+  return sum;
+}
+
 void Event_data::debug_p(int evt)
 {
   (void)evt;

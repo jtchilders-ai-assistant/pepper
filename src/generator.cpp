@@ -8,24 +8,25 @@ Generator::Generator(const Settings& s)
       evt {proc.n_ptcl(), s.helicity_mode, perm.n(), s.batch_size},
       rambo {proc.n_ptcl(), 14000}, cuts {proc.n_ptcl(), 20.0, 2.5, 0.4},
       hel_conf {s.helicity_mode, proc.n_ptcl()}, bg {proc.n_ptcl()},
-      avg_fac {proc.averaging_factor(hel_conf)}
+      me2_only {s.me2_only}
 {
   init_random_seed();
 }
 
 MC_result Generator::generate_batches(int n_batches)
 {
-  MC_result result;
+  double sum {0.0};
+  double sum2 {0.0};
 
   const int n_perm {perm.n()};
   int n_passed = 0;
 
   for (int b {0}; b < n_batches; ++b) {
-    println("Batch ", b);
     fill_random_numbers(evt);
     rambo.fill_momenta(evt);
     n_passed += cuts.fill(evt);
-    rambo.update_weights(evt);
+    if (!me2_only)
+      rambo.update_weights(evt);
     colour_summer.reset_me2(evt);
 
     if (hel_conf.mode() != Helicity_mode::sampling) {
@@ -49,14 +50,34 @@ MC_result Generator::generate_batches(int n_batches)
 
       colour_summer.update_me2(evt);
     }
-    evt.apply_me2_prefactor(avg_fac);
-    println(evt.w(0) * evt.me2(0));
+    sum += evt.xs_sum();
+    sum2 += evt.xs2_sum();
   }
+
+  double prefac {1.0};
+  prefac *= proc.averaging_factor(hel_conf);
+  prefac *= proc.coupling_factor();
+  prefac *= proc.final_state_symmetry_factor();
+  if (!me2_only) {
+    prefac *= rambo.flux_factor();
+    prefac *= 3.89379656e8; // conversion from natural units to GeV
+  }
+
+  const int n_events {n_batches * evt.batch_size()};
+
+  MC_result result;
+  result.mean = prefac * sum / n_events;
+  result.sigma = std::sqrt(
+      (prefac * prefac * sum2 / n_events - result.mean * result.mean) /
+      (n_events - 1));
 
   result.n_nonzero = n_passed;
 
+#if !NDEBUG
+  println("Number of nonzero events ", n_passed);
   println("Sampling efficiency ",
           n_passed / (double)(n_batches * evt.batch_size()));
+#endif
 
   return result;
 }

@@ -30,6 +30,7 @@ public:
   }
   const BG_recursion& bg_recursion() const { return bg; }
   const Process& process() const { return proc; }
+  Massless_rambo& ps_generator() { return rambo; }
 
 private:
   Process proc;
@@ -40,7 +41,7 @@ private:
   Cuts cuts;
   Helicity_configurations hel_conf;
   BG_recursion bg;
-  double avg_fac {1.0};
+  bool me2_only;
 };
 
 #endif

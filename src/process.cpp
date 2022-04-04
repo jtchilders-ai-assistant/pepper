@@ -96,6 +96,27 @@ double Process::averaging_factor(const Helicity_configurations& hel_conf) const
   return colour_factor * helicity_factor;
 }
 
+double Process::coupling_factor() const
+{
+  return std::pow(sqrt(4.0 * M_PI * QCD_ALPHAS_MZ), 2 * n - 4);
+}
+
+double Process::final_state_symmetry_factor() const
+{
+  std::map<int, int> multiplicities;
+  for (int i {2}; i < n; ++i) {
+    int p = particles[i];
+    if (!multiplicities.insert(std::make_pair(p, 1)).second)
+      ++multiplicities[p];
+  }
+  double fac = {1.0};
+  for (auto pair : multiplicities) {
+    assert(pair.second > 0);
+    fac *= factorial(pair.second);
+  }
+  return 1.0 / fac;
+}
+
 int ptcl_atoi(const std::string& s)
 {
   int p;

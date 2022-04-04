@@ -15,6 +15,11 @@ Massless_rambo::Massless_rambo(int _n, double _e_cms)
 
 void Massless_rambo::fill_momenta(Event_data& evt) const
 {
+  if (!fixed_momenta.empty()) {
+    fill_fixed_momenta(evt);
+    return;
+  }
+
   for (int i {0}; i < evt.batch_size(); ++i) {
 
     // Incoming particles
@@ -88,5 +93,20 @@ void Massless_rambo::update_weights(Event_data& evt) const
     const double Vn =
         pow(M_PI / 2., n - 3) * pow(w, 2 * (n - 2) - 4) / gamma_product * dlips;
     evt.w(i) *= Vn;
+  }
+}
+
+double Massless_rambo::flux_factor() const { return 1.0 / (2 * e_cms * e_cms); }
+
+void Massless_rambo::fill_fixed_momenta(Event_data& evt) const
+{
+  assert(fixed_momenta.size() == (size_t)n);
+  for (int p {0}; p < n; ++p) {
+    for (int i {0}; i < evt.batch_size(); ++i) {
+      evt.e(i, p) = fixed_momenta[p][0];
+      evt.px(i, p) = fixed_momenta[p][1];
+      evt.py(i, p) = fixed_momenta[p][2];
+      evt.pz(i, p) = fixed_momenta[p][3];
+    }
   }
 }

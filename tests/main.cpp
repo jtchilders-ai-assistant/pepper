@@ -102,13 +102,17 @@ TEST_CASE("gggg event")
   s.batch_size = 1;
   s.n_batches = 1;
   Generator gen {s};
+  const std::vector<Vec4> phase_space_point {
+    {-7000, 0, 0, -7000},
+    {-7000, 0, 0, 7000},
+    {6999.99999999996271,  5889.16289634903751,  1312.21386630352526,  3549.06398214329283},
+    {6999.9999999999809,  -5889.16289634900113, -1312.21386630352208, -3549.06398214331102}
+  };
+  gen.ps_generator().set_fixed_momenta(phase_space_point);
   MC_result mc_result = gen.generate_batches(s.n_batches);
 
-  // TODO: Hard-code random numbers instead, because as long as we have no
-  // custom rng, we can not be sure that we get te same random numbers on
-  // different machines.
-
   Event_data evt {gen.event_data()};
+  evt.debug_p(0);
   CHECK(evt.e(0, 0) == doctest::Approx(-7000));
   CHECK(evt.e(0, 1) == doctest::Approx(-7000));
   CHECK(evt.e(0, 2) == doctest::Approx(6999.9999999999627));
@@ -206,7 +210,65 @@ TEST_CASE("gggg event")
     CHECK(evt.internal_e(0, n_ptcl * (n_ptcl - 1) / 2 - 1) ==
           doctest::Approx(-evt.e(0, finally_contracted_index)));
   }
+}
 
-  CHECK(evt.w(0) * evt.me2(0) / 2.802074898583217 ==
-        doctest::Approx(1.0).epsilon(1e-12));
+void check_points(
+    const std::string description,
+    const std::vector<std::vector<Vec4>>& phase_space_points,
+    const std::map<std::string, std::vector<double>>& comparison_data)
+{
+  Settings s;
+  s.helicity_mode = Helicity_mode::summing;
+  s.batch_size = 1;
+  s.n_batches = 1;
+  s.me2_only = true;
+
+  std::cerr.precision(12);
+  std::cerr << description << std::endl;
+  std::cerr << std::scientific;
+  std::cerr << std::setw(25) << std::left << "Process";
+  std::cerr << std::setw(21) << std::left << "Result";
+  std::cerr << std::setw(21) << std::left << "Reference";
+  std::cerr << '\n';
+
+  for (const auto& proc_results_pair : comparison_data) {
+    s.process = proc_results_pair.first;
+    Generator gen {s};
+    for (size_t i {0}; i < phase_space_points.size(); i++) {
+      gen.ps_generator().set_fixed_momenta(phase_space_points[i]);
+      const MC_result result = gen.generate_batches(s.n_batches);
+      const auto reference = proc_results_pair.second[i];
+      std::cerr << std::setw(25) << std::left << proc_results_pair.first;
+      std::cerr << std::setw(21) << std::left << result.mean;
+      std::cerr << std::setw(21) << std::left << reference;
+      std::cerr << '\n';
+      CHECK_MESSAGE(result.mean / reference ==
+                        doctest::Approx(1.0).epsilon(1e-6),
+                    proc_results_pair.first);
+    }
+  }
+}
+
+TEST_CASE("Single events")
+{
+  const std::vector<std::vector<Vec4>> phase_space_points_n4 {
+    {
+      {-7000, 0, 0, -7000},
+      {-7000, 0, 0, 7000},
+      {6999.99999999996271,  5889.16289634903751,  1312.21386630352526,  3549.06398214329283},
+      {6999.9999999999809,  -5889.16289634900113, -1312.21386630352208, -3549.06398214331102}
+    },
+    {
+      {-7000, 0, 0, -7000},
+      {-7000, 0, 0, 7000},
+      {7000, -1113.78420770327079, -5691.41954312666257, -3920.10565199290022},
+      {7000,  1113.78420770327079,  5691.41954312665803,  3920.10565199290068}
+    },
+  };
+
+  const std::map<std::string, std::vector<double>> me2_results_comix_n4 {
+    {"g g -> g g", {77.42359737943518, 95.51685246612145}}
+  };
+
+  check_points("Comix: 2 -> 2 Results", phase_space_points_n4, me2_results_comix_n4);
 }

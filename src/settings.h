@@ -14,6 +14,7 @@ struct Settings {
   int batch_size {1};
   int n_batches {1};
   Helicity_mode helicity_mode {Helicity_mode::sampling};
+  bool me2_only {false};
 
 private:
   int print_short_help_and_exit(int argc, char** argv);

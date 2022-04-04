@@ -55,6 +55,9 @@ public:
   int batch_size() { return _batch_size; };
   int n_ptcl() { return _n_ptcl; };
 
+  double xs_sum() const;
+  double xs2_sum() const;
+
   double& w(int evt) { return _w[evt]; }
   double w(int evt) const { return _w[evt]; }
   void apply_weight_prefactor(double fac)
