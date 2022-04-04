@@ -251,6 +251,9 @@ void check_points(
 
 TEST_CASE("Single events")
 {
+  // Comparison results have been generated using Comix and Amegic and the
+  // PS_POINT mechanism.
+
   const std::vector<std::vector<Vec4>> phase_space_points_n4 {
     {
       {-7000, 0, 0, -7000},
@@ -265,10 +268,23 @@ TEST_CASE("Single events")
       {7000,  1113.78420770327079,  5691.41954312665803,  3920.10565199290068}
     },
   };
-
   const std::map<std::string, std::vector<double>> me2_results_comix_n4 {
     {"g g -> g g", {77.42359737943518, 95.51685246612145}}
   };
-
   check_points("Comix: 2 -> 2 Results", phase_space_points_n4, me2_results_comix_n4);
+
+  const std::vector<std::vector<Vec4>> phase_space_points_n5 {
+    {
+      {-7000, 0, 0, -7000},
+      {-7000, 0, 0,  7000},
+      {1470.2728780033397, -713.32103852024227,  718.62175731138416,  1066.0479359368987},
+      {5919.279268074929,   3729.2478913331965,  2521.4832354859514,  3843.5269625191754},
+      {6610.4478539217343, -3015.9268528129533, -3240.1049927973363, -4909.5748984560751}
+    }
+  };
+  const std::map<std::string, std::vector<double>> me2_results_comix_n5 {
+    {"g g -> g g g", {0.001206071978388147}}
+  };
+  check_points("Comix: 2 -> 3 Results", phase_space_points_n5, me2_results_comix_n5);
+
 }
