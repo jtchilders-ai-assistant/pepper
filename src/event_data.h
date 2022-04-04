@@ -57,6 +57,11 @@ public:
 
   double& w(int evt) { return _w[evt]; }
   double w(int evt) const { return _w[evt]; }
+  void apply_weight_prefactor(double fac)
+  {
+    for (auto& w_i : _w)
+      w_i *= fac;
+  }
 
   // This must not be used to change the form of _r, just to update its entries.
   std::vector<double>& r() { return _r; }
@@ -276,6 +281,11 @@ public:
 
   double& me2(int evt) { return _me2[evt]; }
   double me2(int evt) const { return _me2[evt]; }
+  void apply_me2_prefactor(double fac)
+  {
+    for (auto& me2_i : _me2)
+      me2_i *= fac;
+  }
 
   void debug_p(int evt);
   void debug_c(int evt);

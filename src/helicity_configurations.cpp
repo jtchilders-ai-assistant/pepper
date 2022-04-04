@@ -50,6 +50,8 @@ bool Helicity_configurations::advance()
 
 void Helicity_configurations::debug_current(Event_data& evt, int evt_idx) const
 {
+  (void)evt;
+  (void)evt_idx;
 #ifndef NDEBUG
   print("Helicity configuration ", current, " = (");
   for (int p {0}; p < evt.n_ptcl(); ++p) {

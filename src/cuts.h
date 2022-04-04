@@ -17,7 +17,7 @@ struct Cuts {
   double nu_max;
   double dR_min;
 
-  int apply(Event_data&) const;
+  int fill(Event_data&) const;
 
 private:
   mutable std::vector<double> y;

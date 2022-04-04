@@ -40,6 +40,7 @@ private:
   Cuts cuts;
   Helicity_configurations hel_conf;
   BG_recursion bg;
+  double avg_fac {1.0};
 };
 
 #endif

@@ -7,7 +7,8 @@ Generator::Generator(const Settings& s)
     : proc {s.process}, perm {proc}, colour_summer {proc.uid(), perm.n(), s},
       evt {proc.n_ptcl(), s.helicity_mode, perm.n(), s.batch_size},
       rambo {proc.n_ptcl(), 14000}, cuts {proc.n_ptcl(), 20.0, 2.5, 0.4},
-      hel_conf {s.helicity_mode, proc.n_ptcl()}, bg {proc.n_ptcl()}
+      hel_conf {s.helicity_mode, proc.n_ptcl()}, bg {proc.n_ptcl()},
+      avg_fac {proc.averaging_factor(hel_conf)}
 {
   init_random_seed();
 }
@@ -23,7 +24,7 @@ MC_result Generator::generate_batches(int n_batches)
     println("Batch ", b);
     fill_random_numbers(evt);
     rambo.fill_momenta(evt);
-    n_passed += cuts.apply(evt);
+    n_passed += cuts.fill(evt);
     rambo.update_weights(evt);
     colour_summer.reset_me2(evt);
 
@@ -48,7 +49,8 @@ MC_result Generator::generate_batches(int n_batches)
 
       colour_summer.update_me2(evt);
     }
-    VAR(evt.me2(0));
+    evt.apply_me2_prefactor(avg_fac);
+    println(evt.w(0) * evt.me2(0));
   }
 
   result.n_nonzero = n_passed;

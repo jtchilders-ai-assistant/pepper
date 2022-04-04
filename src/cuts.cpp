@@ -1,11 +1,12 @@
 #include "cuts.h"
 #include "event_data.h"
 
-int Cuts::apply(Event_data& evt) const
+int Cuts::fill(Event_data& evt) const
 {
   int n_passed {0};
   const int batch_size = evt.batch_size();
   for (int i {0}; i < batch_size; ++i) {
+    evt.w(i) = 1.0;
     // Check (pseudo-)rapidity, which are the same in the massless case we
     // consider here
     for (int ptcl {2}; ptcl < n_ptcl; ptcl++) {

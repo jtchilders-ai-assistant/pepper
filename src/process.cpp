@@ -1,6 +1,8 @@
 #include "process.h"
+#include "helicity_configurations.h"
 #include "math.h"
 #include "print.h"
+#include "qcd.h"
 #include "utilities.h"
 #include <iostream>
 #include <sstream>
@@ -62,6 +64,36 @@ std::string Process::uid() const
   }
   id += particle_name(n - 1);
   return id;
+}
+
+double Process::averaging_factor(const Helicity_configurations& hel_conf) const
+{
+  double n_colours {1.0};
+  for (int i {0}; i < 2; ++i) {
+    switch (particles[i]) {
+    case 0:
+      n_colours *= QCD_NC * QCD_NC - 1.;
+      break;
+    default:
+      n_colours *= QCD_NC;
+    }
+  }
+  const double colour_factor {1.0 / n_colours};
+
+  double helicity_factor {1.0};
+  if (hel_conf.mode() != Helicity_mode::sampling) {
+    double n_helicities {1.0};
+    for (int i {0}; i < 2; ++i) {
+      n_helicities *= 2.0;
+    }
+    helicity_factor = 1.0 / n_helicities;
+  }
+  else {
+    for (int i {0}; i < n - 2; ++i)
+      helicity_factor *= 2.0;
+  }
+
+  return colour_factor * helicity_factor;
 }
 
 int ptcl_atoi(const std::string& s)

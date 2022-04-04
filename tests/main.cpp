@@ -207,5 +207,6 @@ TEST_CASE("gggg event")
           doctest::Approx(-evt.e(0, finally_contracted_index)));
   }
 
-  CHECK(evt.me2(0) / 18028.49877237227 == doctest::Approx(1.0).epsilon(1e-12));
+  CHECK(evt.w(0) * evt.me2(0) / 2.802074898583217 ==
+        doctest::Approx(1.0).epsilon(1e-12));
 }
