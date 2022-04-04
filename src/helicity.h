@@ -5,7 +5,9 @@
 #include "vec4.h"
 #include <iostream>
 
-enum class Helicity { random = -1, plus, minus };
+// This uses the COLOR_SUMMED_MELIA convention; for the Sherpa convention,
+// simply remove the "= 1" and the "= 0".
+enum class Helicity { random = -1, plus = 1, minus = 0};
 Helicity flip_helicity(Helicity);
 std::ostream& operator<<(std::ostream& os, Helicity);
 
