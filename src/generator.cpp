@@ -67,9 +67,12 @@ MC_result Generator::generate_batches(int n_batches)
 
   MC_result result;
   result.mean = prefac * sum / n_events;
-  result.sigma = std::sqrt(
-      (prefac * prefac * sum2 / n_events - result.mean * result.mean) /
-      (n_events - 1));
+  if (n_events < 2)
+    result.sigma = result.mean;
+  else
+    result.sigma = std::sqrt(
+        (prefac * prefac * sum2 / n_events - result.mean * result.mean) /
+        (n_events - 1));
 
   result.n_nonzero = n_passed;
 
