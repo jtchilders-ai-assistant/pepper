@@ -101,13 +101,16 @@ void Helicity_configurations::construct_external_state(
         current_helicity = helicity(evt, i, p);
       }
 
+      evt.ptcl(i, p) = ptcl;
       if (ptcl == 0) {
         const CVec4 j {
             build_massless_polarisation_vector(evt.p(i, p), current_helicity)};
         evt.set_c(i, p, j, fixed_helicity);
       }
       else {
-        // TODO: Implement quark spinor construction
+        const CVec4 j {
+          build_massless_spinor(evt.p(i, p), current_helicity, ptcl)};
+        evt.set_c(i, p, j, fixed_helicity);
       }
     }
   }

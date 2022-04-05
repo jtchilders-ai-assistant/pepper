@@ -46,6 +46,8 @@ public:
         _c2(_batch_size * (n_internal_states + n_external_helicity_states)),
         _c3(_batch_size * (n_internal_states + n_external_helicity_states)),
 
+        _ptcl(_batch_size * (n_internal_states + n_external_helicity_states)),
+
         _me_real(_batch_size * n_me, 0.0), _me_imag(_batch_size * n_me, 0.0),
         _me2(_batch_size, 0.0)
   {
@@ -246,6 +248,24 @@ public:
     return _c3[(n_external_helicity_states + c) * _batch_size + evt];
   }
 
+  int& ptcl(int evt, int p)
+  {
+    return _ptcl[p * _batch_size + evt];
+  }
+  int ptcl(int evt, int p) const
+  {
+    return _ptcl[p * _batch_size + evt];
+  }
+
+  int& internal_ptcl(int evt, int p)
+  {
+    return _ptcl[(n_external_helicity_states + p) * _batch_size + evt];
+  }
+  int internal_ptcl(int evt, int p) const
+  {
+    return _ptcl[(n_external_helicity_states + p) * _batch_size + evt];
+  }
+
   double& me_real(int evt, int perm)
   {
     return _me_real[perm * _batch_size + evt];
@@ -326,6 +346,9 @@ private:
   std::vector<C> _c1;
   std::vector<C> _c2;
   std::vector<C> _c3;
+
+  // Particle types
+  std::vector<int> _ptcl;
 
   // Matrix elements
   std::vector<double> _me_real;
