@@ -11,6 +11,10 @@ struct Vec4 : std::array<double, 4> {
   double abs2() const { return (*this) * (*this); };
   double p_plus() const { return (*this)[0] + (*this)[3]; }
   double p_minus() const { return (*this)[0] - (*this)[3]; }
+  Vec4 operator-()
+  {
+    return {-(*this)[0], -(*this)[1], -(*this)[2], -(*this)[3]};
+  }
   Vec4& operator+=(const Vec4& rhs)
   {
     for (int i {0}; i < 4; ++i)

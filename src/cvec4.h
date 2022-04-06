@@ -26,6 +26,8 @@ struct CVec4 : std::array<C, 4> {
 
   C abs() const { return std::sqrt(abs2()); };
   C abs2() const { return (*this) * (*this); };
+  C p_plus() const { return (*this)[0] + (*this)[3]; }
+  C p_minus() const { return (*this)[0] - (*this)[3]; }
   CVec4& operator+=(const CVec4& rhs)
   {
     for (int i {0}; i < 4; ++i)
