@@ -2,6 +2,7 @@
 #include "print.h"
 
 #include <array>
+#include <iomanip>
 
 double Event_data::xs_sum() const
 {
@@ -40,11 +41,11 @@ void Event_data::debug_c(int evt)
 {
   (void)evt;
 #if !NDEBUG
-  println("[DEBUG] Internal currents:");
+  println("[DEBUG] Internal currents for evt ", evt + 1, "/", _batch_size, ':');
   for (int c {0}; c < n_internal_states; ++c) {
     CVec4 current {internal_c(evt, c)};
-    println("[DEBUG] Evt ", evt + 1, "/", _batch_size, " j #", c, " = ",
-            current);
+    println("[DEBUG] j #", c, " (", std::setw(2), internal_ptcl(c),
+            ") = ", current);
   }
   if (n_external_helicity_states == _n_ptcl) {
     // For each particle, only a single helicity has been stored. This means
@@ -53,8 +54,7 @@ void Event_data::debug_c(int evt)
             ':');
     for (int p {0}; p < _n_ptcl; ++p) {
       CVec4 current {c(evt, p, Helicity::random)};
-      println("[DEBUG] Evt ", evt + 1, "/", _batch_size, " j_ext for ptcl #", p,
-              " = ", current);
+      println("[DEBUG] j #", p, " (", std::setw(2), ptcl(p), ") = ", current);
     }
   }
   else {
@@ -66,7 +66,7 @@ void Event_data::debug_c(int evt)
               ", helicity=", h, ':');
       for (int p {0}; p < _n_ptcl; ++p) {
         CVec4 current {c(evt, p, static_cast<Helicity>(h))};
-        println("[DEBUG] ptcl #", p, " = ", current);
+        println("[DEBUG] j #", p, " (", std::setw(2), ptcl(p), ") = ", current);
       }
     }
   }
@@ -84,4 +84,3 @@ void Event_data::debug_me(int evt)
   }
 #endif
 }
-

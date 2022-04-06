@@ -46,7 +46,7 @@ public:
         _c2(_batch_size * (n_internal_states + n_external_helicity_states)),
         _c3(_batch_size * (n_internal_states + n_external_helicity_states)),
 
-        _ptcl(_batch_size * (n_internal_states + n_external_helicity_states)),
+        _ptcl(n_internal_states + n_external_helicity_states),
 
         _me_real(_batch_size * n_me, 0.0), _me_imag(_batch_size * n_me, 0.0),
         _me2(_batch_size, 0.0)
@@ -248,22 +248,22 @@ public:
     return _c3[(n_external_helicity_states + c) * _batch_size + evt];
   }
 
-  int& ptcl(int evt, int p)
+  int& ptcl(int p)
   {
-    return _ptcl[p * _batch_size + evt];
+    return _ptcl[p];
   }
-  int ptcl(int evt, int p) const
+  int ptcl(int p) const
   {
-    return _ptcl[p * _batch_size + evt];
+    return _ptcl[p];
   }
 
-  int& internal_ptcl(int evt, int p)
+  int& internal_ptcl(int p)
   {
-    return _ptcl[(n_external_helicity_states + p) * _batch_size + evt];
+    return _ptcl[n_external_helicity_states + p];
   }
-  int internal_ptcl(int evt, int p) const
+  int internal_ptcl(int p) const
   {
-    return _ptcl[(n_external_helicity_states + p) * _batch_size + evt];
+    return _ptcl[n_external_helicity_states + p];
   }
 
   double& me_real(int evt, int perm)

@@ -93,6 +93,7 @@ void Helicity_configurations::construct_external_state(
 
   for (int p {0}; p < n_ptcl; ++p) {
     const int ptcl {proc.particle_all_outgoing(p)};
+    evt.ptcl(p) = ptcl;
 
     for (int i {0}; i < batch_size; ++i) {
 
@@ -101,7 +102,6 @@ void Helicity_configurations::construct_external_state(
         current_helicity = helicity(evt, i, p);
       }
 
-      evt.ptcl(i, p) = ptcl;
       if (ptcl == 0) {
         const CVec4 j {
             build_massless_polarisation_vector(evt.p(i, p), current_helicity)};
