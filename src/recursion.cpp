@@ -109,6 +109,7 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
   // The index of the "final" current is not affected by permutations.
   const int final_index {perm.get(0, 0)};
   const int pb {evt.ptcl(final_index)};
+  const double perm_sign {perm.sign(perm_idx)};
 
   const int batch_size {evt.batch_size()};
   for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
@@ -121,13 +122,13 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
 
       CVec4 jb {evt.c(evt_idx, final_index, Helicity::minus)};
       C me {ja * jb};
-      evt.me_real(evt_idx, perm_idx) = me.real();
-      evt.me_imag(evt_idx, perm_idx) = me.imag();
+      evt.me_real(evt_idx, perm_idx) = perm_sign * me.real();
+      evt.me_imag(evt_idx, perm_idx) = perm_sign * me.imag();
 
       jb = evt.c(evt_idx, final_index, Helicity::plus);
       me = ja * jb;
-      evt.alt_me_real(evt_idx, perm_idx) = me.real();
-      evt.alt_me_imag(evt_idx, perm_idx) = me.imag();
+      evt.alt_me_real(evt_idx, perm_idx) = perm_sign * me.real();
+      evt.alt_me_imag(evt_idx, perm_idx) = perm_sign * me.imag();
     }
     else {
       Helicity h {Helicity::random};
@@ -148,8 +149,8 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
       } else {
         me = ja * jb;
       }
-      evt.me_real(evt_idx, perm_idx) = me.real();
-      evt.me_imag(evt_idx, perm_idx) = me.imag();
+      evt.me_real(evt_idx, perm_idx) = perm_sign * me.real();
+      evt.me_imag(evt_idx, perm_idx) = perm_sign * me.imag();
     }
   }
 }
@@ -244,8 +245,7 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
     }
     evt.internal_ptcl(i3) = p1;
   }
-  else if (p1 == -p2) {
-    assert(p1 > 0 && p2 < 0);
+  else if (p1 > 0 && p1 == -p2) {
     // Quark-antiquark vertex
     for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
       CVec4 u {evt.internal_c(evt_idx, i1)};
