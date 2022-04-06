@@ -50,16 +50,17 @@ void BG_recursion::prepare(Event_data& evt,
   // takes part in the final contraction only. This is very similar to copying
   // the external momenta. The only difference is that in case of helicity
   // summing, we must copy the correct state according to the current helicity
-  // configuration.
+  // configuration. Also copy the particle type.
   Helicity helicity {Helicity::random};
   for (int to {0}; to < n - 1; ++to) {
+    const int from {perm.get(perm_idx, to + 1)};
     for (int i {0}; i < batch_size; ++i) {
-      const int from {perm.get(perm_idx, to + 1)};
       if (hel_conf.mode() != Helicity_mode::sampling) {
         helicity = hel_conf.helicity(evt, i, from);
       }
       evt.set_internal_c(i, to, evt.c(i, from, helicity));
     }
+    evt.internal_ptcl(to) = evt.ptcl(from);
   }
 
   // Set all unknow internal currents to zero.
