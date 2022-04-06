@@ -158,9 +158,9 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
 void BG_recursion::evaluate_propagator(Event_data& evt, int i) const
 {
   const int p {evt.internal_ptcl(i)};
+  const int batch_size {evt.batch_size()};
   if (p == 0) {
     // Gluon propagator
-    const int batch_size {evt.batch_size()};
     for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
       Vec4 mom {evt.internal_p(evt_idx, i)};
       double prop {1.0 / mom.abs2()};
@@ -172,8 +172,36 @@ void BG_recursion::evaluate_propagator(Event_data& evt, int i) const
   }
   else {
     // Quark propagator
-    // TODO: implement
-    abort();
+    for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
+      Vec4 mom {evt.internal_p(evt_idx, i)};
+      C prefac {1i / mom.abs2()};
+      double p_plus {mom.p_plus()};
+      double p_minus {mom.p_minus()};
+      C p_perp {mom[1] + 1i * mom[2]};
+      C p_perp_star {std::conj(p_perp)};
+      CVec4 s {evt.internal_c(evt_idx, i)};
+      CVec4 j;
+      if (p > 0) {
+        // ubar * pslash
+        j[0] = s[2] * p_plus + s[3] * p_perp;
+        j[1] = s[2] * p_perp_star + s[3] * p_minus;
+        j[2] = s[0] * p_minus - s[1] * p_perp;
+        j[3] = -s[0] * p_perp_star + s[1] * p_plus;
+      }
+      else {
+        // pslash * v
+        j[0] = s[2] * p_minus - s[3] * p_perp_star;
+        j[1] = -s[2] * p_perp + s[3] * p_plus;
+        j[2] = s[0] * p_plus + s[1] * p_perp_star;
+        j[3] = s[0] * p_perp + s[1] * p_minus;
+        // TODO: where does this come from?
+        j *= -1.0;
+      }
+      evt.internal_c0(evt_idx, i) = prefac * j[0];
+      evt.internal_c1(evt_idx, i) = prefac * j[1];
+      evt.internal_c2(evt_idx, i) = prefac * j[2];
+      evt.internal_c3(evt_idx, i) = prefac * j[3];
+    }
   }
 }
 
