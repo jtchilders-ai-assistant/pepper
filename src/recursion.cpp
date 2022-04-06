@@ -106,14 +106,18 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
                                         const Melia_permutations& perm,
                                         int perm_idx) const
 {
-  // The index of the "final" current is contracted last never changes.
-  const int final_index = perm.get(0, 0);
+  // The index of the "final" current is not affected by permutations.
+  const int final_index {perm.get(0, 0)};
+  const int pb {evt.ptcl(final_index)};
 
   const int batch_size {evt.batch_size()};
   for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
 
     const CVec4 ja {evt.internal_c(evt_idx, n * (n - 1) / 2 - 1)};
     if (hel_conf.mode() == Helicity_mode::cached_summing) {
+      // TODO: add support for fermions, as below
+      if (pb != 0)
+        abort();
 
       CVec4 jb {evt.c(evt_idx, final_index, Helicity::minus)};
       C me {ja * jb};
@@ -126,13 +130,24 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
       evt.alt_me_imag(evt_idx, perm_idx) = me.imag();
     }
     else {
-
       Helicity h {Helicity::random};
       if (hel_conf.mode() != Helicity_mode::sampling) {
         h = hel_conf.helicity(evt, evt_idx, final_index);
       }
       const CVec4 jb {evt.c(evt_idx, final_index, h)};
-      const C me {ja * jb};
+      C me;
+      if (pb != 0) {
+        // We can not use the "*"-operator of the CVec4 class here, because
+        // this is a spinor scalar product, not a Lorentz scalar product.
+        // TODO: This exposes a problem when using CVec4 for everything,
+        // restructure and use CVec4 and Dirac_spinor classes instead,
+        // or have a metric member in CVec4, which must be set during
+        // initialisation (e.g. by passing a particle).
+        me = ja[0] * jb[0] + ja[1] * jb[1] + ja[2] * jb[2] +
+          ja[3] * jb[3];
+      } else {
+        me = ja * jb;
+      }
       evt.me_real(evt_idx, perm_idx) = me.real();
       evt.me_imag(evt_idx, perm_idx) = me.imag();
     }
@@ -141,56 +156,147 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
 
 void BG_recursion::evaluate_propagator(Event_data& evt, int i) const
 {
-  const int batch_size {evt.batch_size()};
-  for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
-    Vec4 mom {evt.internal_p(evt_idx, i)};
-    double prop {1.0 / mom.abs2()};
-    evt.internal_c0(evt_idx, i) *= prop;
-    evt.internal_c1(evt_idx, i) *= prop;
-    evt.internal_c2(evt_idx, i) *= prop;
-    evt.internal_c3(evt_idx, i) *= prop;
+  const int p {evt.internal_ptcl(i)};
+  if (p == 0) {
+    // Gluon propagator
+    const int batch_size {evt.batch_size()};
+    for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
+      Vec4 mom {evt.internal_p(evt_idx, i)};
+      double prop {1.0 / mom.abs2()};
+      evt.internal_c0(evt_idx, i) *= prop;
+      evt.internal_c1(evt_idx, i) *= prop;
+      evt.internal_c2(evt_idx, i) *= prop;
+      evt.internal_c3(evt_idx, i) *= prop;
+    }
+  }
+  else {
+    // Quark propagator
+    // TODO: implement
+    abort();
   }
 }
 
 void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
                                      int i3) const
 {
+  int p1 {evt.internal_ptcl(i1)};
+  int p2 {evt.internal_ptcl(i2)};
+
   const int batch_size {evt.batch_size()};
-  for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
-    CVec4 ja {evt.internal_c(evt_idx, i1)};
-    CVec4 jb {evt.internal_c(evt_idx, i2)};
-    Vec4 pa {evt.internal_p(evt_idx, i1)};
-    Vec4 pb {evt.internal_p(evt_idx, i2)};
 
-    CVec4 jc = ja * (pb + pb + pa) * jb;
-    jc += (ja * jb) * (pa - pb);
-    jc -= jb * (pa + pa + pb) * ja;
-    jc *= -1.0;
+  if (p1 == 0 && p2 == 0) {
+    // Gluon-gluon vertex
+    for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
+      CVec4 ja {evt.internal_c(evt_idx, i1)};
+      CVec4 jb {evt.internal_c(evt_idx, i2)};
+      Vec4 pa {evt.internal_p(evt_idx, i1)};
+      Vec4 pb {evt.internal_p(evt_idx, i2)};
 
-    evt.internal_c0(evt_idx, i3) += jc[0];
-    evt.internal_c1(evt_idx, i3) += jc[1];
-    evt.internal_c2(evt_idx, i3) += jc[2];
-    evt.internal_c3(evt_idx, i3) += jc[3];
+      CVec4 jc = ja * (pb + pb + pa) * jb;
+      jc += (ja * jb) * (pa - pb);
+      jc -= jb * (pa + pa + pb) * ja;
+      jc *= -1.0;
+
+      evt.internal_c0(evt_idx, i3) += jc[0];
+      evt.internal_c1(evt_idx, i3) += jc[1];
+      evt.internal_c2(evt_idx, i3) += jc[2];
+      evt.internal_c3(evt_idx, i3) += jc[3];
+    }
+    evt.internal_ptcl(i3) = 0;
+  }
+  else if (p1 == 0 || p2 == 0) {
+    // Quark-gluon vertex
+    if (p2 != 0) {
+      // Reorder to put the gluon at position 2
+      std::swap(i1, i2);
+      std::swap(p1, p2);
+    }
+    for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
+      // Obtain quark spinor s and gluon 4-vector j
+      CVec4 s {evt.internal_c(evt_idx, i1)};
+      CVec4 j {evt.internal_c(evt_idx, i2)};
+
+      // Calculate Eq. (55)+(57) of arXiv:0808.3674v1
+      C j_plus {j.p_plus()};
+      C j_minus {j.p_minus()};
+      C j_perp {j[1] + 1i * j[2]};
+      C j_perp_star {j[1] - 1i * j[2]};
+      CVec4 s_new;
+      if (p1 > 0) {
+        // ubar-j vertex
+        s_new[0] = s[2] * j_plus + s[3] * j_perp;
+        s_new[1] = s[2] * j_perp_star + s[3] * j_minus;
+        s_new[2] = s[0] * j_minus - s[1] * j_perp;
+        s_new[3] = -s[0] * j_perp_star + s[1] * j_plus;
+      }
+      else {
+        // j-v vertex
+        s_new[0] = s[2] * j_minus - s[3] * j_perp_star;
+        s_new[1] = -s[2] * j_perp + s[3] * j_plus;
+        s_new[2] = s[0] * j_plus + s[1] * j_perp_star;
+        s_new[3] = s[0] * j_perp + s[1] * j_minus;
+      }
+      s_new *= 1i;
+      evt.internal_c0(evt_idx, i3) += s_new[0];
+      evt.internal_c1(evt_idx, i3) += s_new[1];
+      evt.internal_c2(evt_idx, i3) += s_new[2];
+      evt.internal_c3(evt_idx, i3) += s_new[3];
+    }
+    evt.internal_ptcl(i3) = p1;
+  }
+  else if (p1 == -p2) {
+    assert(p1 > 0 && p2 < 0);
+    // Quark-antiquark vertex
+    for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
+      CVec4 u {evt.internal_c(evt_idx, i1)};
+      CVec4 v {evt.internal_c(evt_idx, i2)};
+
+      // Calculate Eq. (56)+(58) of arXiv:0808.3674v1
+      C u0v2 {u[0] * v[2]};
+      C u1v3 {u[1] * v[3]};
+      C u0v3 {u[0] * v[3]};
+      C u1v2 {u[1] * v[2]};
+      C u2v0 {u[2] * v[0]};
+      C u3v1 {u[3] * v[1]};
+      C u2v1 {u[2] * v[1]};
+      C u3v0 {u[3] * v[0]};
+      CVec4 j {u0v2 + u1v3 + u2v0 + u3v1, u0v3 + u1v2 - u2v1 - u3v0,
+               1i * (u1v2 - u0v3 + u2v1 - u3v0), u0v2 - u1v3 - u2v0 + u3v1};
+      j *= 1.0;
+
+      evt.internal_c0(evt_idx, i3) += j[0];
+      evt.internal_c1(evt_idx, i3) += j[1];
+      evt.internal_c2(evt_idx, i3) += j[2];
+      evt.internal_c3(evt_idx, i3) += j[3];
+    }
+    evt.internal_ptcl(i3) = 0;
   }
 }
 
 void BG_recursion::evaluate_4_vertex(Event_data& evt, int i1, int i2, int i3,
                                      int i4) const
 {
-  const int batch_size {evt.batch_size()};
-  for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
-    CVec4 ja {evt.internal_c(evt_idx, i1)};
-    CVec4 jb {evt.internal_c(evt_idx, i2)};
-    CVec4 jc {evt.internal_c(evt_idx, i3)};
+  const int p1 {evt.internal_ptcl(i1)};
+  const int p2 {evt.internal_ptcl(i2)};
+  const int p3 {evt.internal_ptcl(i3)};
 
-    CVec4 j = 2.0 * (ja * jc) * jb;
-    j -= (ja * jb) * jc;
-    j -= (jc * jb) * ja;
-    j *= 1.0;
+  if (p1 == 0 && p2 == 0 && p3 == 0) {
+    // Gluon-gluon-gluon vertex
+    const int batch_size {evt.batch_size()};
+    for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
+      CVec4 ja {evt.internal_c(evt_idx, i1)};
+      CVec4 jb {evt.internal_c(evt_idx, i2)};
+      CVec4 jc {evt.internal_c(evt_idx, i3)};
 
-    evt.internal_c0(evt_idx, i4) += j[0];
-    evt.internal_c1(evt_idx, i4) += j[1];
-    evt.internal_c2(evt_idx, i4) += j[2];
-    evt.internal_c3(evt_idx, i4) += j[3];
+      CVec4 j = 2.0 * (ja * jc) * jb;
+      j -= (ja * jb) * jc;
+      j -= (jc * jb) * ja;
+      j *= 1.0;
+
+      evt.internal_c0(evt_idx, i4) += j[0];
+      evt.internal_c1(evt_idx, i4) += j[1];
+      evt.internal_c2(evt_idx, i4) += j[2];
+      evt.internal_c3(evt_idx, i4) += j[3];
+    }
   }
 }
