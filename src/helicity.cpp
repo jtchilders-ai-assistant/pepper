@@ -57,6 +57,12 @@ CVec4 build_massless_spinor(const Vec4& p, Helicity h, int ptcl)
     Weyl weyl {Helicity::minus, p};
     spinor[0] = weyl[1];
     spinor[1] = -weyl[0];
+    // Transforming incoming to outgoing fields requires a sign flip of the
+    // contravariant (dotted) Weyl spinors, see arXiv:hep-ph/9805445v1.
+    if (p[0] < 0.0) {
+      spinor[0] *= -1.0;
+      spinor[1] *= -1.0;
+    }
   }
 
   if (ptcl > 0) {
