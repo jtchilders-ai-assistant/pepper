@@ -292,7 +292,14 @@ TEST_CASE("Single events")
     }
   };
   const std::map<std::string, std::vector<double>> me2_results_comix_n5 {
-    {"g g -> g g g", {0.001206071978388147}}
+    {"d d* -> u u* g", {1.482336902143919e-06}},
+    {"d d* -> g u u*", {3.37236387507458e-06}},
+    {"d u  -> d u g",  {1.069967706457995e-05}},
+    {"d u* -> d u* g", {1.107036280810463e-05}},
+    {"d u* -> g d u*", {0.0009124737590002958}},
+    {"d d  -> d d g",  {9.114764354629857e-06}},
+    {"d d* -> d d* g", {1.271175550851087e-05}},
+    {"g g  -> g g g",  {0.001206071978388147}},
   };
   check_points("Comix: 2 -> 3 Results", phase_space_points_n5, me2_results_comix_n5);
 
