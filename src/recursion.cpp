@@ -189,13 +189,11 @@ void BG_recursion::evaluate_propagator(Event_data& evt, int i) const
         j[3] = -s[0] * p_perp_star + s[1] * p_plus;
       }
       else {
-        // pslash * v
-        j[0] = s[2] * p_minus - s[3] * p_perp_star;
-        j[1] = -s[2] * p_perp + s[3] * p_plus;
-        j[2] = s[0] * p_plus + s[1] * p_perp_star;
-        j[3] = s[0] * p_perp + s[1] * p_minus;
-        // TODO: where does this come from?
-        j *= -1.0;
+        // (-pslash) * v
+        j[0] = -s[2] * p_minus + s[3] * p_perp_star;
+        j[1] = s[2] * p_perp - s[3] * p_plus;
+        j[2] = -s[0] * p_plus - s[1] * p_perp_star;
+        j[3] = -s[0] * p_perp - s[1] * p_minus;
       }
       evt.internal_c0(evt_idx, i) = prefac * j[0];
       evt.internal_c1(evt_idx, i) = prefac * j[1];
@@ -235,10 +233,16 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
   }
   else if (p1 == 0 || p2 == 0) {
     // Quark-gluon vertex
-    if (p2 != 0) {
+    // For additional minus sign depending on the ordering, see (A.1c) in
+    // arXiv:1507.00332v3.
+    double sign = 1.0;
+    if (p2 == 0) {
+      if (p1 > 0) sign = -1.0;
+    } else {
       // Reorder to put the gluon at position 2
       std::swap(i1, i2);
       std::swap(p1, p2);
+      if (p1 < 0) sign = -1.0;
     }
     for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
       // Obtain quark spinor s and gluon 4-vector j
@@ -265,7 +269,7 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
         s_new[2] = s[0] * j_plus + s[1] * j_perp_star;
         s_new[3] = s[0] * j_perp + s[1] * j_minus;
       }
-      s_new *= 1i;
+      s_new *= 1i * sign;
       evt.internal_c0(evt_idx, i3) += s_new[0];
       evt.internal_c1(evt_idx, i3) += s_new[1];
       evt.internal_c2(evt_idx, i3) += s_new[2];
