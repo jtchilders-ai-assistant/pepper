@@ -44,18 +44,18 @@ public:
   void reset() { current = -1; }
   bool advance();
 
-  Helicity helicity(Event_data&, int evt_idx, int particle_index) const;
+  Helicity helicity(const Event_data&, int evt_idx, int particle_index) const;
 
   void precalculate_all_external_states(Event_data&, const Process&) const;
   void precalculate_external_states(Event_data&, const Process&) const;
 
-  void debug_current(Event_data& evt, int evt_idx) const;
+  void debug_current(const Event_data& evt, int evt_idx) const;
 
 private:
   void
   construct_external_state(Event_data&, const Process&,
                            Helicity fixed_helicity = Helicity::unset) const;
-  int resolve_current(Event_data&, int evt_idx) const;
+  int resolve_current(const Event_data&, int evt_idx) const;
   Helicity_mode _mode;
   int n_helicities;
   int current;

@@ -53,7 +53,7 @@ bool Helicity_configurations::advance()
   }
 }
 
-void Helicity_configurations::debug_current(Event_data& evt, int evt_idx) const
+void Helicity_configurations::debug_current(const Event_data& evt, int evt_idx) const
 {
   (void)evt;
   (void)evt_idx;
@@ -66,7 +66,7 @@ void Helicity_configurations::debug_current(Event_data& evt, int evt_idx) const
 #endif
 }
 
-Helicity Helicity_configurations::helicity(Event_data& evt, int evt_idx,
+Helicity Helicity_configurations::helicity(const Event_data& evt, int evt_idx,
                                            int particle_index) const
 {
   // Determine selected helicity configuration
@@ -123,7 +123,7 @@ void Helicity_configurations::construct_external_state(
   }
 }
 
-int Helicity_configurations::resolve_current(Event_data& evt, int evt_idx) const
+int Helicity_configurations::resolve_current(const Event_data& evt, int evt_idx) const
 {
   switch (_mode) {
   case Helicity_mode::summing:

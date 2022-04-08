@@ -54,8 +54,8 @@ public:
     (void)helicity_mode;
   }
 
-  int batch_size() { return _batch_size; };
-  int n_ptcl() { return _n_ptcl; };
+  int batch_size() const { return _batch_size; };
+  int n_ptcl() const { return _n_ptcl; };
 
   double xs_sum() const;
   double xs2_sum() const;
