@@ -6,6 +6,10 @@
 #include "print.h"
 #include "vec4.h"
 
+// TODO: Rather than using magical numbers, define a Particle_type enum along
+// with static_const and some convenience methods.
+constexpr int No_particle = -100;
+
 void BG_recursion::prepare(Event_data& evt,
                            const Helicity_configurations& hel_conf,
                            const Melia_permutations& perm, int perm_idx) const
@@ -66,7 +70,7 @@ void BG_recursion::prepare(Event_data& evt,
     evt.internal_ptcl(to) = evt.ptcl(from);
   }
 
-  // Set all unknow internal currents to zero.
+  // Set all unknown internal currents to zero.
   for (int to {n - 1}; to < n * (n - 1) / 2; ++to) {
     for (int i {0}; i < batch_size; ++i) {
       evt.internal_c0(i, to) = 0.0;
@@ -88,6 +92,7 @@ void BG_recursion::perform(Event_data& evt) const
     for (int k {0}; k < n - m - 1; k++) {
       const int current {index(k, k + m)};
 
+      evt.internal_ptcl(current) = No_particle;
       // Iterate possible three vertices.
       for (int i {k}; i < k + m; i++) {
         evaluate_3_vertex(evt, index(k, i), index(i + 1, k + m), current);
@@ -98,6 +103,8 @@ void BG_recursion::perform(Event_data& evt) const
                             index(j + 1, k + m), current);
         }
       }
+      if (evt.internal_ptcl(current) == No_particle)
+        continue;
       if (m < n - 2)
         evaluate_propagator(evt, current);
     }
@@ -333,5 +340,6 @@ void BG_recursion::evaluate_4_vertex(Event_data& evt, int i1, int i2, int i3,
       evt.internal_c2(evt_idx, i4) += j[2];
       evt.internal_c3(evt_idx, i4) += j[3];
     }
+    evt.internal_ptcl(i4) = 0;
   }
 }
