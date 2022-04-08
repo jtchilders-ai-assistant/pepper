@@ -21,6 +21,8 @@ std::string to_string(Helicity_mode h)
     return "Summing";
   case Helicity_mode::cached_summing:
     return "Cached summing";
+  case Helicity_mode::fixed:
+    return "Fixed";
   }
 }
 
@@ -32,6 +34,8 @@ Helicity_mode to_helicity_mode(const std::string& s)
     return Helicity_mode::cached_summing;
   if (s.find("um") != std::string::npos)
     return Helicity_mode::summing;
+  if (s.find("ix") != std::string::npos)
+    return Helicity_mode::fixed;
   throw std::invalid_argument {"`" + s +
                                "' can not be translated to a helicity mode."};
 }
@@ -44,6 +48,7 @@ bool Helicity_configurations::advance()
   case Helicity_mode::cached_summing:
     return (current < n_helicities);
   case Helicity_mode::sampling:
+  case Helicity_mode::fixed:
     return (current < 1);
   }
 }
@@ -66,6 +71,8 @@ Helicity Helicity_configurations::helicity(Event_data& evt, int evt_idx,
 {
   // Determine selected helicity configuration
   int current_i = resolve_current(evt, evt_idx);
+  assert((_mode == Helicity_mode::fixed && current_i == fixed_current) ||
+         (current_i > -1 && current_i < n_helicities));
   return static_cast<Helicity>((current_i & (1 << particle_index)) >>
                                particle_index);
 }
@@ -97,8 +104,8 @@ void Helicity_configurations::construct_external_state(
 
     for (int i {0}; i < batch_size; ++i) {
 
-      // Resolve helicity if to be chosen randomly
-      if (fixed_helicity == Helicity::random) {
+      // Resolve helicity if it is to be chosen randomly or fixed
+      if (fixed_helicity == Helicity::unset) {
         current_helicity = helicity(evt, i, p);
       }
 
@@ -118,10 +125,14 @@ void Helicity_configurations::construct_external_state(
 
 int Helicity_configurations::resolve_current(Event_data& evt, int evt_idx) const
 {
-  int current_i {current};
-  if (_mode == Helicity_mode::sampling) {
-    current_i = r_to_int_range(evt.r(evt_idx, (evt.n_ptcl() - 2) * 4), 0,
-                               n_helicities - 1);
+  switch (_mode) {
+  case Helicity_mode::summing:
+  case Helicity_mode::cached_summing:
+    return current;
+  case Helicity_mode::sampling:
+    return r_to_int_range(evt.r(evt_idx, (evt.n_ptcl() - 2) * 4), 0,
+                          n_helicities - 1);
+  case Helicity_mode::fixed:
+    return fixed_current;
   }
-  return current_i;
 }

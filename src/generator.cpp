@@ -7,8 +7,8 @@ Generator::Generator(const Settings& s)
     : proc {s.process}, perm {proc}, colour_summer {proc.uid(), perm.n(), s},
       evt {proc.n_ptcl(), s.helicity_mode, perm.n(), s.batch_size},
       rambo {proc.n_ptcl(), 14000}, cuts {proc.n_ptcl(), 20.0, 2.5, 0.4},
-      hel_conf {s.helicity_mode, proc.n_ptcl()}, bg {proc.n_ptcl()},
-      me2_only {s.me2_only}
+      hel_conf {s.helicity_mode, s.fixed_helicities, proc.n_ptcl()},
+      bg {proc.n_ptcl()}, me2_only {s.me2_only}
 {
   init_random_seed();
 }
@@ -21,6 +21,10 @@ MC_result Generator::generate_batches(int n_batches)
   const int n_perm {perm.n()};
   int n_passed = 0;
 
+  const bool should_precalculate_all_external_states {
+      hel_conf.mode() == Helicity_mode::summing ||
+      hel_conf.mode() == Helicity_mode::cached_summing};
+
   for (int b {0}; b < n_batches; ++b) {
     fill_random_numbers(evt);
     rambo.fill_momenta(evt);
@@ -29,7 +33,7 @@ MC_result Generator::generate_batches(int n_batches)
       rambo.update_weights(evt);
     colour_summer.reset_me2(evt);
 
-    if (hel_conf.mode() != Helicity_mode::sampling) {
+    if (should_precalculate_all_external_states) {
       hel_conf.precalculate_all_external_states(evt, proc);
     }
 
@@ -37,7 +41,7 @@ MC_result Generator::generate_batches(int n_batches)
 
       hel_conf.debug_current(evt, 0);
 
-      if (hel_conf.mode() == Helicity_mode::sampling) {
+      if (!should_precalculate_all_external_states) {
         hel_conf.precalculate_external_states(evt, proc);
       }
 

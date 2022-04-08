@@ -24,12 +24,9 @@ public:
   MC_result generate_batches(int);
   const Event_data& event_data() const { return evt; }
   const Melia_permutations& permutations() const { return perm; }
-  const Helicity_configurations& helicity_configurations() const
-  {
-    return hel_conf;
-  }
   const BG_recursion& bg_recursion() const { return bg; }
   const Process& process() const { return proc; }
+  Helicity_configurations& helicity_configurations() { return hel_conf; }
   Massless_rambo& ps_generator() { return rambo; }
 
 private:

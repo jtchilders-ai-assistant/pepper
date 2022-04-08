@@ -6,8 +6,10 @@
 #include <iostream>
 
 // This uses the COLOR_SUMMED_MELIA convention; for the Sherpa convention,
-// simply remove the "= 1" and the "= 0".
-enum class Helicity { random = -1, plus = 1, minus = 0};
+// simply remove the "= 1" and the "= 0". The special value "unset" can be
+// used in cases where the caller of a method does not prescribe a certain
+// helicity (perhaps because it is chosen randomly or fixed anyway).
+enum class Helicity { unset = -1, plus = 1, minus = 0};
 Helicity flip_helicity(Helicity);
 std::ostream& operator<<(std::ostream& os, Helicity);
 

@@ -51,11 +51,14 @@ void BG_recursion::prepare(Event_data& evt,
   // the external momenta. The only difference is that in case of helicity
   // summing, we must copy the correct state according to the current helicity
   // configuration. Also copy the particle type.
-  Helicity helicity {Helicity::random};
+  Helicity helicity {Helicity::unset};
+  const bool should_resolve_helicity {
+      hel_conf.mode() == Helicity_mode::summing ||
+      hel_conf.mode() == Helicity_mode::cached_summing};
   for (int to {0}; to < n - 1; ++to) {
     const int from {perm.get(perm_idx, to + 1)};
     for (int i {0}; i < batch_size; ++i) {
-      if (hel_conf.mode() != Helicity_mode::sampling) {
+      if (should_resolve_helicity) {
         helicity = hel_conf.helicity(evt, i, from);
       }
       evt.set_internal_c(i, to, evt.c(i, from, helicity));
@@ -131,8 +134,8 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
       evt.alt_me_imag(evt_idx, perm_idx) = perm_sign * me.imag();
     }
     else {
-      Helicity h {Helicity::random};
-      if (hel_conf.mode() != Helicity_mode::sampling) {
+      Helicity h {Helicity::unset};
+      if (hel_conf.mode() == Helicity_mode::summing) {
         h = hel_conf.helicity(evt, evt_idx, final_index);
       }
       const CVec4 jb {evt.c(evt_idx, final_index, h)};

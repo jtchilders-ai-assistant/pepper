@@ -133,7 +133,7 @@ public:
     return _pz[(n_external_states + i) * _batch_size + evt];
   }
 
-  CVec4 c(int evt, int i, Helicity helicity = Helicity::random) const
+  CVec4 c(int evt, int i, Helicity helicity = Helicity::unset) const
   {
     CVec4 ret;
     ret[0] = c0(evt, i, helicity);
@@ -152,7 +152,7 @@ public:
     return ret;
   }
   void set_c(int evt, int i, const CVec4& c,
-             Helicity helicity = Helicity::random)
+             Helicity helicity = Helicity::unset)
   {
     c0(evt, i, helicity) = c[0];
     c1(evt, i, helicity) = c[1];
@@ -166,49 +166,49 @@ public:
     internal_c2(evt, i) = c[2];
     internal_c3(evt, i) = c[3];
   }
-  C& c0(int evt, int i, Helicity helicity = Helicity::random)
+  C& c0(int evt, int i, Helicity helicity = Helicity::unset)
   {
     return _c0[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
                    _batch_size +
                evt];
   }
-  C c0(int evt, int i, Helicity helicity = Helicity::random) const
+  C c0(int evt, int i, Helicity helicity = Helicity::unset) const
   {
     return _c0[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
                    _batch_size +
                evt];
   }
-  C& c1(int evt, int i, Helicity helicity = Helicity::random)
+  C& c1(int evt, int i, Helicity helicity = Helicity::unset)
   {
     return _c1[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
                    _batch_size +
                evt];
   }
-  C c1(int evt, int i, Helicity helicity = Helicity::random) const
+  C c1(int evt, int i, Helicity helicity = Helicity::unset) const
   {
     return _c1[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
                    _batch_size +
                evt];
   }
-  C& c2(int evt, int i, Helicity helicity = Helicity::random)
+  C& c2(int evt, int i, Helicity helicity = Helicity::unset)
   {
     return _c2[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
                    _batch_size +
                evt];
   }
-  C c2(int evt, int i, Helicity helicity = Helicity::random) const
+  C c2(int evt, int i, Helicity helicity = Helicity::unset) const
   {
     return _c2[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
                    _batch_size +
                evt];
   }
-  C& c3(int evt, int i, Helicity helicity = Helicity::random)
+  C& c3(int evt, int i, Helicity helicity = Helicity::unset)
   {
     return _c3[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
                    _batch_size +
                evt];
   }
-  C c3(int evt, int i, Helicity helicity = Helicity::random) const
+  C c3(int evt, int i, Helicity helicity = Helicity::unset) const
   {
     return _c3[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
                    _batch_size +

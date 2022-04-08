@@ -4,8 +4,8 @@
 std::ostream& operator<<(std::ostream& os, Helicity h)
 {
   switch (h) {
-    case Helicity::random:
-      return os << "random";
+    case Helicity::unset:
+      return os << "unset";
     case Helicity::plus:
       return os << "+";
     case Helicity::minus:

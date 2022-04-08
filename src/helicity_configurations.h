@@ -4,7 +4,7 @@
 #include "helicity.h"
 #include <vector>
 
-enum class Helicity_mode { sampling, summing, cached_summing };
+enum class Helicity_mode { sampling, summing, cached_summing, fixed };
 std::string to_string(Helicity_mode);
 Helicity_mode to_helicity_mode(const std::string&);
 
@@ -14,9 +14,28 @@ class Process;
 class Helicity_configurations {
 
 public:
-  Helicity_configurations(Helicity_mode m, int n_ptcl)
-      : _mode {m}, n_helicities {1 << n_ptcl}, active_helicities(n_helicities, 1)
+  Helicity_configurations(Helicity_mode m, const std::string& fixed_helicities,
+                          int n_ptcl)
+      : _mode {m}
   {
+    if (m == Helicity_mode::fixed) {
+      assert((int)fixed_helicities.size() == n_ptcl);
+      fixed_current = 0;
+      for (int i {0}; i < n_ptcl; ++i) {
+        const char helicity_spec {fixed_helicities[i]};
+        assert(helicity_spec == '+' || helicity_spec == '-');
+        const Helicity helicity {helicity_spec == '+' ? Helicity::plus
+                                                      : Helicity::minus};
+        const int h {static_cast<int>(helicity)};
+        if (h == 1)
+          fixed_current |= (1 << i);
+      }
+      n_helicities = 1;
+    }
+    else {
+      n_helicities = 1 << n_ptcl;
+    }
+    active_helicities.resize(n_helicities, 1);
     reset();
   }
 
@@ -35,11 +54,12 @@ public:
 private:
   void
   construct_external_state(Event_data&, const Process&,
-                           Helicity fixed_helicity = Helicity::random) const;
+                           Helicity fixed_helicity = Helicity::unset) const;
   int resolve_current(Event_data&, int evt_idx) const;
   Helicity_mode _mode;
   int n_helicities;
   int current;
+  int fixed_current;
   std::vector<int> active_helicities;
 };
 

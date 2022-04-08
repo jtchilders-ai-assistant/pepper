@@ -49,11 +49,12 @@ void Event_data::debug_c(int evt)
   }
   if (n_external_helicity_states == _n_ptcl) {
     // For each particle, only a single helicity has been stored. This means
-    // that we are dealing with a random sample of helicities.
+    // that we are dealing with a random sample of helicities or a fixed
+    // helicity.
     println("[DEBUG] External currents for evt ", evt + 1, "/", _batch_size,
             ':');
     for (int p {0}; p < _n_ptcl; ++p) {
-      CVec4 current {c(evt, p, Helicity::random)};
+      CVec4 current {c(evt, p, Helicity::unset)};
       println("[DEBUG] j #", p, " (", std::setw(2), ptcl(p), ") = ", current);
     }
   }
