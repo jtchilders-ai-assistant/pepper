@@ -12,7 +12,7 @@ int Cuts::fill(Event_data& evt) const
     for (int ptcl {2}; ptcl < n_ptcl; ptcl++) {
       y[ptcl - 2] = 0.5 * std::log((evt.e(i, ptcl) + evt.pz(i, ptcl)) /
                                    (evt.e(i, ptcl) - evt.pz(i, ptcl)));
-      if (y[ptcl - 2] > nu_max) {
+      if (std::abs(y[ptcl - 2]) > nu_max) {
         evt.w(i) = 0.0;
         goto next_event;
       }
