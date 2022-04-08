@@ -15,8 +15,6 @@ Process::Process(const std::string& _proc_str)
   // The user can use underscores or whitespace between tokens.
   replace_all(proc_str, "_", " ");
 
-  VAR(proc_str);
-
   // Extract tokens from the process string.
   std::istringstream process_iss {proc_str};
   std::vector<std::string> proc_tokens {

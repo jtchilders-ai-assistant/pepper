@@ -56,8 +56,9 @@ add_library(bg2lib
   src/math.cpp
   src/qcd.h
   src/colour_summer.h
-  src/colour_factors.h
   src/colour_factors.cpp
+  src/colour_factors.h
+  src/print.cpp
   src/print.h
   src/melia_permutations.cpp
   src/melia_permutations.h

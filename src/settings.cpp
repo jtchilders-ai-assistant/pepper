@@ -23,10 +23,15 @@ void Settings::read(int argc, char** argv)
       {"helicity-mode", required_argument, NULL, 'H'},
       {"fixed-helicities", required_argument, NULL, 'F'},
       {"me2-only", no_argument, NULL, 'm'},
+      {"no-color", no_argument, NULL, 'c'},
+      {"quiet", no_argument, NULL, 'q'},
+      {"verbose", no_argument, NULL, 'v'},
+      {"debug", no_argument, NULL, 'd'},
       {0, 0, 0, 0}};
   int getopt_err = 0;
   char c;
-  while ((c = getopt_long(argc, argv, ":p:b:n:H:P:m", longopts, NULL)) != -1) {
+  int n_verbosity_flags {0};
+  while ((c = getopt_long(argc, argv, ":p:b:n:H:P:mcqvd", longopts, NULL)) != -1) {
     switch (c) {
     case 'p':
       process = optarg;
@@ -52,6 +57,21 @@ void Settings::read(int argc, char** argv)
       break;
     case 'm':
       me2_only = true;
+      break;
+    case 'c':
+      msg_coloured = false;
+      break;
+    case 'q':
+      n_verbosity_flags++;
+      msg_verbosity = Msg::Verbosity::warn;
+      break;
+    case 'v':
+      n_verbosity_flags++;
+      msg_verbosity = Msg::Verbosity::verbose;
+      break;
+    case 'd':
+      n_verbosity_flags++;
+      msg_verbosity = Msg::Verbosity::debug;
       break;
     case ':': /* missing option argument */
       fprintf(stderr, "ERROR: option `-%c' requires an argument.\n", optopt);
@@ -80,6 +100,11 @@ void Settings::read(int argc, char** argv)
       getopt_err = 1;
     }
   }
+  if (n_verbosity_flags > 1) {
+    println("ERROR: Only one of --quiet|-q, --verbose|-v, or --debug|-d may be "
+            "used.");
+    getopt_err = 1;
+  }
   if (getopt_err)
     print_short_help_and_exit(argc, argv);
 }
@@ -89,6 +114,7 @@ int Settings::print_short_help_and_exit(int argc, char** argv)
   (void)argc;
   assert(argc > 0);
   println("Usage: ", argv[0], " [-p <process_string>]", " [-b <batch_size>]",
-          " [-n <n_batches>]", " [-H sample|sum|cache]", '\n');
+          " [-n <n_batches>]", " [-H sample|sum|cache]", " [--no-colour]",
+          " [-q|--quiet]", " [-v|--verbose]", " [-d|--debug]", '\n');
   exit(1);
 }

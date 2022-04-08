@@ -5,17 +5,68 @@
 #include <map>
 #include <vector>
 
+struct Settings;
+
+namespace Msg {
+
+enum class Verbosity {
+  error,   // errors only
+  warn,    // additionally, warnings
+  info,    // additionally, some useful status updates and final run stats
+  verbose, // additionally, lots of only occasionally relevant information
+  debug    // additionally, information only relevant for debugging
+};
+
+inline Verbosity verbosity {Verbosity::info};
+inline bool coloured {true};
+
+void configure(const Settings&);
+
+} // namespace Msg
+
+#define RESET "\033[0m"
+#define RED "\033[31m"
+#define YELLOW "\033[33m"
+#define BLUE "\033[34m"
+#define MAGENTA "\033[35m"
+
 // Define a VAR function to print the name and the value of a single
-// variable.
-#ifdef NDEBUG
-#define VAR(a) ((void)0)
-#else
+// variable. This is not bound to a specific verbosity and can thus be used to
+// quickly print extra information during development. A VAR statement should
+// never appear in code on a production branch.
 #define VAR(a)                                                                 \
   do {                                                                         \
-    std::cerr << "[DEBUG] " << #a " = " << (a) << '\n';                        \
+    println(BLUE, "[VAR] ", RESET, #a, " = ", (a));                            \
   } while (false)
-#endif
-#endif
+
+#define ERROR(...)                                                             \
+  do {                                                                         \
+    println(RED, "ERROR: ", RESET, __VA_ARGS__);                               \
+  } while (false)
+
+#define WARN(...)                                                              \
+  do {                                                                         \
+    if (Msg::verbosity >= Msg::Verbosity::warn)                                \
+      println(YELLOW, "WARNING: ", RESET, __VA_ARGS__);                        \
+  } while (false)
+
+#define INFO(...)                                                              \
+  do {                                                                         \
+    if (Msg::verbosity >= Msg::Verbosity::info)                                \
+      println(__VA_ARGS__);                                                    \
+  } while (false)
+
+#define VERBOSE(...)                                                           \
+  do {                                                                         \
+    if (Msg::verbosity >= Msg::Verbosity::verbose)                             \
+      println(__VA_ARGS__);                                                    \
+  } while (false)
+
+#define DEBUG(...)                                                             \
+  do {                                                                         \
+    if (Msg::verbosity >= Msg::Verbosity::debug)                               \
+      println(MAGENTA, "[DEBUG] ", RESET, __VA_ARGS__);                        \
+  } while (false)
 
 // Cf. https://cppbyexample.com/print_std_containers.html
 template <typename T>
@@ -81,3 +132,5 @@ template <typename... Args> void println(const Args&... args)
 {
   (std::cerr << ... << args) << "\n";
 }
+
+#endif

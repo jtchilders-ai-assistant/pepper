@@ -2,6 +2,7 @@
 #define SETTINGS_H
 
 #include "helicity_configurations.h"
+#include "print.h"
 #include <string>
 #include <unordered_map>
 
@@ -16,6 +17,8 @@ struct Settings {
   Helicity_mode helicity_mode {Helicity_mode::sampling};
   std::string fixed_helicities;
   bool me2_only {false};
+  bool msg_coloured {true};
+  Msg::Verbosity msg_verbosity {Msg::verbosity};
 
 private:
   int print_short_help_and_exit(int argc, char** argv);

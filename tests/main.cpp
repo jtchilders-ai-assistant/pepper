@@ -1,5 +1,6 @@
 #define DOCTEST_CONFIG_IMPLEMENT
 #define DOCTEST_CONFIG_NO_UNPREFIXED_OPTIONS
+#define DOCTEST_CONFIG_NO_SHORT_MACRO_NAMES
 #include "doctest.h"
 
 #include "src/cuts.h"
@@ -40,12 +41,12 @@ int main(int argc, char** argv)
   return context.run();
 }
 
-TEST_CASE("Factorials")
+DOCTEST_TEST_CASE("Factorials")
 {
-  CHECK(factorial(1) == 1);
-  CHECK(factorial(2) == 2);
-  CHECK(factorial(3) == 6);
-  CHECK(factorial(10) == 3628800);
+  DOCTEST_CHECK(factorial(1) == 1);
+  DOCTEST_CHECK(factorial(2) == 2);
+  DOCTEST_CHECK(factorial(3) == 6);
+  DOCTEST_CHECK(factorial(10) == 3628800);
 }
 
 void check_permutation(const std::string& proc_str,
@@ -53,10 +54,10 @@ void check_permutation(const std::string& proc_str,
 {
   const Process proc {proc_str};
   const Melia_permutations perm {proc};
-  CHECK(perm.get() == expected);
+  DOCTEST_CHECK(perm.get() == expected);
 }
 
-TEST_CASE("Melia permutations")
+DOCTEST_TEST_CASE("Melia permutations")
 {
   check_permutation("d u -> d u",
                     {2, 0, 3, 1});
@@ -93,7 +94,7 @@ TEST_CASE("Melia permutations")
                      0, 3, 2, 1, 4});
 }
 
-TEST_CASE("gggg event")
+DOCTEST_TEST_CASE("gggg event")
 {
   // Setup a generator for a single g g -> g g event.
   Settings s;
@@ -113,93 +114,93 @@ TEST_CASE("gggg event")
 
   Event_data evt {gen.event_data()};
   evt.debug_p(0);
-  CHECK(evt.e(0, 0) == doctest::Approx(-7000));
-  CHECK(evt.e(0, 1) == doctest::Approx(-7000));
-  CHECK(evt.e(0, 2) == doctest::Approx(6999.9999999999627));
-  CHECK(evt.e(0, 3) == doctest::Approx(6999.9999999999809));
-  CHECK(evt.px(0, 0) == doctest::Approx(0));
-  CHECK(evt.px(0, 1) == doctest::Approx(0));
-  CHECK(evt.px(0, 2) == doctest::Approx(5889.1628963490375));
-  CHECK(evt.px(0, 3) == doctest::Approx(-5889.1628963490011));
-  CHECK(evt.py(0, 0) == doctest::Approx(0));
-  CHECK(evt.py(0, 1) == doctest::Approx(0));
-  CHECK(evt.py(0, 2) == doctest::Approx(1312.2138663035253));
-  CHECK(evt.py(0, 3) == doctest::Approx(-1312.2138663035221));
-  CHECK(evt.pz(0, 0) == doctest::Approx(-7000));
-  CHECK(evt.pz(0, 1) == doctest::Approx(7000));
-  CHECK(evt.pz(0, 2) == doctest::Approx(3549.0639821432928));
-  CHECK(evt.pz(0, 3) == doctest::Approx(-3549.063982143311));
+  DOCTEST_CHECK(evt.e(0, 0) == doctest::Approx(-7000));
+  DOCTEST_CHECK(evt.e(0, 1) == doctest::Approx(-7000));
+  DOCTEST_CHECK(evt.e(0, 2) == doctest::Approx(6999.9999999999627));
+  DOCTEST_CHECK(evt.e(0, 3) == doctest::Approx(6999.9999999999809));
+  DOCTEST_CHECK(evt.px(0, 0) == doctest::Approx(0));
+  DOCTEST_CHECK(evt.px(0, 1) == doctest::Approx(0));
+  DOCTEST_CHECK(evt.px(0, 2) == doctest::Approx(5889.1628963490375));
+  DOCTEST_CHECK(evt.px(0, 3) == doctest::Approx(-5889.1628963490011));
+  DOCTEST_CHECK(evt.py(0, 0) == doctest::Approx(0));
+  DOCTEST_CHECK(evt.py(0, 1) == doctest::Approx(0));
+  DOCTEST_CHECK(evt.py(0, 2) == doctest::Approx(1312.2138663035253));
+  DOCTEST_CHECK(evt.py(0, 3) == doctest::Approx(-1312.2138663035221));
+  DOCTEST_CHECK(evt.pz(0, 0) == doctest::Approx(-7000));
+  DOCTEST_CHECK(evt.pz(0, 1) == doctest::Approx(7000));
+  DOCTEST_CHECK(evt.pz(0, 2) == doctest::Approx(3549.0639821432928));
+  DOCTEST_CHECK(evt.pz(0, 3) == doctest::Approx(-3549.063982143311));
 
-  CHECK(mc_result.n_nonzero == 1);
+  DOCTEST_CHECK(mc_result.n_nonzero == 1);
 
   // Polarisation vectors for gluon 0
-  CHECK(evt.c0(0, 0, Helicity::plus).real() == doctest::Approx(-0.49999999999999994));
-  CHECK(evt.c0(0, 0, Helicity::plus).imag() == doctest::Approx(0.49999999999999994));
-  CHECK(evt.c1(0, 0, Helicity::plus).real() == doctest::Approx(-0.70710678118654746));
-  CHECK(evt.c1(0, 0, Helicity::plus).imag() == doctest::Approx(0));
-  CHECK(evt.c2(0, 0, Helicity::plus).real() == doctest::Approx(0));
-  CHECK(evt.c2(0, 0, Helicity::plus).imag() == doctest::Approx(0.70710678118654746));
-  CHECK(evt.c3(0, 0, Helicity::plus).real() == doctest::Approx(-0.49999999999999994));
-  CHECK(evt.c3(0, 0, Helicity::plus).imag() == doctest::Approx(0.49999999999999994));
-  CHECK(evt.c0(0, 0, Helicity::minus).real() == doctest::Approx(-0.49999999999999994));
-  CHECK(evt.c0(0, 0, Helicity::minus).imag() == doctest::Approx(-0.49999999999999994));
-  CHECK(evt.c1(0, 0, Helicity::minus).real() == doctest::Approx(-0.70710678118654746));
-  CHECK(evt.c1(0, 0, Helicity::minus).imag() == doctest::Approx(0));
-  CHECK(evt.c2(0, 0, Helicity::minus).real() == doctest::Approx(0));
-  CHECK(evt.c2(0, 0, Helicity::minus).imag() == doctest::Approx(-0.70710678118654746));
-  CHECK(evt.c3(0, 0, Helicity::minus).real() == doctest::Approx(-0.49999999999999994));
-  CHECK(evt.c3(0, 0, Helicity::minus).imag() == doctest::Approx(-0.49999999999999994));
+  DOCTEST_CHECK(evt.c0(0, 0, Helicity::plus).real() == doctest::Approx(-0.49999999999999994));
+  DOCTEST_CHECK(evt.c0(0, 0, Helicity::plus).imag() == doctest::Approx(0.49999999999999994));
+  DOCTEST_CHECK(evt.c1(0, 0, Helicity::plus).real() == doctest::Approx(-0.70710678118654746));
+  DOCTEST_CHECK(evt.c1(0, 0, Helicity::plus).imag() == doctest::Approx(0));
+  DOCTEST_CHECK(evt.c2(0, 0, Helicity::plus).real() == doctest::Approx(0));
+  DOCTEST_CHECK(evt.c2(0, 0, Helicity::plus).imag() == doctest::Approx(0.70710678118654746));
+  DOCTEST_CHECK(evt.c3(0, 0, Helicity::plus).real() == doctest::Approx(-0.49999999999999994));
+  DOCTEST_CHECK(evt.c3(0, 0, Helicity::plus).imag() == doctest::Approx(0.49999999999999994));
+  DOCTEST_CHECK(evt.c0(0, 0, Helicity::minus).real() == doctest::Approx(-0.49999999999999994));
+  DOCTEST_CHECK(evt.c0(0, 0, Helicity::minus).imag() == doctest::Approx(-0.49999999999999994));
+  DOCTEST_CHECK(evt.c1(0, 0, Helicity::minus).real() == doctest::Approx(-0.70710678118654746));
+  DOCTEST_CHECK(evt.c1(0, 0, Helicity::minus).imag() == doctest::Approx(0));
+  DOCTEST_CHECK(evt.c2(0, 0, Helicity::minus).real() == doctest::Approx(0));
+  DOCTEST_CHECK(evt.c2(0, 0, Helicity::minus).imag() == doctest::Approx(-0.70710678118654746));
+  DOCTEST_CHECK(evt.c3(0, 0, Helicity::minus).real() == doctest::Approx(-0.49999999999999994));
+  DOCTEST_CHECK(evt.c3(0, 0, Helicity::minus).imag() == doctest::Approx(-0.49999999999999994));
   // Polarisation vectors for gluon 1
-  CHECK(evt.c0(0, 1, Helicity::plus).real() == doctest::Approx(0.5));
-  CHECK(evt.c0(0, 1, Helicity::plus).imag() == doctest::Approx(0.5));
-  CHECK(evt.c1(0, 1, Helicity::plus).real() == doctest::Approx(0.70710678118654746));
-  CHECK(evt.c1(0, 1, Helicity::plus).imag() == doctest::Approx(-8.6595605623549316e-17));
-  CHECK(evt.c2(0, 1, Helicity::plus).real() == doctest::Approx(8.6595605623549316e-17));
-  CHECK(evt.c2(0, 1, Helicity::plus).imag() == doctest::Approx(0.70710678118654746));
-  CHECK(evt.c3(0, 1, Helicity::plus).real() == doctest::Approx(-0.5));
-  CHECK(evt.c3(0, 1, Helicity::plus).imag() == doctest::Approx(-0.5));
-  CHECK(evt.c0(0, 1, Helicity::minus).real() == doctest::Approx(0.5));
-  CHECK(evt.c0(0, 1, Helicity::minus).imag() == doctest::Approx(-0.5));
-  CHECK(evt.c1(0, 1, Helicity::minus).real() == doctest::Approx(0.70710678118654746));
-  CHECK(evt.c1(0, 1, Helicity::minus).imag() == doctest::Approx(-8.6595605623549316e-17));
-  CHECK(evt.c2(0, 1, Helicity::minus).real() == doctest::Approx(-8.6595605623549316e-17));
-  CHECK(evt.c2(0, 1, Helicity::minus).imag() == doctest::Approx(-0.70710678118654746));
-  CHECK(evt.c3(0, 1, Helicity::minus).real() == doctest::Approx(-0.5));
-  CHECK(evt.c3(0, 1, Helicity::minus).imag() == doctest::Approx(0.5));
+  DOCTEST_CHECK(evt.c0(0, 1, Helicity::plus).real() == doctest::Approx(0.5));
+  DOCTEST_CHECK(evt.c0(0, 1, Helicity::plus).imag() == doctest::Approx(0.5));
+  DOCTEST_CHECK(evt.c1(0, 1, Helicity::plus).real() == doctest::Approx(0.70710678118654746));
+  DOCTEST_CHECK(evt.c1(0, 1, Helicity::plus).imag() == doctest::Approx(-8.6595605623549316e-17));
+  DOCTEST_CHECK(evt.c2(0, 1, Helicity::plus).real() == doctest::Approx(8.6595605623549316e-17));
+  DOCTEST_CHECK(evt.c2(0, 1, Helicity::plus).imag() == doctest::Approx(0.70710678118654746));
+  DOCTEST_CHECK(evt.c3(0, 1, Helicity::plus).real() == doctest::Approx(-0.5));
+  DOCTEST_CHECK(evt.c3(0, 1, Helicity::plus).imag() == doctest::Approx(-0.5));
+  DOCTEST_CHECK(evt.c0(0, 1, Helicity::minus).real() == doctest::Approx(0.5));
+  DOCTEST_CHECK(evt.c0(0, 1, Helicity::minus).imag() == doctest::Approx(-0.5));
+  DOCTEST_CHECK(evt.c1(0, 1, Helicity::minus).real() == doctest::Approx(0.70710678118654746));
+  DOCTEST_CHECK(evt.c1(0, 1, Helicity::minus).imag() == doctest::Approx(-8.6595605623549316e-17));
+  DOCTEST_CHECK(evt.c2(0, 1, Helicity::minus).real() == doctest::Approx(-8.6595605623549316e-17));
+  DOCTEST_CHECK(evt.c2(0, 1, Helicity::minus).imag() == doctest::Approx(-0.70710678118654746));
+  DOCTEST_CHECK(evt.c3(0, 1, Helicity::minus).real() == doctest::Approx(-0.5));
+  DOCTEST_CHECK(evt.c3(0, 1, Helicity::minus).imag() == doctest::Approx(0.5));
   // Polarisation vectors for gluon 2
-  CHECK(evt.c0(0, 2, Helicity::plus).real() == doctest::Approx(-0.78091005029771887));
-  CHECK(evt.c0(0, 2, Helicity::plus).imag() == doctest::Approx(1.5997550805232579));
-  CHECK(evt.c1(0, 2, Helicity::plus).real() == doctest::Approx(-1.0319847861739633));
-  CHECK(evt.c1(0, 2, Helicity::plus).imag() == doctest::Approx(1.2718884075400851));
-  CHECK(evt.c2(0, 2, Helicity::plus).real() == doctest::Approx(-0.072388797950526593));
-  CHECK(evt.c2(0, 2, Helicity::plus).imag() == doctest::Approx(0.99050692381116945));
-  CHECK(evt.c3(0, 2, Helicity::plus).real() == doctest::Approx(0.19896675524504848));
-  CHECK(evt.c3(0, 2, Helicity::plus).imag() == doctest::Approx(0.67853683047219837));
-  CHECK(evt.c0(0, 2, Helicity::minus).real() == doctest::Approx(-0.78091005029771887));
-  CHECK(evt.c0(0, 2, Helicity::minus).imag() == doctest::Approx(-1.5997550805232579));
-  CHECK(evt.c1(0, 2, Helicity::minus).real() == doctest::Approx(-1.0319847861739633));
-  CHECK(evt.c1(0, 2, Helicity::minus).imag() == doctest::Approx(-1.2718884075400851));
-  CHECK(evt.c2(0, 2, Helicity::minus).real() == doctest::Approx(-0.072388797950526593));
-  CHECK(evt.c2(0, 2, Helicity::minus).imag() == doctest::Approx(-0.99050692381116945));
-  CHECK(evt.c3(0, 2, Helicity::minus).real() == doctest::Approx(0.19896675524504848));
-  CHECK(evt.c3(0, 2, Helicity::minus).imag() == doctest::Approx(-0.67853683047219837));
+  DOCTEST_CHECK(evt.c0(0, 2, Helicity::plus).real() == doctest::Approx(-0.78091005029771887));
+  DOCTEST_CHECK(evt.c0(0, 2, Helicity::plus).imag() == doctest::Approx(1.5997550805232579));
+  DOCTEST_CHECK(evt.c1(0, 2, Helicity::plus).real() == doctest::Approx(-1.0319847861739633));
+  DOCTEST_CHECK(evt.c1(0, 2, Helicity::plus).imag() == doctest::Approx(1.2718884075400851));
+  DOCTEST_CHECK(evt.c2(0, 2, Helicity::plus).real() == doctest::Approx(-0.072388797950526593));
+  DOCTEST_CHECK(evt.c2(0, 2, Helicity::plus).imag() == doctest::Approx(0.99050692381116945));
+  DOCTEST_CHECK(evt.c3(0, 2, Helicity::plus).real() == doctest::Approx(0.19896675524504848));
+  DOCTEST_CHECK(evt.c3(0, 2, Helicity::plus).imag() == doctest::Approx(0.67853683047219837));
+  DOCTEST_CHECK(evt.c0(0, 2, Helicity::minus).real() == doctest::Approx(-0.78091005029771887));
+  DOCTEST_CHECK(evt.c0(0, 2, Helicity::minus).imag() == doctest::Approx(-1.5997550805232579));
+  DOCTEST_CHECK(evt.c1(0, 2, Helicity::minus).real() == doctest::Approx(-1.0319847861739633));
+  DOCTEST_CHECK(evt.c1(0, 2, Helicity::minus).imag() == doctest::Approx(-1.2718884075400851));
+  DOCTEST_CHECK(evt.c2(0, 2, Helicity::minus).real() == doctest::Approx(-0.072388797950526593));
+  DOCTEST_CHECK(evt.c2(0, 2, Helicity::minus).imag() == doctest::Approx(-0.99050692381116945));
+  DOCTEST_CHECK(evt.c3(0, 2, Helicity::minus).real() == doctest::Approx(0.19896675524504848));
+  DOCTEST_CHECK(evt.c3(0, 2, Helicity::minus).imag() == doctest::Approx(-0.67853683047219837));
   // Polarisation vectors for gluon 3
-  CHECK(evt.c0(0, 3, Helicity::plus).real() == doctest::Approx(0.21871404835925767));
-  CHECK(evt.c0(0, 3, Helicity::plus).imag() == doctest::Approx(0.1762171610893431));
-  CHECK(evt.c1(0, 3, Helicity::plus).real() == doctest::Approx(0.12410016900951064));
-  CHECK(evt.c1(0, 3, Helicity::plus).imag() == doctest::Approx(-0.3744612292902067));
-  CHECK(evt.c2(0, 3, Helicity::plus).real() == doctest::Approx(0.18520820446167652));
-  CHECK(evt.c2(0, 3, Helicity::plus).imag() == doctest::Approx(0.62366992842564017));
-  CHECK(evt.c3(0, 3, Helicity::plus).real() == doctest::Approx(-0.70578531013445467));
-  CHECK(evt.c3(0, 3, Helicity::plus).imag() == doctest::Approx(0.043209906253214421));
-  CHECK(evt.c0(0, 3, Helicity::minus).real() == doctest::Approx(0.21871404835925767));
-  CHECK(evt.c0(0, 3, Helicity::minus).imag() == doctest::Approx(-0.1762171610893431));
-  CHECK(evt.c1(0, 3, Helicity::minus).real() == doctest::Approx(0.12410016900951064));
-  CHECK(evt.c1(0, 3, Helicity::minus).imag() == doctest::Approx(0.3744612292902067));
-  CHECK(evt.c2(0, 3, Helicity::minus).real() == doctest::Approx(0.18520820446167652));
-  CHECK(evt.c2(0, 3, Helicity::minus).imag() == doctest::Approx(-0.62366992842564017));
-  CHECK(evt.c3(0, 3, Helicity::minus).real() == doctest::Approx(-0.70578531013445467));
-  CHECK(evt.c3(0, 3, Helicity::minus).imag() == doctest::Approx(-0.043209906253214421));
+  DOCTEST_CHECK(evt.c0(0, 3, Helicity::plus).real() == doctest::Approx(0.21871404835925767));
+  DOCTEST_CHECK(evt.c0(0, 3, Helicity::plus).imag() == doctest::Approx(0.1762171610893431));
+  DOCTEST_CHECK(evt.c1(0, 3, Helicity::plus).real() == doctest::Approx(0.12410016900951064));
+  DOCTEST_CHECK(evt.c1(0, 3, Helicity::plus).imag() == doctest::Approx(-0.3744612292902067));
+  DOCTEST_CHECK(evt.c2(0, 3, Helicity::plus).real() == doctest::Approx(0.18520820446167652));
+  DOCTEST_CHECK(evt.c2(0, 3, Helicity::plus).imag() == doctest::Approx(0.62366992842564017));
+  DOCTEST_CHECK(evt.c3(0, 3, Helicity::plus).real() == doctest::Approx(-0.70578531013445467));
+  DOCTEST_CHECK(evt.c3(0, 3, Helicity::plus).imag() == doctest::Approx(0.043209906253214421));
+  DOCTEST_CHECK(evt.c0(0, 3, Helicity::minus).real() == doctest::Approx(0.21871404835925767));
+  DOCTEST_CHECK(evt.c0(0, 3, Helicity::minus).imag() == doctest::Approx(-0.1762171610893431));
+  DOCTEST_CHECK(evt.c1(0, 3, Helicity::minus).real() == doctest::Approx(0.12410016900951064));
+  DOCTEST_CHECK(evt.c1(0, 3, Helicity::minus).imag() == doctest::Approx(0.3744612292902067));
+  DOCTEST_CHECK(evt.c2(0, 3, Helicity::minus).real() == doctest::Approx(0.18520820446167652));
+  DOCTEST_CHECK(evt.c2(0, 3, Helicity::minus).imag() == doctest::Approx(-0.62366992842564017));
+  DOCTEST_CHECK(evt.c3(0, 3, Helicity::minus).real() == doctest::Approx(-0.70578531013445467));
+  DOCTEST_CHECK(evt.c3(0, 3, Helicity::minus).imag() == doctest::Approx(-0.043209906253214421));
 
   gen.helicity_configurations().reset();
   gen.helicity_configurations().advance();
@@ -209,8 +210,8 @@ TEST_CASE("gggg event")
     gen.bg_recursion().prepare(evt, gen.helicity_configurations(),
                                gen.permutations(), p);
     // Check momentum conservation after summing internal momenta.
-    CHECK(evt.internal_e(0, n_ptcl * (n_ptcl - 1) / 2 - 1) ==
-          doctest::Approx(-evt.e(0, finally_contracted_index)));
+    DOCTEST_CHECK(evt.internal_e(0, n_ptcl * (n_ptcl - 1) / 2 - 1) ==
+                  doctest::Approx(-evt.e(0, finally_contracted_index)));
   }
 }
 
@@ -244,14 +245,14 @@ void check_points(
       std::cerr << std::setw(21) << std::left << result.mean;
       std::cerr << std::setw(21) << std::left << reference;
       std::cerr << '\n';
-      CHECK_MESSAGE(result.mean / reference ==
-                        doctest::Approx(1.0).epsilon(1e-6),
-                    proc_results_pair.first);
+      DOCTEST_CHECK_MESSAGE(result.mean / reference ==
+                                doctest::Approx(1.0).epsilon(1e-6),
+                            proc_results_pair.first);
     }
   }
 }
 
-TEST_CASE("Single events")
+DOCTEST_TEST_CASE("Single events")
 {
   // Comparison results have been generated using Comix and Amegic and the
   // PS_POINT mechanism.
