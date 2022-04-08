@@ -16,7 +16,7 @@ class Helicity_configurations {
 public:
   Helicity_configurations(Helicity_mode m, const std::string& fixed_helicities,
                           int n_ptcl)
-      : _mode {m}
+      : _mode {m}, n_inactive_helicities {0}
   {
     if (m == Helicity_mode::fixed) {
       assert((int)fixed_helicities.size() == n_ptcl);
@@ -40,27 +40,37 @@ public:
   }
 
   Helicity_mode mode() const { return _mode; };
+  int current(Event_data& evt, int evt_idx) const
+  {
+    return resolve_current(evt, evt_idx);
+  }
 
-  void reset() { current = -1; }
+  int enabled(int idx) { return active_helicities[idx]; };
+  void set_enabled(int idx, bool enabled);
+
+  void reset() { _current = -1; }
   bool advance();
 
-  Helicity helicity(const Event_data&, int evt_idx, int particle_index) const;
+  Helicity helicity(const Event_data&, int evt_idx, int ptcl_idx) const;
 
   void precalculate_all_external_states(Event_data&, const Process&) const;
   void precalculate_external_states(Event_data&, const Process&) const;
 
   void debug_current(const Event_data& evt, int evt_idx) const;
+  void debug_enabled_helicities(const Event_data& evt) const;
 
 private:
   void
   construct_external_state(Event_data&, const Process&,
                            Helicity fixed_helicity = Helicity::unset) const;
   int resolve_current(const Event_data&, int evt_idx) const;
+  Helicity helicity(int conf_idx, int ptcl_idx) const;
   Helicity_mode _mode;
   int n_helicities;
-  int current;
+  int _current;
   int fixed_current;
   std::vector<int> active_helicities;
+  int n_inactive_helicities;
 };
 
 #endif

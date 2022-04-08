@@ -4,6 +4,7 @@
 #include "process.h"
 #include "rng.h"
 #include <array>
+#include <iomanip>
 #include <string>
 
 Helicity flip_helicity(Helicity h)
@@ -40,41 +41,40 @@ Helicity_mode to_helicity_mode(const std::string& s)
                                "' can not be translated to a helicity mode."};
 }
 
+void Helicity_configurations::set_enabled(int idx, bool enabled)
+{
+  if (active_helicities[idx] != enabled) {
+    active_helicities[idx] = enabled;
+    if (enabled)
+      n_inactive_helicities--;
+    else
+      n_inactive_helicities++;
+  }
+}
+
 bool Helicity_configurations::advance()
 {
-  current++;
+  _current++;
   switch (_mode) {
   case Helicity_mode::summing:
   case Helicity_mode::cached_summing:
-    return (current < n_helicities);
+    while (_current < n_helicities && !active_helicities[_current])
+      _current++;
+    return (_current < n_helicities);
   case Helicity_mode::sampling:
   case Helicity_mode::fixed:
-    return (current < 1);
+    return (_current < 1);
   }
-}
-
-void Helicity_configurations::debug_current(const Event_data& evt, int evt_idx) const
-{
-  (void)evt;
-  (void)evt_idx;
-#ifndef NDEBUG
-  print("Helicity configuration ", current, " = (");
-  for (int p {0}; p < evt.n_ptcl(); ++p) {
-    print(helicity(evt, evt_idx, p));
-  }
-  println(")");
-#endif
 }
 
 Helicity Helicity_configurations::helicity(const Event_data& evt, int evt_idx,
-                                           int particle_index) const
+                                           int ptcl_idx) const
 {
   // Determine selected helicity configuration
   int current_i = resolve_current(evt, evt_idx);
   assert((_mode == Helicity_mode::fixed && current_i == fixed_current) ||
          (current_i > -1 && current_i < n_helicities));
-  return static_cast<Helicity>((current_i & (1 << particle_index)) >>
-                               particle_index);
+  return helicity(current_i, ptcl_idx);
 }
 
 void Helicity_configurations::precalculate_all_external_states(
@@ -128,11 +128,60 @@ int Helicity_configurations::resolve_current(const Event_data& evt, int evt_idx)
   switch (_mode) {
   case Helicity_mode::summing:
   case Helicity_mode::cached_summing:
-    return current;
-  case Helicity_mode::sampling:
-    return r_to_int_range(evt.r(evt_idx, (evt.n_ptcl() - 2) * 4), 0,
-                          n_helicities - 1);
+    return _current;
+  case Helicity_mode::sampling: {
+    // Randomly select an active helicity configuration
+    int selector {r_to_int_range(evt.r(evt_idx, (evt.n_ptcl() - 2) * 4), 1,
+                                 n_helicities - n_inactive_helicities)};
+    for (int i {0};; ++i) {
+      if (active_helicities[i])
+        selector--;
+      if (selector == 0)
+        return i;
+    }
+    assert(false);
+  }
   case Helicity_mode::fixed:
     return fixed_current;
   }
+}
+
+Helicity Helicity_configurations::helicity(int conf_idx, int ptcl_idx) const
+{
+  return static_cast<Helicity>((conf_idx & (1 << ptcl_idx)) >> ptcl_idx);
+}
+
+void Helicity_configurations::debug_current(const Event_data& evt,
+                                            int evt_idx) const
+{
+  (void)evt;
+  (void)evt_idx;
+#ifndef NDEBUG
+  print("[DEBUG] Helicity configuration ", _current, " = (");
+  for (int p {0}; p < evt.n_ptcl(); ++p) {
+    print(helicity(evt, evt_idx, p));
+  }
+  println(")");
+#endif
+}
+
+void Helicity_configurations::debug_enabled_helicities(
+    const Event_data& evt) const
+{
+  (void)evt;
+#ifndef NDEBUG
+  println("[DEBUG] Enabled helicity configurations:");
+  int n_active_helicities {0};
+  for (size_t i {0}; i < active_helicities.size(); ++i) {
+    print("[DEBUG] ");
+    print("- ", std::setw(3), i, " (");
+    for (int p {0}; p < evt.n_ptcl(); ++p) {
+      print(helicity(i, p));
+    }
+    println(") = ", active_helicities[i]);
+    n_active_helicities += active_helicities[i];
+  }
+  println("[DEBUG] ", n_active_helicities, " of ", active_helicities.size(),
+          " helicities are active.");
+#endif
 }

@@ -1,7 +1,9 @@
 #include "generator.h"
+#include "floating_point_comparisons.h"
 #include "print.h"
 #include "rng.h"
 #include "settings.h"
+#include <chrono>
 
 Generator::Generator(const Settings& s)
     : proc {s.process}, perm {proc}, colour_summer {proc.uid(), perm.n(), s},
@@ -10,25 +12,85 @@ Generator::Generator(const Settings& s)
       hel_conf {s.helicity_mode, s.fixed_helicities, proc.n_ptcl()},
       bg {proc.n_ptcl()}, me2_only {s.me2_only}
 {
+}
+
+void Generator::optimise()
+{
+  if (hel_conf.mode() == Helicity_mode::fixed) {
+    // For now, we only optimise to filter out non-zero helicity configuration.
+    // Hence, if a fixed configuration is to be used, there is nothing to do.
+    return;
+  }
+
   init_random_seed();
+  const int n_perm {perm.n()};
+  int n_passed = 0;
+
+  // Use custom objects configured for helicity summing and with batches
+  // consisting of a single event only, to find all helicities
+  // that are zero anyway.
+  Event_data _evt {proc.n_ptcl(), Helicity_mode::summing, n_perm, 1};
+  Helicity_configurations _hel_conf {Helicity_mode::summing, "", proc.n_ptcl()};
+
+  for (int b {0}; b < 1; ++b) {
+    fill_random_numbers(_evt);
+    rambo.fill_momenta(_evt);
+    n_passed += cuts.fill(_evt);
+    if (!n_passed) {
+      b--;
+      continue;
+    }
+    _hel_conf.precalculate_all_external_states(_evt, proc);
+    for (_hel_conf.reset(); _hel_conf.advance();) {
+      colour_summer.reset_me2(_evt);
+      for (int p {0}; p < n_perm; ++p) {
+        bg.prepare(_evt, _hel_conf, perm, p);
+        bg.perform(_evt);
+        bg.fill_matrix_elements(_evt, _hel_conf, perm, p);
+      }
+      colour_summer.update_me2(_evt);
+
+      const int helicity_conf_idx {_hel_conf.current(_evt, 0)};
+      if (_evt.me2(0) == 0.0) {
+        // Configure the *proper* helicity configurations object to ignore this
+        // helicity configuration since the corresponding colour-summed ME
+        // evaluates to zero.
+        hel_conf.set_enabled(helicity_conf_idx, false);
+      }
+      else if (!hel_conf.enabled(helicity_conf_idx)) {
+        println(
+            "Encountered a non-zero colour-summed ME for a helicity "
+            "configuration for which a zero ME had been found before. Abort.");
+        abort();
+      }
+    }
+  }
+
+  hel_conf.debug_enabled_helicities(_evt);
 }
 
 MC_result Generator::generate_batches(int n_batches)
 {
+  init_random_seed();
+
   double sum {0.0};
   double sum2 {0.0};
 
   const int n_perm {perm.n()};
-  int n_passed = 0;
+  int n_nonzero = 0;
 
   const bool should_precalculate_all_external_states {
       hel_conf.mode() == Helicity_mode::summing ||
       hel_conf.mode() == Helicity_mode::cached_summing};
 
+  const auto t0 = std::chrono::high_resolution_clock::now();
   for (int b {0}; b < n_batches; ++b) {
     fill_random_numbers(evt);
     rambo.fill_momenta(evt);
-    n_passed += cuts.fill(evt);
+    const int n_passed = cuts.fill(evt);
+    if (n_passed == 0)
+      continue;
+    n_nonzero += n_passed;
     if (!me2_only)
       rambo.update_weights(evt);
     colour_summer.reset_me2(evt);
@@ -57,6 +119,10 @@ MC_result Generator::generate_batches(int n_batches)
     sum += evt.xs_sum();
     sum2 += evt.xs2_sum();
   }
+  const auto t1 = std::chrono::high_resolution_clock::now();
+  const auto t_micros_tot =
+      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0).count();
+  println("Event loop duration = ", t_micros_tot * 1e-6, " s");
 
   double prefac {1.0};
   prefac *= proc.averaging_factor(hel_conf);
@@ -78,10 +144,10 @@ MC_result Generator::generate_batches(int n_batches)
         (prefac * prefac * sum2 / n_events - result.mean * result.mean) /
         (n_events - 1));
 
-  result.n_nonzero = n_passed;
+  result.n_nonzero = n_nonzero;
 
 #if !NDEBUG
-  println("Number of nonzero events ", n_passed);
+  println("Number of nonzero events ", n_nonzero);
   println("Sampling efficiency ",
           n_passed / (double)(n_batches * evt.batch_size()));
 #endif

@@ -21,6 +21,7 @@ struct MC_result {
 class Generator {
 public:
   Generator(const Settings&);
+  void optimise();
   MC_result generate_batches(int);
   const Event_data& event_data() const { return evt; }
   const Melia_permutations& permutations() const { return perm; }
