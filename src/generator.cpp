@@ -122,7 +122,10 @@ MC_result Generator::generate_batches(int n_batches)
   const auto t1 = std::chrono::high_resolution_clock::now();
   const auto t_micros_tot =
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0).count();
-  println("Event loop duration = ", t_micros_tot * 1e-6, " s");
+  // TODO: introduce some verbosity control, such that we can *not* print the
+  // time during unit tests, but perhaps per default in a normal run.
+  (void)t_micros_tot;
+  //println("Event loop duration = ", t_micros_tot * 1e-6, " s");
 
   double prefac {1.0};
   prefac *= proc.averaging_factor(hel_conf);
