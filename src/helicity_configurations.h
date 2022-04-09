@@ -30,12 +30,12 @@ public:
         if (h == 1)
           fixed_current |= (1 << i);
       }
-      n_helicities = 1;
+      _n_helicities = 1;
     }
     else {
-      n_helicities = 1 << n_ptcl;
+      _n_helicities = 1 << n_ptcl;
     }
-    active_helicities.resize(n_helicities, 1);
+    active_helicities.resize(_n_helicities, 1);
     reset();
   }
 
@@ -56,6 +56,12 @@ public:
   void precalculate_all_external_states(Event_data&, const Process&) const;
   void precalculate_external_states(Event_data&, const Process&) const;
 
+  int n_active_helicities() const
+  {
+    return _n_helicities - n_inactive_helicities;
+  }
+  int n_helicities() const { return _n_helicities; }
+
   void debug_current(const Event_data& evt, int evt_idx) const;
   void debug_enabled_helicities(const Event_data& evt) const;
 
@@ -66,7 +72,7 @@ private:
   int resolve_current(const Event_data&, int evt_idx) const;
   Helicity helicity(int conf_idx, int ptcl_idx) const;
   Helicity_mode _mode;
-  int n_helicities;
+  int _n_helicities;
   int _current;
   int fixed_current;
   std::vector<int> active_helicities;

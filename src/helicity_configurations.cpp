@@ -58,9 +58,9 @@ bool Helicity_configurations::advance()
   switch (_mode) {
   case Helicity_mode::summing:
   case Helicity_mode::cached_summing:
-    while (_current < n_helicities && !active_helicities[_current])
+    while (_current < _n_helicities && !active_helicities[_current])
       _current++;
-    return (_current < n_helicities);
+    return (_current < _n_helicities);
   case Helicity_mode::sampling:
   case Helicity_mode::fixed:
     return (_current < 1);
@@ -73,7 +73,7 @@ Helicity Helicity_configurations::helicity(const Event_data& evt, int evt_idx,
   // Determine selected helicity configuration
   int current_i = resolve_current(evt, evt_idx);
   assert((_mode == Helicity_mode::fixed && current_i == fixed_current) ||
-         (current_i > -1 && current_i < n_helicities));
+         (current_i > -1 && current_i < _n_helicities));
   return helicity(current_i, ptcl_idx);
 }
 
@@ -132,7 +132,7 @@ int Helicity_configurations::resolve_current(const Event_data& evt, int evt_idx)
   case Helicity_mode::sampling: {
     // Randomly select an active helicity configuration
     int selector {r_to_int_range(evt.r(evt_idx, (evt.n_ptcl() - 2) * 4), 1,
-                                 n_helicities - n_inactive_helicities)};
+                                 _n_helicities - n_inactive_helicities)};
     for (int i {0};; ++i) {
       if (active_helicities[i])
         selector--;

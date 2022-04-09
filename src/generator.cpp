@@ -66,6 +66,8 @@ void Generator::optimise()
     }
   }
 
+  VERBOSE("Active helicities: ", hel_conf.n_active_helicities(), " of ",
+          hel_conf.n_helicities());
   hel_conf.debug_enabled_helicities(_evt);
 }
 

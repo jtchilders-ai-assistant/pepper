@@ -35,18 +35,18 @@ void configure(const Settings&);
 // never appear in code on a production branch.
 #define VAR(a)                                                                 \
   do {                                                                         \
-    println(Msg::blue, "[VAR] ", Msg::reset, #a, " = ", (a));                            \
+    println(Msg::blue, "[VAR] ", Msg::reset, #a, " = ", (a));                  \
   } while (false)
 
 #define ERROR(...)                                                             \
   do {                                                                         \
-    println(Msg::red, "ERROR: ", Msg::reset, __VA_ARGS__);                               \
+    println(Msg::red, "ERROR: ", Msg::reset, __VA_ARGS__);                     \
   } while (false)
 
 #define WARN(...)                                                              \
   do {                                                                         \
     if (Msg::verbosity >= Msg::Verbosity::warn)                                \
-      println(Msg::yellow, "WARNING: ", Msg::reset, __VA_ARGS__);                        \
+      println(Msg::yellow, "WARNING: ", Msg::reset, __VA_ARGS__);              \
   } while (false)
 
 #define INFO(...)                                                              \
