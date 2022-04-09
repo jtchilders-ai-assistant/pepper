@@ -38,7 +38,6 @@ Weyl::Weyl(Helicity h, const Vec4& p) : representation {h}
   }
 
   // Use the same phase convention as in Sherpa.
-  // TODO: Ask Stefan why this has been chosen.
   // Note that this transformation corresponds to Eq. (1.74) in Henn's book
   // "Scattering Amplitudes in Gauge Theories".
   if (plus < 0.0 || minus < 0.0) {

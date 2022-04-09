@@ -6,8 +6,6 @@
 #include "print.h"
 #include "vec4.h"
 
-// TODO: Rather than using magical numbers, define a Particle_type enum along
-// with static_const and some convenience methods.
 constexpr int No_particle = -100;
 
 void BG_recursion::prepare(Event_data& evt,
@@ -93,8 +91,6 @@ void BG_recursion::perform(Event_data& evt) const
 {
   // Iterate diagonals of the current matrix.
   for (int m {1}; m < n; m++) {
-
-    // TODO: Monitor if a diagonal is zero and bail out early as in v1?
 
     // Iterate entries on the mth diagonal.
     for (int k {0}; k < n - m - 1; k++) {
