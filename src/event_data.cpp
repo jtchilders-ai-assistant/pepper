@@ -22,40 +22,26 @@ double Event_data::xs2_sum() const
 
 void Event_data::debug_p(int evt)
 {
-  (void)evt;
-#if !NDEBUG
-  println("[DEBUG] Internal momenta:");
-  for (int i {0}; i < n_internal_states; ++i) {
-    Vec4 current {internal_p(evt, i)};
-    println("[DEBUG] Evt ", evt + 1, "/", _batch_size, " j #", i, " = ",
-            current);
-  }
+  if (Msg::verbosity < Msg::Verbosity::debug)
+    return;
+  DEBUG("External momenta for evt ", evt + 1, "/", _batch_size, ':');
   for (int ptcl {0}; ptcl < _n_ptcl; ++ptcl) {
-    println("[DEBUG] Evt ", evt + 1, "/", _batch_size, " p #", ptcl, " = ",
-            p(evt, ptcl));
+    DEBUG("p #", ptcl, " = ", p(evt, ptcl));
   }
-#endif
 }
 
 void Event_data::debug_c(int evt)
 {
-  (void)evt;
-#if !NDEBUG
-  println("[DEBUG] Internal currents for evt ", evt + 1, "/", _batch_size, ':');
-  for (int c {0}; c < n_internal_states; ++c) {
-    CVec4 current {internal_c(evt, c)};
-    println("[DEBUG] j #", c, " (", std::setw(2), internal_ptcl(c),
-            ") = ", current);
-  }
+  if (Msg::verbosity < Msg::Verbosity::debug)
+    return;
   if (n_external_helicity_states == _n_ptcl) {
     // For each particle, only a single helicity has been stored. This means
     // that we are dealing with a random sample of helicities or a fixed
     // helicity.
-    println("[DEBUG] External currents for evt ", evt + 1, "/", _batch_size,
-            ':');
+    DEBUG("External currents for evt ", evt + 1, "/", _batch_size, ':');
     for (int p {0}; p < _n_ptcl; ++p) {
       CVec4 current {c(evt, p, Helicity::unset)};
-      println("[DEBUG] j #", p, " (", std::setw(2), ptcl(p), ") = ", current);
+      DEBUG("j #", p, " (", std::setw(2), ptcl(p), ") = ", current);
     }
   }
   else {
@@ -63,25 +49,34 @@ void Event_data::debug_c(int evt)
     // we are dealing with a full set of precalculated external states intended
     // for helicity summing.
     for (int h {0}; h < 2; ++h) {
-      println("[DEBUG] External currents for evt ", evt + 1, "/", _batch_size,
-              ", helicity=", h, ':');
+      DEBUG("External currents for evt ", evt + 1, "/", _batch_size,
+            ", helicity=", h, ':');
       for (int p {0}; p < _n_ptcl; ++p) {
         CVec4 current {c(evt, p, static_cast<Helicity>(h))};
-        println("[DEBUG] j #", p, " (", std::setw(2), ptcl(p), ") = ", current);
+        DEBUG("j #", p, " (", std::setw(2), ptcl(p), ") = ", current);
       }
     }
   }
-#endif
+}
+
+void Event_data::debug_internal_c(int evt)
+{
+  if (Msg::verbosity < Msg::Verbosity::debug)
+    return;
+  DEBUG("Internal currents for evt ", evt + 1, "/", _batch_size, ':');
+  for (int c {0}; c < n_internal_states; ++c) {
+    CVec4 current {internal_c(evt, c)};
+    DEBUG("j #", c, " (", std::setw(2), internal_ptcl(c), ") = ", current);
+  }
 }
 
 void Event_data::debug_me(int evt)
 {
-  (void)evt;
-#if !NDEBUG
-  println("[DEBUG] Matrix elements:");
+  if (Msg::verbosity < Msg::Verbosity::debug)
+    return;
+  DEBUG("Matrix elements:");
   for (int p {0}; p < n_perm; ++p) {
     C me {me_real(evt, p), me_imag(evt, p)};
-    println("[DEBUG] perm #", p, " = ", me);
+    DEBUG("perm #", p, " = ", me);
   }
-#endif
 }

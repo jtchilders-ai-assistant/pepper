@@ -58,7 +58,7 @@ void Generator::optimise()
         hel_conf.set_enabled(helicity_conf_idx, false);
       }
       else if (!hel_conf.enabled(helicity_conf_idx)) {
-        println(
+        ERROR(
             "Encountered a non-zero colour-summed ME for a helicity "
             "configuration for which a zero ME had been found before. Abort.");
         abort();
@@ -94,22 +94,26 @@ MC_result Generator::generate_batches(int n_batches)
     if (!me2_only)
       rambo.update_weights(evt);
     colour_summer.reset_me2(evt);
+    evt.debug_p(0);
 
     if (should_precalculate_all_external_states) {
       hel_conf.precalculate_all_external_states(evt, proc);
+      evt.debug_c(0);
     }
 
     for (hel_conf.reset(); hel_conf.advance();) {
-
       hel_conf.debug_current(evt, 0);
 
       if (!should_precalculate_all_external_states) {
         hel_conf.precalculate_external_states(evt, proc);
+        evt.debug_c(0);
       }
 
       for (int p {0}; p < n_perm; ++p) {
+        DEBUG("Permutation #", p);
         bg.prepare(evt, hel_conf, perm, p);
         bg.perform(evt);
+        evt.debug_internal_c(0);
         bg.fill_matrix_elements(evt, hel_conf, perm, p);
       }
       evt.debug_me(0);
@@ -120,12 +124,9 @@ MC_result Generator::generate_batches(int n_batches)
     sum2 += evt.xs2_sum();
   }
   const auto t1 = std::chrono::high_resolution_clock::now();
-  const auto t_micros_tot =
+  const auto t_tot =
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0).count();
-  // TODO: introduce some verbosity control, such that we can *not* print the
-  // time during unit tests, but perhaps per default in a normal run.
-  (void)t_micros_tot;
-  //println("Event loop duration = ", t_micros_tot * 1e-6, " s");
+  VERBOSE("Event loop duration: ", t_tot * 1e-6, " s");
 
   double prefac {1.0};
   prefac *= proc.averaging_factor(hel_conf);
@@ -137,7 +138,6 @@ MC_result Generator::generate_batches(int n_batches)
   }
 
   const int n_events {n_batches * evt.batch_size()};
-
   MC_result result;
   result.mean = prefac * sum / n_events;
   if (n_events < 2)
@@ -146,14 +146,7 @@ MC_result Generator::generate_batches(int n_batches)
     result.sigma = std::sqrt(
         (prefac * prefac * sum2 / n_events - result.mean * result.mean) /
         (n_events - 1));
-
   result.n_nonzero = n_nonzero;
-
-#if !NDEBUG
-  println("Number of nonzero events ", n_nonzero);
-  println("Sampling efficiency ",
-          n_passed / (double)(n_batches * evt.batch_size()));
-#endif
 
   return result;
 }

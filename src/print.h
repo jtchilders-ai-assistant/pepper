@@ -19,16 +19,15 @@ enum class Verbosity {
 
 inline Verbosity verbosity {Verbosity::info};
 inline bool coloured {true};
+inline std::string red {"\033[31m"};
+inline std::string yellow {"\033[33m"};
+inline std::string blue {"\033[34m"};
+inline std::string magenta {"\033[35m"};
+constexpr inline auto reset {"\033[0m"};
 
 void configure(const Settings&);
 
 } // namespace Msg
-
-#define RESET "\033[0m"
-#define RED "\033[31m"
-#define YELLOW "\033[33m"
-#define BLUE "\033[34m"
-#define MAGENTA "\033[35m"
 
 // Define a VAR function to print the name and the value of a single
 // variable. This is not bound to a specific verbosity and can thus be used to
@@ -36,18 +35,18 @@ void configure(const Settings&);
 // never appear in code on a production branch.
 #define VAR(a)                                                                 \
   do {                                                                         \
-    println(BLUE, "[VAR] ", RESET, #a, " = ", (a));                            \
+    println(Msg::blue, "[VAR] ", Msg::reset, #a, " = ", (a));                            \
   } while (false)
 
 #define ERROR(...)                                                             \
   do {                                                                         \
-    println(RED, "ERROR: ", RESET, __VA_ARGS__);                               \
+    println(Msg::red, "ERROR: ", Msg::reset, __VA_ARGS__);                               \
   } while (false)
 
 #define WARN(...)                                                              \
   do {                                                                         \
     if (Msg::verbosity >= Msg::Verbosity::warn)                                \
-      println(YELLOW, "WARNING: ", RESET, __VA_ARGS__);                        \
+      println(Msg::yellow, "WARNING: ", Msg::reset, __VA_ARGS__);                        \
   } while (false)
 
 #define INFO(...)                                                              \
@@ -62,10 +61,11 @@ void configure(const Settings&);
       println(__VA_ARGS__);                                                    \
   } while (false)
 
+#define MARK_DEBUG Msg::magenta, "[DEBUG] ", Msg::reset
 #define DEBUG(...)                                                             \
   do {                                                                         \
     if (Msg::verbosity >= Msg::Verbosity::debug)                               \
-      println(MAGENTA, "[DEBUG] ", RESET, __VA_ARGS__);                        \
+      println(MARK_DEBUG, __VA_ARGS__);                                        \
   } while (false)
 
 // Cf. https://cppbyexample.com/print_std_containers.html

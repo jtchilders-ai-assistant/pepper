@@ -225,6 +225,7 @@ void check_points(
   s.batch_size = 1;
   s.n_batches = 1;
   s.me2_only = true;
+  s.msg_verbosity = Msg::Verbosity::warn;
 
   std::cerr.precision(12);
   std::cerr << description << std::endl;

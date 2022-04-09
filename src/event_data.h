@@ -312,6 +312,7 @@ public:
 
   void debug_p(int evt);
   void debug_c(int evt);
+  void debug_internal_c(int evt);
   void debug_me(int evt);
 
 private:

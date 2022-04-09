@@ -81,6 +81,14 @@ void BG_recursion::prepare(Event_data& evt,
   }
 }
 
+  inline std::vector<int> diagonal_indizes(int k, int l){
+    std::vector<int> v;
+    v.push_back(k);
+    for(int i(1); i<=l-k; ++i)
+      v.push_back(k+i);
+    return v;
+  }
+
 void BG_recursion::perform(Event_data& evt) const
 {
   // Iterate diagonals of the current matrix.
@@ -91,7 +99,29 @@ void BG_recursion::perform(Event_data& evt) const
     // Iterate entries on the mth diagonal.
     for (int k {0}; k < n - m - 1; k++) {
       const int current {index(k, k + m)};
-
+#ifdef DEBUG_BG
+      std::cout << "\x1B[32m";
+      std::cout << "internal J[" << index(k, k + m) << "]";
+      // first list all indizes for J[k, l=k+m]
+      std::cout << " -> (" << k;
+      for (int i(1); i <= m; ++i)
+        std::cout << "," << k + i;
+      std::cout << ") {";
+      // now list all subcurrents J[k, i] and J[i+1,k+m] and their indizes
+      for (int i = k; i < k + m; i++) {
+        std::cout << "J[" << index(k, i) << "]xJ[" << index(i + 1, k + m)
+                  << "] -> (";
+        for (auto idx : diagonal_indizes(k, i)) {
+          std::cout << idx << ",";
+        }
+        std::cout << ")x(";
+        for (auto idx : diagonal_indizes(i + 1, k + m)) {
+          std::cout << idx << ",";
+        }
+        std::cout << "), ";
+      }
+      std::cout << "}\033[0m\n";
+#endif
       evt.internal_ptcl(current) = No_particle;
       // Iterate possible three vertices.
       for (int i {k}; i < k + m; i++) {
@@ -107,6 +137,11 @@ void BG_recursion::perform(Event_data& evt) const
         continue;
       if (m < n - 2)
         evaluate_propagator(evt, current);
+#ifdef DEBUG_BG
+        std::cout << "  RESULT\n    ";
+        std::cout << evt.internal_c(0, index(k,k+m));
+        std::cout << std::endl;
+#endif
     }
   }
 }
@@ -174,6 +209,12 @@ void BG_recursion::evaluate_propagator(Event_data& evt, int i) const
     for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
       Vec4 mom {evt.internal_p(evt_idx, i)};
       double prop {1.0 / mom.abs2()};
+#ifdef DEBUG_BG
+  std::cout << "  " << "PROPAGATOR: Boson" << std::endl;
+  std::cout << "    " << "in = " <<
+    evt.internal_c(evt_idx, i) << std::endl;
+  std::cout << "    " << "prop = " << prop << std::endl;
+#endif
       evt.internal_c0(evt_idx, i) *= prop;
       evt.internal_c1(evt_idx, i) *= prop;
       evt.internal_c2(evt_idx, i) *= prop;
@@ -205,6 +246,11 @@ void BG_recursion::evaluate_propagator(Event_data& evt, int i) const
         j[2] = -s[0] * p_plus - s[1] * p_perp_star;
         j[3] = -s[0] * p_perp - s[1] * p_minus;
       }
+#ifdef DEBUG_BG
+  std::cout << "  " << "PROPAGATOR: Fermion" << std::endl;
+  std::cout << "    in = " << evt.internal_c(evt_idx, i);
+  std::cout << "\n    " << "prop = " << prefac << std::endl;
+#endif
       evt.internal_c0(evt_idx, i) = prefac * j[0];
       evt.internal_c1(evt_idx, i) = prefac * j[1];
       evt.internal_c2(evt_idx, i) = prefac * j[2];
@@ -232,6 +278,13 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
       CVec4 jc = ja * (pb + pb + pa) * jb;
       jc += (ja * jb) * (pa - pb);
       jc -= jb * (pa + pa + pb) * ja;
+#ifdef DEBUG_BG
+  std::cout << "  " << "VERTEX: VVV, {" << i1 << ", " << i2 << "}" << std::endl
+            << "    " << "ja = " << ja << std::endl
+            << "    " << "jb = " << jb << std::endl
+            << "    " << "jc = " << jc << std::endl
+            << "    " << "jc*c = " << jc*(-1.0) << std::endl;
+#endif
       jc *= -1.0;
 
       evt.internal_c0(evt_idx, i3) += jc[0];
@@ -279,6 +332,14 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
         s_new[2] = s[0] * j_plus + s[1] * j_perp_star;
         s_new[3] = s[0] * j_perp + s[1] * j_minus;
       }
+#ifdef DEBUG_BG
+  std::cout << "  " << "VERTEX: FVF, {" << i1 << ", " << i2 << "}"<<std::endl
+            << "    " << "u1 = " << j << std::endl
+            << "    " << "v2 = " << j << std::endl
+            << "    " << "u3 = " << s_new << std::endl
+            << "    " << "sign = " << sign << std::endl
+            << "    " << "u3*c = " << s_new*1i*sign << std::endl;
+#endif
       s_new *= 1i * sign;
       evt.internal_c0(evt_idx, i3) += s_new[0];
       evt.internal_c1(evt_idx, i3) += s_new[1];
@@ -304,6 +365,13 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
       C u3v0 {u[3] * v[0]};
       CVec4 j {u0v2 + u1v3 + u2v0 + u3v1, u0v3 + u1v2 - u2v1 - u3v0,
                1i * (u1v2 - u0v3 + u2v1 - u3v0), u0v2 - u1v3 - u2v0 + u3v1};
+#ifdef DEBUG_BG
+  std::cout << "  " << "VERTEX: FFV, {" << i1 << ", " << i2 << "}" << std::endl
+            << "    " << "u1 = " << u << std::endl
+            << "    " << "u2 = " << v << std::endl
+            << "    " << "v3 = " << j << std::endl
+            << "    " << "v3*c = " << j*1.0 << std::endl;
+#endif
       j *= 1.0;
 
       evt.internal_c0(evt_idx, i3) += j[0];

@@ -154,15 +154,13 @@ Helicity Helicity_configurations::helicity(int conf_idx, int ptcl_idx) const
 void Helicity_configurations::debug_current(const Event_data& evt,
                                             int evt_idx) const
 {
-  (void)evt;
-  (void)evt_idx;
-#ifndef NDEBUG
-  print("[DEBUG] Helicity configuration ", _current, " = (");
+  if (Msg::verbosity < Msg::Verbosity::debug)
+    return;
+  print(MARK_DEBUG, "Helicity configuration ", std::setw(3), _current, " = (");
   for (int p {0}; p < evt.n_ptcl(); ++p) {
     print(helicity(evt, evt_idx, p));
   }
   println(")");
-#endif
 }
 
 void Helicity_configurations::debug_enabled_helicities(
