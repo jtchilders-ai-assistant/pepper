@@ -1,5 +1,6 @@
 #include "helicity_configurations.h"
 #include "event_data.h"
+#include "melia_permutations.h"
 #include "print.h"
 #include "process.h"
 #include "rng.h"
@@ -39,6 +40,41 @@ Helicity_mode to_helicity_mode(const std::string& s)
     return Helicity_mode::fixed;
   throw std::invalid_argument {"`" + s +
                                "' can not be translated to a helicity mode."};
+}
+
+Helicity_configurations::Helicity_configurations(
+    Helicity_mode m, const std::string& fixed_helicities,
+    const Melia_permutations& perm, int n_ptcl)
+    : _mode {m}, n_inactive_helicities {0}
+{
+  if (m == Helicity_mode::fixed) {
+    assert((int)fixed_helicities.size() == n_ptcl);
+    fixed_current = 0;
+    for (int i {0}; i < n_ptcl; ++i) {
+      const char helicity_spec {fixed_helicities[i]};
+      assert(helicity_spec == '+' || helicity_spec == '-');
+      const Helicity helicity {helicity_spec == '+' ? Helicity::plus
+                                                    : Helicity::minus};
+      const int h {static_cast<int>(helicity)};
+      if (h == 1)
+        fixed_current |= (1 << i);
+    }
+    _n_helicities = 1;
+  }
+  else {
+    _n_helicities = 1 << n_ptcl;
+  }
+  active_helicities.resize(_n_helicities, 1);
+  if (m == Helicity_mode::cached_summing) {
+    const int final_idx {perm.get_final()};
+    // Disable all helicities with "-" at this position, because they are
+    // calculated along with the corresponding "+" configuration.
+    for (int i {0}; i < _n_helicities; ++i) {
+      if (helicity(i, final_idx) == Helicity::minus)
+        set_enabled(i, false);
+    }
+  }
+  reset();
 }
 
 void Helicity_configurations::set_enabled(int idx, bool enabled)

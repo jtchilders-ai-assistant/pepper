@@ -13,6 +13,12 @@ public:
   {
     return permutations[perm_size * perm_idx + inner_idx];
   }
+  int get_final() const
+  {
+    // With our conventions, the index of the "final" current is not affected
+    // by permutations.
+    return get(0, 0);
+  }
   double sign(int perm_idx) const { return signs[perm_idx]; }
   const std::vector<int>& get() const { return permutations; }
   int n() const { return n_perm; }

@@ -147,9 +147,8 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
                                         const Melia_permutations& perm,
                                         int perm_idx) const
 {
-  // The index of the "final" current is not affected by permutations.
-  const int final_index {perm.get(0, 0)};
-  const int pb {evt.ptcl(final_index)};
+  const int final_idx {perm.get_final()};
+  const int pb {evt.ptcl(final_idx)};
   const double perm_sign {perm.sign(perm_idx)};
 
   const int batch_size {evt.batch_size()};
@@ -157,26 +156,30 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
 
     const CVec4 ja {evt.internal_c(evt_idx, n * (n - 1) / 2 - 1)};
     if (hel_conf.mode() == Helicity_mode::cached_summing) {
-      // TODO: add support for fermions, as below
-      if (pb != 0)
-        abort();
-
-      CVec4 jb {evt.c(evt_idx, final_index, Helicity::minus)};
-      C me {ja * jb};
-      evt.me_real(evt_idx, perm_idx) = perm_sign * me.real();
-      evt.me_imag(evt_idx, perm_idx) = perm_sign * me.imag();
-
-      jb = evt.c(evt_idx, final_index, Helicity::plus);
-      me = ja * jb;
-      evt.alt_me_real(evt_idx, perm_idx) = perm_sign * me.real();
-      evt.alt_me_imag(evt_idx, perm_idx) = perm_sign * me.imag();
+      CVec4 jb_minus {evt.c(evt_idx, final_idx, Helicity::minus)};
+      CVec4 jb_plus {evt.c(evt_idx, final_idx, Helicity::plus)};
+      C me_minus, me_plus;
+      if (pb != 0) {
+        me_plus = ja[0] * jb_plus[0] + ja[1] * jb_plus[1] + ja[2] * jb_plus[2] +
+                  ja[3] * jb_plus[3];
+        me_minus = ja[0] * jb_minus[0] + ja[1] * jb_minus[1] +
+                   ja[2] * jb_minus[2] + ja[3] * jb_minus[3];
+      }
+      else {
+        me_plus = ja * jb_plus;
+        me_minus = ja * jb_minus;
+      }
+      evt.me_real(evt_idx, perm_idx) = perm_sign * me_plus.real();
+      evt.me_imag(evt_idx, perm_idx) = perm_sign * me_plus.imag();
+      evt.alt_me_real(evt_idx, perm_idx) = perm_sign * me_minus.real();
+      evt.alt_me_imag(evt_idx, perm_idx) = perm_sign * me_minus.imag();
     }
     else {
       Helicity h {Helicity::unset};
       if (hel_conf.mode() == Helicity_mode::summing) {
-        h = hel_conf.helicity(evt, evt_idx, final_index);
+        h = hel_conf.helicity(evt, evt_idx, final_idx);
       }
-      const CVec4 jb {evt.c(evt_idx, final_index, h)};
+      const CVec4 jb {evt.c(evt_idx, final_idx, h)};
       C me;
       if (pb != 0) {
         // We can not use the "*"-operator of the CVec4 class here, because

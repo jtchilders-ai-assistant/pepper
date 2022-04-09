@@ -9,35 +9,14 @@ std::string to_string(Helicity_mode);
 Helicity_mode to_helicity_mode(const std::string&);
 
 class Event_data;
+class Melia_permutations;
 class Process;
 
 class Helicity_configurations {
 
 public:
   Helicity_configurations(Helicity_mode m, const std::string& fixed_helicities,
-                          int n_ptcl)
-      : _mode {m}, n_inactive_helicities {0}
-  {
-    if (m == Helicity_mode::fixed) {
-      assert((int)fixed_helicities.size() == n_ptcl);
-      fixed_current = 0;
-      for (int i {0}; i < n_ptcl; ++i) {
-        const char helicity_spec {fixed_helicities[i]};
-        assert(helicity_spec == '+' || helicity_spec == '-');
-        const Helicity helicity {helicity_spec == '+' ? Helicity::plus
-                                                      : Helicity::minus};
-        const int h {static_cast<int>(helicity)};
-        if (h == 1)
-          fixed_current |= (1 << i);
-      }
-      _n_helicities = 1;
-    }
-    else {
-      _n_helicities = 1 << n_ptcl;
-    }
-    active_helicities.resize(_n_helicities, 1);
-    reset();
-  }
+                          const Melia_permutations& perm, int n_ptcl);
 
   Helicity_mode mode() const { return _mode; };
   int current(Event_data& evt, int evt_idx) const

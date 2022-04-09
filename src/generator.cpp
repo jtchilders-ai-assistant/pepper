@@ -9,17 +9,34 @@ Generator::Generator(const Settings& s)
     : proc {s.process}, perm {proc}, colour_summer {proc.uid(), perm.n(), s},
       evt {proc.n_ptcl(), s.helicity_mode, perm.n(), s.batch_size},
       rambo {proc.n_ptcl(), 14000}, cuts {proc.n_ptcl(), 20.0, 2.5, 0.4},
-      hel_conf {s.helicity_mode, s.fixed_helicities, proc.n_ptcl()},
+      hel_conf {s.helicity_mode, s.fixed_helicities, perm, proc.n_ptcl()},
       bg {proc.n_ptcl()}, me2_only {s.me2_only}
 {
 }
 
 void Generator::optimise()
 {
-  if (hel_conf.mode() == Helicity_mode::fixed) {
-    // For now, we only optimise to filter out non-zero helicity configuration.
-    // Hence, if a fixed configuration is to be used, there is nothing to do.
+  Helicity_mode mode {hel_conf.mode()};
+  switch (mode) {
+  case Helicity_mode::fixed:
+    // For now, we only optimise to filter out non-zero helicity
+    // configuration. Hence, if a fixed configuration is to be used, there is
+    // nothing to do.
     return;
+  case Helicity_mode::sampling:
+    // If the main event loop is supposed to sample helicities, we have to
+    // switch to summing here to ensure that we test all helicities,
+    // even with single test event.
+    mode = Helicity_mode::summing;
+    break;
+  case Helicity_mode::summing:
+  case Helicity_mode::cached_summing:
+    // Otherwise, we just use the mode of the main event loop.
+    // Note that this is essential for cached summing, because
+    // we must test both helicity alternatives before deciding
+    // if their *sum* gives zero, only then can we safely disable the
+    // configuration.
+    break;
   }
 
   init_random_seed();
@@ -29,8 +46,8 @@ void Generator::optimise()
   // Use custom objects configured for helicity summing and with batches
   // consisting of a single event only, to find all helicities
   // that are zero anyway.
-  Event_data _evt {proc.n_ptcl(), Helicity_mode::summing, n_perm, 1};
-  Helicity_configurations _hel_conf {Helicity_mode::summing, "", proc.n_ptcl()};
+  Event_data _evt {proc.n_ptcl(), mode, n_perm, 1};
+  Helicity_configurations _hel_conf {mode, "", perm, proc.n_ptcl()};
 
   for (int b {0}; b < 1; ++b) {
     fill_random_numbers(_evt);
@@ -48,7 +65,7 @@ void Generator::optimise()
         bg.perform(_evt);
         bg.fill_matrix_elements(_evt, _hel_conf, perm, p);
       }
-      colour_summer.update_me2(_evt);
+      colour_summer.update_me2(_evt, _hel_conf.mode());
 
       const int helicity_conf_idx {_hel_conf.current(_evt, 0)};
       if (_evt.me2(0) == 0.0) {
@@ -57,12 +74,10 @@ void Generator::optimise()
         // evaluates to zero.
         hel_conf.set_enabled(helicity_conf_idx, false);
       }
-      else if (!hel_conf.enabled(helicity_conf_idx)) {
-        ERROR(
-            "Encountered a non-zero colour-summed ME for a helicity "
-            "configuration for which a zero ME had been found before. Abort.");
-        abort();
-      }
+      // NOTE: Do not activate helicity configurations that have already been
+      // disabled.  This might be the case when cached_summing is used, because
+      // the Helicity_configurations object will have already disabled some of
+      // its configs.
     }
   }
 
@@ -120,7 +135,7 @@ MC_result Generator::generate_batches(int n_batches)
       }
       evt.debug_me(0);
 
-      colour_summer.update_me2(evt);
+      colour_summer.update_me2(evt, hel_conf.mode());
     }
     sum += evt.xs_sum();
     sum2 += evt.xs2_sum();
