@@ -128,6 +128,10 @@ MC_result Generator::generate_batches(int n_batches)
 
       for (int p {0}; p < n_perm; ++p) {
         DEBUG("Permutation #", p);
+#ifdef DEBUG_BG
+        std::cout << "-----------------------------" << std::endl;
+        std::cout << "Perm: " << 0 << " | " << p << " (sign: " << perm.sign(p) << ")" << std::endl;
+#endif
         bg.prepare(evt, hel_conf, perm, p);
         bg.perform(evt);
         evt.debug_internal_c(0);
