@@ -80,4 +80,11 @@ struct CVec4 : std::array<C, 4> {
 CVec4 operator*(const Vec4&, const C&);
 CVec4 operator*(const C&, const Vec4&);
 
+// Scalar product with a trivial metric, e.g. for the product of two spinors.
+// For the Lorentz product, use the `*'-operator.
+inline C sp(const CVec4& a, const CVec4& b)
+{
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+}
+
 #endif

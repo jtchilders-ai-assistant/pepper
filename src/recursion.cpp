@@ -160,10 +160,8 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
       CVec4 jb_plus {evt.c(evt_idx, final_idx, Helicity::plus)};
       C me_minus, me_plus;
       if (pb != 0) {
-        me_plus = ja[0] * jb_plus[0] + ja[1] * jb_plus[1] + ja[2] * jb_plus[2] +
-                  ja[3] * jb_plus[3];
-        me_minus = ja[0] * jb_minus[0] + ja[1] * jb_minus[1] +
-                   ja[2] * jb_minus[2] + ja[3] * jb_minus[3];
+        me_plus = sp(ja, jb_plus);
+        me_minus = sp(ja, jb_minus);
       }
       else {
         me_plus = ja * jb_plus;
@@ -182,14 +180,7 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
       const CVec4 jb {evt.c(evt_idx, final_idx, h)};
       C me;
       if (pb != 0) {
-        // We can not use the "*"-operator of the CVec4 class here, because
-        // this is a spinor scalar product, not a Lorentz scalar product.
-        // TODO: This exposes a problem when using CVec4 for everything,
-        // restructure and use CVec4 and Dirac_spinor classes instead,
-        // or have a metric member in CVec4, which must be set during
-        // initialisation (e.g. by passing a particle).
-        me = ja[0] * jb[0] + ja[1] * jb[1] + ja[2] * jb[2] +
-          ja[3] * jb[3];
+        me = sp(ja, jb);
       } else {
         me = ja * jb;
       }
