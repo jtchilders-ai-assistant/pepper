@@ -62,10 +62,12 @@ void BG_recursion::prepare(Event_data& evt,
     const int from {perm.get(perm_idx, to + 1)};
     const int ptcl {evt.ptcl(from)};
     for (int i {0}; i < batch_size; ++i) {
-      if (should_resolve_helicity) {
-        helicity = hel_conf.helicity(evt, i, from);
-      }
+      helicity = hel_conf.helicity(evt, i, from);
       evt.helicity(i, to) = helicity;
+      if (!should_resolve_helicity) {
+        // To access currents with sampled helicities, we need to use unset.
+        helicity = Helicity::unset;
+      }
       if (ptcl == 0) {
         evt.set_internal_c(i, to, evt.c(i, from, helicity));
       }
