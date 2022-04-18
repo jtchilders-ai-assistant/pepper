@@ -408,27 +408,22 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
       const C v1 {evt.internal_c1(evt_idx, i2)};
 
       // Calculate Eq. (56)+(58) of arXiv:0808.3674v1
-      // TODO: Clean up, the same scalar products are calculated in both branches.
+      const C u0v0 {u0 * v0};
+      const C u1v1 {u1 * v1};
+      const C u0v1 {u0 * v1};
+      const C u1v0 {u1 * v0};
       CVec4 j;
       if (h1 == Helicity::plus) {
-        const C u0v2 {u0 * v0};
-        const C u1v3 {u1 * v1};
-        const C u0v3 {u0 * v1};
-        const C u1v2 {u1 * v0};
-        j[0] = u0v2 + u1v3;
-        j[1] = u0v3 + u1v2;
-        j[2] = 1i * (u1v2 - u0v3);
-        j[3] = u0v2 - u1v3;
+        j[0] = u0v0 + u1v1;
+        j[1] = u0v1 + u1v0;
+        j[2] = 1i * (u1v0 - u0v1);
+        j[3] = u0v0 - u1v1;
       }
       else {
-        const C u2v0 {u0 * v0};
-        const C u3v1 {u1 * v1};
-        const C u2v1 {u0 * v1};
-        const C u3v0 {u1 * v0};
-        j[0] = u2v0 + u3v1;
-        j[1] = -(u2v1 + u3v0);
-        j[2] = 1i * (u2v1 - u3v0);
-        j[3] = u3v1 - u2v0;
+        j[0] = u0v0 + u1v1;
+        j[1] = -(u0v1 + u1v0);
+        j[2] = 1i * (u0v1 - u1v0);
+        j[3] = u1v1 - u0v0;
       }
 
 #ifdef DEBUG_BG
