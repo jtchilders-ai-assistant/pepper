@@ -245,27 +245,27 @@ void BG_recursion::evaluate_propagator(Event_data& evt, int i) const
       const C s0 {evt.internal_c0(evt_idx, i)};
       const C s1 {evt.internal_c1(evt_idx, i)};
       const Helicity h {evt.helicity(evt_idx, i)};
-      CVec4 j;
+      C upper, lower;
       if (p > 0) {
         // ubar * pslash
         if (h == Helicity::plus) {
-          j[0] = s0 * p_plus + s1 * p_perp;
-          j[1] = s0 * p_perp_star + s1 * p_minus;
+          upper = s0 * p_plus + s1 * p_perp;
+          lower = s0 * p_perp_star + s1 * p_minus;
         }
         else {
-          j[2] = s0 * p_minus - s1 * p_perp;
-          j[3] = -s0 * p_perp_star + s1 * p_plus;
+          upper = s0 * p_minus - s1 * p_perp;
+          lower = -s0 * p_perp_star + s1 * p_plus;
         }
       }
       else {
         // (-pslash) * v
         if (h == Helicity::plus) {
-          j[0] = -s0 * p_minus + s1 * p_perp_star;
-          j[1] = s0 * p_perp - s1 * p_plus;
+          upper = -s0 * p_minus + s1 * p_perp_star;
+          lower = s0 * p_perp - s1 * p_plus;
         }
         else {
-          j[2] = -s0 * p_plus - s1 * p_perp_star;
-          j[3] = -s0 * p_perp - s1 * p_minus;
+          upper = -s0 * p_plus - s1 * p_perp_star;
+          lower = -s0 * p_perp - s1 * p_minus;
         }
       }
 #ifdef DEBUG_BG
@@ -273,15 +273,13 @@ void BG_recursion::evaluate_propagator(Event_data& evt, int i) const
       std::cout << "    in = " << evt.internal_c(evt_idx, i);
       std::cout << "\n    " << "prop = " << prefac << std::endl;
 #endif
-      // TODO: We do not need j[2] and j[3], since there are only two components
-      // to calculate and store.
       if (h == Helicity::plus) {
-        evt.internal_c0(evt_idx, i) = prefac * j[0];
-        evt.internal_c1(evt_idx, i) = prefac * j[1];
+        evt.internal_c0(evt_idx, i) = prefac * upper;
+        evt.internal_c1(evt_idx, i) = prefac * lower;
       }
       else {
-        evt.internal_c0(evt_idx, i) = prefac * j[2];
-        evt.internal_c1(evt_idx, i) = prefac * j[3];
+        evt.internal_c0(evt_idx, i) = prefac * upper;
+        evt.internal_c1(evt_idx, i) = prefac * lower;
       }
       evt.internal_c2(evt_idx, i) = 0.0;
       evt.internal_c3(evt_idx, i) = 0.0;
