@@ -42,7 +42,7 @@ public:
         _c3(_batch_size * (n_internal_states + n_external_helicity_states)),
 
         _ptcl(n_internal_states + n_external_helicity_states),
-        _hels(_batch_size * n_internal_states),
+        _hels(n_internal_states),
 
         _me_real(_batch_size * n_me, 0.0), _me_imag(_batch_size * n_me, 0.0),
         _me2(_batch_size, 0.0)
@@ -262,13 +262,13 @@ public:
     return _ptcl[n_external_helicity_states + p];
   }
 
-  Helicity& helicity(int evt, int p)
+  Helicity& helicity(int p)
   {
-    return _hels[p * _batch_size + evt];
+    return _hels[p];
   }
-  Helicity helicity(int evt, int p) const
+  Helicity helicity(int p) const
   {
-    return _hels[p * _batch_size + evt];
+    return _hels[p];
   }
 
   double& me_real(int evt, int perm)

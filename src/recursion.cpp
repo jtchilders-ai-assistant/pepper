@@ -61,15 +61,13 @@ void BG_recursion::prepare(Event_data& evt,
     const int from {perm.get(perm_idx, to + 1)};
     const int ptcl {evt.ptcl(from)};
     const Helicity h {hel_conf.helicity(from)};
+    evt.helicity(to) = h;
     Helicity h_for_access {h};
     if (!should_resolve_helicity) {
       // To access currents with sampled helicities, we need to use unset.
       h_for_access = Helicity::unset;
     }
     for (int i {0}; i < batch_size; ++i) {
-      // TODO: Remove event dependency from helicity storage, too. For now, we
-      // can retain the redundancy (baby steps!)
-      evt.helicity(i, to) = h;
       if (ptcl == 0) {
         evt.set_internal_c(i, to, evt.c(i, from, h_for_access));
       }
@@ -170,11 +168,12 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
   const int final_idx {perm.get_final()};
   const int pb {evt.ptcl(final_idx)};
   const double perm_sign {perm.sign(perm_idx)};
-  const Helicity h {hel_conf.helicity(final_idx)};
+  const Helicity final_h {hel_conf.helicity(final_idx)};
   Helicity h_for_access {Helicity::unset};
   if (hel_conf.mode() == Helicity_mode::summing) {
-    h_for_access = h;
+    h_for_access = final_h;
   }
+  const Helicity last_h {evt.helicity(last_idx)};
 
   const int batch_size {evt.batch_size()};
   for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
@@ -188,7 +187,7 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
       const CVec4 jb_plus {evt.c(evt_idx, final_idx, Helicity::plus)};
       C me_minus, me_plus;
       if (pb != 0) {
-        if (Helicity::minus != evt.helicity(evt_idx, last_idx)) {
+        if (Helicity::minus != last_h) {
           me_minus = ja[0] * jb_minus[0] + ja[1] * jb_minus[1];
         } else {
           me_plus = ja[0] * jb_plus[0] + ja[1] * jb_plus[1];
@@ -206,7 +205,7 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
       const CVec4 jb {evt.c(evt_idx, final_idx, h_for_access)};
       C me;
       if (pb != 0) {
-        if (h != evt.helicity(evt_idx, last_idx))
+        if (final_h != last_h)
           me = ja[0] * jb[0] + ja[1] * jb[1];
       } else {
         me = ja * jb;
@@ -240,6 +239,7 @@ void BG_recursion::evaluate_propagator(Event_data& evt, int i) const
   }
   else {
     // Quark propagator
+    const Helicity h {evt.helicity(i)};
     for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
       const Vec4 mom {evt.internal_p(evt_idx, i)};
       const C prefac {1i / mom.abs2()};
@@ -249,7 +249,6 @@ void BG_recursion::evaluate_propagator(Event_data& evt, int i) const
       const C p_perp_star {std::conj(p_perp)};
       const C s0 {evt.internal_c0(evt_idx, i)};
       const C s1 {evt.internal_c1(evt_idx, i)};
-      const Helicity h {evt.helicity(evt_idx, i)};
       C upper, lower;
       if (p > 0) {
         // ubar * pslash
@@ -324,8 +323,8 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
       evt.internal_c1(evt_idx, i3) += jc[1];
       evt.internal_c2(evt_idx, i3) += jc[2];
       evt.internal_c3(evt_idx, i3) += jc[3];
-      evt.helicity(evt_idx, i3) = Helicity::unset;
     }
+    evt.helicity(i3) = Helicity::unset;
     evt.internal_ptcl(i3) = 0;
   }
   else if (p1 == 0 || p2 == 0) {
@@ -341,11 +340,11 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
       std::swap(p1, p2);
       if (p1 < 0) sign = -1.0;
     }
+    const Helicity h {evt.helicity(i1)};
     for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
       // Obtain quark spinor s and gluon 4-vector j
       const C s0 {evt.internal_c0(evt_idx, i1)};
       const C s1 {evt.internal_c1(evt_idx, i1)};
-      const Helicity h {evt.helicity(evt_idx, i1)};
       CVec4 j {evt.internal_c(evt_idx, i2)};
 
       // Calculate Eq. (55)+(57) of arXiv:0808.3674v1
@@ -390,24 +389,19 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
 #endif
       evt.internal_c0(evt_idx, i3) += upper;
       evt.internal_c1(evt_idx, i3) += lower;
-      evt.helicity(evt_idx, i3) = h;
     }
+    evt.helicity(i3) = h;
     evt.internal_ptcl(i3) = p1;
   }
   else if (p1 > 0 && p1 == -p2) {
     // Quark-antiquark vertex
+    const Helicity h1 {evt.helicity(i1)};
+    const Helicity h2 {evt.helicity(i2)};
+    if (h1 == h2) {
+      evt.internal_ptcl(i3) = No_particle;
+      return;
+    }
     for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
-      const Helicity h1 {evt.helicity(evt_idx, i1)};
-      const Helicity h2 {evt.helicity(evt_idx, i2)};
-      if (h1 == h2) {
-        // TODO: This assumes that even for sampling all helicities in a bunch are
-        // the same which is currently not true!!!
-        // But this is an important efficiency improvement (?)
-        // So what is to be done, do not sample within a bunch??
-        // Also check FVF vertex when fixing this (bail out all when zero?)
-        evt.internal_ptcl(i3) = No_particle;
-        return;
-      }
       const C u0 {evt.internal_c0(evt_idx, i1)};
       const C u1 {evt.internal_c1(evt_idx, i1)};
       const C v0 {evt.internal_c0(evt_idx, i2)};
@@ -445,8 +439,8 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
       evt.internal_c1(evt_idx, i3) += j[1];
       evt.internal_c2(evt_idx, i3) += j[2];
       evt.internal_c3(evt_idx, i3) += j[3];
-      evt.helicity(evt_idx, i3) = Helicity::unset;
     }
+    evt.helicity(i3) = Helicity::unset;
     evt.internal_ptcl(i3) = 0;
   }
 }
@@ -475,8 +469,8 @@ void BG_recursion::evaluate_4_vertex(Event_data& evt, int i1, int i2, int i3,
       evt.internal_c1(evt_idx, i4) += j[1];
       evt.internal_c2(evt_idx, i4) += j[2];
       evt.internal_c3(evt_idx, i4) += j[3];
-      evt.helicity(evt_idx, i4) = Helicity::unset;
     }
+    evt.helicity(i4) = Helicity::unset;
     evt.internal_ptcl(i4) = 0;
   }
 }
