@@ -204,20 +204,18 @@ void Helicity_configurations::debug_current(const Event_data& evt,
 void Helicity_configurations::debug_enabled_helicities(
     const Event_data& evt) const
 {
-  (void)evt;
-#ifndef NDEBUG
-  println("[DEBUG] Enabled helicity configurations:");
+  if (Msg::verbosity < Msg::Verbosity::debug)
+    return;
+  DEBUG("[DEBUG] Enabled helicity configurations:");
   int n_active_helicities {0};
   for (size_t i {0}; i < active_helicities.size(); ++i) {
-    print("[DEBUG] ");
-    print("- ", std::setw(3), i, " (");
+    print(MARK_DEBUG, " - ", std::setw(3), i, " (");
     for (int p {0}; p < evt.n_ptcl(); ++p) {
       print(helicity(i, p));
     }
     println(") = ", active_helicities[i]);
     n_active_helicities += active_helicities[i];
   }
-  println("[DEBUG] ", n_active_helicities, " of ", active_helicities.size(),
-          " helicities are active.");
-#endif
+  DEBUG(n_active_helicities, " of ", active_helicities.size(),
+        " helicities are active.");
 }
