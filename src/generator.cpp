@@ -104,6 +104,9 @@ MC_result Generator::generate_batches(int n_batches)
     fill_random_numbers(evt);
     rambo.fill_momenta(evt);
     const int n_passed = cuts.fill(evt);
+    // TODO: At least on the CPU, individual events of a bunch should bail out
+    // fast when they did not pass. Here, we only continue when *all* events of
+    // a bunch do not pass.
     if (n_passed == 0)
       continue;
     n_nonzero += n_passed;

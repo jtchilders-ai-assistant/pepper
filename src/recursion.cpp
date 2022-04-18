@@ -180,6 +180,9 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
   for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
 
     const CVec4 ja {evt.internal_c(evt_idx, last_idx)};
+    // TODO: Move this branching outside of the event loop. Then we can also be
+    // smart about bailing out early when the helicities of massless fermions do
+    // not match.
     if (hel_conf.mode() == Helicity_mode::cached_summing) {
       const CVec4 jb_minus {evt.c(evt_idx, final_idx, Helicity::minus)};
       const CVec4 jb_plus {evt.c(evt_idx, final_idx, Helicity::plus)};
@@ -374,6 +377,7 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
         }
       }
       if (upper == C{0, 0} && lower == C{0, 0})
+        // TODO: Reconsider this, does it happen at all / differently for events within a bunch?
         continue;
       upper *= 1i * sign;
       lower *= 1i * sign;
