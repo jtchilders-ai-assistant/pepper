@@ -20,6 +20,8 @@ void BG_recursion::prepare(Event_data& evt,
   // part in the final contraction only.
   for (int to {0}; to < n - 1; ++to) {
     for (int i {0}; i < batch_size; ++i) {
+      if (evt.w(i) == 0.0)
+        continue;
       const int from {perm.get(perm_idx, to + 1)};
       evt.internal_e(i, to) = evt.e(i, from);
       evt.internal_px(i, to) = evt.px(i, from);
@@ -35,6 +37,8 @@ void BG_recursion::prepare(Event_data& evt,
     // Pick first index from main diagonal.
     for (int from1 {0}; from1 < n - 2 - d; from1++, from2++, to++) {
       for (int i {0}; i < batch_size; ++i) {
+        if (evt.w(i) == 0.0)
+          continue;
         evt.internal_e(i, to) =
             evt.internal_e(i, from1) + evt.internal_e(i, from2);
         evt.internal_px(i, to) =
@@ -68,6 +72,8 @@ void BG_recursion::prepare(Event_data& evt,
       h_for_access = Helicity::unset;
     }
     for (int i {0}; i < batch_size; ++i) {
+      if (evt.w(i) == 0.0)
+        continue;
       if (ptcl == 0) {
         evt.set_internal_c(i, to, evt.c(i, from, h_for_access));
       }
@@ -88,6 +94,8 @@ void BG_recursion::prepare(Event_data& evt,
   // Set all unknown internal currents to zero.
   for (int to {n - 1}; to < n * (n - 1) / 2; ++to) {
     for (int i {0}; i < batch_size; ++i) {
+      if (evt.w(i) == 0.0)
+        continue;
       evt.internal_c0(i, to) = 0.0;
       evt.internal_c1(i, to) = 0.0;
       evt.internal_c2(i, to) = 0.0;
@@ -177,6 +185,8 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
 
   const int batch_size {evt.batch_size()};
   for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
+    if (evt.w(evt_idx) == 0.0)
+      continue;
 
     const CVec4 ja {evt.internal_c(evt_idx, last_idx)};
     // TODO: Move this branching outside of the event loop. Then we can also be
@@ -223,6 +233,8 @@ void BG_recursion::evaluate_propagator(Event_data& evt, int i) const
   if (p == 0) {
     // Gluon propagator
     for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
+      if (evt.w(evt_idx) == 0.0)
+        continue;
       Vec4 mom {evt.internal_p(evt_idx, i)};
       double prop {1.0 / mom.abs2()};
 #ifdef DEBUG_BG
@@ -241,6 +253,8 @@ void BG_recursion::evaluate_propagator(Event_data& evt, int i) const
     // Quark propagator
     const Helicity h {evt.helicity(i)};
     for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
+      if (evt.w(evt_idx) == 0.0)
+        continue;
       const Vec4 mom {evt.internal_p(evt_idx, i)};
       const C prefac {1i / mom.abs2()};
       const double p_plus {mom.p_plus()};
@@ -302,6 +316,8 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
   if (p1 == 0 && p2 == 0) {
     // Gluon-gluon vertex
     for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
+      if (evt.w(evt_idx) == 0.0)
+        continue;
       CVec4 ja {evt.internal_c(evt_idx, i1)};
       CVec4 jb {evt.internal_c(evt_idx, i2)};
       Vec4 pa {evt.internal_p(evt_idx, i1)};
@@ -342,6 +358,8 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
     }
     const Helicity h {evt.helicity(i1)};
     for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
+      if (evt.w(evt_idx) == 0.0)
+        continue;
       // Obtain quark spinor s and gluon 4-vector j
       const C s0 {evt.internal_c0(evt_idx, i1)};
       const C s1 {evt.internal_c1(evt_idx, i1)};
@@ -402,6 +420,8 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
       return;
     }
     for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
+      if (evt.w(evt_idx) == 0.0)
+        continue;
       const C u0 {evt.internal_c0(evt_idx, i1)};
       const C u1 {evt.internal_c1(evt_idx, i1)};
       const C v0 {evt.internal_c0(evt_idx, i2)};
@@ -456,6 +476,8 @@ void BG_recursion::evaluate_4_vertex(Event_data& evt, int i1, int i2, int i3,
     // Gluon-gluon-gluon vertex
     const int batch_size {evt.batch_size()};
     for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
+      if (evt.w(evt_idx) == 0.0)
+        continue;
       CVec4 ja {evt.internal_c(evt_idx, i1)};
       CVec4 jb {evt.internal_c(evt_idx, i2)};
       CVec4 jc {evt.internal_c(evt_idx, i3)};
