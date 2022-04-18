@@ -4,6 +4,7 @@
 #include "print.h"
 #include "process.h"
 #include "rng.h"
+#include "weyl.h"
 #include <array>
 #include <iomanip>
 #include <string>
@@ -151,9 +152,10 @@ void Helicity_configurations::construct_external_state(
         evt.set_c(i, p, j, fixed_helicity);
       }
       else {
-        const CVec4 j {
+        const Weyl s {
           build_massless_spinor(evt.p(i, p), current_helicity, ptcl)};
-        evt.set_c(i, p, j, fixed_helicity);
+        evt.c0(i, p, fixed_helicity) = s[0];
+        evt.c1(i, p, fixed_helicity) = s[1];
       }
     }
   }

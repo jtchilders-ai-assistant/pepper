@@ -41,17 +41,17 @@ CVec4 build_massless_polarisation_vector(const Vec4& p, Helicity h)
 
 // This is equivalent to the implementation in Sherpa in METOOLS::C_Spinor.C
 // for the massless case.
-CVec4 build_massless_spinor(const Vec4& p, Helicity h, int ptcl)
+Weyl build_massless_spinor(const Vec4& p, Helicity h, int ptcl)
 {
   // NOTE: In an all-outgoing convention, we can only have v_h or \bar{u}_h spinors.
 
   // This corresponds to Eqs. (33-35) in arXiv:0808.3674.
-  CVec4 spinor;
+  Weyl spinor;
   if ((ptcl > 0) ^ (h == Helicity::minus)) {
     // Construct v-(p)
     Weyl weyl {Helicity::plus, p};
-    spinor[2] = weyl[0];
-    spinor[3] = weyl[1];
+    spinor[0] = weyl[0];
+    spinor[1] = weyl[1];
   } else {
     // Construct v+(p)
     Weyl weyl {Helicity::minus, p};
@@ -68,8 +68,6 @@ CVec4 build_massless_spinor(const Vec4& p, Helicity h, int ptcl)
   if (ptcl > 0) {
     // This is a \bar{u} spinor, so we must first use u+ == v- or u- == v+, and
     // then apply the \bar.
-    std::swap(spinor[0], spinor[2]);
-    std::swap(spinor[1], spinor[3]);
     spinor.conjugate();
   }
 

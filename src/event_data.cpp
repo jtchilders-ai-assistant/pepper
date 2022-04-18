@@ -66,7 +66,7 @@ void Event_data::debug_internal_c(int evt)
   DEBUG("Internal currents for evt ", evt + 1, "/", _batch_size, ':');
   for (int c {0}; c < n_internal_states; ++c) {
     CVec4 current {internal_c(evt, c)};
-    DEBUG("j #", c, " (", std::setw(2), internal_ptcl(c), ") = ", current);
+    DEBUG("j #", c, " (", std::setw(2), internal_ptcl(c), ' ', helicity(evt, c), ") = ", current);
   }
 }
 

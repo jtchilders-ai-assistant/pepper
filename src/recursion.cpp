@@ -1,6 +1,7 @@
 #include "recursion.h"
 #include "cvec4.h"
 #include "event_data.h"
+#include "helicity.h"
 #include "helicity_configurations.h"
 #include "melia_permutations.h"
 #include "print.h"
@@ -59,13 +60,27 @@ void BG_recursion::prepare(Event_data& evt,
       hel_conf.mode() == Helicity_mode::cached_summing};
   for (int to {0}; to < n - 1; ++to) {
     const int from {perm.get(perm_idx, to + 1)};
+    const int ptcl {evt.ptcl(from)};
     for (int i {0}; i < batch_size; ++i) {
       if (should_resolve_helicity) {
         helicity = hel_conf.helicity(evt, i, from);
       }
-      evt.set_internal_c(i, to, evt.c(i, from, helicity));
+      evt.helicity(i, to) = helicity;
+      if (ptcl == 0) {
+        evt.set_internal_c(i, to, evt.c(i, from, helicity));
+      }
+      else {
+        // For now, we assume massless fermions only.  For efficiency reasons,
+        // their two non-zero spinor components are always stored in the first
+        // two components (then we do never need to access the other
+        // components).
+        evt.internal_c0(i, to) = evt.c0(i, from, helicity);
+        evt.internal_c1(i, to) = evt.c1(i, from, helicity);
+        evt.internal_c2(i, to) = 0.0;
+        evt.internal_c3(i, to) = 0.0;
+      }
     }
-    evt.internal_ptcl(to) = evt.ptcl(from);
+    evt.internal_ptcl(to) = ptcl;
   }
 
   // Set all unknown internal currents to zero.
@@ -147,6 +162,7 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
                                         const Melia_permutations& perm,
                                         int perm_idx) const
 {
+  const int last_idx {n * (n - 1) / 2 - 1};
   const int final_idx {perm.get_final()};
   const int pb {evt.ptcl(final_idx)};
   const double perm_sign {perm.sign(perm_idx)};
@@ -154,8 +170,10 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
   const int batch_size {evt.batch_size()};
   for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
 
-    const CVec4 ja {evt.internal_c(evt_idx, n * (n - 1) / 2 - 1)};
+    const CVec4 ja {evt.internal_c(evt_idx, last_idx)};
     if (hel_conf.mode() == Helicity_mode::cached_summing) {
+      // TODO: Fix cached summing for new massless fermion treatment.
+      /*
       CVec4 jb_minus {evt.c(evt_idx, final_idx, Helicity::minus)};
       CVec4 jb_plus {evt.c(evt_idx, final_idx, Helicity::plus)};
       C me_minus, me_plus;
@@ -171,6 +189,7 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
       evt.me_imag(evt_idx, perm_idx) = perm_sign * me_plus.imag();
       evt.alt_me_real(evt_idx, perm_idx) = perm_sign * me_minus.real();
       evt.alt_me_imag(evt_idx, perm_idx) = perm_sign * me_minus.imag();
+      */
     }
     else {
       Helicity h {Helicity::unset};
@@ -180,7 +199,10 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
       const CVec4 jb {evt.c(evt_idx, final_idx, h)};
       C me;
       if (pb != 0) {
-        me = sp(ja, jb);
+        if (h == evt.helicity(evt_idx, last_idx))
+          me = 0.0;
+        else
+          me = ja[0] * jb[0] + ja[1] * jb[1];
       } else {
         me = ja * jb;
       }
@@ -214,37 +236,55 @@ void BG_recursion::evaluate_propagator(Event_data& evt, int i) const
   else {
     // Quark propagator
     for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
-      Vec4 mom {evt.internal_p(evt_idx, i)};
-      C prefac {1i / mom.abs2()};
-      double p_plus {mom.p_plus()};
-      double p_minus {mom.p_minus()};
-      C p_perp {mom[1] + 1i * mom[2]};
-      C p_perp_star {std::conj(p_perp)};
-      CVec4 s {evt.internal_c(evt_idx, i)};
+      const Vec4 mom {evt.internal_p(evt_idx, i)};
+      const C prefac {1i / mom.abs2()};
+      const double p_plus {mom.p_plus()};
+      const double p_minus {mom.p_minus()};
+      const C p_perp {mom[1] + 1i * mom[2]};
+      const C p_perp_star {std::conj(p_perp)};
+      const C s0 {evt.internal_c0(evt_idx, i)};
+      const C s1 {evt.internal_c1(evt_idx, i)};
+      const Helicity h {evt.helicity(evt_idx, i)};
       CVec4 j;
       if (p > 0) {
         // ubar * pslash
-        j[0] = s[2] * p_plus + s[3] * p_perp;
-        j[1] = s[2] * p_perp_star + s[3] * p_minus;
-        j[2] = s[0] * p_minus - s[1] * p_perp;
-        j[3] = -s[0] * p_perp_star + s[1] * p_plus;
+        if (h == Helicity::plus) {
+          j[0] = s0 * p_plus + s1 * p_perp;
+          j[1] = s0 * p_perp_star + s1 * p_minus;
+        }
+        else {
+          j[2] = s0 * p_minus - s1 * p_perp;
+          j[3] = -s0 * p_perp_star + s1 * p_plus;
+        }
       }
       else {
         // (-pslash) * v
-        j[0] = -s[2] * p_minus + s[3] * p_perp_star;
-        j[1] = s[2] * p_perp - s[3] * p_plus;
-        j[2] = -s[0] * p_plus - s[1] * p_perp_star;
-        j[3] = -s[0] * p_perp - s[1] * p_minus;
+        if (h == Helicity::plus) {
+          j[0] = -s0 * p_minus + s1 * p_perp_star;
+          j[1] = s0 * p_perp - s1 * p_plus;
+        }
+        else {
+          j[2] = -s0 * p_plus - s1 * p_perp_star;
+          j[3] = -s0 * p_perp - s1 * p_minus;
+        }
       }
 #ifdef DEBUG_BG
-  std::cout << "  " << "PROPAGATOR: Fermion" << std::endl;
-  std::cout << "    in = " << evt.internal_c(evt_idx, i);
-  std::cout << "\n    " << "prop = " << prefac << std::endl;
+      std::cout << "  " << "PROPAGATOR: Fermion" << std::endl;
+      std::cout << "    in = " << evt.internal_c(evt_idx, i);
+      std::cout << "\n    " << "prop = " << prefac << std::endl;
 #endif
-      evt.internal_c0(evt_idx, i) = prefac * j[0];
-      evt.internal_c1(evt_idx, i) = prefac * j[1];
-      evt.internal_c2(evt_idx, i) = prefac * j[2];
-      evt.internal_c3(evt_idx, i) = prefac * j[3];
+      // TODO: We do not need j[2] and j[3], since there are only two components
+      // to calculate and store.
+      if (h == Helicity::plus) {
+        evt.internal_c0(evt_idx, i) = prefac * j[0];
+        evt.internal_c1(evt_idx, i) = prefac * j[1];
+      }
+      else {
+        evt.internal_c0(evt_idx, i) = prefac * j[2];
+        evt.internal_c1(evt_idx, i) = prefac * j[3];
+      }
+      evt.internal_c2(evt_idx, i) = 0.0;
+      evt.internal_c3(evt_idx, i) = 0.0;
     }
   }
 }
@@ -281,6 +321,7 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
       evt.internal_c1(evt_idx, i3) += jc[1];
       evt.internal_c2(evt_idx, i3) += jc[2];
       evt.internal_c3(evt_idx, i3) += jc[3];
+      evt.helicity(evt_idx, i3) = Helicity::unset;
     }
     evt.internal_ptcl(i3) = 0;
   }
@@ -299,75 +340,113 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
     }
     for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
       // Obtain quark spinor s and gluon 4-vector j
-      CVec4 s {evt.internal_c(evt_idx, i1)};
+      const C s0 {evt.internal_c0(evt_idx, i1)};
+      const C s1 {evt.internal_c1(evt_idx, i1)};
+      const Helicity h {evt.helicity(evt_idx, i1)};
       CVec4 j {evt.internal_c(evt_idx, i2)};
 
       // Calculate Eq. (55)+(57) of arXiv:0808.3674v1
-      C j_plus {j.p_plus()};
-      C j_minus {j.p_minus()};
-      C j_perp {j[1] + 1i * j[2]};
-      C j_perp_star {j[1] - 1i * j[2]};
-      CVec4 s_new;
+      const C j_plus {j.p_plus()};
+      const C j_minus {j.p_minus()};
+      const C j_perp {j[1] + 1i * j[2]};
+      const C j_perp_star {j[1] - 1i * j[2]};
+      C upper, lower;
       if (p1 > 0) {
         // ubar-j vertex
-        s_new[0] = s[2] * j_plus + s[3] * j_perp;
-        s_new[1] = s[2] * j_perp_star + s[3] * j_minus;
-        s_new[2] = s[0] * j_minus - s[1] * j_perp;
-        s_new[3] = -s[0] * j_perp_star + s[1] * j_plus;
+        if (h == Helicity::plus) {
+          upper = s0 * j_minus - s1 * j_perp;
+          lower = -s0 * j_perp_star + s1 * j_plus;
+        }
+        else {
+          upper = s0 * j_plus + s1 * j_perp;
+          lower = s0 * j_perp_star + s1 * j_minus;
+        }
       }
       else {
         // j-v vertex
-        s_new[0] = s[2] * j_minus - s[3] * j_perp_star;
-        s_new[1] = -s[2] * j_perp + s[3] * j_plus;
-        s_new[2] = s[0] * j_plus + s[1] * j_perp_star;
-        s_new[3] = s[0] * j_perp + s[1] * j_minus;
+        if (h == Helicity::plus) {
+          upper = s0 * j_plus + s1 * j_perp_star;
+          lower = s0 * j_perp + s1 * j_minus;
+        }
+        else {
+          upper = s0 * j_minus - s1 * j_perp_star;
+          lower = -s0 * j_perp + s1 * j_plus;
+        }
       }
+      if (upper == C{0, 0} && lower == C{0, 0})
+        continue;
+      upper *= 1i * sign;
+      lower *= 1i * sign;
 #ifdef DEBUG_BG
   std::cout << "  " << "VERTEX: FVF, {" << i1 << ", " << i2 << "}"<<std::endl
             << "    " << "u1 = " << j << std::endl
             << "    " << "v2 = " << j << std::endl
-            << "    " << "u3 = " << s_new << std::endl
             << "    " << "sign = " << sign << std::endl
-            << "    " << "u3*c = " << s_new*1i*sign << std::endl;
+            << "    " << "u3 = " << "(" << upper << ", " << lower << ")" << std::endl;
 #endif
-      s_new *= 1i * sign;
-      evt.internal_c0(evt_idx, i3) += s_new[0];
-      evt.internal_c1(evt_idx, i3) += s_new[1];
-      evt.internal_c2(evt_idx, i3) += s_new[2];
-      evt.internal_c3(evt_idx, i3) += s_new[3];
+      evt.internal_c0(evt_idx, i3) += upper;
+      evt.internal_c1(evt_idx, i3) += lower;
+      evt.helicity(evt_idx, i3) = h;
     }
     evt.internal_ptcl(i3) = p1;
   }
   else if (p1 > 0 && p1 == -p2) {
     // Quark-antiquark vertex
     for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
-      CVec4 u {evt.internal_c(evt_idx, i1)};
-      CVec4 v {evt.internal_c(evt_idx, i2)};
+      const Helicity h1 {evt.helicity(evt_idx, i1)};
+      const Helicity h2 {evt.helicity(evt_idx, i2)};
+      if (h1 == h2) {
+        // TODO: This assumes that even for sampling all helicities in a bunch are
+        // the same which is currently not true!!!
+        // But this is an important efficiency improvement (?)
+        // So what is to be done, do not sample within a bunch??
+        // Also check FVF vertex when fixing this (bail out all when zero?)
+        evt.internal_ptcl(i3) = No_particle;
+        return;
+      }
+      const C u0 {evt.internal_c0(evt_idx, i1)};
+      const C u1 {evt.internal_c1(evt_idx, i1)};
+      const C v0 {evt.internal_c0(evt_idx, i2)};
+      const C v1 {evt.internal_c1(evt_idx, i2)};
 
       // Calculate Eq. (56)+(58) of arXiv:0808.3674v1
-      C u0v2 {u[0] * v[2]};
-      C u1v3 {u[1] * v[3]};
-      C u0v3 {u[0] * v[3]};
-      C u1v2 {u[1] * v[2]};
-      C u2v0 {u[2] * v[0]};
-      C u3v1 {u[3] * v[1]};
-      C u2v1 {u[2] * v[1]};
-      C u3v0 {u[3] * v[0]};
-      CVec4 j {u0v2 + u1v3 + u2v0 + u3v1, u0v3 + u1v2 - u2v1 - u3v0,
-               1i * (u1v2 - u0v3 + u2v1 - u3v0), u0v2 - u1v3 - u2v0 + u3v1};
+      // TODO: Clean up, the same scalar products are calculated in both branches.
+      CVec4 j;
+      if (h1 == Helicity::plus) {
+        const C u0v2 {u0 * v0};
+        const C u1v3 {u1 * v1};
+        const C u0v3 {u0 * v1};
+        const C u1v2 {u1 * v0};
+        j[0] = u0v2 + u1v3;
+        j[1] = u0v3 + u1v2;
+        j[2] = 1i * (u1v2 - u0v3);
+        j[3] = u0v2 - u1v3;
+      }
+      else {
+        const C u2v0 {u0 * v0};
+        const C u3v1 {u1 * v1};
+        const C u2v1 {u0 * v1};
+        const C u3v0 {u1 * v0};
+        j[0] = u2v0 + u3v1;
+        j[1] = -(u2v1 + u3v0);
+        j[2] = 1i * (u2v1 - u3v0);
+        j[3] = u3v1 - u2v0;
+      }
+
 #ifdef DEBUG_BG
-  std::cout << "  " << "VERTEX: FFV, {" << i1 << ", " << i2 << "}" << std::endl
-            << "    " << "u1 = " << u << std::endl
-            << "    " << "u2 = " << v << std::endl
-            << "    " << "v3 = " << j << std::endl
-            << "    " << "v3*c = " << j*1.0 << std::endl;
+      std::cout << "  " << "VERTEX: FFV, {" << i1 << ", " << i2 << "}" << std::endl
+                << "    " << "u1 = (" << u0 << ", " << u1 << ")" << std::endl
+                << "    " << "u2 = (" << v0 << ", " << v1 << ")" << std::endl
+                << "    " << "v3 = " << j << std::endl
+                << "    " << "v3*c = " << j*1.0 << std::endl;
 #endif
-      j *= 1.0;
+      // NOTE: No additional coupling factor present.
 
       evt.internal_c0(evt_idx, i3) += j[0];
       evt.internal_c1(evt_idx, i3) += j[1];
       evt.internal_c2(evt_idx, i3) += j[2];
       evt.internal_c3(evt_idx, i3) += j[3];
+      evt.helicity(evt_idx, i3) = Helicity::unset;
     }
     evt.internal_ptcl(i3) = 0;
   }
@@ -391,12 +470,13 @@ void BG_recursion::evaluate_4_vertex(Event_data& evt, int i1, int i2, int i3,
       CVec4 j = 2.0 * (ja * jc) * jb;
       j -= (ja * jb) * jc;
       j -= (jc * jb) * ja;
-      j *= 1.0;
+      // NOTE: No additional coupling factor present.
 
       evt.internal_c0(evt_idx, i4) += j[0];
       evt.internal_c1(evt_idx, i4) += j[1];
       evt.internal_c2(evt_idx, i4) += j[2];
       evt.internal_c3(evt_idx, i4) += j[3];
+      evt.helicity(evt_idx, i4) = Helicity::unset;
     }
     evt.internal_ptcl(i4) = 0;
   }
