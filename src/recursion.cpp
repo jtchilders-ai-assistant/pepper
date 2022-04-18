@@ -174,16 +174,16 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
 
     const CVec4 ja {evt.internal_c(evt_idx, last_idx)};
     if (hel_conf.mode() == Helicity_mode::cached_summing) {
-      // TODO: Fix cached summing for new massless fermion treatment.
-      /*
-      CVec4 jb_minus {evt.c(evt_idx, final_idx, Helicity::minus)};
-      CVec4 jb_plus {evt.c(evt_idx, final_idx, Helicity::plus)};
+      const CVec4 jb_minus {evt.c(evt_idx, final_idx, Helicity::minus)};
+      const CVec4 jb_plus {evt.c(evt_idx, final_idx, Helicity::plus)};
       C me_minus, me_plus;
       if (pb != 0) {
-        me_plus = sp(ja, jb_plus);
-        me_minus = sp(ja, jb_minus);
-      }
-      else {
+        if (Helicity::minus != evt.helicity(evt_idx, last_idx)) {
+          me_minus = ja[0] * jb_minus[0] + ja[1] * jb_minus[1];
+        } else {
+          me_plus = ja[0] * jb_plus[0] + ja[1] * jb_plus[1];
+        }
+      } else {
         me_plus = ja * jb_plus;
         me_minus = ja * jb_minus;
       }
@@ -191,19 +191,17 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
       evt.me_imag(evt_idx, perm_idx) = perm_sign * me_plus.imag();
       evt.alt_me_real(evt_idx, perm_idx) = perm_sign * me_minus.real();
       evt.alt_me_imag(evt_idx, perm_idx) = perm_sign * me_minus.imag();
-      */
     }
     else {
-      Helicity h {Helicity::unset};
+      const Helicity h {hel_conf.helicity(evt, evt_idx, final_idx)};
+      Helicity h_for_access {Helicity::unset};
       if (hel_conf.mode() == Helicity_mode::summing) {
-        h = hel_conf.helicity(evt, evt_idx, final_idx);
+        h_for_access = h;
       }
-      const CVec4 jb {evt.c(evt_idx, final_idx, h)};
+      const CVec4 jb {evt.c(evt_idx, final_idx, h_for_access)};
       C me;
       if (pb != 0) {
-        if (h == evt.helicity(evt_idx, last_idx))
-          me = 0.0;
-        else
+        if (h != evt.helicity(evt_idx, last_idx))
           me = ja[0] * jb[0] + ja[1] * jb[1];
       } else {
         me = ja * jb;
