@@ -176,33 +176,25 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
   const int final_idx {perm.get_final()};
   const int pb {evt.ptcl(final_idx)};
   const double perm_sign {perm.sign(perm_idx)};
-  const Helicity final_h {hel_conf.helicity(final_idx)};
-  Helicity h_for_access {Helicity::unset};
-  if (hel_conf.mode() == Helicity_mode::summing) {
-    h_for_access = final_h;
-  }
   const Helicity last_h {evt.helicity(last_idx)};
-
-  const int batch_size {evt.batch_size()};
-  for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
-    if (evt.w(evt_idx) == 0.0)
-      continue;
-
-    const CVec4 ja {evt.internal_c(evt_idx, last_idx)};
-    // TODO: Move this branching outside of the event loop. Then we can also be
-    // smart about bailing out early when the helicities of massless fermions do
-    // not match.
-    if (hel_conf.mode() == Helicity_mode::cached_summing) {
+  if (hel_conf.mode() == Helicity_mode::cached_summing) {
+    const int batch_size {evt.batch_size()};
+    for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
+      if (evt.w(evt_idx) == 0.0)
+        continue;
+      const CVec4 ja {evt.internal_c(evt_idx, last_idx)};
       const CVec4 jb_minus {evt.c(evt_idx, final_idx, Helicity::minus)};
       const CVec4 jb_plus {evt.c(evt_idx, final_idx, Helicity::plus)};
       C me_minus, me_plus;
       if (pb != 0) {
         if (Helicity::minus != last_h) {
           me_minus = ja[0] * jb_minus[0] + ja[1] * jb_minus[1];
-        } else {
+        }
+        else {
           me_plus = ja[0] * jb_plus[0] + ja[1] * jb_plus[1];
         }
-      } else {
+      }
+      else {
         me_plus = ja * jb_plus;
         me_minus = ja * jb_minus;
       }
@@ -211,13 +203,25 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
       evt.alt_me_real(evt_idx, perm_idx) = perm_sign * me_minus.real();
       evt.alt_me_imag(evt_idx, perm_idx) = perm_sign * me_minus.imag();
     }
-    else {
+  }
+  else {
+    const Helicity final_h {hel_conf.helicity(final_idx)};
+    Helicity h_for_access {Helicity::unset};
+    if (hel_conf.mode() == Helicity_mode::summing) {
+      h_for_access = final_h;
+    }
+    const int batch_size {evt.batch_size()};
+    for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
+      if (evt.w(evt_idx) == 0.0)
+        continue;
+      const CVec4 ja {evt.internal_c(evt_idx, last_idx)};
       const CVec4 jb {evt.c(evt_idx, final_idx, h_for_access)};
       C me;
       if (pb != 0) {
         if (final_h != last_h)
           me = ja[0] * jb[0] + ja[1] * jb[1];
-      } else {
+      }
+      else {
         me = ja * jb;
       }
       evt.me_real(evt_idx, perm_idx) = perm_sign * me.real();
