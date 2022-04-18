@@ -67,12 +67,11 @@ void Generator::optimise()
       }
       colour_summer.update_me2(_evt, _hel_conf.mode());
 
-      const int helicity_conf_idx {_hel_conf.current(_evt, 0)};
       if (_evt.me2(0) == 0.0) {
         // Configure the *proper* helicity configurations object to ignore this
         // helicity configuration since the corresponding colour-summed ME
         // evaluates to zero.
-        hel_conf.set_enabled(helicity_conf_idx, false);
+        hel_conf.set_enabled(_hel_conf.current(), false);
       }
       // NOTE: Do not activate helicity configurations that have already been
       // disabled.  This might be the case when cached_summing is used, because
@@ -119,7 +118,7 @@ MC_result Generator::generate_batches(int n_batches)
     }
 
     for (hel_conf.reset(); hel_conf.advance();) {
-      hel_conf.debug_current(evt, 0);
+      hel_conf.debug_current(evt);
 
       if (!should_precalculate_all_external_states) {
         hel_conf.precalculate_external_states(evt, proc);

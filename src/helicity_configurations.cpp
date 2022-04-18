@@ -91,27 +91,43 @@ void Helicity_configurations::set_enabled(int idx, bool enabled)
 
 bool Helicity_configurations::advance()
 {
-  _current++;
   switch (_mode) {
   case Helicity_mode::summing:
-  case Helicity_mode::cached_summing:
-    while (_current < _n_helicities && !active_helicities[_current])
+  case Helicity_mode::cached_summing: {
+    do {
       _current++;
+    } while (_current < _n_helicities && !active_helicities[_current]);
     return (_current < _n_helicities);
-  case Helicity_mode::sampling:
-  case Helicity_mode::fixed:
-    return (_current < 1);
+  }
+  case Helicity_mode::sampling: {
+    if (_current != -1)
+      return false;
+    int selector {ri(1, _n_helicities - n_inactive_helicities)};
+    for (int i {0};; ++i) {
+      if (active_helicities[i])
+        selector--;
+      if (selector == 0) {
+        _current = i;
+        return true;
+      }
+    }
+    assert(false);
+  }
+  case Helicity_mode::fixed: {
+    if (_current != -1)
+      return false;
+    _current = fixed_current;
+    return true;
+  }
   }
 }
 
-Helicity Helicity_configurations::helicity(const Event_data& evt, int evt_idx,
-                                           int ptcl_idx) const
+Helicity Helicity_configurations::helicity(int ptcl_idx) const
 {
   // Determine selected helicity configuration
-  int current_i = resolve_current(evt, evt_idx);
-  assert((_mode == Helicity_mode::fixed && current_i == fixed_current) ||
-         (current_i > -1 && current_i < _n_helicities));
-  return helicity(current_i, ptcl_idx);
+  assert((_mode == Helicity_mode::fixed && _current == fixed_current) ||
+         (_current > -1 && _current < _n_helicities));
+  return helicity(_current, ptcl_idx);
 }
 
 void Helicity_configurations::precalculate_all_external_states(
@@ -133,18 +149,17 @@ void Helicity_configurations::construct_external_state(
 {
   const int n_ptcl = evt.n_ptcl();
   const int batch_size = evt.batch_size();
-  Helicity current_helicity {fixed_helicity};
 
   for (int p {0}; p < n_ptcl; ++p) {
     const int ptcl {proc.particle_all_outgoing(p)};
     evt.ptcl(p) = ptcl;
+    // Resolve helicity if it is to be chosen randomly or fixed
+    Helicity current_helicity {fixed_helicity};
+    if (fixed_helicity == Helicity::unset) {
+      current_helicity = helicity(p);
+    }
 
     for (int i {0}; i < batch_size; ++i) {
-
-      // Resolve helicity if it is to be chosen randomly or fixed
-      if (fixed_helicity == Helicity::unset) {
-        current_helicity = helicity(evt, i, p);
-      }
 
       if (ptcl == 0) {
         const CVec4 j {
@@ -161,42 +176,18 @@ void Helicity_configurations::construct_external_state(
   }
 }
 
-int Helicity_configurations::resolve_current(const Event_data& evt, int evt_idx) const
-{
-  switch (_mode) {
-  case Helicity_mode::summing:
-  case Helicity_mode::cached_summing:
-    return _current;
-  case Helicity_mode::sampling: {
-    // Randomly select an active helicity configuration
-    int selector {r_to_int_range(evt.r(evt_idx, (evt.n_ptcl() - 2) * 4), 1,
-                                 _n_helicities - n_inactive_helicities)};
-    for (int i {0};; ++i) {
-      if (active_helicities[i])
-        selector--;
-      if (selector == 0)
-        return i;
-    }
-    assert(false);
-  }
-  case Helicity_mode::fixed:
-    return fixed_current;
-  }
-}
-
 Helicity Helicity_configurations::helicity(int conf_idx, int ptcl_idx) const
 {
   return static_cast<Helicity>((conf_idx & (1 << ptcl_idx)) >> ptcl_idx);
 }
 
-void Helicity_configurations::debug_current(const Event_data& evt,
-                                            int evt_idx) const
+void Helicity_configurations::debug_current(const Event_data& evt) const
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
   print(MARK_DEBUG, "Helicity configuration ", std::setw(3), _current, " = (");
   for (int p {0}; p < evt.n_ptcl(); ++p) {
-    print(helicity(evt, evt_idx, p));
+    print(helicity(p));
   }
   println(")");
 }

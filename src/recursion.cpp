@@ -54,30 +54,32 @@ void BG_recursion::prepare(Event_data& evt,
   // the external momenta. The only difference is that in case of helicity
   // summing, we must copy the correct state according to the current helicity
   // configuration. Also copy the particle type.
-  Helicity helicity {Helicity::unset};
   const bool should_resolve_helicity {
       hel_conf.mode() == Helicity_mode::summing ||
       hel_conf.mode() == Helicity_mode::cached_summing};
   for (int to {0}; to < n - 1; ++to) {
     const int from {perm.get(perm_idx, to + 1)};
     const int ptcl {evt.ptcl(from)};
+    const Helicity h {hel_conf.helicity(from)};
+    Helicity h_for_access {h};
+    if (!should_resolve_helicity) {
+      // To access currents with sampled helicities, we need to use unset.
+      h_for_access = Helicity::unset;
+    }
     for (int i {0}; i < batch_size; ++i) {
-      helicity = hel_conf.helicity(evt, i, from);
-      evt.helicity(i, to) = helicity;
-      if (!should_resolve_helicity) {
-        // To access currents with sampled helicities, we need to use unset.
-        helicity = Helicity::unset;
-      }
+      // TODO: Remove event dependency from helicity storage, too. For now, we
+      // can retain the redundancy (baby steps!)
+      evt.helicity(i, to) = h;
       if (ptcl == 0) {
-        evt.set_internal_c(i, to, evt.c(i, from, helicity));
+        evt.set_internal_c(i, to, evt.c(i, from, h_for_access));
       }
       else {
         // For now, we assume massless fermions only.  For efficiency reasons,
         // their two non-zero spinor components are always stored in the first
         // two components (then we do never need to access the other
         // components).
-        evt.internal_c0(i, to) = evt.c0(i, from, helicity);
-        evt.internal_c1(i, to) = evt.c1(i, from, helicity);
+        evt.internal_c0(i, to) = evt.c0(i, from, h_for_access);
+        evt.internal_c1(i, to) = evt.c1(i, from, h_for_access);
         evt.internal_c2(i, to) = 0.0;
         evt.internal_c3(i, to) = 0.0;
       }
@@ -168,6 +170,11 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
   const int final_idx {perm.get_final()};
   const int pb {evt.ptcl(final_idx)};
   const double perm_sign {perm.sign(perm_idx)};
+  const Helicity h {hel_conf.helicity(final_idx)};
+  Helicity h_for_access {Helicity::unset};
+  if (hel_conf.mode() == Helicity_mode::summing) {
+    h_for_access = h;
+  }
 
   const int batch_size {evt.batch_size()};
   for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
@@ -193,11 +200,6 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
       evt.alt_me_imag(evt_idx, perm_idx) = perm_sign * me_minus.imag();
     }
     else {
-      const Helicity h {hel_conf.helicity(evt, evt_idx, final_idx)};
-      Helicity h_for_access {Helicity::unset};
-      if (hel_conf.mode() == Helicity_mode::summing) {
-        h_for_access = h;
-      }
       const CVec4 jb {evt.c(evt_idx, final_idx, h_for_access)};
       C me;
       if (pb != 0) {

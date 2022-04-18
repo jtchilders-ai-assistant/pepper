@@ -19,20 +19,15 @@ public:
         n_internal_states {(_n_ptcl * (_n_ptcl - 1)) / 2},
         n_external_states {_n_ptcl},
 
-        // For helicity sampling, we need a random number per event to sample
-        // its helicity configuration, and we need to hold the corresponding
-        // external states.
-        // For helicity summing, we want to precalculate and hold external
-        // states in both their "+" and "-" helicities.
+        // For helicity sampling, we need to hold the corresponding external
+        // states only.  For helicity summing, we want to precalculate and hold
+        // external states in both their "+" and "-" helicities.
         n_external_helicity_states {
             hmode == Helicity_mode::sampling ? _n_ptcl : 2 * _n_ptcl},
-        n_random_numbers_per_event {hmode == Helicity_mode::sampling
-                                        ? 4 * (_n_ptcl - 2) + 1
-                                        : 4 * (_n_ptcl - 2)},
         n_me {n_perm * (hmode == Helicity_mode::cached_summing ? 2 : 1)},
 
         _w(_batch_size, 1.0),
-        _r(_batch_size * n_random_numbers_per_event, -1.0),
+        _r(_batch_size * 4 * (_n_ptcl - 2), -1.0),
 
         _e(_batch_size * (n_internal_states + n_external_states), 0.0),
         _px(_batch_size * (n_internal_states + n_external_states), 0.0),
@@ -333,7 +328,6 @@ private:
   int n_internal_states;
   int n_external_states;
   int n_external_helicity_states;
-  int n_random_numbers_per_event;
   int n_me;
 
   // Weights
