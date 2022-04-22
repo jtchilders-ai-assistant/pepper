@@ -121,7 +121,6 @@ MC_result Generator::generate_batches(int n_batches)
 
     if (should_precalculate_all_external_states) {
       hel_conf.precalculate_all_external_states(evt, proc);
-      evt.debug_c(0);
     }
 
     for (hel_conf.reset(); hel_conf.advance();) {
@@ -129,18 +128,15 @@ MC_result Generator::generate_batches(int n_batches)
 
       if (!should_precalculate_all_external_states) {
         hel_conf.precalculate_external_states(evt, proc);
-        evt.debug_c(0);
       }
 
       for (int p {0}; p < n_perm; ++p) {
-        DEBUG("Permutation #", p);
 #ifdef DEBUG_BG
         std::cout << "-----------------------------" << std::endl;
         std::cout << "Perm: " << hel_conf.current(evt, 0) << " | " << p << " (sign: " << perm.sign(p) << ")" << std::endl;
 #endif
         bg.prepare(evt, hel_conf, perm, p);
         bg.perform(evt);
-        evt.debug_internal_c(0);
         bg.fill_matrix_elements(evt, hel_conf, perm, p);
       }
       evt.debug_me(0);
