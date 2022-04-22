@@ -314,6 +314,7 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
 {
   int p1 {evt.internal_ptcl(i1)};
   int p2 {evt.internal_ptcl(i2)};
+  if (p1 == No_particle || p2 == No_particle) return;
 
   const int batch_size {evt.batch_size()};
 
@@ -397,9 +398,6 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
           lower = -s0 * j_perp + s1 * j_plus;
         }
       }
-      if (upper == C{0, 0} && lower == C{0, 0})
-        // TODO: Reconsider this, does it happen at all / differently for events within a bunch?
-        continue;
       upper *= 1i * sign;
       lower *= 1i * sign;
 #ifdef DEBUG_BG
