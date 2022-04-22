@@ -14,6 +14,17 @@ int ri(int min, int max)
 void fill_random_numbers(Event_data& evt)
 {
   size_t size = evt.r().size();
-  for (size_t i {0}; i < size; ++i)
-    evt.r()[i] = rd();
+  //for (size_t i {0}; i < size; ++i)
+  //  evt.r()[i] = rd();
+
+  // TODO: Reinstate the above fill variant, which is more efficient.  The
+  // temporary method below is designed for direct comparisons with BlockGen v1
+  // irrespective of the batch size.
+  int batch_size = evt.batch_size();
+  int n_batches = size / batch_size;
+  for (int i {0}; i < batch_size; i++) {
+    for (int b {0}; b < n_batches; b++) {
+      evt.r()[b * batch_size + i] = rd();
+    }
+  }
 }
