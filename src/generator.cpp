@@ -58,6 +58,8 @@ void Generator::optimise()
       continue;
     }
     _hel_conf.precalculate_all_external_states(_evt, proc);
+    std::vector<double> me2(_hel_conf.n_helicities(), 0.0);
+    double me2_max {0.0};
     for (_hel_conf.reset(); _hel_conf.advance();) {
       colour_summer.reset_me2(_evt);
       for (int p {0}; p < n_perm; ++p) {
@@ -67,11 +69,16 @@ void Generator::optimise()
       }
       colour_summer.update_me2(_evt, _hel_conf.mode());
 
-      if (_evt.me2(0) == 0.0) {
+      me2[_hel_conf.current()] = _evt.me2(0);
+      me2_max = std::max(me2_max, std::abs(_evt.me2(0)));
+    }
+
+    for (size_t i{0}; i < me2.size(); ++i) {
+      if (almost_zero(me2[i], 1e-18 * me2_max)) {
         // Configure the *proper* helicity configurations object to ignore this
         // helicity configuration since the corresponding colour-summed ME
         // evaluates to zero.
-        hel_conf.set_enabled(_hel_conf.current(), false);
+        hel_conf.set_enabled(i, false);
       }
       // NOTE: Do not activate helicity configurations that have already been
       // disabled.  This might be the case when cached_summing is used, because
