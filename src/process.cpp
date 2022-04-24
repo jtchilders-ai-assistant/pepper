@@ -12,6 +12,9 @@ Process::Process(const std::string& _proc_str)
 {
   auto proc_str = _proc_str;
 
+  // The user can use double underscores instead of an arrow.
+  replace_all(proc_str, "__", " -> ");
+
   // The user can use underscores or whitespace between tokens.
   replace_all(proc_str, "_", " ");
 
