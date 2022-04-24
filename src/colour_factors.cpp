@@ -11,13 +11,21 @@ Colour_factors::Colour_factors(const std::string& proc_uid, int n_perm,
   std::string filename {s.data_path + "/colorfactor_" + proc_uid + ".dat"};
   std::ifstream ifstream {filename};
   if (!ifstream.is_open()) {
-    std::cerr << "ERROR: Could not open \"" + filename + "\". Abort.\n";
-    abort();
+    if (!s.dummy_colour_factors_allowed) {
+      std::cerr << "ERROR: Could not open \"" + filename + "\". Abort.\n";
+      abort();
+    }
   }
 
-  // Allocate space
+  // Prepare memory
   const int n_entries = (n_perm * (n_perm + 1)) / 2;
   factors.resize(n_entries);
+  if (!ifstream.is_open() && s.dummy_colour_factors_allowed) {
+    // If no file is found, but dummy colour factors are allowed (an option
+    // only useful for development), set all factors to 1.0.
+    std::fill(factors.begin(), factors.end(), 1.0);
+    return;
+  }
 
   // Read in
   std::string line;

@@ -23,6 +23,7 @@ void Settings::read(int argc, char** argv)
       {"helicity-mode", required_argument, NULL, 'H'},
       {"fixed-helicities", required_argument, NULL, 'F'},
       {"me2-only", no_argument, NULL, 'm'},
+      {"dummy-colour-factors-allowed", no_argument, NULL, 'C'},
       {"no-color", no_argument, NULL, 'c'},
       {"quiet", no_argument, NULL, 'q'},
       {"verbose", no_argument, NULL, 'v'},
@@ -31,7 +32,7 @@ void Settings::read(int argc, char** argv)
   int getopt_err = 0;
   char c;
   int n_verbosity_flags {0};
-  while ((c = getopt_long(argc, argv, ":p:b:n:H:P:mcqvd", longopts, NULL)) != -1) {
+  while ((c = getopt_long(argc, argv, ":p:b:n:H:P:mCcqvd", longopts, NULL)) != -1) {
     switch (c) {
     case 'p':
       process = optarg;
@@ -57,6 +58,9 @@ void Settings::read(int argc, char** argv)
       break;
     case 'm':
       me2_only = true;
+      break;
+    case 'C':
+      dummy_colour_factors_allowed = true;
       break;
     case 'c':
       msg_coloured = false;

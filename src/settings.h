@@ -17,6 +17,7 @@ struct Settings {
   Helicity_mode helicity_mode {Helicity_mode::sampling};
   std::string fixed_helicities;
   bool me2_only {false};
+  bool dummy_colour_factors_allowed {false};
   bool msg_coloured {true};
   Msg::Verbosity msg_verbosity {Msg::verbosity};
 
