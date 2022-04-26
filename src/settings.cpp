@@ -118,7 +118,7 @@ int Settings::print_short_help_and_exit(int argc, char** argv)
   (void)argc;
   assert(argc > 0);
   println("Usage: ", argv[0], " [-p <process_string>]", " [-b <batch_size>]",
-          " [-n <n_batches>]", " [-H sample|sum|cache]", " [--no-colour]",
+          " [-n <n_batches>]", " [-H sample|sum|cache|parity]", " [--no-colour]",
           " [-q|--quiet]", " [-v|--verbose]", " [-d|--debug]", '\n');
   exit(1);
 }

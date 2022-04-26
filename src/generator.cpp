@@ -31,6 +31,7 @@ void Generator::optimise()
     break;
   case Helicity_mode::summing:
   case Helicity_mode::cached_summing:
+  case Helicity_mode::parity_symmetric_summing:
     // Otherwise, we just use the mode of the main event loop.
     // Note that this is essential for cached summing, because
     // we must test both helicity alternatives before deciding
@@ -104,7 +105,8 @@ MC_result Generator::generate_batches(int n_batches)
 
   const bool should_precalculate_all_external_states {
       hel_conf.mode() == Helicity_mode::summing ||
-      hel_conf.mode() == Helicity_mode::cached_summing};
+      hel_conf.mode() == Helicity_mode::cached_summing ||
+      hel_conf.mode() == Helicity_mode::parity_symmetric_summing};
 
   const auto t0 = std::chrono::high_resolution_clock::now();
   for (int b {0}; b < n_batches; ++b) {
@@ -159,6 +161,8 @@ MC_result Generator::generate_batches(int n_batches)
     prefac *= rambo.flux_factor();
     prefac *= 3.89379656e8; // conversion from natural units to GeV
   }
+  if (hel_conf.mode() == Helicity_mode::parity_symmetric_summing)
+    prefac *= 2.0;
 
   const int n_events {n_batches * evt.batch_size()};
   MC_result result;

@@ -4,7 +4,13 @@
 #include "helicity.h"
 #include <vector>
 
-enum class Helicity_mode { sampling, summing, cached_summing, fixed };
+enum class Helicity_mode {
+  sampling,
+  summing,
+  cached_summing,
+  parity_symmetric_summing,
+  fixed
+};
 std::string to_string(Helicity_mode);
 Helicity_mode to_helicity_mode(const std::string&);
 

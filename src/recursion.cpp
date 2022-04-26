@@ -60,7 +60,8 @@ void BG_recursion::prepare(Event_data& evt,
   // configuration. Also copy the particle type.
   const bool should_resolve_helicity {
       hel_conf.mode() == Helicity_mode::summing ||
-      hel_conf.mode() == Helicity_mode::cached_summing};
+      hel_conf.mode() == Helicity_mode::cached_summing ||
+      hel_conf.mode() == Helicity_mode::parity_symmetric_summing};
   for (int to {0}; to < n - 1; ++to) {
     const int from {perm.get(perm_idx, to + 1)};
     const int ptcl {evt.ptcl(from)};
@@ -203,30 +204,30 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
       evt.alt_me_real(evt_idx, perm_idx) = perm_sign * me_minus.real();
       evt.alt_me_imag(evt_idx, perm_idx) = perm_sign * me_minus.imag();
     }
+    return;
   }
-  else {
-    const Helicity final_h {hel_conf.helicity(final_idx)};
-    Helicity h_for_access {Helicity::unset};
-    if (hel_conf.mode() == Helicity_mode::summing) {
-      h_for_access = final_h;
+  const Helicity final_h {hel_conf.helicity(final_idx)};
+  Helicity h_for_access {Helicity::unset};
+  if (hel_conf.mode() == Helicity_mode::summing ||
+      hel_conf.mode() == Helicity_mode::parity_symmetric_summing) {
+    h_for_access = final_h;
+  }
+  const int batch_size {evt.batch_size()};
+  for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
+    if (evt.w(evt_idx) == 0.0)
+      continue;
+    const CVec4 ja {evt.internal_c(evt_idx, last_idx)};
+    const CVec4 jb {evt.c(evt_idx, final_idx, h_for_access)};
+    C me;
+    if (pb != 0) {
+      if (final_h != last_h)
+        me = ja[0] * jb[0] + ja[1] * jb[1];
     }
-    const int batch_size {evt.batch_size()};
-    for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
-      if (evt.w(evt_idx) == 0.0)
-        continue;
-      const CVec4 ja {evt.internal_c(evt_idx, last_idx)};
-      const CVec4 jb {evt.c(evt_idx, final_idx, h_for_access)};
-      C me;
-      if (pb != 0) {
-        if (final_h != last_h)
-          me = ja[0] * jb[0] + ja[1] * jb[1];
-      }
-      else {
-        me = ja * jb;
-      }
-      evt.me_real(evt_idx, perm_idx) = perm_sign * me.real();
-      evt.me_imag(evt_idx, perm_idx) = perm_sign * me.imag();
+    else {
+      me = ja * jb;
     }
+    evt.me_real(evt_idx, perm_idx) = perm_sign * me.real();
+    evt.me_imag(evt_idx, perm_idx) = perm_sign * me.imag();
   }
 }
 

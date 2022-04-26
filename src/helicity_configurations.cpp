@@ -24,6 +24,8 @@ std::string to_string(Helicity_mode h)
     return "Summing";
   case Helicity_mode::cached_summing:
     return "Cached summing";
+  case Helicity_mode::parity_symmetric_summing:
+    return "Parity-symmetric summing";
   case Helicity_mode::fixed:
     return "Fixed";
   }
@@ -35,6 +37,8 @@ Helicity_mode to_helicity_mode(const std::string& s)
     return Helicity_mode::sampling;
   if (s.find("ach") != std::string::npos)
     return Helicity_mode::cached_summing;
+  if (s.find("ari") != std::string::npos)
+    return Helicity_mode::parity_symmetric_summing;
   if (s.find("um") != std::string::npos)
     return Helicity_mode::summing;
   if (s.find("ix") != std::string::npos)
@@ -66,10 +70,14 @@ Helicity_configurations::Helicity_configurations(
     _n_helicities = 1 << n_ptcl;
   }
   active_helicities.resize(_n_helicities, 1);
-  if (m == Helicity_mode::cached_summing) {
+  if (m == Helicity_mode::cached_summing ||
+      m == Helicity_mode::parity_symmetric_summing) {
     const int final_idx {perm.get_final()};
-    // Disable all helicities with "-" at this position, because they are
-    // calculated along with the corresponding "+" configuration.
+    // Disable all helicities with "-" at this position, because the
+    // corresponding amplitudes are calculated along with the corresponding "+"
+    // configuration at that index for cached summing, or along with the
+    // amplitudes where the entire set of helicities is flipped for
+    // parity-symmetric summing.
     for (int i {0}; i < _n_helicities; ++i) {
       if (helicity(i, final_idx) == Helicity::minus)
         set_enabled(i, false);
@@ -93,7 +101,8 @@ bool Helicity_configurations::advance()
 {
   switch (_mode) {
   case Helicity_mode::summing:
-  case Helicity_mode::cached_summing: {
+  case Helicity_mode::cached_summing:
+  case Helicity_mode::parity_symmetric_summing: {
     do {
       _current++;
     } while (_current < _n_helicities && !active_helicities[_current]);
