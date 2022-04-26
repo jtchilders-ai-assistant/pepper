@@ -37,6 +37,11 @@ int main(int argc, char** argv)
 {
   doctest::Context context(argc, argv);
   dt_removed args(argv);
+  settings.helicity_mode = Helicity_mode::summing;
+  settings.batch_size = 1;
+  settings.n_batches = 1;
+  settings.me2_only = true;
+  settings.msg_verbosity = Msg::Verbosity::warn;
   settings.read(args.argc(), args.argv());
   return context.run();
 }
@@ -97,11 +102,9 @@ DOCTEST_TEST_CASE("Melia permutations")
 DOCTEST_TEST_CASE("gggg event")
 {
   // Setup a generator for a single g g -> g g event.
-  Settings s;
+  Settings s {settings};
   s.process = "g g -> g g";
   s.helicity_mode = Helicity_mode::summing;
-  s.batch_size = 1;
-  s.n_batches = 1;
   Generator gen {s};
   const std::vector<Vec4> phase_space_point {
     {-7000, 0, 0, -7000},
@@ -220,12 +223,7 @@ void check_points(
     const std::vector<std::vector<Vec4>>& phase_space_points,
     const std::map<std::string, std::vector<double>>& comparison_data)
 {
-  Settings s;
-  s.helicity_mode = Helicity_mode::summing;
-  s.batch_size = 1;
-  s.n_batches = 1;
-  s.me2_only = true;
-  s.msg_verbosity = Msg::Verbosity::warn;
+  Settings s {settings};
 
   std::cerr.precision(12);
   std::cerr << description << std::endl;
