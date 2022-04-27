@@ -14,8 +14,7 @@ struct Settings {
   std::string data_path {"."};
   int batch_size {1};
   int n_batches {1};
-  Helicity_mode helicity_mode {Helicity_mode::sampling};
-  std::string fixed_helicities;
+  Helicity_settings helicity_settings;
   bool me2_only {false};
   bool dummy_colour_factors_allowed {false};
   bool msg_coloured {true};

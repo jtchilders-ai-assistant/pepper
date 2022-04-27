@@ -58,10 +58,8 @@ void BG_recursion::prepare(Event_data& evt,
   // the external momenta. The only difference is that in case of helicity
   // summing, we must copy the correct state according to the current helicity
   // configuration. Also copy the particle type.
-  const bool should_resolve_helicity {
-      hel_conf.mode() == Helicity_mode::summing ||
-      hel_conf.mode() == Helicity_mode::cached_summing ||
-      hel_conf.mode() == Helicity_mode::parity_symmetric_summing};
+  const bool should_resolve_helicity {hel_conf.settings().treatment ==
+                                      Helicity_treatment::summed};
   for (int to {0}; to < n - 1; ++to) {
     const int from {perm.get(perm_idx, to + 1)};
     const int ptcl {evt.ptcl(from)};
@@ -178,7 +176,7 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
   const int pb {evt.ptcl(final_idx)};
   const double perm_sign {perm.sign(perm_idx)};
   const Helicity last_h {evt.helicity(last_idx)};
-  if (hel_conf.mode() == Helicity_mode::cached_summing) {
+  if (hel_conf.settings().cached_summing()) {
     const int batch_size {evt.batch_size()};
     for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
       if (evt.w(evt_idx) == 0.0)
@@ -208,8 +206,7 @@ void BG_recursion::fill_matrix_elements(Event_data& evt,
   }
   const Helicity final_h {hel_conf.helicity(final_idx)};
   Helicity h_for_access {Helicity::unset};
-  if (hel_conf.mode() == Helicity_mode::summing ||
-      hel_conf.mode() == Helicity_mode::parity_symmetric_summing) {
+  if (hel_conf.settings().treatment == Helicity_treatment::summed) {
     h_for_access = final_h;
   }
   const int batch_size {evt.batch_size()};

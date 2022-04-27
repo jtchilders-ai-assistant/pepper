@@ -7,38 +7,36 @@
 
 Generator::Generator(const Settings& s)
     : proc {s.process}, perm {proc}, colour_summer {proc.uid(), perm.n(), s},
-      evt {proc.n_ptcl(), s.helicity_mode, perm.n(), s.batch_size},
+      evt {proc.n_ptcl(), s.helicity_settings, perm.n(), s.batch_size},
       rambo {proc.n_ptcl(), 14000}, cuts {proc.n_ptcl(), 20.0, 2.5, 0.4},
-      hel_conf {s.helicity_mode, s.fixed_helicities, perm, proc.n_ptcl()},
+      hel_conf {s.helicity_settings, perm, proc.n_ptcl()},
       bg {proc.n_ptcl()}, me2_only {s.me2_only}
 {
 }
 
 void Generator::optimise()
 {
-  Helicity_mode mode {hel_conf.mode()};
-  switch (mode) {
-  case Helicity_mode::fixed:
+  // Make a copy of the main event loop's helicity settings, as we might need to
+  // some adjustments next.
+  Helicity_settings hel_settings {hel_conf.settings()};
+
+  if (hel_settings.treatment == Helicity_treatment::fixed)
     // For now, we only optimise to filter out non-zero helicity
     // configuration. Hence, if a fixed configuration is to be used, there is
     // nothing to do.
     return;
-  case Helicity_mode::sampling:
+
+  if (hel_settings.treatment == Helicity_treatment::sampled)
     // If the main event loop is supposed to sample helicities, we have to
     // switch to summing here to ensure that we test all helicities,
-    // even with single test event.
-    mode = Helicity_mode::summing;
-    break;
-  case Helicity_mode::summing:
-  case Helicity_mode::cached_summing:
-  case Helicity_mode::parity_symmetric_summing:
-    // Otherwise, we just use the mode of the main event loop.
-    // Note that this is essential for cached summing, because
-    // we must test both helicity alternatives before deciding
-    // if their *sum* gives zero, only then can we safely disable the
-    // configuration.
-    break;
-  }
+    // even with a single test event.
+    hel_settings.treatment = Helicity_treatment::summed;
+
+  // Otherwise, we just use the helicity settings of the main event loop.
+  // Note that this is essential for cached summing, because
+  // we must test both helicity alternatives before deciding
+  // if their *sum* gives zero, only then can we safely disable the
+  // configuration.
 
   init_random_seed();
   const int n_perm {perm.n()};
@@ -47,8 +45,8 @@ void Generator::optimise()
   // Use custom objects configured for helicity summing and with batches
   // consisting of a single event only, to find all helicities
   // that are zero anyway.
-  Event_data _evt {proc.n_ptcl(), mode, n_perm, 1};
-  Helicity_configurations _hel_conf {mode, "", perm, proc.n_ptcl()};
+  Event_data _evt {proc.n_ptcl(), hel_settings, n_perm, 1};
+  Helicity_configurations _hel_conf {hel_settings, perm, proc.n_ptcl()};
 
   for (int b {0}; b < 1; ++b) {
     fill_random_numbers(_evt);
@@ -68,7 +66,7 @@ void Generator::optimise()
         bg.perform(_evt);
         bg.fill_matrix_elements(_evt, _hel_conf, perm, p);
       }
-      colour_summer.update_me2(_evt, _hel_conf.mode());
+      colour_summer.update_me2(_evt, _hel_conf.settings());
 
       me2[_hel_conf.current()] = _evt.me2(0);
       me2_max = std::max(me2_max, std::abs(_evt.me2(0)));
@@ -104,9 +102,7 @@ MC_result Generator::generate_batches(int n_batches)
   int n_nonzero = 0;
 
   const bool should_precalculate_all_external_states {
-      hel_conf.mode() == Helicity_mode::summing ||
-      hel_conf.mode() == Helicity_mode::cached_summing ||
-      hel_conf.mode() == Helicity_mode::parity_symmetric_summing};
+      hel_conf.settings().treatment == Helicity_treatment::summed};
 
   const auto t0 = std::chrono::high_resolution_clock::now();
   for (int b {0}; b < n_batches; ++b) {
@@ -143,7 +139,7 @@ MC_result Generator::generate_batches(int n_batches)
       }
       evt.debug_me(0);
 
-      colour_summer.update_me2(evt, hel_conf.mode());
+      colour_summer.update_me2(evt, hel_conf.settings());
     }
     sum += evt.xs_sum();
     sum2 += evt.xs2_sum();
@@ -154,14 +150,14 @@ MC_result Generator::generate_batches(int n_batches)
   VERBOSE("Event loop duration: ", t_tot * 1e-6, " s");
 
   double prefac {1.0};
-  prefac *= proc.averaging_factor(hel_conf);
+  prefac *= proc.averaging_factor(hel_conf.settings());
   prefac *= proc.coupling_factor();
   prefac *= proc.final_state_symmetry_factor();
   if (!me2_only) {
     prefac *= rambo.flux_factor();
     prefac *= 3.89379656e8; // conversion from natural units to GeV
   }
-  if (hel_conf.mode() == Helicity_mode::parity_symmetric_summing)
+  if (hel_conf.settings().parity_symmetric_summing())
     prefac *= 2.0;
 
   const int n_events {n_batches * evt.batch_size()};

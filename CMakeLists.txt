@@ -84,7 +84,8 @@ add_library(bg2lib
   src/recursion.cpp
   src/rng.cpp
   src/floating_point_comparisons.h
-  src/rng.h)
+  src/rng.h
+  src/bitmask/bitmask.h)
 
 add_executable(bg2 src/main.cpp)
 add_executable(bg2_test tests/main.cpp tests/doctest.h)

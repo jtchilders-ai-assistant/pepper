@@ -20,7 +20,7 @@ void Settings::read(int argc, char** argv)
       {"process", required_argument, NULL, 'p'},
       {"batch-size", required_argument, NULL, 'b'},
       {"n-batches", required_argument, NULL, 'n'},
-      {"helicity-mode", required_argument, NULL, 'H'},
+      {"helicity-summing", optional_argument, NULL, 'S'},
       {"fixed-helicities", required_argument, NULL, 'F'},
       {"me2-only", no_argument, NULL, 'm'},
       {"dummy-colour-factors-allowed", no_argument, NULL, 'C'},
@@ -32,7 +32,7 @@ void Settings::read(int argc, char** argv)
   int getopt_err = 0;
   char c;
   int n_verbosity_flags {0};
-  while ((c = getopt_long(argc, argv, ":p:b:n:H:P:mCcqvd", longopts, NULL)) != -1) {
+  while ((c = getopt_long(argc, argv, ":p:b:n:S::F:mCcqvd", longopts, NULL)) != -1) {
     switch (c) {
     case 'p':
       process = optarg;
@@ -43,18 +43,21 @@ void Settings::read(int argc, char** argv)
     case 'n':
       n_batches = atoi(optarg);
       break;
-    case 'H':
-      try {
-        helicity_mode = to_helicity_mode(optarg);
-      }
-      catch (std::invalid_argument& e) {
-        println("ERROR when parsing value for option `-", c, "': ", e.what());
-        getopt_err = 1;
+    case 'S':
+      helicity_settings.treatment = Helicity_treatment::summed;
+      if (optarg) {
+        try {
+          helicity_settings.summing_options = to_helicity_summing_options(optarg);
+        }
+        catch (std::invalid_argument& e) {
+          println("ERROR when parsing value for option `-", c, "': ", e.what());
+          getopt_err = 1;
+        }
       }
       break;
-    case 'P':
-      fixed_helicities = optarg;
-      helicity_mode = Helicity_mode::fixed;
+    case 'F':
+      helicity_settings.treatment = Helicity_treatment::fixed;
+      helicity_settings.fixed_helicities = optarg;
       break;
     case 'm':
       me2_only = true;
@@ -93,14 +96,14 @@ void Settings::read(int argc, char** argv)
       break;
     }
   }
-  if (fixed_helicities != "") {
+  if (helicity_settings.fixed_helicities != "") {
     println("WARNING: The `--fixed-helicities|-F' is a debugging feature.\n",
             "Its ordering is not related to the ordering of the particles in\n"
             "the process definition, but to the so-called base dyck ordering.");
-    if (helicity_mode != Helicity_mode::fixed) {
+    if (helicity_settings.treatment != Helicity_treatment::fixed) {
       println("ERROR: The `--fixed-helicities|-F' can not be used with "
               "`--helicity-mode|-H '",
-              to_string(helicity_mode), '.');
+              to_string(helicity_settings.treatment), '.');
       getopt_err = 1;
     }
   }
@@ -118,7 +121,7 @@ int Settings::print_short_help_and_exit(int argc, char** argv)
   (void)argc;
   assert(argc > 0);
   println("Usage: ", argv[0], " [-p <process_string>]", " [-b <batch_size>]",
-          " [-n <n_batches>]", " [-H sample|sum|cache|parity]", " [--no-colour]",
+          " [-n <n_batches>]", " [-S[c][p]]", " [--no-colour]",
           " [-q|--quiet]", " [-v|--verbose]", " [-d|--debug]", '\n');
   exit(1);
 }

@@ -1,18 +1,41 @@
 #ifndef HELICITY_CONFIGURATIONS_H
 #define HELICITY_CONFIGURATIONS_H
 
+#include "bitmask/bitmask.h"
 #include "helicity.h"
 #include <vector>
 
-enum class Helicity_mode {
-  sampling,
-  summing,
-  cached_summing,
-  parity_symmetric_summing,
+enum class Helicity_treatment {
+  sampled,
+  summed,
   fixed
 };
-std::string to_string(Helicity_mode);
-Helicity_mode to_helicity_mode(const std::string&);
+std::string to_string(Helicity_treatment);
+
+enum class Helicity_summing_option {
+  simple = 0,
+  cached = 1<<1,
+  parity_symmetric = 1<<2
+};
+BITMASK_DEFINE_MAX_ELEMENT(Helicity_summing_option, parity_symmetric)
+using Helicity_summing_options = bitmask::bitmask<Helicity_summing_option>;
+Helicity_summing_options to_helicity_summing_options(const std::string&);
+
+struct Helicity_settings {
+  Helicity_treatment treatment {Helicity_treatment::sampled};
+  Helicity_summing_options summing_options {Helicity_summing_option::simple};
+  std::string fixed_helicities {""};
+  bool cached_summing() const
+  {
+    return (treatment == Helicity_treatment::summed) &&
+           (summing_options & Helicity_summing_option::cached);
+  }
+  bool parity_symmetric_summing() const
+  {
+    return (treatment == Helicity_treatment::summed) &&
+           (summing_options & Helicity_summing_option::parity_symmetric);
+  }
+};
 
 class Event_data;
 class Melia_permutations;
@@ -21,10 +44,10 @@ class Process;
 class Helicity_configurations {
 
 public:
-  Helicity_configurations(Helicity_mode m, const std::string& fixed_helicities,
+  Helicity_configurations(const Helicity_settings& m,
                           const Melia_permutations& perm, int n_ptcl);
 
-  Helicity_mode mode() const { return _mode; };
+  Helicity_settings settings() const { return _settings; };
   int current() const { return _current; }
 
   int enabled(int idx) { return active_helicities[idx]; };
@@ -52,7 +75,7 @@ private:
   construct_external_state(Event_data&, const Process&,
                            Helicity fixed_helicity = Helicity::unset) const;
   Helicity helicity(int conf_idx, int ptcl_idx) const;
-  Helicity_mode _mode;
+  Helicity_settings _settings;
   int _n_helicities;
   int _current;
   int fixed_current;

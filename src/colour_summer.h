@@ -22,9 +22,10 @@ public:
     }
   }
 
-  void update_me2(Event_data& evt, Helicity_mode hel_mode) const
+  void update_me2(Event_data& evt, const Helicity_settings& hel_settings) const
   {
     const int batch_size = evt.batch_size();
+    const bool cached_summing = hel_settings.cached_summing();
     int coulor_counter {0};
     for (int i {0}; i < n_perm; ++i) {
       for (int j {i}; j < n_perm; ++j) {
@@ -41,7 +42,7 @@ public:
             me2 += 2.0 * evt.me_real(evt_idx, i) * evt.me_real(evt_idx, j) * c;
             me2 += 2.0 * evt.me_imag(evt_idx, i) * evt.me_imag(evt_idx, j) * c;
           }
-          if (hel_mode == Helicity_mode::cached_summing) {
+          if (cached_summing) {
             if (i == j) {
               me2 += evt.alt_me_real(evt_idx, i) * evt.alt_me_real(evt_idx, i) * c;
               me2 += evt.alt_me_imag(evt_idx, i) * evt.alt_me_imag(evt_idx, i) * c;

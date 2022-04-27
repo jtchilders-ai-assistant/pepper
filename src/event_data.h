@@ -11,10 +11,9 @@
 class Event_data {
 
 public:
-  Event_data(int __n_ptcl, Helicity_mode hmode, int _n_perm,
+  Event_data(int __n_ptcl, const Helicity_settings& hel_settings, int _n_perm,
              int __batch_size = 1)
       : _batch_size {__batch_size}, _n_ptcl {__n_ptcl}, n_perm {_n_perm},
-        helicity_mode {hmode},
 
         n_internal_states {(_n_ptcl * (_n_ptcl - 1)) / 2},
         n_external_states {_n_ptcl},
@@ -22,12 +21,18 @@ public:
         // For helicity sampling, we need to hold the corresponding external
         // states only.  For helicity summing, we want to precalculate and hold
         // external states in both their "+" and "-" helicities.
+        // TODO: Note that for parity-symmetric summing, we could get away with
+        // 1 * _n_ptcl. Implement this!
         n_external_helicity_states {
-            hmode == Helicity_mode::sampling ? _n_ptcl : 2 * _n_ptcl},
-        n_me {n_perm * (hmode == Helicity_mode::cached_summing ? 2 : 1)},
+            hel_settings.treatment == Helicity_treatment::summed ? 2 * _n_ptcl
+                                                                 : _n_ptcl},
 
-        _w(_batch_size, 1.0),
-        _r(_batch_size * 4 * (_n_ptcl - 2), -1.0),
+        // For cached helicity summing, we need to store twice the number of
+        // matrix elements, both for the "+" and the "-" helicity of the final
+        // current.
+        n_me {n_perm * (hel_settings.cached_summing() ? 2 : 1)},
+
+        _w(_batch_size, 1.0), _r(_batch_size * 4 * (_n_ptcl - 2), -1.0),
 
         _e(_batch_size * (n_internal_states + n_external_states), 0.0),
         _px(_batch_size * (n_internal_states + n_external_states), 0.0),
@@ -47,7 +52,6 @@ public:
         _me_real(_batch_size * n_me, 0.0), _me_imag(_batch_size * n_me, 0.0),
         _me2(_batch_size, 0.0)
   {
-    (void)helicity_mode;
   }
 
   int batch_size() const { return _batch_size; };
@@ -324,7 +328,6 @@ private:
   int _batch_size;
   int _n_ptcl;
   int n_perm;
-  Helicity_mode helicity_mode;
   int n_internal_states;
   int n_external_states;
   int n_external_helicity_states;

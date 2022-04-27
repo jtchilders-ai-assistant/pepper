@@ -37,7 +37,7 @@ int main(int argc, char** argv)
 {
   doctest::Context context(argc, argv);
   dt_removed args(argv);
-  settings.helicity_mode = Helicity_mode::summing;
+  settings.helicity_settings.treatment = Helicity_treatment::summed;
   settings.batch_size = 1;
   settings.n_batches = 1;
   settings.me2_only = true;
@@ -104,7 +104,7 @@ DOCTEST_TEST_CASE("gggg event")
   // Setup a generator for a single g g -> g g event.
   Settings s {settings};
   s.process = "g g -> g g";
-  s.helicity_mode = Helicity_mode::summing;
+  settings.helicity_settings.treatment = Helicity_treatment::summed;
   Generator gen {s};
   const std::vector<Vec4> phase_space_point {
     {-7000, 0, 0, -7000},

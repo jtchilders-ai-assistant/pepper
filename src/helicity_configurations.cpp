@@ -15,48 +15,47 @@ Helicity flip_helicity(Helicity h)
   return static_cast<Helicity>(!static_cast<int>(h));
 }
 
-std::string to_string(Helicity_mode h)
+std::string to_string(Helicity_treatment h)
 {
   switch (h) {
-  case Helicity_mode::sampling:
+  case Helicity_treatment::sampled:
     return "Sampling";
-  case Helicity_mode::summing:
+  case Helicity_treatment::summed:
     return "Summing";
-  case Helicity_mode::cached_summing:
-    return "Cached summing";
-  case Helicity_mode::parity_symmetric_summing:
-    return "Parity-symmetric summing";
-  case Helicity_mode::fixed:
-    return "Fixed";
+  case Helicity_treatment::fixed:
+    return "Constant";
   }
 }
 
-Helicity_mode to_helicity_mode(const std::string& s)
+Helicity_summing_options to_helicity_summing_options(const std::string& s)
 {
-  if (s.find("amp") != std::string::npos)
-    return Helicity_mode::sampling;
-  if (s.find("ach") != std::string::npos)
-    return Helicity_mode::cached_summing;
-  if (s.find("ari") != std::string::npos)
-    return Helicity_mode::parity_symmetric_summing;
-  if (s.find("um") != std::string::npos)
-    return Helicity_mode::summing;
-  if (s.find("ix") != std::string::npos)
-    return Helicity_mode::fixed;
-  throw std::invalid_argument {"`" + s +
-                               "' can not be translated to a helicity mode."};
+  Helicity_summing_options opts;
+  for (char c : s) {
+    switch (c) {
+    case 'c':
+      opts |= Helicity_summing_option::cached;
+      break;
+    case 'p':
+      opts |= Helicity_summing_option::parity_symmetric;
+      break;
+    default:
+      throw std::invalid_argument {
+          "`" + s + "' can not be translated to a helicity mode."};
+    }
+  }
+  return opts;
 }
 
-Helicity_configurations::Helicity_configurations(
-    Helicity_mode m, const std::string& fixed_helicities,
-    const Melia_permutations& perm, int n_ptcl)
-    : _mode {m}, n_inactive_helicities {0}
+Helicity_configurations::Helicity_configurations(const Helicity_settings& s,
+                                                 const Melia_permutations& perm,
+                                                 int n_ptcl)
+    : _settings {s}, n_inactive_helicities {0}
 {
-  if (m == Helicity_mode::fixed) {
-    assert((int)fixed_helicities.size() == n_ptcl);
+  if (s.treatment == Helicity_treatment::fixed) {
+    assert((int)s.fixed_helicities.size() == n_ptcl);
     fixed_current = 0;
     for (int i {0}; i < n_ptcl; ++i) {
-      const char helicity_spec {fixed_helicities[i]};
+      const char helicity_spec {s.fixed_helicities[i]};
       assert(helicity_spec == '+' || helicity_spec == '-');
       const Helicity helicity {helicity_spec == '+' ? Helicity::plus
                                                     : Helicity::minus};
@@ -70,8 +69,9 @@ Helicity_configurations::Helicity_configurations(
     _n_helicities = 1 << n_ptcl;
   }
   active_helicities.resize(_n_helicities, 1);
-  if (m == Helicity_mode::cached_summing ||
-      m == Helicity_mode::parity_symmetric_summing) {
+  if (s.treatment == Helicity_treatment::summed &&
+      s.summing_options & (Helicity_summing_option::cached |
+                           Helicity_summing_option::parity_symmetric)) {
     const int final_idx {perm.get_final()};
     // Disable all helicities with "-" at this position, because the
     // corresponding amplitudes are calculated along with the corresponding "+"
@@ -99,16 +99,14 @@ void Helicity_configurations::set_enabled(int idx, bool enabled)
 
 bool Helicity_configurations::advance()
 {
-  switch (_mode) {
-  case Helicity_mode::summing:
-  case Helicity_mode::cached_summing:
-  case Helicity_mode::parity_symmetric_summing: {
+  switch (_settings.treatment) {
+  case Helicity_treatment::summed: {
     do {
       _current++;
     } while (_current < _n_helicities && !active_helicities[_current]);
     return (_current < _n_helicities);
   }
-  case Helicity_mode::sampling: {
+  case Helicity_treatment::sampled: {
     if (_current != -1)
       return false;
     int selector {ri(1, _n_helicities - n_inactive_helicities)};
@@ -122,7 +120,7 @@ bool Helicity_configurations::advance()
     }
     assert(false);
   }
-  case Helicity_mode::fixed: {
+  case Helicity_treatment::fixed: {
     if (_current != -1)
       return false;
     _current = fixed_current;
@@ -134,8 +132,10 @@ bool Helicity_configurations::advance()
 Helicity Helicity_configurations::helicity(int ptcl_idx) const
 {
   // Determine selected helicity configuration
-  assert((_mode == Helicity_mode::fixed && _current == fixed_current) ||
-         (_current > -1 && _current < _n_helicities));
+  assert((_settings.treatment == Helicity_treatment::fixed &&
+          _current == fixed_current) ||
+         (_settings.treatment != Helicity_treatment::fixed &&
+          (_current > -1 && _current < _n_helicities)));
   return helicity(_current, ptcl_idx);
 }
 

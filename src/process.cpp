@@ -67,7 +67,7 @@ std::string Process::uid() const
   return id;
 }
 
-double Process::averaging_factor(const Helicity_configurations& hel_conf) const
+double Process::averaging_factor(const Helicity_settings& hel_settings) const
 {
   double n_colours {1.0};
   for (int i {0}; i < 2; ++i) {
@@ -82,7 +82,7 @@ double Process::averaging_factor(const Helicity_configurations& hel_conf) const
   const double colour_factor {1.0 / n_colours};
 
   double helicity_factor {1.0};
-  if (hel_conf.mode() != Helicity_mode::sampling) {
+  if (hel_settings.treatment != Helicity_treatment::sampled) {
     double n_helicities {1.0};
     for (int i {0}; i < 2; ++i) {
       n_helicities *= 2.0;

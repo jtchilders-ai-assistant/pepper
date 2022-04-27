@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-class Helicity_configurations;
+struct Helicity_settings;
 
 // Translate between particle string and integer representations.
 int ptcl_atoi(const std::string&);
@@ -22,7 +22,7 @@ public:
   int n_quark_pairs() const { return _n_quark_pairs; };
   std::map<int, int> n_flavour_pairs() const;
   std::string uid() const;
-  double averaging_factor(const Helicity_configurations&) const;
+  double averaging_factor(const Helicity_settings&) const;
   double coupling_factor() const;
   double final_state_symmetry_factor() const;
 
