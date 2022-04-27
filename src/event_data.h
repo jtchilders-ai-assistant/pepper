@@ -21,8 +21,8 @@ public:
         // For helicity sampling, we need to hold the corresponding external
         // states only.  For helicity summing, we want to precalculate and hold
         // external states in both their "+" and "-" helicities.
-        // TODO: Note that for parity-symmetric summing, we could get away with
-        // 1 * _n_ptcl. Implement this!
+        // Strictly speaking, we do not need one of 2*n_ptcl states when using
+        // parity-symmetric summing, but its calculation time is negligible.
         n_external_helicity_states {
             hel_settings.treatment == Helicity_treatment::summed ? 2 * _n_ptcl
                                                                  : _n_ptcl},
