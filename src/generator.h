@@ -28,14 +28,14 @@ public:
   const BG_recursion& bg_recursion() const { return bg; }
   const Process& process() const { return proc; }
   Helicity_configurations& helicity_configurations() { return hel_conf; }
-  Massless_rambo& ps_generator() { return rambo; }
+  Rambo& ps_generator() { return rambo; }
 
 private:
   Process proc;
   Melia_permutations perm;
   Colour_summer colour_summer;
   Event_data evt;
-  Massless_rambo rambo;
+  Rambo rambo;
   Cuts cuts;
   Helicity_configurations hel_conf;
   BG_recursion bg;

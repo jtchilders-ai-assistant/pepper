@@ -7,6 +7,50 @@
 
 #include <array>
 
+Rambo::Rambo(int n, double e_cms, const std::vector<double>& _masses)
+    : massless_rambo {n, e_cms}, mass_dresser {n, e_cms, _masses}
+{
+  is_massive_case = false;
+  for (const auto m : _masses) {
+    if (m != 0.0) {
+      is_massive_case = true;
+      break;
+    }
+  }
+  _flux_factor = 1.0 / (2 * e_cms * e_cms);
+}
+
+void Rambo::fill_momenta(Event_data& evt) const
+{
+  if (!fixed_momenta.empty()) {
+    fill_fixed_momenta(evt);
+    return;
+  }
+  massless_rambo.fill_momenta(evt);
+  if (is_massive_case)
+    mass_dresser.transform_momenta(evt);
+}
+
+void Rambo::update_weights(Event_data& evt) const
+{
+  massless_rambo.update_weights(evt);
+  if (is_massive_case)
+    mass_dresser.update_weights(evt);
+}
+
+void Rambo::fill_fixed_momenta(Event_data& evt) const
+{
+  const size_t n {fixed_momenta.size()};
+  for (size_t p {0}; p < n; ++p) {
+    for (int i {0}; i < evt.batch_size(); ++i) {
+      evt.e(i, p) = fixed_momenta[p][0];
+      evt.px(i, p) = fixed_momenta[p][1];
+      evt.py(i, p) = fixed_momenta[p][2];
+      evt.pz(i, p) = fixed_momenta[p][3];
+    }
+  }
+}
+
 Massless_rambo::Massless_rambo(int _n, double _e_cms)
     : n {_n}, e_cms {_e_cms}, gamma_product {static_cast<double>(
                                   factorial(n - 3) * factorial(n - 4))}
@@ -15,11 +59,6 @@ Massless_rambo::Massless_rambo(int _n, double _e_cms)
 
 void Massless_rambo::fill_momenta(Event_data& evt) const
 {
-  if (!fixed_momenta.empty()) {
-    fill_fixed_momenta(evt);
-    return;
-  }
-
   for (int i {0}; i < evt.batch_size(); ++i) {
 
     // Incoming particles
@@ -96,17 +135,72 @@ void Massless_rambo::update_weights(Event_data& evt) const
   }
 }
 
-double Massless_rambo::flux_factor() const { return 1.0 / (2 * e_cms * e_cms); }
-
-void Massless_rambo::fill_fixed_momenta(Event_data& evt) const
+Mass_dresser::Mass_dresser(int _n, double _e_cms,
+                           const std::vector<double>& _masses)
+    : n {_n}, e_cms {_e_cms}, accuracy {1e-14 * e_cms}, masses {_masses},
+      energies(masses.size(), 0.0)
 {
-  assert(fixed_momenta.size() == (size_t)n);
-  for (int p {0}; p < n; ++p) {
-    for (int i {0}; i < evt.batch_size(); ++i) {
-      evt.e(i, p) = fixed_momenta[p][0];
-      evt.px(i, p) = fixed_momenta[p][1];
-      evt.py(i, p) = fixed_momenta[p][2];
-      evt.pz(i, p) = fixed_momenta[p][3];
+  // TODO: If we never need the incoming particle masses and energies, don't
+  // store them.
+}
+
+void Mass_dresser::transform_momenta(Event_data& evt) const
+{
+  double m_total {0.0};
+  for (int p {2}; p < n; p++) {
+    m_total += masses[p];
+  }
+
+  for (int i {0}; i < evt.batch_size(); ++i) {
+    // Numerically determine chi of (4.2) in Computer Physics Communications 40
+    // (1986) 359—373
+    double chi = std::sqrt(1.0 - m_total / e_cms);
+    for (int it {0}; it < itmax; ++it) {
+      double f0 {0.0};
+      double g0 {0.0};
+      const double chi2 {chi * chi};
+      for (int p {2}; p < n; p++) {
+        energies[p] = std::sqrt(masses[p] * masses[p] + chi2 * evt.e(i, p));
+        f0 += energies[p];
+        g0 += evt.e(i, p) / energies[p];
+      }
+      if (std::abs(f0) < accuracy)
+        break;
+      it++;
+      if (it > itmax)
+        break;
+      chi -= f0 / (chi * g0);
     }
+
+    // Transform massless momenta to massive momenta according to (4.2) in
+    // Computer Physics Communications 40 (1986) 359—373
+    for (int p {2}; p < n; p++) {
+      evt.e(i, p) = energies[p];
+      evt.px(i, p) *= chi;
+      evt.py(i, p) *= chi;
+      evt.pz(i, p) *= chi;
+    }
+  }
+}
+
+void Mass_dresser::update_weights(Event_data& evt) const
+{
+  for (int i {0}; i < evt.batch_size(); ++i) {
+    if (evt.w(i) == 0.0)
+      continue;
+    // Calculate terms of (4.11) in Computer Physics Communications 40 (1986)
+    // 359—373
+    double ksum {0.0};
+    double kprod {0.0};
+    double k2sum {0.0};
+    for (int p {2}; p < n; p++) {
+      const double k {std::sqrt(evt.px(i, p) * evt.px(i, p) +
+                                evt.py(i, p) * evt.py(i, p) +
+                                evt.pz(i, p) * evt.pz(i, p))};
+      ksum += k;
+      kprod *= k / evt.e(i, p);
+      k2sum += k * k / evt.e(i, p);
+    }
+    evt.w(i) *= pow(ksum / e_cms, 2 * (n - 2) - 3) * kprod / k2sum;
   }
 }
