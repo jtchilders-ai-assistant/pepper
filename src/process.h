@@ -21,6 +21,7 @@ public:
   int n_gluons() const { return _n_gluons; };
   int n_quark_pairs() const { return _n_quark_pairs; };
   std::map<int, int> n_flavour_pairs() const;
+  std::vector<double> masses() const;
   std::string uid() const;
   double averaging_factor(const Helicity_settings&) const;
   double coupling_factor() const;

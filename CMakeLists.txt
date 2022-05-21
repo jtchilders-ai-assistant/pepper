@@ -54,7 +54,8 @@ add_library(bg2lib
   src/utilities.cpp
   src/math.h
   src/math.cpp
-  src/qcd.h
+  src/sm.h
+  src/sm.cpp
   src/colour_summer.h
   src/colour_factors.cpp
   src/colour_factors.h

@@ -8,9 +8,10 @@
 Generator::Generator(const Settings& s)
     : proc {s.process}, perm {proc}, colour_summer {proc.uid(), perm.n(), s},
       evt {proc.n_ptcl(), s.helicity_settings, perm.n(), s.batch_size},
-      rambo {proc.n_ptcl(), 14000}, cuts {proc.n_ptcl(), 20.0, 2.5, 0.4},
-      hel_conf {s.helicity_settings, perm, proc.n_ptcl()},
-      bg {proc.n_ptcl()}, me2_only {s.me2_only}
+      rambo {proc.n_ptcl(), 14000, proc.masses()}, cuts {proc.n_ptcl(), 20.0,
+                                                         2.5, 0.4},
+      hel_conf {s.helicity_settings, perm, proc.n_ptcl()}, bg {proc.n_ptcl()},
+      me2_only {s.me2_only}
 {
 }
 

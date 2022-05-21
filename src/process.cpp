@@ -2,7 +2,7 @@
 #include "helicity_configurations.h"
 #include "math.h"
 #include "print.h"
-#include "qcd.h"
+#include "sm.h"
 #include "utilities.h"
 #include <iostream>
 #include <sstream>
@@ -55,6 +55,15 @@ std::map<int, int> Process::n_flavour_pairs() const
     }
   }
   return flav_pairs;
+}
+
+std::vector<double> Process::masses() const
+{
+  std::vector<double> masses(n, 0.0);
+  for (int i {0}; i < n; ++i) {
+    masses[i] = MASSES[particles[i]];
+  }
+  return masses;
 }
 
 std::string Process::uid() const
@@ -140,6 +149,9 @@ int ptcl_atoi(const std::string& s)
   case 'b':
     p = 5;
     break;
+  case 't':
+    p = 6;
+    break;
   default:
     std::cout << "Error parsing particle '" << s[0] << "'\n";
     abort();
@@ -180,11 +192,14 @@ std::string ptcl_itoa(int i)
   case 5:
     s = "b";
     break;
+  case 6:
+    s = "t";
+    break;
   default:
     std::cout << "Error parsing particle integer '" << i << "'\n";
     abort();
   }
-  if (i < 0) { // this used to be a *, I hope this also works everywhere
+  if (i < 0) {
     s += "b";
   }
   return s;
