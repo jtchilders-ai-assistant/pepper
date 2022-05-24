@@ -43,6 +43,7 @@ int main(int argc, char** argv)
   settings.me2_only = true;
   settings.msg_verbosity = Msg::Verbosity::warn;
   settings.read(args.argc(), args.argv());
+  Msg::configure(settings);
   return context.run();
 }
 
