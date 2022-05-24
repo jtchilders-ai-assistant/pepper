@@ -27,6 +27,7 @@ void Rambo::fill_momenta(Event_data& evt) const
     return;
   }
   massless_rambo.fill_momenta(evt);
+  evt.debug_p(0);
   if (is_massive_case)
     mass_dresser.transform_momenta(evt);
 }
@@ -150,19 +151,22 @@ void Mass_dresser::transform_momenta(Event_data& evt) const
   for (int p {2}; p < n; p++) {
     m_total += masses[p];
   }
+  const double chi_start = std::sqrt(1.0 - (m_total / e_cms) * (m_total / e_cms));
 
   for (int i {0}; i < evt.batch_size(); ++i) {
     // Numerically determine chi of (4.2) in Computer Physics Communications 40
     // (1986) 359—373
-    double chi = std::sqrt(1.0 - m_total / e_cms);
-    for (int it {0}; it < itmax; ++it) {
-      double f0 {0.0};
+    double chi = chi_start;
+    int it {0};
+    while (true) {
+      double f0 {-e_cms};
       double g0 {0.0};
       const double chi2 {chi * chi};
       for (int p {2}; p < n; p++) {
-        energies[p] = std::sqrt(masses[p] * masses[p] + chi2 * evt.e(i, p));
+        const double massless_e2 {evt.e(i, p) * evt.e(i, p)};
+        energies[p] = std::sqrt(masses[p] * masses[p] + chi2 * massless_e2);
         f0 += energies[p];
-        g0 += evt.e(i, p) / energies[p];
+        g0 += massless_e2 / energies[p];
       }
       if (std::abs(f0) < accuracy)
         break;
