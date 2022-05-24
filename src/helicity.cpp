@@ -1,4 +1,5 @@
 #include "helicity.h"
+#include "sm.h"
 #include "weyl.h"
 
 std::ostream& operator<<(std::ostream& os, Helicity h)
@@ -71,5 +72,29 @@ Weyl build_massless_spinor(const Vec4& p, Helicity h, int ptcl)
     spinor.conjugate();
   }
 
+  return spinor;
+}
+
+CVec4 build_massive_spinor(const Vec4& p, Helicity h, int ptcl)
+{
+  const Vec4 p_hat {(p[0] < 0 ? -1.0 : 1.0) * p.vec3().abs(), p[1], p[2], p[3]};
+  Weyl chi {build_massless_spinor(p_hat, h, ptcl)};
+
+  const int shift {((ptcl > 0) ^ (h == Helicity::minus)) ? 0 : 2};
+  const double sign {(ptcl > 0) ? 1.0 : -1.0};
+  const double prefac_plus {
+      std::sqrt(std::abs((p[0] + p_hat[0]) / (2.0 * p_hat[0])))};
+  const double prefac_minus {
+      std::sqrt(std::abs((p[0] - p_hat[0]) / (2.0 * p_hat[0])))};
+
+  CVec4 spinor;
+  spinor[0 + shift] = sign * prefac_minus * chi[0];
+  spinor[1 + shift] = sign * prefac_minus * chi[1];
+  spinor[2 - shift] = prefac_plus * chi[0];
+  spinor[3 - shift] = prefac_plus * chi[1];
+  if (ptcl > 0) {
+    std::swap(spinor[0], spinor[2]);
+    std::swap(spinor[1], spinor[3]);
+  }
   return spinor;
 }

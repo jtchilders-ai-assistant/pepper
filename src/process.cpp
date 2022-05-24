@@ -61,7 +61,7 @@ std::vector<double> Process::masses() const
 {
   std::vector<double> masses(n, 0.0);
   for (int i {0}; i < n; ++i) {
-    masses[i] = MASSES[particles[i]];
+    masses[i] = MASSES[std::abs(particles[i])];
   }
   return masses;
 }
