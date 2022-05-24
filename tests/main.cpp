@@ -252,7 +252,7 @@ void check_points(
   }
 }
 
-DOCTEST_TEST_CASE("Single events")
+DOCTEST_TEST_CASE("Single massless events")
 {
   // Comparison results have been generated using Comix and Amegic and the
   // PS_POINT mechanism.
@@ -380,4 +380,24 @@ DOCTEST_TEST_CASE("Single events")
     },
   };
   check_points("Comix: 2 -> 6 Results", phase_space_points_n8, me2_results_comix_n8);
+}
+
+DOCTEST_TEST_CASE("Single massive events")
+{
+  // masses are assumed to be m_top = 173.21 and m_bottom = 4.8.
+  const std::vector<std::vector<Vec4>> phase_space_points_tt_2 {
+    {
+      {-7000,0,0,-6997.8566930096531},
+      {-7000,0,0,6997.8566930096531},
+      {6999.9999999999982,-5946.7679808440444,-1979.1104767826828,-3117.5426705495238},
+      {6999.9999999999982,5946.7679808440444,1979.1104767826828,3117.5426705495238},
+    },
+  };
+  const std::map<std::string, std::vector<double>> me2_results_comix_tt_2 {
+    {
+      {"tb t -> g g", {2.140303363362909}},
+      {"tb t -> db d", {0.5857768198514959}},
+    },
+  };
+  check_points("Comix: tt -> 2 Results", phase_space_points_tt_2, me2_results_comix_tt_2);
 }
