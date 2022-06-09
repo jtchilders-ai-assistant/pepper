@@ -79,6 +79,8 @@ CVec4 build_massive_spinor(const Vec4& p, Helicity h, int ptcl)
 {
   const Vec4 p_hat {(p[0] < 0 ? -1.0 : 1.0) * p.vec3().abs(), p[1], p[2], p[3]};
   Weyl chi {build_massless_spinor(p_hat, h, ptcl)};
+  if (ptcl > 0)
+    chi.conjugate();
 
   const int shift {((ptcl > 0) ^ (h == Helicity::minus)) ? 0 : 2};
   const double sign {(ptcl > 0) ? 1.0 : -1.0};
@@ -95,6 +97,16 @@ CVec4 build_massive_spinor(const Vec4& p, Helicity h, int ptcl)
   if (ptcl > 0) {
     std::swap(spinor[0], spinor[2]);
     std::swap(spinor[1], spinor[3]);
+    spinor.conjugate();
+  }
+  // TODO: Understand why the following ad-hoc signs are necessary
+  if (h == Helicity::minus) {
+    spinor[0] *= -1.0;
+    spinor[1] *= -1.0;
+  }
+  else {
+    spinor[2] *= -1.0;
+    spinor[3] *= -1.0;
   }
   return spinor;
 }

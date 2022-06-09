@@ -6,3 +6,11 @@ std::vector<double> detail::make_masses()
   masses[TOP_QUARK] = 173.21;
   return masses;
 }
+
+std::vector<double> detail::make_widths()
+{
+  std::vector<double> widths(LAST_PTCL + 1, 0.0);
+  // NOTE: This choice has been made for testing purposes. Reconsider.
+  widths[TOP_QUARK] = 0.0;
+  return widths;
+}

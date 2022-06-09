@@ -55,8 +55,10 @@ constexpr inline int LAST_PTCL {PHOTON};
 
 namespace detail {
 std::vector<double> make_masses();
+std::vector<double> make_widths();
 }
 
 const inline std::vector<double> MASSES {detail::make_masses()};
+const inline std::vector<double> WIDTHS {detail::make_widths()};
 
 #endif

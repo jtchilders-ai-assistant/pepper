@@ -23,9 +23,26 @@ private:
     // therefore not very efficient):
     // return (m-1)*(n-m/2.) + k;
   }
+
   void evaluate_propagator(Event_data& evt, int i) const;
+  void evaluate_gluon_propagator(Event_data& evt, int i) const;
+  void evaluate_massless_quark_propagator(Event_data& evt, int i, int p) const;
+  void evaluate_massive_quark_propagator(Event_data& evt, int i, int p, double m) const;
+
   void evaluate_3_vertex(Event_data& evt, int i1, int i2, int i3) const;
+
+  void evaluate_ggg_vertex(Event_data& evt, int i1, int i2, int i3) const;
+
+  void evaluate_qgq_vertex(Event_data& evt, int i1, int i2, int i3, int p1, int p2) const;
+  void evaluate_massless_qgq_vertex(Event_data& evt, int i1, int i2, int i3, int p, double sign) const;
+  void evaluate_massive_qgq_vertex(Event_data& evt, int i1, int i2, int i3, int p, double sign) const;
+
+  void evaluate_qqg_vertex(Event_data& evt, int i1, int i2, int i3, int p) const;
+  void evaluate_massless_qqg_vertex(Event_data& evt, int i1, int i2, int i3, int p) const;
+  void evaluate_massive_qqg_vertex(Event_data& evt, int i1, int i2, int i3, int p) const;
+
   void evaluate_4_vertex(Event_data& evt, int i1, int i2, int i3, int i4) const;
+
   int n;
 };
 
