@@ -59,6 +59,7 @@ struct CVec4 : std::array<C, 4> {
   friend CVec4 operator*(CVec4 lhs, C rhs) { return lhs *= rhs; }
   friend CVec4 operator*(C lhs, CVec4 rhs) { return rhs *= lhs; }
   friend CVec4 operator/(CVec4 lhs, C rhs) { return lhs /= rhs; }
+  friend CVec4 operator+(CVec4 lhs, const CVec4& rhs) { return lhs += rhs; }
   friend CVec4 operator-(CVec4 lhs, const CVec4& rhs) { return lhs -= rhs; }
   friend C operator*(const CVec4& lhs, const CVec4& rhs)
   {
