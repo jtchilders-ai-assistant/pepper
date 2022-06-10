@@ -154,6 +154,11 @@ void Mass_dresser::transform_momenta(Event_data& evt) const
   const double chi_start = std::sqrt(1.0 - (m_total / e_cms) * (m_total / e_cms));
 
   for (int i {0}; i < evt.batch_size(); ++i) {
+
+    // Transform initial-state momenta
+    evt.pz(i, 0) = -std::sqrt(evt.pz(i, 0) * evt.pz(i, 0) - masses[0] * masses[0]);
+    evt.pz(i, 1) = std::sqrt(evt.pz(i, 1) * evt.pz(i, 1) - masses[1] * masses[1]);
+
     // Numerically determine chi of (4.2) in Computer Physics Communications 40
     // (1986) 359—373
     double chi = chi_start;
