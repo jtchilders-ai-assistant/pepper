@@ -226,13 +226,14 @@ void check_points(
 {
   Settings s {settings};
 
-  std::cerr.precision(12);
+  auto old_precision = std::cerr.precision(12);
   std::cerr << description << std::endl;
   std::cerr << std::scientific;
   std::cerr << std::setw(25) << std::left << "Process";
   std::cerr << std::setw(21) << std::left << "Result";
   std::cerr << std::setw(21) << std::left << "Reference";
   std::cerr << '\n';
+  std::cerr.precision(old_precision);
 
   for (const auto& proc_results_pair : comparison_data) {
     s.process = proc_results_pair.first;
@@ -241,10 +242,12 @@ void check_points(
       gen.ps_generator().set_fixed_momenta(phase_space_points[i]);
       const MC_result result = gen.generate_batches(s.n_batches);
       const auto reference = proc_results_pair.second[i];
+      old_precision = std::cerr.precision(12);
       std::cerr << std::setw(25) << std::left << proc_results_pair.first;
       std::cerr << std::setw(21) << std::left << result.mean;
       std::cerr << std::setw(21) << std::left << reference;
       std::cerr << '\n';
+      std::cerr.precision(old_precision);
       DOCTEST_CHECK_MESSAGE(result.mean / reference ==
                                 doctest::Approx(1.0).epsilon(1e-6),
                             proc_results_pair.first);
