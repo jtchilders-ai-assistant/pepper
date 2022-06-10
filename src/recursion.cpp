@@ -655,7 +655,7 @@ void BG_recursion::evaluate_massive_qqg_vertex(Event_data& evt, int i1, int i2,
     CVec4 j;
     j[0] = u3v1 + u2v0 + u0v2 + u1v3;
     j[1] = u2v1 + u3v0 + u0v3 + u1v2;
-    j[2] = -std::conj(u2v1 - u3v0 + u0v3 - u1v2);
+    j[2] = -1i * (u2v1 - u3v0 + u0v3 - u1v2);
     j[3] = u3v1 - u2v0 + u0v2 - u1v3;
 
 #ifdef DEBUG_BG

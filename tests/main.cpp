@@ -384,7 +384,11 @@ DOCTEST_TEST_CASE("Single massless events")
 
 DOCTEST_TEST_CASE("Single massive events")
 {
-  // masses are assumed to be m_top = 173.21 and m_bottom = 4.8.
+  // Masses are assumed to be m_top = 173.21 and m_bottom = 4.8., while the top
+  // width is set to zero (since it appears as an external state). These tests
+  // will only check out with these settings in place.
+
+  /*
   const std::vector<std::vector<Vec4>> phase_space_points_tt_2 {
     {
       {-7000,0,0,-6997.8566930096531},
@@ -400,4 +404,35 @@ DOCTEST_TEST_CASE("Single massive events")
     },
   };
   check_points("Comix: tt -> 2 Results", phase_space_points_tt_2, me2_results_comix_tt_2);
+
+  const std::vector<std::vector<Vec4>> phase_space_points_tt_bb {
+    {
+      {-7000,0,0,-6997.8566930096531},
+      {-7000,0,0,6997.8566930096531},
+      {6999.9999999999982,-5946.7665827465917,-1979.110011489716,-3117.5419376087934},
+      {6999.9999999999927,5946.7665827465935,1979.1100114897235,3117.5419376087984},
+    },
+  };
+  const std::map<std::string, std::vector<double>> me2_results_comix_tt_bb {
+    {
+      {"tb t -> bb b", {0.5857770040597408}},
+    },
+  };
+  check_points("Comix: tt -> bb Results", phase_space_points_tt_bb, me2_results_comix_tt_bb);
+  */
+
+  const std::vector<std::vector<Vec4>> phase_space_points_tt_tt {
+    {
+      {-7000,0,0,-6997.8566930096531},
+      {-7000,0,0,6997.8566930096531},
+      {6999.9999999999982,-5944.9471595035711,-1978.5044994513175,-3116.5881204068819},
+      {6999.9999999999918,5944.9471595035729,1978.504499451325,3116.5881204068869},
+    },
+  };
+  const std::map<std::string, std::vector<double>> me2_results_comix_tt_tt {
+    {
+      {"tb t -> tb t", {2.671291864979422}},
+    },
+  };
+  check_points("Comix: tt -> tt Results", phase_space_points_tt_tt, me2_results_comix_tt_tt);
 }

@@ -100,13 +100,15 @@ CVec4 build_massive_spinor(const Vec4& p, Helicity h, int ptcl)
     spinor.conjugate();
   }
   // TODO: Understand why the following ad-hoc signs are necessary
-  if (h == Helicity::minus) {
-    spinor[0] *= -1.0;
-    spinor[1] *= -1.0;
-  }
-  else {
-    spinor[2] *= -1.0;
-    spinor[3] *= -1.0;
+  if (p[0] < 0) {
+    if (h == Helicity::minus) {
+      spinor[0] *= -1.0;
+      spinor[1] *= -1.0;
+    }
+    else {
+      spinor[2] *= -1.0;
+      spinor[3] *= -1.0;
+    }
   }
   return spinor;
 }
