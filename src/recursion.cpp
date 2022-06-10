@@ -569,15 +569,15 @@ void BG_recursion::evaluate_qqg_vertex(Event_data& evt, int i1, int i2, int i3,
 {
   const double mass {MASSES[p]};
   if (mass == 0.0) {
-    evaluate_massless_qqg_vertex(evt, i1, i2, i3, p);
+    evaluate_massless_qqg_vertex(evt, i1, i2, i3);
   }
   else {
-    evaluate_massive_qqg_vertex(evt, i1, i2, i3, p);
+    evaluate_massive_qqg_vertex(evt, i1, i2, i3);
   }
 }
 
 void BG_recursion::evaluate_massless_qqg_vertex(Event_data& evt, int i1, int i2,
-                                                int i3, int p) const
+                                                int i3) const
 {
   const Helicity h1 {evt.helicity(i1)};
   const Helicity h2 {evt.helicity(i2)};
@@ -632,7 +632,7 @@ void BG_recursion::evaluate_massless_qqg_vertex(Event_data& evt, int i1, int i2,
 }
 
 void BG_recursion::evaluate_massive_qqg_vertex(Event_data& evt, int i1, int i2,
-                                               int i3, int p) const
+                                               int i3) const
 {
   const int batch_size {evt.batch_size()};
   for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {

@@ -38,8 +38,8 @@ private:
   void evaluate_massive_qgq_vertex(Event_data& evt, int i1, int i2, int i3, int p, double sign) const;
 
   void evaluate_qqg_vertex(Event_data& evt, int i1, int i2, int i3, int p) const;
-  void evaluate_massless_qqg_vertex(Event_data& evt, int i1, int i2, int i3, int p) const;
-  void evaluate_massive_qqg_vertex(Event_data& evt, int i1, int i2, int i3, int p) const;
+  void evaluate_massless_qqg_vertex(Event_data& evt, int i1, int i2, int i3) const;
+  void evaluate_massive_qqg_vertex(Event_data& evt, int i1, int i2, int i3) const;
 
   void evaluate_4_vertex(Event_data& evt, int i1, int i2, int i3, int i4) const;
 
