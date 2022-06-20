@@ -81,13 +81,7 @@ double Process::averaging_factor(const Helicity_settings& hel_settings) const
 {
   double n_colours {1.0};
   for (int i {0}; i < 2; ++i) {
-    switch (particles[i]) {
-    case GLUON:
-      n_colours *= QCD_NC * QCD_NC - 1.;
-      break;
-    default:
-      n_colours *= QCD_NC;
-    }
+    n_colours *= n_colour_states(particles[i]);
   }
   const double colour_factor {1.0 / n_colours};
 

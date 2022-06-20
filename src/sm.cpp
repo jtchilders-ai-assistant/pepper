@@ -33,43 +33,130 @@ bool is_antiparticle(Ptcl_num p) noexcept
   return (p < 0);
 }
 
+bool is_quark(Ptcl_num p) noexcept
+{
+  const Ptcl_num abs_p {std::abs(p)};
+  return (abs_p >= DOWN_QUARK && abs_p <= TOP_QUARK);
+}
+
+bool is_lepton(Ptcl_num p) noexcept
+{
+  const Ptcl_num abs_p {std::abs(p)};
+  return (abs_p >= ELECTRON && abs_p <= TAU_NEUTRINO);
+}
+
+bool is_charged(Ptcl_num p) noexcept
+{
+  const Ptcl_num abs_p {std::abs(p)};
+  switch (abs_p) {
+    case ELECTRON:
+    case MUON:
+    case TAUON:
+      return true;
+    default:
+      return false;
+  }
+}
+
+double n_colour_states(Ptcl_num p) noexcept
+{
+  if (p == GLUON)
+    return QCD_NC * QCD_NC - 1.0;
+  else if (is_quark(p))
+    return QCD_NC;
+  return 1.0;
+}
+
 Ptcl_num particle_from_string(const std::string& s)
 {
+  size_t scan_position {0};
   Ptcl_num p;
+
+  // Scan first letter(s) to determine the particle type/class.
   switch (s[0]) {
   case 'g':
-    p = GLUON;
+    return GLUON;
     break;
   case 'd':
     p = DOWN_QUARK;
+    scan_position = 1;
     break;
   case 'u':
     p = UP_QUARK;
+    scan_position = 1;
     break;
   case 's':
     p = STRANGE_QUARK;
+    scan_position = 1;
     break;
   case 'c':
     p = CHARM_QUARK;
+    scan_position = 1;
     break;
   case 'b':
     p = BOTTOM_QUARK;
+    scan_position = 1;
     break;
   case 't':
-    p = TOP_QUARK;
+    if (s.size() >= 3 && s[1] == 'a' && s[2] == 'u') {
+      p = TAUON;
+      scan_position = 3;
+    }
+    else {
+      p = TOP_QUARK;
+      scan_position = 1;
+    }
+    break;
+  case 'e':
+    p = ELECTRON;
+    scan_position = 1;
+    break;
+  case 'n':
+    p = ELECTRON_NEUTRINO;
+    scan_position = 2;
+    break;
+  case 'm':
+    p = MUON;
+    scan_position = 2;
     break;
   default:
-    std::cout << "Error parsing particle '" << s[0] << "'\n";
+    std::cout << "Error parsing first particle letter '" << s[0] << "'\n";
     abort();
   }
-  if (s.size() > 1) {
-    switch (s[1]) {
+
+  // For neutrinos, we need another letter, to narrow down the exact flavour.
+  if (s.size() > scan_position) {
+    if (p == ELECTRON_NEUTRINO) {
+      switch (s[scan_position]) {
+      case 'e':
+        p = ELECTRON_NEUTRINO;
+        break;
+      case 'm':
+        p = MUON_NEUTRINO;
+        break;
+      case 't':
+        p = TAU_NEUTRINO;
+        break;
+      default:
+        std::cout << "Error parsing neutrino modifier '" << s[scan_position]
+                  << "'\n";
+        abort();
+      }
+      scan_position++;
+    }
+  }
+
+  // Finally, scan another letter (if present) to determine if it's an
+  // anti-particle.
+  if (s.size() > scan_position) {
+    switch (s[scan_position]) {
     case '*':
     case 'b':
+    case '+':
       p = antiparticle(p);
       break;
     default:
-      std::cout << "Error parsing modifier '" << s[1] << "'\n";
+      std::cout << "Error parsing modifier '" << s[scan_position] << "'\n";
       abort();
     }
   }
@@ -101,12 +188,33 @@ std::string string_from_particle(Ptcl_num i)
   case TOP_QUARK:
     s = "t";
     break;
+  case ELECTRON:
+    s = "e";
+    break;
+  case ELECTRON_NEUTRINO:
+    s = "nu_e";
+    break;
+  case MUON_NEUTRINO:
+    s = "nu_mu";
+    break;
+  case TAU_NEUTRINO:
+    s = "nu_tau";
+    break;
+  case MUON:
+    s = "mu";
+    break;
+  case TAUON:
+    s = "tau";
+    break;
   default:
     std::cout << "Error parsing particle integer '" << i << "'\n";
     abort();
   }
   if (i < 0) {
-    s += "b";
+    if (is_charged(i))
+      s += "+";
+    else
+      s += "b";
   }
   return s;
 }

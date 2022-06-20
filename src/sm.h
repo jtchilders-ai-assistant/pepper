@@ -37,22 +37,27 @@ constexpr inline double QCD_ALPHAS_MZ {0.118};
 
 using Ptcl_num = int;
 
-constexpr inline Ptcl_num NO_PTCL       {0};
+constexpr inline Ptcl_num NO_PTCL           {0};
 
 // Quarks
-constexpr inline Ptcl_num DOWN_QUARK    {1};
-constexpr inline Ptcl_num UP_QUARK      {2};
-constexpr inline Ptcl_num STRANGE_QUARK {3};
-constexpr inline Ptcl_num CHARM_QUARK   {4};
-constexpr inline Ptcl_num BOTTOM_QUARK  {5};
-constexpr inline Ptcl_num TOP_QUARK     {6};
+constexpr inline Ptcl_num DOWN_QUARK        {1};
+constexpr inline Ptcl_num UP_QUARK          {2};
+constexpr inline Ptcl_num STRANGE_QUARK     {3};
+constexpr inline Ptcl_num CHARM_QUARK       {4};
+constexpr inline Ptcl_num BOTTOM_QUARK      {5};
+constexpr inline Ptcl_num TOP_QUARK         {6};
 
 // Leptons
-constexpr inline Ptcl_num ELECTRON      {11};
+constexpr inline Ptcl_num ELECTRON          {11};
+constexpr inline Ptcl_num ELECTRON_NEUTRINO {12};
+constexpr inline Ptcl_num MUON              {13};
+constexpr inline Ptcl_num MUON_NEUTRINO     {14};
+constexpr inline Ptcl_num TAUON             {15};
+constexpr inline Ptcl_num TAU_NEUTRINO      {16};
 
 // Gauge and Higgs bosons
-constexpr inline Ptcl_num GLUON         {21};
-constexpr inline Ptcl_num PHOTON        {22};
+constexpr inline Ptcl_num GLUON             {21};
+constexpr inline Ptcl_num PHOTON            {22};
 
 // Mark largest particle identifier, such that it can be used to size
 // arrays/vectors.
@@ -68,6 +73,10 @@ const inline std::vector<double> WIDTHS {detail::make_widths()};
 
 // Query particle properties
 bool is_antiparticle(Ptcl_num) noexcept;
+bool is_quark(Ptcl_num) noexcept;
+bool is_lepton(Ptcl_num p) noexcept;
+bool is_charged(Ptcl_num p) noexcept;
+double n_colour_states(Ptcl_num) noexcept;
 
 // Transform particles
 Ptcl_num antiparticle(Ptcl_num) noexcept;
