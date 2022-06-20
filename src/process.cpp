@@ -2,9 +2,7 @@
 #include "helicity_configurations.h"
 #include "math.h"
 #include "print.h"
-#include "sm.h"
 #include "utilities.h"
-#include <iostream>
 #include <sstream>
 #include <vector>
 
@@ -26,12 +24,12 @@ Process::Process(const std::string& _proc_str)
   proc_tokens.erase(std::find(proc_tokens.begin(), proc_tokens.end(), "->"));
 
   // Translate into particle IDs.
-  std::transform(proc_tokens.begin(), proc_tokens.end(),
-                 std::back_inserter(particles),
-                 [](const std::string& s) -> int { return ptcl_atoi(s); });
+  std::transform(
+      proc_tokens.begin(), proc_tokens.end(), std::back_inserter(particles),
+      [](const std::string& s) -> Ptcl_num { return particle_from_string(s); });
   n = particles.size();
   for (int i {0}; i < n; ++i) {
-    if (particles[i] == 0) {
+    if (particles[i] == GLUON) {
       _n_gluons++;
     }
     else if (particle_all_outgoing(i) > 0) {
@@ -40,17 +38,20 @@ Process::Process(const std::string& _proc_str)
   }
 }
 
-int Process::particle_all_outgoing(int i) const
+Ptcl_num Process::particle_all_outgoing(int i) const
 {
-  return ((i < 2) ? -1 : 1) * particles[i];
+  if (i < 2)
+    return antiparticle(particles[i]);
+  else
+    return particles[i];
 }
 
-std::map<int, int> Process::n_flavour_pairs() const
+std::map<Ptcl_num, int> Process::n_flavour_pairs() const
 {
   std::map<int, int> flav_pairs;
   for (int i {0}; i < n; ++i) {
     const int ptcl {particle_all_outgoing(i)};
-    if (ptcl > 0) {
+    if (!is_antiparticle(ptcl)) {
       flav_pairs[ptcl]++;
     }
   }
@@ -81,7 +82,7 @@ double Process::averaging_factor(const Helicity_settings& hel_settings) const
   double n_colours {1.0};
   for (int i {0}; i < 2; ++i) {
     switch (particles[i]) {
-    case 0:
+    case GLUON:
       n_colours *= QCD_NC * QCD_NC - 1.;
       break;
     default:
@@ -113,9 +114,9 @@ double Process::coupling_factor() const
 
 double Process::final_state_symmetry_factor() const
 {
-  std::map<int, int> multiplicities;
+  std::map<Ptcl_num, int> multiplicities;
   for (int i {2}; i < n; ++i) {
-    int p = particles[i];
+    Ptcl_num p = particles[i];
     if (!multiplicities.insert(std::make_pair(p, 1)).second)
       ++multiplicities[p];
   }
@@ -125,82 +126,4 @@ double Process::final_state_symmetry_factor() const
     fac *= factorial(pair.second);
   }
   return 1.0 / fac;
-}
-
-int ptcl_atoi(const std::string& s)
-{
-  int p;
-  switch (s[0]) {
-  case 'g':
-    p = 0;
-    break;
-  case 'd':
-    p = 1;
-    break;
-  case 'u':
-    p = 2;
-    break;
-  case 's':
-    p = 3;
-    break;
-  case 'c':
-    p = 4;
-    break;
-  case 'b':
-    p = 5;
-    break;
-  case 't':
-    p = 6;
-    break;
-  default:
-    std::cout << "Error parsing particle '" << s[0] << "'\n";
-    abort();
-  }
-  if (s.size() > 1) {
-    switch (s[1]) {
-    case '*':
-    case 'b':
-      p = -p;
-      break;
-    default:
-      std::cout << "Error parsing modifier '" << s[1] << "'\n";
-      abort();
-    }
-  }
-  return p;
-}
-
-std::string ptcl_itoa(int i)
-{
-  std::string s;
-  switch (std::abs(i)) {
-  case 0:
-    s = "g";
-    break;
-  case 1:
-    s = "d";
-    break;
-  case 2:
-    s = "u";
-    break;
-  case 3:
-    s = "s";
-    break;
-  case 4:
-    s = "c";
-    break;
-  case 5:
-    s = "b";
-    break;
-  case 6:
-    s = "t";
-    break;
-  default:
-    std::cout << "Error parsing particle integer '" << i << "'\n";
-    abort();
-  }
-  if (i < 0) {
-    s += "b";
-  }
-  return s;
 }

@@ -1,9 +1,10 @@
 #include "melia_permutations.h"
-#include "melia_dyck_permutator.h"
-#include "melia_dyck_generator.h"
 #include "math.h"
+#include "melia_dyck_generator.h"
+#include "melia_dyck_permutator.h"
 #include "print.h"
 #include "process.h"
+#include "sm.h"
 #include <numeric>
 #include <stack>
 
@@ -30,7 +31,7 @@ Melia_permutations::Melia_permutations(const Process& proc)
   for (const auto& dyck_array : dyck_arrays) {
     auto base_to_current_dyck_perm = dyck_gen.from_base_perm(dyck_array);
     // Permute flavoured dyck word accordingly
-    std::vector<int> flavour_dyck_array(perm_size, -1);
+    std::vector<Ptcl_num> flavour_dyck_array(perm_size, -1);
     for (int i {0}; i < perm_size; ++i) {
       flavour_dyck_array[base_to_current_dyck_perm[i]] = flavoured_base_dyck[i];
     }
@@ -59,8 +60,8 @@ Melia_permutations::Melia_permutations(const Process& proc)
           if (combined[id] > combined[id + 1]) {
             std::swap(combined[id], combined[id + 1]);
             tswaps++;
-            if (base_dyck[combined[id]] != 0 &&
-                base_dyck[combined[id + 1]] != 0)
+            if (base_dyck[combined[id]] != GLUON &&
+                base_dyck[combined[id + 1]] != GLUON)
               rswaps++; // only add sign for spinor swap
           }
         }

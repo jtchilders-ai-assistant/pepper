@@ -179,7 +179,7 @@ void Helicity_configurations::construct_external_state(
   const int batch_size = evt.batch_size();
 
   for (int p {0}; p < n_ptcl; ++p) {
-    const int ptcl {proc.particle_all_outgoing(p)};
+    const Ptcl_num ptcl {proc.particle_all_outgoing(p)};
     evt.ptcl(p) = ptcl;
     // Resolve helicity if it is to be chosen randomly or fixed
     Helicity current_helicity {fixed_helicity};
@@ -189,7 +189,7 @@ void Helicity_configurations::construct_external_state(
 
     for (int i {0}; i < batch_size; ++i) {
 
-      if (ptcl == 0) {
+      if (ptcl == GLUON) {
         const CVec4 j {
             build_massless_polarisation_vector(evt.p(i, p), current_helicity)};
         evt.set_c(i, p, j, fixed_helicity);

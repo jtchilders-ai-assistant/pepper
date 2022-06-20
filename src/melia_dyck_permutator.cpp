@@ -1,10 +1,11 @@
 #include "melia_dyck_permutator.h"
+#include "sm.h"
 
 #include <numeric>
 
 Melia_dyck_permutator::Melia_dyck_permutator(int n, int k,
                                  const std::vector<int>& _dyck_array,
-                                 const std::vector<int>& _flavour_dyck_array)
+                                 const std::vector<Ptcl_num>& _flavour_dyck_array)
     : dyck_array {_dyck_array}, n_inner_quark_pairs {std::max(0, k - 1)},
       n_gluons {n - 2 * std::max(1, k)}, gluon_only {k == 0}
 {
@@ -20,7 +21,7 @@ Melia_dyck_permutator::Melia_dyck_permutator(int n, int k,
   quark_indizes.reserve(n_inner_quark_pairs);
   antiquark_indizes.reserve(n_inner_quark_pairs);
   for (unsigned int i {0}; i < dyck_array.size(); ++i) {
-    if (dyck_array[i] == 0)
+    if (dyck_array[i] == GLUON)
       gluon_indizes.push_back(i);
     else if (dyck_array[i] > 0)
       quark_indizes.push_back(i);
@@ -41,7 +42,7 @@ Melia_dyck_permutator::Melia_dyck_permutator(int n, int k,
   }
 
   for (unsigned int i {0}; i < dyck_array.size(); ++i) {
-    if (dyck_array[i] == 0)
+    if (dyck_array[i] == GLUON)
       continue;
     else if (dyck_array[i] > 0)
       fermion_lines[std::abs(dyck_array[i])].push_back(i);
@@ -90,7 +91,7 @@ std::vector<int> Melia_dyck_permutator::current()
   }
   int gluon_counter {0};
   for (unsigned int i {0}; i < dyck_array.size(); ++i) {
-    if (dyck_array[i] == 0) {
+    if (dyck_array[i] == GLUON) {
       perm.push_back(gluon_indizes[gluon_ordering[gluon_counter]] + offset);
       gluon_counter++;
     }

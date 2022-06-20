@@ -1,4 +1,5 @@
 #include "melia_dyck_generator.h"
+#include "sm.h"
 #include <queue>
 #include <stack>
 
@@ -91,7 +92,7 @@ std::vector<std::vector<int>> Melia_dyck_generator::generate()
           j++;
         }
         else {
-          dyck_arrays.back()[i] = 0;
+          dyck_arrays.back()[i] = GLUON;
         }
       }
     }
@@ -104,8 +105,8 @@ std::vector<std::vector<int>> Melia_dyck_generator::generate()
       array.insert(array.begin() + 1, -1);
     }
     else {
-      array.insert(array.begin(), 0);
-      array.push_back(0);
+      array.insert(array.begin(), GLUON);
+      array.push_back(GLUON);
     }
   }
 
@@ -115,10 +116,10 @@ std::vector<std::vector<int>> Melia_dyck_generator::generate()
 void Melia_dyck_generator::fill_base_to_proc_perm()
 {
   // Determine base to process permutation.
-  std::map<int, int> n_flavour_pairs = proc.n_flavour_pairs();
+  std::map<Ptcl_num, int> n_flavour_pairs = proc.n_flavour_pairs();
   const int n {proc.n_ptcl()};
   for (int i {0}; i < n; ++i) {
-    if (proc[i] == 0) {
+    if (proc[i] == GLUON) {
       // Gluons are at the beginning of the base Dyck word, right behind the
       // conjugated "outer" quark pair, which we insert below.
       base_to_proc_perm.push_back(i);
@@ -166,8 +167,8 @@ std::vector<int> Melia_dyck_generator::base() const
   const int n {proc.n_ptcl()};
   for (int i {0}, quark_label {0}; i < n; ++i) {
     int ptcl {proc.particle_all_outgoing(base_to_proc_perm[i])};
-    if (ptcl == 0) {
-      dyck.push_back(0);
+    if (ptcl == GLUON) {
+      dyck.push_back(GLUON);
     }
     else if (ptcl > 0) {
       quark_label++;
@@ -182,9 +183,9 @@ std::vector<int> Melia_dyck_generator::base() const
   return dyck;
 }
 
-std::vector<int> Melia_dyck_generator::flavoured_base() const
+std::vector<Ptcl_num> Melia_dyck_generator::flavoured_base() const
 {
-  std::vector<int> dyck;
+  std::vector<Ptcl_num> dyck;
   const int n {proc.n_ptcl()};
   for (int i {0}; i < n; ++i) {
     dyck.push_back(proc.particle_all_outgoing(base_to_proc_perm[i]));
@@ -197,7 +198,7 @@ std::vector<int> Melia_dyck_generator::from_base_perm(std::vector<int> to)
   std::vector<int> perm;
   auto gluon_it {to.cbegin()};
   for (auto letter : base()) {
-    if (letter == 0) {
+    if (letter == GLUON) {
       gluon_it = std::find(gluon_it, to.cend(), letter);
       perm.push_back(std::distance(to.cbegin(), gluon_it));
       gluon_it++;

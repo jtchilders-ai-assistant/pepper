@@ -15,7 +15,7 @@ public:
 
   // Generate the canonical base dyck word and its corresponding flavoured version.
   std::vector<int> base() const;
-  std::vector<int> flavoured_base() const;
+  std::vector<Ptcl_num> flavoured_base() const;
 
   std::vector<int> proc_to_base_perm() const
   {

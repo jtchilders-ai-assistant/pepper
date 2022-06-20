@@ -5,6 +5,7 @@
 #include "helicity.h"
 #include "helicity_configurations.h"
 #include "math.h"
+#include "sm.h"
 #include "vec4.h"
 #include <vector>
 
@@ -248,20 +249,20 @@ public:
     return _c3[(n_external_helicity_states + c) * _batch_size + evt];
   }
 
-  int& ptcl(int p)
+  Ptcl_num& ptcl(int p)
   {
     return _ptcl[p];
   }
-  int ptcl(int p) const
+  Ptcl_num ptcl(int p) const
   {
     return _ptcl[p];
   }
 
-  int& internal_ptcl(int p)
+  Ptcl_num& internal_ptcl(int p)
   {
     return _ptcl[n_external_helicity_states + p];
   }
-  int internal_ptcl(int p) const
+  Ptcl_num internal_ptcl(int p) const
   {
     return _ptcl[n_external_helicity_states + p];
   }
@@ -356,7 +357,7 @@ private:
   std::vector<C> _c3;
 
   // Particle types and helicities
-  std::vector<int> _ptcl;
+  std::vector<Ptcl_num> _ptcl;
   std::vector<Helicity> _hels;
 
   // Matrix elements

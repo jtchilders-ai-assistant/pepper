@@ -1,6 +1,7 @@
 #ifndef src_sm_H
 #define src_sm_H
 
+#include <string>
 #include <vector>
 
 // General QCD parameters
@@ -34,24 +35,28 @@ constexpr inline double QCD_ALPHAS_MZ {0.118};
 // Particle numbers are assigned according to the Monte-Carlo numbering scheme,
 // doi:10.1007/BF02683426
 
+using Ptcl_num = int;
+
+constexpr inline Ptcl_num NO_PTCL       {0};
+
 // Quarks
-constexpr inline int DOWN_QUARK    {1};
-constexpr inline int UP_QUARK      {2};
-constexpr inline int STRANGE_QUARK {3};
-constexpr inline int CHARM_QUARK   {4};
-constexpr inline int BOTTOM_QUARK  {5};
-constexpr inline int TOP_QUARK     {6};
+constexpr inline Ptcl_num DOWN_QUARK    {1};
+constexpr inline Ptcl_num UP_QUARK      {2};
+constexpr inline Ptcl_num STRANGE_QUARK {3};
+constexpr inline Ptcl_num CHARM_QUARK   {4};
+constexpr inline Ptcl_num BOTTOM_QUARK  {5};
+constexpr inline Ptcl_num TOP_QUARK     {6};
 
 // Leptons
-constexpr inline int ELECTRON      {11};
+constexpr inline Ptcl_num ELECTRON      {11};
 
 // Gauge and Higgs bosons
-constexpr inline int GLUON         {21};
-constexpr inline int PHOTON        {22};
+constexpr inline Ptcl_num GLUON         {21};
+constexpr inline Ptcl_num PHOTON        {22};
 
 // Mark largest particle identifier, such that it can be used to size
 // arrays/vectors.
-constexpr inline int LAST_PTCL {PHOTON};
+constexpr inline Ptcl_num LAST_PTCL {PHOTON};
 
 namespace detail {
 std::vector<double> make_masses();
@@ -60,5 +65,15 @@ std::vector<double> make_widths();
 
 const inline std::vector<double> MASSES {detail::make_masses()};
 const inline std::vector<double> WIDTHS {detail::make_widths()};
+
+// Query particle properties
+bool is_antiparticle(Ptcl_num) noexcept;
+
+// Transform particles
+Ptcl_num antiparticle(Ptcl_num) noexcept;
+
+// Translate between particle numbers and string representations
+Ptcl_num particle_from_string(const std::string&);
+std::string string_from_particle(Ptcl_num);
 
 #endif
