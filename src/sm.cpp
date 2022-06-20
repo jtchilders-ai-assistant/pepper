@@ -66,7 +66,7 @@ Ptcl_num particle_from_string(const std::string& s)
     switch (s[1]) {
     case '*':
     case 'b':
-      p = -p;
+      p = antiparticle(p);
       break;
     default:
       std::cout << "Error parsing modifier '" << s[1] << "'\n";
