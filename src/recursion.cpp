@@ -106,13 +106,14 @@ void BG_recursion::prepare(Event_data& evt,
   }
 }
 
-  inline std::vector<int> diagonal_indizes(int k, int l){
-    std::vector<int> v;
-    v.push_back(k);
-    for(int i(1); i<=l-k; ++i)
-      v.push_back(k+i);
-    return v;
-  }
+inline std::vector<int> diagonal_indizes(int k, int l)
+{
+  std::vector<int> v;
+  v.push_back(k);
+  for (int i(1); i <= l - k; ++i)
+    v.push_back(k + i);
+  return v;
+}
 
 void BG_recursion::perform(Event_data& evt) const
 {
