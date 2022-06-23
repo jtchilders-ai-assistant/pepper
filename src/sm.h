@@ -76,6 +76,7 @@ bool is_antiparticle(Ptcl_num) noexcept;
 bool is_quark(Ptcl_num) noexcept;
 bool is_lepton(Ptcl_num p) noexcept;
 bool is_charged(Ptcl_num p) noexcept;
+bool is_colour_charged(Ptcl_num p) noexcept;
 double n_colour_states(Ptcl_num) noexcept;
 
 // Transform particles

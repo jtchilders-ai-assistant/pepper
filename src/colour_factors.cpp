@@ -5,10 +5,11 @@
 #include <iostream>
 #include <string>
 
-Colour_factors::Colour_factors(const std::string& proc_uid, int n_perm,
+Colour_factors::Colour_factors(const std::string& qcd_only_proc_uid, int n_perm,
                                const Settings& s)
 {
-  std::string filename {s.data_path + "/colorfactor_" + proc_uid + ".dat"};
+  std::string filename {s.data_path + "/colorfactor_" + qcd_only_proc_uid +
+                        ".dat"};
   std::ifstream ifstream {filename};
   if (!ifstream.is_open()) {
     if (!s.dummy_colour_factors_allowed) {

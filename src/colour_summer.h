@@ -9,8 +9,9 @@ class Event_data;
 
 class Colour_summer {
 public:
-  Colour_summer(const std::string& proc_uid, int _n_perm, const Settings& s)
-      : n_perm {_n_perm}, cf {proc_uid, n_perm, s}
+  Colour_summer(const std::string& qcd_only_proc_uid, int _n_perm,
+                const Settings& s)
+      : n_perm {_n_perm}, cf {qcd_only_proc_uid, n_perm, s}
   {
   }
 

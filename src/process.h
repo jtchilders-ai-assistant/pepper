@@ -16,11 +16,12 @@ public:
   Ptcl_num operator[](int i) const { return particles[i]; }
   Ptcl_num particle_all_outgoing(int i) const;
   int n_ptcl() const { return n; };
+  int n_qcd() const { return _n_gluons + 2 * _n_quark_pairs; };
   int n_gluons() const { return _n_gluons; };
   int n_quark_pairs() const { return _n_quark_pairs; };
-  std::map<Ptcl_num, int> n_flavour_pairs() const;
+  std::map<Ptcl_num, int> quark_pair_counts() const;
   std::vector<double> masses() const;
-  std::string uid() const;
+  std::string qcd_only_uid() const;
   double averaging_factor(const Helicity_settings&) const;
   double coupling_factor() const;
   double final_state_symmetry_factor() const;
@@ -33,6 +34,7 @@ private:
   int n {0};
   int _n_gluons {0};
   int _n_quark_pairs {0};
+  int _n_lepton_pairs {0};
   std::vector<Ptcl_num> particles;
 };
 

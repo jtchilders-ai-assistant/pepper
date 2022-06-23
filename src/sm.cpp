@@ -49,13 +49,22 @@ bool is_charged(Ptcl_num p) noexcept
 {
   const Ptcl_num abs_p {std::abs(p)};
   switch (abs_p) {
-    case ELECTRON:
-    case MUON:
-    case TAUON:
-      return true;
-    default:
-      return false;
+  case ELECTRON:
+  case MUON:
+  case TAUON:
+    return true;
+  default:
+    return false;
   }
+}
+
+bool is_colour_charged(Ptcl_num p) noexcept
+{
+  if (p == GLUON)
+    return true;
+  if (is_quark(p))
+    return true;
+  return false;
 }
 
 double n_colour_states(Ptcl_num p) noexcept
@@ -154,6 +163,8 @@ Ptcl_num particle_from_string(const std::string& s)
     case 'b':
     case '+':
       p = antiparticle(p);
+      break;
+    case '-':
       break;
     default:
       std::cout << "Error parsing modifier '" << s[scan_position] << "'\n";

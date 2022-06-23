@@ -74,19 +74,18 @@ std::vector<std::vector<int>> Melia_dyck_generator::generate()
   if (proc.n_quark_pairs() == 0) {
     // no quarks at all, so 2 gluons will be on outside instead; hence we can
     // only permute n - 2 inner gluons
-    orderings.emplace_back(
-        Stars_and_bars(proc.n_ptcl() - 2, Star_or_bar::Star));
+    orderings.emplace_back(Stars_and_bars(proc.n_qcd() - 2, Star_or_bar::Star));
   }
   else {
-    generate_stars_bars_arrangements(proc.n_ptcl() - 2 * proc.n_quark_pairs(),
+    generate_stars_bars_arrangements(proc.n_qcd() - 2 * proc.n_quark_pairs(),
                                      2 * proc.n_quark_pairs() - 2, orderings);
   }
   std::vector<std::vector<int>> dyck_arrays;
   for (const auto& quark_dyck_array : quark_dyck_arrays) {
     for (const auto& ordering : orderings) {
       dyck_arrays.emplace_back();
-      for (int i {0}, j {0}; i < proc.n_ptcl() - 2; ++i) {
-        dyck_arrays.back().resize(proc.n_ptcl() - 2);
+      for (int i {0}, j {0}; i < proc.n_qcd() - 2; ++i) {
+        dyck_arrays.back().resize(proc.n_qcd() - 2);
         if (ordering[i] == Star_or_bar::Bar) {
           dyck_arrays.back()[i] = quark_dyck_array[j];
           j++;
@@ -116,8 +115,8 @@ std::vector<std::vector<int>> Melia_dyck_generator::generate()
 void Melia_dyck_generator::fill_base_to_proc_perm()
 {
   // Determine base to process permutation.
-  std::map<Ptcl_num, int> n_flavour_pairs = proc.n_flavour_pairs();
-  const int n {proc.n_ptcl()};
+  std::map<Ptcl_num, int> quark_pair_counts = proc.quark_pair_counts();
+  const int n {proc.n_qcd()};
   for (int i {0}; i < n; ++i) {
     if (proc[i] == GLUON) {
       // Gluons are at the beginning of the base Dyck word, right behind the
@@ -127,7 +126,7 @@ void Melia_dyck_generator::fill_base_to_proc_perm()
   }
   bool did_order_front {false};
   // iterate flavours
-  for (const auto& kv : n_flavour_pairs) {
+  for (const auto& kv : quark_pair_counts) {
     int quark_idx {0}, antiquark_idx {0};
     // iterate pairs of given flavour
     for (int i {0}; i < kv.second; ++i) {
@@ -164,7 +163,7 @@ std::vector<int> Melia_dyck_generator::base() const
 {
   std::vector<int> dyck;
   std::stack<int> quark_labels;
-  const int n {proc.n_ptcl()};
+  const int n {proc.n_qcd()};
   for (int i {0}, quark_label {0}; i < n; ++i) {
     int ptcl {proc.particle_all_outgoing(base_to_proc_perm[i])};
     if (ptcl == GLUON) {
@@ -186,7 +185,7 @@ std::vector<int> Melia_dyck_generator::base() const
 std::vector<Ptcl_num> Melia_dyck_generator::flavoured_base() const
 {
   std::vector<Ptcl_num> dyck;
-  const int n {proc.n_ptcl()};
+  const int n {proc.n_qcd()};
   for (int i {0}; i < n; ++i) {
     dyck.push_back(proc.particle_all_outgoing(base_to_proc_perm[i]));
   }

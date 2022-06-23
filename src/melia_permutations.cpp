@@ -9,13 +9,13 @@
 #include <stack>
 
 Melia_permutations::Melia_permutations(const Process& proc)
-    : perm_size {proc.n_ptcl()}
+    : perm_size {proc.n_qcd()}
 {
   Melia_dyck_generator dyck_gen {proc};
   std::vector<std::vector<int>> dyck_arrays = dyck_gen.generate();
 
   int symm_fac = 1;
-  for (auto kv : proc.n_flavour_pairs())
+  for (auto kv : proc.quark_pair_counts())
     symm_fac *= factorial(kv.second);
   n_perm =
       factorial(perm_size - 2) / factorial(proc.n_quark_pairs()) * symm_fac;

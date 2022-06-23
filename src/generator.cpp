@@ -6,7 +6,8 @@
 #include <chrono>
 
 Generator::Generator(const Settings& s)
-    : proc {s.process}, perm {proc}, colour_summer {proc.uid(), perm.n(), s},
+    : proc {s.process}, perm {proc}, colour_summer {proc.qcd_only_uid(),
+                                                    perm.n(), s},
       evt {proc.n_ptcl(), s.helicity_settings, perm.n(), s.batch_size},
       rambo {proc.n_ptcl(), 14000, proc.masses()}, cuts {proc.n_ptcl(), 20.0,
                                                          2.5, 0.4},
@@ -17,6 +18,7 @@ Generator::Generator(const Settings& s)
 
 void Generator::optimise()
 {
+  INFO("Run optimisation");
   // Make a copy of the main event loop's helicity settings, as we might need to
   // some adjustments next.
   Helicity_settings hel_settings {hel_conf.settings()};
@@ -86,6 +88,13 @@ void Generator::optimise()
       // its configs.
     }
   }
+  
+  if (hel_conf.n_active_helicities() < 1) {
+    ERROR("All helicity configurations gave a vanishing amplitude during "
+        "optimisation. This indicates that the process is invalid. "
+        "Will exit.");
+    exit(1);
+  }
 
   VERBOSE("Active helicities: ", hel_conf.n_active_helicities(), " of ",
           hel_conf.n_helicities());
@@ -94,6 +103,7 @@ void Generator::optimise()
 
 MC_result Generator::generate_batches(int n_batches)
 {
+  INFO("Begin generating ", n_batches, " event batches");
   init_random_seed();
 
   double sum {0.0};

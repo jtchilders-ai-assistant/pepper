@@ -27,13 +27,21 @@ Process::Process(const std::string& _proc_str)
   std::transform(
       proc_tokens.begin(), proc_tokens.end(), std::back_inserter(particles),
       [](const std::string& s) -> Ptcl_num { return particle_from_string(s); });
+
+  // Count bosons and fermion pairs.
   n = particles.size();
   for (int i {0}; i < n; ++i) {
-    if (particles[i] == GLUON) {
+    Ptcl_num ptcl = particle_all_outgoing(i);
+    if (ptcl == GLUON) {
       _n_gluons++;
     }
-    else if (particle_all_outgoing(i) > 0) {
-      _n_quark_pairs++;
+    else if (ptcl > 0) {
+      if (is_quark(ptcl)) {
+        _n_quark_pairs++;
+      }
+      else if (is_lepton(ptcl)) {
+        _n_lepton_pairs++;
+      }
     }
   }
 }
@@ -46,16 +54,16 @@ Ptcl_num Process::particle_all_outgoing(int i) const
     return particles[i];
 }
 
-std::map<Ptcl_num, int> Process::n_flavour_pairs() const
+std::map<Ptcl_num, int> Process::quark_pair_counts() const
 {
-  std::map<int, int> flav_pairs;
+  std::map<int, int> counts;
   for (int i {0}; i < n; ++i) {
     const int ptcl {particle_all_outgoing(i)};
-    if (!is_antiparticle(ptcl)) {
-      flav_pairs[ptcl]++;
+    if (is_quark(ptcl) && !is_antiparticle(ptcl)) {
+      counts[ptcl]++;
     }
   }
-  return flav_pairs;
+  return counts;
 }
 
 std::vector<double> Process::masses() const
@@ -67,13 +75,13 @@ std::vector<double> Process::masses() const
   return masses;
 }
 
-std::string Process::uid() const
+std::string Process::qcd_only_uid() const
 {
-  std::string id = "2_" + std::to_string(n - 2) + "__";
-  for (int i {0}; i < n - 1; ++i) {
-    id += particle_name(i) + "__";
+  std::string id = "2_" + std::to_string(n_qcd() - 2);
+  for (int i {0}; i < n; ++i) {
+    if (is_colour_charged(particles[i]))
+      id += "__" + particle_name(i);
   }
-  id += particle_name(n - 1);
   return id;
 }
 

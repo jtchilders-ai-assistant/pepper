@@ -27,7 +27,6 @@ void Rambo::fill_momenta(Event_data& evt) const
     return;
   }
   massless_rambo.fill_momenta(evt);
-  evt.debug_p(0);
   if (is_massive_case)
     mass_dresser.transform_momenta(evt);
 }
