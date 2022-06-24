@@ -35,6 +35,9 @@ Process::Process(const std::string& _proc_str)
     if (ptcl == GLUON) {
       _n_gluons++;
     }
+    else if (ptcl == PHOTON) {
+      _n_photons++;
+    }
     else if (ptcl > 0) {
       if (is_quark(ptcl)) {
         _n_quark_pairs++;

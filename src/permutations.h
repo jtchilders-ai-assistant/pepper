@@ -22,10 +22,15 @@ public:
   double sign(int perm_idx) const { return signs[perm_idx]; }
   const std::vector<int>& get() const { return permutations; }
   int n() const { return n_perm; }
+  int n_qcd() const { return n_qcdperm; }
 
 private:
+  void append_full_permutations_for_melia_permuation(
+      const Process&, const std::vector<int>& melia_perm);
   int n_perm {0};
+  int n_qcdperm {0};
   int perm_size {0};
+  std::vector<int> qed_permutation_counts;
   std::vector<int> permutations;
   std::vector<double> signs;
 };

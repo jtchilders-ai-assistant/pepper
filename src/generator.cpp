@@ -7,7 +7,7 @@
 
 Generator::Generator(const Settings& s)
     : proc {s.process}, perm {proc}, colour_summer {proc.qcd_only_uid(),
-                                                    perm.n(), s},
+                                                    perm.n_qcd(), s},
       evt {proc.n_ptcl(), s.helicity_settings, perm.n(), s.batch_size},
       rambo {proc.n_ptcl(), 14000, proc.masses()}, cuts {proc.n_ptcl(), 20.0,
                                                          2.5, 0.4},

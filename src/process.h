@@ -18,7 +18,9 @@ public:
   int n_ptcl() const { return n; };
   int n_qcd() const { return _n_gluons + 2 * _n_quark_pairs; };
   int n_gluons() const { return _n_gluons; };
+  int n_photons() const { return _n_photons; };
   int n_quark_pairs() const { return _n_quark_pairs; };
+  int n_lepton_pairs() const { return _n_lepton_pairs; };
   std::map<Ptcl_num, int> quark_pair_counts() const;
   std::vector<double> masses() const;
   std::string qcd_only_uid() const;
@@ -33,6 +35,7 @@ private:
   }
   int n {0};
   int _n_gluons {0};
+  int _n_photons {0};
   int _n_quark_pairs {0};
   int _n_lepton_pairs {0};
   std::vector<Ptcl_num> particles;
