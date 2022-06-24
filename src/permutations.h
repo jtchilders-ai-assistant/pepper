@@ -5,10 +5,10 @@
 
 class Process;
 
-class Melia_permutations {
+class Permutations {
 
 public:
-  Melia_permutations(const Process&);
+  Permutations(const Process&);
   int get(int perm_idx, int inner_idx) const
   {
     return permutations[perm_size * perm_idx + inner_idx];

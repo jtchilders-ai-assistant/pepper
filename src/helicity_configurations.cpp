@@ -1,6 +1,6 @@
 #include "helicity_configurations.h"
 #include "event_data.h"
-#include "melia_permutations.h"
+#include "permutations.h"
 #include "print.h"
 #include "process.h"
 #include "rng.h"
@@ -48,7 +48,7 @@ Helicity_summing_options to_helicity_summing_options(const std::string& s)
 }
 
 Helicity_configurations::Helicity_configurations(const Helicity_settings& s,
-                                                 const Melia_permutations& perm,
+                                                 const Permutations& perm,
                                                  int n_ptcl)
     : _settings {s}, n_inactive_helicities {0}
 {

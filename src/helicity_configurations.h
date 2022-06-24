@@ -38,14 +38,14 @@ struct Helicity_settings {
 };
 
 class Event_data;
-class Melia_permutations;
+class Permutations;
 class Process;
 
 class Helicity_configurations {
 
 public:
   Helicity_configurations(const Helicity_settings& m,
-                          const Melia_permutations& perm, int n_ptcl);
+                          const Permutations& perm, int n_ptcl);
 
   Helicity_settings settings() const { return _settings; };
   int current() const { return _current; }

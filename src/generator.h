@@ -5,7 +5,7 @@
 #include "cuts.h"
 #include "event_data.h"
 #include "helicity_configurations.h"
-#include "melia_permutations.h"
+#include "permutations.h"
 #include "process.h"
 #include "rambo.h"
 #include "recursion.h"
@@ -24,7 +24,7 @@ public:
   void optimise();
   MC_result generate_batches(int);
   const Event_data& event_data() const { return evt; }
-  const Melia_permutations& permutations() const { return perm; }
+  const Permutations& permutations() const { return perm; }
   const BG_recursion& bg_recursion() const { return bg; }
   const Process& process() const { return proc; }
   Helicity_configurations& helicity_configurations() { return hel_conf; }
@@ -32,7 +32,7 @@ public:
 
 private:
   Process proc;
-  Melia_permutations perm;
+  Permutations perm;
   Colour_summer colour_summer;
   Event_data evt;
   Rambo rambo;

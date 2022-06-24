@@ -61,8 +61,8 @@ add_library(bg2lib
   src/colour_factors.h
   src/print.cpp
   src/print.h
-  src/melia_permutations.cpp
-  src/melia_permutations.h
+  src/permutations.cpp
+  src/permutations.h
   src/melia_dyck_permutator.cpp
   src/melia_dyck_permutator.h
   src/melia_dyck_generator.cpp

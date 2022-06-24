@@ -3,13 +3,13 @@
 #include "event_data.h"
 #include "helicity.h"
 #include "helicity_configurations.h"
-#include "melia_permutations.h"
+#include "permutations.h"
 #include "print.h"
 #include "vec4.h"
 
 void BG_recursion::prepare(Event_data& evt,
                            const Helicity_configurations& hel_conf,
-                           const Melia_permutations& perm, int perm_idx) const
+                           const Permutations& perm, int perm_idx) const
 {
   const int batch_size {evt.batch_size()};
 
@@ -172,7 +172,7 @@ void BG_recursion::perform(Event_data& evt) const
 
 void BG_recursion::fill_matrix_elements(Event_data& evt,
                                         const Helicity_configurations& hel_conf,
-                                        const Melia_permutations& perm,
+                                        const Permutations& perm,
                                         int perm_idx) const
 {
   const int last_idx {n * (n - 1) / 2 - 1};

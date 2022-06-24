@@ -1,4 +1,4 @@
-#include "melia_permutations.h"
+#include "permutations.h"
 #include "math.h"
 #include "melia_dyck_generator.h"
 #include "melia_dyck_permutator.h"
@@ -8,7 +8,7 @@
 #include <numeric>
 #include <stack>
 
-Melia_permutations::Melia_permutations(const Process& proc)
+Permutations::Permutations(const Process& proc)
     : perm_size {proc.n_qcd()}
 {
   Melia_dyck_generator dyck_gen {proc};

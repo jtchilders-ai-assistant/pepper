@@ -7,7 +7,7 @@
 #include "src/event_data.h"
 #include "src/generator.h"
 #include "src/math.h"
-#include "src/melia_permutations.h"
+#include "src/permutations.h"
 #include "src/process.h"
 #include "src/rambo.h"
 #include "src/recursion.h"
@@ -59,7 +59,7 @@ void check_permutation(const std::string& proc_str,
                        const std::vector<int>& expected)
 {
   const Process proc {proc_str};
-  const Melia_permutations perm {proc};
+  const Permutations perm {proc};
   DOCTEST_CHECK(perm.get() == expected);
 }
 

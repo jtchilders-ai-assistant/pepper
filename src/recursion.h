@@ -4,17 +4,17 @@
 #include "sm.h"
 
 class Event_data;
-class Melia_permutations;
+class Permutations;
 class Helicity_configurations;
 
 class BG_recursion {
 public:
   BG_recursion(int n_ptcl) : n {n_ptcl} {}
   void prepare(Event_data&, const Helicity_configurations&,
-               const Melia_permutations&, int perm_idx) const;
+               const Permutations&, int perm_idx) const;
   void perform(Event_data&) const;
   void fill_matrix_elements(Event_data&, const Helicity_configurations&,
-                            const Melia_permutations&, int perm_idx) const;
+                            const Permutations&, int perm_idx) const;
 
 private:
   int index(int k, int l) const
