@@ -65,9 +65,10 @@ void Generator::optimise()
     for (_hel_conf.reset(); _hel_conf.advance();) {
       colour_summer.reset_me2(_evt);
       for (int p {0}; p < n_perm; ++p) {
+        bg.reset_matrix_elements(evt, hel_conf, p);
         bg.prepare(_evt, _hel_conf, perm, p);
         bg.perform(_evt);
-        bg.fill_matrix_elements(_evt, _hel_conf, perm, p);
+        bg.update_matrix_elements(_evt, _hel_conf, perm, p);
       }
       colour_summer.update_me2(_evt, _hel_conf.settings());
 
@@ -140,13 +141,14 @@ MC_result Generator::generate_batches(int n_batches)
       }
 
       for (int p {0}; p < n_perm; ++p) {
+        bg.reset_matrix_elements(evt, hel_conf, p);
 #ifdef DEBUG_BG
         std::cout << "-----------------------------" << std::endl;
         std::cout << "Perm: " << hel_conf.current(evt, 0) << " | " << p << " (sign: " << perm.sign(p) << ")" << std::endl;
 #endif
         bg.prepare(evt, hel_conf, perm, p);
         bg.perform(evt);
-        bg.fill_matrix_elements(evt, hel_conf, perm, p);
+        bg.update_matrix_elements(evt, hel_conf, perm, p);
       }
       evt.debug_me(0);
 
