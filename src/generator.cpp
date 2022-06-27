@@ -104,7 +104,7 @@ void Generator::optimise()
 
 MC_result Generator::generate_batches(int n_batches)
 {
-  INFO("Begin generating ", n_batches, " event batches");
+  INFO("Begin generating ", n_batches, " event batch(es)");
   init_random_seed();
 
   double sum {0.0};
@@ -142,10 +142,6 @@ MC_result Generator::generate_batches(int n_batches)
 
       for (int p {0}; p < n_perm; ++p) {
         bg.reset_matrix_elements(evt, hel_conf, p);
-#ifdef DEBUG_BG
-        std::cout << "-----------------------------" << std::endl;
-        std::cout << "Perm: " << hel_conf.current(evt, 0) << " | " << p << " (sign: " << perm.sign(p) << ")" << std::endl;
-#endif
         bg.prepare(evt, hel_conf, perm, p);
         bg.perform(evt);
         bg.update_matrix_elements(evt, hel_conf, perm, p);
