@@ -14,9 +14,9 @@ public:
                const Permutations&, int perm_idx) const;
   void perform(Event_data&) const;
   void reset_matrix_elements(Event_data&, const Helicity_configurations&,
-                             int perm_idx) const;
+                             int qcd_perm_idx) const;
   void update_matrix_elements(Event_data&, const Helicity_configurations&,
-                              const Permutations&, int perm_idx) const;
+                              const Permutations&, int qcd_perm_idx) const;
 
 private:
   int index(int k, int l) const

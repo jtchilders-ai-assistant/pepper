@@ -23,6 +23,7 @@ public:
   const std::vector<int>& get() const { return permutations; }
   int n() const { return n_perm; }
   int n_qcd() const { return n_qcdperm; }
+  int n_qed(int qcd_idx) const { return qed_permutation_counts[qcd_idx]; }
 
 private:
   void append_full_permutations_for_melia_permuation(

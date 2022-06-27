@@ -172,37 +172,37 @@ void BG_recursion::perform(Event_data& evt) const
 
 void BG_recursion::reset_matrix_elements(
     Event_data& evt, const Helicity_configurations& hel_conf,
-    int perm_idx) const
+    int qcd_perm_idx) const
 {
   const int batch_size {evt.batch_size()};
   if (hel_conf.settings().cached_summing()) {
     for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
       if (evt.w(evt_idx) == 0.0)
         continue;
-      evt.me_real(evt_idx, perm_idx) = 0.0;
-      evt.me_imag(evt_idx, perm_idx) = 0.0;
-      evt.alt_me_real(evt_idx, perm_idx) = 0.0;
-      evt.alt_me_imag(evt_idx, perm_idx) = 0.0;
+      evt.me_real(evt_idx, qcd_perm_idx) = 0.0;
+      evt.me_imag(evt_idx, qcd_perm_idx) = 0.0;
+      evt.alt_me_real(evt_idx, qcd_perm_idx) = 0.0;
+      evt.alt_me_imag(evt_idx, qcd_perm_idx) = 0.0;
     }
     return;
   }
   for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
     if (evt.w(evt_idx) == 0.0)
       continue;
-    evt.me_real(evt_idx, perm_idx) = 0.0;
-    evt.me_imag(evt_idx, perm_idx) = 0.0;
+    evt.me_real(evt_idx, qcd_perm_idx) = 0.0;
+    evt.me_imag(evt_idx, qcd_perm_idx) = 0.0;
   }
   return;
 }
 
 void BG_recursion::update_matrix_elements(
     Event_data& evt, const Helicity_configurations& hel_conf,
-    const Permutations& perm, int perm_idx) const
+    const Permutations& perm, int qcd_perm_idx) const
 {
   const int last_idx {n * (n - 1) / 2 - 1};
   const int final_idx {perm.get_final()};
   const Ptcl_num pb {evt.ptcl(final_idx)};
-  const double perm_sign {perm.sign(perm_idx)};
+  const double perm_sign {perm.sign(qcd_perm_idx)};
   const Helicity last_h {evt.helicity(last_idx)};
   const int batch_size {evt.batch_size()};
   if (hel_conf.settings().cached_summing()) {
@@ -233,10 +233,10 @@ void BG_recursion::update_matrix_elements(
         me_plus = ja * jb_plus;
         me_minus = ja * jb_minus;
       }
-      evt.me_real(evt_idx, perm_idx) += perm_sign * me_plus.real();
-      evt.me_imag(evt_idx, perm_idx) += perm_sign * me_plus.imag();
-      evt.alt_me_real(evt_idx, perm_idx) += perm_sign * me_minus.real();
-      evt.alt_me_imag(evt_idx, perm_idx) += perm_sign * me_minus.imag();
+      evt.me_real(evt_idx, qcd_perm_idx) += perm_sign * me_plus.real();
+      evt.me_imag(evt_idx, qcd_perm_idx) += perm_sign * me_plus.imag();
+      evt.alt_me_real(evt_idx, qcd_perm_idx) += perm_sign * me_minus.real();
+      evt.alt_me_imag(evt_idx, qcd_perm_idx) += perm_sign * me_minus.imag();
     }
     return;
   }
@@ -263,8 +263,8 @@ void BG_recursion::update_matrix_elements(
     else {
       me = ja * jb;
     }
-    evt.me_real(evt_idx, perm_idx) += perm_sign * me.real();
-    evt.me_imag(evt_idx, perm_idx) += perm_sign * me.imag();
+    evt.me_real(evt_idx, qcd_perm_idx) += perm_sign * me.real();
+    evt.me_imag(evt_idx, qcd_perm_idx) += perm_sign * me.imag();
   }
 }
 

@@ -42,13 +42,13 @@ void Generator::optimise()
   // configuration.
 
   init_random_seed();
-  const int n_perm {perm.n()};
+  const int n_qcd_perm {perm.n_qcd()};
   int n_passed = 0;
 
   // Use custom objects configured for helicity summing and with batches
   // consisting of a single event only, to find all helicities
   // that are zero anyway.
-  Event_data _evt {proc.n_ptcl(), hel_settings, n_perm, 1};
+  Event_data _evt {proc.n_ptcl(), hel_settings, perm.n(), 1};
   Helicity_configurations _hel_conf {hel_settings, perm, proc.n_ptcl()};
 
   for (int b {0}; b < 1; ++b) {
@@ -64,11 +64,15 @@ void Generator::optimise()
     double me2_max {0.0};
     for (_hel_conf.reset(); _hel_conf.advance();) {
       colour_summer.reset_me2(_evt);
-      for (int p {0}; p < n_perm; ++p) {
-        bg.reset_matrix_elements(evt, hel_conf, p);
-        bg.prepare(_evt, _hel_conf, perm, p);
-        bg.perform(_evt);
-        bg.update_matrix_elements(_evt, _hel_conf, perm, p);
+      for (int qcd_perm_idx {0}, perm_idx {0}; qcd_perm_idx < n_qcd_perm;
+           ++qcd_perm_idx) {
+        bg.reset_matrix_elements(_evt, _hel_conf, qcd_perm_idx);
+        for (int qed_perm_idx {0}; qed_perm_idx < perm.n_qed(qcd_perm_idx);
+             ++qed_perm_idx, ++perm_idx) {
+          bg.prepare(_evt, _hel_conf, perm, perm_idx);
+          bg.perform(_evt);
+          bg.update_matrix_elements(_evt, _hel_conf, perm, qcd_perm_idx);
+        }
       }
       colour_summer.update_me2(_evt, _hel_conf.settings());
 
@@ -110,7 +114,7 @@ MC_result Generator::generate_batches(int n_batches)
   double sum {0.0};
   double sum2 {0.0};
 
-  const int n_perm {perm.n()};
+  const int n_qcd_perm {perm.n_qcd()};
   int n_nonzero = 0;
 
   const bool should_precalculate_all_external_states {
@@ -140,11 +144,15 @@ MC_result Generator::generate_batches(int n_batches)
         hel_conf.precalculate_external_states(evt, proc);
       }
 
-      for (int p {0}; p < n_perm; ++p) {
-        bg.reset_matrix_elements(evt, hel_conf, p);
-        bg.prepare(evt, hel_conf, perm, p);
-        bg.perform(evt);
-        bg.update_matrix_elements(evt, hel_conf, perm, p);
+      for (int qcd_perm_idx {0}, perm_idx {0}; qcd_perm_idx < n_qcd_perm;
+           ++qcd_perm_idx) {
+        bg.reset_matrix_elements(evt, hel_conf, qcd_perm_idx);
+        for (int qed_perm_idx {0}; qed_perm_idx < perm.n_qed(qcd_perm_idx);
+             ++qed_perm_idx, ++perm_idx) {
+          bg.prepare(evt, hel_conf, perm, perm_idx);
+          bg.perform(evt);
+          bg.update_matrix_elements(evt, hel_conf, perm, qcd_perm_idx);
+        }
       }
       evt.debug_me(0);
 
