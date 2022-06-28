@@ -6,7 +6,10 @@
 
 // General QCD parameters
 constexpr inline int QCD_NC {3};
-constexpr inline double QCD_ALPHAS_MZ {0.118};
+constexpr inline double QCD_ALPHA_MZ {0.118};
+
+// General QED parameters
+constexpr inline double QED_ALPHA_MZ {1.0 / 128.802};
 
 // For now, we will use the Sherpa 2.x defaults, for easy comparisons.
 // Later, we might want to pull the latest PDG numbers.
@@ -66,17 +69,21 @@ constexpr inline Ptcl_num LAST_PTCL {PHOTON};
 namespace detail {
 std::vector<double> make_masses();
 std::vector<double> make_widths();
+std::vector<double> make_charges();
 }
 
-const inline std::vector<double> MASSES {detail::make_masses()};
-const inline std::vector<double> WIDTHS {detail::make_widths()};
+const inline std::vector<double> MASSES  {detail::make_masses()};
+const inline std::vector<double> WIDTHS  {detail::make_widths()};
+const inline std::vector<double> CHARGES {detail::make_charges()};
 
 // Query particle properties
 bool is_antiparticle(Ptcl_num) noexcept;
 bool is_quark(Ptcl_num) noexcept;
-bool is_lepton(Ptcl_num p) noexcept;
-bool is_charged(Ptcl_num p) noexcept;
-bool is_colour_charged(Ptcl_num p) noexcept;
+bool is_lepton(Ptcl_num) noexcept;
+bool is_boson(Ptcl_num) noexcept;
+bool is_charged(Ptcl_num) noexcept;
+double charge(Ptcl_num) noexcept;
+bool is_colour_charged(Ptcl_num) noexcept;
 double n_colour_states(Ptcl_num) noexcept;
 
 // Transform particles

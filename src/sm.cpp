@@ -19,6 +19,21 @@ std::vector<double> detail::make_widths()
   return widths;
 }
 
+std::vector<double> detail::make_charges()
+{
+  std::vector<double> charges(LAST_PTCL + 1, 0.0);
+  charges[DOWN_QUARK]    = -1.0 / 3.0;
+  charges[UP_QUARK]      =  2.0 / 3.0;
+  charges[STRANGE_QUARK] = -1.0 / 3.0;
+  charges[CHARM_QUARK]   =  2.0 / 3.0;
+  charges[BOTTOM_QUARK]  = -1.0 / 3.0;
+  charges[TOP_QUARK]     =  2.0 / 3.0;
+  charges[ELECTRON]      =  1.0;
+  charges[MUON]          =  1.0;
+  charges[TAUON]         =  1.0;
+  return charges;
+}
+
 Ptcl_num antiparticle(Ptcl_num p) noexcept
 {
   if (p == GLUON)
@@ -45,6 +60,8 @@ bool is_lepton(Ptcl_num p) noexcept
   return (abs_p >= ELECTRON && abs_p <= TAU_NEUTRINO);
 }
 
+bool is_boson(Ptcl_num p) noexcept { return (p == GLUON || p == PHOTON); }
+
 bool is_charged(Ptcl_num p) noexcept
 {
   const Ptcl_num abs_p {std::abs(p)};
@@ -56,6 +73,14 @@ bool is_charged(Ptcl_num p) noexcept
   default:
     return false;
   }
+}
+
+double charge(Ptcl_num p) noexcept
+{
+  if (p < 0)
+    return -CHARGES[-p];
+  else
+    return CHARGES[p];
 }
 
 bool is_colour_charged(Ptcl_num p) noexcept

@@ -100,6 +100,21 @@ DOCTEST_TEST_CASE("Melia permutations")
                      0, 3, 2, 1, 4});
 }
 
+const std::vector<std::vector<Vec4>> phase_space_points_n4 {
+  {
+    {-7000, 0, 0, -7000},
+    {-7000, 0, 0, 7000},
+    {6999.99999999996271,  5889.16289634903751,  1312.21386630352526,  3549.06398214329283},
+    {6999.9999999999809,  -5889.16289634900113, -1312.21386630352208, -3549.06398214331102}
+  },
+  {
+    {-7000, 0, 0, -7000},
+    {-7000, 0, 0, 7000},
+    {7000, -1113.78420770327079, -5691.41954312666257, -3920.10565199290022},
+    {7000,  1113.78420770327079,  5691.41954312665803,  3920.10565199290068}
+  },
+};
+
 DOCTEST_TEST_CASE("gggg event")
 {
   // Setup a generator for a single g g -> g g event.
@@ -107,13 +122,7 @@ DOCTEST_TEST_CASE("gggg event")
   s.process = "g g -> g g";
   settings.helicity_settings.treatment = Helicity_treatment::summed;
   Generator gen {s};
-  const std::vector<Vec4> phase_space_point {
-    {-7000, 0, 0, -7000},
-    {-7000, 0, 0, 7000},
-    {6999.99999999996271,  5889.16289634903751,  1312.21386630352526,  3549.06398214329283},
-    {6999.9999999999809,  -5889.16289634900113, -1312.21386630352208, -3549.06398214331102}
-  };
-  gen.ps_generator().set_fixed_momenta(phase_space_point);
+  gen.ps_generator().set_fixed_momenta(phase_space_points_n4[0]);
   MC_result mc_result = gen.generate_batches(s.n_batches);
 
   Event_data evt {gen.event_data()};
@@ -255,25 +264,11 @@ void check_points(
   }
 }
 
-DOCTEST_TEST_CASE("Single massless events")
+DOCTEST_TEST_CASE("Single massless QCD-only events")
 {
   // Comparison results have been generated using Comix and Amegic and the
   // PS_POINT mechanism.
 
-  const std::vector<std::vector<Vec4>> phase_space_points_n4 {
-    {
-      {-7000, 0, 0, -7000},
-      {-7000, 0, 0, 7000},
-      {6999.99999999996271,  5889.16289634903751,  1312.21386630352526,  3549.06398214329283},
-      {6999.9999999999809,  -5889.16289634900113, -1312.21386630352208, -3549.06398214331102}
-    },
-    {
-      {-7000, 0, 0, -7000},
-      {-7000, 0, 0, 7000},
-      {7000, -1113.78420770327079, -5691.41954312666257, -3920.10565199290022},
-      {7000,  1113.78420770327079,  5691.41954312665803,  3920.10565199290068}
-    },
-  };
   const std::map<std::string, std::vector<double>> me2_results_comix_n4 {
     {"d u  -> d u",  {25.21538433095478, 1.683950232971565}},
     {"d d* -> u u*", {0.6142237962480158, 0.641859476396982}},
@@ -385,7 +380,7 @@ DOCTEST_TEST_CASE("Single massless events")
   check_points("Comix: 2 -> 6 Results", phase_space_points_n8, me2_results_comix_n8);
 }
 
-DOCTEST_TEST_CASE("Single massive events")
+DOCTEST_TEST_CASE("Single massive QCD-only events")
 {
   // Masses are assumed to be m_top = 173.21 and m_bottom = 4.8., while the top
   // width is set to zero (since it appears as an external state). These tests
@@ -436,4 +431,13 @@ DOCTEST_TEST_CASE("Single massive events")
     },
   };
   check_points("Comix: tt -> tt Results", phase_space_points_tt_tt, me2_results_comix_tt_tt);
+}
+
+DOCTEST_TEST_CASE("Single massless single lepton-pair events")
+{
+  const std::map<std::string, std::vector<double>> me2_results_comix_n4 {
+      {"d db -> e- e+", {0.00044316572029024, 0.0004631050098032084}},
+      {"e e+ -> d db", {0.00398849148261224, 0.004167945088228875}},
+  };
+  check_points("Comix: 2 -> 2 Results", phase_space_points_n4, me2_results_comix_n4);
 }

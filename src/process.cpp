@@ -114,7 +114,10 @@ double Process::averaging_factor(const Helicity_settings& hel_settings) const
 
 double Process::coupling_factor() const
 {
-  return std::pow(sqrt(4.0 * M_PI * QCD_ALPHAS_MZ), 2 * n - 4);
+  double fac {std::pow(sqrt(4.0 * M_PI * QCD_ALPHA_MZ),
+                       2 * (n - 2 * _n_lepton_pairs) - 4)};
+  fac *= std::pow(sqrt(4.0 * M_PI * QED_ALPHA_MZ), 4 * _n_lepton_pairs);
+  return fac;
 }
 
 double Process::final_state_symmetry_factor() const

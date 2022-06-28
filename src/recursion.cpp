@@ -271,8 +271,8 @@ void BG_recursion::update_matrix_elements(
 void BG_recursion::evaluate_propagator(Event_data& evt, int i) const
 {
   const Ptcl_num p {evt.internal_ptcl(i)};
-  if (p == GLUON) {
-    evaluate_gluon_propagator(evt, i);
+  if (is_boson(p)) {
+    evaluate_boson_propagator(evt, i);
   }
   else {
     const double mass {MASSES[std::abs(p)]};
@@ -285,7 +285,7 @@ void BG_recursion::evaluate_propagator(Event_data& evt, int i) const
   }
 }
 
-void BG_recursion::evaluate_gluon_propagator(Event_data& evt, int i) const
+void BG_recursion::evaluate_boson_propagator(Event_data& evt, int i) const
 {
   const int batch_size {evt.batch_size()};
   for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
@@ -409,12 +409,20 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
 {
   Ptcl_num p1 {evt.internal_ptcl(i1)};
   Ptcl_num p2 {evt.internal_ptcl(i2)};
-  if (p1 == NO_PTCL || p2 == NO_PTCL) return;
+
+  if (p1 == NO_PTCL || p2 == NO_PTCL)
+    return;
+  if (p1 == PHOTON && p2 == PHOTON)
+    return;
+  if (p1 == GLUON && p2 == PHOTON)
+    return;
+  if (p1 == PHOTON && p2 == GLUON)
+    return;
 
   if (p1 == GLUON && p2 == GLUON) {
     evaluate_ggg_vertex(evt, i1, i2, i3);
   }
-  else if (p1 == GLUON || p2 == GLUON) {
+  else if ((p1 == GLUON || p2 == GLUON) || (p1 == PHOTON || p2 == PHOTON)) {
     evaluate_qgq_vertex(evt, i1, i2, i3, p1, p2);
   }
   else if (p1 > 0 && p1 == -p2) {
@@ -459,31 +467,42 @@ void BG_recursion::evaluate_qgq_vertex(Event_data& evt, int i1, int i2, int i3,
                                        Ptcl_num p1, Ptcl_num p2) const
 {
   // For additional minus sign depending on the ordering, see (A.1c) in
-  // arXiv:1507.00332v3.
-  double sign = 1.0;
+  // arXiv:1507.00332v3. For photons, there is no such minus sign, since it is
+  // an artifact of colour ordering.
+  C coupling {0.0, 1.0};
+  bool should_swap {false};
   if (p2 == GLUON) {
     if (p1 > 0)
-      sign = -1.0;
+      coupling *= -1.0;
   }
-  else {
-    // Reorder to put the gluon at position 2
+  else if (p1 == GLUON) {
+    should_swap = true;
+    if (p2 < 0)
+      coupling *= -1.0;
+  }
+  else if (p1 == PHOTON) {
+    should_swap = true;
+  }
+  if (should_swap) {
+    // Reorder to put the vector boson at position 2
     std::swap(i1, i2);
     std::swap(p1, p2);
-    if (p1 < 0)
-      sign = -1.0;
+  }
+  if (p2 == PHOTON) {
+    coupling *= charge(p1);
   }
   const double mass {MASSES[std::abs(p1)]};
   if (mass == 0.0) {
-    evaluate_massless_qgq_vertex(evt, i1, i2, i3, p1, sign);
+    evaluate_massless_qgq_vertex(evt, i1, i2, i3, p1, coupling);
   }
   else {
-    evaluate_massive_qgq_vertex(evt, i1, i2, i3, p1, sign);
+    evaluate_massive_qgq_vertex(evt, i1, i2, i3, p1, coupling);
   }
 }
 
 void BG_recursion::evaluate_massless_qgq_vertex(Event_data& evt, int i1, int i2,
                                                 int i3, Ptcl_num p,
-                                                double sign) const
+                                                const C& coupling) const
 {
   const Helicity h {evt.helicity(i1)};
   const int batch_size {evt.batch_size()};
@@ -523,8 +542,8 @@ void BG_recursion::evaluate_massless_qgq_vertex(Event_data& evt, int i1, int i2,
         lower = -s0 * j_perp + s1 * j_plus;
       }
     }
-    upper *= 1i * sign;
-    lower *= 1i * sign;
+    upper *= coupling;
+    lower *= coupling;
 #ifdef DEBUG_BG
     std::cout << "  " << "VERTEX: FVF, {" << i1 << ", " << i2 << "}"<<std::endl
               << "    " << "u1 = " << "(" << s0 << ", " << s1 << ")" << std::endl
@@ -540,7 +559,8 @@ void BG_recursion::evaluate_massless_qgq_vertex(Event_data& evt, int i1, int i2,
 }
 
 void BG_recursion::evaluate_massive_qgq_vertex(Event_data& evt, int i1, int i2,
-                                               int i3, Ptcl_num p, double sign) const
+                                               int i3, Ptcl_num p,
+                                               const C& coupling) const
 {
   const int batch_size {evt.batch_size()};
   for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
@@ -568,7 +588,7 @@ void BG_recursion::evaluate_massive_qgq_vertex(Event_data& evt, int i1, int i2,
       s_new[2] = s[0] * j_plus + s[1] * j_perp_star;
       s_new[3] = s[0] * j_perp + s[1] * j_minus;
     }
-    s_new *= 1i * sign;
+    s_new *= coupling;
 #ifdef DEBUG_BG
     std::cout << "  " << "VERTEX: FVF(massive), {" << i1 << ", " << i2 << "}"<<std::endl
               << "    " << "u1 = " << s << std::endl
@@ -588,17 +608,18 @@ void BG_recursion::evaluate_massive_qgq_vertex(Event_data& evt, int i1, int i2,
 void BG_recursion::evaluate_qqg_vertex(Event_data& evt, int i1, int i2, int i3,
                                        Ptcl_num p) const
 {
+  Ptcl_num p3 {is_quark(p) ? GLUON : PHOTON};
   const double mass {MASSES[p]};
   if (mass == 0.0) {
-    evaluate_massless_qqg_vertex(evt, i1, i2, i3);
+    evaluate_massless_qqg_vertex(evt, i1, i2, i3, p3);
   }
   else {
-    evaluate_massive_qqg_vertex(evt, i1, i2, i3);
+    evaluate_massive_qqg_vertex(evt, i1, i2, i3, p3);
   }
 }
 
 void BG_recursion::evaluate_massless_qqg_vertex(Event_data& evt, int i1, int i2,
-                                                int i3) const
+                                                int i3, Ptcl_num p3) const
 {
   const Helicity h1 {evt.helicity(i1)};
   const Helicity h2 {evt.helicity(i2)};
@@ -649,11 +670,11 @@ void BG_recursion::evaluate_massless_qqg_vertex(Event_data& evt, int i1, int i2,
     evt.internal_c3(evt_idx, i3) += j[3];
   }
   evt.helicity(i3) = Helicity::unset;
-  evt.internal_ptcl(i3) = GLUON;
+  evt.internal_ptcl(i3) = p3;
 }
 
 void BG_recursion::evaluate_massive_qqg_vertex(Event_data& evt, int i1, int i2,
-                                               int i3) const
+                                               int i3, Ptcl_num p3) const
 {
   const int batch_size {evt.batch_size()};
   for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
@@ -694,7 +715,7 @@ void BG_recursion::evaluate_massive_qqg_vertex(Event_data& evt, int i1, int i2,
     evt.internal_c3(evt_idx, i3) += j[3];
   }
   evt.helicity(i3) = Helicity::unset;
-  evt.internal_ptcl(i3) = GLUON;
+  evt.internal_ptcl(i3) = p3;
 }
 
 void BG_recursion::evaluate_4_vertex(Event_data& evt, int i1, int i2, int i3,

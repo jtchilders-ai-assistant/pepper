@@ -1,6 +1,7 @@
 #ifndef RECURSION_H
 #define RECURSION_H
 
+#include "math.h"
 #include "sm.h"
 
 class Event_data;
@@ -29,7 +30,7 @@ private:
   }
 
   void evaluate_propagator(Event_data& evt, int i) const;
-  void evaluate_gluon_propagator(Event_data& evt, int i) const;
+  void evaluate_boson_propagator(Event_data& evt, int i) const;
   void evaluate_massless_quark_propagator(Event_data& evt, int i, Ptcl_num p) const;
   void evaluate_massive_quark_propagator(Event_data& evt, int i, Ptcl_num p, double m) const;
 
@@ -38,12 +39,12 @@ private:
   void evaluate_ggg_vertex(Event_data& evt, int i1, int i2, int i3) const;
 
   void evaluate_qgq_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p1, Ptcl_num p2) const;
-  void evaluate_massless_qgq_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p, double sign) const;
-  void evaluate_massive_qgq_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p, double sign) const;
+  void evaluate_massless_qgq_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p, const C& sign) const;
+  void evaluate_massive_qgq_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p, const C& sign) const;
 
   void evaluate_qqg_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p) const;
-  void evaluate_massless_qqg_vertex(Event_data& evt, int i1, int i2, int i3) const;
-  void evaluate_massive_qqg_vertex(Event_data& evt, int i1, int i2, int i3) const;
+  void evaluate_massless_qqg_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p3) const;
+  void evaluate_massive_qqg_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p3) const;
 
   void evaluate_4_vertex(Event_data& evt, int i1, int i2, int i3, int i4) const;
 
