@@ -115,6 +115,23 @@ const std::vector<std::vector<Vec4>> phase_space_points_n4 {
   },
 };
 
+const std::vector<std::vector<Vec4>> phase_space_points_n5 {
+  {
+    {-7000, 0, 0, -7000},
+    {-7000, 0, 0,  7000},
+    {1470.2728780033397, -713.32103852024227,  718.62175731138416,  1066.0479359368987},
+    {5919.279268074929,   3729.2478913331965,  2521.4832354859514,  3843.5269625191754},
+    {6610.4478539217343, -3015.9268528129533, -3240.1049927973363, -4909.5748984560751}
+  },
+  {
+    {-7000, 0, 0, -7000},
+    {-7000, 0, 0,  7000},
+    {6244.2402654887774,  4266.0813469508639, -3938.2318262562926,  2298.1332678961976},
+    {6394.9029845658097, -3309.4774675250555,  4894.7569985233467, -2446.1187623170204},
+    {1360.8567499454152, -956.60387942580815, -956.52517226705447,  147.98549442082253},
+  },
+};
+
 DOCTEST_TEST_CASE("gggg event")
 {
   // Setup a generator for a single g g -> g g event.
@@ -248,6 +265,8 @@ void check_points(
     s.process = proc_results_pair.first;
     Generator gen {s};
     for (size_t i {0}; i < phase_space_points.size(); i++) {
+      if (proc_results_pair.second.size() <= i)
+        break;
       gen.ps_generator().set_fixed_momenta(phase_space_points[i]);
       const MC_result result = gen.generate_batches(s.n_batches);
       const auto reference = proc_results_pair.second[i];
@@ -283,15 +302,6 @@ DOCTEST_TEST_CASE("Single massless QCD-only events")
   };
   check_points("Comix: 2 -> 2 Results", phase_space_points_n4, me2_results_comix_n4);
 
-  const std::vector<std::vector<Vec4>> phase_space_points_n5 {
-    {
-      {-7000, 0, 0, -7000},
-      {-7000, 0, 0,  7000},
-      {1470.2728780033397, -713.32103852024227,  718.62175731138416,  1066.0479359368987},
-      {5919.279268074929,   3729.2478913331965,  2521.4832354859514,  3843.5269625191754},
-      {6610.4478539217343, -3015.9268528129533, -3240.1049927973363, -4909.5748984560751}
-    }
-  };
   const std::map<std::string, std::vector<double>> me2_results_comix_n5 {
     {"d d* -> u u* g", {1.482336902143919e-06}},
     {"d d* -> g u u*", {3.37236387507458e-06}},
@@ -440,4 +450,9 @@ DOCTEST_TEST_CASE("Single massless single lepton-pair events")
       {"e e+ -> d db", {0.00398849148261224, 0.004167945088228875}},
   };
   check_points("Comix: 2 -> 2 Results", phase_space_points_n4, me2_results_comix_n4);
+
+  const std::map<std::string, std::vector<double>> me2_results_comix_n5 {
+      {"d db -> e- e+ g", {1.385633557945832e-09, 1.758974070410129e-09}},
+  };
+  check_points("Comix: 2 -> 3 Results", phase_space_points_n5, me2_results_comix_n5);
 }

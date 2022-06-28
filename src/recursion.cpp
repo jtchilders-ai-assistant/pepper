@@ -422,7 +422,10 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
   if (p1 == GLUON && p2 == GLUON) {
     evaluate_ggg_vertex(evt, i1, i2, i3);
   }
-  else if ((p1 == GLUON || p2 == GLUON) || (p1 == PHOTON || p2 == PHOTON)) {
+  else if ((p1 == GLUON && is_quark(p2)) || (p2 == GLUON && is_quark(p1))) {
+    evaluate_qgq_vertex(evt, i1, i2, i3, p1, p2);
+  }
+  else if (p1 == PHOTON || p2 == PHOTON) {
     evaluate_qgq_vertex(evt, i1, i2, i3, p1, p2);
   }
   else if (p1 > 0 && p1 == -p2) {
