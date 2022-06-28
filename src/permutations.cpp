@@ -9,7 +9,7 @@
 #include <stack>
 
 Permutations::Permutations(const Process& proc)
-    : perm_size {proc.n_qcd()}
+    : perm_size {proc.n_ptcl()}
 {
   Melia_dyck_generator dyck_gen {proc};
   std::vector<std::vector<int>> dyck_arrays = dyck_gen.generate();
@@ -18,8 +18,9 @@ Permutations::Permutations(const Process& proc)
   int symm_fac = 1;
   for (auto kv : proc.quark_pair_counts())
     symm_fac *= factorial(kv.second);
+  const int melia_perm_size {proc.n_qcd()};
   n_qcdperm =
-      factorial(perm_size - 2) / factorial(proc.n_quark_pairs()) * symm_fac;
+      factorial(melia_perm_size - 2) / factorial(proc.n_quark_pairs()) * symm_fac;
 
   // We do not know a priori how many permutations we will have in the end (we
   // did not come up with a formula that also takes into account the QED
@@ -41,13 +42,13 @@ Permutations::Permutations(const Process& proc)
   for (const auto& dyck_array : dyck_arrays) {
     auto base_to_current_dyck_perm = dyck_gen.from_base_perm(dyck_array);
     // Permute flavoured dyck word accordingly
-    std::vector<Ptcl_num> flavour_dyck_array(perm_size, -1);
-    for (int i {0}; i < perm_size; ++i) {
+    std::vector<Ptcl_num> flavour_dyck_array(melia_perm_size, -1);
+    for (int i {0}; i < melia_perm_size; ++i) {
       flavour_dyck_array[base_to_current_dyck_perm[i]] = flavoured_base_dyck[i];
     }
     // Now iterate over permutations within each dyck word. With that, all QCD
     // permutations required by the Melia basis will be processed.
-    Melia_dyck_permutator dyck_permutator {perm_size, proc.n_quark_pairs(),
+    Melia_dyck_permutator dyck_permutator {melia_perm_size, proc.n_quark_pairs(),
                                            dyck_array, flavour_dyck_array};
     do {
       const auto quark_pair_and_gluon_perm = dyck_permutator.current();
@@ -64,15 +65,15 @@ Permutations::Permutations(const Process& proc)
       // Melia QCD permutation, because for now we assume that only a single
       // lepton pair is added on top of the QCD content of the process, hence
       // there can be no additional sign from the QED sector.
-      std::vector<int> combined(perm_size, -1);
-      for (int i(0); i < perm_size; ++i) {
+      std::vector<int> combined(melia_perm_size, -1);
+      for (int i(0); i < melia_perm_size; ++i) {
         combined[quark_pair_and_gluon_perm[base_to_current_dyck_perm[i]]] = i;
       }
       int nswaps = 0;
       while (true) {
         int rswaps = 0;
         int tswaps = 0;
-        for (int id(0); id < perm_size - 1; ++id) {
+        for (int id(0); id < melia_perm_size - 1; ++id) {
           if (combined[id] > combined[id + 1]) {
             std::swap(combined[id], combined[id + 1]);
             tswaps++;

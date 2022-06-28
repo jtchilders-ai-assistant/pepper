@@ -25,9 +25,14 @@ std::vector<int> concat_perms(const std::vector<int>& a,
                               const std::vector<int>& c)
 {
   size_t size {a.size()};
-  std::vector<int> combined(size, -1);
-  for (size_t i {0}; i < size; ++i) {
-    combined[c[b[a[i]]]] = i;
+  std::vector<int> combined(c.size(), -1);
+  for (size_t i {0}, j {0}; i < size; ++i) {
+    if (a[i] == -1 || b[a[i]] == -1) {
+      j++;
+      continue;
+    }
+    combined[c[b[a[i]]]] = j;
+    j++;
   }
   return combined;
 }

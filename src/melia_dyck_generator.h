@@ -17,10 +17,11 @@ public:
   std::vector<int> base() const;
   std::vector<Ptcl_num> flavoured_base() const;
 
-  std::vector<int> proc_to_base_perm() const
-  {
-    return revert_perm(base_to_proc_perm);
-  }
+  // Calculate the permutation to get from the process to the base dyck word.
+  // Since the latter is only concerned with QCD particle content, it might be
+  // shorter. Therefore, -1 is used to denote (non-QCD) particles that are
+  // permuted nowhere (i.e. do not occur in the base dyck word).
+  std::vector<int> proc_to_base_perm() const;
 
   // Calculate the permutation to get from the base dyck word to the given "to"
   // dyck word.

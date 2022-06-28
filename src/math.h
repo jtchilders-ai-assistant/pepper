@@ -22,8 +22,12 @@ constexpr inline size_t binom(size_t n, size_t k) noexcept
 }
 
 std::vector<int> revert_perm(const std::vector<int>&);
-std::vector<int> concat_perms(const std::vector<int>&,
-                              const std::vector<int>&,
-                              const std::vector<int>&);
+
+// Concatenate permutations, allowing for a.size() >= b.size() >= c.size() =
+// returned.size(). -1 can be used as a marker in the input permutations to
+// denote entries that are permuted nowhere.
+std::vector<int> concat_perms(const std::vector<int>& a,
+                              const std::vector<int>& b,
+                              const std::vector<int>& c);
 
 #endif

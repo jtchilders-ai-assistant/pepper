@@ -116,7 +116,7 @@ void Melia_dyck_generator::fill_base_to_proc_perm()
 {
   // Determine base to process permutation.
   std::map<Ptcl_num, int> quark_pair_counts = proc.quark_pair_counts();
-  const int n {proc.n_qcd()};
+  const int n {proc.n_ptcl()};
   for (int i {0}; i < n; ++i) {
     if (proc[i] == GLUON) {
       // Gluons are at the beginning of the base Dyck word, right behind the
@@ -190,6 +190,20 @@ std::vector<Ptcl_num> Melia_dyck_generator::flavoured_base() const
     dyck.push_back(proc.particle_all_outgoing(base_to_proc_perm[i]));
   }
   return dyck;
+}
+
+std::vector<int> Melia_dyck_generator::proc_to_base_perm() const
+{
+  const int n {proc.n_ptcl()};
+  std::vector<int> perm(n, -1);
+  for (int i {0}; i < n; ++i) {
+    auto it =
+        std::find(base_to_proc_perm.cbegin(), base_to_proc_perm.cend(), i);
+    if (it != base_to_proc_perm.cend()) {
+      perm[i] = std::distance(base_to_proc_perm.cbegin(), it);
+    }
+  }
+  return perm;
 }
 
 std::vector<int> Melia_dyck_generator::from_base_perm(std::vector<int> to)
