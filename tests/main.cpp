@@ -391,7 +391,6 @@ DOCTEST_TEST_CASE("Single massive events")
   // width is set to zero (since it appears as an external state). These tests
   // will only check out with these settings in place.
 
-  /*
   const std::vector<std::vector<Vec4>> phase_space_points_tt_2 {
     {
       {-7000,0,0,-6997.8566930096531},
@@ -422,7 +421,6 @@ DOCTEST_TEST_CASE("Single massive events")
     },
   };
   check_points("Comix: tt -> bb Results", phase_space_points_tt_bb, me2_results_comix_tt_bb);
-  */
 
   const std::vector<std::vector<Vec4>> phase_space_points_tt_tt {
     {
