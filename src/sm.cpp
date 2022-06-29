@@ -28,9 +28,9 @@ std::vector<double> detail::make_charges()
   charges[CHARM_QUARK]   =  2.0 / 3.0;
   charges[BOTTOM_QUARK]  = -1.0 / 3.0;
   charges[TOP_QUARK]     =  2.0 / 3.0;
-  charges[ELECTRON]      =  1.0;
-  charges[MUON]          =  1.0;
-  charges[TAUON]         =  1.0;
+  charges[ELECTRON]      = -1.0;
+  charges[MUON]          = -1.0;
+  charges[TAUON]         = -1.0;
   return charges;
 }
 

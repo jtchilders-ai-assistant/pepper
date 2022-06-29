@@ -492,7 +492,10 @@ void BG_recursion::evaluate_qgq_vertex(Event_data& evt, int i1, int i2, int i3,
     std::swap(p1, p2);
   }
   if (p2 == PHOTON) {
-    coupling *= charge(p1);
+    // TODO: Should we not multiply by charge(p1) here, to take into account
+    // the opposite charge of antiparticles? But then the result is not correct
+    // anymore.
+    coupling *= CHARGES[std::abs(p1)];
   }
   const double mass {MASSES[std::abs(p1)]};
   if (mass == 0.0) {
@@ -551,7 +554,7 @@ void BG_recursion::evaluate_massless_qgq_vertex(Event_data& evt, int i1, int i2,
     std::cout << "  " << "VERTEX: FVF, {" << i1 << ", " << i2 << "}"<<std::endl
               << "    " << "u1 = " << "(" << s0 << ", " << s1 << ")" << std::endl
               << "    " << "v2 = " << j << std::endl
-              << "    " << "sign = " << sign << std::endl
+              << "    " << "cpl = " << coupling << std::endl
               << "    " << "u3 = " << "(" << upper << ", " << lower << ")" << std::endl;
 #endif
     evt.internal_c0(evt_idx, i3) += upper;
@@ -596,7 +599,7 @@ void BG_recursion::evaluate_massive_qgq_vertex(Event_data& evt, int i1, int i2,
     std::cout << "  " << "VERTEX: FVF(massive), {" << i1 << ", " << i2 << "}"<<std::endl
               << "    " << "u1 = " << s << std::endl
               << "    " << "v2 = " << j << std::endl
-              << "    " << "sign = " << sign << std::endl
+              << "    " << "cpl = " << coupling << std::endl
               << "    " << "u3 = " << s_new << std::endl;
 #endif
     evt.internal_c0(evt_idx, i3) += s_new[0];
