@@ -290,23 +290,37 @@ DOCTEST_TEST_CASE("gggg event")
   }
 }
 
+constexpr int proc_column_width {23};
+constexpr int column_spacing {2};
+constexpr int value_column_width {19};
+constexpr int table_width {proc_column_width + 2 * value_column_width +
+                           2 * column_spacing - 1};
+
+void print_header(const std::string description,
+                  const std::string& reference = "Comix")
+{
+  std::cerr << '\n';
+  std::cerr << description << ":\n";
+  std::cerr << std::string(table_width, '=') << '\n';
+  std::cerr << std::setw(proc_column_width + column_spacing) << std::left << "Process";
+  std::cerr << std::setw(value_column_width + column_spacing) << std::left << "Result";
+  std::cerr << std::setw(value_column_width) << std::left << reference;
+  std::cerr << '\n';
+  std::cerr << std::string(table_width, '-') << '\n';
+}
+
+void print_footer()
+{
+  std::cerr << std::string(table_width, '=') << '\n';
+}
+
 void check_points(
-    const std::string description,
     const std::vector<std::vector<Vec4>>& phase_space_points,
     const std::map<std::string, std::vector<double>>& comparison_data,
     const SM_parameters& _sm = sm)
 {
   Settings s {settings};
-
-  auto old_precision = std::cerr.precision(12);
-  std::cerr << description << std::endl;
   std::cerr << std::scientific;
-  std::cerr << std::setw(25) << std::left << "Process";
-  std::cerr << std::setw(21) << std::left << "Result";
-  std::cerr << std::setw(21) << std::left << "Reference";
-  std::cerr << '\n';
-  std::cerr.precision(old_precision);
-
   for (const auto& proc_results_pair : comparison_data) {
     s.process = proc_results_pair.first;
     Generator gen {s, _sm};
@@ -316,10 +330,13 @@ void check_points(
       gen.ps_generator().set_fixed_momenta(phase_space_points[i]);
       const MC_result result = gen.generate_batches(s.n_batches);
       const auto reference = proc_results_pair.second[i];
-      old_precision = std::cerr.precision(12);
-      std::cerr << std::setw(25) << std::left << proc_results_pair.first;
-      std::cerr << std::setw(21) << std::left << result.mean;
-      std::cerr << std::setw(21) << std::left << reference;
+      const auto old_precision = std::cerr.precision(12);
+      std::cerr << std::setw(proc_column_width + column_spacing) << std::left
+                << proc_results_pair.first;
+      std::cerr << std::setw(value_column_width + column_spacing) << std::left
+                << result.mean;
+      std::cerr << std::setw(value_column_width) << std::left
+                << reference;
       std::cerr << '\n';
       std::cerr.precision(old_precision);
       DOCTEST_CHECK_MESSAGE(result.mean / reference ==
@@ -331,8 +348,10 @@ void check_points(
 
 DOCTEST_TEST_CASE("Single massless QCD-only events")
 {
-  // Comparison results have been generated using Comix and Amegic and the
-  // PS_POINT mechanism.
+  // Comparison results have been generated using Comix (and occasionally
+  // cross-checked using Amegic) and the PS_POINT mechanism.
+
+  print_header("Massless 2->n QCD processes");
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n4 {
     {"d u  -> d u",  {25.21538433095478, 1.683950232971565}},
@@ -346,7 +365,7 @@ DOCTEST_TEST_CASE("Single massless QCD-only events")
     {"g d  -> g d",  {58.76789594200876, 8.446025714235159}},
     {"g g  -> g g",  {77.42359737943518, 95.51685246612145}},
   };
-  check_points("Comix: 2 -> 2 Results", phase_space_points_n4, me2_results_comix_n4);
+  check_points(phase_space_points_n4, me2_results_comix_n4);
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n5 {
     {"d d* -> u u* g", {1.482336902143919e-06}},
@@ -358,7 +377,7 @@ DOCTEST_TEST_CASE("Single massless QCD-only events")
     {"d d* -> d d* g", {1.271175550851087e-05}},
     {"g g  -> g g g",  {0.001206071978388147}},
   };
-  check_points("Comix: 2 -> 3 Results", phase_space_points_n5, me2_results_comix_n5);
+  check_points(phase_space_points_n5, me2_results_comix_n5);
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n6 {
     {"d db -> u s ub sb", {5.605353133882878e-14, 3.033016090455427e-14}},
@@ -370,7 +389,7 @@ DOCTEST_TEST_CASE("Single massless QCD-only events")
     {"d db -> g g d db ", {2.240776441157545e-10, 7.487113204069206e-12}},
     {"d db -> d d db db", {3.005449460557305e-11, 2.988918661465124e-13}},
   };
-  check_points("Comix: 2 -> 4 Results", phase_space_points_n6, me2_results_comix_n6);
+  check_points(phase_space_points_n6, me2_results_comix_n6);
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n7 {
     {
@@ -383,7 +402,7 @@ DOCTEST_TEST_CASE("Single massless QCD-only events")
       {"d d  -> g d d d db  ", {3.809873297737136e-17}},
     },
   };
-  check_points("Comix: 2 -> 5 Results", phase_space_points_n7, me2_results_comix_n7);
+  check_points(phase_space_points_n7, me2_results_comix_n7);
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n8 {
     {
@@ -392,14 +411,19 @@ DOCTEST_TEST_CASE("Single massless QCD-only events")
       {"d db -> u ub u ub u ub", {1.001434438501387e-24}},
     },
   };
-  check_points("Comix: 2 -> 6 Results", phase_space_points_n8, me2_results_comix_n8);
+  check_points(phase_space_points_n8, me2_results_comix_n8);
+
+  print_footer();
 }
 
 DOCTEST_TEST_CASE("Single massive QCD-only events")
 {
   // Masses are assumed to be m_top = 173.21 and m_bottom = 4.8., while the top
   // width is set to zero (since it appears as an external state). These tests
-  // will only check out with these settings in place.
+  // will only check out with these settings in place. Currently, those are
+  // default values.
+
+  print_header("QCD 2->n processes incl. massive quarks");
 
   const std::vector<std::vector<Vec4>> phase_space_points_tt_2 {
     {
@@ -415,7 +439,7 @@ DOCTEST_TEST_CASE("Single massive QCD-only events")
       {"tb t -> db d", {0.5857768198514959}},
     },
   };
-  check_points("Comix: tt -> 2 Results", phase_space_points_tt_2, me2_results_comix_tt_2);
+  check_points(phase_space_points_tt_2, me2_results_comix_tt_2);
 
   const std::vector<std::vector<Vec4>> phase_space_points_tt_bb {
     {
@@ -430,7 +454,7 @@ DOCTEST_TEST_CASE("Single massive QCD-only events")
       {"tb t -> bb b", {0.5857770040597408}},
     },
   };
-  check_points("Comix: tt -> bb Results", phase_space_points_tt_bb, me2_results_comix_tt_bb);
+  check_points(phase_space_points_tt_bb, me2_results_comix_tt_bb);
 
   const std::vector<std::vector<Vec4>> phase_space_points_tt_tt {
     {
@@ -445,11 +469,15 @@ DOCTEST_TEST_CASE("Single massive QCD-only events")
       {"tb t -> tb t", {2.671291864979422}},
     },
   };
-  check_points("Comix: tt -> tt Results", phase_space_points_tt_tt, me2_results_comix_tt_tt);
+  check_points(phase_space_points_tt_tt, me2_results_comix_tt_tt);
+
+  print_footer();
 }
 
 DOCTEST_TEST_CASE("Single massless single lepton-pair events (photon only)")
 {
+  print_header("2->n processes incl. a single lepton pair attached via photon");
+
   SM_parameters _sm {sm};
   _sm.ew.z_enabled = false;
   _sm.ew.set_alpha(1.0 / 128.802);
@@ -457,19 +485,19 @@ DOCTEST_TEST_CASE("Single massless single lepton-pair events (photon only)")
       {"d db -> e- e+", {0.00044316572029024, 0.0004631050098032084}},
       {"e e+ -> d db", {0.00398849148261224, 0.004167945088228875}},
   };
-  check_points("Comix: 2 -> 2 Results", phase_space_points_n4, me2_results_comix_n4, _sm);
+  check_points(phase_space_points_n4, me2_results_comix_n4, _sm);
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n5 {
       {"d db -> e- e+ g", {1.385633557945832e-09, 1.758974070410129e-09}},
   };
-  check_points("Comix: 2 -> 3 Results", phase_space_points_n5, me2_results_comix_n5, _sm);
+  check_points(phase_space_points_n5, me2_results_comix_n5, _sm);
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n6 {
       {"d db -> e- e+ g g", {3.160124867059688e-13, 1.343997796598399e-15}},
       {"d db -> e- e+ u ub", {4.655824180348359e-15, 7.13058981175279e-17}},
       {"d db -> e- e+ d db", {5.97226572378023e-15, 1.2303830742716e-16}},
   };
-  check_points("Comix: 2 -> 4 Results", phase_space_points_n6, me2_results_comix_n6, _sm);
+  check_points(phase_space_points_n6, me2_results_comix_n6, _sm);
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n7 {
     {
@@ -478,7 +506,7 @@ DOCTEST_TEST_CASE("Single massless single lepton-pair events (photon only)")
       {"d db -> e- e+ g g g", {3.994469992907988e-19}},
     },
   };
-  check_points("Comix: 2 -> 5 Results", phase_space_points_n7, me2_results_comix_n7, _sm);
+  check_points(phase_space_points_n7, me2_results_comix_n7, _sm);
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n8 {
     {
@@ -489,16 +517,53 @@ DOCTEST_TEST_CASE("Single massless single lepton-pair events (photon only)")
       {"d db -> e- e+ g g g g"  , {6.231202380064498e-24}}
     },
   };
-  check_points("Comix: 2 -> 6 Results", phase_space_points_n8, me2_results_comix_n8, _sm);
+  check_points(phase_space_points_n8, me2_results_comix_n8, _sm);
+
+  print_footer();
 }
 
-DOCTEST_TEST_CASE("Single massless single lepton-pair events (photon only)")
+DOCTEST_TEST_CASE("Single massless single lepton-pair events")
 {
+  print_header("2->n processes incl. a single lepton pair attached via photon/Z");
+
   const std::vector<std::vector<Vec4>> _phase_space_points_n4 {
       phase_space_points_n4[1]};
   const std::map<std::string, std::vector<double>> me2_results_comix_n4 {
       {"d db -> e- e+", {0.0003553793251265258}},
   };
-  check_points("Comix: 2 -> 2 Results", _phase_space_points_n4,
-               me2_results_comix_n4);
+  check_points(_phase_space_points_n4, me2_results_comix_n4);
+
+  const std::map<std::string, std::vector<double>> me2_results_comix_n5 {
+      {"d db -> e- e+ g", {1.2422066506657e-09, 7.552658036421009e-09}},
+  };
+  check_points(phase_space_points_n5, me2_results_comix_n5);
+
+  const std::map<std::string, std::vector<double>> me2_results_comix_n6 {
+      {"d db -> e- e+ g g", {2.811998397334688e-13}},
+      {"d db -> e- e+ u ub", {4.644638099947462e-15}},
+      {"d db -> e- e+ d db", {5.776378078932654e-15}},
+  };
+  check_points(phase_space_points_n6, me2_results_comix_n6);
+
+  const std::map<std::string, std::vector<double>> me2_results_comix_n7 {
+    {
+      {"d db -> e- e+ g u ub", {8.438424827341317e-21}},
+      {"d db -> e- e+ g d db", {4.170426167969088e-20}},
+      {"d db -> e- e+ g g g",  {6.940369407927204e-19}},
+    },
+  };
+  check_points(phase_space_points_n7, me2_results_comix_n7);
+
+  const std::map<std::string, std::vector<double>> me2_results_comix_n8 {
+    {
+      {"d db -> e- e+ u s ub sb", {4.399791863945391e-27}},
+      {"d db -> e- e+ u u ub ub", {2.319921617500323e-27}},
+      {"d db -> e- e+ d d db db", {2.120049052611023e-26}},
+      {"d db -> e- e+ g g d db" , {4.638793588146787e-22}},
+      {"d db -> e- e+ g g g g"  , {1.66750455342723e-23}}
+    },
+  };
+  check_points(phase_space_points_n8, me2_results_comix_n8);
+
+  print_footer();
 }
