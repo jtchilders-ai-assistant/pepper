@@ -7,15 +7,18 @@ std::vector<double> detail::make_masses()
   std::vector<double> masses(LAST_PTCL + 1, 0.0);
   masses[BOTTOM_QUARK] = 4.8;
   masses[TOP_QUARK] = 173.21;
+  masses[Z] = 91.1876;
   return masses;
 }
 
 std::vector<double> detail::make_widths()
 {
   std::vector<double> widths(LAST_PTCL + 1, 0.0);
-  // NOTE: This choice has been made for testing purposes, where top quarks
-  // appear as external states. Reconsider if this makes sense as a default.
+  // NOTE: This choice for the top quark has been made for testing purposes,
+  // where top quarks appear as external states. Reconsider if this makes sense
+  // as a default.
   widths[TOP_QUARK] = 0.0;
+  widths[Z] = 2.4952;
   return widths;
 }
 
@@ -36,14 +39,14 @@ std::vector<double> detail::make_charges()
 
 Ptcl_num antiparticle(Ptcl_num p) noexcept
 {
-  if (p == GLUON)
-    return GLUON;
+  if (is_boson(p))
+    return p;
   return -p;
 }
 
 bool is_antiparticle(Ptcl_num p) noexcept
 {
-  if (p == GLUON)
+  if (is_boson(p))
     return true;
   return (p < 0);
 }
@@ -54,25 +57,25 @@ bool is_quark(Ptcl_num p) noexcept
   return (abs_p >= DOWN_QUARK && abs_p <= TOP_QUARK);
 }
 
+bool is_fermion(Ptcl_num p) noexcept
+{
+  return (is_lepton(p) || is_quark(p));
+}
+
 bool is_lepton(Ptcl_num p) noexcept
 {
   const Ptcl_num abs_p {std::abs(p)};
   return (abs_p >= ELECTRON && abs_p <= TAU_NEUTRINO);
 }
 
-bool is_boson(Ptcl_num p) noexcept { return (p == GLUON || p == PHOTON); }
-
-bool is_charged(Ptcl_num p) noexcept
+bool is_boson(Ptcl_num p) noexcept
 {
-  const Ptcl_num abs_p {std::abs(p)};
-  switch (abs_p) {
-  case ELECTRON:
-  case MUON:
-  case TAUON:
-    return true;
-  default:
-    return false;
-  }
+  return (p == GLUON || p == PHOTON || p == Z);
+}
+
+bool is_neutral_gauge_boson(Ptcl_num p) noexcept
+{
+  return (p == PHOTON || p == Z);
 }
 
 double charge(Ptcl_num p) noexcept
@@ -247,8 +250,11 @@ std::string string_from_particle(Ptcl_num i)
     abort();
   }
   if (i < 0) {
-    if (is_charged(i))
+    const double _charge = charge(i);
+    if (_charge == 1.0)
       s += "+";
+    else if (_charge == -1.0)
+      s += "-";
     else
       s += "b";
   }

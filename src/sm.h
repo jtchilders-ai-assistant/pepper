@@ -1,15 +1,63 @@
 #ifndef src_sm_H
 #define src_sm_H
 
+#include <cmath>
 #include <string>
 #include <vector>
 
-// General QCD parameters
-constexpr inline int QCD_NC {3};
-constexpr inline double QCD_ALPHA_MZ {0.118};
+#include "math.h"
 
-// General QED parameters
-constexpr inline double QED_ALPHA_MZ {1.0 / 128.802};
+constexpr inline int QCD_NC {3};
+
+inline double alpha_to_g(double alpha) { return std::sqrt(4.0 * M_PI * alpha); }
+
+class QCD_parameters {
+public:
+  double alpha_s_mz() const noexcept { return _alpha_s_mz; }
+  double g() const noexcept { return _g; }
+
+private:
+  void update_g() noexcept { _g = alpha_to_g(_alpha_s_mz); }
+  double _alpha_s_mz {0.118};
+  double _g {alpha_to_g(_alpha_s_mz)};
+};
+
+class EW_parameters {
+public:
+  EW_parameters() { update_g(); }
+  double alpha() const noexcept { return _alpha; }
+  double g() const noexcept { return _g; }
+  const C& g_right() const noexcept { return _g_right; }
+  const C& g_left_1() const noexcept { return _g_left_1; }
+  const C& g_left_2() const noexcept { return _g_left_2; }
+  void set_alpha(double a) noexcept
+  {
+    _alpha = a;
+    update_g();
+  }
+  bool z_enabled {true};
+
+private:
+  void update_g() noexcept
+  {
+    _g = alpha_to_g(_alpha);
+    _g_right = 1.0 / std::sqrt(cos2_theta_w) * std::sqrt(sin2_theta_w) * _g;
+    _g_left_1 = -1.0 / std::sqrt(cos2_theta_w) * std::sqrt(sin2_theta_w) * _g;
+    _g_left_2 = 1.0 / (std::sqrt(cos2_theta_w) * std::sqrt(sin2_theta_w)) * _g;
+  }
+  double _alpha {1.0 / 128.802223295};
+  double sin2_theta_w {0.23155};
+  double cos2_theta_w {1.0 - 0.23155};
+  double _g {0.0};
+  C _g_right;
+  C _g_left_1;
+  C _g_left_2;
+};
+
+struct SM_parameters {
+  QCD_parameters qcd;
+  EW_parameters ew;
+};
 
 // For now, we will use the Sherpa 2.x defaults, for easy comparisons.
 // Later, we might want to pull the latest PDG numbers.
@@ -61,6 +109,7 @@ constexpr inline Ptcl_num TAU_NEUTRINO      {16};
 // Gauge and Higgs bosons
 constexpr inline Ptcl_num GLUON             {21};
 constexpr inline Ptcl_num PHOTON            {22};
+constexpr inline Ptcl_num Z                 {23};
 
 // Mark largest particle identifier, such that it can be used to size
 // arrays/vectors.
@@ -78,10 +127,11 @@ const inline std::vector<double> CHARGES {detail::make_charges()};
 
 // Query particle properties
 bool is_antiparticle(Ptcl_num) noexcept;
+bool is_fermion(Ptcl_num) noexcept;
 bool is_quark(Ptcl_num) noexcept;
 bool is_lepton(Ptcl_num) noexcept;
 bool is_boson(Ptcl_num) noexcept;
-bool is_charged(Ptcl_num) noexcept;
+bool is_neutral_gauge_boson(Ptcl_num) noexcept;
 double charge(Ptcl_num) noexcept;
 bool is_colour_charged(Ptcl_num) noexcept;
 double n_colour_states(Ptcl_num) noexcept;

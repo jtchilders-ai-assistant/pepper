@@ -1,8 +1,9 @@
 #include <cstdlib>
 
 #include "generator.h"
-#include "settings.h"
 #include "print.h"
+#include "settings.h"
+#include "sm.h"
 
 int main(int argc, char* argv[])
 {
@@ -10,7 +11,9 @@ int main(int argc, char* argv[])
   s.read(argc, argv);
   Msg::configure(s);
 
-  Generator gen {s};
+  SM_parameters sm;
+
+  Generator gen {s, sm};
   gen.optimise();
   const MC_result result {gen.generate_batches(s.n_batches)};
 

@@ -15,6 +15,7 @@
 #include "src/settings.h"
 
 Settings settings;
+SM_parameters sm;
 
 // Cf.
 // https://github.com/doctest/doctest/blob/master/doc/markdown/commandline.md
@@ -58,7 +59,7 @@ DOCTEST_TEST_CASE("Factorials")
 void check_permutation(const std::string& proc_str,
                        const std::vector<int>& expected)
 {
-  const Process proc {proc_str};
+  const Process proc {proc_str, sm};
   const Permutations perm {proc};
   DOCTEST_CHECK(perm.get() == expected);
 }
@@ -182,7 +183,7 @@ DOCTEST_TEST_CASE("gggg event")
   Settings s {settings};
   s.process = "g g -> g g";
   settings.helicity_settings.treatment = Helicity_treatment::summed;
-  Generator gen {s};
+  Generator gen {s, sm};
   gen.ps_generator().set_fixed_momenta(phase_space_points_n4[0]);
   MC_result mc_result = gen.generate_batches(s.n_batches);
 
@@ -292,7 +293,8 @@ DOCTEST_TEST_CASE("gggg event")
 void check_points(
     const std::string description,
     const std::vector<std::vector<Vec4>>& phase_space_points,
-    const std::map<std::string, std::vector<double>>& comparison_data)
+    const std::map<std::string, std::vector<double>>& comparison_data,
+    const SM_parameters& _sm = sm)
 {
   Settings s {settings};
 
@@ -307,7 +309,7 @@ void check_points(
 
   for (const auto& proc_results_pair : comparison_data) {
     s.process = proc_results_pair.first;
-    Generator gen {s};
+    Generator gen {s, _sm};
     for (size_t i {0}; i < phase_space_points.size(); i++) {
       if (proc_results_pair.second.size() <= i)
         break;
@@ -446,25 +448,28 @@ DOCTEST_TEST_CASE("Single massive QCD-only events")
   check_points("Comix: tt -> tt Results", phase_space_points_tt_tt, me2_results_comix_tt_tt);
 }
 
-DOCTEST_TEST_CASE("Single massless single lepton-pair events")
+DOCTEST_TEST_CASE("Single massless single lepton-pair events (photon only)")
 {
+  SM_parameters _sm {sm};
+  _sm.ew.z_enabled = false;
+  _sm.ew.set_alpha(1.0 / 128.802);
   const std::map<std::string, std::vector<double>> me2_results_comix_n4 {
       {"d db -> e- e+", {0.00044316572029024, 0.0004631050098032084}},
       {"e e+ -> d db", {0.00398849148261224, 0.004167945088228875}},
   };
-  check_points("Comix: 2 -> 2 Results", phase_space_points_n4, me2_results_comix_n4);
+  check_points("Comix: 2 -> 2 Results", phase_space_points_n4, me2_results_comix_n4, _sm);
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n5 {
       {"d db -> e- e+ g", {1.385633557945832e-09, 1.758974070410129e-09}},
   };
-  check_points("Comix: 2 -> 3 Results", phase_space_points_n5, me2_results_comix_n5);
+  check_points("Comix: 2 -> 3 Results", phase_space_points_n5, me2_results_comix_n5, _sm);
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n6 {
       {"d db -> e- e+ g g", {3.160124867059688e-13, 1.343997796598399e-15}},
       {"d db -> e- e+ u ub", {4.655824180348359e-15, 7.13058981175279e-17}},
       {"d db -> e- e+ d db", {5.97226572378023e-15, 1.2303830742716e-16}},
   };
-  check_points("Comix: 2 -> 4 Results", phase_space_points_n6, me2_results_comix_n6);
+  check_points("Comix: 2 -> 4 Results", phase_space_points_n6, me2_results_comix_n6, _sm);
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n7 {
     {
@@ -473,7 +478,7 @@ DOCTEST_TEST_CASE("Single massless single lepton-pair events")
       {"d db -> e- e+ g g g", {3.994469992907988e-19}},
     },
   };
-  check_points("Comix: 2 -> 5 Results", phase_space_points_n7, me2_results_comix_n7);
+  check_points("Comix: 2 -> 5 Results", phase_space_points_n7, me2_results_comix_n7, _sm);
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n8 {
     {
@@ -484,5 +489,16 @@ DOCTEST_TEST_CASE("Single massless single lepton-pair events")
       {"d db -> e- e+ g g g g"  , {6.231202380064498e-24}}
     },
   };
-  check_points("Comix: 2 -> 6 Results", phase_space_points_n8, me2_results_comix_n8);
+  check_points("Comix: 2 -> 6 Results", phase_space_points_n8, me2_results_comix_n8, _sm);
+}
+
+DOCTEST_TEST_CASE("Single massless single lepton-pair events (photon only)")
+{
+  const std::vector<std::vector<Vec4>> _phase_space_points_n4 {
+      phase_space_points_n4[1]};
+  const std::map<std::string, std::vector<double>> me2_results_comix_n4 {
+      {"d db -> e- e+", {0.0003553793251265258}},
+  };
+  check_points("Comix: 2 -> 2 Results", _phase_space_points_n4,
+               me2_results_comix_n4);
 }

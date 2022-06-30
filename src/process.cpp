@@ -6,7 +6,8 @@
 #include <sstream>
 #include <vector>
 
-Process::Process(const std::string& _proc_str)
+Process::Process(const std::string& _proc_str, const SM_parameters& sm)
+    : g_s {sm.qcd.g()}, g_em {sm.ew.g()}
 {
   auto proc_str = _proc_str;
 
@@ -114,9 +115,8 @@ double Process::averaging_factor(const Helicity_settings& hel_settings) const
 
 double Process::coupling_factor() const
 {
-  double fac {std::pow(sqrt(4.0 * M_PI * QCD_ALPHA_MZ),
-                       2 * (n - 2 * _n_lepton_pairs) - 4)};
-  fac *= std::pow(sqrt(4.0 * M_PI * QED_ALPHA_MZ), 4 * _n_lepton_pairs);
+  double fac {std::pow(g_s, 2 * (n - 2 * _n_lepton_pairs) - 4)};
+  fac *= std::pow(g_em, 4 * _n_lepton_pairs);
   return fac;
 }
 

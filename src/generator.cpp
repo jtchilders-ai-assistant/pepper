@@ -5,15 +5,19 @@
 #include "settings.h"
 #include <chrono>
 
-Generator::Generator(const Settings& s)
-    : proc {s.process}, perm {proc}, colour_summer {proc.qcd_only_uid(),
-                                                    perm.n_qcd(), s},
+Generator::Generator(const Settings& s, const SM_parameters& sm)
+    : proc {s.process, sm}, perm {proc}, colour_summer {proc.qcd_only_uid(),
+                                                        perm.n_qcd(), s},
       evt {proc.n_ptcl(), s.helicity_settings, perm.n(), s.batch_size},
-      rambo {proc.n_ptcl(), 14000, proc.masses()}, cuts {proc.n_ptcl(), 20.0,
-                                                         2.5, 0.4},
-      hel_conf {s.helicity_settings, perm, proc.n_ptcl()}, bg {proc.n_ptcl()},
-      me2_only {s.me2_only}
+      rambo {proc.n_ptcl(), 14000, proc.masses()},
+      cuts {proc.n_ptcl(), 20.0, 2.5, 0.4}, hel_conf {s.helicity_settings, perm,
+                                                      proc.n_ptcl()},
+      bg {proc.n_ptcl(), sm}, me2_only {s.me2_only}
 {
+  // Only when an external lepton pair is present, we need to do another
+  // recursion pass with the Z as a propagator (instead of the photon).
+  if (proc.n_lepton_pairs() > 0 && sm.ew.z_enabled)
+    active_neutral_gauge_bosons.push_back(Z);
 }
 
 void Generator::optimise()
@@ -69,9 +73,12 @@ void Generator::optimise()
         bg.reset_matrix_elements(_evt, _hel_conf, qcd_perm_idx);
         for (int qed_perm_idx {0}; qed_perm_idx < perm.n_qed(qcd_perm_idx);
              ++qed_perm_idx, ++perm_idx) {
-          bg.prepare(_evt, _hel_conf, perm, perm_idx);
-          bg.perform(_evt);
-          bg.update_matrix_elements(_evt, _hel_conf, perm, qcd_perm_idx);
+          for (Ptcl_num boson : active_neutral_gauge_bosons) {
+            bg.set_active_neutral_gauge_boson(boson);
+            bg.prepare(_evt, _hel_conf, perm, perm_idx);
+            bg.perform(_evt);
+            bg.update_matrix_elements(_evt, _hel_conf, perm, qcd_perm_idx);
+          }
         }
       }
       colour_summer.update_me2(_evt, _hel_conf.settings());
@@ -149,9 +156,16 @@ MC_result Generator::generate_batches(int n_batches)
         bg.reset_matrix_elements(evt, hel_conf, qcd_perm_idx);
         for (int qed_perm_idx {0}; qed_perm_idx < perm.n_qed(qcd_perm_idx);
              ++qed_perm_idx, ++perm_idx) {
-          bg.prepare(evt, hel_conf, perm, perm_idx);
-          bg.perform(evt);
-          bg.update_matrix_elements(evt, hel_conf, perm, qcd_perm_idx);
+          for (Ptcl_num boson : active_neutral_gauge_bosons) {
+            bg.set_active_neutral_gauge_boson(boson);
+            // TODO: Don't use prepare in this inner loop, only  its resetting
+            // the internal currents to zero, Or come with some partial caching
+            // and only set some to zero. Adapt the optimisation loop
+            // accordingly.
+            bg.prepare(evt, hel_conf, perm, perm_idx);
+            bg.perform(evt);
+            bg.update_matrix_elements(evt, hel_conf, perm, qcd_perm_idx);
+          }
         }
       }
       evt.debug_me(0);

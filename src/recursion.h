@@ -10,7 +10,12 @@ class Helicity_configurations;
 
 class BG_recursion {
 public:
-  BG_recursion(int n_ptcl) : n {n_ptcl} {}
+  BG_recursion(int n_ptcl, const SM_parameters& sm)
+      : n {n_ptcl}, stripped_g_ew_right {sm.ew.g_right() / sm.ew.g()},
+        stripped_g_ew_left_1 {sm.ew.g_left_1() / sm.ew.g()},
+        stripped_g_ew_left_2 {sm.ew.g_left_2() / sm.ew.g()}
+  {
+  }
   void prepare(Event_data&, const Helicity_configurations&,
                const Permutations&, int perm_idx) const;
   void perform(Event_data&) const;
@@ -18,6 +23,10 @@ public:
                              int qcd_perm_idx) const;
   void update_matrix_elements(Event_data&, const Helicity_configurations&,
                               const Permutations&, int qcd_perm_idx) const;
+  void set_active_neutral_gauge_boson(Ptcl_num p)
+  {
+    active_neutral_gauge_boson = p;
+  }
 
 private:
   int index(int k, int l) const
@@ -30,26 +39,39 @@ private:
   }
 
   void evaluate_propagator(Event_data& evt, int i) const;
-  void evaluate_boson_propagator(Event_data& evt, int i) const;
+  void evaluate_massless_boson_propagator(Event_data& evt, int i) const;
+  void evaluate_massive_boson_propagator(Event_data& evt, int i, const C& complex_mass2) const;
   void evaluate_massless_quark_propagator(Event_data& evt, int i, Ptcl_num p) const;
-  void evaluate_massive_quark_propagator(Event_data& evt, int i, Ptcl_num p, double m) const;
+  void evaluate_massive_quark_propagator(Event_data& evt, int i, Ptcl_num p, const C& complex_mass2) const;
 
   void evaluate_3_vertex(Event_data& evt, int i1, int i2, int i3) const;
 
   void evaluate_ggg_vertex(Event_data& evt, int i1, int i2, int i3) const;
 
-  void evaluate_qgq_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p1, Ptcl_num p2) const;
-  void evaluate_massless_qgq_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p, const C& sign) const;
-  void evaluate_massive_qgq_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p, const C& sign) const;
+  void evaluate_fvf_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p1, Ptcl_num p2) const;
+  void evaluate_massless_qgq_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p, const C& cpl) const;
+  void evaluate_massive_qgq_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p, const C& cpl) const;
+  void evaluate_fzf_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p) const;
 
-  void evaluate_qqg_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p) const;
-  void evaluate_massless_qqg_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p3) const;
-  void evaluate_massive_qqg_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p3) const;
+  void evaluate_ffv_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p) const;
+  void evaluate_massless_ffv_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p3) const;
+  void evaluate_massive_ffv_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p3) const;
+  void evaluate_ffz_vertex(Event_data& evt, int i1, int i2, int i3) const;
 
   void evaluate_4_vertex(Event_data& evt, int i1, int i2, int i3, int i4) const;
 
   int n;
-};
 
+  // The neutral gauge boson used to combine lepton-antilepton pairs.
+  Ptcl_num active_neutral_gauge_boson {PHOTON};
+
+  // TODO: Introduce a function which disables only entries that are influenced
+  // by the active_neutral_gauge_boson choice, such that the re-calculation
+  // with another boson does not require to calculate all currents anew.
+
+  C stripped_g_ew_right;
+  C stripped_g_ew_left_1;
+  C stripped_g_ew_left_2;
+};
 
 #endif

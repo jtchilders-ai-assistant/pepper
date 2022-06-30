@@ -11,6 +11,7 @@
 #include "recursion.h"
 
 struct Settings;
+struct SM_parameters;
 
 struct MC_result {
   double mean {0.0};
@@ -20,7 +21,7 @@ struct MC_result {
 
 class Generator {
 public:
-  Generator(const Settings&);
+  Generator(const Settings&, const SM_parameters&);
   void optimise();
   MC_result generate_batches(int);
   const Event_data& event_data() const { return evt; }
@@ -40,6 +41,7 @@ private:
   Helicity_configurations hel_conf;
   BG_recursion bg;
   bool me2_only;
+  std::vector<Ptcl_num> active_neutral_gauge_bosons {PHOTON};
 };
 
 #endif

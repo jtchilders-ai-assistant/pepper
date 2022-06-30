@@ -12,7 +12,7 @@ struct Helicity_settings;
 class Process {
 
 public:
-  Process(const std::string& proc_str);
+  Process(const std::string& proc_str, const SM_parameters&);
   Ptcl_num operator[](int i) const { return particles[i]; }
   Ptcl_num particle_all_outgoing(int i) const;
   int n_ptcl() const { return n; };
@@ -39,6 +39,8 @@ private:
   int _n_quark_pairs {0};
   int _n_lepton_pairs {0};
   std::vector<Ptcl_num> particles;
+  double g_s {0.0};
+  double g_em {0.0};
 };
 
 #endif
