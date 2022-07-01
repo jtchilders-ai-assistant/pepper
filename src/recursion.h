@@ -18,6 +18,11 @@ public:
   }
   void prepare(Event_data&, const Helicity_configurations&,
                const Permutations&, int perm_idx) const;
+  // Reset all currents to zero and mark them for re-calculation.
+  void reset_internal_currents(Event_data&);
+  // Reset and mark only those currents that are affected by changing the
+  // QED/EW propagator that attached the leptons to the QCD amplitude.
+  void reset_internal_currents_for_qed_dependants(Event_data&);
   void perform(Event_data&) const;
   void reset_matrix_elements(Event_data&, const Helicity_configurations&,
                              int qcd_perm_idx) const;
@@ -36,6 +41,14 @@ private:
     // Alternate form (with double--int-conversions and double division, and
     // therefore not very efficient):
     // return (m-1)*(n-m/2.) + k;
+  }
+  int row(int k) const
+  {
+    return (n - 1) - k - 1;
+  }
+  int column(int m, int k) const
+  {
+    return k + m;
   }
 
   void evaluate_propagator(Event_data& evt, int i) const;
@@ -72,6 +85,11 @@ private:
   C stripped_g_ew_right;
   C stripped_g_ew_left_1;
   C stripped_g_ew_left_2;
+
+  // These are used to restrict the currents that have to be re-calculated in
+  // the recursion. Everything else is read-only.
+  int min_row {0};
+  int min_column {0};
 };
 
 #endif

@@ -73,9 +73,14 @@ void Generator::optimise()
         bg.reset_matrix_elements(_evt, _hel_conf, qcd_perm_idx);
         for (int qed_perm_idx {0}; qed_perm_idx < perm.n_qed(qcd_perm_idx);
              ++qed_perm_idx, ++perm_idx) {
+          bg.prepare(_evt, _hel_conf, perm, perm_idx);
           for (Ptcl_num boson : active_neutral_gauge_bosons) {
             bg.set_active_neutral_gauge_boson(boson);
-            bg.prepare(_evt, _hel_conf, perm, perm_idx);
+            if (boson == PHOTON) {
+              bg.reset_internal_currents(evt);
+            } else {
+              bg.reset_internal_currents_for_qed_dependants(evt);
+            }
             bg.perform(_evt);
             bg.update_matrix_elements(_evt, _hel_conf, perm, qcd_perm_idx);
           }
@@ -156,13 +161,14 @@ MC_result Generator::generate_batches(int n_batches)
         bg.reset_matrix_elements(evt, hel_conf, qcd_perm_idx);
         for (int qed_perm_idx {0}; qed_perm_idx < perm.n_qed(qcd_perm_idx);
              ++qed_perm_idx, ++perm_idx) {
+          bg.prepare(evt, hel_conf, perm, perm_idx);
           for (Ptcl_num boson : active_neutral_gauge_bosons) {
             bg.set_active_neutral_gauge_boson(boson);
-            // TODO: Don't use prepare in this inner loop, only  its resetting
-            // the internal currents to zero, Or come with some partial caching
-            // and only set some to zero. Adapt the optimisation loop
-            // accordingly.
-            bg.prepare(evt, hel_conf, perm, perm_idx);
+            if (boson == PHOTON) {
+              bg.reset_internal_currents(evt);
+            } else {
+              bg.reset_internal_currents_for_qed_dependants(evt);
+            }
             bg.perform(evt);
             bg.update_matrix_elements(evt, hel_conf, perm, qcd_perm_idx);
           }

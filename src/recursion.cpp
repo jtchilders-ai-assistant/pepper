@@ -92,8 +92,15 @@ void BG_recursion::prepare(Event_data& evt,
     }
     evt.internal_ptcl(to) = ptcl;
   }
+}
 
-  // Set all unknown internal currents to zero.
+void BG_recursion::reset_internal_currents(Event_data& evt)
+{
+  // After resetting everything to zero, there will be nothing left to re-use.
+  min_row = 0;
+  min_column = 0;
+
+  const int batch_size {evt.batch_size()};
   for (int to {n - 1}; to < n * (n - 1) / 2; ++to) {
     for (int i {0}; i < batch_size; ++i) {
       if (evt.w(i) == 0.0)
@@ -102,6 +109,51 @@ void BG_recursion::prepare(Event_data& evt,
       evt.internal_c1(i, to) = 0.0;
       evt.internal_c2(i, to) = 0.0;
       evt.internal_c3(i, to) = 0.0;
+    }
+  }
+}
+
+void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
+{
+  // We can re-use everything that is not directly affected by the EW
+  // propagator; find where that propagator enters the recursion and adapt
+  // min_row and min_column accordingly to restrict the recursion to the
+  // currents that are directly affected.
+  min_row = 0;
+  min_column = 0;
+  for (int to {0}; to < n - 1; ++to) {
+    const Ptcl_num ptcl {evt.internal_ptcl(to)};
+    if (!is_lepton(ptcl))
+      continue;
+    min_row = row(to);
+    min_column = column(to, 0) + 1;
+    break;
+  }
+
+  // Now set everything to zero which has to be recalculated.
+  const int batch_size {evt.batch_size()};
+
+  // Iterate diagonals of the current matrix.
+  for (int m {1}; m < n; m++) {
+
+    // Iterate entries on the mth diagonal.
+    for (int k {0}; k < n - m - 1; k++) {
+
+      // Ignore currents that should be left intact.
+      if (row(k) < min_row)
+        continue;
+      if (column(m, k) < min_column)
+        continue;
+
+      const int current {index(k, k + m)};
+      for (int i {0}; i < batch_size; ++i) {
+        if (evt.w(i) == 0.0)
+          continue;
+        evt.internal_c0(i, current) = 0.0;
+        evt.internal_c1(i, current) = 0.0;
+        evt.internal_c2(i, current) = 0.0;
+        evt.internal_c3(i, current) = 0.0;
+      }
     }
   }
 }
@@ -122,6 +174,13 @@ void BG_recursion::perform(Event_data& evt) const
 
     // Iterate entries on the mth diagonal.
     for (int k {0}; k < n - m - 1; k++) {
+
+      // Ignore currents that should be left intact.
+      if (min_row != 0 && row(k) < min_row)
+        continue;
+      if (min_column != 0 && column(m, k) < min_column)
+        continue;
+
       const int current {index(k, k + m)};
 #ifdef DEBUG_BG
       std::cout << "\x1B[32m";
