@@ -2,15 +2,38 @@
 #include "helicity_configurations.h"
 #include "math.h"
 #include "print.h"
+#include "settings.h"
 #include "utilities.h"
 #include <sstream>
 #include <vector>
 
-Process::Process(const std::string& _proc_str, const SM_parameters& sm)
+Process::Process(Settings& s, const SM_parameters& sm)
     : g_s {sm.qcd.g()}, g_em {sm.ew.g()}
 {
-  auto proc_str = _proc_str;
+  parse_proc_string(s.process);
 
+  // Validate settings for the constructed process, potentially modifying them
+  // to make sense. This is the reason we pass s as an in-out parameter.
+  if (_n_lepton_pairs > 0 && sm.ew.z_enabled &&
+      (s.helicity_settings.summing_options &
+       Helicity_summing_option::parity_symmetric)) {
+    println("WARNING: Parity symmetric helicity summation (`-Sp` or "
+            "`--helicity-summing parity_symmetric`) can not be used for "
+            "processes that involve EW interactions such as \"",
+            s.process, "\". Will disable and continue.");
+    s.helicity_settings.summing_options &=
+        ~Helicity_summing_option::parity_symmetric;
+  }
+}
+
+Process::Process(const std::string& proc_str, const SM_parameters& sm)
+    : g_s {sm.qcd.g()}, g_em {sm.ew.g()}
+{
+  parse_proc_string(proc_str);
+}
+
+void Process::parse_proc_string(std::string proc_str)
+{
   // The user can use double underscores instead of an arrow.
   replace_all(proc_str, "__", " -> ");
 

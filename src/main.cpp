@@ -12,8 +12,9 @@ int main(int argc, char* argv[])
   Msg::configure(s);
 
   SM_parameters sm;
+  Process proc {s, sm};
+  Generator gen {s, sm, std::move(proc)};
 
-  Generator gen {s, sm};
   gen.optimise();
   const MC_result result {gen.generate_batches(s.n_batches)};
 

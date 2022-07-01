@@ -21,7 +21,7 @@ struct MC_result {
 
 class Generator {
 public:
-  Generator(const Settings&, const SM_parameters&);
+  Generator(const Settings&, const SM_parameters&, Process);
   void optimise();
   MC_result generate_batches(int);
   const Event_data& event_data() const { return evt; }

@@ -8,10 +8,12 @@
 #include <vector>
 
 struct Helicity_settings;
+struct Settings;
 
 class Process {
 
 public:
+  Process(Settings&, const SM_parameters&);
   Process(const std::string& proc_str, const SM_parameters&);
   Ptcl_num operator[](int i) const { return particles[i]; }
   Ptcl_num particle_all_outgoing(int i) const;
@@ -29,6 +31,7 @@ public:
   double final_state_symmetry_factor() const;
 
 private:
+  void parse_proc_string(std::string proc_str);
   std::string particle_name(int i) const
   {
     return string_from_particle(particles[i]);

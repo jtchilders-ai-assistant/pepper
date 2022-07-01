@@ -5,9 +5,9 @@
 #include "settings.h"
 #include <chrono>
 
-Generator::Generator(const Settings& s, const SM_parameters& sm)
-    : proc {s.process, sm}, perm {proc}, colour_summer {proc.qcd_only_uid(),
-                                                        perm.n_qcd(), s},
+Generator::Generator(const Settings& s, const SM_parameters& sm, Process _proc)
+    : proc {std::move(_proc)}, perm {proc}, colour_summer {proc.qcd_only_uid(),
+                                                           perm.n_qcd(), s},
       evt {proc.n_ptcl(), s.helicity_settings, perm.n(), s.batch_size},
       rambo {proc.n_ptcl(), 14000, proc.masses()},
       cuts {proc.n_ptcl(), 20.0, 2.5, 0.4}, hel_conf {s.helicity_settings, perm,
