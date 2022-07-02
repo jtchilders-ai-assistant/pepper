@@ -66,6 +66,7 @@ public:
     return _n_helicities - n_inactive_helicities;
   }
   int n_helicities() const { return _n_helicities; }
+  double sampling_factor() const;
 
   void debug_current(const Event_data& evt) const;
   void debug_enabled_helicities(const Event_data& evt) const;

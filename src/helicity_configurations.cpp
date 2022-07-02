@@ -158,6 +158,14 @@ Helicity Helicity_configurations::helicity(int ptcl_idx) const
   return helicity(_current, ptcl_idx);
 }
 
+double Helicity_configurations::sampling_factor() const
+{
+  if (_settings.treatment == Helicity_treatment::sampled) {
+    return n_active_helicities() / (double)_n_helicities;
+  }
+  return 1.0;
+}
+
 void Helicity_configurations::precalculate_all_external_states(
     Event_data& evt, const Process& proc) const
 {

@@ -190,6 +190,7 @@ MC_result Generator::generate_batches(int n_batches)
   prefac *= proc.averaging_factor(hel_conf.settings());
   prefac *= proc.coupling_factor();
   prefac *= proc.final_state_symmetry_factor();
+  prefac *= hel_conf.sampling_factor();
   if (!me2_only) {
     prefac *= rambo.flux_factor();
     prefac *= 3.89379656e8; // conversion from natural units to GeV
