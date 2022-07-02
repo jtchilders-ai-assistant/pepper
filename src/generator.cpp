@@ -5,6 +5,8 @@
 #include "settings.h"
 #include <chrono>
 
+//#define BG1_HELICITY_SAMPLING_COMPATIBILITY_MODE 1
+
 Generator::Generator(const Settings& s, const SM_parameters& sm, Process _proc)
     : proc {std::move(_proc)}, perm {proc}, colour_summer {proc.qcd_only_uid(),
                                                            perm.n_qcd(), s},
@@ -22,10 +24,16 @@ Generator::Generator(const Settings& s, const SM_parameters& sm, Process _proc)
 
 void Generator::optimise()
 {
-  INFO("Run optimisation");
   // Make a copy of the main event loop's helicity settings, as we might need to
   // some adjustments next.
   Helicity_settings hel_settings {hel_conf.settings()};
+
+#ifdef BG1_HELICITY_SAMPLING_COMPATIBILITY_MODE
+  if (hel_settings.treatment == Helicity_treatment::sampled)
+    INFO("Skip optimisation as we are in BG1 Helicity Sampling Compatibility Mode.");
+  return;
+#endif
+  INFO("Run optimisation");
 
   if (hel_settings.treatment == Helicity_treatment::fixed)
     // For now, we only optimise to filter out non-zero helicity
