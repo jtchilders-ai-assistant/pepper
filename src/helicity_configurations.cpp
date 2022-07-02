@@ -158,6 +158,14 @@ Helicity Helicity_configurations::helicity(int ptcl_idx) const
   return helicity(_current, ptcl_idx);
 }
 
+Helicity Helicity_configurations::helicity(int conf_idx, int ptcl_idx) const
+{
+  auto h = static_cast<Helicity>((conf_idx & (1 << ptcl_idx)) >> ptcl_idx);
+  if (ptcl_idx < 2)
+    h = flip_helicity(h);
+  return h;
+}
+
 double Helicity_configurations::sampling_factor() const
 {
   if (_settings.treatment == Helicity_treatment::sampled) {
@@ -219,11 +227,6 @@ void Helicity_configurations::construct_external_state(
   }
 }
 
-Helicity Helicity_configurations::helicity(int conf_idx, int ptcl_idx) const
-{
-  return static_cast<Helicity>((conf_idx & (1 << ptcl_idx)) >> ptcl_idx);
-}
-
 void Helicity_configurations::debug_current(const Event_data& evt) const
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
@@ -240,7 +243,7 @@ void Helicity_configurations::debug_enabled_helicities(
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
-  DEBUG("[DEBUG] Enabled helicity configurations:");
+  DEBUG("Enabled helicity configurations:");
   int n_active_helicities {0};
   for (size_t i {0}; i < active_helicities.size(); ++i) {
     print(MARK_DEBUG, " - ", std::setw(3), i, " (");

@@ -4,6 +4,7 @@
 #include "rng.h"
 #include "settings.h"
 #include <chrono>
+#include <iomanip>
 
 //#define BG1_HELICITY_SAMPLING_COMPATIBILITY_MODE 1
 
@@ -99,13 +100,29 @@ void Generator::optimise()
       me2[_hel_conf.current()] = _evt.me2(0);
       me2_max = std::max(me2_max, std::abs(_evt.me2(0)));
     }
+    DEBUG("ME2_max = ", me2_max);
 
     for (size_t i{0}; i < me2.size(); ++i) {
+      if (Msg::verbosity >= Msg::Verbosity::debug) {
+        print(MARK_DEBUG, " - ", std::setw(3), i, " (");
+        for (int p {0}; p < evt.n_ptcl(); ++p) {
+          print(_hel_conf.helicity(i, p));
+        }
+        print(") = ", std::setw(12), std::left, me2[i], std::right);
+      }
       if (almost_zero(me2[i], 1e-18 * me2_max)) {
         // Configure the *proper* helicity configurations object to ignore this
         // helicity configuration since the corresponding colour-summed ME
         // evaluates to zero.
         hel_conf.set_enabled(i, false);
+        if (Msg::verbosity >= Msg::Verbosity::debug) {
+          println(" -> disabled");
+        }
+      }
+      else {
+        if (Msg::verbosity >= Msg::Verbosity::debug) {
+          println();
+        }
       }
       // NOTE: Do not activate helicity configurations that have already been
       // disabled.  This might be the case when cached_summing is used, because
@@ -123,7 +140,6 @@ void Generator::optimise()
 
   VERBOSE("Active helicities: ", hel_conf.n_active_helicities(), " of ",
           hel_conf.n_helicities());
-  hel_conf.debug_enabled_helicities(_evt);
 }
 
 MC_result Generator::generate_batches(int n_batches)
@@ -163,6 +179,7 @@ MC_result Generator::generate_batches(int n_batches)
       if (!should_precalculate_all_external_states) {
         hel_conf.precalculate_external_states(evt, proc);
       }
+      evt.debug_c(0);
 
       for (int qcd_perm_idx {0}, perm_idx {0}; qcd_perm_idx < n_qcd_perm;
            ++qcd_perm_idx) {

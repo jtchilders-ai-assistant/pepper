@@ -57,6 +57,7 @@ public:
   bool advance();
 
   Helicity helicity(int ptcl_idx) const;
+  Helicity helicity(int conf_idx, int ptcl_idx) const;
 
   void precalculate_all_external_states(Event_data&, const Process&) const;
   void precalculate_external_states(Event_data&, const Process&) const;
@@ -75,7 +76,6 @@ private:
   void
   construct_external_state(Event_data&, const Process&,
                            Helicity fixed_helicity = Helicity::unset) const;
-  Helicity helicity(int conf_idx, int ptcl_idx) const;
   Helicity_settings _settings;
   int _n_helicities;
   int _current;
