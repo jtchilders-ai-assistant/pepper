@@ -77,9 +77,9 @@ void Generator::optimise()
           for (Ptcl_num boson : active_neutral_gauge_bosons) {
             bg.set_active_neutral_gauge_boson(boson);
             if (boson == PHOTON) {
-              bg.reset_internal_currents(evt);
+              bg.reset_internal_currents(_evt);
             } else {
-              bg.reset_internal_currents_for_qed_dependants(evt);
+              bg.reset_internal_currents_for_qed_dependants(_evt);
             }
             bg.perform(_evt);
             bg.update_matrix_elements(_evt, _hel_conf, perm, qcd_perm_idx);
