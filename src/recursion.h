@@ -78,10 +78,6 @@ private:
   // The neutral gauge boson used to combine lepton-antilepton pairs.
   Ptcl_num active_neutral_gauge_boson {PHOTON};
 
-  // TODO: Introduce a function which disables only entries that are influenced
-  // by the active_neutral_gauge_boson choice, such that the re-calculation
-  // with another boson does not require to calculate all currents anew.
-
   C stripped_g_ew_right;
   C stripped_g_ew_left_1;
   C stripped_g_ew_left_2;
