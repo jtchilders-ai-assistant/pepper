@@ -110,10 +110,11 @@ constexpr inline Ptcl_num TAU_NEUTRINO      {16};
 constexpr inline Ptcl_num GLUON             {21};
 constexpr inline Ptcl_num PHOTON            {22};
 constexpr inline Ptcl_num Z                 {23};
+// NOTE: Remember to update LAST_PTCL below after adding a new particle here.
 
 // Mark largest particle identifier, such that it can be used to size
 // arrays/vectors.
-constexpr inline Ptcl_num LAST_PTCL {PHOTON};
+constexpr inline Ptcl_num LAST_PTCL {Z};
 
 namespace detail {
 std::vector<double> make_masses();
