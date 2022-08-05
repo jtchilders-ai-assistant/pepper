@@ -5,6 +5,7 @@
 #include "print.h"
 #include "process.h"
 #include "sm.h"
+#include <cassert>
 #include <numeric>
 #include <stack>
 

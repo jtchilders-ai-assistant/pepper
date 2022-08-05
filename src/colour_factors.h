@@ -1,6 +1,7 @@
 #ifndef COLOUR_FACTORS_H
 #define COLOUR_FACTORS_H
 
+#include <string>
 #include <vector>
 
 struct Settings;

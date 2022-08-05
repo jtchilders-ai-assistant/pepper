@@ -704,7 +704,7 @@ void BG_recursion::evaluate_fzf_vertex(Event_data& evt, int i1, int i2, int i3,
   const Helicity h {evt.helicity(i1)};
   const double charge {CHARGES[std::abs(p)]};
   C coupling;
-  if (p > 0 ^ h == Helicity::minus) {
+  if ((p > 0) ^ (h == Helicity::minus)) {
     // right-handed current
     coupling = -1i * charge * stripped_g_ew_right;
   }

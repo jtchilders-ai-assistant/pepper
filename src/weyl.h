@@ -3,6 +3,7 @@
 
 #include "helicity.h"
 #include "vec4.h"
+#include <cassert>
 
 struct Weyl : std::array<C, 2> {
   Weyl() {};

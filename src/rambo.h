@@ -7,7 +7,6 @@
 
 class Event_data;
 
-namespace {
 class Massless_rambo {
 
 public:
@@ -36,7 +35,6 @@ private:
   std::vector<double> masses;
   mutable std::vector<double> energies;
 };
-} // namespace
 
 class Rambo {
 

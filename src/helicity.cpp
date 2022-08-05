@@ -12,6 +12,7 @@ std::ostream& operator<<(std::ostream& os, Helicity h)
     case Helicity::minus:
       return os << "-";
   }
+  return os;
 }
 
 // Auxiliary vector k used to build polarisation vectors.

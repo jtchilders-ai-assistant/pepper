@@ -1,6 +1,7 @@
 #include "melia_dyck_permutator.h"
 #include "sm.h"
 
+#include <algorithm>
 #include <numeric>
 
 Melia_dyck_permutator::Melia_dyck_permutator(int n, int k,

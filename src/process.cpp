@@ -4,6 +4,7 @@
 #include "print.h"
 #include "settings.h"
 #include "utilities.h"
+#include <iterator>
 #include <sstream>
 #include <vector>
 

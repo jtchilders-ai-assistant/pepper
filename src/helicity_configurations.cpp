@@ -7,6 +7,7 @@
 #include "sm.h"
 #include "weyl.h"
 #include <array>
+#include <cassert>
 #include <iomanip>
 #include <string>
 
@@ -26,6 +27,7 @@ std::string to_string(Helicity_treatment h)
   case Helicity_treatment::fixed:
     return "Constant";
   }
+  assert(false);
 }
 
 Helicity_summing_options to_helicity_summing_options(const std::string& s)
@@ -146,6 +148,7 @@ bool Helicity_configurations::advance()
     return true;
   }
   }
+  assert(false);
 }
 
 Helicity Helicity_configurations::helicity(int ptcl_idx) const

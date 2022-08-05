@@ -3,7 +3,6 @@
 
 #include <fstream>
 #include <iostream>
-#include <string>
 
 Colour_factors::Colour_factors(const std::string& qcd_only_proc_uid, int n_perm,
                                const Settings& s)
