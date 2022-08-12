@@ -11,6 +11,8 @@ int ri(int min, int max)
   return (int)((diff + 1.0) * rd()) + min;
 }
 
+#if !CUDA_ENABLED
+
 void fill_random_numbers(Event_data& evt)
 {
   size_t size = evt.r().size();
@@ -28,3 +30,5 @@ void fill_random_numbers(Event_data& evt)
     }
   }
 }
+
+#endif

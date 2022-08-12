@@ -4,6 +4,17 @@ project(bg2)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
 
+# optionally enable CUDA support, cf.
+# https://cliutils.gitlab.io/modern-cmake/chapters/packages/CUDA.html
+include(CheckLanguage)
+check_language(CUDA)
+if(CMAKE_CUDA_COMPILER)
+  set(CUDA_ENABLED 1)
+  enable_language(CUDA)
+else()
+  message(STATUS "No CUDA support detected.")
+endif()
+
 configure_file (
   "${PROJECT_SOURCE_DIR}/config.h.in"
   "${PROJECT_BINARY_DIR}/config.h"
