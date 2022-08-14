@@ -8,7 +8,10 @@ find_package(CUDAToolkit)
 set(CUDA_FOUND ${CUDAToolkit_FOUND})
 
 if (CUDA_FOUND)
+  message(STATUS "This build will use CUDA support.")
   include(CMake/EnableCUDALanguage.cmake)
+else()
+  message(STATUS "This build will not use CUDA support.")
 endif()
 
 configure_file (
