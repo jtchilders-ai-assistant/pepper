@@ -1,7 +1,6 @@
+#include "config.h"
 #include "rng.h"
 #include "event_data.h"
-
-void init_random_seed() { std::srand(0); }
 
 double rd() { return std::rand() * 1.0 / RAND_MAX; }
 
@@ -11,7 +10,9 @@ int ri(int min, int max)
   return (int)((diff + 1.0) * rd()) + min;
 }
 
-#if !CUDA_ENABLED
+#if !CUDA_FOUND
+
+void init_random_seed() { std::srand(0); }
 
 void fill_random_numbers(Event_data& evt)
 {

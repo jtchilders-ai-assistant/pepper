@@ -4,15 +4,11 @@ project(bg2)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
 
-# optionally enable CUDA support, cf.
-# https://cliutils.gitlab.io/modern-cmake/chapters/packages/CUDA.html
-include(CheckLanguage)
-check_language(CUDA)
-if(CMAKE_CUDA_COMPILER)
-  set(CUDA_ENABLED 1)
-  enable_language(CUDA)
-else()
-  message(STATUS "No CUDA support detected.")
+find_package(CUDAToolkit)
+set(CUDA_FOUND ${CUDAToolkit_FOUND})
+
+if (CUDA_FOUND)
+  include(CMake/EnableCUDALanguage.cmake)
 endif()
 
 configure_file (
@@ -99,8 +95,17 @@ add_library(bg2lib
   src/rng.h
   src/bitmask/bitmask.h)
 
+if (CUDA_FOUND)
+  add_library(bg2cudalib src/rng.cu)
+endif()
+
 add_executable(bg2 src/main.cpp)
 add_executable(bg2_test tests/main.cpp tests/doctest.h)
 
 target_link_libraries(bg2 bg2lib)
 target_link_libraries(bg2_test bg2lib)
+
+if (CUDA_FOUND)
+  target_link_libraries(bg2 bg2cudalib ${CUDA_curand_LIBRARY})
+  target_link_libraries(bg2_test bg2cudalib ${CUDA_curand_LIBRARY})
+endif()

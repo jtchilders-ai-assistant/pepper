@@ -1,5 +1,8 @@
-#if CUDA_ENABLED
+#include "config.h"
 
+#if CUDA_FOUND
+
+#include "event_data.h"
 #include <cuda.h>
 #include <curand.h>
 #include <stdio.h>
@@ -9,7 +12,7 @@
   do {                                                                         \
     if ((x) != cudaSuccess) {                                                  \
       printf("Error at %s:%d\n", __FILE__, __LINE__);                          \
-      return EXIT_FAILURE;                                                     \
+      abort();                                                                 \
     }                                                                          \
   } while (0)
 
@@ -17,25 +20,31 @@
   do {                                                                         \
     if ((x) != CURAND_STATUS_SUCCESS) {                                        \
       printf("Error at %s:%d\n", __FILE__, __LINE__);                          \
-      return EXIT_FAILURE;                                                     \
+      abort();                                                                 \
     }                                                                          \
   } while (0)
 
-void fill_random_numbers(Event_data& evt)
+curandGenerator_t gen;
+
+void init_random_seed()
 {
-  const size_t n = evt.r().size();
-  size_t i;
-  curandGenerator_t gen;
-  double *devData, *hostData = &evt.r();
-
-  /* Allocate n floats on device */
-  CUDA_CALL(cudaMalloc((void**)&devData, n * sizeof(double)));
-
   /* Create pseudo-random number generator */
+  // TODO: Destroy the generator:
+  //   CURAND_CALL(curandDestroyGenerator(gen));
+  // TODO: The RNG should be created independent of the init_random_seed call.
   CURAND_CALL(curandCreateGenerator(&gen, CURAND_RNG_PSEUDO_DEFAULT));
 
   /* Set seed */
   CURAND_CALL(curandSetPseudoRandomGeneratorSeed(gen, 1234ULL));
+}
+
+void fill_random_numbers(Event_data& evt)
+{
+  const size_t n = evt.r().size();
+  double *devData, *hostData = &evt.r()[0];
+
+  /* Allocate n doubles on device */
+  CUDA_CALL(cudaMalloc((void**)&devData, n * sizeof(double)));
 
   /* Generate n doubles on device */
   CURAND_CALL(curandGenerateUniformDouble(gen, devData, n));
@@ -44,17 +53,9 @@ void fill_random_numbers(Event_data& evt)
   // TODO: Remove this when the next kernel in the pipeline is implemented for
   // on-device execution, directly write to device data within evt then.
   CUDA_CALL(
-      cudaMemcpy(hostData, devData, n * sizeof(float), cudaMemcpyDeviceToHost));
-
-  /* Show result */
-  // TODO: Remove this as soon as we are done debugging this kernel.
-  for (i = 0; i < n; i++) {
-    printf("%1.4f ", hostData[i]);
-  }
-  printf("\n");
+      cudaMemcpy(hostData, devData, n * sizeof(double), cudaMemcpyDeviceToHost));
 
   /* Cleanup */
-  CURAND_CALL(curandDestroyGenerator(gen));
   CUDA_CALL(cudaFree(devData));
 }
 
