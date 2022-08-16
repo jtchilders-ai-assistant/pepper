@@ -2,9 +2,8 @@
 
 #if CUDA_FOUND
 
-#include "event_data.h"
+#include "rng.h"
 #include <cuda.h>
-#include <curand.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -24,24 +23,25 @@
     }                                                                          \
   } while (0)
 
-curandGenerator_t gen;
-
-void init_random_seed()
+Rng::Rng()
 {
-  /* Create pseudo-random number generator */
-  // TODO: Destroy the generator:
-  //   CURAND_CALL(curandDestroyGenerator(gen));
-  // TODO: The RNG should be created independent of the init_random_seed call.
   CURAND_CALL(curandCreateGenerator(&gen, CURAND_RNG_PSEUDO_DEFAULT));
+}
 
-  /* Set seed */
+void Rng::reset()
+{
   CURAND_CALL(curandSetPseudoRandomGeneratorSeed(gen, 1234ULL));
 }
 
-void fill_random_numbers(Event_data& evt)
+Rng::~Rng()
 {
-  const size_t n = evt.r().size();
-  double *devData, *hostData = &evt.r()[0];
+  CURAND_CALL(curandDestroyGenerator(gen));
+}
+
+void Rng::fill_d(std::vector<double>& to)
+{
+  const size_t n = to.size();
+  double *devData, *hostData = &to[0];
 
   /* Allocate n doubles on device */
   CUDA_CALL(cudaMalloc((void**)&devData, n * sizeof(double)));

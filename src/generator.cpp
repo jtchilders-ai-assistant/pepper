@@ -54,7 +54,7 @@ void Generator::optimise()
   // if their *sum* gives zero, only then can we safely disable the
   // configuration.
 
-  init_random_seed();
+  rng.reset();
   const int n_qcd_perm {perm.n_qcd()};
   int n_passed = 0;
 
@@ -145,7 +145,7 @@ void Generator::optimise()
 MC_result Generator::generate_batches(int n_batches)
 {
   INFO("Begin generating ", n_batches, " event batch(es)");
-  init_random_seed();
+  rng.reset();
 
   double sum {0.0};
   double sum2 {0.0};

@@ -21,6 +21,7 @@ double Event_data::xs2_sum() const
   return sum;
 }
 
+#if !CUDA_FOUND
 void Event_data::fill_r()
 {
   //size_t size = _r.size();
@@ -34,13 +35,14 @@ void Event_data::fill_r()
   for (int i {0}; i < _batch_size; i++) {
     for (int p {2}; p < _n_ptcl; ++p) {
       for (int c {0}; c < 4; ++c) {
-        _r[((p - 2) * 4 + c) * _batch_size + i] = rd();
+        _r[((p - 2) * 4 + c) * _batch_size + i] = rng.d();
       }
     }
   }
   if (_r.size() > static_cast<size_t>(((_n_ptcl - 2) * 4) * _batch_size))
-    _r[((_n_ptcl - 2) * 4) * _batch_size] = rd();
+    _r[((_n_ptcl - 2) * 4) * _batch_size] = rng.d();
 }
+#endif
 
 void Event_data::debug_r(int evt)
 {

@@ -1,9 +1,8 @@
 #include "rng.h"
-#include "config.h"
 #include "event_data.h"
 #include "print.h"
 
-double rd() { return std::rand() * 1.0 / RAND_MAX; }
+Rng rng = Rng();
 
 int ri(double r, int min, int max)
 {
@@ -13,6 +12,12 @@ int ri(double r, int min, int max)
 
 #if !CUDA_FOUND
 
-void init_random_seed() { std::srand(0); }
+Rng::Rng() {}
+
+Rng::~Rng() {}
+
+void Rng::reset() { std::srand(0); }
+
+double Rng::d() const { return std::rand() * 1.0 / RAND_MAX; }
 
 #endif
