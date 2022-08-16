@@ -1,5 +1,6 @@
 #include "event_data.h"
 #include "print.h"
+#include "rng.h"
 
 #include <array>
 #include <iomanip>
@@ -18,6 +19,41 @@ double Event_data::xs2_sum() const
   for (int i {0}; i < _batch_size; ++i)
     sum += _w[i] * _w[i] * _me2[i] * _me2[i];
   return sum;
+}
+
+void Event_data::fill_r()
+{
+  //size_t size = _r.size();
+  //for (size_t i {0}; i < size; ++i)
+  //  r()[i] = rd();
+
+  // TODO: Reinstate the above fill variant, which is more efficient.  The
+  // temporary method below is designed for direct comparisons with BlockGen v1
+  // irrespective of the batch size.
+
+  for (int i {0}; i < _batch_size; i++) {
+    for (int p {2}; p < _n_ptcl; ++p) {
+      for (int c {0}; c < 4; ++c) {
+        _r[((p - 2) * 4 + c) * _batch_size + i] = rd();
+      }
+    }
+  }
+  if (_r.size() > static_cast<size_t>(((_n_ptcl - 2) * 4) * _batch_size))
+    _r[((_n_ptcl - 2) * 4) * _batch_size] = rd();
+}
+
+void Event_data::debug_r(int evt)
+{
+  if (Msg::verbosity < Msg::Verbosity::debug)
+    return;
+  DEBUG("Random numbers for evt ", evt + 1, "/", _batch_size, ':');
+  for (int ptcl {2}; ptcl < _n_ptcl; ++ptcl) {
+    DEBUG("p #", ptcl, " = ", r_mom(evt, ptcl, 0));
+    DEBUG("p #", ptcl, " = ", r_mom(evt, ptcl, 1));
+    DEBUG("p #", ptcl, " = ", r_mom(evt, ptcl, 2));
+    DEBUG("p #", ptcl, " = ", r_mom(evt, ptcl, 3));
+  }
+  DEBUG("h #", 0, " = ", r_hel());
 }
 
 void Event_data::debug_p(int evt)

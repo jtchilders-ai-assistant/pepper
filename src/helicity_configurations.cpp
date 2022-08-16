@@ -118,7 +118,7 @@ void Helicity_configurations::set_enabled(int idx, bool enabled)
   }
 }
 
-bool Helicity_configurations::advance()
+bool Helicity_configurations::advance(Event_data& evt)
 {
   switch (_settings.treatment) {
   case Helicity_treatment::summed: {
@@ -130,7 +130,7 @@ bool Helicity_configurations::advance()
   case Helicity_treatment::sampled: {
     if (_current != -1)
       return false;
-    int selector {ri(1, _n_helicities - n_inactive_helicities)};
+    int selector {ri(evt.r_hel(), 1, _n_helicities - n_inactive_helicities)};
     for (int i {0};; ++i) {
       if (active_helicities[i])
         selector--;

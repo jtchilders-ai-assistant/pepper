@@ -65,7 +65,7 @@ void Generator::optimise()
   Helicity_configurations _hel_conf {hel_settings, perm, proc.n_ptcl()};
 
   for (int b {0}; b < 1; ++b) {
-    fill_random_numbers(_evt);
+    evt.fill_r();
     rambo.fill_momenta(_evt);
     n_passed += cuts.fill(_evt);
     if (!n_passed) {
@@ -75,7 +75,7 @@ void Generator::optimise()
     _hel_conf.precalculate_all_external_states(_evt, proc);
     std::vector<double> me2(_hel_conf.n_helicities(), 0.0);
     double me2_max {0.0};
-    for (_hel_conf.reset(); _hel_conf.advance();) {
+    for (_hel_conf.reset(); _hel_conf.advance(_evt);) {
       colour_summer.reset_me2(_evt);
       for (int qcd_perm_idx {0}, perm_idx {0}; qcd_perm_idx < n_qcd_perm;
            ++qcd_perm_idx) {
@@ -158,7 +158,8 @@ MC_result Generator::generate_batches(int n_batches)
 
   const auto t0 = std::chrono::high_resolution_clock::now();
   for (int b {0}; b < n_batches; ++b) {
-    fill_random_numbers(evt);
+    evt.fill_r();
+    evt.debug_r(0);
     rambo.fill_momenta(evt);
     const int n_passed = cuts.fill(evt);
     if (n_passed == 0)
@@ -173,7 +174,7 @@ MC_result Generator::generate_batches(int n_batches)
       hel_conf.precalculate_all_external_states(evt, proc);
     }
 
-    for (hel_conf.reset(); hel_conf.advance();) {
+    for (hel_conf.reset(); hel_conf.advance(evt);) {
       hel_conf.debug_current(evt);
 
       if (!should_precalculate_all_external_states) {

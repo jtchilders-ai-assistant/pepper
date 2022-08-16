@@ -33,7 +33,14 @@ public:
         // current.
         n_me {n_perm * (hel_settings.cached_summing() ? 2 : 1)},
 
-        _w(_batch_size, 1.0), _r(_batch_size * 4 * (_n_ptcl - 2), -1.0),
+        _w(_batch_size, 1.0),
+
+        _r( // Random numbers for sampling momenta:
+            _batch_size * (4 * (_n_ptcl - 2))
+                // Optionally one random number to select a helicity:
+                +
+                (hel_settings.treatment == Helicity_treatment::sampled ? 1 : 0),
+            -1.0),
 
         _e(_batch_size * (n_internal_states + n_external_states), 0.0),
         _px(_batch_size * (n_internal_states + n_external_states), 0.0),
@@ -69,9 +76,12 @@ public:
       w_i *= fac;
   }
 
-  // This must not be used to change the form of _r, just to update its entries.
-  std::vector<double>& r() { return _r; }
   double r(int evt, int i) const { return _r[i * _batch_size + evt]; }
+  void fill_r();
+
+  // Convenience methods to pick the appropriate random number for each purpose.
+  double r_mom(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
+  double r_hel() const { return r(0, (_n_ptcl - 2) * 4); }
 
   Vec4 p(int evt, int ptcl) const
   {
@@ -320,6 +330,7 @@ public:
       me2_i *= fac;
   }
 
+  void debug_r(int evt);
   void debug_p(int evt);
   void debug_c(int evt);
   void debug_internal_c(int evt);

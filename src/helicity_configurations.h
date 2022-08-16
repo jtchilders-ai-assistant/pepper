@@ -54,7 +54,7 @@ public:
   void set_enabled(int idx, bool enabled);
 
   void reset() { _current = -1; }
-  bool advance();
+  bool advance(Event_data&);
 
   Helicity helicity(int ptcl_idx) const;
   Helicity helicity(int conf_idx, int ptcl_idx) const;

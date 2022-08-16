@@ -78,10 +78,10 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
     // and calculate sum of momenta Q to prepare the transformation in (2.5).
     Vec4 Q {0.0, 0.0, 0.0, 0.0};
     for (int p {2}; p < n; p++) {
-      const double c = 2.0 * evt.r(i, (p - 2) * 4 + 0) - 1.0;
-      const double phi = 2.0 * M_PI * evt.r(i, (p - 2) * 4 + 1);
+      const double c = 2.0 * evt.r_mom(i, p, 0) - 1.0;
+      const double phi = 2.0 * M_PI * evt.r_mom(i, p, 1);
       evt.e(i, p) =
-          -std::log(evt.r(i, (p - 2) * 4 + 2) * evt.r(i, (p - 2) * 4 + 3));
+          -std::log(evt.r_mom(i, p, 2) * evt.r_mom(i, p, 3));
       evt.px(i, p) = evt.e(i, p) * std::sqrt(1.0 - c * c) * std::cos(phi);
       evt.py(i, p) = evt.e(i, p) * std::sqrt(1.0 - c * c) * std::sin(phi);
       evt.pz(i, p) = evt.e(i, p) * c;

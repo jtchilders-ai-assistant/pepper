@@ -279,7 +279,7 @@ DOCTEST_TEST_CASE("gggg event")
   DOCTEST_CHECK(evt.c3(0, 3, Helicity::minus).imag() == doctest::Approx(-0.043209906253214421));
 
   gen.helicity_configurations().reset();
-  gen.helicity_configurations().advance();
+  gen.helicity_configurations().advance(evt);
   int n_ptcl {gen.process().n_ptcl()};
   for (int p {0}; p < gen.permutations().n(); ++p) {
     const int finally_contracted_index {gen.permutations().get(p, 0)};
