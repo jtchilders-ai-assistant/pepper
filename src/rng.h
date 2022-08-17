@@ -5,7 +5,10 @@
 #include <vector>
 
 #if CUDA_FOUND && !FORCE_HOST_RNG
+#include "cuda_utilities.h"
+#include <cuda.h>
 #include <curand.h>
+#include <thrust/device_ptr.h>
 #else
 #include <random>
 #endif
@@ -17,7 +20,20 @@ public:
   Rng();
   ~Rng();
   void reset();
-  void fill_d(std::vector<double>&);
+  template <typename T>
+  void fill_d(T& v)
+  {
+#if CUDA_FOUND && !FORCE_HOST_RNG
+    const size_t n = v.size();
+    double* devData = thrust::raw_pointer_cast(&v[0]);
+    CURAND_CALL(curandGenerateUniformDouble(gen, devData, n));
+#else
+    const size_t n = v.size();
+    for (size_t i {0}; i < n; ++i) {
+      v[i] = d();
+    }
+#endif
+  }
 
 #if CUDA_FOUND && !FORCE_HOST_RNG
 

@@ -3,6 +3,7 @@
 
 #include "colour_factors.h"
 #include "event_data.h"
+#include "helicity_configurations.h"
 #include "print.h"
 
 class Event_data;

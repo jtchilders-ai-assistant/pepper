@@ -1,55 +1,140 @@
 #include "event_data.h"
+#include "helicity_configurations.h"
 #include "print.h"
 #include "rng.h"
 
 #include <array>
 #include <iomanip>
 
+Event_data::Event_data(int n_ptcl, const Helicity_settings& hel_settings,
+                       int n_perm, int _batch_size)
+{
+  initialise_host_data(n_ptcl, hel_settings, n_perm, _batch_size);
+  initialise_device_data(hel_settings);
+}
+
+Event_data::Event_data(const Event_data& evt)
+{
+  h = evt.h;
+  copy_device_data(evt);
+}
+
+Event_data& Event_data::operator=(const Event_data& evt)
+{
+  h = evt.h;
+  copy_device_data(evt);
+  return *this;
+}
+
+void Event_data::initialise_host_data(int n_ptcl,
+                                      const Helicity_settings& hel_settings,
+                                      int n_perm, int _batch_size)
+{
+  h.batch_size = _batch_size;
+  h.n_ptcl = n_ptcl;
+  h.n_perm = n_perm;
+
+  h.n_internal_states = (n_ptcl * (n_ptcl - 1)) / 2;
+  h.n_external_states = n_ptcl;
+
+  // For helicity sampling, we need to hold the corresponding external
+  // states only.  For helicity summing, we want to precalculate and hold
+  // external states in both their "+" and "-" helicities.
+  // Strictly speaking, we do not need one of 2*n_ptcl states when using
+  // parity-symmetric summing, but its calculation time is negligible.
+  h.n_external_helicity_states = n_ptcl;
+  if (hel_settings.treatment == Helicity_treatment::summed)
+    h.n_external_helicity_states *= 2;
+
+  // For cached helicity summing, we need to store twice the number of
+  // matrix elements, both for the "+" and the "-" helicity of the final
+  // current.
+  h.n_me = n_perm;
+  if (hel_settings.cached_summing())
+    h.n_me *= 2;
+
+  h.w.resize(_batch_size, 1.0);
+
+  // Random numbers for sampling momenta
+  int n_random_numbers {_batch_size * (4 * (n_ptcl - 2))};
+  // Optionally add one random number for helicity sampling
+  if (hel_settings.treatment == Helicity_treatment::sampled)
+    n_random_numbers++;
+  h.r.resize(n_random_numbers, -1.0);
+
+  h.e.resize(_batch_size * (h.n_internal_states + h.n_external_states), 0.0);
+  h.px.resize(_batch_size * (h.n_internal_states + h.n_external_states), 0.0);
+  h.py.resize(_batch_size * (h.n_internal_states + h.n_external_states), 0.0);
+  h.pz.resize(_batch_size * (h.n_internal_states + h.n_external_states), 0.0);
+
+  h.x1.resize(_batch_size, 1.0);
+  h.x2.resize(_batch_size, 1.0);
+
+  h.c0.resize(_batch_size *
+              (h.n_internal_states + h.n_external_helicity_states));
+  h.c1.resize(_batch_size *
+              (h.n_internal_states + h.n_external_helicity_states));
+  h.c2.resize(_batch_size *
+              (h.n_internal_states + h.n_external_helicity_states));
+  h.c3.resize(_batch_size *
+              (h.n_internal_states + h.n_external_helicity_states));
+
+  h.ptcl.resize(h.n_internal_states + h.n_external_helicity_states);
+  h.hels.resize(h.n_internal_states);
+
+  h.me_real.resize(_batch_size * h.n_me, 0.0);
+  h.me_imag.resize(_batch_size * h.n_me, 0.0);
+  h.me2.resize(_batch_size, 0.0);
+}
+
+#if !CUDA_FOUND
+void Event_data::initialise_device_data(const Helicity_settings&) {}
+void Event_data::copy_device_data(const Event_data&) {}
+#endif
+
 double Event_data::xs_sum() const
 {
   double sum {0.0};
-  for (int i {0}; i < _batch_size; ++i)
-    sum += _w[i] * _me2[i];
+  for (int i {0}; i < h.batch_size; ++i)
+    sum += h.w[i] * h.me2[i];
   return sum;
 }
 
 double Event_data::xs2_sum() const
 {
   double sum {0.0};
-  for (int i {0}; i < _batch_size; ++i)
-    sum += _w[i] * _w[i] * _me2[i] * _me2[i];
+  for (int i {0}; i < h.batch_size; ++i)
+    sum += h.w[i] * h.w[i] * h.me2[i] * h.me2[i];
   return sum;
 }
 
+#if !CUDA_FOUND
 void Event_data::fill_r()
 {
-#if CUDA_FOUND
-  rng.fill_d(_r);
-#else
-  //rng.fill_d(_r);
+  //rng.fill_d(h.r);
 
   // TODO: Reinstate the above fill variant, which is more efficient.  The
   // temporary method below is designed for direct comparisons with BlockGen v1
   // irrespective of the batch size.
 
-  for (int i {0}; i < _batch_size; i++) {
-    for (int p {2}; p < _n_ptcl; ++p) {
+  for (int i {0}; i < h.batch_size; i++) {
+    for (int p {2}; p < h.n_ptcl; ++p) {
       for (int c {0}; c < 4; ++c) {
-        _r[((p - 2) * 4 + c) * _batch_size + i] = rng.d();
+        h.r[((p - 2) * 4 + c) * h.batch_size + i] = rng.d();
       }
     }
   }
-  if (_r.size() > static_cast<size_t>(((_n_ptcl - 2) * 4) * _batch_size))
-    _r[((_n_ptcl - 2) * 4) * _batch_size] = rng.d();
-#endif
+  if (h.r.size() > static_cast<size_t>(((h.n_ptcl - 2) * 4) * h.batch_size))
+    h.r[((h.n_ptcl - 2) * 4) * h.batch_size] = rng.d();
 }
+#endif
 
 void Event_data::debug_r(int evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
-  DEBUG("Random numbers for evt ", evt + 1, "/", _batch_size, ':');
-  for (int ptcl {2}; ptcl < _n_ptcl; ++ptcl) {
+  DEBUG("Random numbers for evt ", evt + 1, "/", h.batch_size, ':');
+  for (int ptcl {2}; ptcl < h.n_ptcl; ++ptcl) {
     DEBUG("p #", ptcl, " = ", r_mom(evt, ptcl, 0));
     DEBUG("p #", ptcl, " = ", r_mom(evt, ptcl, 1));
     DEBUG("p #", ptcl, " = ", r_mom(evt, ptcl, 2));
@@ -62,8 +147,8 @@ void Event_data::debug_p(int evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
-  DEBUG("External momenta for evt ", evt + 1, "/", _batch_size, ':');
-  for (int ptcl {0}; ptcl < _n_ptcl; ++ptcl) {
+  DEBUG("External momenta for evt ", evt + 1, "/", h.batch_size, ':');
+  for (int ptcl {0}; ptcl < h.n_ptcl; ++ptcl) {
     DEBUG("p #", ptcl, " = ", p(evt, ptcl));
   }
 }
@@ -72,12 +157,12 @@ void Event_data::debug_c(int evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
-  if (n_external_helicity_states == _n_ptcl) {
+  if (h.n_external_helicity_states == h.n_ptcl) {
     // For each particle, only a single helicity has been stored. This means
     // that we are dealing with a random sample of helicities or a fixed
     // helicity.
-    DEBUG("External currents for evt ", evt + 1, "/", _batch_size, ':');
-    for (int p {0}; p < _n_ptcl; ++p) {
+    DEBUG("External currents for evt ", evt + 1, "/", h.batch_size, ':');
+    for (int p {0}; p < h.n_ptcl; ++p) {
       CVec4 current {c(evt, p, Helicity::unset)};
       DEBUG("j #", p, " (", std::setw(2), ptcl(p), ") = ", current);
     }
@@ -86,11 +171,11 @@ void Event_data::debug_c(int evt)
     // For each particle, several helicities have been stored. This means that
     // we are dealing with a full set of precalculated external states intended
     // for helicity summing.
-    for (int h {0}; h < 2; ++h) {
-      DEBUG("External currents for evt ", evt + 1, "/", _batch_size,
-            ", helicity=", h, ':');
-      for (int p {0}; p < _n_ptcl; ++p) {
-        CVec4 current {c(evt, p, static_cast<Helicity>(h))};
+    for (int hel {0}; hel < 2; ++hel) {
+      DEBUG("External currents for evt ", evt + 1, "/", h.batch_size,
+            ", helicity=", hel, ':');
+      for (int p {0}; p < h.n_ptcl; ++p) {
+        CVec4 current {c(evt, p, static_cast<Helicity>(hel))};
         DEBUG("j #", p, " (", std::setw(2), ptcl(p), ") = ", current);
       }
     }
@@ -101,8 +186,8 @@ void Event_data::debug_internal_c(int evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
-  DEBUG("Internal currents for evt ", evt + 1, "/", _batch_size, ':');
-  for (int c {0}; c < n_internal_states; ++c) {
+  DEBUG("Internal currents for evt ", evt + 1, "/", h.batch_size, ':');
+  for (int c {0}; c < h.n_internal_states; ++c) {
     CVec4 current {internal_c(evt, c)};
     DEBUG("j #", c, " (", std::setw(2), internal_ptcl(c), ' ', helicity(c),
           ") = ", current);
@@ -114,7 +199,7 @@ void Event_data::debug_me(int evt)
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
   DEBUG("Matrix elements:");
-  for (int p {0}; p < n_perm; ++p) {
+  for (int p {0}; p < h.n_perm; ++p) {
     C me {me_real(evt, p), me_imag(evt, p)};
     DEBUG("perm #", p, " = ", me);
   }

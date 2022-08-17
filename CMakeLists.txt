@@ -55,6 +55,7 @@ add_compile_options(
 include_directories(.)
 
 add_library(bg2lib
+  src/host_event_data.h
   src/event_data.cpp
   src/event_data.h
   src/settings.h
@@ -104,7 +105,11 @@ add_library(bg2lib
   src/bitmask/bitmask.h)
 
 if (CUDA_FOUND)
-  add_library(bg2cudalib src/rng.cu)
+  add_library(bg2cudalib
+    src/rng.cu
+    src/device_event_data.cuh
+    src/device_event_data.cu
+    src/event_data.cu)
 endif()
 
 add_executable(bg2 src/main.cpp)

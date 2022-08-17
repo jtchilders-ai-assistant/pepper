@@ -18,14 +18,6 @@ Rng::~Rng() {}
 
 void Rng::reset() { gen.seed(); }
 
-void Rng::fill_d(std::vector<double>& v)
-{
-  const size_t n = v.size();
-  for (size_t i {0}; i < n; ++i) {
-    v[i] = d();
-  }
-}
-
 double Rng::d() { return dis(gen); }
 
 #endif

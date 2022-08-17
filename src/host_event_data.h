@@ -1,0 +1,54 @@
+#ifndef HOST_EVENT_DATA_H
+#define HOST_EVENT_DATA_H
+
+#include "helicity.h"
+#include "math.h"
+#include "sm.h"
+#include <vector>
+
+struct Host_event_data {
+
+  int batch_size;
+  int n_ptcl;
+  int n_perm;
+  int n_internal_states;
+  int n_external_states;
+  int n_external_helicity_states;
+  int n_me;
+
+  // Weights
+  std::vector<double> w;
+
+  // Random numbers
+  // TODO: Eventually, we do not need a copy of the random numbers
+  // on the host machine when CUDA is used. But for now, we copy them back
+  // before proceeding.
+  std::vector<double> r;
+
+  // Momenta
+  std::vector<double> e;
+  std::vector<double> px;
+  std::vector<double> py;
+  std::vector<double> pz;
+
+  // Longitudinal momentum fractions
+  std::vector<double> x1;
+  std::vector<double> x2;
+
+  // Currents
+  std::vector<C> c0;
+  std::vector<C> c1;
+  std::vector<C> c2;
+  std::vector<C> c3;
+
+  // Particle types and helicities
+  std::vector<Ptcl_num> ptcl;
+  std::vector<Helicity> hels;
+
+  // Matrix elements
+  std::vector<double> me_real;
+  std::vector<double> me_imag;
+  std::vector<double> me2;
+};
+
+#endif
