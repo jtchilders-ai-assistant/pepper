@@ -9,10 +9,15 @@ set(CUDA_FOUND ${CUDAToolkit_FOUND})
 
 if (CUDA_FOUND)
   message(STATUS "This build will use CUDA support.")
+  if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
+    set(CMAKE_CUDA_ARCHITECTURES 60)
+  endif()
   include(CMake/EnableCUDALanguage.cmake)
+  include(CMake/EnableThrust.cmake)
 else()
   message(STATUS "This build will not use CUDA support.")
 endif()
+
 
 configure_file (
   "${PROJECT_SOURCE_DIR}/config.h.in"
@@ -109,6 +114,6 @@ target_link_libraries(bg2 bg2lib)
 target_link_libraries(bg2_test bg2lib)
 
 if (CUDA_FOUND)
-  target_link_libraries(bg2 bg2cudalib ${CUDA_curand_LIBRARY})
-  target_link_libraries(bg2_test bg2cudalib ${CUDA_curand_LIBRARY})
+  target_link_libraries(bg2 bg2cudalib ${CUDA_curand_LIBRARY} Thrust)
+  target_link_libraries(bg2_test bg2cudalib ${CUDA_curand_LIBRARY} Thrust)
 endif()
