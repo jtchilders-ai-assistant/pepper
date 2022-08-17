@@ -16,8 +16,8 @@ Rng::Rng() {}
 
 Rng::~Rng() {}
 
-void Rng::reset() { std::srand(0); }
+void Rng::reset() { gen.seed(); }
 
-double Rng::d() const { return std::rand() * 1.0 / RAND_MAX; }
+double Rng::d() { return dis(gen); }
 
 #endif

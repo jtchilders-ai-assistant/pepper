@@ -6,6 +6,8 @@
 #if CUDA_FOUND
 #include <curand.h>
 #include <vector>
+#else
+#include <random>
 #endif
 
 class Event_data;
@@ -22,7 +24,11 @@ public:
 private:
   curandGenerator_t gen;
 #else
-  double d() const;
+  double d();
+
+private:
+  std::mt19937_64 gen;
+  std::uniform_real_distribution<double> dis {0.0, 1.0};
 #endif
 };
 
