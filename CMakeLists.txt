@@ -99,7 +99,7 @@ add_library(bg2lib
   src/bitmask/bitmask.h)
 
 if (CUDA_FOUND)
-  add_library(bg2cudalib src/rng.cu src/event_data.cu)
+  add_library(bg2cudalib src/rng.cu)
 endif()
 
 add_executable(bg2 src/main.cpp)

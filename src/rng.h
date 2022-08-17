@@ -2,10 +2,10 @@
 #define RNG_H
 
 #include "config.h"
-
-#if CUDA_FOUND
-#include <curand.h>
 #include <vector>
+
+#if CUDA_FOUND && !FORCE_HOST_RNG
+#include <curand.h>
 #else
 #include <random>
 #endif
@@ -17,9 +17,9 @@ public:
   Rng();
   ~Rng();
   void reset();
-
-#if CUDA_FOUND
   void fill_d(std::vector<double>&);
+
+#if CUDA_FOUND && !FORCE_HOST_RNG
 
 private:
   curandGenerator_t gen;

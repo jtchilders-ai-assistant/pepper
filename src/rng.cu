@@ -1,6 +1,6 @@
 #include "config.h"
 
-#if CUDA_FOUND
+#if CUDA_FOUND && !FORCE_HOST_RNG
 
 #include "rng.h"
 #include <cuda.h>
@@ -38,10 +38,10 @@ Rng::~Rng()
   CURAND_CALL(curandDestroyGenerator(gen));
 }
 
-void Rng::fill_d(std::vector<double>& to)
+void Rng::fill_d(std::vector<double>& v)
 {
-  const size_t n = to.size();
-  double *devData, *hostData = &to[0];
+  const size_t n = v.size();
+  double *devData, *hostData = &v[0];
 
   /* Allocate n doubles on device */
   CUDA_CALL(cudaMalloc((void**)&devData, n * sizeof(double)));

@@ -21,12 +21,12 @@ double Event_data::xs2_sum() const
   return sum;
 }
 
-#if !CUDA_FOUND
 void Event_data::fill_r()
 {
-  //size_t size = _r.size();
-  //for (size_t i {0}; i < size; ++i)
-  //  r()[i] = rd();
+#if CUDA_FOUND
+  rng.fill_d(_r);
+#else
+  //rng.fill_d(_r);
 
   // TODO: Reinstate the above fill variant, which is more efficient.  The
   // temporary method below is designed for direct comparisons with BlockGen v1
@@ -41,8 +41,8 @@ void Event_data::fill_r()
   }
   if (_r.size() > static_cast<size_t>(((_n_ptcl - 2) * 4) * _batch_size))
     _r[((_n_ptcl - 2) * 4) * _batch_size] = rng.d();
-}
 #endif
+}
 
 void Event_data::debug_r(int evt)
 {
