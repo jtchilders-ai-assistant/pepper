@@ -13,6 +13,9 @@ Device_event_data::Device_event_data(int n_ptcl,
 {
   (void)n_perm;
 
+  const int n_internal_states {(n_ptcl * (n_ptcl - 1)) / 2};
+  const int n_external_states {n_ptcl};
+
   // TODO: Reduce duplication with Event_data::Event_data
   // Random numbers for sampling momenta
   int n_random_numbers {batch_size * (4 * (n_ptcl - 2))};
@@ -20,4 +23,9 @@ Device_event_data::Device_event_data(int n_ptcl,
   if (hel_settings.treatment == Helicity_treatment::sampled)
     n_random_numbers++;
   r.resize(n_random_numbers, -1.0);
+
+  e.resize(batch_size * (n_internal_states + n_external_states), 0.0);
+  px.resize(batch_size * (n_internal_states + n_external_states), 0.0);
+  py.resize(batch_size * (n_internal_states + n_external_states), 0.0);
+  pz.resize(batch_size * (n_internal_states + n_external_states), 0.0);
 }

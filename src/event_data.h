@@ -297,17 +297,17 @@ public:
   void debug_internal_c(int evt);
   void debug_me(int evt);
 
-private:
-  void initialise_host_data(int n_ptcl, const Helicity_settings& hel_settings,
-                            int n_perm, int _batch_size);
-  void initialise_device_data(const Helicity_settings&);
-  void copy_device_data(const Event_data&);
-
   Host_event_data h;
 
 #if CUDA_FOUND
   std::unique_ptr<Device_event_data, Device_event_data_deleter> d;
 #endif
+
+private:
+  void initialise_host_data(int n_ptcl, const Helicity_settings& hel_settings,
+                            int n_perm, int _batch_size);
+  void initialise_device_data(const Helicity_settings&);
+  void copy_device_data(const Event_data&);
 };
 
 #endif

@@ -109,7 +109,8 @@ if (CUDA_FOUND)
     src/rng.cu
     src/device_event_data.cuh
     src/device_event_data.cu
-    src/event_data.cu)
+    src/event_data.cu
+    src/rambo.cu)
 endif()
 
 add_executable(bg2 src/main.cpp)

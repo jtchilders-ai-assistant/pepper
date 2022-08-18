@@ -10,5 +10,6 @@ struct Device_event_data {
                     int n_perm, int batch_size = 1);
 
   thrust::device_vector<double> r;
+  thrust::device_vector<double> e, px, py, pz;
 };
 #endif

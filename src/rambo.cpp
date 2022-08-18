@@ -38,6 +38,7 @@ void Rambo::update_weights(Event_data& evt) const
     mass_dresser.update_weights(evt);
 }
 
+#if !CUDA_FOUND
 void Rambo::fill_fixed_momenta(Event_data& evt) const
 {
   const size_t n {fixed_momenta.size()};
@@ -50,6 +51,7 @@ void Rambo::fill_fixed_momenta(Event_data& evt) const
     }
   }
 }
+#endif
 
 Massless_rambo::Massless_rambo(int _n, double _e_cms)
     : n {_n}, e_cms {_e_cms}, gamma_product {static_cast<double>(
