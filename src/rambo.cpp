@@ -59,6 +59,7 @@ Massless_rambo::Massless_rambo(int _n, double _e_cms)
 {
 }
 
+#if !CUDA_FOUND
 void Massless_rambo::fill_momenta(Event_data& evt) const
 {
   for (int i {0}; i < evt.batch_size(); ++i) {
@@ -98,7 +99,7 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
     const double gamma = Q[0] / M;
     const double a = 1.0 / (1.0 + gamma);
     const double x = w / M;
-    Vec3 b = Q.vec3() / (-M);
+    const Vec3 b = Q.vec3() / (-M);
 
     // Apply trafo (2.4) in Computer Physics Communications 40 (1986) 359—373
     for (int p {2}; p < n; p++) {
@@ -121,6 +122,7 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
     }
   }
 }
+#endif
 
 void Massless_rambo::update_weights(Event_data& evt) const
 {

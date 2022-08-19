@@ -28,4 +28,7 @@ Device_event_data::Device_event_data(int n_ptcl,
   px.resize(batch_size * (n_internal_states + n_external_states), 0.0);
   py.resize(batch_size * (n_internal_states + n_external_states), 0.0);
   pz.resize(batch_size * (n_internal_states + n_external_states), 0.0);
+
+  x1.resize(batch_size, 1.0);
+  x2.resize(batch_size, 1.0);
 }

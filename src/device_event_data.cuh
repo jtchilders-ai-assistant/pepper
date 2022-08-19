@@ -11,5 +11,6 @@ struct Device_event_data {
 
   thrust::device_vector<double> r;
   thrust::device_vector<double> e, px, py, pz;
+  thrust::device_vector<double> x1, x2;
 };
 #endif
