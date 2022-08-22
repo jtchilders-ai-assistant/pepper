@@ -1,7 +1,6 @@
 #include "rambo.h"
 #include "event_data.h"
 #include "math.h"
-#include "print.h"
 #include "vec3.h"
 #include "vec4.h"
 
@@ -62,6 +61,7 @@ Massless_rambo::Massless_rambo(int _n, double _e_cms)
 #if !CUDA_FOUND
 void Massless_rambo::fill_momenta(Event_data& evt) const
 {
+  const auto t0 = std::chrono::high_resolution_clock::now();
   for (int i {0}; i < evt.batch_size(); ++i) {
 
     // Incoming particles
@@ -121,6 +121,9 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
       evt.pz(i, p) = gamma_factor * (pz - beta * e);
     }
   }
+  const auto t1 = std::chrono::high_resolution_clock::now();
+  fill_momenta_duration +=
+      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 }
 #endif
 

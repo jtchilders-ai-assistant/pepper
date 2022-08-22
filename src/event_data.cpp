@@ -111,10 +111,10 @@ double Event_data::xs2_sum() const
 #if !CUDA_FOUND
 void Event_data::fill_r()
 {
-  //rng.fill_d(h.r);
+  rng.fill_d(h.r);
+  return;
 
-  // TODO: Reinstate the above fill variant, which is more efficient.  The
-  // temporary method below is designed for direct comparisons with BlockGen v1
+  // Note: The below variant is designed for direct comparisons with BlockGen v1
   // irrespective of the batch size.
 
   for (int i {0}; i < h.batch_size; i++) {

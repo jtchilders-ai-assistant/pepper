@@ -14,7 +14,10 @@ int ri(double r, int min, int max)
 
 Rng::Rng() {}
 
-Rng::~Rng() {}
+Rng::~Rng()
+{
+  VERBOSE("Rng loop duration: ", fill_d_duration.count() * 1e-6, " s");
+}
 
 void Rng::reset() { gen.seed(); }
 

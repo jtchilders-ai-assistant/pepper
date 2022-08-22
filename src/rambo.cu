@@ -99,6 +99,7 @@ void Rambo::fill_fixed_momenta(Event_data& evt) const
 
 void Massless_rambo::fill_momenta(Event_data& evt) const
 {
+  const auto t0 = std::chrono::high_resolution_clock::now();
   d_massless_rambo_fill_momenta<<<1, evt.batch_size()>>>(
       thrust::raw_pointer_cast(&evt.d->e[0]),
       thrust::raw_pointer_cast(&evt.d->px[0]),
@@ -110,6 +111,10 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
       evt.batch_size(),
       evt.n_ptcl(),
       e_cms);
+  CUDA_CALL(cudaDeviceSynchronize());
+  const auto t1 = std::chrono::high_resolution_clock::now();
+  fill_momenta_duration +=
+      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 
   // TODO: Later, there will be no need to copy back into host memory,
   // but for now, we need this for our iterative porting.

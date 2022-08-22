@@ -1,7 +1,9 @@
 #ifndef MASSLESS_RAMBO_H
 #define MASSLESS_RAMBO_H
 
+#include "print.h"
 #include "vec4.h"
+#include <chrono>
 #include <memory>
 #include <vector>
 
@@ -11,6 +13,10 @@ class Massless_rambo {
 
 public:
   Massless_rambo(int _n, double _e_cms);
+  ~Massless_rambo()
+  {
+    VERBOSE("Massless Rambo loop duration: ", fill_momenta_duration.count() * 1e-6, " s");
+  }
   void fill_momenta(Event_data&) const;
   void update_weights(Event_data&) const;
 
@@ -18,6 +24,7 @@ private:
   int n;
   double e_cms;
   double gamma_product;
+  mutable std::chrono::microseconds fill_momenta_duration {0};
 };
 
 class Mass_dresser {

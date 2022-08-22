@@ -19,6 +19,7 @@ void Rng::reset()
 Rng::~Rng()
 {
   CURAND_CALL(curandDestroyGenerator(gen));
+  VERBOSE("Rng loop duration: ", fill_d_duration.count() * 1e-6, " s");
 }
 
 #endif
