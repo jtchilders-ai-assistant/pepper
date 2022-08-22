@@ -65,7 +65,11 @@ void Generator::optimise()
   Helicity_configurations _hel_conf {hel_settings, perm, proc.n_ptcl()};
 
   for (int b {0}; b < 1; ++b) {
-    evt.fill_r();
+    // TODO: Accidentally, we found that setting all momenta to zero
+    // gives NaN MEs for all helicities that should be enabled.
+    // Could this be the most numerically stable way even to find them?
+    // You can test this by just commenting out the fill_r line.
+    _evt.fill_r();
     rambo.fill_momenta(_evt);
     n_passed += cuts.fill(_evt);
     if (!n_passed) {
