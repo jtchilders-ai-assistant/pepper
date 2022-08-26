@@ -4,20 +4,7 @@ project(bg2)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
 
-find_package(CUDAToolkit)
-set(CUDA_FOUND ${CUDAToolkit_FOUND})
-
-if (CUDA_FOUND)
-  message(STATUS "This build will use CUDA support.")
-  if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
-    set(CMAKE_CUDA_ARCHITECTURES 60)
-  endif()
-  include(CMake/EnableCUDALanguage.cmake)
-  include(CMake/EnableThrust.cmake)
-else()
-  message(STATUS "This build will not use CUDA support.")
-endif()
-
+include(CMake/EnableCUDAAndThrust.cmake)
 
 configure_file (
   "${PROJECT_SOURCE_DIR}/config.h.in"
@@ -104,15 +91,6 @@ add_library(bg2lib
   src/rng.h
   src/bitmask/bitmask.h)
 
-if (CUDA_FOUND)
-  add_library(bg2cudalib
-    src/rng.cu
-    src/device_event_data.cuh
-    src/device_event_data.cu
-    src/event_data.cu
-    src/rambo.cu)
-endif()
-
 add_executable(bg2 src/main.cpp)
 add_executable(bg2_test tests/main.cpp tests/doctest.h)
 
@@ -120,6 +98,15 @@ target_link_libraries(bg2 bg2lib)
 target_link_libraries(bg2_test bg2lib)
 
 if (CUDA_FOUND)
+
+  add_library(bg2cudalib
+    src/rng.cu
+    src/device_event_data.cuh
+    src/device_event_data.cu
+    src/event_data.cu
+    src/rambo.cu)
+
   target_link_libraries(bg2 bg2cudalib ${CUDA_curand_LIBRARY} Thrust)
   target_link_libraries(bg2_test bg2cudalib ${CUDA_curand_LIBRARY} Thrust)
+
 endif()
