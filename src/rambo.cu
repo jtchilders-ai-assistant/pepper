@@ -100,7 +100,7 @@ void Rambo::fill_fixed_momenta(Event_data& evt) const
 void Massless_rambo::fill_momenta(Event_data& evt) const
 {
   const auto t0 = std::chrono::high_resolution_clock::now();
-  d_massless_rambo_fill_momenta<<<1, evt.batch_size()>>>(
+  d_massless_rambo_fill_momenta<<<256, evt.batch_size()/256>>>(
       thrust::raw_pointer_cast(&evt.d->e[0]),
       thrust::raw_pointer_cast(&evt.d->px[0]),
       thrust::raw_pointer_cast(&evt.d->py[0]),
@@ -108,6 +108,17 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
       thrust::raw_pointer_cast(&evt.d->x1[0]),
       thrust::raw_pointer_cast(&evt.d->x2[0]),
       thrust::raw_pointer_cast(&evt.d->r[0]),
+      evt.batch_size(),
+      evt.n_ptcl(),
+      e_cms);
+  d_massless_rambo_fill_momenta<<<1, evt.batch_size() % 256>>>(
+      thrust::raw_pointer_cast(&evt.d->e[0] + 256 * (evt.batch_size()/256)),
+      thrust::raw_pointer_cast(&evt.d->px[0] + 256 * (evt.batch_size()/256)),
+      thrust::raw_pointer_cast(&evt.d->py[0] + 256 * (evt.batch_size()/256)),
+      thrust::raw_pointer_cast(&evt.d->pz[0] + 256 * (evt.batch_size()/256)),
+      thrust::raw_pointer_cast(&evt.d->x1[0] + 256 * (evt.batch_size()/256)),
+      thrust::raw_pointer_cast(&evt.d->x2[0] + 256 * (evt.batch_size()/256)),
+      thrust::raw_pointer_cast(&evt.d->r[0] + 256 * (evt.batch_size()/256)),
       evt.batch_size(),
       evt.n_ptcl(),
       e_cms);
