@@ -8,7 +8,7 @@
 // TODO: Is there any way we can just pass Device_event_data and re-use the same code?
 __global__ void d_massless_rambo_fill_momenta(double* e, double* px, double* py,
                                               double* pz, double* x1,
-                                              double* x2, double* r, int n_t,
+                                              double* x2, int offset, int n_t,
                                               int n, double e_cms)
 {
   const size_t t {threadIdx.x + blockDim.x * blockIdx.x};
@@ -31,10 +31,10 @@ __global__ void d_massless_rambo_fill_momenta(double* e, double* px, double* py,
   // TODO: Define Vec4 as a class that can be used on the device
   double Q[4] = {0.0, 0.0, 0.0, 0.0};
   for (int p {2}; p < n; p++) {
-    const double c = 2.0 * r[t + (4 * (p - 2) + 0) * n_t] - 1.0;
-    const double phi = 2.0 * M_PI * r[t + (4 * (p - 2) + 1) * n_t];
-    e[t + p * n_t] = -std::log(r[t + (4 * (p - 2) + 2) * n_t] *
-                               r[t + (4 * (p - 2) + 3) * n_t]);
+    // TODO: Take offset into account when calling r_mom
+    const double c = 2.0 * d_evt.r_mom(t, p, 0) - 1.0;
+    const double phi = 2.0 * M_PI * d_evt.r_mom(t, p, 1);
+    e[t + p * n_t] = -std::log(d_evt.r_mom(t, p, 2) * d_evt.r_mom(t, p, 3));
     px[t + p * n_t] = e[t + p * n_t] * std::sqrt(1.0 - c * c) * std::cos(phi);
     py[t + p * n_t] = e[t + p * n_t] * std::sqrt(1.0 - c * c) * std::sin(phi);
     pz[t + p * n_t] = e[t + p * n_t] * c;
@@ -107,10 +107,11 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
       thrust::raw_pointer_cast(&evt.d->pz[0]),
       thrust::raw_pointer_cast(&evt.d->x1[0]),
       thrust::raw_pointer_cast(&evt.d->x2[0]),
-      thrust::raw_pointer_cast(&evt.d->r[0]),
+      0,
       evt.batch_size(),
       evt.n_ptcl(),
       e_cms);
+  const int offset {256 * (evt.batch_size()/256)};
   d_massless_rambo_fill_momenta<<<1, evt.batch_size() % 256>>>(
       thrust::raw_pointer_cast(&evt.d->e[0] + 256 * (evt.batch_size()/256)),
       thrust::raw_pointer_cast(&evt.d->px[0] + 256 * (evt.batch_size()/256)),
@@ -118,7 +119,7 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
       thrust::raw_pointer_cast(&evt.d->pz[0] + 256 * (evt.batch_size()/256)),
       thrust::raw_pointer_cast(&evt.d->x1[0] + 256 * (evt.batch_size()/256)),
       thrust::raw_pointer_cast(&evt.d->x2[0] + 256 * (evt.batch_size()/256)),
-      thrust::raw_pointer_cast(&evt.d->r[0] + 256 * (evt.batch_size()/256)),
+      offset,
       evt.batch_size(),
       evt.n_ptcl(),
       e_cms);

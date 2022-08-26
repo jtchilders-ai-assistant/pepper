@@ -1,9 +1,9 @@
 #ifndef CUDA_UTILITIES_H
 #define CUDA_UTILITIES_H
 
-#if CUDA_FOUND
+#define CUDA_CALLABLE __host__ __device__
 
-#define CUDA_PREFER_DEVICE __device__
+#if CUDA_FOUND
 
 #define CUDA_CALL(x)                                                           \
   do {                                                                         \
@@ -20,6 +20,10 @@
       abort();                                                                 \
     }                                                                          \
   } while (0)
+
+#else
+
+#define CUDA_CALL
 
 #endif
 
