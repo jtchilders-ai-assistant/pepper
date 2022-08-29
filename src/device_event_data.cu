@@ -4,14 +4,11 @@
 
 void Device_event_data_deleter::operator()(Device_event_data* d) { delete d; }
 
-Device_event_data::Device_event_data(int _n_ptcl,
+Device_event_data::Device_event_data(int n_ptcl,
                                      const Helicity_settings& hel_settings,
-                                     int n_perm, int _batch_size)
+                                     int n_perm, int batch_size)
 {
   (void)n_perm;
-
-  n_ptcl = _n_ptcl;
-  batch_size = _batch_size;
 
   const int n_internal_states {(n_ptcl * (n_ptcl - 1)) / 2};
   const int n_external_states {n_ptcl};
@@ -32,15 +29,21 @@ Device_event_data::Device_event_data(int _n_ptcl,
   x1.resize(batch_size, 1.0);
   x2.resize(batch_size, 1.0);
 
-  synchronise_on_device_data();
-}
-
-void Device_event_data::synchronise_on_device_data()
-{
   D_device_event_data data;
   data.batch_size = batch_size;
   data.n_ptcl = n_ptcl;
   data._r = thrust::raw_pointer_cast(&r[0]);
-  CUDA_CALL(cudaMemcpyToSymbol(d_evt, &data, sizeof(D_device_event_data),
-                               cudaMemcpyHostToDevice));
+  data._e = thrust::raw_pointer_cast(&e[0]);
+  data._px = thrust::raw_pointer_cast(&px[0]);
+  data._py = thrust::raw_pointer_cast(&py[0]);
+  data._pz = thrust::raw_pointer_cast(&pz[0]);
+  data._x1 = thrust::raw_pointer_cast(&x1[0]);
+  data._x2 = thrust::raw_pointer_cast(&x2[0]);
+  CUDA_CALL(cudaMalloc((void **)&d, sizeof(D_device_event_data)));
+  CUDA_CALL(cudaMemcpy(d, &data, sizeof(D_device_event_data), cudaMemcpyHostToDevice));
+}
+
+Device_event_data::~Device_event_data()
+{
+  cudaFree(d);
 }

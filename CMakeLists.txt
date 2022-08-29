@@ -72,6 +72,7 @@ add_library(bg2lib
   src/melia_dyck_generator.h
   src/rambo.cpp
   src/rambo.h
+  src/massless_rambo_kernel.h
   src/cuts.cpp
   src/cuts.h
   src/helicity.cpp
@@ -89,7 +90,8 @@ add_library(bg2lib
   src/rng.cpp
   src/floating_point_comparisons.h
   src/rng.h
-  src/bitmask/bitmask.h)
+  src/bitmask/bitmask.h
+)
 
 add_executable(bg2 src/main.cpp)
 add_executable(bg2_test tests/main.cpp tests/doctest.h)

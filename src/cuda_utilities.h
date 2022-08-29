@@ -1,7 +1,11 @@
 #ifndef CUDA_UTILITIES_H
 #define CUDA_UTILITIES_H
 
+#ifdef  __CUDA_ARCH__
 #define CUDA_CALLABLE __host__ __device__
+#else
+#define CUDA_CALLABLE
+#endif
 
 #if CUDA_FOUND
 
@@ -24,6 +28,7 @@
 #else
 
 #define CUDA_CALL
+#define CURAND_CALL
 
 #endif
 

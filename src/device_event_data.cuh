@@ -6,24 +6,30 @@
 #include <thrust/device_vector.h>
 
 struct Helicity_settings;
+struct D_device_event_data;
 
 struct Device_event_data {
   Device_event_data(int n_ptcl, const Helicity_settings& hel_settings,
                     int n_perm, int batch_size = 1);
+  ~Device_event_data();
 
-  void synchronise_on_device_data();
-
-  int batch_size;
-  int n_ptcl;
   thrust::device_vector<double> r;
   thrust::device_vector<double> e, px, py, pz;
   thrust::device_vector<double> x1, x2;
+
+  D_device_event_data* d;
 };
 
 struct D_device_event_data {
   int batch_size;
   int n_ptcl;
   double *_r;
+  double *_e;
+  double *_px;
+  double *_py;
+  double *_pz;
+  double *_x1;
+  double *_x2;
 
   CUDA_CALLABLE double r(int evt, int i) const { return _r[i * batch_size + evt]; }
 
@@ -31,8 +37,23 @@ struct D_device_event_data {
   CUDA_CALLABLE double r_mom(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
   CUDA_CALLABLE double r_hel() const { return r(0, (n_ptcl - 2) * 4); }
 
-};
+  CUDA_CALLABLE double& e(int evt, int ptcl) { return _e[ptcl * batch_size + evt]; }
+  CUDA_CALLABLE double e(int evt, int ptcl) const { return _e[ptcl * batch_size + evt]; }
 
-__constant__ D_device_event_data d_evt;
+  CUDA_CALLABLE double& px(int evt, int ptcl) { return _px[ptcl * batch_size + evt]; }
+  CUDA_CALLABLE double px(int evt, int ptcl) const { return _px[ptcl * batch_size + evt]; }
+
+  CUDA_CALLABLE double& py(int evt, int ptcl) { return _py[ptcl * batch_size + evt]; }
+  CUDA_CALLABLE double py(int evt, int ptcl) const { return _py[ptcl * batch_size + evt]; }
+
+  CUDA_CALLABLE double& pz(int evt, int ptcl) { return _pz[ptcl * batch_size + evt]; }
+  CUDA_CALLABLE double pz(int evt, int ptcl) const { return _pz[ptcl * batch_size + evt]; }
+
+  CUDA_CALLABLE double& x1(int evt) { return _x1[evt]; }
+  CUDA_CALLABLE double x1(int evt) const { return _x1[evt]; }
+
+  CUDA_CALLABLE double& x2(int evt) { return _x2[evt]; }
+  CUDA_CALLABLE double x2(int evt) const { return _x2[evt]; }
+};
 
 #endif
