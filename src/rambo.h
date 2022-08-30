@@ -37,6 +37,7 @@ public:
 private:
   int n;
   double e_cms;
+  double chi_start;
   int itmax {6};
   double accuracy;
   std::vector<double> masses;

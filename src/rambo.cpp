@@ -93,16 +93,15 @@ Mass_dresser::Mass_dresser(int _n, double _e_cms,
 {
   // TODO: If we never need the incoming particle masses and energies, don't
   // store them.
-}
-
-void Mass_dresser::transform_momenta(Event_data& evt) const
-{
   double m_total {0.0};
   for (int p {2}; p < n; p++) {
     m_total += masses[p];
   }
-  const double chi_start = std::sqrt(1.0 - (m_total / e_cms) * (m_total / e_cms));
+  chi_start = std::sqrt(1.0 - (m_total / e_cms) * (m_total / e_cms));
+}
 
+void Mass_dresser::transform_momenta(Event_data& evt) const
+{
   for (int i {0}; i < evt.batch_size(); ++i) {
 
     // Transform initial-state momenta
