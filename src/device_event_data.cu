@@ -45,5 +45,5 @@ Device_event_data::Device_event_data(int n_ptcl,
 
 Device_event_data::~Device_event_data()
 {
-  cudaFree(d);
+  CUDA_CALL(cudaFree(d));
 }
