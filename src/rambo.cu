@@ -32,13 +32,6 @@ void Rambo::fill_fixed_momenta(Event_data& evt) const
                  evt.d->pz.begin() + (p + 1) * evt.batch_size(),
                  fixed_momenta[p][3]);
   }
-
-  // TODO: Later, there will be no need to copy back into host memory,
-  // but for now, we need this for our iterative porting.
-  thrust::copy(evt.d->e.begin(), evt.d->e.end(), &evt.e(0, 0));
-  thrust::copy(evt.d->px.begin(), evt.d->px.end(), &evt.px(0, 0));
-  thrust::copy(evt.d->py.begin(), evt.d->py.end(), &evt.py(0, 0));
-  thrust::copy(evt.d->pz.begin(), evt.d->pz.end(), &evt.pz(0, 0));
 }
 
 void Massless_rambo::fill_momenta(Event_data& evt) const
@@ -53,11 +46,4 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
   const auto t1 = std::chrono::high_resolution_clock::now();
   fill_momenta_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
-
-  // TODO: Later, there will be no need to copy back into host memory,
-  // but for now, we need this for our iterative porting.
-  thrust::copy(evt.d->e.begin(), evt.d->e.end(), &evt.e(0, 0));
-  thrust::copy(evt.d->px.begin(), evt.d->px.end(), &evt.px(0, 0));
-  thrust::copy(evt.d->py.begin(), evt.d->py.end(), &evt.py(0, 0));
-  thrust::copy(evt.d->pz.begin(), evt.d->pz.end(), &evt.pz(0, 0));
 }

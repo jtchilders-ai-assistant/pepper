@@ -14,6 +14,14 @@ void Event_data::copy_device_data(const Event_data& evt)
   d.reset(new Device_event_data{*evt.d});
 }
 
+void Event_data::pull_momenta_from_device()
+{
+  thrust::copy(d->e.begin(), d->e.end(), &e(0, 0));
+  thrust::copy(d->px.begin(), d->px.end(), &px(0, 0));
+  thrust::copy(d->py.begin(), d->py.end(), &py(0, 0));
+  thrust::copy(d->pz.begin(), d->pz.end(), &pz(0, 0));
+}
+
 void Event_data::fill_r()
 {
   rng.fill_d(d->r);

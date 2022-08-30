@@ -88,6 +88,7 @@ void Event_data::initialise_host_data(int n_ptcl,
 }
 
 #if !CUDA_FOUND
+void Event_data::pull_momenta_from_device() {};
 void Event_data::initialise_device_data(const Helicity_settings&) {}
 void Event_data::copy_device_data(const Event_data&) {}
 #endif

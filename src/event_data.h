@@ -297,6 +297,8 @@ public:
   void debug_internal_c(int evt);
   void debug_me(int evt);
 
+  void pull_momenta_from_device();
+
   Host_event_data h;
 
 #if CUDA_FOUND
