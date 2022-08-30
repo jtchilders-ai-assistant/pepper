@@ -199,7 +199,6 @@ void Helicity_configurations::construct_external_state(
 
   for (int p {0}; p < n_ptcl; ++p) {
     const Ptcl_num ptcl {proc.particle_all_outgoing(p)};
-    evt.ptcl(p) = ptcl;
     // Resolve helicity if it is to be chosen randomly or fixed
     Helicity current_helicity {fixed_helicity};
     if (fixed_helicity == Helicity::unset) {

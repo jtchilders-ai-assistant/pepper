@@ -81,7 +81,13 @@ void Event_data::initialise_host_data(const Process& proc,
   h.c3.resize(_batch_size *
               (h.n_internal_states + h.n_external_helicity_states));
 
+  // TODO: Consider to let Process fill external particle numbers instead of
+  // asking Process here for the individual ones. As it is now, we break our
+  // paradigm!
   h.ptcl.resize(h.n_internal_states + h.n_external_helicity_states);
+  for (int i {0}; i < h.n_ptcl; ++i) {
+    ptcl(i) = proc.particle_all_outgoing(i);
+  }
   h.hels.resize(h.n_internal_states);
 
   h.me_real.resize(_batch_size * h.n_me, 0.0);
