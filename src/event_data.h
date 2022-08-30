@@ -24,12 +24,13 @@ struct Device_event_data_deleter
 };
 #endif
 
+class Process;
 struct Helicity_settings;
 
 class Event_data {
 
 public:
-  Event_data(int n_ptcl, const Helicity_settings&, int n_perm,
+  Event_data(const Process&, const Helicity_settings&, int n_perm,
              int batch_size = 1);
 
   Event_data(const Event_data&);
@@ -306,9 +307,9 @@ public:
 #endif
 
 private:
-  void initialise_host_data(int n_ptcl, const Helicity_settings& hel_settings,
+  void initialise_host_data(const Process&, const Helicity_settings& hel_settings,
                             int n_perm, int _batch_size);
-  void initialise_device_data(const Helicity_settings&);
+  void initialise_device_data(const Process&, const Helicity_settings&);
   void copy_device_data(const Event_data&);
 };
 

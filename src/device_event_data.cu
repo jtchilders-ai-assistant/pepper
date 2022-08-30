@@ -4,11 +4,13 @@
 
 void Device_event_data_deleter::operator()(Device_event_data* d) { delete d; }
 
-Device_event_data::Device_event_data(int n_ptcl,
+Device_event_data::Device_event_data(const Process& proc,
                                      const Helicity_settings& hel_settings,
                                      int n_perm, int batch_size)
 {
   (void)n_perm;
+
+  const int n_ptcl {proc.n_ptcl()};
 
   const int n_internal_states {(n_ptcl * (n_ptcl - 1)) / 2};
   const int n_external_states {n_ptcl};

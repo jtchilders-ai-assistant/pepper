@@ -1,16 +1,18 @@
 #include "event_data.h"
 #include "helicity_configurations.h"
 #include "print.h"
+#include "process.h"
 #include "rng.h"
 
 #include <array>
 #include <iomanip>
 
-Event_data::Event_data(int n_ptcl, const Helicity_settings& hel_settings,
-                       int n_perm, int _batch_size)
+Event_data::Event_data(const Process& proc,
+                       const Helicity_settings& hel_settings, int n_perm,
+                       int _batch_size)
 {
-  initialise_host_data(n_ptcl, hel_settings, n_perm, _batch_size);
-  initialise_device_data(hel_settings);
+  initialise_host_data(proc, hel_settings, n_perm, _batch_size);
+  initialise_device_data(proc, hel_settings);
 }
 
 Event_data::Event_data(const Event_data& evt)
@@ -26,23 +28,23 @@ Event_data& Event_data::operator=(const Event_data& evt)
   return *this;
 }
 
-void Event_data::initialise_host_data(int n_ptcl,
+void Event_data::initialise_host_data(const Process& proc,
                                       const Helicity_settings& hel_settings,
                                       int n_perm, int _batch_size)
 {
   h.batch_size = _batch_size;
-  h.n_ptcl = n_ptcl;
+  h.n_ptcl = proc.n_ptcl();
   h.n_perm = n_perm;
 
-  h.n_internal_states = (n_ptcl * (n_ptcl - 1)) / 2;
-  h.n_external_states = n_ptcl;
+  h.n_internal_states = (h.n_ptcl * (h.n_ptcl - 1)) / 2;
+  h.n_external_states = h.n_ptcl;
 
   // For helicity sampling, we need to hold the corresponding external
   // states only.  For helicity summing, we want to precalculate and hold
   // external states in both their "+" and "-" helicities.
   // Strictly speaking, we do not need one of 2*n_ptcl states when using
   // parity-symmetric summing, but its calculation time is negligible.
-  h.n_external_helicity_states = n_ptcl;
+  h.n_external_helicity_states = h.n_ptcl;
   if (hel_settings.treatment == Helicity_treatment::summed)
     h.n_external_helicity_states *= 2;
 
@@ -56,7 +58,7 @@ void Event_data::initialise_host_data(int n_ptcl,
   h.w.resize(_batch_size, 1.0);
 
   // Random numbers for sampling momenta
-  int n_random_numbers {_batch_size * (4 * (n_ptcl - 2))};
+  int n_random_numbers {_batch_size * (4 * (h.n_ptcl - 2))};
   // Optionally add one random number for helicity sampling
   if (hel_settings.treatment == Helicity_treatment::sampled)
     n_random_numbers++;
@@ -89,7 +91,7 @@ void Event_data::initialise_host_data(int n_ptcl,
 
 #if !CUDA_FOUND
 void Event_data::pull_momenta_from_device() {};
-void Event_data::initialise_device_data(const Helicity_settings&) {}
+void Event_data::initialise_device_data(const Process&, const Helicity_settings&) {}
 void Event_data::copy_device_data(const Event_data&) {}
 #endif
 

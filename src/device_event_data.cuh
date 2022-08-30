@@ -2,6 +2,7 @@
 #define DEVICE_EVENT_DATA_H
 
 #include "cuda_utilities.h"
+#include "process.h"
 #include <cuda_runtime.h>
 #include <thrust/device_vector.h>
 
@@ -9,7 +10,7 @@ struct Helicity_settings;
 struct D_device_event_data;
 
 struct Device_event_data {
-  Device_event_data(int n_ptcl, const Helicity_settings& hel_settings,
+  Device_event_data(const Process&, const Helicity_settings&,
                     int n_perm, int batch_size = 1);
   ~Device_event_data();
 

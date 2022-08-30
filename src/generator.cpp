@@ -11,7 +11,7 @@
 Generator::Generator(const Settings& s, const SM_parameters& sm, Process _proc)
     : proc {std::move(_proc)}, perm {proc}, colour_summer {proc.qcd_only_uid(),
                                                            perm.n_qcd(), s},
-      evt {proc.n_ptcl(), s.helicity_settings, perm.n(), s.batch_size},
+      evt {proc, s.helicity_settings, perm.n(), s.batch_size},
       rambo {proc.n_ptcl(), 14000, proc.masses()},
       cuts {proc.n_ptcl(), 20.0, 2.5, 0.4}, hel_conf {s.helicity_settings, perm,
                                                       proc.n_ptcl()},
@@ -61,7 +61,7 @@ void Generator::optimise()
   // Use custom objects configured for helicity summing and with batches
   // consisting of a single event only, to find all helicities
   // that are zero anyway.
-  Event_data _evt {proc.n_ptcl(), hel_settings, perm.n(), 1};
+  Event_data _evt {proc, hel_settings, perm.n(), 1};
   Helicity_configurations _hel_conf {hel_settings, perm, proc.n_ptcl()};
 
   for (int b {0}; b < 1; ++b) {
