@@ -1,5 +1,6 @@
 #include "rambo.h"
 #include "event_data.h"
+#include "mass_dresser_kernel.h"
 #include "massless_rambo_kernel.h"
 #include "math.h"
 #include "process.h"
@@ -93,56 +94,27 @@ void Massless_rambo::update_weights(Event_data& evt) const
 }
 
 Mass_dresser::Mass_dresser(Process& proc, double _e_cms)
-    : n {proc.n_ptcl()}, e_cms {_e_cms}, accuracy {1e-14 * e_cms}
+    : n {proc.n_ptcl()}, e_cms {_e_cms}
 {
   double m_total {0.0};
   for (int p {2}; p < n; p++) {
     m_total += mass(proc[p]);
   }
-  chi_start = std::sqrt(1.0 - (m_total / e_cms) * (m_total / e_cms));
+  h.chi_start = std::sqrt(1.0 - (m_total / e_cms) * (m_total / e_cms));
+  h.accuracy = 1e-14 * e_cms;
 }
 
 void Mass_dresser::transform_momenta(Event_data& evt) const
 {
+  const auto t0 = std::chrono::high_resolution_clock::now();
   for (int i {0}; i < evt.batch_size(); ++i) {
-
-    // Transform initial-state momenta
-    evt.pz(i, 0) = -std::sqrt(evt.pz(i, 0) * evt.pz(i, 0) -
-                              mass(evt.ptcl(0)) * mass(evt.ptcl(0)));
-    evt.pz(i, 1) = std::sqrt(evt.pz(i, 1) * evt.pz(i, 1) -
-                             mass(evt.ptcl(1)) * mass(evt.ptcl(1)));
-
-    // Numerically determine chi of (4.2) in Computer Physics Communications 40
-    // (1986) 359—373
-    double chi = chi_start;
-    int it {0};
-    while (true) {
-      double f0 {-e_cms};
-      double g0 {0.0};
-      const double chi2 {chi * chi};
-      for (int p {2}; p < n; p++) {
-        const double massless_e2 {evt.e(i, p) * evt.e(i, p)};
-        evt.e(i, p) =
-            std::sqrt(mass(evt.ptcl(p)) * mass(evt.ptcl(p)) + chi2 * massless_e2);
-        f0 += evt.e(i, p);
-        g0 += massless_e2 / evt.e(i, p);
-      }
-      if (std::abs(f0) < accuracy)
-        break;
-      it++;
-      if (it > itmax)
-        break;
-      chi -= f0 / (chi * g0);
-    }
-
-    // Transform massless momenta to massive momenta according to (4.2) in
-    // Computer Physics Communications 40 (1986) 359—373
-    for (int p {2}; p < n; p++) {
-      evt.px(i, p) *= chi;
-      evt.py(i, p) *= chi;
-      evt.pz(i, p) *= chi;
-    }
+    // TODO: Reduce number of passed arguments, also to prepare CUDA
+    // compatibility of the kernel
+    mass_dresser_transform_momenta_kernel(evt, i, n, e_cms, h);
   }
+  const auto t1 = std::chrono::high_resolution_clock::now();
+  transform_momenta_duration +=
+      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 }
 
 void Mass_dresser::update_weights(Event_data& evt) const

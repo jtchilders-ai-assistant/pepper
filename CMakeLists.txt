@@ -73,6 +73,7 @@ add_library(bg2lib
   src/rambo.cpp
   src/rambo.h
   src/massless_rambo_kernel.h
+  src/mass_dresser_kernel.h
   src/cuts.cpp
   src/cuts.h
   src/helicity.cpp

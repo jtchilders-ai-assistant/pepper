@@ -28,6 +28,14 @@ private:
   mutable std::chrono::microseconds fill_momenta_duration {0};
 };
 
+namespace detail {
+  struct Mass_dresser_data {
+    int itmax {6};
+    double chi_start;
+    double accuracy;
+  };
+}
+
 class Mass_dresser {
 
 public:
@@ -38,9 +46,8 @@ public:
 private:
   int n;
   double e_cms;
-  double chi_start;
-  int itmax {6};
-  double accuracy;
+  detail::Mass_dresser_data h;
+  mutable std::chrono::microseconds transform_momenta_duration {0};
 };
 
 class Rambo {
