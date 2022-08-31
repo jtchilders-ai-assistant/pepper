@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "cuda_utilities.h"
 #include "math.h"
 
 constexpr inline int QCD_NC {3};
@@ -126,6 +127,10 @@ const inline std::vector<double> MASSES  {detail::make_masses()};
 const inline std::vector<double> WIDTHS  {detail::make_widths()};
 const inline std::vector<double> CHARGES {detail::make_charges()};
 
+#ifdef __CUDA_ARCH__
+extern __constant__ double D_MASSES[LAST_PTCL];
+#endif
+
 // Query particle properties
 bool is_antiparticle(Ptcl_num) noexcept;
 bool is_fermion(Ptcl_num) noexcept;
@@ -136,9 +141,15 @@ bool is_neutral_gauge_boson(Ptcl_num) noexcept;
 double charge(Ptcl_num) noexcept;
 bool is_colour_charged(Ptcl_num) noexcept;
 double n_colour_states(Ptcl_num) noexcept;
+
+CUDA_CALLABLE
 inline double mass(Ptcl_num p) noexcept
 {
+#ifdef __CUDA_ARCH__
+  return D_MASSES[std::abs(p)];
+#else
   return MASSES[std::abs(p)];
+#endif
 }
 
 // Transform particles
@@ -147,5 +158,7 @@ Ptcl_num antiparticle(Ptcl_num) noexcept;
 // Translate between particle numbers and string representations
 Ptcl_num particle_from_string(const std::string&);
 std::string string_from_particle(Ptcl_num);
+
+void push_masses_to_device();
 
 #endif

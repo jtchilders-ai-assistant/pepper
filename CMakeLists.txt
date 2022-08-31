@@ -107,7 +107,9 @@ if (CUDA_FOUND)
     src/device_event_data.cuh
     src/device_event_data.cu
     src/event_data.cu
-    src/rambo.cu)
+    src/rambo.cu
+    src/sm.cu
+  )
 
   target_link_libraries(bg2 bg2cudalib ${CUDA_curand_LIBRARY} Thrust)
   target_link_libraries(bg2_test bg2cudalib ${CUDA_curand_LIBRARY} Thrust)
