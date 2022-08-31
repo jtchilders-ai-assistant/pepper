@@ -5,7 +5,15 @@
 #include <thrust/device_vector.h>
 #include <thrust/host_vector.h>
 
-// Define kernel for filling massless Rambo momenta
+Mass_dresser::~Mass_dresser() { CUDA_CALL(cudaFree(d)); }
+
+void Mass_dresser::initialise_device_data()
+{
+  CUDA_CALL(cudaMalloc((void**)&d, sizeof(detail::Mass_dresser_data)));
+  CUDA_CALL(cudaMemcpy(d, &h, sizeof(detail::Mass_dresser_data),
+                       cudaMemcpyHostToDevice));
+}
+
 __global__ void d_massless_rambo_fill_momenta(D_device_event_data& evt,
                                               int offset, int n,
                                               double e_cms)

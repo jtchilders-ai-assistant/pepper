@@ -1,6 +1,7 @@
 #ifndef MASSLESS_RAMBO_H
 #define MASSLESS_RAMBO_H
 
+#include "config.h"
 #include "print.h"
 #include "vec4.h"
 #include <chrono>
@@ -40,14 +41,21 @@ class Mass_dresser {
 
 public:
   Mass_dresser(Process&, double e_cms);
+  ~Mass_dresser();
   void transform_momenta(Event_data&) const;
   void update_weights(Event_data&) const;
 
 private:
+  void initialise_device_data();
+
   int n;
   double e_cms;
   detail::Mass_dresser_data h;
   mutable std::chrono::microseconds transform_momenta_duration {0};
+
+#if CUDA_FOUND
+  detail::Mass_dresser_data* d;
+#endif
 };
 
 class Rambo {

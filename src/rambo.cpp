@@ -102,7 +102,15 @@ Mass_dresser::Mass_dresser(Process& proc, double _e_cms)
   }
   h.chi_start = std::sqrt(1.0 - (m_total / e_cms) * (m_total / e_cms));
   h.accuracy = 1e-14 * e_cms;
+  initialise_device_data();
 }
+
+#if !CUDA_FOUND
+
+Mass_dresser::~Mass_dresser() {}
+void Mass_dresser::initialise_device_data() {}
+
+#endif
 
 void Mass_dresser::transform_momenta(Event_data& evt) const
 {
