@@ -8,6 +8,7 @@
 #include <vector>
 
 class Event_data;
+class Process;
 
 class Massless_rambo {
 
@@ -30,7 +31,7 @@ private:
 class Mass_dresser {
 
 public:
-  Mass_dresser(int _n, double _e_cms, const std::vector<double>& masses);
+  Mass_dresser(Process&, double e_cms);
   void transform_momenta(Event_data&) const;
   void update_weights(Event_data&) const;
 
@@ -40,14 +41,12 @@ private:
   double chi_start;
   int itmax {6};
   double accuracy;
-  std::vector<double> masses;
-  mutable std::vector<double> energies;
 };
 
 class Rambo {
 
 public:
-  Rambo(int n, double e_cms, const std::vector<double>& masses = {});
+  Rambo(Process&, double e_cms);
   void fill_momenta(Event_data&) const;
   void update_weights(Event_data&) const;
   double flux_factor() const { return _flux_factor; };

@@ -1,5 +1,5 @@
-#ifndef src_sm_H
-#define src_sm_H
+#ifndef SM_H
+#define SM_H
 
 #include <cmath>
 #include <string>
@@ -136,6 +136,10 @@ bool is_neutral_gauge_boson(Ptcl_num) noexcept;
 double charge(Ptcl_num) noexcept;
 bool is_colour_charged(Ptcl_num) noexcept;
 double n_colour_states(Ptcl_num) noexcept;
+inline double mass(Ptcl_num p) noexcept
+{
+  return MASSES[std::abs(p)];
+}
 
 // Transform particles
 Ptcl_num antiparticle(Ptcl_num) noexcept;

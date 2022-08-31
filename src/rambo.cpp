@@ -2,15 +2,17 @@
 #include "event_data.h"
 #include "massless_rambo_kernel.h"
 #include "math.h"
+#include "process.h"
 #include "vec3.h"
 
 #include <array>
 
-Rambo::Rambo(int n, double e_cms, const std::vector<double>& _masses)
-    : massless_rambo {n, e_cms}, mass_dresser {n, e_cms, _masses}
+Rambo::Rambo(Process& proc, double e_cms)
+    : massless_rambo {proc.n_ptcl(), e_cms}, mass_dresser {proc, e_cms}
 {
   is_massive_case = false;
-  for (const auto m : _masses) {
+  for (int p {2}; p < proc.n_ptcl(); ++p) {
+    const double m {mass(proc[p])};
     if (m != 0.0) {
       is_massive_case = true;
       break;
@@ -90,16 +92,12 @@ void Massless_rambo::update_weights(Event_data& evt) const
   }
 }
 
-Mass_dresser::Mass_dresser(int _n, double _e_cms,
-                           const std::vector<double>& _masses)
-    : n {_n}, e_cms {_e_cms}, accuracy {1e-14 * e_cms}, masses {_masses},
-      energies(masses.size(), 0.0)
+Mass_dresser::Mass_dresser(Process& proc, double _e_cms)
+    : n {proc.n_ptcl()}, e_cms {_e_cms}, accuracy {1e-14 * e_cms}
 {
-  // TODO: If we never need the incoming particle masses and energies, don't
-  // store them.
   double m_total {0.0};
   for (int p {2}; p < n; p++) {
-    m_total += masses[p];
+    m_total += mass(proc[p]);
   }
   chi_start = std::sqrt(1.0 - (m_total / e_cms) * (m_total / e_cms));
 }
@@ -109,8 +107,10 @@ void Mass_dresser::transform_momenta(Event_data& evt) const
   for (int i {0}; i < evt.batch_size(); ++i) {
 
     // Transform initial-state momenta
-    evt.pz(i, 0) = -std::sqrt(evt.pz(i, 0) * evt.pz(i, 0) - masses[0] * masses[0]);
-    evt.pz(i, 1) = std::sqrt(evt.pz(i, 1) * evt.pz(i, 1) - masses[1] * masses[1]);
+    evt.pz(i, 0) = -std::sqrt(evt.pz(i, 0) * evt.pz(i, 0) -
+                              mass(evt.ptcl(0)) * mass(evt.ptcl(0)));
+    evt.pz(i, 1) = std::sqrt(evt.pz(i, 1) * evt.pz(i, 1) -
+                             mass(evt.ptcl(1)) * mass(evt.ptcl(1)));
 
     // Numerically determine chi of (4.2) in Computer Physics Communications 40
     // (1986) 359—373
@@ -122,9 +122,10 @@ void Mass_dresser::transform_momenta(Event_data& evt) const
       const double chi2 {chi * chi};
       for (int p {2}; p < n; p++) {
         const double massless_e2 {evt.e(i, p) * evt.e(i, p)};
-        energies[p] = std::sqrt(masses[p] * masses[p] + chi2 * massless_e2);
-        f0 += energies[p];
-        g0 += massless_e2 / energies[p];
+        evt.e(i, p) =
+            std::sqrt(mass(evt.ptcl(p)) * mass(evt.ptcl(p)) + chi2 * massless_e2);
+        f0 += evt.e(i, p);
+        g0 += massless_e2 / evt.e(i, p);
       }
       if (std::abs(f0) < accuracy)
         break;
@@ -137,7 +138,6 @@ void Mass_dresser::transform_momenta(Event_data& evt) const
     // Transform massless momenta to massive momenta according to (4.2) in
     // Computer Physics Communications 40 (1986) 359—373
     for (int p {2}; p < n; p++) {
-      evt.e(i, p) = energies[p];
       evt.px(i, p) *= chi;
       evt.py(i, p) *= chi;
       evt.pz(i, p) *= chi;
