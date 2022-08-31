@@ -1,6 +1,7 @@
 #include "device_event_data.cuh"
-#include "massless_rambo_kernel.h"
 #include "event_data.h"
+#include "mass_dresser_kernel.h"
+#include "massless_rambo_kernel.h"
 #include "rambo.h"
 #include <thrust/device_vector.h>
 #include <thrust/host_vector.h>
@@ -53,5 +54,29 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
   CUDA_CALL(cudaDeviceSynchronize());
   const auto t1 = std::chrono::high_resolution_clock::now();
   fill_momenta_duration +=
+      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
+}
+
+__global__ void d_mass_dresser_transform_momenta(D_device_event_data& evt,
+                                                 int offset, int n,
+                                                 double e_cms,
+                                                 detail::Mass_dresser_data& d)
+{
+  const size_t t {threadIdx.x + blockDim.x * blockIdx.x};
+  const size_t i {t + offset};
+  mass_dresser_transform_momenta_kernel(evt, i, n, e_cms, d);
+}
+
+void Mass_dresser::transform_momenta(Event_data& evt) const
+{
+  const auto t0 = std::chrono::high_resolution_clock::now();
+  d_mass_dresser_transform_momenta<<<256, evt.batch_size() / 256>>>(
+      *evt.d->d, 0, evt.n_ptcl(), e_cms, *d);
+  const int offset {256 * (evt.batch_size() / 256)};
+  d_mass_dresser_transform_momenta<<<1, evt.batch_size() % 256>>>(
+      *evt.d->d, offset, evt.n_ptcl(), e_cms, *d);
+  CUDA_CALL(cudaDeviceSynchronize());
+  const auto t1 = std::chrono::high_resolution_clock::now();
+  transform_momenta_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 }

@@ -110,8 +110,6 @@ Mass_dresser::Mass_dresser(Process& proc, double _e_cms)
 Mass_dresser::~Mass_dresser() {}
 void Mass_dresser::initialise_device_data() {}
 
-#endif
-
 void Mass_dresser::transform_momenta(Event_data& evt) const
 {
   const auto t0 = std::chrono::high_resolution_clock::now();
@@ -124,6 +122,8 @@ void Mass_dresser::transform_momenta(Event_data& evt) const
   transform_momenta_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 }
+
+#endif
 
 void Mass_dresser::update_weights(Event_data& evt) const
 {
