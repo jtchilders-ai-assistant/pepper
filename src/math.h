@@ -1,13 +1,23 @@
 #ifndef MATH_H
 #define MATH_H
 
+#include "cuda_utilities.h"
+#include <cassert>
 #include <complex>
 #include <vector>
 
 using namespace std::complex_literals;
 using C = std::complex<double>;
 
-int factorial(int n) noexcept;
+CUDA_CALLABLE
+inline int factorial(int n) noexcept
+{
+  assert(n >= 0);
+  int ret {1};
+  for (int i {1}; i < n + 1; ++i)
+    ret *= i;
+  return ret;
+}
 
 // Cf. https://stackoverflow.com/questions/44718971/calculate-binomial-coffeficient-very-reliably
 constexpr inline size_t binom(size_t n, size_t k) noexcept

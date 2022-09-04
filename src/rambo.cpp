@@ -41,9 +41,14 @@ void Rambo::update_weights(Event_data& evt) const
   massless_rambo.update_weights(evt);
   if (is_massive_case)
     mass_dresser.update_weights(evt);
+
+  // TODO: Later, there will be no need to copy back into host memory,
+  // but for now, we need this for our iterative porting.
+  evt.pull_weights_from_device();
 }
 
 #if !CUDA_FOUND
+
 void Rambo::fill_fixed_momenta(Event_data& evt) const
 {
   const size_t n {fixed_momenta.size()};
@@ -56,9 +61,6 @@ void Rambo::fill_fixed_momenta(Event_data& evt) const
     }
   }
 }
-#endif
-
-#if !CUDA_FOUND
 
 void Massless_rambo::fill_momenta(Event_data& evt) const
 {
@@ -70,7 +72,6 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
   fill_momenta_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 }
-#endif
 
 void Massless_rambo::update_weights(Event_data& evt) const
 {
@@ -82,6 +83,8 @@ void Massless_rambo::update_weights(Event_data& evt) const
   update_weights_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 }
+
+#endif
 
 Mass_dresser::Mass_dresser(Process& proc, double e_cms)
 {

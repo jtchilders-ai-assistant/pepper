@@ -19,15 +19,6 @@ void Mass_dresser::initialise_device_data()
                        cudaMemcpyHostToDevice));
 }
 
-__global__ void d_massless_rambo_fill_momenta(D_device_event_data& evt,
-                                              int offset,
-                                              double e_cms)
-{
-  const size_t t {threadIdx.x + blockDim.x * blockIdx.x};
-  const size_t i {t + offset};
-  massless_rambo_fill_momenta_kernel(evt, i, e_cms);
-}
-
 void Rambo::fill_fixed_momenta(Event_data& evt) const
 {
   // Copy fixed momenta into device memory
@@ -47,6 +38,15 @@ void Rambo::fill_fixed_momenta(Event_data& evt) const
   }
 }
 
+__global__ void d_massless_rambo_fill_momenta(D_device_event_data& evt,
+                                              int offset,
+                                              double e_cms)
+{
+  const size_t t {threadIdx.x + blockDim.x * blockIdx.x};
+  const size_t i {t + offset};
+  massless_rambo_fill_momenta_kernel(evt, i, e_cms);
+}
+
 void Massless_rambo::fill_momenta(Event_data& evt) const
 {
   const auto t0 = std::chrono::high_resolution_clock::now();
@@ -58,6 +58,28 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
   CUDA_CALL(cudaDeviceSynchronize());
   const auto t1 = std::chrono::high_resolution_clock::now();
   fill_momenta_duration +=
+      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
+}
+
+__global__ void d_massless_rambo_update_weights(D_device_event_data& evt,
+                                                int offset, double e_cms)
+{
+  const size_t t {threadIdx.x + blockDim.x * blockIdx.x};
+  const size_t i {t + offset};
+  massless_rambo_update_weights_kernel(evt, i, e_cms);
+}
+
+void Massless_rambo::update_weights(Event_data& evt) const
+{
+  const auto t0 = std::chrono::high_resolution_clock::now();
+  d_massless_rambo_update_weights<<<256, evt.batch_size() / 256>>>(*evt.d->d, 0,
+                                                                   e_cms);
+  const int offset {256 * (evt.batch_size() / 256)};
+  d_massless_rambo_update_weights<<<1, evt.batch_size() % 256>>>(*evt.d->d,
+                                                                 offset, e_cms);
+  CUDA_CALL(cudaDeviceSynchronize());
+  const auto t1 = std::chrono::high_resolution_clock::now();
+  update_weights_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 }
 

@@ -23,10 +23,6 @@ void Cuts::fill(Event_data& evt) const
   const auto t1 = std::chrono::high_resolution_clock::now();
   kernel_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
-
-  // TODO: Later, there will be no need to copy back into host memory,
-  // but for now, we need this for our iterative porting.
-  evt.pull_weights_from_device();
 }
 
 #endif
