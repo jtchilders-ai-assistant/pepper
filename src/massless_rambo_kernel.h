@@ -2,6 +2,7 @@
 #define MASSLESS_RAMBO_KERNEL_H
 
 #include "cuda_utilities.h"
+#include "math.h"
 #include "vec4.h"
 
 template <typename T>
@@ -64,6 +65,24 @@ inline void massless_rambo_fill_momenta_kernel(T& evt, int i, double e_cms)
     evt.e(i, p) = gamma_factor * (e - beta * pz);
     evt.pz(i, p) = gamma_factor * (pz - beta * e);
   }
+}
+
+template <typename T>
+CUDA_CALLABLE
+inline void massless_rambo_update_weights_kernel(T& evt, int i, double e_cms)
+{
+  if (evt.w(i) == 0.0)
+    return;
+  // Corresponds to (2.14) in Computer Physics Communications 40 (1986)
+  // 359—373
+  const int n {evt.n_ptcl()};
+  const double w {sqrt(evt.x1(i) * evt.x2(i)) * e_cms};
+  const double dlips {pow(2 * M_PI, 4) * 1. / pow(2 * M_PI, 3 * (n - 2))};
+  const double gamma_product {
+      static_cast<double>(factorial(n - 3) * factorial(n - 4))};
+  const double Vn =
+      pow(M_PI / 2., n - 3) * pow(w, 2 * (n - 2) - 4) / gamma_product * dlips;
+  evt.w(i) *= Vn;
 }
 
 #endif

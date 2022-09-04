@@ -2,14 +2,13 @@
 #include "event_data.h"
 #include "mass_dresser_kernel.h"
 #include "massless_rambo_kernel.h"
-#include "math.h"
 #include "process.h"
 #include "vec3.h"
 
 #include <array>
 
 Rambo::Rambo(Process& proc, double e_cms)
-    : massless_rambo {proc.n_ptcl(), e_cms}, mass_dresser {proc, e_cms}
+    : massless_rambo {e_cms}, mass_dresser {proc, e_cms}
 {
   is_massive_case = false;
   for (int p {2}; p < proc.n_ptcl(); ++p) {
@@ -59,13 +58,8 @@ void Rambo::fill_fixed_momenta(Event_data& evt) const
 }
 #endif
 
-Massless_rambo::Massless_rambo(int _n, double _e_cms)
-    : n {_n}, e_cms {_e_cms}, gamma_product {static_cast<double>(
-                                  factorial(n - 3) * factorial(n - 4))}
-{
-}
-
 #if !CUDA_FOUND
+
 void Massless_rambo::fill_momenta(Event_data& evt) const
 {
   const auto t0 = std::chrono::high_resolution_clock::now();
@@ -80,17 +74,13 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
 
 void Massless_rambo::update_weights(Event_data& evt) const
 {
+  const auto t0 = std::chrono::high_resolution_clock::now();
   for (int i {0}; i < evt.batch_size(); ++i) {
-    if (evt.w(i) == 0.0)
-      continue;
-    // Corresponds to (2.14) in Computer Physics Communications 40 (1986)
-    // 359—373
-    const double w = sqrt(evt.x1(i) * evt.x2(i)) * e_cms;
-    const double dlips = pow(2 * M_PI, 4) * 1. / pow(2 * M_PI, 3 * (n - 2));
-    const double Vn =
-        pow(M_PI / 2., n - 3) * pow(w, 2 * (n - 2) - 4) / gamma_product * dlips;
-    evt.w(i) *= Vn;
+    massless_rambo_update_weights_kernel(evt, i, e_cms);
   }
+  const auto t1 = std::chrono::high_resolution_clock::now();
+  update_weights_duration +=
+      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 }
 
 Mass_dresser::Mass_dresser(Process& proc, double e_cms)

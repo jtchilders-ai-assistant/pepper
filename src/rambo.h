@@ -14,19 +14,20 @@ class Process;
 class Massless_rambo {
 
 public:
-  Massless_rambo(int _n, double _e_cms);
+  Massless_rambo(double _e_cms) : e_cms {_e_cms} {}
   ~Massless_rambo()
   {
-    VERBOSE("Massless Rambo loop duration: ", fill_momenta_duration.count() * 1e-6, " s");
+    VERBOSE("Massless Rambo fill momenta loop duration: ", fill_momenta_duration.count() * 1e-6, " s");
+    VERBOSE("Massless Rambo update weights loop duration: ", update_weights_duration.count() * 1e-6, " s");
   }
+
   void fill_momenta(Event_data&) const;
   void update_weights(Event_data&) const;
 
 private:
-  int n;
   double e_cms;
-  double gamma_product;
   mutable std::chrono::microseconds fill_momenta_duration {0};
+  mutable std::chrono::microseconds update_weights_duration {0};
 };
 
 namespace detail {
