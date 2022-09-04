@@ -104,6 +104,7 @@ void Event_data::initialise_host_data(const Process& proc,
 #if !CUDA_FOUND
 void Event_data::pull_momenta_from_device() {};
 void Event_data::pull_weights_from_device() {};
+void Event_data::pull_me2_from_device() {};
 void Event_data::initialise_device_data(const Process&, const Helicity_settings&) {}
 void Event_data::copy_device_data(const Event_data&) {}
 #endif

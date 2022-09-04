@@ -16,13 +16,7 @@ public:
   {
   }
 
-  void reset_me2(Event_data& evt) const
-  {
-    const int batch_size = evt.batch_size();
-    for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
-      evt.me2(evt_idx) = 0.0;
-    }
-  }
+  void reset_me2(Event_data& evt) const;
 
   void update_me2(Event_data& evt, const Helicity_settings& hel_settings) const
   {

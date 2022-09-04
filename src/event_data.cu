@@ -29,6 +29,11 @@ void Event_data::pull_weights_from_device()
   thrust::copy(d->w.begin(), d->w.end(), &w(0));
 }
 
+void Event_data::pull_me2_from_device()
+{
+  thrust::copy(d->me2.begin(), d->me2.end(), &me2(0));
+}
+
 int Event_data::n_nonzero() const
 {
 return thrust::count_if(d->w.begin(), d->w.end(), is_nonzero());

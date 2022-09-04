@@ -59,6 +59,7 @@ add_library(bg2lib
   src/math.cpp
   src/sm.h
   src/sm.cpp
+  src/colour_summer.cpp
   src/colour_summer.h
   src/colour_factors.cpp
   src/colour_factors.h
@@ -103,6 +104,7 @@ target_link_libraries(bg2_test bg2lib)
 if (CUDA_FOUND)
 
   add_library(bg2cudalib
+    src/colour_summer.cu
     src/cuts.cu
     src/device_event_data.cu
     src/device_event_data.cuh

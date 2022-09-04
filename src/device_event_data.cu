@@ -41,6 +41,8 @@ Device_event_data::Device_event_data(const Process& proc,
     ptcl[i] = proc.particle_all_outgoing(i);
   }
 
+  me2.resize(batch_size, 0.0);
+
   D_device_event_data data;
   data.batch_size = batch_size;
   data._n_ptcl = n_ptcl;
@@ -55,6 +57,7 @@ Device_event_data::Device_event_data(const Process& proc,
   data._y = thrust::raw_pointer_cast(&y[0]);
   data._phi = thrust::raw_pointer_cast(&phi[0]);
   data._ptcl = thrust::raw_pointer_cast(&ptcl[0]);
+  data._me2 = thrust::raw_pointer_cast(&me2[0]);
   CUDA_CALL(cudaMalloc((void **)&d, sizeof(D_device_event_data)));
   CUDA_CALL(cudaMemcpy(d, &data, sizeof(D_device_event_data), cudaMemcpyHostToDevice));
 }
