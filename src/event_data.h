@@ -36,8 +36,8 @@ public:
   Event_data(const Event_data&);
   Event_data& operator=(const Event_data&);
 
-  int batch_size() const { return h.batch_size; };
-  int n_ptcl() const { return h.n_ptcl; };
+  int batch_size() const { return h.batch_size; }
+  int n_ptcl() const { return h.n_ptcl; }
 
   double xs_sum() const;
   double xs2_sum() const;

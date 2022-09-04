@@ -93,13 +93,13 @@ void Massless_rambo::update_weights(Event_data& evt) const
   }
 }
 
-Mass_dresser::Mass_dresser(Process& proc, double _e_cms)
-    : n {proc.n_ptcl()}, e_cms {_e_cms}
+Mass_dresser::Mass_dresser(Process& proc, double e_cms)
 {
   double m_total {0.0};
-  for (int p {2}; p < n; p++) {
+  for (int p {2}; p < proc.n_ptcl(); p++) {
     m_total += mass(proc[p]);
   }
+  h.e_cms = e_cms;
   h.chi_start = std::sqrt(1.0 - (m_total / e_cms) * (m_total / e_cms));
   h.accuracy = 1e-14 * e_cms;
   initialise_device_data();
@@ -114,9 +114,7 @@ void Mass_dresser::transform_momenta(Event_data& evt) const
 {
   const auto t0 = std::chrono::high_resolution_clock::now();
   for (int i {0}; i < evt.batch_size(); ++i) {
-    // TODO: Reduce number of passed arguments, also to prepare CUDA
-    // compatibility of the kernel
-    mass_dresser_transform_momenta_kernel(evt, i, n, e_cms, h);
+    mass_dresser_transform_momenta_kernel(evt, i, h);
   }
   const auto t1 = std::chrono::high_resolution_clock::now();
   transform_momenta_duration +=
@@ -135,7 +133,7 @@ void Mass_dresser::update_weights(Event_data& evt) const
     double ksum {0.0};
     double kprod {0.0};
     double k2sum {0.0};
-    for (int p {2}; p < n; p++) {
+    for (int p {2}; p < evt.n_ptcl(); p++) {
       const double k {std::sqrt(evt.px(i, p) * evt.px(i, p) +
                                 evt.py(i, p) * evt.py(i, p) +
                                 evt.pz(i, p) * evt.pz(i, p))};
@@ -143,6 +141,6 @@ void Mass_dresser::update_weights(Event_data& evt) const
       kprod *= k / evt.e(i, p);
       k2sum += k * k / evt.e(i, p);
     }
-    evt.w(i) *= pow(ksum / e_cms, 2 * (n - 2) - 3) * kprod / k2sum;
+    evt.w(i) *= pow(ksum / h.e_cms, 2 * (evt.n_ptcl() - 2) - 3) * kprod / k2sum;
   }
 }

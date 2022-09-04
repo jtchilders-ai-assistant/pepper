@@ -31,6 +31,7 @@ private:
 
 namespace detail {
   struct Mass_dresser_data {
+    double e_cms;
     int itmax {6};
     double chi_start;
     double accuracy;
@@ -48,8 +49,6 @@ public:
 private:
   void initialise_device_data();
 
-  int n;
-  double e_cms;
   detail::Mass_dresser_data h;
   mutable std::chrono::microseconds transform_momenta_duration {0};
 

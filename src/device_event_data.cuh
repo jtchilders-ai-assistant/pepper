@@ -25,7 +25,7 @@ struct Device_event_data {
 
 struct D_device_event_data {
   int batch_size;
-  int n_ptcl;
+  int _n_ptcl;
   double* _r;
   double* _e;
   double* _px;
@@ -35,11 +35,13 @@ struct D_device_event_data {
   double* _x2;
   Ptcl_num* _ptcl;
 
+  CUDA_CALLABLE int n_ptcl() const { return _n_ptcl; }
+
   CUDA_CALLABLE double r(int evt, int i) const { return _r[i * batch_size + evt]; }
 
   // Convenience methods to pick the appropriate random number for each purpose.
   CUDA_CALLABLE double r_mom(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
-  CUDA_CALLABLE double r_hel() const { return r(0, (n_ptcl - 2) * 4); }
+  CUDA_CALLABLE double r_hel() const { return r(0, (_n_ptcl - 2) * 4); }
 
   CUDA_CALLABLE double& e(int evt, int ptcl) { return _e[ptcl * batch_size + evt]; }
   CUDA_CALLABLE double e(int evt, int ptcl) const { return _e[ptcl * batch_size + evt]; }

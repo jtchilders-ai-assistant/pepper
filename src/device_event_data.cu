@@ -38,7 +38,7 @@ Device_event_data::Device_event_data(const Process& proc,
 
   D_device_event_data data;
   data.batch_size = batch_size;
-  data.n_ptcl = n_ptcl;
+  data._n_ptcl = n_ptcl;
   data._r = thrust::raw_pointer_cast(&r[0]);
   data._e = thrust::raw_pointer_cast(&e[0]);
   data._px = thrust::raw_pointer_cast(&px[0]);
