@@ -56,7 +56,6 @@ void Generator::optimise()
 
   rng.reset();
   const int n_qcd_perm {perm.n_qcd()};
-  int n_passed = 0;
 
   // Use custom objects configured for helicity summing and with batches
   // consisting of a single event only, to find all helicities
@@ -71,7 +70,8 @@ void Generator::optimise()
     // You can test this by just commenting out the fill_r line.
     _evt.fill_r();
     rambo.fill_momenta(_evt);
-    n_passed += cuts.fill(_evt);
+    cuts.fill(_evt);
+    const int n_passed = _evt.n_nonzero();
     if (!n_passed) {
       b--;
       continue;
@@ -165,7 +165,8 @@ MC_result Generator::generate_batches(int n_batches)
     evt.fill_r();
     evt.debug_r(0);
     rambo.fill_momenta(evt);
-    const int n_passed = cuts.fill(evt);
+    cuts.fill(evt);
+    const int n_passed = evt.n_nonzero();
     if (n_passed == 0)
       continue;
     n_nonzero += n_passed;

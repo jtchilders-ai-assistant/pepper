@@ -42,6 +42,12 @@ public:
   double xs_sum() const;
   double xs2_sum() const;
 
+  int n_nonzero() const
+  {
+    return std::count_if(h.w.begin(), h.w.end(),
+                         [](double w) { return w != 0.0; });
+  }
+
   double& w(int evt) { return h.w[evt]; }
   double w(int evt) const { return h.w[evt]; }
   void apply_weight_prefactor(double fac)
