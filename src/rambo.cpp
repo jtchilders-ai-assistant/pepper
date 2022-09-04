@@ -119,8 +119,6 @@ void Mass_dresser::transform_momenta(Event_data& evt) const
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 }
 
-#endif
-
 void Mass_dresser::update_weights(Event_data& evt) const
 {
   const auto t0 = std::chrono::high_resolution_clock::now();
@@ -131,3 +129,5 @@ void Mass_dresser::update_weights(Event_data& evt) const
   update_weights_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 }
+
+#endif
