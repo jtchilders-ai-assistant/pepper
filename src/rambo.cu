@@ -20,12 +20,12 @@ void Mass_dresser::initialise_device_data()
 }
 
 __global__ void d_massless_rambo_fill_momenta(D_device_event_data& evt,
-                                              int offset, int n,
+                                              int offset,
                                               double e_cms)
 {
   const size_t t {threadIdx.x + blockDim.x * blockIdx.x};
   const size_t i {t + offset};
-  massless_rambo_fill_momenta_kernel(evt, i, n, e_cms);
+  massless_rambo_fill_momenta_kernel(evt, i, e_cms);
 }
 
 void Rambo::fill_fixed_momenta(Event_data& evt) const
@@ -51,10 +51,10 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
 {
   const auto t0 = std::chrono::high_resolution_clock::now();
   d_massless_rambo_fill_momenta<<<256, evt.batch_size() / 256>>>(
-      *evt.d->d, 0, evt.n_ptcl(), e_cms);
+      *evt.d->d, 0, e_cms);
   const int offset {256 * (evt.batch_size() / 256)};
   d_massless_rambo_fill_momenta<<<1, evt.batch_size() % 256>>>(
-      *evt.d->d, offset, evt.n_ptcl(), e_cms);
+      *evt.d->d, offset, e_cms);
   CUDA_CALL(cudaDeviceSynchronize());
   const auto t1 = std::chrono::high_resolution_clock::now();
   fill_momenta_duration +=

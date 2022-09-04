@@ -70,7 +70,7 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
 {
   const auto t0 = std::chrono::high_resolution_clock::now();
   for (int i {0}; i < evt.batch_size(); ++i) {
-    massless_rambo_fill_momenta_kernel(evt, i, n, e_cms);
+    massless_rambo_fill_momenta_kernel(evt, i, e_cms);
   }
   const auto t1 = std::chrono::high_resolution_clock::now();
   fill_momenta_duration +=

@@ -6,7 +6,7 @@
 
 template <typename T>
 CUDA_CALLABLE
-inline void massless_rambo_fill_momenta_kernel(T& evt, int i, int n, double e_cms)
+inline void massless_rambo_fill_momenta_kernel(T& evt, int i, double e_cms)
 {
   // Incoming particles
   evt.e(i, 0) = -evt.x1(i) * e_cms / 2.0;
@@ -24,7 +24,7 @@ inline void massless_rambo_fill_momenta_kernel(T& evt, int i, int n, double e_cm
   // Apply trafo (3.1) in Computer Physics Communications 40 (1986) 359—373
   // and calculate sum of momenta Q to prepare the transformation in (2.5).
   Vec4 Q {0.0, 0.0, 0.0, 0.0};
-  for (int p {2}; p < n; p++) {
+  for (int p {2}; p < evt.n_ptcl(); p++) {
     const double c = 2.0 * evt.r_mom(i, p, 0) - 1.0;
     const double phi = 2.0 * M_PI * evt.r_mom(i, p, 1);
     evt.e(i, p) =
@@ -46,7 +46,7 @@ inline void massless_rambo_fill_momenta_kernel(T& evt, int i, int n, double e_cm
   const Vec3 b = Q.vec3() / (-M);
 
   // Apply trafo (2.4) in Computer Physics Communications 40 (1986) 359—373
-  for (int p {2}; p < n; p++) {
+  for (int p {2}; p < evt.n_ptcl(); p++) {
     const double bq =
         b[0] * evt.px(i, p) + b[1] * evt.py(i, p) + b[2] * evt.pz(i, p);
     const double q0 = evt.e(i, p);
@@ -58,7 +58,7 @@ inline void massless_rambo_fill_momenta_kernel(T& evt, int i, int n, double e_cm
   // Boost the momenta in the respective rest frame
   const double beta = -(evt.x1(i) - evt.x2(i)) / (evt.x1(i) + evt.x2(i));
   const double gamma_factor = sqrt(1. / (1. - beta * beta));
-  for (int p {2}; p < n; p++) {
+  for (int p {2}; p < evt.n_ptcl(); p++) {
     const double e = evt.e(i, p);
     const double pz = evt.pz(i, p);
     evt.e(i, p) = gamma_factor * (e - beta * pz);
