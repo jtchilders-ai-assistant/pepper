@@ -52,6 +52,7 @@ private:
 
   detail::Mass_dresser_data h;
   mutable std::chrono::microseconds transform_momenta_duration {0};
+  mutable std::chrono::microseconds update_weights_duration {0};
 
 #if CUDA_FOUND
   detail::Mass_dresser_data* d;

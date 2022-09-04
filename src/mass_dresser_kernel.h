@@ -47,4 +47,26 @@ mass_dresser_transform_momenta_kernel(T& evt, int i, U& data)
   }
 }
 
+template <typename T, typename U>
+CUDA_CALLABLE inline void
+mass_dresser_update_weights_kernel(T& evt, int i, U& data)
+{
+  if (evt.w(i) == 0.0)
+    return;
+  // Calculate terms of (4.11) in Computer Physics Communications 40 (1986)
+  // 359—373
+  double ksum {0.0};
+  double kprod {0.0};
+  double k2sum {0.0};
+  for (int p {2}; p < evt.n_ptcl(); p++) {
+    const double k {std::sqrt(evt.px(i, p) * evt.px(i, p) +
+                              evt.py(i, p) * evt.py(i, p) +
+                              evt.pz(i, p) * evt.pz(i, p))};
+    ksum += k;
+    kprod *= k / evt.e(i, p);
+    k2sum += k * k / evt.e(i, p);
+  }
+  evt.w(i) *= pow(ksum / data.e_cms, 2 * (evt.n_ptcl() - 2) - 3) * kprod / k2sum;
+}
+
 #endif

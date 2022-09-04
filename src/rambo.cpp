@@ -102,7 +102,8 @@ Mass_dresser::Mass_dresser(Process& proc, double e_cms)
 
 Mass_dresser::~Mass_dresser()
 {
-  VERBOSE("Mass dressing loop duration: ", transform_momenta_duration.count() * 1e-6, " s");
+  VERBOSE("Mass dressing fill momenta loop duration: ", transform_momenta_duration.count() * 1e-6, " s");
+  VERBOSE("Mass dressing update weights duration: ", update_weights_duration.count() * 1e-6, " s");
 }
 
 void Mass_dresser::initialise_device_data() {}
@@ -122,22 +123,11 @@ void Mass_dresser::transform_momenta(Event_data& evt) const
 
 void Mass_dresser::update_weights(Event_data& evt) const
 {
+  const auto t0 = std::chrono::high_resolution_clock::now();
   for (int i {0}; i < evt.batch_size(); ++i) {
-    if (evt.w(i) == 0.0)
-      continue;
-    // Calculate terms of (4.11) in Computer Physics Communications 40 (1986)
-    // 359—373
-    double ksum {0.0};
-    double kprod {0.0};
-    double k2sum {0.0};
-    for (int p {2}; p < evt.n_ptcl(); p++) {
-      const double k {std::sqrt(evt.px(i, p) * evt.px(i, p) +
-                                evt.py(i, p) * evt.py(i, p) +
-                                evt.pz(i, p) * evt.pz(i, p))};
-      ksum += k;
-      kprod *= k / evt.e(i, p);
-      k2sum += k * k / evt.e(i, p);
-    }
-    evt.w(i) *= pow(ksum / h.e_cms, 2 * (evt.n_ptcl() - 2) - 3) * kprod / k2sum;
+    mass_dresser_update_weights_kernel(evt, i, h);
   }
+  const auto t1 = std::chrono::high_resolution_clock::now();
+  update_weights_duration +=
+      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 }
