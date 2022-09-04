@@ -1,4 +1,5 @@
 #include "event_data.h"
+#include "floating_point_comparisons.h"
 #include "helicity_configurations.h"
 #include "print.h"
 #include "process.h"
@@ -124,6 +125,12 @@ double Event_data::xs2_sum() const
 }
 
 #if !CUDA_FOUND
+
+int Event_data::n_nonzero() const
+{
+  return std::count_if(h.w.begin(), h.w.end(), is_nonzero());
+}
+
 void Event_data::fill_r()
 {
   rng.fill_d(h.r);

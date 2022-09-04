@@ -1,6 +1,7 @@
 #include "config.h"
 #include "device_event_data.cuh"
 #include "event_data.h"
+#include "floating_point_comparisons.h"
 #include "rng.h"
 
 void Event_data::initialise_device_data(const Process& proc,
@@ -26,6 +27,11 @@ void Event_data::pull_momenta_from_device()
 void Event_data::pull_weights_from_device()
 {
   thrust::copy(d->w.begin(), d->w.end(), &w(0));
+}
+
+int Event_data::n_nonzero() const
+{
+return thrust::count_if(d->w.begin(), d->w.end(), is_nonzero());
 }
 
 void Event_data::fill_r()

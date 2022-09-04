@@ -1,7 +1,13 @@
 #ifndef FLOATING_POINT_COMPARISONS_H
 #define FLOATING_POINT_COMPARISONS_H
 
+#include "cuda_utilities.h"
 #include "math.h"
+
+struct is_nonzero {
+  CUDA_CALLABLE
+  bool operator()(double x) { return x != 0.0; }
+};
 
 // This code is adapted from (also see the discussion therein):
 // https://randomascii.wordpress.com/2012/02/25/comparing-floating-point-numbers-2012-edition
