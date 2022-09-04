@@ -72,6 +72,9 @@ void Event_data::initialise_host_data(const Process& proc,
   h.x1.resize(_batch_size, 1.0);
   h.x2.resize(_batch_size, 1.0);
 
+  h.y.resize(_batch_size * (h.n_ptcl - 2));
+  h.phi.resize(_batch_size * (h.n_ptcl - 2));
+
   h.c0.resize(_batch_size *
               (h.n_internal_states + h.n_external_helicity_states));
   h.c1.resize(_batch_size *

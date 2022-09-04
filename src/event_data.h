@@ -82,6 +82,12 @@ public:
   double& x1(int evt) { return h.x1[evt]; }
   double x1(int evt) const { return h.x1[evt]; }
 
+  double& y(int evt, int ptcl) { return h.y[(ptcl - 2) * h.batch_size + evt]; }
+  double y(int evt, int ptcl) const { return h.y[(ptcl - 2) * h.batch_size + evt]; }
+
+  double& phi(int evt, int ptcl) { return h.phi[(ptcl - 2) * h.batch_size + evt]; }
+  double phi(int evt, int ptcl) const { return h.phi[(ptcl - 2) * h.batch_size + evt]; }
+
   double& x2(int evt) { return h.x2[evt]; }
   double x2(int evt) const { return h.x2[evt]; }
 

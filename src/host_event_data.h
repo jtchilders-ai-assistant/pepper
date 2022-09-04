@@ -35,6 +35,10 @@ struct Host_event_data {
   std::vector<double> x1;
   std::vector<double> x2;
 
+  // Rapidities and azimuthal angles of final-state particles
+  std::vector<double> y;
+  std::vector<double> phi;
+
   // Currents
   std::vector<C> c0;
   std::vector<C> c1;

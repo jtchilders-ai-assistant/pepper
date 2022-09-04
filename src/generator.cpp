@@ -12,9 +12,9 @@ Generator::Generator(const Settings& s, const SM_parameters& sm, Process _proc)
     : proc {std::move(_proc)}, perm {proc}, colour_summer {proc.qcd_only_uid(),
                                                            perm.n_qcd(), s},
       evt {proc, s.helicity_settings, perm.n(), s.batch_size},
-      rambo {proc, 14000},
-      cuts {proc.n_ptcl(), 20.0, 2.5, 0.4}, hel_conf {s.helicity_settings, perm,
-                                                      proc.n_ptcl()},
+      rambo {proc, 14000}, cuts {20.0, 2.5, 0.4}, hel_conf {s.helicity_settings,
+                                                            perm,
+                                                            proc.n_ptcl()},
       bg {proc.n_ptcl(), sm}, me2_only {s.me2_only}
 {
   // Only when an external lepton pair is present, we need to do another
