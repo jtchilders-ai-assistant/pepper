@@ -107,7 +107,11 @@ Mass_dresser::Mass_dresser(Process& proc, double e_cms)
 
 #if !CUDA_FOUND
 
-Mass_dresser::~Mass_dresser() {}
+Mass_dresser::~Mass_dresser()
+{
+  VERBOSE("Mass dressing loop duration: ", transform_momenta_duration.count() * 1e-6, " s");
+}
+
 void Mass_dresser::initialise_device_data() {}
 
 void Mass_dresser::transform_momenta(Event_data& evt) const

@@ -6,7 +6,11 @@
 #include <thrust/device_vector.h>
 #include <thrust/host_vector.h>
 
-Mass_dresser::~Mass_dresser() { CUDA_CALL(cudaFree(d)); }
+Mass_dresser::~Mass_dresser()
+{
+  CUDA_CALL(cudaFree(d));
+  VERBOSE("Mass dressing loop duration: ", transform_momenta_duration.count() * 1e-6, " s");
+}
 
 void Mass_dresser::initialise_device_data()
 {
