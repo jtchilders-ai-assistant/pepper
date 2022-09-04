@@ -103,11 +103,12 @@ target_link_libraries(bg2_test bg2lib)
 if (CUDA_FOUND)
 
   add_library(bg2cudalib
-    src/rng.cu
-    src/device_event_data.cuh
+    src/cuts.cu
     src/device_event_data.cu
+    src/device_event_data.cuh
     src/event_data.cu
     src/rambo.cu
+    src/rng.cu
     src/sm.cu
   )
 

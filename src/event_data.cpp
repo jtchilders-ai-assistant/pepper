@@ -72,8 +72,10 @@ void Event_data::initialise_host_data(const Process& proc,
   h.x1.resize(_batch_size, 1.0);
   h.x2.resize(_batch_size, 1.0);
 
+#if !CUDA_FOUND
   h.y.resize(_batch_size * (h.n_ptcl - 2));
   h.phi.resize(_batch_size * (h.n_ptcl - 2));
+#endif
 
   h.c0.resize(_batch_size *
               (h.n_internal_states + h.n_external_helicity_states));
@@ -100,6 +102,7 @@ void Event_data::initialise_host_data(const Process& proc,
 
 #if !CUDA_FOUND
 void Event_data::pull_momenta_from_device() {};
+void Event_data::pull_weights_from_device() {};
 void Event_data::initialise_device_data(const Process&, const Helicity_settings&) {}
 void Event_data::copy_device_data(const Event_data&) {}
 #endif

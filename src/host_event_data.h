@@ -35,9 +35,11 @@ struct Host_event_data {
   std::vector<double> x1;
   std::vector<double> x2;
 
+#if !CUDA_FOUND
   // Rapidities and azimuthal angles of final-state particles
   std::vector<double> y;
   std::vector<double> phi;
+#endif
 
   // Currents
   std::vector<C> c0;

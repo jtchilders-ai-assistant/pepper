@@ -23,6 +23,11 @@ void Event_data::pull_momenta_from_device()
   thrust::copy(d->pz.begin(), d->pz.end(), &pz(0, 0));
 }
 
+void Event_data::pull_weights_from_device()
+{
+  thrust::copy(d->w.begin(), d->w.end(), &w(0));
+}
+
 void Event_data::fill_r()
 {
   rng.fill_d(d->r);

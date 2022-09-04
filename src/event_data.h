@@ -6,6 +6,7 @@
 #include "cvec4.h"
 #include "host_event_data.h"
 #include "vec4.h"
+#include <algorithm>
 #include <memory>
 
 #if CUDA_FOUND
@@ -88,11 +89,13 @@ public:
   double& x1(int evt) { return h.x1[evt]; }
   double x1(int evt) const { return h.x1[evt]; }
 
+#if !CUDA_FOUND
   double& y(int evt, int ptcl) { return h.y[(ptcl - 2) * h.batch_size + evt]; }
   double y(int evt, int ptcl) const { return h.y[(ptcl - 2) * h.batch_size + evt]; }
 
   double& phi(int evt, int ptcl) { return h.phi[(ptcl - 2) * h.batch_size + evt]; }
   double phi(int evt, int ptcl) const { return h.phi[(ptcl - 2) * h.batch_size + evt]; }
+#endif
 
   double& x2(int evt) { return h.x2[evt]; }
   double x2(int evt) const { return h.x2[evt]; }
@@ -311,6 +314,7 @@ public:
   void debug_me(int evt);
 
   void pull_momenta_from_device();
+  void pull_weights_from_device();
 
   Host_event_data h;
 

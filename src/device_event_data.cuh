@@ -15,9 +15,11 @@ struct Device_event_data {
                     int n_perm, int batch_size = 1);
   ~Device_event_data();
 
+  thrust::device_vector<double> w;
   thrust::device_vector<double> r;
   thrust::device_vector<double> e, px, py, pz;
   thrust::device_vector<double> x1, x2;
+  thrust::device_vector<double> y, phi;
   thrust::device_vector<Ptcl_num> ptcl;
 
   D_device_event_data* d;
@@ -26,6 +28,7 @@ struct Device_event_data {
 struct D_device_event_data {
   int batch_size;
   int _n_ptcl;
+  double* _w;
   double* _r;
   double* _e;
   double* _px;
@@ -33,9 +36,14 @@ struct D_device_event_data {
   double* _pz;
   double* _x1;
   double* _x2;
+  double* _y;
+  double* _phi;
   Ptcl_num* _ptcl;
 
   CUDA_CALLABLE int n_ptcl() const { return _n_ptcl; }
+
+  CUDA_CALLABLE double& w(int evt) { return _w[evt]; }
+  CUDA_CALLABLE double w(int evt) const { return _w[evt]; }
 
   CUDA_CALLABLE double r(int evt, int i) const { return _r[i * batch_size + evt]; }
 
@@ -60,6 +68,12 @@ struct D_device_event_data {
 
   CUDA_CALLABLE double& x2(int evt) { return _x2[evt]; }
   CUDA_CALLABLE double x2(int evt) const { return _x2[evt]; }
+
+  CUDA_CALLABLE double& y(int evt, int ptcl) { return _y[(ptcl - 2) * batch_size + evt]; }
+  CUDA_CALLABLE double y(int evt, int ptcl) const { return _y[(ptcl - 2) * batch_size + evt]; }
+
+  CUDA_CALLABLE double& phi(int evt, int ptcl) { return _phi[(ptcl - 2) * batch_size + evt]; }
+  CUDA_CALLABLE double phi(int evt, int ptcl) const { return _phi[(ptcl - 2) * batch_size + evt]; }
 
   CUDA_CALLABLE Ptcl_num& ptcl(int p) { return _ptcl[p]; }
   CUDA_CALLABLE Ptcl_num ptcl(int p) const { return _ptcl[p]; }

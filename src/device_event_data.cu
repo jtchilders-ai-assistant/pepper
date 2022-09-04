@@ -15,6 +15,8 @@ Device_event_data::Device_event_data(const Process& proc,
   const int n_internal_states {(n_ptcl * (n_ptcl - 1)) / 2};
   const int n_external_states {n_ptcl};
 
+  w.resize(batch_size, 1.0);
+
   // TODO: Reduce duplication with Event_data::Event_data
   // Random numbers for sampling momenta
   int n_random_numbers {batch_size * (4 * (n_ptcl - 2))};
@@ -31,6 +33,9 @@ Device_event_data::Device_event_data(const Process& proc,
   x1.resize(batch_size, 1.0);
   x2.resize(batch_size, 1.0);
 
+  y.resize(batch_size * (n_ptcl - 2));
+  phi.resize(batch_size * (n_ptcl - 2));
+
   ptcl.resize(n_external_states, 1.0);
   for (int i {0}; i < n_ptcl; ++i) {
     ptcl[i] = proc.particle_all_outgoing(i);
@@ -39,6 +44,7 @@ Device_event_data::Device_event_data(const Process& proc,
   D_device_event_data data;
   data.batch_size = batch_size;
   data._n_ptcl = n_ptcl;
+  data._w = thrust::raw_pointer_cast(&w[0]);
   data._r = thrust::raw_pointer_cast(&r[0]);
   data._e = thrust::raw_pointer_cast(&e[0]);
   data._px = thrust::raw_pointer_cast(&px[0]);
@@ -46,6 +52,8 @@ Device_event_data::Device_event_data(const Process& proc,
   data._pz = thrust::raw_pointer_cast(&pz[0]);
   data._x1 = thrust::raw_pointer_cast(&x1[0]);
   data._x2 = thrust::raw_pointer_cast(&x2[0]);
+  data._y = thrust::raw_pointer_cast(&y[0]);
+  data._phi = thrust::raw_pointer_cast(&phi[0]);
   data._ptcl = thrust::raw_pointer_cast(&ptcl[0]);
   CUDA_CALL(cudaMalloc((void **)&d, sizeof(D_device_event_data)));
   CUDA_CALL(cudaMemcpy(d, &data, sizeof(D_device_event_data), cudaMemcpyHostToDevice));
