@@ -17,7 +17,7 @@ inline void cuts_kernel(T& evt, int i, const detail::Cuts_data& cuts)
                                  (evt.e(i, ptcl) - evt.pz(i, ptcl)));
     if (std::abs(evt.y(i, ptcl)) > cuts.nu_max) {
       evt.w(i) = 0.0;
-      goto next_event;
+      return;
     }
   }
 
@@ -27,7 +27,7 @@ inline void cuts_kernel(T& evt, int i, const detail::Cuts_data& cuts)
     // Check transverse momentum
     if (pT < cuts.pT_min) {
       evt.w(i) = 0.0;
-      goto next_event;
+      return;
     }
     evt.phi(i, ptcl) = std::atan2(evt.py(i, ptcl), evt.px(i, ptcl));
     if (evt.phi(i, ptcl) < 0.0) {
@@ -42,11 +42,10 @@ inline void cuts_kernel(T& evt, int i, const detail::Cuts_data& cuts)
       const double dR = std::sqrt(dy * dy + dphi * dphi);
       if (dR < cuts.dR_min) {
         evt.w(i) = 0.0;
-        goto next_event;
+        return;
       }
     }
   }
-next_event:;
 }
 
 #endif
