@@ -33,11 +33,11 @@ CVec4 build_massless_polarisation_vector(const Vec4& p, Helicity h)
 {
   if (h == Helicity::plus) {
     Weyl weyl {Helicity::minus, p};
-    return CVec4 {k_plus, weyl} / (M_SQRT2 * std::conj(k_minus * weyl));
+    return CVec4 {k_plus, weyl} / (M_SQRT2 * Complex::conj(k_minus * weyl));
   }
   else {
     Weyl weyl {Helicity::plus, p};
-    return CVec4 {weyl, k_minus} / (M_SQRT2 * std::conj(k_plus * weyl));
+    return CVec4 {weyl, k_minus} / (M_SQRT2 * Complex::conj(k_plus * weyl));
   }
 }
 
@@ -96,8 +96,8 @@ CVec4 build_massive_spinor(const Vec4& p, Helicity h, int ptcl)
   spinor[2 - shift] = prefac_plus * chi[0];
   spinor[3 - shift] = prefac_plus * chi[1];
   if (ptcl > 0) {
-    std::swap(spinor[0], spinor[2]);
-    std::swap(spinor[1], spinor[3]);
+    Complex::swap(spinor[0], spinor[2]);
+    Complex::swap(spinor[1], spinor[3]);
     spinor.conjugate();
   }
   // TODO: Understand why the following ad-hoc signs are necessary

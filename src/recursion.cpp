@@ -410,7 +410,7 @@ void BG_recursion::evaluate_massless_quark_propagator(Event_data& evt, int i,
     const double p_plus {mom.p_plus()};
     const double p_minus {mom.p_minus()};
     const C p_perp {mom[1] + 1i * mom[2]};
-    const C p_perp_star {std::conj(p_perp)};
+    const C p_perp_star {Complex::conj(p_perp)};
     const C s0 {evt.internal_c0(evt_idx, i)};
     const C s1 {evt.internal_c1(evt_idx, i)};
     C upper, lower;
@@ -457,7 +457,7 @@ void BG_recursion::evaluate_massless_quark_propagator(Event_data& evt, int i,
 void BG_recursion::evaluate_massive_quark_propagator(
     Event_data& evt, int i, Ptcl_num p, const C& complex_mass2) const
 {
-  const C complex_mass {std::sqrt(complex_mass2)};
+  const C complex_mass {Complex::sqrt(complex_mass2)};
   const int batch_size {evt.batch_size()};
   for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
     if (evt.w(evt_idx) == 0.0)
@@ -467,7 +467,7 @@ void BG_recursion::evaluate_massive_quark_propagator(
     const double p_plus {mom.p_plus()};
     const double p_minus {mom.p_minus()};
     const C p_perp {mom[1] + 1i * mom[2]};
-    const C p_perp_star {std::conj(p_perp)};
+    const C p_perp_star {Complex::conj(p_perp)};
 #ifdef DEBUG_BG
     std::cout << "  " << "PROPAGATOR: Fermion (massive)" << std::endl;
     std::cout << "    in = " << evt.internal_c(evt_idx, i);

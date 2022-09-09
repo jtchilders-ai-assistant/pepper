@@ -24,7 +24,7 @@ struct CVec4 : std::array<C, 4> {
   // corresponds to SHERPA::Polarization_Vector::VT.
   CVec4(const Weyl&, const Weyl&);
 
-  C abs() const { return std::sqrt(abs2()); };
+  C abs() const { return Complex::sqrt(abs2()); };
   C abs2() const { return (*this) * (*this); };
   C p_plus() const { return (*this)[0] + (*this)[3]; }
   C p_minus() const { return (*this)[0] - (*this)[3]; }
@@ -54,7 +54,7 @@ struct CVec4 : std::array<C, 4> {
   }
   void conjugate() {
     for (int i {0}; i < 4; ++i)
-      (*this)[i] = std::conj((*this)[i]);
+      (*this)[i] = Complex::conj((*this)[i]);
   }
   friend CVec4 operator*(CVec4 lhs, C rhs) { return lhs *= rhs; }
   friend CVec4 operator*(C lhs, CVec4 rhs) { return rhs *= lhs; }

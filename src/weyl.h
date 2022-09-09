@@ -16,7 +16,7 @@ struct Weyl : std::array<C, 2> {
   }
   void conjugate() {
     for (int i {0}; i < 2; ++i)
-      (*this)[i] = std::conj((*this)[i]);
+      (*this)[i] = Complex::conj((*this)[i]);
   }
 };
 

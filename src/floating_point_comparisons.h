@@ -36,7 +36,7 @@ template <typename T> CUDA_CALLABLE bool almost_zero(T a, T max_diff = 1e-16)
 }
 
 template <typename T>
-CUDA_CALLABLE bool almost_zero(std::complex<T> a, T max_diff = 1e-16)
+CUDA_CALLABLE bool almost_zero(Complex::complex<T> a, T max_diff = 1e-16)
 {
   return almost_zero(a.real(), max_diff) && almost_zero(a.imag(), max_diff);
 }

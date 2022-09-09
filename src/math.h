@@ -1,13 +1,33 @@
 #ifndef MATH_H
 #define MATH_H
 
+#include "config.h"
 #include "cuda_utilities.h"
 #include <cassert>
-#include <complex>
 #include <vector>
 
+#if CUDA_FOUND
+#include <thrust/complex.h>
+#include <thrust/swap.h>
+namespace Complex = thrust;
+#pragma GCC diagnostic ignored "-Wliteral-suffix"
+CUDA_CALLABLE
+inline Complex::complex<double> operator""i(unsigned long long d)
+{
+  return Complex::complex<double> {0.0, static_cast<double>(d)};
+}
+CUDA_CALLABLE
+inline Complex::complex<double> operator""i(long double d)
+{
+  return Complex::complex<double> {0.0, static_cast<double>(d)};
+}
+#pragma GCC diagnostic pop
+#else
+#include <complex>
+namespace Complex = std;
 using namespace std::complex_literals;
-using C = std::complex<double>;
+#endif
+using C = Complex::complex<double>;
 
 CUDA_CALLABLE
 inline int factorial(int n) noexcept
