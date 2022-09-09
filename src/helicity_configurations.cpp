@@ -1,10 +1,10 @@
 #include "helicity_configurations.h"
 #include "event_data.h"
+#include "helicity_configurations_kernel.h"
 #include "permutations.h"
 #include "print.h"
 #include "process.h"
 #include "rng.h"
-#include "sm.h"
 #include "weyl.h"
 #include <array>
 #include <cassert>
@@ -192,11 +192,9 @@ void Helicity_configurations::precalculate_external_states(
 }
 
 void Helicity_configurations::construct_external_state(
-    Event_data& evt, const Process& proc, const Helicity fixed_helicity) const
+    Event_data& evt, const Process& proc, Helicity fixed_helicity) const
 {
   const int n_ptcl = evt.n_ptcl();
-  const int batch_size = evt.batch_size();
-
   for (int p {0}; p < n_ptcl; ++p) {
     const Ptcl_num ptcl {proc.particle_all_outgoing(p)};
     // Resolve helicity if it is to be chosen randomly or fixed
@@ -204,28 +202,18 @@ void Helicity_configurations::construct_external_state(
     if (fixed_helicity == Helicity::unset) {
       current_helicity = helicity(p);
     }
+    construct_external_state(evt, p, ptcl, fixed_helicity, current_helicity);
+  }
+}
 
-    for (int i {0}; i < batch_size; ++i) {
-
-      if (ptcl == GLUON) {
-        const CVec4 j {
-            build_massless_polarisation_vector(evt.p(i, p), current_helicity)};
-        evt.set_c(i, p, j, fixed_helicity);
-      }
-      else {
-        if (MASSES[std::abs(ptcl)] > 0.0) {
-          const CVec4 s {
-              build_massive_spinor(evt.p(i, p), current_helicity, ptcl)};
-          evt.set_c(i, p, s, fixed_helicity);
-        }
-        else {
-          const Weyl s {
-              build_massless_spinor(evt.p(i, p), current_helicity, ptcl)};
-          evt.c0(i, p, fixed_helicity) = s[0];
-          evt.c1(i, p, fixed_helicity) = s[1];
-        }
-      }
-    }
+void Helicity_configurations::construct_external_state(
+    Event_data& evt, int p, Ptcl_num ptcl, Helicity storage_helicity,
+    Helicity physics_helicity) const
+{
+  const int batch_size = evt.batch_size();
+  for (int i {0}; i < batch_size; ++i) {
+    construct_external_state_kernel(evt, i, p, ptcl, storage_helicity,
+                                    physics_helicity);
   }
 }
 

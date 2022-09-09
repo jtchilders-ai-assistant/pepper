@@ -1,0 +1,33 @@
+#ifndef HELICITY_CONFIGURATIONS_KERNEL_H
+#define HELICITY_CONFIGURATIONS_KERNEL_H
+
+#include "cuda_utilities.h"
+#include "helicity.h"
+#include "sm.h"
+#include "weyl.h"
+
+template <typename T>
+CUDA_CALLABLE inline void
+construct_external_state_kernel(T& evt, int i, int p, Ptcl_num ptcl,
+                                Helicity fixed_helicity,
+                                Helicity current_helicity)
+{
+  if (ptcl == GLUON) {
+    const CVec4 j {
+        build_massless_polarisation_vector(evt.p(i, p), current_helicity)};
+    evt.set_c(i, p, j, fixed_helicity);
+  }
+  else {
+    if (MASSES[std::abs(ptcl)] > 0.0) {
+      const CVec4 s {build_massive_spinor(evt.p(i, p), current_helicity, ptcl)};
+      evt.set_c(i, p, s, fixed_helicity);
+    }
+    else {
+      const Weyl s {build_massless_spinor(evt.p(i, p), current_helicity, ptcl)};
+      evt.c0(i, p, fixed_helicity) = s[0];
+      evt.c1(i, p, fixed_helicity) = s[1];
+    }
+  }
+}
+
+#endif

@@ -3,6 +3,7 @@
 
 #include "bitmask/bitmask.h"
 #include "helicity.h"
+#include "sm.h"
 #include <vector>
 
 enum class Helicity_treatment {
@@ -76,6 +77,9 @@ private:
   void
   construct_external_state(Event_data&, const Process&,
                            Helicity fixed_helicity = Helicity::unset) const;
+  void construct_external_state(Event_data& evt, int p, Ptcl_num ptcl,
+                                Helicity storage_helicity,
+                                Helicity physics_helicity) const;
   Helicity_settings _settings;
   int _n_helicities;
   int _current;
