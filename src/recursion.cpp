@@ -271,7 +271,8 @@ void BG_recursion::update_matrix_elements(
       const CVec4 ja {evt.internal_c(evt_idx, last_idx)};
       const CVec4 jb_minus {evt.c(evt_idx, final_idx, Helicity::minus)};
       const CVec4 jb_plus {evt.c(evt_idx, final_idx, Helicity::plus)};
-      C me_minus, me_plus;
+      C me_minus {0.0, 0.0};
+      C me_plus {0.0, 0.0};
       if (pb != GLUON) {
         if (mass(pb) == 0.0) {
           if (Helicity::minus != last_h) {
