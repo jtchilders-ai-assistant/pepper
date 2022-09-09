@@ -18,7 +18,7 @@ construct_external_state_kernel(T& evt, int i, int p, Ptcl_num ptcl,
     evt.set_c(i, p, j, fixed_helicity);
   }
   else {
-    if (MASSES[std::abs(ptcl)] > 0.0) {
+    if (mass(ptcl) > 0.0) {
       const CVec4 s {build_massive_spinor(evt.p(i, p), current_helicity, ptcl)};
       evt.set_c(i, p, s, fixed_helicity);
     }

@@ -80,7 +80,7 @@ void BG_recursion::prepare(Event_data& evt,
         // access the other components).
         evt.internal_c0(i, to) = evt.c0(i, from, h_for_access);
         evt.internal_c1(i, to) = evt.c1(i, from, h_for_access);
-        if (MASSES[std::abs(ptcl)] == 0.0) {
+        if (mass(ptcl) == 0.0) {
           evt.internal_c2(i, to) = 0.0;
           evt.internal_c3(i, to) = 0.0;
         }
@@ -273,7 +273,7 @@ void BG_recursion::update_matrix_elements(
       const CVec4 jb_plus {evt.c(evt_idx, final_idx, Helicity::plus)};
       C me_minus, me_plus;
       if (pb != GLUON) {
-        if (MASSES[std::abs(pb)] == 0.0) {
+        if (mass(pb) == 0.0) {
           if (Helicity::minus != last_h) {
             me_minus = ja[0] * jb_minus[0] + ja[1] * jb_minus[1];
           }
@@ -311,7 +311,7 @@ void BG_recursion::update_matrix_elements(
     const CVec4 jb {evt.c(evt_idx, final_idx, h_for_access)};
     C me;
     if (pb != GLUON) {
-      if (MASSES[std::abs(pb)] == 0.0) {
+      if (mass(pb) == 0.0) {
         if (final_h != last_h)
           me = ja[0] * jb[0] + ja[1] * jb[1];
       }
@@ -330,8 +330,7 @@ void BG_recursion::update_matrix_elements(
 void BG_recursion::evaluate_propagator(Event_data& evt, int i) const
 {
   const Ptcl_num p {evt.internal_ptcl(i)};
-  const Ptcl_num abs_p {std::abs(p)};
-  const double m {MASSES[abs_p]};
+  const double m {mass(p)};
   if (m == 0.0) {
     if (is_boson(p)) {
       evaluate_massless_boson_propagator(evt, i);
@@ -584,8 +583,8 @@ void BG_recursion::evaluate_fvf_vertex(Event_data& evt, int i1, int i2, int i3,
     // anymore.
     coupling *= CHARGES[std::abs(p1)];
   }
-  const double mass {MASSES[std::abs(p1)]};
-  if (mass == 0.0) {
+  const double m {mass(p1)};
+  if (m == 0.0) {
     evaluate_massless_qgq_vertex(evt, i1, i2, i3, p1, coupling);
   }
   else {
@@ -775,8 +774,8 @@ void BG_recursion::evaluate_ffv_vertex(Event_data& evt, int i1, int i2, int i3,
     evaluate_ffz_vertex(evt, i1, i2, i3);
   }
   else {
-    const double mass {MASSES[p]};
-    if (mass == 0.0) {
+    const double m {mass(p)};
+    if (m == 0.0) {
       evaluate_massless_ffv_vertex(evt, i1, i2, i3, p3);
     }
     else {
