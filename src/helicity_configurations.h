@@ -5,6 +5,7 @@
 #include "helicity.h"
 #include "sm.h"
 #include <vector>
+#include <chrono>
 
 enum class Helicity_treatment {
   sampled,
@@ -47,6 +48,7 @@ class Helicity_configurations {
 public:
   Helicity_configurations(const Helicity_settings& m,
                           const Permutations& perm, int n_ptcl);
+  ~Helicity_configurations();
 
   Helicity_settings settings() const { return _settings; };
   int current() const { return _current; }
@@ -86,6 +88,7 @@ private:
   int fixed_current;
   std::vector<int> active_helicities;
   int n_inactive_helicities;
+  mutable std::chrono::microseconds kernel_duration {0};
 };
 
 #endif
