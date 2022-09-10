@@ -8,11 +8,10 @@ std::vector<double> detail::make_masses()
   masses[BOTTOM_QUARK] = 4.8;
   masses[TOP_QUARK] = 173.21;
   masses[Z] = 91.1876;
-  push_masses_to_device();
   return masses;
 }
 
-#ifndef __CUDA_ARCH__
+#if !CUDA_FOUND
 void push_masses_to_device() {};
 #endif
 

@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "config.h"
 #include "cuda_utilities.h"
 #include "math.h"
 
@@ -127,8 +128,8 @@ const inline std::vector<double> MASSES  {detail::make_masses()};
 const inline std::vector<double> WIDTHS  {detail::make_widths()};
 const inline std::vector<double> CHARGES {detail::make_charges()};
 
-#ifdef __CUDA_ARCH__
-extern __constant__ double D_MASSES[LAST_PTCL];
+#if CUDA_FOUND
+extern __constant__ double D_MASSES[LAST_PTCL + 1];
 #endif
 
 // Query particle properties

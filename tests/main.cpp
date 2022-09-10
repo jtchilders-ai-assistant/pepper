@@ -45,6 +45,7 @@ int main(int argc, char** argv)
   settings.msg_verbosity = Msg::Verbosity::warn;
   settings.read(args.argc(), args.argv());
   Msg::configure(settings);
+  push_masses_to_device();
   return context.run();
 }
 

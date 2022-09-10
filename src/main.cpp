@@ -11,6 +11,9 @@ int main(int argc, char* argv[])
   s.read(argc, argv);
   Msg::configure(s);
 
+  // TODO: Can we wrap this somehow into SM_parameters?
+  push_masses_to_device();
+
   SM_parameters sm;
   Process proc {s, sm};
   Generator gen {s, sm, std::move(proc)};
