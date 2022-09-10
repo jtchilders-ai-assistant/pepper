@@ -37,6 +37,26 @@ void Event_data::pull_currents_from_device()
   thrust::copy(d->c3.begin(), d->c3.end(), &c3(0, 0));
 }
 
+void Event_data::pull_me_from_device(int perm)
+{
+  thrust::copy(d->me_real.begin() + perm * h.batch_size,
+               d->me_real.begin() + (perm + 1) * h.batch_size,
+               &me_real(0, perm));
+  thrust::copy(d->me_imag.begin() + perm * h.batch_size,
+               d->me_imag.begin() + (perm + 1) * h.batch_size,
+               &me_imag(0, perm));
+}
+
+void Event_data::pull_alt_me_from_device(int perm)
+{
+  thrust::copy(d->me_real.begin() + (h.n_perm + perm) * h.batch_size,
+               d->me_real.begin() + (h.n_perm + perm + 1) * h.batch_size,
+               &alt_me_real(0, perm));
+  thrust::copy(d->me_imag.begin() + (h.n_perm + perm) * h.batch_size,
+               d->me_imag.begin() + (h.n_perm + perm + 1) * h.batch_size,
+               &alt_me_imag(0, perm));
+}
+
 void Event_data::pull_me2_from_device()
 {
   thrust::copy(d->me2.begin(), d->me2.end(), &me2(0));
@@ -51,4 +71,20 @@ void Event_data::fill_r()
 {
   rng.fill_d(d->r);
   thrust::copy(d->r.begin(), d->r.end(), h.r.begin());
+}
+
+void Event_data::reset_me(int perm)
+{
+  thrust::fill(d->me_real.begin() + perm * h.batch_size,
+               d->me_real.begin() + (perm + 1) * h.batch_size, 0.0);
+  thrust::fill(d->me_imag.begin() + perm * h.batch_size,
+               d->me_imag.begin() + (perm + 1) * h.batch_size, 0.0);
+}
+
+void Event_data::reset_alt_me(int perm)
+{
+  thrust::fill(d->me_real.begin() + (h.n_perm + perm) * h.batch_size,
+               d->me_real.begin() + (h.n_perm + perm + 1) * h.batch_size, 0.0);
+  thrust::fill(d->me_imag.begin() + (h.n_perm + perm) * h.batch_size,
+               d->me_imag.begin() + (h.n_perm + perm + 1) * h.batch_size, 0.0);
 }

@@ -233,25 +233,18 @@ void BG_recursion::reset_matrix_elements(
     Event_data& evt, const Helicity_configurations& hel_conf,
     int qcd_perm_idx) const
 {
-  const int batch_size {evt.batch_size()};
   if (hel_conf.settings().cached_summing()) {
-    for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
-      if (evt.w(evt_idx) == 0.0)
-        continue;
-      evt.me_real(evt_idx, qcd_perm_idx) = 0.0;
-      evt.me_imag(evt_idx, qcd_perm_idx) = 0.0;
-      evt.alt_me_real(evt_idx, qcd_perm_idx) = 0.0;
-      evt.alt_me_imag(evt_idx, qcd_perm_idx) = 0.0;
-    }
-    return;
+    evt.reset_alt_me(qcd_perm_idx);
+
+    // TODO: Later, there will be no need to copy back into host memory,
+    // but for now, we need this for our iterative porting.
+    evt.pull_alt_me_from_device(qcd_perm_idx);
   }
-  for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
-    if (evt.w(evt_idx) == 0.0)
-      continue;
-    evt.me_real(evt_idx, qcd_perm_idx) = 0.0;
-    evt.me_imag(evt_idx, qcd_perm_idx) = 0.0;
-  }
-  return;
+  evt.reset_me(qcd_perm_idx);
+
+  // TODO: Later, there will be no need to copy back into host memory,
+  // but for now, we need this for our iterative porting.
+  evt.pull_me_from_device(qcd_perm_idx);
 }
 
 void BG_recursion::update_matrix_elements(

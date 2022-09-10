@@ -8,8 +8,6 @@ Device_event_data::Device_event_data(const Process& proc,
                                      const Helicity_settings& hel_settings,
                                      int n_perm, int batch_size)
 {
-  (void)n_perm;
-
   const int n_ptcl {proc.n_ptcl()};
 
   const int n_internal_states {(n_ptcl * (n_ptcl - 1)) / 2};
@@ -23,6 +21,13 @@ Device_event_data::Device_event_data(const Process& proc,
   int n_external_helicity_states = n_ptcl;
   if (hel_settings.treatment == Helicity_treatment::summed)
     n_external_helicity_states *= 2;
+
+  // For cached helicity summing, we need to store twice the number of
+  // matrix elements, both for the "+" and the "-" helicity of the final
+  // current.
+  int n_me = n_perm;
+  if (hel_settings.cached_summing())
+    n_me *= 2;
 
   w.resize(batch_size, 1.0);
 
@@ -60,6 +65,8 @@ Device_event_data::Device_event_data(const Process& proc,
     ptcl[i] = proc.particle_all_outgoing(i);
   }
 
+  me_real.resize(batch_size * n_me, 0.0);
+  me_imag.resize(batch_size * n_me, 0.0);
   me2.resize(batch_size, 0.0);
 
   D_device_event_data data;
@@ -81,6 +88,8 @@ Device_event_data::Device_event_data(const Process& proc,
   data._c2 = thrust::raw_pointer_cast(&c2[0]);
   data._c3 = thrust::raw_pointer_cast(&c3[0]);
   data._ptcl = thrust::raw_pointer_cast(&ptcl[0]);
+  data._me_real = thrust::raw_pointer_cast(&me_real[0]);
+  data._me_imag = thrust::raw_pointer_cast(&me_imag[0]);
   data._me2 = thrust::raw_pointer_cast(&me2[0]);
   CUDA_CALL(cudaMalloc((void **)&d, sizeof(D_device_event_data)));
   CUDA_CALL(cudaMemcpy(d, &data, sizeof(D_device_event_data), cudaMemcpyHostToDevice));

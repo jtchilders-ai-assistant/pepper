@@ -26,6 +26,7 @@ struct Device_event_data {
   thrust::device_vector<double> y, phi;
   thrust::device_vector<C> c0, c1, c2, c3;
   thrust::device_vector<Ptcl_num> ptcl;
+  thrust::device_vector<double> me_real, me_imag;
   thrust::device_vector<double> me2;
 
   D_device_event_data* d;
@@ -50,6 +51,8 @@ struct D_device_event_data {
   C* _c2;
   C* _c3;
   Ptcl_num* _ptcl;
+  double* _me_real;
+  double* _me_imag;
   double* _me2;
 
   CUDA_CALLABLE int n_ptcl() const { return _n_ptcl; }

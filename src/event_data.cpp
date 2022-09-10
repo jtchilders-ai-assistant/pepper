@@ -105,6 +105,8 @@ void Event_data::initialise_host_data(const Process& proc,
 void Event_data::pull_momenta_from_device() {};
 void Event_data::pull_weights_from_device() {};
 void Event_data::pull_currents_from_device() {};
+void Event_data::pull_me_from_device(int) {};
+void Event_data::pull_alt_me_from_device(int) {};
 void Event_data::pull_me2_from_device() {};
 void Event_data::initialise_device_data(const Process&, const Helicity_settings&) {}
 void Event_data::copy_device_data(const Event_data&) {}
@@ -151,6 +153,27 @@ void Event_data::fill_r()
   if (h.r.size() > static_cast<size_t>(((h.n_ptcl - 2) * 4) * h.batch_size))
     h.r[((h.n_ptcl - 2) * 4) * h.batch_size] = rng.d();
 }
+
+void Event_data::reset_me(int perm)
+{
+  for (int evt_idx {0}; evt_idx < h.batch_size; ++evt_idx) {
+    if (w(evt_idx) == 0.0)
+      continue;
+    me_real(evt_idx, perm) = 0.0;
+    me_imag(evt_idx, perm) = 0.0;
+  }
+}
+
+void Event_data::reset_alt_me(int perm)
+{
+  for (int evt_idx {0}; evt_idx < h.batch_size; ++evt_idx) {
+    if (w(evt_idx) == 0.0)
+      continue;
+    alt_me_real(evt_idx, perm) = 0.0;
+    alt_me_imag(evt_idx, perm) = 0.0;
+  }
+}
+
 #endif
 
 void Event_data::debug_r(int evt)

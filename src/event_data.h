@@ -259,6 +259,9 @@ public:
   Helicity& helicity(int p) { return h.hels[p]; }
   Helicity helicity(int p) const { return h.hels[p]; }
 
+  void reset_me(int perm);
+  void reset_alt_me(int perm);
+
   double& me_real(int evt, int perm)
   {
     return h.me_real[perm * h.batch_size + evt];
@@ -312,6 +315,8 @@ public:
   void pull_momenta_from_device();
   void pull_weights_from_device();
   void pull_currents_from_device();
+  void pull_me_from_device(int perm);
+  void pull_alt_me_from_device(int perm);
   void pull_me2_from_device();
 
   Host_event_data h;
