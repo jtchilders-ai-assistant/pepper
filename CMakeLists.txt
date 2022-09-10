@@ -115,6 +115,7 @@ if (CUDA_FOUND)
     src/device_event_data.cu
     src/device_event_data.cuh
     src/event_data.cu
+    src/helicity_configurations.cu
     src/rambo.cu
     src/rng.cu
     src/sm.cu

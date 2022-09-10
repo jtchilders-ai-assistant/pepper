@@ -209,8 +209,13 @@ void Helicity_configurations::construct_external_state(
     }
     construct_external_state(evt, p, ptcl, fixed_helicity, current_helicity);
   }
+
+  // TODO: Later, there will be no need to copy back into host memory,
+  // but for now, we need this for our iterative porting.
+  evt.pull_currents_from_device();
 }
 
+#if !CUDA_FOUND
 void Helicity_configurations::construct_external_state(
     Event_data& evt, int p, Ptcl_num ptcl, Helicity storage_helicity,
     Helicity physics_helicity) const
@@ -225,6 +230,7 @@ void Helicity_configurations::construct_external_state(
   kernel_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 }
+#endif
 
 void Helicity_configurations::debug_current(const Event_data& evt) const
 {
