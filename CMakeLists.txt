@@ -97,7 +97,7 @@ add_library(bg2lib
 )
 
 if (CUDA_FOUND)
-  set_source_files_properties(src/weyl.cpp PROPERTIES LANGUAGE CUDA)
+  set_source_files_properties(src/cvec4.cpp src/weyl.cpp PROPERTIES LANGUAGE CUDA)
 endif()
 
 add_executable(bg2 src/main.cpp)
