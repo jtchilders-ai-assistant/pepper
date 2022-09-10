@@ -2,8 +2,12 @@
 #define DEVICE_EVENT_DATA_H
 
 #include "cuda_utilities.h"
+#include "cvec4.h"
+#include "helicity.h"
+#include "math.h"
 #include "process.h"
 #include "sm.h"
+#include "vec4.h"
 #include <cuda_runtime.h>
 #include <thrust/device_vector.h>
 
@@ -20,6 +24,7 @@ struct Device_event_data {
   thrust::device_vector<double> e, px, py, pz;
   thrust::device_vector<double> x1, x2;
   thrust::device_vector<double> y, phi;
+  thrust::device_vector<C> c0, c1, c2, c3;
   thrust::device_vector<Ptcl_num> ptcl;
   thrust::device_vector<double> me2;
 
@@ -29,6 +34,7 @@ struct Device_event_data {
 struct D_device_event_data {
   int batch_size;
   int _n_ptcl;
+  int n_external_helicity_states;
   double* _w;
   double* _r;
   double* _e;
@@ -39,6 +45,10 @@ struct D_device_event_data {
   double* _x2;
   double* _y;
   double* _phi;
+  C* _c0;
+  C* _c1;
+  C* _c2;
+  C* _c3;
   Ptcl_num* _ptcl;
   double* _me2;
 
@@ -53,6 +63,12 @@ struct D_device_event_data {
   CUDA_CALLABLE double r_mom(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
   CUDA_CALLABLE double r_hel() const { return r(0, (_n_ptcl - 2) * 4); }
 
+  CUDA_CALLABLE 
+  Vec4 p(int evt, int ptcl) const
+  {
+    return {e(evt, ptcl), px(evt, ptcl), py(evt, ptcl), pz(evt, ptcl)};
+  }
+
   CUDA_CALLABLE double& e(int evt, int ptcl) { return _e[ptcl * batch_size + evt]; }
   CUDA_CALLABLE double e(int evt, int ptcl) const { return _e[ptcl * batch_size + evt]; }
 
@@ -64,6 +80,142 @@ struct D_device_event_data {
 
   CUDA_CALLABLE double& pz(int evt, int ptcl) { return _pz[ptcl * batch_size + evt]; }
   CUDA_CALLABLE double pz(int evt, int ptcl) const { return _pz[ptcl * batch_size + evt]; }
+
+  CUDA_CALLABLE 
+  CVec4 c(int evt, int i, Helicity helicity = Helicity::unset) const
+  {
+    CVec4 ret;
+    ret[0] = c0(evt, i, helicity);
+    ret[1] = c1(evt, i, helicity);
+    ret[2] = c2(evt, i, helicity);
+    ret[3] = c3(evt, i, helicity);
+    return ret;
+  }
+  CUDA_CALLABLE 
+  CVec4 internal_c(int evt, int i) const
+  {
+    CVec4 ret;
+    ret[0] = internal_c0(evt, i);
+    ret[1] = internal_c1(evt, i);
+    ret[2] = internal_c2(evt, i);
+    ret[3] = internal_c3(evt, i);
+    return ret;
+  }
+  CUDA_CALLABLE 
+  void set_c(int evt, int i, const CVec4& c,
+             Helicity helicity = Helicity::unset)
+  {
+    c0(evt, i, helicity) = c[0];
+    c1(evt, i, helicity) = c[1];
+    c2(evt, i, helicity) = c[2];
+    c3(evt, i, helicity) = c[3];
+  }
+  CUDA_CALLABLE 
+  void set_internal_c(int evt, int i, const CVec4& c)
+  {
+    internal_c0(evt, i) = c[0];
+    internal_c1(evt, i) = c[1];
+    internal_c2(evt, i) = c[2];
+    internal_c3(evt, i) = c[3];
+  }
+  CUDA_CALLABLE 
+  C& c0(int evt, int i, Helicity helicity = Helicity::unset)
+  {
+    return _c0[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
+                    batch_size +
+                evt];
+  }
+  CUDA_CALLABLE 
+  C c0(int evt, int i, Helicity helicity = Helicity::unset) const
+  {
+    return _c0[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
+                    batch_size +
+                evt];
+  }
+  CUDA_CALLABLE 
+  C& c1(int evt, int i, Helicity helicity = Helicity::unset)
+  {
+    return _c1[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
+                    batch_size +
+                evt];
+  }
+  CUDA_CALLABLE 
+  C c1(int evt, int i, Helicity helicity = Helicity::unset) const
+  {
+    return _c1[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
+                    batch_size +
+                evt];
+  }
+  CUDA_CALLABLE 
+  C& c2(int evt, int i, Helicity helicity = Helicity::unset)
+  {
+    return _c2[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
+                    batch_size +
+                evt];
+  }
+  CUDA_CALLABLE 
+  C c2(int evt, int i, Helicity helicity = Helicity::unset) const
+  {
+    return _c2[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
+                    batch_size +
+                evt];
+  }
+  CUDA_CALLABLE 
+  C& c3(int evt, int i, Helicity helicity = Helicity::unset)
+  {
+    return _c3[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
+                    batch_size +
+                evt];
+  }
+  CUDA_CALLABLE 
+  C c3(int evt, int i, Helicity helicity = Helicity::unset) const
+  {
+    return _c3[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
+                    batch_size +
+                evt];
+  }
+
+  CUDA_CALLABLE 
+  C& internal_c0(int evt, int c)
+  {
+    return _c0[(n_external_helicity_states + c) * batch_size + evt];
+  }
+  CUDA_CALLABLE 
+  C internal_c0(int evt, int c) const
+  {
+    return _c0[(n_external_helicity_states + c) * batch_size + evt];
+  }
+  CUDA_CALLABLE 
+  C& internal_c1(int evt, int c)
+  {
+    return _c1[(n_external_helicity_states + c) * batch_size + evt];
+  }
+  CUDA_CALLABLE 
+  C internal_c1(int evt, int c) const
+  {
+    return _c1[(n_external_helicity_states + c) * batch_size + evt];
+  }
+  CUDA_CALLABLE 
+  C& internal_c2(int evt, int c)
+  {
+    return _c2[(n_external_helicity_states + c) * batch_size + evt];
+  }
+  CUDA_CALLABLE 
+  C internal_c2(int evt, int c) const
+  {
+    return _c2[(n_external_helicity_states + c) * batch_size + evt];
+  }
+  CUDA_CALLABLE 
+  C& internal_c3(int evt, int c)
+  {
+    return _c3[(n_external_helicity_states + c) * batch_size + evt];
+  }
+  CUDA_CALLABLE 
+  C internal_c3(int evt, int c) const
+  {
+    return _c3[(n_external_helicity_states + c) * batch_size + evt];
+  }
+
 
   CUDA_CALLABLE double& x1(int evt) { return _x1[evt]; }
   CUDA_CALLABLE double x1(int evt) const { return _x1[evt]; }

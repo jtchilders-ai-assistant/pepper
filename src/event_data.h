@@ -311,6 +311,7 @@ public:
 
   void pull_momenta_from_device();
   void pull_weights_from_device();
+  void pull_currents_from_device();
   void pull_me2_from_device();
 
   Host_event_data h;

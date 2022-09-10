@@ -29,6 +29,14 @@ void Event_data::pull_weights_from_device()
   thrust::copy(d->w.begin(), d->w.end(), &w(0));
 }
 
+void Event_data::pull_currents_from_device()
+{
+  thrust::copy(d->c0.begin(), d->c0.end(), &c0(0, 0));
+  thrust::copy(d->c1.begin(), d->c1.end(), &c1(0, 0));
+  thrust::copy(d->c2.begin(), d->c2.end(), &c2(0, 0));
+  thrust::copy(d->c3.begin(), d->c3.end(), &c3(0, 0));
+}
+
 void Event_data::pull_me2_from_device()
 {
   thrust::copy(d->me2.begin(), d->me2.end(), &me2(0));
