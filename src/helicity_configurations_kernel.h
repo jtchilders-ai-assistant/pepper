@@ -2,6 +2,7 @@
 #define HELICITY_CONFIGURATIONS_KERNEL_H
 
 #include "cuda_utilities.h"
+#include "external_state_builders.h"
 #include "helicity.h"
 #include "sm.h"
 #include "weyl.h"

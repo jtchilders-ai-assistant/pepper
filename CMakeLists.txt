@@ -82,6 +82,7 @@ add_library(bg2lib
   src/helicity_configurations.cpp
   src/helicity_configurations.h
   src/helicity_configurations_kernel.h
+  src/external_state_builders.h
   src/vec3.h
   src/vec4.h
   src/cvec4.h
