@@ -1,10 +1,11 @@
 #ifndef EXTERNAL_STATE_BUILDERS_H
 #define EXTERNAL_STATE_BUILDERS_H
 
+#include "config.h"
 #include "cuda_utilities.h"
 #include "sm.h"
 #include "weyl.h"
-#ifdef CUDA_FOUND
+#if CUDA_FOUND
 #include <thrust/swap.h>
 #endif
 
