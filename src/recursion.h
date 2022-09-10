@@ -2,7 +2,9 @@
 #define RECURSION_H
 
 #include "math.h"
+#include "print.h"
 #include "sm.h"
+#include <chrono>
 
 class Event_data;
 class Permutations;
@@ -15,6 +17,10 @@ public:
         stripped_g_ew_left_1 {sm.ew.g_left_1() / sm.ew.g()},
         stripped_g_ew_left_2 {sm.ew.g_left_2() / sm.ew.g()}
   {
+  }
+  ~BG_recursion()
+  {
+    VERBOSE("Preparation loops duration: ", preparation_kernel_duration.count() * 1e-6, " s");
   }
   void prepare(Event_data&, const Helicity_configurations&,
                const Permutations&, int perm_idx) const;
@@ -86,6 +92,8 @@ private:
   // the recursion. Everything else is read-only.
   int min_row {0};
   int min_column {0};
+
+  mutable std::chrono::microseconds preparation_kernel_duration {0};
 };
 
 #endif

@@ -1,0 +1,63 @@
+#ifndef RECURSION_KERNEL_H
+#define RECURSION_KERNEL_H
+
+#include "cuda_utilities.h"
+#include "helicity.h"
+#include "sm.h"
+
+template <typename T>
+CUDA_CALLABLE inline void copy_external_momenta_kernel(T& evt, int i, int from,
+                                                       int to)
+{
+  if (evt.w(i) == 0.0)
+    return;
+  evt.internal_e(i, to) = evt.e(i, from);
+  evt.internal_px(i, to) = evt.px(i, from);
+  evt.internal_py(i, to) = evt.py(i, from);
+  evt.internal_pz(i, to) = evt.pz(i, from);
+}
+
+template <typename T>
+CUDA_CALLABLE inline void
+calculate_internal_momenta_sums_kernel(T& evt, int i, int from1, int from2,
+                                       int to)
+{
+  if (evt.w(i) == 0.0)
+    return;
+  evt.internal_e(i, to) =
+      evt.internal_e(i, from1) + evt.internal_e(i, from2);
+  evt.internal_px(i, to) =
+      evt.internal_px(i, from1) + evt.internal_px(i, from2);
+  evt.internal_py(i, to) =
+      evt.internal_py(i, from1) + evt.internal_py(i, from2);
+  evt.internal_pz(i, to) =
+      evt.internal_pz(i, from1) + evt.internal_pz(i, from2);
+}
+
+template <typename T>
+CUDA_CALLABLE inline void
+copy_external_helicity_states_kernel(T& evt, int i, Ptcl_num ptcl, int from, int to, Helicity h_for_access)
+{
+  if (evt.w(i) == 0.0)
+    return;
+  if (ptcl == GLUON) {
+    evt.set_internal_c(i, to, evt.c(i, from, h_for_access));
+  }
+  else {
+    // For efficiency reasons, massless non-zero spinor components are
+    // always stored in the first two components (then we do never need to
+    // access the other components).
+    evt.internal_c0(i, to) = evt.c0(i, from, h_for_access);
+    evt.internal_c1(i, to) = evt.c1(i, from, h_for_access);
+    if (mass(ptcl) == 0.0) {
+      evt.internal_c2(i, to) = 0.0;
+      evt.internal_c3(i, to) = 0.0;
+    }
+    else {
+      evt.internal_c2(i, to) = evt.c2(i, from, h_for_access);
+      evt.internal_c3(i, to) = evt.c3(i, from, h_for_access);
+    }
+  }
+}
+
+#endif

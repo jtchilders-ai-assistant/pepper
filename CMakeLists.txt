@@ -91,6 +91,7 @@ add_library(bg2lib
   src/weyl.cpp
   src/recursion.h
   src/recursion.cpp
+  src/recursion_kernel.h
   src/rng.cpp
   src/floating_point_comparisons.h
   src/rng.h

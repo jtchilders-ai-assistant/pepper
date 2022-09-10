@@ -1,4 +1,5 @@
 #include "recursion.h"
+#include "recursion_kernel.h"
 #include "cvec4.h"
 #include "event_data.h"
 #include "helicity.h"
@@ -12,19 +13,15 @@ void BG_recursion::prepare(Event_data& evt,
                            const Permutations& perm, int perm_idx) const
 {
   const int batch_size {evt.batch_size()};
+  const auto t0 = std::chrono::high_resolution_clock::now();
 
   // Copy external momenta into internal momentum storage re-ordered according
   // to the permutation, leaving out the momentum of the particle which takes
   // part in the final contraction only.
   for (int to {0}; to < n - 1; ++to) {
+    const int from {perm.get(perm_idx, to + 1)};
     for (int i {0}; i < batch_size; ++i) {
-      if (evt.w(i) == 0.0)
-        continue;
-      const int from {perm.get(perm_idx, to + 1)};
-      evt.internal_e(i, to) = evt.e(i, from);
-      evt.internal_px(i, to) = evt.px(i, from);
-      evt.internal_py(i, to) = evt.py(i, from);
-      evt.internal_pz(i, to) = evt.pz(i, from);
+      copy_external_momenta_kernel(evt, i, from, to);
     }
   }
 
@@ -35,16 +32,7 @@ void BG_recursion::prepare(Event_data& evt,
     // Pick first index from main diagonal.
     for (int from1 {0}; from1 < n - 2 - d; from1++, from2++, to++) {
       for (int i {0}; i < batch_size; ++i) {
-        if (evt.w(i) == 0.0)
-          continue;
-        evt.internal_e(i, to) =
-            evt.internal_e(i, from1) + evt.internal_e(i, from2);
-        evt.internal_px(i, to) =
-            evt.internal_px(i, from1) + evt.internal_px(i, from2);
-        evt.internal_py(i, to) =
-            evt.internal_py(i, from1) + evt.internal_py(i, from2);
-        evt.internal_pz(i, to) =
-            evt.internal_pz(i, from1) + evt.internal_pz(i, from2);
+        calculate_internal_momenta_sums_kernel(evt, i, from1, from2, to);
       }
     }
     from2++;
@@ -69,29 +57,15 @@ void BG_recursion::prepare(Event_data& evt,
       h_for_access = Helicity::unset;
     }
     for (int i {0}; i < batch_size; ++i) {
-      if (evt.w(i) == 0.0)
-        continue;
-      if (ptcl == GLUON) {
-        evt.set_internal_c(i, to, evt.c(i, from, h_for_access));
-      }
-      else {
-        // For efficiency reasons, massless non-zero spinor components are
-        // always stored in the first two components (then we do never need to
-        // access the other components).
-        evt.internal_c0(i, to) = evt.c0(i, from, h_for_access);
-        evt.internal_c1(i, to) = evt.c1(i, from, h_for_access);
-        if (mass(ptcl) == 0.0) {
-          evt.internal_c2(i, to) = 0.0;
-          evt.internal_c3(i, to) = 0.0;
-        }
-        else {
-          evt.internal_c2(i, to) = evt.c2(i, from, h_for_access);
-          evt.internal_c3(i, to) = evt.c3(i, from, h_for_access);
-        }
-      }
+      copy_external_helicity_states_kernel(evt, i, ptcl, from, to,
+                                           h_for_access);
     }
     evt.internal_ptcl(to) = ptcl;
   }
+
+  const auto t1 = std::chrono::high_resolution_clock::now();
+  preparation_kernel_duration +=
+      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 }
 
 void BG_recursion::reset_internal_currents(Event_data& evt)
