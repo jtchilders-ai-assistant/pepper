@@ -17,8 +17,12 @@ struct D_device_event_data;
 struct Device_event_data {
   Device_event_data(const Process&, const Helicity_settings&,
                     int n_perm, int batch_size = 1);
+  Device_event_data(const Device_event_data&);
+  Device_event_data& operator=(const Device_event_data&);
   ~Device_event_data();
+  void initialise_device_data();
 
+  int batch_size, n_ptcl, n_external_states, n_external_helicity_states;
   thrust::device_vector<double> w;
   thrust::device_vector<double> r;
   thrust::device_vector<double> e, px, py, pz;

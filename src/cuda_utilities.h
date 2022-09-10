@@ -1,6 +1,8 @@
 #ifndef CUDA_UTILITIES_H
 #define CUDA_UTILITIES_H
 
+#include "config.h"
+
 #ifdef  __CUDA_ARCH__
 #define CUDA_CALLABLE __host__ __device__
 #else
@@ -27,8 +29,8 @@
 
 #else
 
-#define CUDA_CALL
-#define CURAND_CALL
+#define CUDA_CALL(x)
+#define CURAND_CALL(x)
 
 #endif
 
