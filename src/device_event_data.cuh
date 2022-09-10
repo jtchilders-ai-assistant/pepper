@@ -1,5 +1,5 @@
-#ifndef DEVICE_EVENT_DATA_H
-#define DEVICE_EVENT_DATA_H
+#ifndef DEVICE_EVENT_DATA_CUH
+#define DEVICE_EVENT_DATA_CUH
 
 #include "cuda_utilities.h"
 #include "cvec4.h"
@@ -35,6 +35,7 @@ struct Device_event_data {
 struct D_device_event_data {
   int batch_size;
   int _n_ptcl;
+  int n_external_states;
   int n_external_helicity_states;
   double* _w;
   double* _r;
@@ -83,6 +84,39 @@ struct D_device_event_data {
 
   CUDA_CALLABLE double& pz(int evt, int ptcl) { return _pz[ptcl * batch_size + evt]; }
   CUDA_CALLABLE double pz(int evt, int ptcl) const { return _pz[ptcl * batch_size + evt]; }
+
+  CUDA_CALLABLE double& internal_e(int evt, int i)
+  {
+    return _e[(n_external_states + i) * batch_size + evt];
+  }
+  CUDA_CALLABLE double internal_e(int evt, int i) const
+  {
+    return _e[(n_external_states + i) * batch_size + evt];
+  }
+  CUDA_CALLABLE double& internal_px(int evt, int i)
+  {
+    return _px[(n_external_states + i) * batch_size + evt];
+  }
+  CUDA_CALLABLE double internal_px(int evt, int i) const
+  {
+    return _px[(n_external_states + i) * batch_size + evt];
+  }
+  CUDA_CALLABLE double& internal_py(int evt, int i)
+  {
+    return _py[(n_external_states + i) * batch_size + evt];
+  }
+  CUDA_CALLABLE double internal_py(int evt, int i) const
+  {
+    return _py[(n_external_states + i) * batch_size + evt];
+  }
+  CUDA_CALLABLE double& internal_pz(int evt, int i)
+  {
+    return _pz[(n_external_states + i) * batch_size + evt];
+  }
+  CUDA_CALLABLE double internal_pz(int evt, int i) const
+  {
+    return _pz[(n_external_states + i) * batch_size + evt];
+  }
 
   CUDA_CALLABLE 
   CVec4 c(int evt, int i, Helicity helicity = Helicity::unset) const

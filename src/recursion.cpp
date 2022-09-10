@@ -8,6 +8,10 @@
 #include "print.h"
 #include "vec4.h"
 
+#if CUDA_FOUND
+#include "recursion.cuh"
+#endif
+
 void BG_recursion::prepare(Event_data& evt,
                            const Helicity_configurations& hel_conf,
                            const Permutations& perm, int perm_idx) const
@@ -20,10 +24,21 @@ void BG_recursion::prepare(Event_data& evt,
   // part in the final contraction only.
   for (int to {0}; to < n - 1; ++to) {
     const int from {perm.get(perm_idx, to + 1)};
+#if CUDA_FOUND
+    d_copy_external_momenta<<<256, evt.batch_size() / 256>>>(*evt.d->d, 0, from, to);
+    const int offset {256 * (evt.batch_size() / 256)};
+    d_copy_external_momenta<<<1, evt.batch_size() % 256>>>(*evt.d->d, offset, from, to);
+#else
     for (int i {0}; i < batch_size; ++i) {
       copy_external_momenta_kernel(evt, i, from, to);
     }
+#endif
   }
+
+#if CUDA_FOUND
+  CUDA_CALL(cudaDeviceSynchronize());
+  evt.pull_momenta_from_device();
+#endif
 
   // Calculate internal momenta sums.
   for (int d {0}, from2 {1}, to {n - 1}; d < n - 1; ++d) {
@@ -66,6 +81,8 @@ void BG_recursion::prepare(Event_data& evt,
   const auto t1 = std::chrono::high_resolution_clock::now();
   preparation_kernel_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
+
+  //evt.pull_currents_from_device();
 }
 
 void BG_recursion::reset_internal_currents(Event_data& evt)

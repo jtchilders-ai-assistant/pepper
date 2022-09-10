@@ -72,6 +72,7 @@ Device_event_data::Device_event_data(const Process& proc,
   D_device_event_data data;
   data.batch_size = batch_size;
   data._n_ptcl = n_ptcl;
+  data.n_external_states = n_external_states;
   data.n_external_helicity_states = n_external_helicity_states;
   data._w = thrust::raw_pointer_cast(&w[0]);
   data._r = thrust::raw_pointer_cast(&r[0]);
