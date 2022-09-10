@@ -38,7 +38,7 @@ void BG_recursion::prepare(Event_data& evt,
   CUDA_CALL(cudaDeviceSynchronize());
 
   // Calculate internal momenta sums.
-  for (int d {0}, from2 {1}, to {n - 1}; d < n - 1; ++d) {
+  for (int d {0}, from2 {1}, to {n - 1}; d < n - 2; ++d) {
     // d gives the diagonal of the "current matrix", with 0 being the main
     // diagonal, 1 the first side diagonal, etc.
     // Pick first index from main diagonal.
@@ -47,16 +47,18 @@ void BG_recursion::prepare(Event_data& evt,
       d_calculate_internal_momenta_sums<<<256, evt.batch_size() / 256>>>(*evt.d->d, 0, from1, from2, to);
       const int offset {256 * (evt.batch_size() / 256)};
       d_calculate_internal_momenta_sums<<<1, evt.batch_size() % 256>>>(*evt.d->d, offset, from1, from2, to);
-      CUDA_CALL(cudaDeviceSynchronize());
 #else
       for (int i {0}; i < batch_size; ++i) {
         calculate_internal_momenta_sums_kernel(evt, i, from1, from2, to);
       }
 #endif
     }
+    CUDA_CALL(cudaDeviceSynchronize());
     from2++;
   }
 
+  // TODO: Later, there will be no need to copy back into host memory,
+  // but for now, we need this for our iterative porting.
   evt.pull_momenta_from_device();
 
   // Copy external helicity states into internal current storage re-ordered

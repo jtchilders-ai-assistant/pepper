@@ -30,10 +30,6 @@ void Rambo::fill_momenta(Event_data& evt) const
     if (is_massive_case)
       mass_dresser.transform_momenta(evt);
   }
-
-  // TODO: Later, there will be no need to copy back into host memory,
-  // but for now, we need this for our iterative porting.
-  evt.pull_momenta_from_device();
 }
 
 void Rambo::update_weights(Event_data& evt) const
