@@ -96,6 +96,10 @@ add_library(bg2lib
   src/bitmask/bitmask.h
 )
 
+if (CUDA_FOUND)
+  set_source_files_properties(src/weyl.cpp PROPERTIES LANGUAGE CUDA)
+endif()
+
 add_executable(bg2 src/main.cpp)
 add_executable(bg2_test tests/main.cpp tests/doctest.h)
 

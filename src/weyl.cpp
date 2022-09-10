@@ -1,7 +1,7 @@
 #include "weyl.h"
 #include "floating_point_comparisons.h"
 
-Weyl::Weyl(Helicity h, const Vec4& p) : representation {h}
+CUDA_CALLABLE Weyl::Weyl(Helicity h, const Vec4& p) : representation {h}
 {
   // For h == plus, we have
   //
