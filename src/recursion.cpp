@@ -303,7 +303,7 @@ void BG_recursion::update_matrix_elements(
       continue;
     const CVec4 ja {evt.internal_c(evt_idx, last_idx)};
     const CVec4 jb {evt.c(evt_idx, final_idx, h_for_access)};
-    C me;
+    C me {0.0};
     if (pb != GLUON) {
       if (mass(pb) == 0.0) {
         if (final_h != last_h)
