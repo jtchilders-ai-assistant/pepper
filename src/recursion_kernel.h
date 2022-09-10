@@ -18,8 +18,9 @@ CUDA_CALLABLE inline void copy_external_momenta_kernel(T& evt, int i, int from,
 }
 
 template <typename T>
-inline void calculate_internal_momenta_sums_kernel(T& evt, int i, int from1,
-                                                   int from2, int to)
+CUDA_CALLABLE inline void
+calculate_internal_momenta_sums_kernel(T& evt, int i, int from1, int from2,
+                                       int to)
 {
   if (evt.w(i) == 0.0)
     return;
