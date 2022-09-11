@@ -57,10 +57,6 @@ void BG_recursion::prepare(Event_data& evt,
     from2++;
   }
 
-  // TODO: Later, there will be no need to copy back into host memory,
-  // but for now, we need this for our iterative porting.
-  evt.pull_momenta_from_device();
-
   // Copy external helicity states into internal current storage re-ordered
   // according to the permutation, leaving out the state of the particle which
   // takes part in the final contraction only. This is very similar to copying
@@ -79,18 +75,31 @@ void BG_recursion::prepare(Event_data& evt,
       // To access currents with sampled helicities, we need to use unset.
       h_for_access = Helicity::unset;
     }
+#if CUDA_FOUND
+      d_copy_external_helicity_states<<<256, evt.batch_size() / 256>>>(
+          *evt.d->d, 0, ptcl, from, to, h_for_access);
+      const int offset {256 * (evt.batch_size() / 256)};
+      d_copy_external_helicity_states<<<1, evt.batch_size() % 256>>>(
+          *evt.d->d, offset, ptcl, from, to, h_for_access);
+#else
     for (int i {0}; i < batch_size; ++i) {
       copy_external_helicity_states_kernel(evt, i, ptcl, from, to,
                                            h_for_access);
     }
+#endif
     evt.internal_ptcl(to) = ptcl;
   }
+
+  CUDA_CALL(cudaDeviceSynchronize());
 
   const auto t1 = std::chrono::high_resolution_clock::now();
   preparation_kernel_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 
-  //evt.pull_currents_from_device();
+  // TODO: Later, there will be no need to copy back into host memory,
+  // but for now, we need this for our iterative porting.
+  evt.pull_momenta_from_device();
+  evt.pull_currents_from_device();
 }
 
 void BG_recursion::reset_internal_currents(Event_data& evt)

@@ -35,9 +35,9 @@ calculate_internal_momenta_sums_kernel(T& evt, int i, int from1, int from2,
 }
 
 template <typename T>
-inline void copy_external_helicity_states_kernel(T& evt, int i, Ptcl_num ptcl,
-                                                 int from, int to,
-                                                 Helicity h_for_access)
+CUDA_CALLABLE inline void
+copy_external_helicity_states_kernel(T& evt, int i, Ptcl_num ptcl, int from,
+                                     int to, Helicity h_for_access)
 {
   if (evt.w(i) == 0.0)
     return;
