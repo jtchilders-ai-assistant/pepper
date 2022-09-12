@@ -8,9 +8,8 @@
 #include "kernel_macros.h"
 #include "sm.h"
 
-template <typename T>
-CUDA_CALLABLE inline void copy_external_momenta_kernel(T& evt, int i, int from,
-                                                       int to)
+CUDA_CALLABLE inline void copy_external_momenta_kernel(KERNEL_EVT_DATA_T& evt,
+                                                       int i, int from, int to)
 {
   if (evt.w(i) == 0.0)
     return;
@@ -19,11 +18,11 @@ CUDA_CALLABLE inline void copy_external_momenta_kernel(T& evt, int i, int from,
   evt.internal_py(i, to) = evt.py(i, from);
   evt.internal_pz(i, to) = evt.pz(i, from);
 }
+DEFINE_CUDA_KERNEL_NARGS_2(copy_external_momenta_kernel, int, from, int, to)
 
-template <typename T>
 CUDA_CALLABLE inline void
-calculate_internal_momenta_sums_kernel(T& evt, int i, int from1, int from2,
-                                       int to)
+calculate_internal_momenta_sums_kernel(KERNEL_EVT_DATA_T& evt, int i, int from1,
+                                       int from2, int to)
 {
   if (evt.w(i) == 0.0)
     return;
@@ -36,11 +35,13 @@ calculate_internal_momenta_sums_kernel(T& evt, int i, int from1, int from2,
   evt.internal_pz(i, to) =
       evt.internal_pz(i, from1) + evt.internal_pz(i, from2);
 }
+DEFINE_CUDA_KERNEL_NARGS_3(calculate_internal_momenta_sums_kernel, int, from1,
+                           int, from2, int, to)
 
-template <typename T>
 CUDA_CALLABLE inline void
-copy_external_helicity_states_kernel(T& evt, int i, Ptcl_num ptcl, int from,
-                                     int to, Helicity h_for_access)
+copy_external_helicity_states_kernel(KERNEL_EVT_DATA_T& evt, int i,
+                                     Ptcl_num ptcl, int from, int to,
+                                     Helicity h_for_access)
 {
   if (evt.w(i) == 0.0)
     return;
@@ -63,6 +64,8 @@ copy_external_helicity_states_kernel(T& evt, int i, Ptcl_num ptcl, int from,
     }
   }
 }
+DEFINE_CUDA_KERNEL_NARGS_4(copy_external_helicity_states_kernel, Ptcl_num, ptcl,
+                           int, from, int, to, Helicity, h_for_access)
 
 CUDA_CALLABLE
 inline void reset_internal_currents_kernel(KERNEL_EVT_DATA_T& evt, int i,

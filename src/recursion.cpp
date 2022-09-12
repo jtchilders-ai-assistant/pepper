@@ -8,15 +8,10 @@
 #include "print.h"
 #include "vec4.h"
 
-#if CUDA_FOUND
-#include "recursion.cuh"
-#endif
-
 void BG_recursion::prepare(Event_data& evt,
                            const Helicity_configurations& hel_conf,
                            const Permutations& perm, int perm_idx) const
 {
-  const int batch_size {evt.batch_size()};
   const auto t0 = std::chrono::high_resolution_clock::now();
 
   // Copy external momenta into internal momentum storage re-ordered according
@@ -24,15 +19,7 @@ void BG_recursion::prepare(Event_data& evt,
   // part in the final contraction only.
   for (int to {0}; to < n - 1; ++to) {
     const int from {perm.get(perm_idx, to + 1)};
-#if CUDA_FOUND
-    d_copy_external_momenta<<<256, evt.batch_size() / 256>>>(*evt.d->d, 0, from, to);
-    const int offset {256 * (evt.batch_size() / 256)};
-    d_copy_external_momenta<<<1, evt.batch_size() % 256>>>(*evt.d->d, offset, from, to);
-#else
-    for (int i {0}; i < batch_size; ++i) {
-      copy_external_momenta_kernel(evt, i, from, to);
-    }
-#endif
+    RUN_KERNEL(copy_external_momenta_kernel, evt, from, to);
   }
 
   CUDA_CALL(cudaDeviceSynchronize());
@@ -43,15 +30,7 @@ void BG_recursion::prepare(Event_data& evt,
     // diagonal, 1 the first side diagonal, etc.
     // Pick first index from main diagonal.
     for (int from1 {0}; from1 < n - 2 - d; from1++, from2++, to++) {
-#if CUDA_FOUND
-      d_calculate_internal_momenta_sums<<<256, evt.batch_size() / 256>>>(*evt.d->d, 0, from1, from2, to);
-      const int offset {256 * (evt.batch_size() / 256)};
-      d_calculate_internal_momenta_sums<<<1, evt.batch_size() % 256>>>(*evt.d->d, offset, from1, from2, to);
-#else
-      for (int i {0}; i < batch_size; ++i) {
-        calculate_internal_momenta_sums_kernel(evt, i, from1, from2, to);
-      }
-#endif
+      RUN_KERNEL(calculate_internal_momenta_sums_kernel, evt, from1, from2, to);
     }
     CUDA_CALL(cudaDeviceSynchronize());
     from2++;
@@ -75,18 +54,7 @@ void BG_recursion::prepare(Event_data& evt,
       // To access currents with sampled helicities, we need to use unset.
       h_for_access = Helicity::unset;
     }
-#if CUDA_FOUND
-      d_copy_external_helicity_states<<<256, evt.batch_size() / 256>>>(
-          *evt.d->d, 0, ptcl, from, to, h_for_access);
-      const int offset {256 * (evt.batch_size() / 256)};
-      d_copy_external_helicity_states<<<1, evt.batch_size() % 256>>>(
-          *evt.d->d, offset, ptcl, from, to, h_for_access);
-#else
-    for (int i {0}; i < batch_size; ++i) {
-      copy_external_helicity_states_kernel(evt, i, ptcl, from, to,
-                                           h_for_access);
-    }
-#endif
+    RUN_KERNEL(copy_external_helicity_states_kernel, evt, ptcl, from, to, h_for_access);
     evt.internal_ptcl(to) = ptcl;
   }
 
