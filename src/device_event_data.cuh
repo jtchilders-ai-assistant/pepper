@@ -1,6 +1,10 @@
 #ifndef DEVICE_EVENT_DATA_CUH
 #define DEVICE_EVENT_DATA_CUH
 
+#include "config.h"
+
+#if CUDA_FOUND
+
 #include "cuda_utilities.h"
 #include "cvec4.h"
 #include "helicity.h"
@@ -276,5 +280,7 @@ struct D_device_event_data {
   CUDA_CALLABLE double& me2(int evt) { return _me2[evt]; }
   CUDA_CALLABLE double me2(int evt) const { return _me2[evt]; }
 };
+
+#endif
 
 #endif

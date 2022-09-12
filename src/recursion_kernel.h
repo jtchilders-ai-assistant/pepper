@@ -2,7 +2,10 @@
 #define RECURSION_KERNEL_H
 
 #include "cuda_utilities.h"
+#include "device_event_data.cuh"
+#include "event_data.h"
 #include "helicity.h"
+#include "kernel_macros.h"
 #include "sm.h"
 
 template <typename T>
@@ -60,5 +63,20 @@ copy_external_helicity_states_kernel(T& evt, int i, Ptcl_num ptcl, int from,
     }
   }
 }
+
+inline void CUDA_CALLABLE reset_internal_currents_kernel(KERNEL_EVT_DATA_T& evt,
+                                                         int i, int to)
+{
+  if (evt.w(i) == 0.0)
+    return;
+  evt.internal_c0(i, to) = 0.0;
+  evt.internal_c1(i, to) = 0.0;
+  evt.internal_c2(i, to) = 0.0;
+  evt.internal_c3(i, to) = 0.0;
+}
+DEFINE_CUDA_KERNEL(reset_internal_currents_kernel, int to)
+
+// TODO: Adopt the new kernel definition and call pattern using macros to all
+// kernels everywhere.
 
 #endif

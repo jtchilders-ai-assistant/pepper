@@ -108,16 +108,15 @@ void BG_recursion::reset_internal_currents(Event_data& evt)
   min_row = 0;
   min_column = 0;
 
-  const int batch_size {evt.batch_size()};
   for (int to {n - 1}; to < n * (n - 1) / 2; ++to) {
-    for (int i {0}; i < batch_size; ++i) {
-      if (evt.w(i) == 0.0)
-        continue;
-      evt.internal_c0(i, to) = 0.0;
-      evt.internal_c1(i, to) = 0.0;
-      evt.internal_c2(i, to) = 0.0;
-      evt.internal_c3(i, to) = 0.0;
-    }
+    RUN_KERNEL(reset_internal_currents_kernel, evt, to);
+  }
+  CUDA_CALL(cudaDeviceSynchronize());
+
+  // TODO: Later, there will be no need to copy back into host memory,
+  // but for now, we need this for our iterative porting.
+  for (int to {n - 1}; to < n * (n - 1) / 2; ++to) {
+    evt.pull_current_from_device(to);
   }
 }
 
@@ -139,7 +138,6 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
   }
 
   // Now set everything to zero which has to be recalculated.
-  const int batch_size {evt.batch_size()};
 
   // Iterate diagonals of the current matrix.
   for (int m {1}; m < n; m++) {
@@ -154,14 +152,21 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
         continue;
 
       const int current {index(k, k + m)};
-      for (int i {0}; i < batch_size; ++i) {
-        if (evt.w(i) == 0.0)
-          continue;
-        evt.internal_c0(i, current) = 0.0;
-        evt.internal_c1(i, current) = 0.0;
-        evt.internal_c2(i, current) = 0.0;
-        evt.internal_c3(i, current) = 0.0;
-      }
+      RUN_KERNEL(reset_internal_currents_kernel, evt, current);
+    }
+  }
+  CUDA_CALL(cudaDeviceSynchronize());
+
+  // TODO: Later, there will be no need to copy back into host memory,
+  // but for now, we need this for our iterative porting.
+  for (int m {1}; m < n; m++) {
+    for (int k {0}; k < n - m - 1; k++) {
+      if (row(k) < min_row)
+        continue;
+      if (column(m, k) < min_column)
+        continue;
+      const int current {index(k, k + m)};
+      evt.pull_current_from_device(current);
     }
   }
 }

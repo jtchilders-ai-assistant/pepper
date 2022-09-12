@@ -314,6 +314,7 @@ public:
 
   void pull_momenta_from_device();
   void pull_weights_from_device();
+  void pull_current_from_device(int c);
   void pull_currents_from_device();
   void pull_me_from_device(int perm);
   void pull_alt_me_from_device(int perm);

@@ -29,6 +29,22 @@ void Event_data::pull_weights_from_device()
   thrust::copy(d->w.begin(), d->w.end(), &w(0));
 }
 
+void Event_data::pull_current_from_device(int c)
+{
+  thrust::copy(d->c0.begin() + (h.n_external_helicity_states + c) * h.batch_size,
+               d->c0.begin() + (h.n_external_helicity_states + c + 1) * h.batch_size,
+               &internal_c0(0, c));
+  thrust::copy(d->c1.begin() + (h.n_external_helicity_states + c) * h.batch_size,
+               d->c1.begin() + (h.n_external_helicity_states + c + 1) * h.batch_size,
+               &internal_c1(0, c));
+  thrust::copy(d->c2.begin() + (h.n_external_helicity_states + c) * h.batch_size,
+               d->c2.begin() + (h.n_external_helicity_states + c + 1) * h.batch_size,
+               &internal_c2(0, c));
+  thrust::copy(d->c3.begin() + (h.n_external_helicity_states + c) * h.batch_size,
+               d->c3.begin() + (h.n_external_helicity_states + c + 1) * h.batch_size,
+               &internal_c3(0, c));
+}
+
 void Event_data::pull_currents_from_device()
 {
   thrust::copy(d->c0.begin(), d->c0.end(), &c0(0, 0));
