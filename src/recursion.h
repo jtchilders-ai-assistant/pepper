@@ -21,6 +21,7 @@ public:
   ~BG_recursion()
   {
     VERBOSE("Preparation loops duration: ", preparation_kernel_duration.count() * 1e-6, " s");
+    VERBOSE("Internal currents reset loops duration: ", internal_current_resets_kernel_duration.count() * 1e-6, " s");
   }
   void prepare(Event_data&, const Helicity_configurations&,
                const Permutations&, int perm_idx) const;
@@ -94,6 +95,7 @@ private:
   int min_column {0};
 
   mutable std::chrono::microseconds preparation_kernel_duration {0};
+  mutable std::chrono::microseconds internal_current_resets_kernel_duration {0};
 };
 
 #endif

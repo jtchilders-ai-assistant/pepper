@@ -108,10 +108,14 @@ void BG_recursion::reset_internal_currents(Event_data& evt)
   min_row = 0;
   min_column = 0;
 
+  const auto t0 = std::chrono::high_resolution_clock::now();
   for (int to {n - 1}; to < n * (n - 1) / 2; ++to) {
     RUN_KERNEL(reset_internal_currents_kernel, evt, to);
   }
   CUDA_CALL(cudaDeviceSynchronize());
+  const auto t1 = std::chrono::high_resolution_clock::now();
+  internal_current_resets_kernel_duration +=
+      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 
   // TODO: Later, there will be no need to copy back into host memory,
   // but for now, we need this for our iterative porting.
@@ -140,6 +144,7 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
   // Now set everything to zero which has to be recalculated.
 
   // Iterate diagonals of the current matrix.
+  const auto t0 = std::chrono::high_resolution_clock::now();
   for (int m {1}; m < n; m++) {
 
     // Iterate entries on the mth diagonal.
@@ -156,6 +161,10 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
     }
   }
   CUDA_CALL(cudaDeviceSynchronize());
+  const auto t1 = std::chrono::high_resolution_clock::now();
+  internal_current_resets_kernel_duration +=
+      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
+
 
   // TODO: Later, there will be no need to copy back into host memory,
   // but for now, we need this for our iterative porting.
