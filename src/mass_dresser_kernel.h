@@ -2,12 +2,16 @@
 #define MASS_DRESSER_KERNEL_H
 
 #include "cuda_utilities.h"
+#include "device_event_data.cuh"
+#include "event_data.h"
+#include "kernel_macros.h"
+#include "rambo.h"
 #include <cmath>
 #include <vector>
 
-template <typename T, typename U>
 CUDA_CALLABLE inline void
-mass_dresser_transform_momenta_kernel(T& evt, int i, U& data)
+mass_dresser_transform_momenta_kernel(KERNEL_EVT_DATA_T& evt, int i,
+                                      const detail::Mass_dresser_data& data)
 {
   // Transform initial-state momenta
   evt.pz(i, 0) = -std::sqrt(evt.pz(i, 0) * evt.pz(i, 0) -
@@ -46,10 +50,12 @@ mass_dresser_transform_momenta_kernel(T& evt, int i, U& data)
     evt.pz(i, p) *= chi;
   }
 }
+DEFINE_CUDA_KERNEL_NARGS_1(mass_dresser_transform_momenta_kernel,
+                           const detail::Mass_dresser_data&, data)
 
-template <typename T, typename U>
 CUDA_CALLABLE inline void
-mass_dresser_update_weights_kernel(T& evt, int i, U& data)
+mass_dresser_update_weights_kernel(KERNEL_EVT_DATA_T& evt, int i,
+                                   const detail::Mass_dresser_data& data)
 {
   if (evt.w(i) == 0.0)
     return;
@@ -68,5 +74,7 @@ mass_dresser_update_weights_kernel(T& evt, int i, U& data)
   }
   evt.w(i) *= pow(ksum / data.e_cms, 2 * (evt.n_ptcl() - 2) - 3) * kprod / k2sum;
 }
+DEFINE_CUDA_KERNEL_NARGS_1(mass_dresser_update_weights_kernel,
+                           const detail::Mass_dresser_data&, data)
 
 #endif

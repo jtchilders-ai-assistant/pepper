@@ -48,15 +48,15 @@ public:
   void update_weights(Event_data&) const;
 
 private:
-  void initialise_device_data();
-
-  detail::Mass_dresser_data h;
-  mutable std::chrono::microseconds transform_momenta_duration {0};
-  mutable std::chrono::microseconds update_weights_duration {0};
 
 #if CUDA_FOUND
-  detail::Mass_dresser_data* d;
+  detail::Mass_dresser_data* data;
+#else
+  std::unique_ptr<detail::Mass_dresser_data> data;
 #endif
+
+  mutable std::chrono::microseconds transform_momenta_duration {0};
+  mutable std::chrono::microseconds update_weights_duration {0};
 };
 
 class Rambo {

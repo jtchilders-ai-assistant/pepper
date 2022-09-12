@@ -104,6 +104,7 @@ if (CUDA_FOUND)
     src/cuts.cpp
     src/cvec4.cpp
     src/helicity_configurations.cpp
+    src/rambo.cpp
     src/recursion.cpp
     src/weyl.cpp
     PROPERTIES LANGUAGE CUDA)

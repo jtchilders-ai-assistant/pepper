@@ -1,9 +1,9 @@
 #include "rambo.h"
 #include "event_data.h"
+#include "kernel_macros.h"
 #include "mass_dresser_kernel.h"
 #include "massless_rambo_kernel.h"
 #include "process.h"
-#include "vec3.h"
 
 #include <array>
 
@@ -84,32 +84,34 @@ void Massless_rambo::update_weights(Event_data& evt) const
 
 Mass_dresser::Mass_dresser(Process& proc, double e_cms)
 {
+  detail::Mass_dresser_data _data;
   double m_total {0.0};
   for (int p {2}; p < proc.n_ptcl(); p++) {
     m_total += mass(proc[p]);
   }
-  h.e_cms = e_cms;
-  h.chi_start = std::sqrt(1.0 - (m_total / e_cms) * (m_total / e_cms));
-  h.accuracy = 1e-14 * e_cms;
-  initialise_device_data();
+  _data.e_cms = e_cms;
+  _data.chi_start = std::sqrt(1.0 - (m_total / e_cms) * (m_total / e_cms));
+  _data.accuracy = 1e-14 * e_cms;
+#if CUDA_FOUND
+  CUDA_CALL(cudaMalloc((void**)&data, sizeof(detail::Mass_dresser_data)));
+  CUDA_CALL(cudaMemcpy(data, &_data, sizeof(detail::Mass_dresser_data),
+                       cudaMemcpyHostToDevice));
+#else
+  data = std::make_unique<detail::Mass_dresser_data>(_data);
+#endif
 }
-
-#if !CUDA_FOUND
 
 Mass_dresser::~Mass_dresser()
 {
+  CUDA_CALL(cudaFree(data));
   VERBOSE("Mass dressing fill momenta loop duration: ", transform_momenta_duration.count() * 1e-6, " s");
   VERBOSE("Mass dressing update weights duration: ", update_weights_duration.count() * 1e-6, " s");
 }
 
-void Mass_dresser::initialise_device_data() {}
-
 void Mass_dresser::transform_momenta(Event_data& evt) const
 {
   const auto t0 = std::chrono::high_resolution_clock::now();
-  for (int i {0}; i < evt.batch_size(); ++i) {
-    mass_dresser_transform_momenta_kernel(evt, i, h);
-  }
+  RUN_KERNEL(mass_dresser_transform_momenta_kernel, evt, *data);
   const auto t1 = std::chrono::high_resolution_clock::now();
   transform_momenta_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
@@ -118,12 +120,8 @@ void Mass_dresser::transform_momenta(Event_data& evt) const
 void Mass_dresser::update_weights(Event_data& evt) const
 {
   const auto t0 = std::chrono::high_resolution_clock::now();
-  for (int i {0}; i < evt.batch_size(); ++i) {
-    mass_dresser_update_weights_kernel(evt, i, h);
-  }
+  RUN_KERNEL(mass_dresser_update_weights_kernel, evt, *data);
   const auto t1 = std::chrono::high_resolution_clock::now();
   update_weights_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 }
-
-#endif
