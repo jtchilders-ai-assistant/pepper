@@ -101,6 +101,7 @@ add_library(bg2lib
 
 if (CUDA_FOUND)
   set_source_files_properties(
+    src/cuts.cpp
     src/cvec4.cpp
     src/recursion.cpp
     src/weyl.cpp
@@ -117,7 +118,6 @@ if (CUDA_FOUND)
 
   add_library(bg2cudalib
     src/colour_summer.cu
-    src/cuts.cu
     src/device_event_data.cu
     src/device_event_data.cuh
     src/event_data.cu

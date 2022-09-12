@@ -3,11 +3,13 @@
 
 #include "cuda_utilities.h"
 #include "cuts.h"
+#include "device_event_data.cuh"
+#include "event_data.h"
+#include "kernel_macros.h"
 #include <cmath>
 
-template <typename T>
 CUDA_CALLABLE
-inline void cuts_kernel(T& evt, int i, const detail::Cuts_data& cuts)
+inline void cuts_kernel(KERNEL_EVT_DATA_T& evt, int i, const detail::Cuts_data& cuts)
 {
   evt.w(i) = 1.0;
   // Check (pseudo-)rapidity, which are the same in the massless case we
@@ -47,5 +49,6 @@ inline void cuts_kernel(T& evt, int i, const detail::Cuts_data& cuts)
     }
   }
 }
+DEFINE_CUDA_KERNEL_NARGS_1(cuts_kernel, const detail::Cuts_data&, cuts)
 
 #endif
