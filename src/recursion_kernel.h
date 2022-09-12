@@ -80,7 +80,4 @@ inline void reset_internal_currents_kernel(KERNEL_EVT_DATA_T& evt, int i,
 }
 DEFINE_CUDA_KERNEL_NARGS_1(reset_internal_currents_kernel, int, to)
 
-// TODO: Adopt the new kernel definition and call pattern using macros to all
-// kernels everywhere.
-
 #endif
