@@ -2,15 +2,17 @@
 #define HELICITY_CONFIGURATIONS_KERNEL_H
 
 #include "cuda_utilities.h"
+#include "device_event_data.cuh"
+#include "event_data.h"
 #include "external_state_builders.h"
 #include "helicity.h"
+#include "kernel_macros.h"
 #include "sm.h"
 #include "weyl.h"
 
-template <typename T>
 CUDA_CALLABLE inline void
-construct_external_state_kernel(T& evt, int i, int p, Ptcl_num ptcl,
-                                Helicity fixed_helicity,
+construct_external_state_kernel(KERNEL_EVT_DATA_T& evt, int i, int p,
+                                Ptcl_num ptcl, Helicity fixed_helicity,
                                 Helicity current_helicity)
 {
   if (ptcl == GLUON) {
@@ -30,5 +32,10 @@ construct_external_state_kernel(T& evt, int i, int p, Ptcl_num ptcl,
     }
   }
 }
+DEFINE_CUDA_KERNEL_NARGS_4(construct_external_state_kernel,
+                           int, p,
+                           Ptcl_num, ptcl,
+                           Helicity, fixed_helicity,
+                           Helicity, current_helicity)
 
 #endif

@@ -103,6 +103,7 @@ if (CUDA_FOUND)
   set_source_files_properties(
     src/cuts.cpp
     src/cvec4.cpp
+    src/helicity_configurations.cpp
     src/recursion.cpp
     src/weyl.cpp
     PROPERTIES LANGUAGE CUDA)
@@ -121,7 +122,6 @@ if (CUDA_FOUND)
     src/device_event_data.cu
     src/device_event_data.cuh
     src/event_data.cu
-    src/helicity_configurations.cu
     src/rambo.cu
     src/rng.cu
     src/sm.cu

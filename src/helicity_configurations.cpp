@@ -215,22 +215,17 @@ void Helicity_configurations::construct_external_state(
   evt.pull_currents_from_device();
 }
 
-#if !CUDA_FOUND
 void Helicity_configurations::construct_external_state(
     Event_data& evt, int p, Ptcl_num ptcl, Helicity storage_helicity,
     Helicity physics_helicity) const
 {
   const auto t0 = std::chrono::high_resolution_clock::now();
-  const int batch_size = evt.batch_size();
-  for (int i {0}; i < batch_size; ++i) {
-    construct_external_state_kernel(evt, i, p, ptcl, storage_helicity,
-                                    physics_helicity);
-  }
+  RUN_KERNEL(construct_external_state_kernel, evt, p, ptcl, storage_helicity,
+             physics_helicity);
   const auto t1 = std::chrono::high_resolution_clock::now();
   kernel_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 }
-#endif
 
 void Helicity_configurations::debug_current(const Event_data& evt) const
 {
