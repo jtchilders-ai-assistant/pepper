@@ -2,12 +2,15 @@
 #define MASSLESS_RAMBO_KERNEL_H
 
 #include "cuda_utilities.h"
+#include "device_event_data.cuh"
+#include "event_data.h"
+#include "kernel_macros.h"
 #include "math.h"
 #include "vec4.h"
 
-template <typename T>
 CUDA_CALLABLE
-inline void massless_rambo_fill_momenta_kernel(T& evt, int i, double e_cms)
+inline void massless_rambo_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int i,
+                                               double e_cms)
 {
   // Incoming particles
   evt.e(i, 0) = -evt.x1(i) * e_cms / 2.0;
@@ -66,10 +69,11 @@ inline void massless_rambo_fill_momenta_kernel(T& evt, int i, double e_cms)
     evt.pz(i, p) = gamma_factor * (pz - beta * e);
   }
 }
+DEFINE_CUDA_KERNEL_NARGS_1(massless_rambo_fill_momenta_kernel, double, e_cms)
 
-template <typename T>
 CUDA_CALLABLE
-inline void massless_rambo_update_weights_kernel(T& evt, int i, double e_cms)
+inline void massless_rambo_update_weights_kernel(KERNEL_EVT_DATA_T& evt, int i,
+                                                 double e_cms)
 {
   if (evt.w(i) == 0.0)
     return;
@@ -84,5 +88,6 @@ inline void massless_rambo_update_weights_kernel(T& evt, int i, double e_cms)
       pow(M_PI / 2., n - 3) * pow(w, 2 * (n - 2) - 4) / gamma_product * dlips;
   evt.w(i) *= Vn;
 }
+DEFINE_CUDA_KERNEL_NARGS_1(massless_rambo_update_weights_kernel, double, e_cms)
 
 #endif

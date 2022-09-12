@@ -58,12 +58,12 @@ void Rambo::fill_fixed_momenta(Event_data& evt) const
   }
 }
 
+#endif
+
 void Massless_rambo::fill_momenta(Event_data& evt) const
 {
   const auto t0 = std::chrono::high_resolution_clock::now();
-  for (int i {0}; i < evt.batch_size(); ++i) {
-    massless_rambo_fill_momenta_kernel(evt, i, e_cms);
-  }
+  RUN_KERNEL(massless_rambo_fill_momenta_kernel, evt, e_cms);
   const auto t1 = std::chrono::high_resolution_clock::now();
   fill_momenta_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
@@ -72,15 +72,11 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
 void Massless_rambo::update_weights(Event_data& evt) const
 {
   const auto t0 = std::chrono::high_resolution_clock::now();
-  for (int i {0}; i < evt.batch_size(); ++i) {
-    massless_rambo_update_weights_kernel(evt, i, e_cms);
-  }
+  RUN_KERNEL(massless_rambo_update_weights_kernel, evt, e_cms);
   const auto t1 = std::chrono::high_resolution_clock::now();
   update_weights_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 }
-
-#endif
 
 Mass_dresser::Mass_dresser(Process& proc, double e_cms)
 {
