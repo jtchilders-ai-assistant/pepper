@@ -64,7 +64,6 @@ void BG_recursion::prepare(Event_data& evt,
   preparation_kernel_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 
-  evt.push_internal_particles_to_device();
   evt.push_helicities_to_device();
 
   // TODO: Later, there will be no need to copy back into host memory,
@@ -78,6 +77,8 @@ void BG_recursion::reset_internal_currents(Event_data& evt)
   // After resetting everything to zero, there will be nothing left to re-use.
   min_row = 0;
   min_column = 0;
+
+  reset_internal_particle_information(evt);
 
   const auto t0 = std::chrono::high_resolution_clock::now();
   for (int to {n - 1}; to < n * (n - 1) / 2; ++to) {
@@ -112,6 +113,9 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
     break;
   }
 
+  reset_internal_particle_information(evt);
+
+
   // Now set everything to zero which has to be recalculated.
 
   // Iterate diagonals of the current matrix.
@@ -120,30 +124,23 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
 
     // Iterate entries on the mth diagonal.
     for (int k {0}; k < n - m - 1; k++) {
-
-      // Ignore currents that should be left intact.
-      if (row(k) < min_row)
+      if (is_readonly(m, k))
         continue;
-      if (column(m, k) < min_column)
-        continue;
-
       const int current {index(k, k + m)};
       RUN_KERNEL(reset_internal_currents_kernel, evt, current);
     }
+
   }
   CUDA_CALL(cudaDeviceSynchronize());
   const auto t1 = std::chrono::high_resolution_clock::now();
   internal_current_resets_kernel_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 
-
   // TODO: Later, there will be no need to copy back into host memory,
   // but for now, we need this for our iterative porting.
   for (int m {1}; m < n; m++) {
     for (int k {0}; k < n - m - 1; k++) {
-      if (row(k) < min_row)
-        continue;
-      if (column(m, k) < min_column)
+      if (is_readonly(m, k))
         continue;
       const int current {index(k, k + m)};
       evt.pull_current_from_device(current);
@@ -160,6 +157,20 @@ inline std::vector<int> diagonal_indizes(int k, int l)
   return v;
 }
 
+void BG_recursion::reset_internal_particle_information(Event_data& evt)
+{
+  for (int m {1}; m < n; m++) {
+    for (int k {0}; k < n - m - 1; k++) {
+      if (is_readonly(m, k))
+        continue;
+      const int current {index(k, k + m)};
+      evt.internal_ptcl(current) = NO_PTCL;
+    }
+  }
+  evt.push_internal_particles_to_device();
+}
+
+
 void BG_recursion::perform(Event_data& evt) const
 {
   // Iterate diagonals of the current matrix.
@@ -169,9 +180,7 @@ void BG_recursion::perform(Event_data& evt) const
     for (int k {0}; k < n - m - 1; k++) {
 
       // Ignore currents that should be left intact.
-      if (min_row != 0 && row(k) < min_row)
-        continue;
-      if (min_column != 0 && column(m, k) < min_column)
+      if (is_readonly(m, k))
         continue;
 
       const int current {index(k, k + m)};
@@ -198,7 +207,6 @@ void BG_recursion::perform(Event_data& evt) const
       }
       std::cout << "}\033[0m\n";
 #endif
-      evt.internal_ptcl(current) = NO_PTCL;
       // Iterate possible three vertices.
       for (int i {k}; i < k + m; i++) {
         evaluate_3_vertex(evt, index(k, i), index(i + 1, k + m), current);
