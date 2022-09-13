@@ -92,7 +92,7 @@ void Event_data::initialise_host_data(const Process& proc,
   // paradigm!
   // More generally, we should strice to extract `Process_data` and `Batch_data`
   // from `Event_data`.
-  h.ptcl.resize(h.n_internal_states + h.n_external_helicity_states);
+  h.ptcl.resize(h.n_internal_states + h.n_external_states);
   for (int i {0}; i < h.n_ptcl; ++i) {
     ptcl(i) = proc.particle_all_outgoing(i);
   }

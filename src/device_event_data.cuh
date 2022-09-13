@@ -281,11 +281,11 @@ struct D_device_event_data {
 
   CUDA_CALLABLE Ptcl_num& internal_ptcl(int p)
   {
-    return _ptcl[n_external_helicity_states + p];
+    return _ptcl[n_external_states + p];
   }
   CUDA_CALLABLE Ptcl_num internal_ptcl(int p) const
   {
-    return _ptcl[n_external_helicity_states + p];
+    return _ptcl[n_external_states + p];
   }
 
   CUDA_CALLABLE Helicity& helicity(int p) { return _hels[p]; }
