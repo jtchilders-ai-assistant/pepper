@@ -34,6 +34,7 @@ struct Device_event_data {
   thrust::device_vector<double> y, phi;
   thrust::device_vector<C> c0, c1, c2, c3;
   thrust::device_vector<Ptcl_num> ptcl;
+  thrust::device_vector<Helicity> hels;
   thrust::device_vector<double> me_real, me_imag;
   thrust::device_vector<double> me2;
 
@@ -60,6 +61,7 @@ struct D_device_event_data {
   C* _c2;
   C* _c3;
   Ptcl_num* _ptcl;
+  Helicity* _hels;
   double* _me_real;
   double* _me_imag;
   double* _me2;
@@ -276,6 +278,18 @@ struct D_device_event_data {
 
   CUDA_CALLABLE Ptcl_num& ptcl(int p) { return _ptcl[p]; }
   CUDA_CALLABLE Ptcl_num ptcl(int p) const { return _ptcl[p]; }
+
+  CUDA_CALLABLE Ptcl_num& internal_ptcl(int p)
+  {
+    return _ptcl[n_external_helicity_states + p];
+  }
+  CUDA_CALLABLE Ptcl_num internal_ptcl(int p) const
+  {
+    return _ptcl[n_external_helicity_states + p];
+  }
+
+  CUDA_CALLABLE Helicity& helicity(int p) { return _hels[p]; }
+  CUDA_CALLABLE Helicity helicity(int p) const { return _hels[p]; }
 
   CUDA_CALLABLE double& me2(int evt) { return _me2[evt]; }
   CUDA_CALLABLE double me2(int evt) const { return _me2[evt]; }

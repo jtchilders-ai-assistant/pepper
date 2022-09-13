@@ -78,6 +78,18 @@ void Event_data::pull_me2_from_device()
   thrust::copy(d->me2.begin(), d->me2.end(), &me2(0));
 }
 
+void Event_data::push_internal_particles_to_device()
+{
+  thrust::copy(h.ptcl.begin() + h.n_external_helicity_states,
+               h.ptcl.begin() + h.n_external_helicity_states + h.n_ptcl,
+               d->ptcl.begin() + h.n_external_helicity_states);
+}
+
+void Event_data::push_helicities_to_device()
+{
+  thrust::copy(h.hels.begin(), h.hels.end(), d->hels.begin());
+}
+
 int Event_data::n_nonzero() const
 {
 return thrust::count_if(d->w.begin(), d->w.end(), is_nonzero());

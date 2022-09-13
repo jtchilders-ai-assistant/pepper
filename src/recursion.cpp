@@ -64,6 +64,9 @@ void BG_recursion::prepare(Event_data& evt,
   preparation_kernel_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 
+  evt.push_internal_particles_to_device();
+  evt.push_helicities_to_device();
+
   // TODO: Later, there will be no need to copy back into host memory,
   // but for now, we need this for our iterative porting.
   evt.pull_momenta_from_device();

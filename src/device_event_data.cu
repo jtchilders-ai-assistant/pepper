@@ -55,10 +55,11 @@ Device_event_data::Device_event_data(const Process& proc,
   c2.resize(batch_size * (n_internal_states + n_external_helicity_states));
   c3.resize(batch_size * (n_internal_states + n_external_helicity_states));
 
-  ptcl.resize(n_external_states, 1.0);
+  ptcl.resize(n_internal_states + n_external_states, 1.0);
   for (int i {0}; i < n_ptcl; ++i) {
     ptcl[i] = proc.particle_all_outgoing(i);
   }
+  hels.resize(n_internal_states);
 
   me_real.resize(batch_size * n_me, 0.0);
   me_imag.resize(batch_size * n_me, 0.0);
@@ -74,8 +75,8 @@ Device_event_data::Device_event_data(const Device_event_data& other)
       w {other.w}, r {other.r}, e {other.e}, px {other.px}, py {other.py},
       pz {other.pz}, x1 {other.x1}, x2 {other.x2}, y {other.y}, phi {other.phi},
       c0 {other.c0}, c1 {other.c1}, c2 {other.c2}, c3 {other.c3},
-      ptcl {other.ptcl}, me_real {other.me_real}, me_imag {other.me_imag},
-      me2 {other.me2}
+      ptcl {other.ptcl}, hels {other.hels},
+      me_real {other.me_real}, me_imag {other.me_imag}, me2 {other.me2}
 {
   initialise_device_data();
 }
@@ -101,6 +102,7 @@ Device_event_data& Device_event_data::operator=(const Device_event_data& other)
   c2 = other.c2;
   c3 = other.c3;
   ptcl = other.ptcl;
+  hels = other.hels;
   me_real = other.me_real;
   me_imag = other.me_imag;
   me2 = other.me2;
@@ -132,6 +134,7 @@ void Device_event_data::initialise_device_data()
   data._c2 = thrust::raw_pointer_cast(&c2[0]);
   data._c3 = thrust::raw_pointer_cast(&c3[0]);
   data._ptcl = thrust::raw_pointer_cast(&ptcl[0]);
+  data._hels = thrust::raw_pointer_cast(&hels[0]);
   data._me_real = thrust::raw_pointer_cast(&me_real[0]);
   data._me_imag = thrust::raw_pointer_cast(&me_imag[0]);
   data._me2 = thrust::raw_pointer_cast(&me2[0]);

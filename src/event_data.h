@@ -320,6 +320,9 @@ public:
   void pull_alt_me_from_device(int perm);
   void pull_me2_from_device();
 
+  void push_internal_particles_to_device();
+  void push_helicities_to_device();
+
   Host_event_data h;
 
 #if CUDA_FOUND
