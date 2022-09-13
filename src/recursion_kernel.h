@@ -80,4 +80,28 @@ inline void reset_internal_currents_kernel(KERNEL_EVT_DATA_T& evt, int i,
 }
 DEFINE_CUDA_KERNEL_NARGS_1(reset_internal_currents_kernel, int, to)
 
+CUDA_CALLABLE
+inline void evaluate_ggg_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
+                                       int i2, int i3)
+{
+  if (evt.w(i) == 0.0)
+    return;
+  CVec4 ja {evt.internal_c(i, i1)};
+  CVec4 jb {evt.internal_c(i, i2)};
+  Vec4 pa {evt.internal_p(i, i1)};
+  Vec4 pb {evt.internal_p(i, i2)};
+
+  Vec4 pab {pa + pb};
+  CVec4 jc = ja * (pb + pab) * jb;
+  jc += (ja * jb) * (pa - pb);
+  jc -= jb * (pa + pab) * ja;
+  jc *= -1.0;
+
+  evt.internal_c0(i, i3) += jc[0];
+  evt.internal_c1(i, i3) += jc[1];
+  evt.internal_c2(i, i3) += jc[2];
+  evt.internal_c3(i, i3) += jc[3];
+}
+DEFINE_CUDA_KERNEL_NARGS_3(evaluate_ggg_vertex_kernel, int, i1, int, i2, int, i3)
+
 #endif

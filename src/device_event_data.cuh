@@ -82,6 +82,12 @@ struct D_device_event_data {
   {
     return {e(evt, ptcl), px(evt, ptcl), py(evt, ptcl), pz(evt, ptcl)};
   }
+  CUDA_CALLABLE 
+  Vec4 internal_p(int evt, int i) const
+  {
+    return {internal_e(evt, i), internal_px(evt, i), internal_py(evt, i),
+            internal_pz(evt, i)};
+  }
 
   CUDA_CALLABLE double& e(int evt, int ptcl) { return _e[ptcl * batch_size + evt]; }
   CUDA_CALLABLE double e(int evt, int ptcl) const { return _e[ptcl * batch_size + evt]; }

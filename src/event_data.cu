@@ -78,6 +78,14 @@ void Event_data::pull_me2_from_device()
   thrust::copy(d->me2.begin(), d->me2.end(), &me2(0));
 }
 
+void Event_data::push_currents_to_device()
+{
+  thrust::copy(h.c0.begin(), h.c0.end(), d->c0.begin());
+  thrust::copy(h.c1.begin(), h.c1.end(), d->c1.begin());
+  thrust::copy(h.c2.begin(), h.c2.end(), d->c2.begin());
+  thrust::copy(h.c3.begin(), h.c3.end(), d->c3.begin());
+}
+
 void Event_data::push_internal_particles_to_device()
 {
   thrust::copy(h.ptcl.begin() + h.n_external_states,

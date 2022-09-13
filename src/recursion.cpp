@@ -495,7 +495,18 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
   Ptcl_num p2 {evt.internal_ptcl(i2)};
 
   if (p1 == GLUON && p2 == GLUON) {
-    evaluate_ggg_vertex(evt, i1, i2, i3);
+    evt.push_currents_to_device();
+    RUN_KERNEL(evaluate_ggg_vertex_kernel, evt, i1, i2, i3);
+    evt.helicity(i3) = Helicity::unset;
+    evt.internal_ptcl(i3) = GLUON;
+    // TODO: Pushing those each time is obviously terrible, can this be done
+    // differently?
+    evt.push_internal_particles_to_device();
+    evt.push_helicities_to_device();
+    
+    // TODO: Later, there will be no need to copy back into host memory,
+    // but for now, we need this for our iterative porting.
+    evt.pull_current_from_device(i3);
   }
   else if ((p1 == GLUON && is_quark(p2)) || (p2 == GLUON && is_quark(p1))) {
     evaluate_fvf_vertex(evt, i1, i2, i3, p1, p2);
@@ -507,40 +518,6 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
   else if (p1 > 0 && p1 == -p2) {
     evaluate_ffv_vertex(evt, i1, i2, i3, p1);
   }
-}
-
-void BG_recursion::evaluate_ggg_vertex(Event_data& evt, int i1, int i2,
-                                       int i3) const
-{
-  const int batch_size {evt.batch_size()};
-  for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
-    if (evt.w(evt_idx) == 0.0)
-      continue;
-    CVec4 ja {evt.internal_c(evt_idx, i1)};
-    CVec4 jb {evt.internal_c(evt_idx, i2)};
-    Vec4 pa {evt.internal_p(evt_idx, i1)};
-    Vec4 pb {evt.internal_p(evt_idx, i2)};
-
-    Vec4 pab {pa + pb};
-    CVec4 jc = ja * (pb + pab) * jb;
-    jc += (ja * jb) * (pa - pb);
-    jc -= jb * (pa + pab) * ja;
-#ifdef DEBUG_BG
-    std::cout << "  " << "VERTEX: VVV, {" << i1 << ", " << i2 << "}" << std::endl
-              << "    " << "ja = " << ja << std::endl
-              << "    " << "jb = " << jb << std::endl
-              << "    " << "jc = " << jc << std::endl
-              << "    " << "jc*c = " << jc*(-1.0) << std::endl;
-#endif
-    jc *= -1.0;
-
-    evt.internal_c0(evt_idx, i3) += jc[0];
-    evt.internal_c1(evt_idx, i3) += jc[1];
-    evt.internal_c2(evt_idx, i3) += jc[2];
-    evt.internal_c3(evt_idx, i3) += jc[3];
-  }
-  evt.helicity(i3) = Helicity::unset;
-  evt.internal_ptcl(i3) = GLUON;
 }
 
 void BG_recursion::evaluate_fvf_vertex(Event_data& evt, int i1, int i2, int i3,
