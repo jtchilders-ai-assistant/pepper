@@ -13,6 +13,7 @@ CUDA_CALLABLE inline void copy_external_momenta_kernel(KERNEL_EVT_DATA_T& evt,
 {
   if (evt.w(i) == 0.0)
     return;
+
   evt.internal_e(i, to) = evt.e(i, from);
   evt.internal_px(i, to) = evt.px(i, from);
   evt.internal_py(i, to) = evt.py(i, from);
@@ -26,6 +27,7 @@ calculate_internal_momenta_sums_kernel(KERNEL_EVT_DATA_T& evt, int i, int from1,
 {
   if (evt.w(i) == 0.0)
     return;
+
   evt.internal_e(i, to) =
       evt.internal_e(i, from1) + evt.internal_e(i, from2);
   evt.internal_px(i, to) =
@@ -45,6 +47,7 @@ copy_external_helicity_states_kernel(KERNEL_EVT_DATA_T& evt, int i,
 {
   if (evt.w(i) == 0.0)
     return;
+
   if (ptcl == GLUON) {
     evt.set_internal_c(i, to, evt.c(i, from, h_for_access));
   }
@@ -73,6 +76,7 @@ inline void reset_internal_currents_kernel(KERNEL_EVT_DATA_T& evt, int i,
 {
   if (evt.w(i) == 0.0)
     return;
+
   evt.internal_c0(i, to) = 0.0;
   evt.internal_c1(i, to) = 0.0;
   evt.internal_c2(i, to) = 0.0;
@@ -86,6 +90,7 @@ inline void evaluate_ggg_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
 {
   if (evt.w(i) == 0.0)
     return;
+
   CVec4 ja {evt.internal_c(i, i1)};
   CVec4 jb {evt.internal_c(i, i2)};
   Vec4 pa {evt.internal_p(i, i1)};
@@ -287,7 +292,6 @@ inline void evaluate_ffz_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
   evt.internal_c2(i, i3) += j[2];
   evt.internal_c3(i, i3) += j[3];
 }
-
 DEFINE_CUDA_KERNEL_NARGS_4(evaluate_ffz_vertex_kernel, int, i1, int, i2, int,
                            i3, C, coupling)
 
@@ -331,7 +335,6 @@ inline void evaluate_massless_ffv_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
   evt.internal_c2(i, i3) += j[2];
   evt.internal_c3(i, i3) += j[3];
 }
-
 DEFINE_CUDA_KERNEL_NARGS_3(evaluate_massless_ffv_vertex_kernel, int, i1, int,
                            i2, int, i3)
 
@@ -369,7 +372,6 @@ inline void evaluate_massive_ffv_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
   evt.internal_c2(i, i3) += j[2];
   evt.internal_c3(i, i3) += j[3];
 }
-
 DEFINE_CUDA_KERNEL_NARGS_3(evaluate_massive_ffv_vertex_kernel, int, i1, int, i2,
                            int, i3)
 
@@ -397,5 +399,128 @@ inline void evaluate_gggg_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
 }
 DEFINE_CUDA_KERNEL_NARGS_4(evaluate_gggg_vertex_kernel, int, i1, int, i2, int,
                            i3, int, i4)
+
+CUDA_CALLABLE
+inline void evaluate_massless_boson_propagator_kernel(KERNEL_EVT_DATA_T& evt,
+                                                    int i, int i1)
+{
+  if (evt.w(i) == 0.0)
+    return;
+
+  Vec4 mom {evt.internal_p(i, i1)};
+  double prop {1.0 / mom.abs2()};
+  evt.internal_c0(i, i1) *= prop;
+  evt.internal_c1(i, i1) *= prop;
+  evt.internal_c2(i, i1) *= prop;
+  evt.internal_c3(i, i1) *= prop;
+}
+DEFINE_CUDA_KERNEL_NARGS_1(evaluate_massless_boson_propagator_kernel, int, i1)
+
+CUDA_CALLABLE
+inline void evaluate_massive_boson_propagator_kernel(KERNEL_EVT_DATA_T& evt,
+                                                     int i, int i1,
+                                                     C complex_mass2)
+{
+  if (evt.w(i) == 0.0)
+    return;
+
+  const Vec4 mom {evt.internal_p(i, i1)};
+  const C prop {1.0 / (mom.abs2() - complex_mass2)};
+  evt.internal_c0(i, i1) *= prop;
+  evt.internal_c1(i, i1) *= prop;
+  evt.internal_c2(i, i1) *= prop;
+  evt.internal_c3(i, i1) *= prop;
+}
+DEFINE_CUDA_KERNEL_NARGS_2(evaluate_massive_boson_propagator_kernel, int, i1, C,
+                           complex_mass2)
+
+CUDA_CALLABLE
+inline void evaluate_massless_quark_propagator_kernel(KERNEL_EVT_DATA_T& evt,
+                                                      int i, int i1, Ptcl_num p)
+{
+  if (evt.w(i) == 0.0)
+    return;
+
+  const Helicity h {evt.helicity(i1)};
+
+  const Vec4 mom {evt.internal_p(i, i1)};
+  const C prefac {1i / mom.abs2()};
+  const double p_plus {mom.p_plus()};
+  const double p_minus {mom.p_minus()};
+  const C p_perp {mom[1] + 1i * mom[2]};
+  const C p_perp_star {Complex::conj(p_perp)};
+  const C s0 {evt.internal_c0(i, i1)};
+  const C s1 {evt.internal_c1(i, i1)};
+  C upper, lower;
+  if (p > 0) {
+    // ubar * pslash
+    if (h == Helicity::plus) {
+      upper = s0 * p_plus + s1 * p_perp;
+      lower = s0 * p_perp_star + s1 * p_minus;
+    }
+    else {
+      upper = s0 * p_minus - s1 * p_perp;
+      lower = -s0 * p_perp_star + s1 * p_plus;
+    }
+  }
+  else {
+    // (-pslash) * v
+    if (h == Helicity::plus) {
+      upper = -s0 * p_minus + s1 * p_perp_star;
+      lower = s0 * p_perp - s1 * p_plus;
+    }
+    else {
+      upper = -s0 * p_plus - s1 * p_perp_star;
+      lower = -s0 * p_perp - s1 * p_minus;
+    }
+  }
+  if (h == Helicity::plus) {
+    evt.internal_c0(i, i1) = prefac * upper;
+    evt.internal_c1(i, i1) = prefac * lower;
+  }
+  else {
+    evt.internal_c0(i, i1) = prefac * upper;
+    evt.internal_c1(i, i1) = prefac * lower;
+  }
+  evt.internal_c2(i, i1) = 0.0;
+  evt.internal_c3(i, i1) = 0.0;
+}
+DEFINE_CUDA_KERNEL_NARGS_2(evaluate_massless_quark_propagator_kernel, int, i1,
+                           Ptcl_num, p)
+
+CUDA_CALLABLE
+inline void evaluate_massive_quark_propagator_kernel(KERNEL_EVT_DATA_T& evt,
+                                                     int i, int i1, Ptcl_num p,
+                                                     C complex_mass2)
+{
+  if (evt.w(i) == 0.0)
+    return;
+
+  const C complex_mass {Complex::sqrt(complex_mass2)};
+
+  const Vec4 mom {evt.internal_p(i, i1)};
+  const C prefac {1i / (mom.abs2() - complex_mass2)};
+  const double p_plus {mom.p_plus()};
+  const double p_minus {mom.p_minus()};
+  const C p_perp {mom[1] + 1i * mom[2]};
+  const C p_perp_star {Complex::conj(p_perp)};
+  CVec4 s {evt.internal_c(i, i1)};
+  CVec4 j;
+  if (p > 0) {
+    j[0] = s[2] * p_plus + s[3] * p_perp;
+    j[1] = s[2] * p_perp_star + s[3] * p_minus;
+    j[2] = s[0] * p_minus - s[1] * p_perp;
+    j[3] = -s[0] * p_perp_star + s[1] * p_plus;
+  }
+  else {
+    j[0] = -s[2] * p_minus + s[3] * p_perp_star;
+    j[1] = s[2] * p_perp - s[3] * p_plus;
+    j[2] = -s[0] * p_plus - s[1] * p_perp_star;
+    j[3] = -s[0] * p_perp - s[1] * p_minus;
+  }
+  evt.set_internal_c(i, i1, (j + complex_mass * s) * prefac);
+}
+DEFINE_CUDA_KERNEL_NARGS_3(evaluate_massive_quark_propagator_kernel, int, i1,
+                           Ptcl_num, p, C, complex_mass2)
 
 #endif

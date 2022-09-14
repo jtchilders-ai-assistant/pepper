@@ -215,15 +215,15 @@ void BG_recursion::perform(Event_data& evt) const
       // Iterate possible three vertices.
       for (int i {k}; i < k + m; i++) {
         evaluate_3_vertex(evt, index(k, i), index(i + 1, k + m), current);
+        CUDA_CALL(cudaDeviceSynchronize());
 
         // Iterate possible four vertices.
         for (int j {i + 1}; j < k + m; j++) {
           evaluate_4_vertex(evt, index(k, i), index(i + 1, j),
                             index(j + 1, k + m), current);
+          CUDA_CALL(cudaDeviceSynchronize());
         }
       }
-
-      CUDA_CALL(cudaDeviceSynchronize());
 
       // TODO: Pushing those each time is obviously terrible, can this be done
       // differently?
@@ -238,11 +238,13 @@ void BG_recursion::perform(Event_data& evt) const
         continue;
       if (m < n - 2)
         evaluate_propagator(evt, current);
-#ifdef DEBUG_BG
-        std::cout << "  RESULT\n    ";
-        std::cout << evt.internal_c(0, index(k,k+m));
-        std::cout << std::endl;
-#endif
+
+      CUDA_CALL(cudaDeviceSynchronize());
+
+      // TODO: Later, there will be no need to copy back into host memory,
+      // but for now, we need this for our iterative porting.
+      evt.pull_current_from_device(current);
+
     }
   }
 }
@@ -339,169 +341,27 @@ void BG_recursion::update_matrix_elements(
   }
 }
 
-void BG_recursion::evaluate_propagator(Event_data& evt, int i) const
+void BG_recursion::evaluate_propagator(Event_data& evt, int i1) const
 {
-  const Ptcl_num p {evt.internal_ptcl(i)};
+  const Ptcl_num p {evt.internal_ptcl(i1)};
   const double m {mass(p)};
   if (m == 0.0) {
     if (is_boson(p)) {
-      evaluate_massless_boson_propagator(evt, i);
+      RUN_KERNEL(evaluate_massless_boson_propagator_kernel, evt, i1);
     }
     else {
-      evaluate_massless_quark_propagator(evt, i, p);
+      RUN_KERNEL(evaluate_massless_quark_propagator_kernel, evt, i1, p);
     }
   }
   else {
     const double width {WIDTHS[std::abs(p)]};
     const C complex_mass2 {m * m, -m * width};
     if (is_boson(p)) {
-      evaluate_massive_boson_propagator(evt, i, complex_mass2);
+      RUN_KERNEL(evaluate_massive_boson_propagator_kernel, evt, i1, complex_mass2);
     }
     else {
-      evaluate_massive_quark_propagator(evt, i, p, complex_mass2);
+      RUN_KERNEL(evaluate_massive_quark_propagator_kernel, evt, i1, p, complex_mass2);
     }
-  }
-}
-
-void BG_recursion::evaluate_massless_boson_propagator(Event_data& evt,
-                                                      int i) const
-{
-  const int batch_size {evt.batch_size()};
-  for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
-    if (evt.w(evt_idx) == 0.0)
-      continue;
-    Vec4 mom {evt.internal_p(evt_idx, i)};
-    double prop {1.0 / mom.abs2()};
-#ifdef DEBUG_BG
-    std::cout << "  " << "PROPAGATOR: Boson" << std::endl;
-    std::cout << "    " << "in = " <<
-    evt.internal_c(evt_idx, i) << std::endl;
-    std::cout << "    " << "prop = " << prop << std::endl;
-#endif
-    evt.internal_c0(evt_idx, i) *= prop;
-    evt.internal_c1(evt_idx, i) *= prop;
-    evt.internal_c2(evt_idx, i) *= prop;
-    evt.internal_c3(evt_idx, i) *= prop;
-  }
-}
-
-void BG_recursion::evaluate_massive_boson_propagator(
-    Event_data& evt, int i, const C& complex_mass2) const
-{
-  const int batch_size {evt.batch_size()};
-  for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
-    if (evt.w(evt_idx) == 0.0)
-      continue;
-    const Vec4 mom {evt.internal_p(evt_idx, i)};
-    const C prop {1.0 / (mom.abs2() - complex_mass2)};
-#ifdef DEBUG_BG
-    std::cout << "  "
-              << "PROPAGATOR: Boson" << std::endl;
-    std::cout << "    "
-              << "in = " << evt.internal_c(evt_idx, i) << std::endl;
-    std::cout << "    "
-              << "prop = " << prop << std::endl;
-#endif
-    evt.internal_c0(evt_idx, i) *= prop;
-    evt.internal_c1(evt_idx, i) *= prop;
-    evt.internal_c2(evt_idx, i) *= prop;
-    evt.internal_c3(evt_idx, i) *= prop;
-  }
-}
-
-void BG_recursion::evaluate_massless_quark_propagator(Event_data& evt, int i,
-                                                      Ptcl_num p) const
-{
-  const Helicity h {evt.helicity(i)};
-  const int batch_size {evt.batch_size()};
-  for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
-    if (evt.w(evt_idx) == 0.0)
-      continue;
-    const Vec4 mom {evt.internal_p(evt_idx, i)};
-    const C prefac {1i / mom.abs2()};
-    const double p_plus {mom.p_plus()};
-    const double p_minus {mom.p_minus()};
-    const C p_perp {mom[1] + 1i * mom[2]};
-    const C p_perp_star {Complex::conj(p_perp)};
-    const C s0 {evt.internal_c0(evt_idx, i)};
-    const C s1 {evt.internal_c1(evt_idx, i)};
-    C upper, lower;
-    if (p > 0) {
-      // ubar * pslash
-      if (h == Helicity::plus) {
-        upper = s0 * p_plus + s1 * p_perp;
-        lower = s0 * p_perp_star + s1 * p_minus;
-      }
-      else {
-        upper = s0 * p_minus - s1 * p_perp;
-        lower = -s0 * p_perp_star + s1 * p_plus;
-      }
-    }
-    else {
-      // (-pslash) * v
-      if (h == Helicity::plus) {
-        upper = -s0 * p_minus + s1 * p_perp_star;
-        lower = s0 * p_perp - s1 * p_plus;
-      }
-      else {
-        upper = -s0 * p_plus - s1 * p_perp_star;
-        lower = -s0 * p_perp - s1 * p_minus;
-      }
-    }
-#ifdef DEBUG_BG
-    std::cout << "  " << "PROPAGATOR: Fermion" << std::endl;
-    std::cout << "    in = " << evt.internal_c(evt_idx, i);
-    std::cout << "\n    " << "prop = " << prefac << std::endl;
-#endif
-    if (h == Helicity::plus) {
-      evt.internal_c0(evt_idx, i) = prefac * upper;
-      evt.internal_c1(evt_idx, i) = prefac * lower;
-    }
-    else {
-      evt.internal_c0(evt_idx, i) = prefac * upper;
-      evt.internal_c1(evt_idx, i) = prefac * lower;
-    }
-    evt.internal_c2(evt_idx, i) = 0.0;
-    evt.internal_c3(evt_idx, i) = 0.0;
-  }
-}
-
-void BG_recursion::evaluate_massive_quark_propagator(
-    Event_data& evt, int i, Ptcl_num p, const C& complex_mass2) const
-{
-  const C complex_mass {Complex::sqrt(complex_mass2)};
-  const int batch_size {evt.batch_size()};
-  for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
-    if (evt.w(evt_idx) == 0.0)
-      continue;
-    const Vec4 mom {evt.internal_p(evt_idx, i)};
-    const C prefac {1i / (mom.abs2() - complex_mass2)};
-    const double p_plus {mom.p_plus()};
-    const double p_minus {mom.p_minus()};
-    const C p_perp {mom[1] + 1i * mom[2]};
-    const C p_perp_star {Complex::conj(p_perp)};
-#ifdef DEBUG_BG
-    std::cout << "  " << "PROPAGATOR: Fermion (massive)" << std::endl;
-    std::cout << "    in = " << evt.internal_c(evt_idx, i);
-    std::cout << "\n    " << "prop = " << prefac
-              << " <- p^2 = "<< mom.abs2() << ", m = " << complex_mass << "\n";
-    std::cout << "    pp = "<<p_plus<<", pm = "<<p_minus<<", pt = "<<p_perp<<"\n";
-#endif
-    CVec4 s {evt.internal_c(evt_idx, i)};
-    CVec4 j;
-    if (p > 0) {
-      j[0] = s[2] * p_plus + s[3] * p_perp;
-      j[1] = s[2] * p_perp_star + s[3] * p_minus;
-      j[2] = s[0] * p_minus - s[1] * p_perp;
-      j[3] = -s[0] * p_perp_star + s[1] * p_plus;
-    }
-    else {
-      j[0] = -s[2] * p_minus + s[3] * p_perp_star;
-      j[1] = s[2] * p_perp - s[3] * p_plus;
-      j[2] = -s[0] * p_plus - s[1] * p_perp_star;
-      j[3] = -s[0] * p_perp - s[1] * p_minus;
-    }
-    evt.set_internal_c(evt_idx, i, (j + complex_mass * s) * prefac);
   }
 }
 
