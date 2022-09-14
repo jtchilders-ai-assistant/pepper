@@ -341,6 +341,7 @@ inline void evaluate_massive_ffv_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
 {
   if (evt.w(i) == 0.0)
     return;
+
   const CVec4 u {evt.internal_c(i, i1)};
   const CVec4 v {evt.internal_c(i, i2)};
 
@@ -371,5 +372,30 @@ inline void evaluate_massive_ffv_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
 
 DEFINE_CUDA_KERNEL_NARGS_3(evaluate_massive_ffv_vertex_kernel, int, i1, int, i2,
                            int, i3)
+
+CUDA_CALLABLE
+inline void evaluate_gggg_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
+                                        int i2, int i3, int i4)
+{
+  if (evt.w(i) == 0.0)
+    return;
+
+  CVec4 ja {evt.internal_c(i, i1)};
+  CVec4 jb {evt.internal_c(i, i2)};
+  CVec4 jc {evt.internal_c(i, i3)};
+
+  CVec4 j = 2.0 * (ja * jc) * jb;
+  j -= (ja * jb) * jc;
+  j -= (jc * jb) * ja;
+
+  // NOTE: No additional coupling factor present.
+
+  evt.internal_c0(i, i4) += j[0];
+  evt.internal_c1(i, i4) += j[1];
+  evt.internal_c2(i, i4) += j[2];
+  evt.internal_c3(i, i4) += j[3];
+}
+DEFINE_CUDA_KERNEL_NARGS_4(evaluate_gggg_vertex_kernel, int, i1, int, i2, int,
+                           i3, int, i4)
 
 #endif

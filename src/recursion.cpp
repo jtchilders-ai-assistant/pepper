@@ -207,6 +207,11 @@ void BG_recursion::perform(Event_data& evt) const
       }
       std::cout << "}\033[0m\n";
 #endif
+
+      // TODO: Later, there will be no need to copy from host memory,
+      // but for now, we need this for our iterative porting.
+      evt.push_currents_to_device();
+
       // Iterate possible three vertices.
       for (int i {k}; i < k + m; i++) {
         evaluate_3_vertex(evt, index(k, i), index(i + 1, k + m), current);
@@ -217,6 +222,18 @@ void BG_recursion::perform(Event_data& evt) const
                             index(j + 1, k + m), current);
         }
       }
+
+      CUDA_CALL(cudaDeviceSynchronize());
+
+      // TODO: Pushing those each time is obviously terrible, can this be done
+      // differently?
+      evt.push_internal_particles_to_device();
+      evt.push_helicities_to_device();
+      
+      // TODO: Later, there will be no need to copy back into host memory,
+      // but for now, we need this for our iterative porting.
+      evt.pull_current_from_device(current);
+
       if (evt.internal_ptcl(current) == NO_PTCL)
         continue;
       if (m < n - 2)
@@ -494,10 +511,6 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
   Ptcl_num p1 {evt.internal_ptcl(i1)};
   Ptcl_num p2 {evt.internal_ptcl(i2)};
 
-  // TODO: Later, there will be no need to copy from host memory,
-  // but for now, we need this for our iterative porting.
-  evt.push_currents_to_device();
-
   if (p1 == GLUON && p2 == GLUON) {
     RUN_KERNEL(evaluate_ggg_vertex_kernel, evt, i1, i2, i3);
     evt.helicity(i3) = Helicity::unset;
@@ -516,17 +529,6 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
   else {
     return;
   }
-
-  CUDA_CALL(cudaDeviceSynchronize());
-
-  // TODO: Pushing those each time is obviously terrible, can this be done
-  // differently?
-  evt.push_internal_particles_to_device();
-  evt.push_helicities_to_device();
-  
-  // TODO: Later, there will be no need to copy back into host memory,
-  // but for now, we need this for our iterative porting.
-  evt.pull_current_from_device(i3);
 }
 
 void BG_recursion::evaluate_fvf_vertex(Event_data& evt, int i1, int i2, int i3,
@@ -690,24 +692,7 @@ void BG_recursion::evaluate_4_vertex(Event_data& evt, int i1, int i2, int i3,
 
   if (p1 == GLUON && p2 == GLUON && p3 == GLUON) {
     // Gluon-gluon-gluon vertex
-    const int batch_size {evt.batch_size()};
-    for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
-      if (evt.w(evt_idx) == 0.0)
-        continue;
-      CVec4 ja {evt.internal_c(evt_idx, i1)};
-      CVec4 jb {evt.internal_c(evt_idx, i2)};
-      CVec4 jc {evt.internal_c(evt_idx, i3)};
-
-      CVec4 j = 2.0 * (ja * jc) * jb;
-      j -= (ja * jb) * jc;
-      j -= (jc * jb) * ja;
-      // NOTE: No additional coupling factor present.
-
-      evt.internal_c0(evt_idx, i4) += j[0];
-      evt.internal_c1(evt_idx, i4) += j[1];
-      evt.internal_c2(evt_idx, i4) += j[2];
-      evt.internal_c3(evt_idx, i4) += j[3];
-    }
+    RUN_KERNEL(evaluate_gggg_vertex_kernel, evt, i1, i2, i3, i4);
     evt.helicity(i4) = Helicity::unset;
     evt.internal_ptcl(i4) = GLUON;
   }
