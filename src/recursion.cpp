@@ -570,58 +570,13 @@ void BG_recursion::evaluate_massless_qgq_vertex(Event_data& evt, int i1, int i2,
                                                 int i3, Ptcl_num p,
                                                 const C& coupling) const
 {
-  const Helicity h {evt.helicity(i1)};
-  const int batch_size {evt.batch_size()};
-  for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
-    if (evt.w(evt_idx) == 0.0)
-      continue;
-    // Obtain quark spinor s and gluon 4-vector j
-    const C s0 {evt.internal_c0(evt_idx, i1)};
-    const C s1 {evt.internal_c1(evt_idx, i1)};
-    CVec4 j {evt.internal_c(evt_idx, i2)};
-
-    // Calculate Eq. (55)+(57) of arXiv:0808.3674v1
-    const C j_plus {j.p_plus()};
-    const C j_minus {j.p_minus()};
-    const C j_perp {j[1] + 1i * j[2]};
-    const C j_perp_star {j[1] - 1i * j[2]};
-    C upper, lower;
-    if (p > 0) {
-      // ubar-j vertex
-      if (h == Helicity::plus) {
-        upper = s0 * j_minus - s1 * j_perp;
-        lower = -s0 * j_perp_star + s1 * j_plus;
-      }
-      else {
-        upper = s0 * j_plus + s1 * j_perp;
-        lower = s0 * j_perp_star + s1 * j_minus;
-      }
-    }
-    else {
-      // j-v vertex
-      if (h == Helicity::plus) {
-        upper = s0 * j_plus + s1 * j_perp_star;
-        lower = s0 * j_perp + s1 * j_minus;
-      }
-      else {
-        upper = s0 * j_minus - s1 * j_perp_star;
-        lower = -s0 * j_perp + s1 * j_plus;
-      }
-    }
-    upper *= coupling;
-    lower *= coupling;
-#ifdef DEBUG_BG
-    std::cout << "  " << "VERTEX: FVF, {" << i1 << ", " << i2 << "}"<<std::endl
-              << "    " << "u1 = " << "(" << s0 << ", " << s1 << ")" << std::endl
-              << "    " << "v2 = " << j << std::endl
-              << "    " << "cpl = " << coupling << std::endl
-              << "    " << "u3 = " << "(" << upper << ", " << lower << ")" << std::endl;
-#endif
-    evt.internal_c0(evt_idx, i3) += upper;
-    evt.internal_c1(evt_idx, i3) += lower;
-  }
-  evt.helicity(i3) = h;
+  evt.push_currents_to_device();
+  RUN_KERNEL(evaluate_qgq_vertex_kernel, evt, i1, i2, i3, p, coupling);
+  evt.helicity(i3) = evt.helicity(i1);
   evt.internal_ptcl(i3) = p;
+  evt.push_internal_particles_to_device();
+  evt.push_helicities_to_device();
+  evt.pull_current_from_device(i3);
 }
 
 void BG_recursion::evaluate_massive_qgq_vertex(Event_data& evt, int i1, int i2,
