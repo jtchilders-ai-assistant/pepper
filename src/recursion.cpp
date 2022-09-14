@@ -624,6 +624,10 @@ void BG_recursion::evaluate_ffv_vertex(Event_data& evt, int i1, int i2, int i3,
   Ptcl_num p3 {is_quark(p) ? GLUON : active_neutral_gauge_boson};
   if (p3 == Z) {
     evaluate_ffz_vertex(evt, i1, i2, i3);
+    CUDA_CALL(cudaDeviceSynchronize());
+    evt.push_internal_particles_to_device();
+    evt.push_helicities_to_device();
+    evt.pull_current_from_device(i3);
   }
   else {
     const double m {mass(p)};
@@ -759,50 +763,7 @@ void BG_recursion::evaluate_ffz_vertex(Event_data& evt, int i1, int i2,
                       weak_isospin * stripped_g_ew_left_2);
   }
 
-  const int batch_size {evt.batch_size()};
-  for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
-    if (evt.w(evt_idx) == 0.0)
-      continue;
-    const C u0 {evt.internal_c0(evt_idx, i1)};
-    const C u1 {evt.internal_c1(evt_idx, i1)};
-    const C v0 {evt.internal_c0(evt_idx, i2)};
-    const C v1 {evt.internal_c1(evt_idx, i2)};
-
-    // Calculate Eq. (56)+(58) of arXiv:0808.3674v1
-    const C u0v0 {u0 * v0};
-    const C u1v1 {u1 * v1};
-    const C u0v1 {u0 * v1};
-    const C u1v0 {u1 * v0};
-    CVec4 j;
-    if (h1 == Helicity::plus) {
-      // right-handed
-      j[0] = u0v0 + u1v1;
-      j[1] = u0v1 + u1v0;
-      j[2] = 1i * (u1v0 - u0v1);
-      j[3] = u0v0 - u1v1;
-    }
-    else {
-      // left-handed
-      j[0] = u0v0 + u1v1;
-      j[1] = -(u0v1 + u1v0);
-      j[2] = 1i * (u0v1 - u1v0);
-      j[3] = u1v1 - u0v0;
-    }
-
-#ifdef DEBUG_BG
-    std::cout << "  " << "VERTEX: FFV, {" << i1 << ", " << i2 << "}" << std::endl
-              << "    " << "u1 = (" << u0 << ", " << u1 << ")" << std::endl
-              << "    " << "u2 = (" << v0 << ", " << v1 << ")" << std::endl
-              << "    " << "v3 = " << j << std::endl
-              << "    " << "v3*c = " << j*1.0 << std::endl;
-#endif
-    j *= coupling;
-
-    evt.internal_c0(evt_idx, i3) += j[0];
-    evt.internal_c1(evt_idx, i3) += j[1];
-    evt.internal_c2(evt_idx, i3) += j[2];
-    evt.internal_c3(evt_idx, i3) += j[3];
-  }
+  RUN_KERNEL(evaluate_ffz_vertex_kernel, evt, i1, i2, i3, coupling);
   evt.helicity(i3) = Helicity::unset;
   evt.internal_ptcl(i3) = Z;
 }
