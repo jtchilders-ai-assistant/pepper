@@ -556,79 +556,43 @@ void BG_recursion::evaluate_fvf_vertex(Event_data& evt, int i1, int i2, int i3,
   }
   if (p2 == Z) {
     evaluate_fzf_vertex(evt, i1, i2, i3, p1);
-    return;
-  }
-  if (p2 == PHOTON) {
-    // TODO: Should we not multiply by charge(p1) here, to take into account
-    // the opposite charge of antiparticles? But then the result is not correct
-    // anymore.
-    coupling *= CHARGES[std::abs(p1)];
-  }
-  const double m {mass(p1)};
-  if (m == 0.0) {
-    evaluate_massless_qgq_vertex(evt, i1, i2, i3, p1, coupling);
   }
   else {
-    evaluate_massive_qgq_vertex(evt, i1, i2, i3, p1, coupling);
+    if (p2 == PHOTON) {
+      // TODO: Should we not multiply by charge(p1) here, to take into account
+      // the opposite charge of antiparticles? But then the result is not
+      // correct anymore.
+      coupling *= CHARGES[std::abs(p1)];
+    }
+    const double m {mass(p1)};
+    if (m == 0.0) {
+      evaluate_massless_qgq_vertex(evt, i1, i2, i3, p1, coupling);
+    }
+    else {
+      evaluate_massive_qgq_vertex(evt, i1, i2, i3, p1, coupling);
+    }
   }
+
+  CUDA_CALL(cudaDeviceSynchronize());
+  evt.push_internal_particles_to_device();
+  evt.push_helicities_to_device();
+  evt.pull_current_from_device(i3);
 }
 
 void BG_recursion::evaluate_massless_qgq_vertex(Event_data& evt, int i1, int i2,
                                                 int i3, Ptcl_num p,
                                                 const C& coupling) const
 {
-  RUN_KERNEL(evaluate_qgq_vertex_kernel, evt, i1, i2, i3, p, coupling);
-  CUDA_CALL(cudaDeviceSynchronize());
+  RUN_KERNEL(evaluate_massless_qgq_vertex_kernel, evt, i1, i2, i3, p, coupling);
   evt.helicity(i3) = evt.helicity(i1);
   evt.internal_ptcl(i3) = p;
-  evt.push_internal_particles_to_device();
-  evt.push_helicities_to_device();
-  evt.pull_current_from_device(i3);
 }
 
 void BG_recursion::evaluate_massive_qgq_vertex(Event_data& evt, int i1, int i2,
                                                int i3, Ptcl_num p,
                                                const C& coupling) const
 {
-  const int batch_size {evt.batch_size()};
-  for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
-    if (evt.w(evt_idx) == 0.0)
-      continue;
-    // Obtain quark spinor s and gluon 4-vector j
-    CVec4 s {evt.internal_c(evt_idx, i1)};
-    CVec4 j {evt.internal_c(evt_idx, i2)};
-
-    // Calculate Eq. (55)+(57) of arXiv:0808.3674v1
-    const C j_plus {j.p_plus()};
-    const C j_minus {j.p_minus()};
-    const C j_perp {j[1] + 1i * j[2]};
-    const C j_perp_star {j[1] - 1i * j[2]};
-    CVec4 s_new;
-    if (p > 0) {
-      s_new[0] = s[2] * j_plus + s[3] * j_perp;
-      s_new[1] = s[2] * j_perp_star + s[3] * j_minus;
-      s_new[2] = s[0] * j_minus - s[1] * j_perp;
-      s_new[3] = -s[0] * j_perp_star + s[1] * j_plus;
-    }
-    else {
-      s_new[0] = s[2] * j_minus - s[3] * j_perp_star;
-      s_new[1] = -s[2] * j_perp + s[3] * j_plus;
-      s_new[2] = s[0] * j_plus + s[1] * j_perp_star;
-      s_new[3] = s[0] * j_perp + s[1] * j_minus;
-    }
-    s_new *= coupling;
-#ifdef DEBUG_BG
-    std::cout << "  " << "VERTEX: FVF(massive), {" << i1 << ", " << i2 << "}"<<std::endl
-              << "    " << "u1 = " << s << std::endl
-              << "    " << "v2 = " << j << std::endl
-              << "    " << "cpl = " << coupling << std::endl
-              << "    " << "u3 = " << s_new << std::endl;
-#endif
-    evt.internal_c0(evt_idx, i3) += s_new[0];
-    evt.internal_c1(evt_idx, i3) += s_new[1];
-    evt.internal_c2(evt_idx, i3) += s_new[2];
-    evt.internal_c3(evt_idx, i3) += s_new[3];
-  }
+  RUN_KERNEL(evaluate_massive_qgq_vertex_kernel, evt, i1, i2, i3, p, coupling);
   evt.helicity(i3) = Helicity::unset;
   evt.internal_ptcl(i3) = p;
 }
@@ -649,14 +613,9 @@ void BG_recursion::evaluate_fzf_vertex(Event_data& evt, int i1, int i2, int i3,
     coupling = 1i * (charge * stripped_g_ew_left_1 +
                      weak_isospin * stripped_g_ew_left_2);
   }
-  evt.push_currents_to_device();
   RUN_KERNEL(evaluate_fzf_vertex_kernel, evt, i1, i2, i3, p, coupling);
-  CUDA_CALL(cudaDeviceSynchronize());
   evt.helicity(i3) = h;
   evt.internal_ptcl(i3) = p;
-  evt.push_internal_particles_to_device();
-  evt.push_helicities_to_device();
-  evt.pull_current_from_device(i3);
 }
 
 void BG_recursion::evaluate_ffv_vertex(Event_data& evt, int i1, int i2, int i3,

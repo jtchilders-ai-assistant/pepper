@@ -156,8 +156,9 @@ DEFINE_CUDA_KERNEL_NARGS_5(evaluate_fzf_vertex_kernel, int, i1, int, i2, int,
                            i3, Ptcl_num, p, C, coupling)
 
 CUDA_CALLABLE
-inline void evaluate_qgq_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
-                                       int i2, int i3, Ptcl_num p, C coupling)
+inline void evaluate_massless_qgq_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
+                                                int i1, int i2, int i3,
+                                                Ptcl_num p, C coupling)
 {
   if (evt.w(i) == 0.0)
     return;
@@ -202,7 +203,44 @@ inline void evaluate_qgq_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
   evt.internal_c0(i, i3) += upper;
   evt.internal_c1(i, i3) += lower;
 }
-DEFINE_CUDA_KERNEL_NARGS_5(evaluate_qgq_vertex_kernel, int, i1, int, i2, int,
-                           i3, Ptcl_num, p, C, coupling)
+DEFINE_CUDA_KERNEL_NARGS_5(evaluate_massless_qgq_vertex_kernel, int, i1, int,
+                           i2, int, i3, Ptcl_num, p, C, coupling)
 
+CUDA_CALLABLE
+inline void evaluate_massive_qgq_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
+                                       int i2, int i3, Ptcl_num p, C coupling)
+{
+  if (evt.w(i) == 0.0)
+    return;
+
+  // Obtain quark spinor s and gluon 4-vector j
+  CVec4 s {evt.internal_c(i, i1)};
+  CVec4 j {evt.internal_c(i, i2)};
+
+  // Calculate Eq. (55)+(57) of arXiv:0808.3674v1
+  const C j_plus {j.p_plus()};
+  const C j_minus {j.p_minus()};
+  const C j_perp {j[1] + 1i * j[2]};
+  const C j_perp_star {j[1] - 1i * j[2]};
+  CVec4 s_new;
+  if (p > 0) {
+    s_new[0] = s[2] * j_plus + s[3] * j_perp;
+    s_new[1] = s[2] * j_perp_star + s[3] * j_minus;
+    s_new[2] = s[0] * j_minus - s[1] * j_perp;
+    s_new[3] = -s[0] * j_perp_star + s[1] * j_plus;
+  }
+  else {
+    s_new[0] = s[2] * j_minus - s[3] * j_perp_star;
+    s_new[1] = -s[2] * j_perp + s[3] * j_plus;
+    s_new[2] = s[0] * j_plus + s[1] * j_perp_star;
+    s_new[3] = s[0] * j_perp + s[1] * j_minus;
+  }
+  s_new *= coupling;
+  evt.internal_c0(i, i3) += s_new[0];
+  evt.internal_c1(i, i3) += s_new[1];
+  evt.internal_c2(i, i3) += s_new[2];
+  evt.internal_c3(i, i3) += s_new[3];
+}
+DEFINE_CUDA_KERNEL_NARGS_5(evaluate_massive_qgq_vertex_kernel, int, i1, int, i2,
+                           int, i3, Ptcl_num, p, C, coupling)
 #endif
