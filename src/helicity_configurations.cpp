@@ -209,10 +209,6 @@ void Helicity_configurations::construct_external_state(
     }
     construct_external_state(evt, p, ptcl, fixed_helicity, current_helicity);
   }
-
-  // TODO: Later, there will be no need to copy back into host memory,
-  // but for now, we need this for our iterative porting.
-  evt.pull_currents_from_device();
 }
 
 void Helicity_configurations::construct_external_state(

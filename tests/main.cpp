@@ -191,6 +191,7 @@ DOCTEST_TEST_CASE("gggg event")
 
   Event_data evt {gen.event_data()};
   evt.debug_p(0);
+  evt.pull_momenta_from_device();
   DOCTEST_CHECK(evt.e(0, 0) == doctest::Approx(-7000));
   DOCTEST_CHECK(evt.e(0, 1) == doctest::Approx(-7000));
   DOCTEST_CHECK(evt.e(0, 2) == doctest::Approx(6999.9999999999627));

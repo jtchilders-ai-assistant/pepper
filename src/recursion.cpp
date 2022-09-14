@@ -65,11 +65,6 @@ void BG_recursion::prepare(Event_data& evt,
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 
   evt.push_helicities_to_device();
-
-  // TODO: Later, there will be no need to copy back into host memory,
-  // but for now, we need this for our iterative porting.
-  evt.pull_momenta_from_device();
-  evt.pull_currents_from_device();
 }
 
 void BG_recursion::reset_internal_currents(Event_data& evt)
@@ -88,12 +83,6 @@ void BG_recursion::reset_internal_currents(Event_data& evt)
   const auto t1 = std::chrono::high_resolution_clock::now();
   internal_current_resets_kernel_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
-
-  // TODO: Later, there will be no need to copy back into host memory,
-  // but for now, we need this for our iterative porting.
-  for (int to {n - 1}; to < n * (n - 1) / 2; ++to) {
-    evt.pull_current_from_device(to);
-  }
 }
 
 void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
@@ -135,17 +124,6 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
   const auto t1 = std::chrono::high_resolution_clock::now();
   internal_current_resets_kernel_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
-
-  // TODO: Later, there will be no need to copy back into host memory,
-  // but for now, we need this for our iterative porting.
-  for (int m {1}; m < n; m++) {
-    for (int k {0}; k < n - m - 1; k++) {
-      if (is_readonly(m, k))
-        continue;
-      const int current {index(k, k + m)};
-      evt.pull_current_from_device(current);
-    }
-  }
 }
 
 inline std::vector<int> diagonal_indizes(int k, int l)
@@ -184,33 +162,6 @@ void BG_recursion::perform(Event_data& evt) const
         continue;
 
       const int current {index(k, k + m)};
-#ifdef DEBUG_BG
-      std::cout << "\x1B[32m";
-      std::cout << "internal J[" << index(k, k + m) << "]";
-      // first list all indizes for J[k, l=k+m]
-      std::cout << " -> (" << k;
-      for (int i(1); i <= m; ++i)
-        std::cout << "," << k + i;
-      std::cout << ") {";
-      // now list all subcurrents J[k, i] and J[i+1,k+m] and their indizes
-      for (int i = k; i < k + m; i++) {
-        std::cout << "J[" << index(k, i) << "]xJ[" << index(i + 1, k + m)
-                  << "] -> (";
-        for (auto idx : diagonal_indizes(k, i)) {
-          std::cout << idx << ",";
-        }
-        std::cout << ")x(";
-        for (auto idx : diagonal_indizes(i + 1, k + m)) {
-          std::cout << idx << ",";
-        }
-        std::cout << "), ";
-      }
-      std::cout << "}\033[0m\n";
-#endif
-
-      // TODO: Later, there will be no need to copy from host memory,
-      // but for now, we need this for our iterative porting.
-      evt.push_currents_to_device();
 
       // Iterate possible three vertices.
       for (int i {k}; i < k + m; i++) {
@@ -241,10 +192,6 @@ void BG_recursion::perform(Event_data& evt) const
 
       CUDA_CALL(cudaDeviceSynchronize());
 
-      // TODO: Later, there will be no need to copy back into host memory,
-      // but for now, we need this for our iterative porting.
-      evt.pull_current_from_device(current);
-
     }
   }
 }
@@ -271,6 +218,10 @@ void BG_recursion::update_matrix_elements(
     Event_data& evt, const Helicity_configurations& hel_conf,
     const Permutations& perm, int qcd_perm_idx) const
 {
+  // TODO: Later, there will be no need to copy back into host memory,
+  // but for now, we need this for our iterative porting.
+  evt.pull_currents_from_device();
+
   const int last_idx {n * (n - 1) / 2 - 1};
   const int final_idx {perm.get_final()};
   const Ptcl_num pb {evt.ptcl(final_idx)};
