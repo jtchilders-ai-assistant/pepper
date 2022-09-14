@@ -335,4 +335,41 @@ inline void evaluate_massless_ffv_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
 DEFINE_CUDA_KERNEL_NARGS_3(evaluate_massless_ffv_vertex_kernel, int, i1, int,
                            i2, int, i3)
 
+CUDA_CALLABLE
+inline void evaluate_massive_ffv_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
+                                               int i1, int i2, int i3)
+{
+  if (evt.w(i) == 0.0)
+    return;
+  const CVec4 u {evt.internal_c(i, i1)};
+  const CVec4 v {evt.internal_c(i, i2)};
+
+  // Cf. Sherpa/METOOLS/Vertices/FFV_LC.C
+  const C u3v1 {u[3] * v[1]};
+  const C u2v0 {u[2] * v[0]};
+  const C u2v1 {-u[2] * v[1]};
+  const C u3v0 {-u[3] * v[0]};
+
+  const C u0v2 {u[0] * v[2]};
+  const C u1v3 {u[1] * v[3]};
+  const C u0v3 {u[0] * v[3]};
+  const C u1v2 {u[1] * v[2]};
+
+  CVec4 j;
+  j[0] = u3v1 + u2v0 + u0v2 + u1v3;
+  j[1] = u2v1 + u3v0 + u0v3 + u1v2;
+  j[2] = -1i * (u2v1 - u3v0 + u0v3 - u1v2);
+  j[3] = u3v1 - u2v0 + u0v2 - u1v3;
+
+  // NOTE: No additional coupling factor present.
+
+  evt.internal_c0(i, i3) += j[0];
+  evt.internal_c1(i, i3) += j[1];
+  evt.internal_c2(i, i3) += j[2];
+  evt.internal_c3(i, i3) += j[3];
+}
+
+DEFINE_CUDA_KERNEL_NARGS_3(evaluate_massive_ffv_vertex_kernel, int, i1, int, i2,
+                           int, i3)
+
 #endif

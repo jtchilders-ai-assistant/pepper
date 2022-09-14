@@ -502,17 +502,6 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
     RUN_KERNEL(evaluate_ggg_vertex_kernel, evt, i1, i2, i3);
     evt.helicity(i3) = Helicity::unset;
     evt.internal_ptcl(i3) = GLUON;
-
-    CUDA_CALL(cudaDeviceSynchronize());
-
-    // TODO: Pushing those each time is obviously terrible, can this be done
-    // differently?
-    evt.push_internal_particles_to_device();
-    evt.push_helicities_to_device();
-    
-    // TODO: Later, there will be no need to copy back into host memory,
-    // but for now, we need this for our iterative porting.
-    evt.pull_current_from_device(i3);
   }
   else if ((p1 == GLUON && is_quark(p2)) || (p2 == GLUON && is_quark(p1))) {
     evaluate_fvf_vertex(evt, i1, i2, i3, p1, p2);
@@ -527,6 +516,17 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
   else {
     return;
   }
+
+  CUDA_CALL(cudaDeviceSynchronize());
+
+  // TODO: Pushing those each time is obviously terrible, can this be done
+  // differently?
+  evt.push_internal_particles_to_device();
+  evt.push_helicities_to_device();
+  
+  // TODO: Later, there will be no need to copy back into host memory,
+  // but for now, we need this for our iterative porting.
+  evt.pull_current_from_device(i3);
 }
 
 void BG_recursion::evaluate_fvf_vertex(Event_data& evt, int i1, int i2, int i3,
@@ -572,11 +572,6 @@ void BG_recursion::evaluate_fvf_vertex(Event_data& evt, int i1, int i2, int i3,
       evaluate_massive_qgq_vertex(evt, i1, i2, i3, p1, coupling);
     }
   }
-
-  CUDA_CALL(cudaDeviceSynchronize());
-  evt.push_internal_particles_to_device();
-  evt.push_helicities_to_device();
-  evt.pull_current_from_device(i3);
 }
 
 void BG_recursion::evaluate_massless_qgq_vertex(Event_data& evt, int i1, int i2,
@@ -624,19 +619,11 @@ void BG_recursion::evaluate_ffv_vertex(Event_data& evt, int i1, int i2, int i3,
   Ptcl_num p3 {is_quark(p) ? GLUON : active_neutral_gauge_boson};
   if (p3 == Z) {
     evaluate_ffz_vertex(evt, i1, i2, i3);
-    CUDA_CALL(cudaDeviceSynchronize());
-    evt.push_internal_particles_to_device();
-    evt.push_helicities_to_device();
-    evt.pull_current_from_device(i3);
   }
   else {
     const double m {mass(p)};
     if (m == 0.0) {
       evaluate_massless_ffv_vertex(evt, i1, i2, i3, p3);
-      CUDA_CALL(cudaDeviceSynchronize());
-      evt.push_internal_particles_to_device();
-      evt.push_helicities_to_device();
-      evt.pull_current_from_device(i3);
     }
     else {
       evaluate_massive_ffv_vertex(evt, i1, i2, i3, p3);
@@ -661,44 +648,7 @@ void BG_recursion::evaluate_massless_ffv_vertex(Event_data& evt, int i1, int i2,
 void BG_recursion::evaluate_massive_ffv_vertex(Event_data& evt, int i1, int i2,
                                                int i3, Ptcl_num p3) const
 {
-  const int batch_size {evt.batch_size()};
-  for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
-    if (evt.w(evt_idx) == 0.0)
-      continue;
-    const CVec4 u {evt.internal_c(evt_idx, i1)};
-    const CVec4 v {evt.internal_c(evt_idx, i2)};
-
-    // Cf. Sherpa/METOOLS/Vertices/FFV_LC.C
-    const C u3v1 {u[3] * v[1]};
-    const C u2v0 {u[2] * v[0]};
-    const C u2v1 {-u[2] * v[1]};
-    const C u3v0 {-u[3] * v[0]};
-
-    const C u0v2 {u[0] * v[2]};
-    const C u1v3 {u[1] * v[3]};
-    const C u0v3 {u[0] * v[3]};
-    const C u1v2 {u[1] * v[2]};
-
-    CVec4 j;
-    j[0] = u3v1 + u2v0 + u0v2 + u1v3;
-    j[1] = u2v1 + u3v0 + u0v3 + u1v2;
-    j[2] = -1i * (u2v1 - u3v0 + u0v3 - u1v2);
-    j[3] = u3v1 - u2v0 + u0v2 - u1v3;
-
-#ifdef DEBUG_BG
-    std::cout << "  " << "VERTEX: FFV(massive), {" << i1 << ", " << i2 << "}" << std::endl
-              << "    " << "u = " << u << std::endl
-              << "    " << "v = (" << v  << std::endl
-              << "    " << "v3 = " << j << std::endl
-              << "    " << "v3*c = " << j*1.0 << std::endl;
-#endif
-    // NOTE: No additional coupling factor present.
-
-    evt.internal_c0(evt_idx, i3) += j[0];
-    evt.internal_c1(evt_idx, i3) += j[1];
-    evt.internal_c2(evt_idx, i3) += j[2];
-    evt.internal_c3(evt_idx, i3) += j[3];
-  }
+  RUN_KERNEL(evaluate_massive_ffv_vertex_kernel, evt, i1, i2, i3);
   evt.helicity(i3) = Helicity::unset;
   evt.internal_ptcl(i3) = p3;
 }
