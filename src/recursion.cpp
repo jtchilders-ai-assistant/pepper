@@ -494,13 +494,17 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
   Ptcl_num p1 {evt.internal_ptcl(i1)};
   Ptcl_num p2 {evt.internal_ptcl(i2)};
 
+  // TODO: Later, there will be no need to copy from host memory,
+  // but for now, we need this for our iterative porting.
+  evt.push_currents_to_device();
+
   if (p1 == GLUON && p2 == GLUON) {
-    // TODO: Later, there will be no need to copy from host memory,
-    // but for now, we need this for our iterative porting.
-    evt.push_currents_to_device();
     RUN_KERNEL(evaluate_ggg_vertex_kernel, evt, i1, i2, i3);
     evt.helicity(i3) = Helicity::unset;
     evt.internal_ptcl(i3) = GLUON;
+
+    CUDA_CALL(cudaDeviceSynchronize());
+
     // TODO: Pushing those each time is obviously terrible, can this be done
     // differently?
     evt.push_internal_particles_to_device();
@@ -519,6 +523,9 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
   }
   else if (p1 > 0 && p1 == -p2) {
     evaluate_ffv_vertex(evt, i1, i2, i3, p1);
+  }
+  else {
+    return;
   }
 }
 
@@ -570,8 +577,8 @@ void BG_recursion::evaluate_massless_qgq_vertex(Event_data& evt, int i1, int i2,
                                                 int i3, Ptcl_num p,
                                                 const C& coupling) const
 {
-  evt.push_currents_to_device();
   RUN_KERNEL(evaluate_qgq_vertex_kernel, evt, i1, i2, i3, p, coupling);
+  CUDA_CALL(cudaDeviceSynchronize());
   evt.helicity(i3) = evt.helicity(i1);
   evt.internal_ptcl(i3) = p;
   evt.push_internal_particles_to_device();
@@ -644,6 +651,7 @@ void BG_recursion::evaluate_fzf_vertex(Event_data& evt, int i1, int i2, int i3,
   }
   evt.push_currents_to_device();
   RUN_KERNEL(evaluate_fzf_vertex_kernel, evt, i1, i2, i3, p, coupling);
+  CUDA_CALL(cudaDeviceSynchronize());
   evt.helicity(i3) = h;
   evt.internal_ptcl(i3) = p;
   evt.push_internal_particles_to_device();
