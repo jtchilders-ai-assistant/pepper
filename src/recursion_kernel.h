@@ -104,4 +104,55 @@ inline void evaluate_ggg_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
 }
 DEFINE_CUDA_KERNEL_NARGS_3(evaluate_ggg_vertex_kernel, int, i1, int, i2, int, i3)
 
+CUDA_CALLABLE
+inline void evaluate_fzf_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
+                                       int i2, int i3, Ptcl_num p, C coupling)
+{
+  if (evt.w(i) == 0.0)
+    return;
+
+  const Helicity h {evt.helicity(i1)};
+
+  // Obtain fermion spinor s and Z-boson 4-vector j
+  const C s0 {evt.internal_c0(i, i1)};
+  const C s1 {evt.internal_c1(i, i1)};
+  CVec4 j {evt.internal_c(i, i2)};
+
+  // Calculate Eq. (55)+(57) of arXiv:0808.3674v1
+  const C j_plus {j.p_plus()};
+  const C j_minus {j.p_minus()};
+  const C j_perp {j[1] + 1i * j[2]};
+  const C j_perp_star {j[1] - 1i * j[2]};
+  C upper, lower;
+  if (p > 0) {
+    // ubar-j vertex
+    if (h == Helicity::plus) {
+      upper = s0 * j_minus - s1 * j_perp;
+      lower = -s0 * j_perp_star + s1 * j_plus;
+    }
+    else {
+      upper = s0 * j_plus + s1 * j_perp;
+      lower = s0 * j_perp_star + s1 * j_minus;
+    }
+  }
+  else {
+    // j-v vertex
+    if (h == Helicity::plus) {
+      upper = s0 * j_plus + s1 * j_perp_star;
+      lower = s0 * j_perp + s1 * j_minus;
+    }
+    else {
+      upper = s0 * j_minus - s1 * j_perp_star;
+      lower = -s0 * j_perp + s1 * j_plus;
+    }
+  }
+
+  upper *= coupling;
+  lower *= coupling;
+  evt.internal_c0(i, i3) += upper;
+  evt.internal_c1(i, i3) += lower;
+}
+DEFINE_CUDA_KERNEL_NARGS_5(evaluate_fzf_vertex_kernel, int, i1, int, i2, int,
+                           i3, Ptcl_num, p, C, coupling)
+
 #endif
