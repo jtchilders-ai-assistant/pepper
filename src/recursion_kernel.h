@@ -291,4 +291,48 @@ inline void evaluate_ffz_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
 DEFINE_CUDA_KERNEL_NARGS_4(evaluate_ffz_vertex_kernel, int, i1, int, i2, int,
                            i3, C, coupling)
 
+CUDA_CALLABLE
+inline void evaluate_massless_ffv_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
+                                                int i1, int i2, int i3)
+{
+  if (evt.w(i) == 0.0)
+    return;
+
+  const Helicity h1 {evt.helicity(i1)};
+
+  const C u0 {evt.internal_c0(i, i1)};
+  const C u1 {evt.internal_c1(i, i1)};
+  const C v0 {evt.internal_c0(i, i2)};
+  const C v1 {evt.internal_c1(i, i2)};
+
+  // Calculate Eq. (56)+(58) of arXiv:0808.3674v1
+  const C u0v0 {u0 * v0};
+  const C u1v1 {u1 * v1};
+  const C u0v1 {u0 * v1};
+  const C u1v0 {u1 * v0};
+  CVec4 j;
+  if (h1 == Helicity::plus) {
+    j[0] = u0v0 + u1v1;
+    j[1] = u0v1 + u1v0;
+    j[2] = 1i * (u1v0 - u0v1);
+    j[3] = u0v0 - u1v1;
+  }
+  else {
+    j[0] = u0v0 + u1v1;
+    j[1] = -(u0v1 + u1v0);
+    j[2] = 1i * (u0v1 - u1v0);
+    j[3] = u1v1 - u0v0;
+  }
+
+  // NOTE: No additional coupling factor present.
+
+  evt.internal_c0(i, i3) += j[0];
+  evt.internal_c1(i, i3) += j[1];
+  evt.internal_c2(i, i3) += j[2];
+  evt.internal_c3(i, i3) += j[3];
+}
+
+DEFINE_CUDA_KERNEL_NARGS_3(evaluate_massless_ffv_vertex_kernel, int, i1, int,
+                           i2, int, i3)
+
 #endif
