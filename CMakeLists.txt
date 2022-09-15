@@ -61,6 +61,7 @@ add_library(bg2lib
   src/sm.cpp
   src/colour_summer.cpp
   src/colour_summer.h
+  src/colour_summer_kernel.h
   src/colour_factors.cpp
   src/colour_factors.h
   src/kernel_macros.h
@@ -101,6 +102,7 @@ add_library(bg2lib
 
 if (CUDA_FOUND)
   set_source_files_properties(
+    src/colour_summer.cpp
     src/cuts.cpp
     src/cvec4.cpp
     src/helicity_configurations.cpp
@@ -119,7 +121,6 @@ target_link_libraries(bg2_test bg2lib)
 if (CUDA_FOUND)
 
   add_library(bg2cudalib
-    src/colour_summer.cu
     src/device_event_data.cu
     src/device_event_data.cuh
     src/event_data.cu
