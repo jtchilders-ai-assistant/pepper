@@ -12,7 +12,7 @@ int main(int argc, char* argv[])
   Msg::configure(s);
 
   // TODO: Can we wrap this somehow into SM_parameters?
-  push_masses_to_device();
+  push_particle_properties_to_device();
 
   SM_parameters sm;
   Process proc {s, sm};

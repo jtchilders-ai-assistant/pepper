@@ -6,6 +6,8 @@
 #include "event_data.h"
 #include "helicity.h"
 #include "kernel_macros.h"
+#include "math.h"
+#include "recursion.h"
 #include "sm.h"
 
 CUDA_CALLABLE inline void copy_external_momenta_kernel(KERNEL_EVT_DATA_T& evt,
@@ -88,9 +90,6 @@ CUDA_CALLABLE
 inline void evaluate_ggg_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
                                        int i2, int i3)
 {
-  if (evt.w(i) == 0.0)
-    return;
-
   CVec4 ja {evt.internal_c(i, i1)};
   CVec4 jb {evt.internal_c(i, i2)};
   Vec4 pa {evt.internal_p(i, i1)};
@@ -106,16 +105,15 @@ inline void evaluate_ggg_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
   evt.internal_c1(i, i3) += jc[1];
   evt.internal_c2(i, i3) += jc[2];
   evt.internal_c3(i, i3) += jc[3];
+
+  evt.helicity(i3) = Helicity::unset;
+  evt.internal_ptcl(i3) = GLUON;
 }
-DEFINE_CUDA_KERNEL_NARGS_3(evaluate_ggg_vertex_kernel, int, i1, int, i2, int, i3)
 
 CUDA_CALLABLE
 inline void evaluate_fzf_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
                                        int i2, int i3, Ptcl_num p, C coupling)
 {
-  if (evt.w(i) == 0.0)
-    return;
-
   const Helicity h {evt.helicity(i1)};
 
   // Obtain fermion spinor s and Z-boson 4-vector j
@@ -156,18 +154,16 @@ inline void evaluate_fzf_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
   lower *= coupling;
   evt.internal_c0(i, i3) += upper;
   evt.internal_c1(i, i3) += lower;
+
+  evt.helicity(i3) = h;
+  evt.internal_ptcl(i3) = p;
 }
-DEFINE_CUDA_KERNEL_NARGS_5(evaluate_fzf_vertex_kernel, int, i1, int, i2, int,
-                           i3, Ptcl_num, p, C, coupling)
 
 CUDA_CALLABLE
 inline void evaluate_massless_qgq_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
                                                 int i1, int i2, int i3,
                                                 Ptcl_num p, C coupling)
 {
-  if (evt.w(i) == 0.0)
-    return;
-
   const Helicity h {evt.helicity(i1)};
 
   // Obtain quark spinor s and gluon 4-vector j
@@ -207,18 +203,15 @@ inline void evaluate_massless_qgq_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
   lower *= coupling;
   evt.internal_c0(i, i3) += upper;
   evt.internal_c1(i, i3) += lower;
+  evt.helicity(i3) = evt.helicity(i1);
+  evt.internal_ptcl(i3) = p;
 }
-DEFINE_CUDA_KERNEL_NARGS_5(evaluate_massless_qgq_vertex_kernel, int, i1, int,
-                           i2, int, i3, Ptcl_num, p, C, coupling)
 
 CUDA_CALLABLE
 inline void evaluate_massive_qgq_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
                                                int i1, int i2, int i3,
                                                Ptcl_num p, C coupling)
 {
-  if (evt.w(i) == 0.0)
-    return;
-
   // Obtain quark spinor s and gluon 4-vector j
   CVec4 s {evt.internal_c(i, i1)};
   CVec4 j {evt.internal_c(i, i2)};
@@ -246,17 +239,15 @@ inline void evaluate_massive_qgq_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
   evt.internal_c1(i, i3) += s_new[1];
   evt.internal_c2(i, i3) += s_new[2];
   evt.internal_c3(i, i3) += s_new[3];
+
+  evt.helicity(i3) = Helicity::unset;
+  evt.internal_ptcl(i3) = p;
 }
-DEFINE_CUDA_KERNEL_NARGS_5(evaluate_massive_qgq_vertex_kernel, int, i1, int, i2,
-                           int, i3, Ptcl_num, p, C, coupling)
 
 CUDA_CALLABLE
 inline void evaluate_ffz_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
                                        int i2, int i3, C coupling)
 {
-  if (evt.w(i) == 0.0)
-    return;
-
   const Helicity h1 {evt.helicity(i1)};
 
   const C u0 {evt.internal_c0(i, i1)};
@@ -291,17 +282,16 @@ inline void evaluate_ffz_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
   evt.internal_c1(i, i3) += j[1];
   evt.internal_c2(i, i3) += j[2];
   evt.internal_c3(i, i3) += j[3];
+
+  evt.helicity(i3) = Helicity::unset;
+  evt.internal_ptcl(i3) = Z;
 }
-DEFINE_CUDA_KERNEL_NARGS_4(evaluate_ffz_vertex_kernel, int, i1, int, i2, int,
-                           i3, C, coupling)
 
 CUDA_CALLABLE
 inline void evaluate_massless_ffv_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
-                                                int i1, int i2, int i3)
+                                                int i1, int i2, int i3,
+                                                Ptcl_num p3)
 {
-  if (evt.w(i) == 0.0)
-    return;
-
   const Helicity h1 {evt.helicity(i1)};
 
   const C u0 {evt.internal_c0(i, i1)};
@@ -334,17 +324,15 @@ inline void evaluate_massless_ffv_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
   evt.internal_c1(i, i3) += j[1];
   evt.internal_c2(i, i3) += j[2];
   evt.internal_c3(i, i3) += j[3];
+
+  evt.helicity(i3) = Helicity::unset;
+  evt.internal_ptcl(i3) = p3;
 }
-DEFINE_CUDA_KERNEL_NARGS_3(evaluate_massless_ffv_vertex_kernel, int, i1, int,
-                           i2, int, i3)
 
 CUDA_CALLABLE
 inline void evaluate_massive_ffv_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
-                                               int i1, int i2, int i3)
+                                               int i1, int i2, int i3, Ptcl_num p3)
 {
-  if (evt.w(i) == 0.0)
-    return;
-
   const CVec4 u {evt.internal_c(i, i1)};
   const CVec4 v {evt.internal_c(i, i2)};
 
@@ -371,17 +359,15 @@ inline void evaluate_massive_ffv_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
   evt.internal_c1(i, i3) += j[1];
   evt.internal_c2(i, i3) += j[2];
   evt.internal_c3(i, i3) += j[3];
+
+  evt.helicity(i3) = Helicity::unset;
+  evt.internal_ptcl(i3) = p3;
 }
-DEFINE_CUDA_KERNEL_NARGS_3(evaluate_massive_ffv_vertex_kernel, int, i1, int, i2,
-                           int, i3)
 
 CUDA_CALLABLE
 inline void evaluate_gggg_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
                                         int i2, int i3, int i4)
 {
-  if (evt.w(i) == 0.0)
-    return;
-
   CVec4 ja {evt.internal_c(i, i1)};
   CVec4 jb {evt.internal_c(i, i2)};
   CVec4 jc {evt.internal_c(i, i3)};
@@ -396,17 +382,15 @@ inline void evaluate_gggg_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
   evt.internal_c1(i, i4) += j[1];
   evt.internal_c2(i, i4) += j[2];
   evt.internal_c3(i, i4) += j[3];
+
+  evt.helicity(i4) = Helicity::unset;
+  evt.internal_ptcl(i4) = GLUON;
 }
-DEFINE_CUDA_KERNEL_NARGS_4(evaluate_gggg_vertex_kernel, int, i1, int, i2, int,
-                           i3, int, i4)
 
 CUDA_CALLABLE
 inline void evaluate_massless_boson_propagator_kernel(KERNEL_EVT_DATA_T& evt,
                                                     int i, int i1)
 {
-  if (evt.w(i) == 0.0)
-    return;
-
   Vec4 mom {evt.internal_p(i, i1)};
   double prop {1.0 / mom.abs2()};
   evt.internal_c0(i, i1) *= prop;
@@ -414,16 +398,12 @@ inline void evaluate_massless_boson_propagator_kernel(KERNEL_EVT_DATA_T& evt,
   evt.internal_c2(i, i1) *= prop;
   evt.internal_c3(i, i1) *= prop;
 }
-DEFINE_CUDA_KERNEL_NARGS_1(evaluate_massless_boson_propagator_kernel, int, i1)
 
 CUDA_CALLABLE
 inline void evaluate_massive_boson_propagator_kernel(KERNEL_EVT_DATA_T& evt,
                                                      int i, int i1,
                                                      C complex_mass2)
 {
-  if (evt.w(i) == 0.0)
-    return;
-
   const Vec4 mom {evt.internal_p(i, i1)};
   const C prop {1.0 / (mom.abs2() - complex_mass2)};
   evt.internal_c0(i, i1) *= prop;
@@ -431,16 +411,11 @@ inline void evaluate_massive_boson_propagator_kernel(KERNEL_EVT_DATA_T& evt,
   evt.internal_c2(i, i1) *= prop;
   evt.internal_c3(i, i1) *= prop;
 }
-DEFINE_CUDA_KERNEL_NARGS_2(evaluate_massive_boson_propagator_kernel, int, i1, C,
-                           complex_mass2)
 
 CUDA_CALLABLE
 inline void evaluate_massless_quark_propagator_kernel(KERNEL_EVT_DATA_T& evt,
                                                       int i, int i1, Ptcl_num p)
 {
-  if (evt.w(i) == 0.0)
-    return;
-
   const Helicity h {evt.helicity(i1)};
 
   const Vec4 mom {evt.internal_p(i, i1)};
@@ -485,17 +460,12 @@ inline void evaluate_massless_quark_propagator_kernel(KERNEL_EVT_DATA_T& evt,
   evt.internal_c2(i, i1) = 0.0;
   evt.internal_c3(i, i1) = 0.0;
 }
-DEFINE_CUDA_KERNEL_NARGS_2(evaluate_massless_quark_propagator_kernel, int, i1,
-                           Ptcl_num, p)
 
 CUDA_CALLABLE
 inline void evaluate_massive_quark_propagator_kernel(KERNEL_EVT_DATA_T& evt,
                                                      int i, int i1, Ptcl_num p,
                                                      C complex_mass2)
 {
-  if (evt.w(i) == 0.0)
-    return;
-
   const C complex_mass {Complex::sqrt(complex_mass2)};
 
   const Vec4 mom {evt.internal_p(i, i1)};
@@ -520,8 +490,6 @@ inline void evaluate_massive_quark_propagator_kernel(KERNEL_EVT_DATA_T& evt,
   }
   evt.set_internal_c(i, i1, (j + complex_mass * s) * prefac);
 }
-DEFINE_CUDA_KERNEL_NARGS_3(evaluate_massive_quark_propagator_kernel, int, i1,
-                           Ptcl_num, p, C, complex_mass2)
 
 CUDA_CALLABLE
 inline void update_matrix_element_kernel(KERNEL_EVT_DATA_T& evt, int i,
@@ -598,5 +566,235 @@ inline void update_matrix_element_with_cached_summing_kernel(
 DEFINE_CUDA_KERNEL_NARGS_6(update_matrix_element_with_cached_summing_kernel,
                            int, qcd_perm_idx, double, perm_sign, int, last_idx,
                            int, final_idx, Ptcl_num, pb, Helicity, last_h)
+
+CUDA_CALLABLE inline void evaluate_fzf_vertex(KERNEL_EVT_DATA_T& evt, int i,
+                                              int i1, int i2, int i3,
+                                              Ptcl_num p,
+                                              detail::BG_recursion_data& d)
+{
+  const Helicity hel {evt.helicity(i1)};
+  const double p_charge {charge(std::abs(p))};
+  C coupling;
+  if ((p > 0) ^ (hel == Helicity::minus)) {
+    // right-handed current
+    coupling = -1i * p_charge * d.stripped_g_ew_right;
+  }
+  else {
+    // left-handed current
+    const double weak_isospin {p_charge < 0 ? -0.5 : 0.5};
+    coupling = 1i * (p_charge * d.stripped_g_ew_left_1 +
+                     weak_isospin * d.stripped_g_ew_left_2);
+  }
+  evaluate_fzf_vertex_kernel(evt, i, i1, i2, i3, p, coupling);
+}
+
+CUDA_CALLABLE
+inline void evaluate_fvf_vertex(KERNEL_EVT_DATA_T& evt, int i, int i1, int i2,
+                                int i3, Ptcl_num p1, Ptcl_num p2,
+                                detail::BG_recursion_data& d)
+{
+  // For additional minus sign depending on the ordering, see (A.1c) in
+  // arXiv:1507.00332v3. For photons, there is no such minus sign, since it is
+  // an artifact of colour ordering.
+  C coupling {0.0, 1.0};
+  bool should_swap {false};
+  if (p2 == GLUON) {
+    if (p1 > 0)
+      coupling *= -1.0;
+  }
+  else if (p1 == GLUON) {
+    should_swap = true;
+    if (p2 < 0)
+      coupling *= -1.0;
+  }
+  else if (is_neutral_gauge_boson(p1)) {
+    should_swap = true;
+  }
+  if (should_swap) {
+    // Reorder to put the vector boson at position 2
+    Complex::swap(i1, i2);
+    Complex::swap(p1, p2);
+  }
+  if (p2 == Z) {
+    evaluate_fzf_vertex(evt, i, i1, i2, i3, p1, d);
+  }
+  else {
+    if (p2 == PHOTON) {
+      // TODO: Should we not multiply by charge(p1) here, to take into account
+      // the opposite charge of antiparticles? But then the result is not
+      // correct anymore.
+      coupling *= charge(std::abs(p1));
+    }
+    const double m {mass(p1)};
+    if (m == 0.0) {
+      evaluate_massless_qgq_vertex_kernel(evt, i, i1, i2, i3, p1, coupling);
+    }
+    else {
+      evaluate_massive_qgq_vertex_kernel(evt, i, i1, i2, i3, p1, coupling);
+    }
+  }
+}
+
+CUDA_CALLABLE inline void evaluate_ffz_vertex(KERNEL_EVT_DATA_T& evt, int i,
+                                              int i1, int i2, int i3,
+                                              detail::BG_recursion_data& d)
+{
+  const Helicity h1 {evt.helicity(i1)};
+  const Helicity h2 {evt.helicity(i2)};
+  if (h1 == h2) {
+    evt.internal_ptcl(i3) = NO_PTCL;
+    return;
+  }
+
+  const double charge {1};
+  C coupling;
+  if (h1 == Helicity::plus) {
+    // right-handed current
+    coupling = -1.0 * charge * d.stripped_g_ew_right;
+  }
+  else {
+    // left-handed current
+    const double weak_isospin {0.5};
+    coupling = 1.0 * (charge * d.stripped_g_ew_left_1 +
+                      weak_isospin * d.stripped_g_ew_left_2);
+  }
+
+  evaluate_ffz_vertex_kernel(evt, i, i1, i2, i3, coupling);
+}
+
+CUDA_CALLABLE inline void evaluate_massless_ffv_vertex(KERNEL_EVT_DATA_T& evt,
+                                                       int i, int i1, int i2,
+                                                       int i3, Ptcl_num p3)
+{
+  const Helicity h1 {evt.helicity(i1)};
+  const Helicity h2 {evt.helicity(i2)};
+  if (h1 == h2) {
+    evt.internal_ptcl(i3) = NO_PTCL;
+    return;
+  }
+  evaluate_massless_ffv_vertex_kernel(evt, i, i1, i2, i3, p3);
+}
+
+CUDA_CALLABLE inline void
+evaluate_ffv_vertex(KERNEL_EVT_DATA_T& evt, int i, int i1, int i2, int i3,
+                    Ptcl_num p, Ptcl_num active_neutral_gauge_boson,
+                    detail::BG_recursion_data& d)
+{
+  Ptcl_num p3 {is_quark(p) ? GLUON : active_neutral_gauge_boson};
+  if (p3 == Z) {
+    evaluate_ffz_vertex(evt, i, i1, i2, i3, d);
+  }
+  else {
+    const double m {mass(p)};
+    if (m == 0.0) {
+      evaluate_massless_ffv_vertex(evt, i, i1, i2, i3, p3);
+    }
+    else {
+      evaluate_massive_ffv_vertex_kernel(evt, i, i1, i2, i3, p3);
+    }
+  }
+}
+
+CUDA_CALLABLE
+inline void evaluate_3_vertex(KERNEL_EVT_DATA_T& evt, int i, int i1, int i2,
+                              int i3, Ptcl_num active_neutral_gauge_boson,
+                              detail::BG_recursion_data& d)
+{
+  Ptcl_num p1 {evt.internal_ptcl(i1)};
+  Ptcl_num p2 {evt.internal_ptcl(i2)};
+
+  if (p1 == GLUON && p2 == GLUON) {
+    evaluate_ggg_vertex_kernel(evt, i, i1, i2, i3);
+  }
+  else if ((p1 == GLUON && is_quark(p2)) || (p2 == GLUON && is_quark(p1))) {
+    evaluate_fvf_vertex(evt, i, i1, i2, i3, p1, p2, d);
+  }
+  else if ((is_neutral_gauge_boson(p1) && is_fermion(p2)) ||
+           (is_neutral_gauge_boson(p2) && is_fermion(p1))) {
+    evaluate_fvf_vertex(evt, i, i1, i2, i3, p1, p2, d);
+  }
+  else if (p1 > 0 && p1 == -p2) {
+    evaluate_ffv_vertex(evt, i, i1, i2, i3, p1, active_neutral_gauge_boson, d);
+  }
+}
+
+CUDA_CALLABLE inline void evaluate_4_vertex(KERNEL_EVT_DATA_T& evt, int i,
+                                            int i1, int i2, int i3, int i4)
+{
+  const Ptcl_num p1 {evt.internal_ptcl(i1)};
+  const Ptcl_num p2 {evt.internal_ptcl(i2)};
+  const Ptcl_num p3 {evt.internal_ptcl(i3)};
+
+  if (p1 == GLUON && p2 == GLUON && p3 == GLUON) {
+    // Gluon-gluon-gluon vertex
+    evaluate_gggg_vertex_kernel(evt, i, i1, i2, i3, i4);
+  }
+}
+
+CUDA_CALLABLE inline void evaluate_propagator(KERNEL_EVT_DATA_T& evt, int i,
+                                              int i1)
+{
+  const Ptcl_num p {evt.internal_ptcl(i1)};
+  const double m {mass(p)};
+  if (m == 0.0) {
+    if (is_boson(p)) {
+      evaluate_massless_boson_propagator_kernel(evt, i, i1);
+    }
+    else {
+      evaluate_massless_quark_propagator_kernel(evt, i, i1, p);
+    }
+  }
+  else {
+    const C complex_mass2 {m * m, -m * width(p)};
+    if (is_boson(p)) {
+      evaluate_massive_boson_propagator_kernel(evt, i, i1, complex_mass2);
+    }
+    else {
+      evaluate_massive_quark_propagator_kernel(evt, i, i1, p, complex_mass2);
+    }
+  }
+}
+
+CUDA_CALLABLE
+inline void perform_kernel(KERNEL_EVT_DATA_T& evt, int i,
+                           detail::BG_recursion_data& d, int min_row,
+                           int min_column, Ptcl_num active_neutral_gauge_boson)
+{
+  if (evt.w(i) == 0.0)
+    return;
+
+  // Iterate diagonals of the current matrix.
+  for (int m {1}; m < d.n; m++) {
+
+    // Iterate entries on the mth diagonal.
+    for (int k {0}; k < d.n - m - 1; k++) {
+
+      // Ignore currents that should be left intact.
+      if (is_readonly(m, k, d.n, min_row, min_column))
+        continue;
+
+      const int current {index(k, k + m, d.n)};
+
+      // Iterate possible three vertices.
+      for (int i1 {k}; i1 < k + m; i1++) {
+        evaluate_3_vertex(evt, i, index(k, i1, d.n), index(i1 + 1, k + m, d.n),
+                          current, active_neutral_gauge_boson, d);
+
+        // Iterate possible four vertices.
+        for (int i2 {i1 + 1}; i2 < k + m; i2++) {
+          evaluate_4_vertex(evt, i, index(k, i1, d.n), index(i1 + 1, i2, d.n),
+                            index(i2 + 1, k + m, d.n), current);
+        }
+      }
+
+      if (evt.internal_ptcl(current) == NO_PTCL)
+        continue;
+      if (m < d.n - 2)
+        evaluate_propagator(evt, i, current);
+    }
+  }
+}
+DEFINE_CUDA_KERNEL_NARGS_4(perform_kernel, detail::BG_recursion_data&, d, int,
+                           min_row, int, min_column, Ptcl_num, active_neutral_gauge_boson)
 
 #endif

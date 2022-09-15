@@ -11,10 +11,6 @@ std::vector<double> detail::make_masses()
   return masses;
 }
 
-#if !CUDA_FOUND
-void push_masses_to_device() {};
-#endif
-
 std::vector<double> detail::make_widths()
 {
   std::vector<double> widths(LAST_PTCL + 1, 0.0);
@@ -41,6 +37,10 @@ std::vector<double> detail::make_charges()
   return charges;
 }
 
+#if !CUDA_FOUND
+void push_particle_properties_to_device() {};
+#endif
+
 Ptcl_num antiparticle(Ptcl_num p) noexcept
 {
   if (is_boson(p))
@@ -53,41 +53,6 @@ bool is_antiparticle(Ptcl_num p) noexcept
   if (is_boson(p))
     return true;
   return (p < 0);
-}
-
-bool is_quark(Ptcl_num p) noexcept
-{
-  const Ptcl_num abs_p {std::abs(p)};
-  return (abs_p >= DOWN_QUARK && abs_p <= TOP_QUARK);
-}
-
-bool is_fermion(Ptcl_num p) noexcept
-{
-  return (is_lepton(p) || is_quark(p));
-}
-
-bool is_lepton(Ptcl_num p) noexcept
-{
-  const Ptcl_num abs_p {std::abs(p)};
-  return (abs_p >= ELECTRON && abs_p <= TAU_NEUTRINO);
-}
-
-bool is_boson(Ptcl_num p) noexcept
-{
-  return (p == GLUON || p == PHOTON || p == Z);
-}
-
-bool is_neutral_gauge_boson(Ptcl_num p) noexcept
-{
-  return (p == PHOTON || p == Z);
-}
-
-double charge(Ptcl_num p) noexcept
-{
-  if (p < 0)
-    return -CHARGES[-p];
-  else
-    return CHARGES[p];
 }
 
 bool is_colour_charged(Ptcl_num p) noexcept

@@ -113,6 +113,8 @@ void Event_data::pull_currents_from_device() {};
 void Event_data::pull_me_from_device(int) {};
 void Event_data::pull_alt_me_from_device(int) {};
 void Event_data::pull_me2_from_device() {};
+void Event_data::pull_internal_particles_from_device() {};
+void Event_data::pull_helicities_from_device() {};
 
 void Event_data::push_currents_to_device() {};
 void Event_data::push_internal_particles_to_device() {};
