@@ -53,12 +53,17 @@ public:
       w_i *= fac;
   }
 
-  double r(int evt, int i) const { return h.r[i * h.batch_size + evt]; }
   void fill_r();
+
+#if !CUDA_FOUND
+  double r(int evt, int i) const { return h.r[i * h.batch_size + evt]; }
 
   // Convenience methods to pick the appropriate random number for each purpose.
   double r_mom(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
   double r_hel() const { return r(0, (h.n_ptcl - 2) * 4); }
+#else
+  double r_hel() const;
+#endif
 
   Vec4 p(int evt, int ptcl) const
   {

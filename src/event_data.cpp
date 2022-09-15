@@ -58,12 +58,14 @@ void Event_data::initialise_host_data(const Process& proc,
 
   h.w.resize(_batch_size, 1.0);
 
+#if !CUDA_FOUND
   // Random numbers for sampling momenta
   int n_random_numbers {_batch_size * (4 * (h.n_ptcl - 2))};
   // Optionally add one random number for helicity sampling
   if (hel_settings.treatment == Helicity_treatment::sampled)
     n_random_numbers++;
   h.r.resize(n_random_numbers, -1.0);
+#endif
 
   h.e.resize(_batch_size * (h.n_internal_states + h.n_external_states), 0.0);
   h.px.resize(_batch_size * (h.n_internal_states + h.n_external_states), 0.0);
@@ -185,6 +187,9 @@ void Event_data::debug_r(int evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
+#if CUDA_FOUND
+  DEBUG("Random numbers for evt ", evt + 1, "/", h.batch_size, " are on device");
+#else
   DEBUG("Random numbers for evt ", evt + 1, "/", h.batch_size, ':');
   for (int ptcl {2}; ptcl < h.n_ptcl; ++ptcl) {
     DEBUG("p #", ptcl, " = ", r_mom(evt, ptcl, 0));
@@ -193,6 +198,7 @@ void Event_data::debug_r(int evt)
     DEBUG("p #", ptcl, " = ", r_mom(evt, ptcl, 3));
   }
   DEBUG("h #", 0, " = ", r_hel());
+#endif
 }
 
 void Event_data::debug_p(int evt)

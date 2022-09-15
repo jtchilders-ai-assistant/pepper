@@ -20,10 +20,9 @@ struct Host_event_data {
   std::vector<double> w;
 
   // Random numbers
-  // TODO: Eventually, we do not need a copy of the random numbers
-  // on the host machine when CUDA is used. But for now, we copy them back
-  // before proceeding.
+#if !CUDA_FOUND
   std::vector<double> r;
+#endif
 
   // Momenta
   std::vector<double> e;

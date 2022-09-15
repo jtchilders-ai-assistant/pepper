@@ -120,7 +120,13 @@ return thrust::count_if(d->w.begin(), d->w.end(), is_nonzero());
 void Event_data::fill_r()
 {
   rng.fill_d(d->r);
-  thrust::copy(d->r.begin(), d->r.end(), h.r.begin());
+}
+
+double Event_data::r_hel() const
+{
+  // TODO: Probably move helicity random number to Batch_data, such that we do
+  // not need to copy D->H here.
+  return d->r[(h.n_ptcl - 2) * 4 * h.batch_size];
 }
 
 void Event_data::reset_me(int perm)
