@@ -60,4 +60,12 @@ std::vector<int> concat_perms(const std::vector<int>& a,
                               const std::vector<int>& b,
                               const std::vector<int>& c);
 
+template <typename T> struct Squared_multiplies {
+  CUDA_CALLABLE
+  T operator()(const T& lhs, const T& rhs) const
+  {
+    return lhs * lhs * rhs * rhs;
+  }
+};
+
 #endif

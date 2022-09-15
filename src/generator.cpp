@@ -101,10 +101,7 @@ void Generator::optimise()
       }
       colour_summer.update_me2(_evt, _hel_conf.settings());
 
-      // TODO: Later, there will be no need to copy back into host memory, but for
-      // now, we need this for our iterative porting.
       _evt.pull_me2_from_device();
-
       me2[_hel_conf.current()] = _evt.me2(0);
       me2_max = std::max(me2_max, std::abs(_evt.me2(0)));
     }
@@ -213,10 +210,6 @@ MC_result Generator::generate_batches(int n_batches)
 
       colour_summer.update_me2(evt, hel_conf.settings());
     }
-
-    // TODO: Later, there will be no need to copy back into host memory, but for
-    // now, we need this for our iterative porting.
-    evt.pull_me2_from_device();
 
     sum += evt.xs_sum();
     sum2 += evt.xs2_sum();

@@ -2,7 +2,9 @@
 #include "device_event_data.cuh"
 #include "event_data.h"
 #include "floating_point_comparisons.h"
+#include "math.h"
 #include "rng.h"
+#include <thrust/inner_product.h>
 
 void Event_data::initialise_device_data(const Process& proc,
                                         const Helicity_settings& hel_settings)
@@ -14,6 +16,18 @@ void Event_data::initialise_device_data(const Process& proc,
 void Event_data::copy_device_data(const Event_data& evt)
 {
   d.reset(new Device_event_data{*evt.d});
+}
+
+double Event_data::xs_sum() const
+{
+  return thrust::inner_product(d->w.begin(), d->w.end(), d->me2.begin(), 0.0);
+}
+
+double Event_data::xs2_sum() const
+{
+return thrust::inner_product(d->w.begin(), d->w.end(), d->me2.begin(), 0.0,
+                             thrust::plus<double> {},
+                             Squared_multiplies<double> {});
 }
 
 void Event_data::pull_momenta_from_device()

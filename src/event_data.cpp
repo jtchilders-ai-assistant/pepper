@@ -118,7 +118,6 @@ void Event_data::push_helicities_to_device() {};
 
 void Event_data::initialise_device_data(const Process&, const Helicity_settings&) {}
 void Event_data::copy_device_data(const Event_data&) {}
-#endif
 
 double Event_data::xs_sum() const
 {
@@ -135,8 +134,6 @@ double Event_data::xs2_sum() const
     sum += h.w[i] * h.w[i] * h.me2[i] * h.me2[i];
   return sum;
 }
-
-#if !CUDA_FOUND
 
 int Event_data::n_nonzero() const
 {
