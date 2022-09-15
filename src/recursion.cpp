@@ -59,34 +59,37 @@ void BG_recursion::prepare(Event_data& evt,
   }
 
   CUDA_CALL(cudaDeviceSynchronize());
+  evt.push_helicities_to_device();
 
   const auto t1 = std::chrono::high_resolution_clock::now();
-  preparation_kernel_duration +=
+  prepare_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
-
-  evt.push_helicities_to_device();
 }
 
 void BG_recursion::reset_internal_currents(Event_data& evt)
 {
+  const auto t0 = std::chrono::high_resolution_clock::now();
+
   // After resetting everything to zero, there will be nothing left to re-use.
   min_row = 0;
   min_column = 0;
 
   reset_internal_particle_information(evt);
 
-  const auto t0 = std::chrono::high_resolution_clock::now();
   for (int to {n - 1}; to < n * (n - 1) / 2; ++to) {
     RUN_KERNEL(reset_internal_currents_kernel, evt, to);
   }
   CUDA_CALL(cudaDeviceSynchronize());
+
   const auto t1 = std::chrono::high_resolution_clock::now();
-  internal_current_resets_kernel_duration +=
+  reset_internal_currents_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 }
 
 void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
 {
+  const auto t0 = std::chrono::high_resolution_clock::now();
+
   // We can re-use everything that is not directly affected by the EW
   // propagator; find where that propagator enters the recursion and adapt
   // min_row and min_column accordingly to restrict the recursion to the
@@ -108,7 +111,6 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
   // Now set everything to zero which has to be recalculated.
 
   // Iterate diagonals of the current matrix.
-  const auto t0 = std::chrono::high_resolution_clock::now();
   for (int m {1}; m < n; m++) {
 
     // Iterate entries on the mth diagonal.
@@ -122,7 +124,7 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
   }
   CUDA_CALL(cudaDeviceSynchronize());
   const auto t1 = std::chrono::high_resolution_clock::now();
-  internal_current_resets_kernel_duration +=
+  reset_internal_currents_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 }
 
@@ -137,6 +139,7 @@ inline std::vector<int> diagonal_indizes(int k, int l)
 
 void BG_recursion::reset_internal_particle_information(Event_data& evt)
 {
+  const auto t0 = std::chrono::high_resolution_clock::now();
   for (int m {1}; m < n; m++) {
     for (int k {0}; k < n - m - 1; k++) {
       if (is_readonly(m, k))
@@ -146,11 +149,16 @@ void BG_recursion::reset_internal_particle_information(Event_data& evt)
     }
   }
   evt.push_internal_particles_to_device();
+  const auto t1 = std::chrono::high_resolution_clock::now();
+  reset_internal_particle_information_duration +=
+      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 }
 
 
 void BG_recursion::perform(Event_data& evt) const
 {
+  const auto t0 = std::chrono::high_resolution_clock::now();
+
   // Iterate diagonals of the current matrix.
   for (int m {1}; m < n; m++) {
 
@@ -190,22 +198,34 @@ void BG_recursion::perform(Event_data& evt) const
 
     }
   }
+
+  const auto t1 = std::chrono::high_resolution_clock::now();
+  perform_duration +=
+      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 }
 
 void BG_recursion::reset_matrix_elements(
     Event_data& evt, const Helicity_configurations& hel_conf,
     int qcd_perm_idx) const
 {
+  const auto t0 = std::chrono::high_resolution_clock::now();
+
   if (hel_conf.settings().cached_summing()) {
     evt.reset_alt_me(qcd_perm_idx);
   }
   evt.reset_me(qcd_perm_idx);
+
+  const auto t1 = std::chrono::high_resolution_clock::now();
+  reset_me_duration +=
+      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 }
 
 void BG_recursion::update_matrix_elements(
     Event_data& evt, const Helicity_configurations& hel_conf,
     const Permutations& perm, int qcd_perm_idx) const
 {
+  const auto t0 = std::chrono::high_resolution_clock::now();
+
   const int last_idx {n * (n - 1) / 2 - 1};
   const int final_idx {perm.get_final()};
   const Ptcl_num pb {evt.ptcl(final_idx)};
@@ -223,6 +243,11 @@ void BG_recursion::update_matrix_elements(
   }
   RUN_KERNEL(update_matrix_element_kernel, evt, qcd_perm_idx, perm_sign,
              last_idx, final_idx, pb, last_h, final_h, h_for_access);
+
+  CUDA_CALL(cudaDeviceSynchronize());
+  const auto t1 = std::chrono::high_resolution_clock::now();
+  update_me_duration +=
+      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 }
 
 void BG_recursion::evaluate_propagator(Event_data& evt, int i1) const
@@ -269,9 +294,6 @@ void BG_recursion::evaluate_3_vertex(Event_data& evt, int i1, int i2,
   }
   else if (p1 > 0 && p1 == -p2) {
     evaluate_ffv_vertex(evt, i1, i2, i3, p1);
-  }
-  else {
-    return;
   }
 }
 

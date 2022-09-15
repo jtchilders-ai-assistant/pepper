@@ -20,8 +20,12 @@ public:
   }
   ~BG_recursion()
   {
-    VERBOSE("Preparation loops duration: ", preparation_kernel_duration.count() * 1e-6, " s");
-    VERBOSE("Internal currents reset loops duration: ", internal_current_resets_kernel_duration.count() * 1e-6, " s");
+    VERBOSE("Prepare duration: ", prepare_duration.count() * 1e-6, " s");
+    VERBOSE("Reset internal currents duration: ", reset_internal_currents_duration.count() * 1e-6, " s");
+    VERBOSE("Reset internal particle information duration: ", reset_internal_particle_information_duration.count() * 1e-6, " s");
+    VERBOSE("Perform duration: ", perform_duration.count() * 1e-6, " s");
+    VERBOSE("Reset ME duration: ", reset_me_duration.count() * 1e-6, " s");
+    VERBOSE("Update ME duration: ", update_me_duration.count() * 1e-6, " s");
   }
   void prepare(Event_data&, const Helicity_configurations&,
                const Permutations&, int perm_idx) const;
@@ -100,8 +104,12 @@ private:
   int min_row {0};
   int min_column {0};
 
-  mutable std::chrono::microseconds preparation_kernel_duration {0};
-  mutable std::chrono::microseconds internal_current_resets_kernel_duration {0};
+  mutable std::chrono::microseconds prepare_duration {0};
+  mutable std::chrono::microseconds reset_internal_currents_duration {0};
+  mutable std::chrono::microseconds reset_internal_particle_information_duration {0};
+  mutable std::chrono::microseconds perform_duration {0};
+  mutable std::chrono::microseconds reset_me_duration {0};
+  mutable std::chrono::microseconds update_me_duration {0};
 };
 
 #endif
