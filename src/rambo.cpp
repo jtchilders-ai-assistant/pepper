@@ -37,10 +37,6 @@ void Rambo::update_weights(Event_data& evt) const
   massless_rambo.update_weights(evt);
   if (is_massive_case)
     mass_dresser.update_weights(evt);
-
-  // TODO: Later, there will be no need to copy back into host memory,
-  // but for now, we need this for our iterative porting.
-  evt.pull_weights_from_device();
 }
 
 #if !CUDA_FOUND

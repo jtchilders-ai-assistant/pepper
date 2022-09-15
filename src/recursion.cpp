@@ -214,8 +214,6 @@ void BG_recursion::update_matrix_elements(
   if (hel_conf.settings().cached_summing()) {
     RUN_KERNEL(update_matrix_element_with_cached_summing_kernel, evt,
                qcd_perm_idx, perm_sign, last_idx, final_idx, pb, last_h);
-  evt.pull_me_from_device(qcd_perm_idx);
-  evt.pull_alt_me_from_device(qcd_perm_idx);
     return;
   }
   const Helicity final_h {hel_conf.helicity(final_idx)};
@@ -225,7 +223,6 @@ void BG_recursion::update_matrix_elements(
   }
   RUN_KERNEL(update_matrix_element_kernel, evt, qcd_perm_idx, perm_sign,
              last_idx, final_idx, pb, last_h, final_h, h_for_access);
-  evt.pull_me_from_device(qcd_perm_idx);
 }
 
 void BG_recursion::evaluate_propagator(Event_data& evt, int i1) const
