@@ -181,10 +181,6 @@ void BG_recursion::perform(Event_data& evt) const
       evt.push_internal_particles_to_device();
       evt.push_helicities_to_device();
       
-      // TODO: Later, there will be no need to copy back into host memory,
-      // but for now, we need this for our iterative porting.
-      evt.pull_current_from_device(current);
-
       if (evt.internal_ptcl(current) == NO_PTCL)
         continue;
       if (m < n - 2)
