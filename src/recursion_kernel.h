@@ -523,4 +523,80 @@ inline void evaluate_massive_quark_propagator_kernel(KERNEL_EVT_DATA_T& evt,
 DEFINE_CUDA_KERNEL_NARGS_3(evaluate_massive_quark_propagator_kernel, int, i1,
                            Ptcl_num, p, C, complex_mass2)
 
+CUDA_CALLABLE
+inline void update_matrix_element_kernel(KERNEL_EVT_DATA_T& evt, int i,
+                                         int qcd_perm_idx, double perm_sign,
+                                         int last_idx, int final_idx,
+                                         Ptcl_num pb, Helicity last_h,
+                                         Helicity final_h,
+                                         Helicity h_for_access)
+{
+  if (evt.w(i) == 0.0)
+    return;
+
+  const CVec4 ja {evt.internal_c(i, last_idx)};
+  const CVec4 jb {evt.c(i, final_idx, h_for_access)};
+  C me {0.0};
+  if (pb != GLUON) {
+    if (mass(pb) == 0.0) {
+      if (final_h != last_h)
+        me = ja[0] * jb[0] + ja[1] * jb[1];
+    }
+    else {
+      me = ja[0] * jb[0] + ja[1] * jb[1] + ja[2] * jb[2] + ja[3] * jb[3];
+    }
+  }
+  else {
+    me = ja * jb;
+  }
+  evt.me_real(i, qcd_perm_idx) += perm_sign * me.real();
+  evt.me_imag(i, qcd_perm_idx) += perm_sign * me.imag();
+}
+DEFINE_CUDA_KERNEL_NARGS_8(update_matrix_element_kernel, int, qcd_perm_idx,
+                           double, perm_sign, int, last_idx, int, final_idx,
+                           Ptcl_num, pb, Helicity, last_h, Helicity, final_h,
+                           Helicity, h_for_access)
+
+CUDA_CALLABLE
+inline void update_matrix_element_with_cached_summing_kernel(
+    KERNEL_EVT_DATA_T& evt, int i, int qcd_perm_idx, double perm_sign,
+    int last_idx, int final_idx, Ptcl_num pb, Helicity last_h)
+{
+  if (evt.w(i) == 0.0)
+    return;
+
+  const CVec4 ja {evt.internal_c(i, last_idx)};
+  const CVec4 jb_minus {evt.c(i, final_idx, Helicity::minus)};
+  const CVec4 jb_plus {evt.c(i, final_idx, Helicity::plus)};
+  C me_minus {0.0, 0.0};
+  C me_plus {0.0, 0.0};
+  if (pb != GLUON) {
+    if (mass(pb) == 0.0) {
+      if (Helicity::minus != last_h) {
+        me_minus = ja[0] * jb_minus[0] + ja[1] * jb_minus[1];
+      }
+      else {
+        me_plus = ja[0] * jb_plus[0] + ja[1] * jb_plus[1];
+      }
+    }
+    else {
+      me_plus = ja[0] * jb_plus[0] + ja[1] * jb_plus[1] +
+                ja[2] * jb_plus[2] + ja[3] * jb_plus[3];
+      me_minus = ja[0] * jb_minus[0] + ja[1] * jb_minus[1] +
+                 ja[2] * jb_minus[2] + ja[3] * jb_minus[3];
+    }
+  }
+  else {
+    me_plus = ja * jb_plus;
+    me_minus = ja * jb_minus;
+  }
+  evt.me_real(i, qcd_perm_idx) += perm_sign * me_plus.real();
+  evt.me_imag(i, qcd_perm_idx) += perm_sign * me_plus.imag();
+  evt.alt_me_real(i, qcd_perm_idx) += perm_sign * me_minus.real();
+  evt.alt_me_imag(i, qcd_perm_idx) += perm_sign * me_minus.imag();
+}
+DEFINE_CUDA_KERNEL_NARGS_6(update_matrix_element_with_cached_summing_kernel,
+                           int, qcd_perm_idx, double, perm_sign, int, last_idx,
+                           int, final_idx, Ptcl_num, pb, Helicity, last_h)
+
 #endif

@@ -202,66 +202,24 @@ void BG_recursion::reset_matrix_elements(
 {
   if (hel_conf.settings().cached_summing()) {
     evt.reset_alt_me(qcd_perm_idx);
-
-    // TODO: Later, there will be no need to copy back into host memory,
-    // but for now, we need this for our iterative porting.
-    evt.pull_alt_me_from_device(qcd_perm_idx);
   }
   evt.reset_me(qcd_perm_idx);
-
-  // TODO: Later, there will be no need to copy back into host memory,
-  // but for now, we need this for our iterative porting.
-  evt.pull_me_from_device(qcd_perm_idx);
 }
 
 void BG_recursion::update_matrix_elements(
     Event_data& evt, const Helicity_configurations& hel_conf,
     const Permutations& perm, int qcd_perm_idx) const
 {
-  // TODO: Later, there will be no need to copy back into host memory,
-  // but for now, we need this for our iterative porting.
-  evt.pull_currents_from_device();
-
   const int last_idx {n * (n - 1) / 2 - 1};
   const int final_idx {perm.get_final()};
   const Ptcl_num pb {evt.ptcl(final_idx)};
   const double perm_sign {perm.sign(qcd_perm_idx)};
   const Helicity last_h {evt.helicity(last_idx)};
-  const int batch_size {evt.batch_size()};
   if (hel_conf.settings().cached_summing()) {
-    for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
-      if (evt.w(evt_idx) == 0.0)
-        continue;
-      const CVec4 ja {evt.internal_c(evt_idx, last_idx)};
-      const CVec4 jb_minus {evt.c(evt_idx, final_idx, Helicity::minus)};
-      const CVec4 jb_plus {evt.c(evt_idx, final_idx, Helicity::plus)};
-      C me_minus {0.0, 0.0};
-      C me_plus {0.0, 0.0};
-      if (pb != GLUON) {
-        if (mass(pb) == 0.0) {
-          if (Helicity::minus != last_h) {
-            me_minus = ja[0] * jb_minus[0] + ja[1] * jb_minus[1];
-          }
-          else {
-            me_plus = ja[0] * jb_plus[0] + ja[1] * jb_plus[1];
-          }
-        }
-        else {
-          me_plus = ja[0] * jb_plus[0] + ja[1] * jb_plus[1] +
-                    ja[2] * jb_plus[2] + ja[3] * jb_plus[3];
-          me_minus = ja[0] * jb_minus[0] + ja[1] * jb_minus[1] +
-                     ja[2] * jb_minus[2] + ja[3] * jb_minus[3];
-        }
-      }
-      else {
-        me_plus = ja * jb_plus;
-        me_minus = ja * jb_minus;
-      }
-      evt.me_real(evt_idx, qcd_perm_idx) += perm_sign * me_plus.real();
-      evt.me_imag(evt_idx, qcd_perm_idx) += perm_sign * me_plus.imag();
-      evt.alt_me_real(evt_idx, qcd_perm_idx) += perm_sign * me_minus.real();
-      evt.alt_me_imag(evt_idx, qcd_perm_idx) += perm_sign * me_minus.imag();
-    }
+    RUN_KERNEL(update_matrix_element_with_cached_summing_kernel, evt,
+               qcd_perm_idx, perm_sign, last_idx, final_idx, pb, last_h);
+  evt.pull_me_from_device(qcd_perm_idx);
+  evt.pull_alt_me_from_device(qcd_perm_idx);
     return;
   }
   const Helicity final_h {hel_conf.helicity(final_idx)};
@@ -269,27 +227,9 @@ void BG_recursion::update_matrix_elements(
   if (hel_conf.settings().treatment == Helicity_treatment::summed) {
     h_for_access = final_h;
   }
-  for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
-    if (evt.w(evt_idx) == 0.0)
-      continue;
-    const CVec4 ja {evt.internal_c(evt_idx, last_idx)};
-    const CVec4 jb {evt.c(evt_idx, final_idx, h_for_access)};
-    C me {0.0};
-    if (pb != GLUON) {
-      if (mass(pb) == 0.0) {
-        if (final_h != last_h)
-          me = ja[0] * jb[0] + ja[1] * jb[1];
-      }
-      else {
-        me = ja[0] * jb[0] + ja[1] * jb[1] + ja[2] * jb[2] + ja[3] * jb[3];
-      }
-    }
-    else {
-      me = ja * jb;
-    }
-    evt.me_real(evt_idx, qcd_perm_idx) += perm_sign * me.real();
-    evt.me_imag(evt_idx, qcd_perm_idx) += perm_sign * me.imag();
-  }
+  RUN_KERNEL(update_matrix_element_kernel, evt, qcd_perm_idx, perm_sign,
+             last_idx, final_idx, pb, last_h, final_h, h_for_access);
+  evt.pull_me_from_device(qcd_perm_idx);
 }
 
 void BG_recursion::evaluate_propagator(Event_data& evt, int i1) const

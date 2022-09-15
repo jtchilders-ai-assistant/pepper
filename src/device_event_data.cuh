@@ -26,7 +26,7 @@ struct Device_event_data {
   ~Device_event_data();
   void initialise_device_data();
 
-  int batch_size, n_ptcl, n_external_states, n_external_helicity_states;
+  int batch_size, n_ptcl, n_perm, n_external_states, n_external_helicity_states;
   thrust::device_vector<double> w;
   thrust::device_vector<double> r;
   thrust::device_vector<double> e, px, py, pz;
@@ -44,6 +44,7 @@ struct Device_event_data {
 struct D_device_event_data {
   int batch_size;
   int _n_ptcl;
+  int n_perm;
   int n_external_states;
   int n_external_helicity_states;
   double* _w;
@@ -296,6 +297,42 @@ struct D_device_event_data {
 
   CUDA_CALLABLE Helicity& helicity(int p) { return _hels[p]; }
   CUDA_CALLABLE Helicity helicity(int p) const { return _hels[p]; }
+
+  CUDA_CALLABLE double& me_real(int evt, int perm)
+  {
+    return _me_real[perm * batch_size + evt];
+  }
+  CUDA_CALLABLE double me_real(int evt, int perm) const
+  {
+    return _me_real[perm * batch_size + evt];
+  }
+
+  CUDA_CALLABLE double& me_imag(int evt, int perm)
+  {
+    return _me_imag[perm * batch_size + evt];
+  }
+  CUDA_CALLABLE double me_imag(int evt, int perm) const
+  {
+    return _me_imag[perm * batch_size + evt];
+  }
+
+  CUDA_CALLABLE double& alt_me_real(int evt, int perm)
+  {
+    return _me_real[(n_perm + perm) * batch_size + evt];
+  }
+  CUDA_CALLABLE double alt_me_real(int evt, int perm) const
+  {
+    return _me_real[(n_perm + perm) * batch_size + evt];
+  }
+
+  CUDA_CALLABLE double& alt_me_imag(int evt, int perm)
+  {
+    return _me_imag[(n_perm + perm) * batch_size + evt];
+  }
+  CUDA_CALLABLE double alt_me_imag(int evt, int perm) const
+  {
+    return _me_imag[(n_perm + perm) * batch_size + evt];
+  }
 
   CUDA_CALLABLE double& me2(int evt) { return _me2[evt]; }
   CUDA_CALLABLE double me2(int evt) const { return _me2[evt]; }

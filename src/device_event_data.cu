@@ -6,9 +6,9 @@ void Device_event_data_deleter::operator()(Device_event_data* d) { delete d; }
 
 Device_event_data::Device_event_data(const Process& proc,
                                      const Helicity_settings& hel_settings,
-                                     int n_perm, int _batch_size)
-    : batch_size {_batch_size}, n_ptcl {proc.n_ptcl()}, n_external_states {
-                                                            n_ptcl}
+                                     int _n_perm, int _batch_size)
+    : batch_size {_batch_size}, n_ptcl {proc.n_ptcl()}, n_perm {_n_perm},
+      n_external_states {n_ptcl}
 {
   const int n_internal_states {(n_ptcl * (n_ptcl - 1)) / 2};
 
@@ -70,13 +70,13 @@ Device_event_data::Device_event_data(const Process& proc,
 
 Device_event_data::Device_event_data(const Device_event_data& other)
     : batch_size {other.batch_size}, n_ptcl {other.n_ptcl},
-      n_external_states {other.n_external_states},
+      n_perm {other.n_perm}, n_external_states {other.n_external_states},
       n_external_helicity_states {other.n_external_helicity_states},
       w {other.w}, r {other.r}, e {other.e}, px {other.px}, py {other.py},
       pz {other.pz}, x1 {other.x1}, x2 {other.x2}, y {other.y}, phi {other.phi},
       c0 {other.c0}, c1 {other.c1}, c2 {other.c2}, c3 {other.c3},
-      ptcl {other.ptcl}, hels {other.hels},
-      me_real {other.me_real}, me_imag {other.me_imag}, me2 {other.me2}
+      ptcl {other.ptcl}, hels {other.hels}, me_real {other.me_real},
+      me_imag {other.me_imag}, me2 {other.me2}
 {
   initialise_device_data();
 }
@@ -85,6 +85,7 @@ Device_event_data& Device_event_data::operator=(const Device_event_data& other)
 {
   batch_size = other.batch_size;
   n_ptcl = other.n_ptcl;
+  n_perm = other.n_perm;
   n_external_states = other.n_external_states;
   n_external_helicity_states = other.n_external_helicity_states;
   w = other.w;
@@ -117,6 +118,7 @@ void Device_event_data::initialise_device_data()
   D_device_event_data data;
   data.batch_size = batch_size;
   data._n_ptcl = n_ptcl;
+  data.n_perm = n_perm;
   data.n_external_states = n_external_states;
   data.n_external_helicity_states = n_external_helicity_states;
   data._w = thrust::raw_pointer_cast(&w[0]);

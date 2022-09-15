@@ -211,6 +211,8 @@ DOCTEST_TEST_CASE("gggg event")
 
   DOCTEST_CHECK(mc_result.n_nonzero == 1);
 
+  evt.pull_currents_from_device();
+
   // Polarisation vectors for gluon 0
   DOCTEST_CHECK(evt.c0(0, 0, Helicity::plus).real() == doctest::Approx(-0.49999999999999994));
   DOCTEST_CHECK(evt.c0(0, 0, Helicity::plus).imag() == doctest::Approx(0.49999999999999994));
