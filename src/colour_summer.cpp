@@ -19,12 +19,5 @@ void Colour_summer::update_me2(Event_data& evt,
                                const Helicity_settings& hel_settings) const
 {
   const bool cached_summing = hel_settings.cached_summing();
-  int coulor_counter {0};
-  for (int i1 {0}; i1 < n_perm; ++i1) {
-    for (int i2 {i1}; i2 < n_perm; ++i2) {
-      const double c {cf[coulor_counter]};
-      RUN_KERNEL(update_me2_kernel, evt, i1, i2, c, cached_summing);
-      coulor_counter++;
-    }
-  }
+  RUN_KERNEL(update_me2_kernel, evt, n_perm, cf.data(), cached_summing);
 }

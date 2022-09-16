@@ -19,15 +19,19 @@ Colour_factors::Colour_factors(const std::string& qcd_only_proc_uid, int n_perm,
 
   // Prepare memory
   const int n_entries = (n_perm * (n_perm + 1)) / 2;
-  factors.resize(n_entries);
   if (!ifstream.is_open() && s.dummy_colour_factors_allowed) {
     // If no file is found, but dummy colour factors are allowed (an option
     // only useful for development), set all factors to 1.0.
-    std::fill(factors.begin(), factors.end(), 1.0);
+#if CUDA_FOUND
+    d_factors.resize(n_entries, 1.0);
+#else
+    factors.resize(n_entries, 1.0);
+#endif
     return;
   }
 
   // Read in
+  factors.resize(n_entries);
   std::string line;
   for (int i = 0; i < n_entries; i++) {
     getline(ifstream, line);
@@ -41,4 +45,9 @@ Colour_factors::Colour_factors(const std::string& qcd_only_proc_uid, int n_perm,
       factors[i] = std::stod(line);
     }
   }
+
+#if CUDA_FOUND
+  d_factors = factors;
+  factors.clear();
+#endif
 }

@@ -7,33 +7,40 @@
 #include "kernel_macros.h"
 
 CUDA_CALLABLE inline void update_me2_kernel(KERNEL_EVT_DATA_T& evt, int i,
-                                            int i1, int i2, double c,
+                                            int n_perm, const double* colour_factors,
                                             bool cached_summing)
 {
-  double me2 {0.0};
-  if (i1 == i2) {
-    me2 += evt.me_real(i, i1) * evt.me_real(i, i1) * c;
-    me2 += evt.me_imag(i, i1) * evt.me_imag(i, i1) * c;
-  }
-  else {
-    me2 += 2.0 * evt.me_real(i, i1) * evt.me_real(i, i2) * c;
-    me2 += 2.0 * evt.me_imag(i, i1) * evt.me_imag(i, i2) * c;
-  }
-  if (cached_summing) {
-    if (i1 == i2) {
-      me2 += evt.alt_me_real(i, i1) * evt.alt_me_real(i, i1) * c;
-      me2 += evt.alt_me_imag(i, i1) * evt.alt_me_imag(i, i1) * c;
+  int coulor_counter {0};
+  for (int i1 {0}; i1 < n_perm; ++i1) {
+    for (int i2 {i1}; i2 < n_perm; ++i2) {
+      const double& c {colour_factors[coulor_counter]};
+      double me2 {0.0};
+      if (i1 == i2) {
+        me2 += evt.me_real(i, i1) * evt.me_real(i, i1) * c;
+        me2 += evt.me_imag(i, i1) * evt.me_imag(i, i1) * c;
+      }
+      else {
+        me2 += 2.0 * evt.me_real(i, i1) * evt.me_real(i, i2) * c;
+        me2 += 2.0 * evt.me_imag(i, i1) * evt.me_imag(i, i2) * c;
+      }
+      if (cached_summing) {
+        if (i1 == i2) {
+          me2 += evt.alt_me_real(i, i1) * evt.alt_me_real(i, i1) * c;
+          me2 += evt.alt_me_imag(i, i1) * evt.alt_me_imag(i, i1) * c;
+        }
+        else {
+          me2 +=
+              2.0 * evt.alt_me_real(i, i1) * evt.alt_me_real(i, i2) * c;
+          me2 +=
+              2.0 * evt.alt_me_imag(i, i1) * evt.alt_me_imag(i, i2) * c;
+        }
+      }
+      evt.me2(i) += me2;
+      coulor_counter++;
     }
-    else {
-      me2 +=
-          2.0 * evt.alt_me_real(i, i1) * evt.alt_me_real(i, i2) * c;
-      me2 +=
-          2.0 * evt.alt_me_imag(i, i1) * evt.alt_me_imag(i, i2) * c;
-    }
   }
-  evt.me2(i) += me2;
 }
-DEFINE_CUDA_KERNEL_NARGS_4(update_me2_kernel, int, i1, int, i2, double, c, bool,
-                           cached_summing)
+DEFINE_CUDA_KERNEL_NARGS_3(update_me2_kernel, int, n_perm, const double*, c,
+                           bool, cached_summing)
 
 #endif

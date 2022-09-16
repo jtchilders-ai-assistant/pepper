@@ -102,6 +102,7 @@ add_library(bg2lib
 
 if (CUDA_FOUND)
   set_source_files_properties(
+    src/colour_factors.cpp
     src/colour_summer.cpp
     src/cuts.cpp
     src/cvec4.cpp
