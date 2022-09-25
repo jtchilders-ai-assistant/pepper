@@ -19,6 +19,7 @@ struct Settings {
   bool dummy_colour_factors_allowed {false};
   bool msg_coloured {true};
   Msg::Verbosity msg_verbosity {Msg::verbosity};
+  int device_id {0};
 
 private:
   int print_short_help_and_exit(int argc, char** argv);

@@ -3,6 +3,7 @@
 #define DOCTEST_CONFIG_NO_SHORT_MACRO_NAMES
 #include "doctest.h"
 
+#include "src/cuda_utilities.h"
 #include "src/cuts.h"
 #include "src/event_data.h"
 #include "src/generator.h"
@@ -45,6 +46,7 @@ int main(int argc, char** argv)
   settings.msg_verbosity = Msg::Verbosity::warn;
   settings.read(args.argc(), args.argv());
   Msg::configure(settings);
+  cuda_set_device(settings.device_id);
   push_particle_properties_to_device();
   return context.run();
 }

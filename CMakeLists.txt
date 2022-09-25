@@ -53,6 +53,8 @@ add_library(bg2lib
   src/generator.h
   src/process.h
   src/process.cpp
+  src/cuda_utilities.h
+  src/cuda_utilities.cpp
   src/utilities.h
   src/utilities.cpp
   src/math.h
@@ -104,6 +106,7 @@ if (CUDA_FOUND)
   set_source_files_properties(
     src/colour_factors.cpp
     src/colour_summer.cpp
+    src/cuda_utilities.cpp
     src/cuts.cpp
     src/cvec4.cpp
     src/helicity_configurations.cpp

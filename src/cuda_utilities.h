@@ -9,6 +9,8 @@
 #define CUDA_CALLABLE
 #endif
 
+void cuda_set_device(int);
+
 #if CUDA_FOUND
 
 #define CUDA_CALL(x)                                                           \
