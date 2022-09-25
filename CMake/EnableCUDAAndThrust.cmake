@@ -7,7 +7,7 @@ if (NOT DEFINED CUDA_DISABLED)
 
     message(STATUS "This build will use CUDA support.")
     if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
-      set(CMAKE_CUDA_ARCHITECTURES 60)
+      set(CMAKE_CUDA_ARCHITECTURES 70)
     endif()
     include(CMake/EnableCUDALanguage.cmake)
     include(CMake/EnableThrust.cmake)
