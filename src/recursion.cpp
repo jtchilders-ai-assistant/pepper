@@ -39,7 +39,8 @@ void BG_recursion::prepare(Event_data& evt,
   const auto t0 = std::chrono::high_resolution_clock::now();
   const bool should_resolve_helicity {hel_conf.settings().treatment ==
                                       Helicity_treatment::summed};
-  RUN_KERNEL(prepare_kernel, evt, perm_idx, hel_conf.current(),
+  RUN_KERNEL(prepare_momenta_kernel, evt, perm_idx, *perm.h_or_d(), *d);
+  RUN_KERNEL(prepare_currents_kernel, evt, perm_idx, hel_conf.current(),
              should_resolve_helicity, *perm.h_or_d(), *d);
   CUDA_CALL(cudaDeviceSynchronize());
   const auto t1 = std::chrono::high_resolution_clock::now();
