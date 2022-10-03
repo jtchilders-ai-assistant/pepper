@@ -534,13 +534,16 @@ inline void evaluate_massive_quark_propagator_kernel(KERNEL_EVT_DATA_T& evt,
 CUDA_CALLABLE
 inline void update_matrix_element_kernel(KERNEL_EVT_DATA_T& evt, int i,
                                          int qcd_perm_idx, double perm_sign,
-                                         int last_idx, int final_idx,
-                                         Ptcl_num pb, Helicity last_h,
+                                         int final_idx, Ptcl_num pb,
                                          Helicity final_h,
-                                         Helicity h_for_access)
+                                         Helicity h_for_access,
+                                         detail::BG_recursion_data& d)
 {
   if (evt.w(i) == 0.0)
     return;
+
+  const int last_idx {d.n * (d.n - 1) / 2 - 1};
+  const Helicity last_h {evt.helicity(last_idx)};
 
   const CVec4 ja {evt.internal_c(i, last_idx)};
   const CVec4 jb {evt.c(i, final_idx, h_for_access)};
@@ -560,18 +563,22 @@ inline void update_matrix_element_kernel(KERNEL_EVT_DATA_T& evt, int i,
   evt.me_real(i, qcd_perm_idx) += perm_sign * me.real();
   evt.me_imag(i, qcd_perm_idx) += perm_sign * me.imag();
 }
-DEFINE_CUDA_KERNEL_NARGS_8(update_matrix_element_kernel, int, qcd_perm_idx,
-                           double, perm_sign, int, last_idx, int, final_idx,
-                           Ptcl_num, pb, Helicity, last_h, Helicity, final_h,
-                           Helicity, h_for_access)
+DEFINE_CUDA_KERNEL_NARGS_7(update_matrix_element_kernel, int, qcd_perm_idx,
+                           double, perm_sign, int, final_idx, Ptcl_num, pb,
+                           Helicity, final_h, Helicity, h_for_access,
+                           detail::BG_recursion_data&, d)
 
 CUDA_CALLABLE
 inline void update_matrix_element_with_cached_summing_kernel(
     KERNEL_EVT_DATA_T& evt, int i, int qcd_perm_idx, double perm_sign,
-    int last_idx, int final_idx, Ptcl_num pb, Helicity last_h)
+    int final_idx, Ptcl_num pb,
+    detail::BG_recursion_data& d)
 {
   if (evt.w(i) == 0.0)
     return;
+
+  const int last_idx {d.n * (d.n - 1) / 2 - 1};
+  const Helicity last_h {evt.helicity(last_idx)};
 
   const CVec4 ja {evt.internal_c(i, last_idx)};
   const CVec4 jb_minus {evt.c(i, final_idx, Helicity::minus)};
@@ -603,9 +610,9 @@ inline void update_matrix_element_with_cached_summing_kernel(
   evt.alt_me_real(i, qcd_perm_idx) += perm_sign * me_minus.real();
   evt.alt_me_imag(i, qcd_perm_idx) += perm_sign * me_minus.imag();
 }
-DEFINE_CUDA_KERNEL_NARGS_6(update_matrix_element_with_cached_summing_kernel,
-                           int, qcd_perm_idx, double, perm_sign, int, last_idx,
-                           int, final_idx, Ptcl_num, pb, Helicity, last_h)
+DEFINE_CUDA_KERNEL_NARGS_5(update_matrix_element_with_cached_summing_kernel,
+                           int, qcd_perm_idx, double, perm_sign, int, final_idx,
+                           Ptcl_num, pb, detail::BG_recursion_data&, d)
 
 CUDA_CALLABLE inline void evaluate_fzf_vertex(KERNEL_EVT_DATA_T& evt, int i,
                                               int i1, int i2, int i3,

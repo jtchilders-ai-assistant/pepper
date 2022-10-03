@@ -113,6 +113,17 @@
     const size_t i {t + offset};                                               \
     KERNEL(evt, i, ARG1, ARG2, ARG3, ARG4, ARG5, ARG6);                        \
   }
+#define DEFINE_CUDA_KERNEL_NARGS_7(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2, ARG3_T, \
+                                   ARG3, ARG4_T, ARG4, ARG5_T, ARG5, ARG6_T,   \
+                                   ARG6, ARG7_T, ARG7)                         \
+  __global__ void PREPEND_D(KERNEL)(                                           \
+      D_device_event_data & evt, int offset, ARG1_T ARG1, ARG2_T ARG2,         \
+      ARG3_T ARG3, ARG4_T ARG4, ARG5_T ARG5, ARG6_T ARG6, ARG7_T ARG7)         \
+  {                                                                            \
+    const size_t t {threadIdx.x + blockDim.x * blockIdx.x};                    \
+    const size_t i {t + offset};                                               \
+    KERNEL(evt, i, ARG1, ARG2, ARG3, ARG4, ARG5, ARG6, ARG7);                  \
+  }
 #define DEFINE_CUDA_KERNEL_NARGS_8(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2, ARG3_T, \
                                    ARG3, ARG4_T, ARG4, ARG5_T, ARG5, ARG6_T,   \
                                    ARG_6, ARG7_T, ARG_7, ARG8_T, ARG_8)        \
@@ -137,6 +148,9 @@
 #define DEFINE_CUDA_KERNEL_NARGS_6(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2, ARG3_T, \
                                    ARG3, ARG4_T, ARG4, ARG5_T, ARG5, ARG6_T,   \
                                    ARG_6)
+#define DEFINE_CUDA_KERNEL_NARGS_7(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2, ARG3_T, \
+                                   ARG3, ARG4_T, ARG4, ARG5_T, ARG5, ARG6_T,   \
+                                   ARG_6, ARG7_T, ARG_7)
 #define DEFINE_CUDA_KERNEL_NARGS_8(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2, ARG3_T, \
                                    ARG3, ARG4_T, ARG4, ARG5_T, ARG5, ARG6_T,   \
                                    ARG_6, ARG7_T, ARG_7, ARG8_T, ARG_8)
