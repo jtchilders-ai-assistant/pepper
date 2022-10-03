@@ -131,6 +131,9 @@ if (CUDA_FOUND)
     src/device_event_data.cu
     src/device_event_data.cuh
     src/event_data.cu
+    src/device_permutations.cu
+    src/device_permutations.cuh
+    src/permutations.cu
     src/rambo.cu
     src/rng.cu
     src/sm.cu
