@@ -1,6 +1,10 @@
 #ifndef DEVICE_PERMUTATIONS_CUH
 #define DEVICE_PERMUTATIONS_CUH
 
+#include "config.h"
+
+#if CUDA_FOUND
+
 #include "cuda_utilities.h"
 
 #include "compiler_warning_macros.h"
@@ -39,5 +43,7 @@ struct D_device_permutations {
     return get(0, 0);
   }
 };
+
+#endif
 
 #endif

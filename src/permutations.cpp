@@ -162,6 +162,6 @@ void Permutations::append_full_permutations_for_melia_permuation(
 }
 
 #if !CUDA_FOUND
-Permutations_t* Permutations::h_or_d() { return this; }
+const Permutations_t* Permutations::h_or_d() const { return this; }
 void Permutations::initialise_device_data() {}
 #endif

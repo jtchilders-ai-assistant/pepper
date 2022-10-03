@@ -3,25 +3,34 @@
 
 #include "cuda_utilities.h"
 #include "device_event_data.cuh"
+#include "device_permutations.cuh"
 #include "event_data.h"
 #include "helicity.h"
 #include "kernel_macros.h"
 #include "math.h"
+#include "permutations.h"
 #include "recursion.h"
 #include "sm.h"
 
-CUDA_CALLABLE inline void copy_external_momenta_kernel(KERNEL_EVT_DATA_T& evt,
-                                                       int i, int from, int to)
+CUDA_CALLABLE inline void
+copy_external_momenta_kernel(KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
+                             const Permutations_t& perm,
+                             const detail::BG_recursion_data& d)
 {
   if (evt.w(i) == 0.0)
     return;
 
-  evt.internal_e(i, to) = evt.e(i, from);
-  evt.internal_px(i, to) = evt.px(i, from);
-  evt.internal_py(i, to) = evt.py(i, from);
-  evt.internal_pz(i, to) = evt.pz(i, from);
+  for (int to {0}; to < d.n - 1; ++to) {
+    const int from {perm.get(perm_idx, to + 1)};
+    evt.internal_e(i, to) = evt.e(i, from);
+    evt.internal_px(i, to) = evt.px(i, from);
+    evt.internal_py(i, to) = evt.py(i, from);
+    evt.internal_pz(i, to) = evt.pz(i, from);
+  }
 }
-DEFINE_CUDA_KERNEL_NARGS_2(copy_external_momenta_kernel, int, from, int, to)
+DEFINE_CUDA_KERNEL_NARGS_3(copy_external_momenta_kernel, int, perm_idx,
+                           const Permutations_t&, perm,
+                           const detail::BG_recursion_data&, d)
 
 CUDA_CALLABLE inline void
 calculate_internal_momenta_sums_kernel(KERNEL_EVT_DATA_T& evt, int i,

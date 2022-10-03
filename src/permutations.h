@@ -42,7 +42,7 @@ public:
   int n_qed(int qcd_idx) const { return qed_permutation_counts[qcd_idx]; }
   int perm_size() const { return _perm_size; }
 
-  Permutations_t* h_or_d();
+  const Permutations_t* h_or_d() const;
 
 private:
   void append_full_permutations_for_melia_permuation(
