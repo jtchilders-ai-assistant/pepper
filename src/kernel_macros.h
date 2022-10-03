@@ -38,16 +38,20 @@
 // execution on the device.
 #if CUDA_FOUND
 #define RUN_KERNEL(KERNEL, EVT, ...)                                           \
-  PREPEND_D(KERNEL)<<<256, EVT.batch_size() / 256>>>(*EVT.d->d, 0,             \
+  {                                                                            \
+    PREPEND_D(KERNEL)<<<256, EVT.batch_size() / 256>>>(*EVT.d->d, 0,           \
+                                                       __VA_ARGS__);           \
+    const int offset {256 * (EVT.batch_size() / 256)};                         \
+    PREPEND_D(KERNEL)<<<1, EVT.batch_size() % 256>>>(*EVT.d->d, offset,        \
                                                      __VA_ARGS__);             \
-  const int offset {256 * (EVT.batch_size() / 256)};                           \
-  PREPEND_D(KERNEL)<<<1, EVT.batch_size() % 256>>>(*EVT.d->d, offset,          \
-                                                   __VA_ARGS__);
+  }
 #else
 #define RUN_KERNEL(KERNEL, EVT, ...)                                           \
-  const int batch_size {EVT.batch_size()};                                     \
-  for (int i {0}; i < batch_size; ++i) {                                       \
-    KERNEL(EVT, i, __VA_ARGS__);                                               \
+  {                                                                            \
+    const int batch_size {EVT.batch_size()};                                   \
+    for (int i {0}; i < batch_size; ++i) {                                     \
+      KERNEL(EVT, i, __VA_ARGS__);                                             \
+    }                                                                          \
   }
 #endif
 
