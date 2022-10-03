@@ -12,20 +12,60 @@
 #include "recursion.h"
 #include "sm.h"
 
-CUDA_CALLABLE inline void
-fill_internal_momenta_kernel(KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
-                             const Permutations_t& perm,
-                             const detail::BG_recursion_data& d)
+CUDA_CALLABLE inline void prepare_kernel(KERNEL_EVT_DATA_T& evt, int i,
+                                         int perm_idx, int hel_idx,
+                                         bool should_resolve_helicity,
+                                         const Permutations_t& perm,
+                                         const detail::BG_recursion_data& d)
 {
   if (evt.w(i) == 0.0)
     return;
 
   for (int to {0}; to < d.n - 1; ++to) {
     const int from {perm.get(perm_idx, to + 1)};
+
+    // Copy external momenta into internal momentum storage re-ordered according
+    // to the permutation, leaving out the momentum of the particle which takes
+    // part in the final contraction only. Then calculate all partial sums.
     evt.internal_e(i, to) = evt.e(i, from);
     evt.internal_px(i, to) = evt.px(i, from);
     evt.internal_py(i, to) = evt.py(i, from);
     evt.internal_pz(i, to) = evt.pz(i, from);
+
+    // Copy external helicity states into internal current storage re-ordered
+    // according to the permutation, leaving out the state of the particle which
+    // takes part in the final contraction only. This is very similar to copying
+    // the external momenta. The only difference is that in case of helicity
+    // summing, we must copy the correct state according to the current helicity
+    // configuration. Also copy the particle type.
+    const Helicity hel {calculate_helicity(hel_idx, from)};
+    evt.helicity(to) = hel;
+    Helicity h_for_access {hel};
+    if (!should_resolve_helicity) {
+      // To access currents with sampled helicities, we need to use unset.
+      h_for_access = Helicity::unset;
+    }
+
+    const Ptcl_num ptcl {evt.ptcl(from)};
+    evt.internal_ptcl(to) = ptcl;
+    if (ptcl == GLUON) {
+      evt.set_internal_c(i, to, evt.c(i, from, h_for_access));
+    }
+    else {
+      // For efficiency reasons, massless non-zero spinor components are
+      // always stored in the first two components (then we do never need to
+      // access the other components).
+      evt.internal_c0(i, to) = evt.c0(i, from, h_for_access);
+      evt.internal_c1(i, to) = evt.c1(i, from, h_for_access);
+      if (mass(ptcl) == 0.0) {
+        evt.internal_c2(i, to) = 0.0;
+        evt.internal_c3(i, to) = 0.0;
+      }
+      else {
+        evt.internal_c2(i, to) = evt.c2(i, from, h_for_access);
+        evt.internal_c3(i, to) = evt.c3(i, from, h_for_access);
+      }
+    }
   }
 
   // Calculate internal momenta sums.
@@ -46,48 +86,9 @@ fill_internal_momenta_kernel(KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
     from2++;
   }
 }
-DEFINE_CUDA_KERNEL_NARGS_3(fill_internal_momenta_kernel, int, perm_idx,
-                           const Permutations_t&, perm,
+DEFINE_CUDA_KERNEL_NARGS_5(prepare_kernel, int, perm_idx, int, hel_idx, bool,
+                           should_resolve_helicity, const Permutations_t&, perm,
                            const detail::BG_recursion_data&, d)
-
-CUDA_CALLABLE inline void
-copy_external_helicity_states_kernel(KERNEL_EVT_DATA_T& evt, int i,
-                                     Ptcl_num ptcl, int from, int to,
-                                     int hel_idx, bool should_resolve_helicity)
-{
-  if (evt.w(i) == 0.0)
-    return;
-
-  const Helicity hel {calculate_helicity(hel_idx, from)};
-  evt.helicity(to) = hel;
-  Helicity h_for_access {hel};
-  if (!should_resolve_helicity) {
-    // To access currents with sampled helicities, we need to use unset.
-    h_for_access = Helicity::unset;
-  }
-
-  if (ptcl == GLUON) {
-    evt.set_internal_c(i, to, evt.c(i, from, h_for_access));
-  }
-  else {
-    // For efficiency reasons, massless non-zero spinor components are
-    // always stored in the first two components (then we do never need to
-    // access the other components).
-    evt.internal_c0(i, to) = evt.c0(i, from, h_for_access);
-    evt.internal_c1(i, to) = evt.c1(i, from, h_for_access);
-    if (mass(ptcl) == 0.0) {
-      evt.internal_c2(i, to) = 0.0;
-      evt.internal_c3(i, to) = 0.0;
-    }
-    else {
-      evt.internal_c2(i, to) = evt.c2(i, from, h_for_access);
-      evt.internal_c3(i, to) = evt.c3(i, from, h_for_access);
-    }
-  }
-}
-DEFINE_CUDA_KERNEL_NARGS_5(copy_external_helicity_states_kernel, Ptcl_num, ptcl,
-                           int, from, int, to, int, hel_idx, bool,
-                           should_resolve_helicity)
 
 CUDA_CALLABLE
 inline void reset_internal_currents_kernel(KERNEL_EVT_DATA_T& evt, int i,
