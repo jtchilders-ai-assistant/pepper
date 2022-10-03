@@ -54,19 +54,12 @@ void BG_recursion::prepare(Event_data& evt,
   for (int to {0}; to < h.n - 1; ++to) {
     const int from {perm.get(perm_idx, to + 1)};
     const Ptcl_num ptcl {evt.ptcl(from)};
-    const Helicity hel {hel_conf.helicity(from)};
-    evt.helicity(to) = hel;
-    Helicity h_for_access {hel};
-    if (!should_resolve_helicity) {
-      // To access currents with sampled helicities, we need to use unset.
-      h_for_access = Helicity::unset;
-    }
-    RUN_KERNEL(copy_external_helicity_states_kernel, evt, ptcl, from, to, h_for_access);
+    RUN_KERNEL(copy_external_helicity_states_kernel, evt, ptcl, from, to,
+               hel_conf.current(), should_resolve_helicity);
     evt.internal_ptcl(to) = ptcl;
   }
 
   evt.push_internal_particles_to_device();
-  evt.push_helicities_to_device();
 
   CUDA_CALL(cudaDeviceSynchronize());
 

@@ -11,12 +11,6 @@
 #include <iomanip>
 #include <string>
 
-Helicity flip_helicity(Helicity h)
-{
-  assert(h == Helicity::plus || h == Helicity::minus);
-  return static_cast<Helicity>(!static_cast<int>(h));
-}
-
 std::string to_string(Helicity_treatment h)
 {
   switch (h) {
@@ -168,10 +162,7 @@ Helicity Helicity_configurations::helicity(int ptcl_idx) const
 
 Helicity Helicity_configurations::helicity(int conf_idx, int ptcl_idx) const
 {
-  auto h = static_cast<Helicity>((conf_idx & (1 << ptcl_idx)) >> ptcl_idx);
-  if (ptcl_idx < 2)
-    h = flip_helicity(h);
-  return h;
+  return calculate_helicity(conf_idx, ptcl_idx);
 }
 
 double Helicity_configurations::sampling_factor() const

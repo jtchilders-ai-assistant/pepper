@@ -53,10 +53,18 @@ DEFINE_CUDA_KERNEL_NARGS_3(fill_internal_momenta_kernel, int, perm_idx,
 CUDA_CALLABLE inline void
 copy_external_helicity_states_kernel(KERNEL_EVT_DATA_T& evt, int i,
                                      Ptcl_num ptcl, int from, int to,
-                                     Helicity h_for_access)
+                                     int hel_idx, bool should_resolve_helicity)
 {
   if (evt.w(i) == 0.0)
     return;
+
+  const Helicity hel {calculate_helicity(hel_idx, from)};
+  evt.helicity(to) = hel;
+  Helicity h_for_access {hel};
+  if (!should_resolve_helicity) {
+    // To access currents with sampled helicities, we need to use unset.
+    h_for_access = Helicity::unset;
+  }
 
   if (ptcl == GLUON) {
     evt.set_internal_c(i, to, evt.c(i, from, h_for_access));
@@ -77,8 +85,9 @@ copy_external_helicity_states_kernel(KERNEL_EVT_DATA_T& evt, int i,
     }
   }
 }
-DEFINE_CUDA_KERNEL_NARGS_4(copy_external_helicity_states_kernel, Ptcl_num, ptcl,
-                           int, from, int, to, Helicity, h_for_access)
+DEFINE_CUDA_KERNEL_NARGS_5(copy_external_helicity_states_kernel, Ptcl_num, ptcl,
+                           int, from, int, to, int, hel_idx, bool,
+                           should_resolve_helicity)
 
 CUDA_CALLABLE
 inline void reset_internal_currents_kernel(KERNEL_EVT_DATA_T& evt, int i,
