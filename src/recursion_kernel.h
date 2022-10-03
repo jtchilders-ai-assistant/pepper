@@ -13,7 +13,7 @@
 #include "sm.h"
 
 CUDA_CALLABLE inline void
-copy_external_momenta_kernel(KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
+fill_internal_momenta_kernel(KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
                              const Permutations_t& perm,
                              const detail::BG_recursion_data& d)
 {
@@ -27,17 +27,6 @@ copy_external_momenta_kernel(KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
     evt.internal_py(i, to) = evt.py(i, from);
     evt.internal_pz(i, to) = evt.pz(i, from);
   }
-}
-DEFINE_CUDA_KERNEL_NARGS_3(copy_external_momenta_kernel, int, perm_idx,
-                           const Permutations_t&, perm,
-                           const detail::BG_recursion_data&, d)
-
-CUDA_CALLABLE inline void
-calculate_internal_momenta_sums_kernel(KERNEL_EVT_DATA_T& evt, int i,
-                                       detail::BG_recursion_data& d)
-{
-  if (evt.w(i) == 0.0)
-    return;
 
   // Calculate internal momenta sums.
   for (int diag {0}, from2 {1}, to {d.n - 1}; diag < d.n - 2; ++diag) {
@@ -57,8 +46,9 @@ calculate_internal_momenta_sums_kernel(KERNEL_EVT_DATA_T& evt, int i,
     from2++;
   }
 }
-DEFINE_CUDA_KERNEL_NARGS_1(calculate_internal_momenta_sums_kernel,
-                           detail::BG_recursion_data&, d)
+DEFINE_CUDA_KERNEL_NARGS_3(fill_internal_momenta_kernel, int, perm_idx,
+                           const Permutations_t&, perm,
+                           const detail::BG_recursion_data&, d)
 
 CUDA_CALLABLE inline void
 copy_external_helicity_states_kernel(KERNEL_EVT_DATA_T& evt, int i,

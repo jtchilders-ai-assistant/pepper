@@ -40,11 +40,8 @@ void BG_recursion::prepare(Event_data& evt,
 
   // Copy external momenta into internal momentum storage re-ordered according
   // to the permutation, leaving out the momentum of the particle which takes
-  // part in the final contraction only.
-  RUN_KERNEL(copy_external_momenta_kernel, evt, perm_idx, *perm.h_or_d(), *d);
-  CUDA_CALL(cudaDeviceSynchronize());
-
-  RUN_KERNEL(calculate_internal_momenta_sums_kernel, evt, *d);
+  // part in the final contraction only. Then calculate all partial sums.
+  RUN_KERNEL(fill_internal_momenta_kernel, evt, perm_idx, *perm.h_or_d(), *d);
 
   // Copy external helicity states into internal current storage re-ordered
   // according to the permutation, leaving out the state of the particle which
