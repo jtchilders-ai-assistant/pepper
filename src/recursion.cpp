@@ -48,7 +48,6 @@ void BG_recursion::prepare(Event_data& evt,
   CUDA_CALL(cudaDeviceSynchronize());
 
   RUN_KERNEL(calculate_internal_momenta_sums_kernel, evt, *d);
-  CUDA_CALL(cudaDeviceSynchronize());
 
   // Copy external helicity states into internal current storage re-ordered
   // according to the permutation, leaving out the state of the particle which
@@ -72,9 +71,10 @@ void BG_recursion::prepare(Event_data& evt,
     evt.internal_ptcl(to) = ptcl;
   }
 
-  CUDA_CALL(cudaDeviceSynchronize());
   evt.push_internal_particles_to_device();
   evt.push_helicities_to_device();
+
+  CUDA_CALL(cudaDeviceSynchronize());
 
   const auto t1 = std::chrono::high_resolution_clock::now();
   prepare_duration +=
