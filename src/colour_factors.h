@@ -4,8 +4,14 @@
 #include "cuda_utilities.h"
 #include <string>
 #include <vector>
+
 #if CUDA_FOUND
+#include "compiler_warning_macros.h"
+BG2_SUPPRESS_COMMON_WARNINGS_PUSH
+//#pragma nv_diag_suppress = shadow
 #include <thrust/device_vector.h>
+//#pragma nv_diag_default = shadow
+BG2_SUPPRESS_COMMON_WARNINGS_POP
 #endif
 
 struct Settings;

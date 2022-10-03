@@ -10,7 +10,10 @@
 #include "cuda_utilities.h"
 #include <cuda.h>
 #include <curand.h>
+#include "compiler_warning_macros.h"
+BG2_SUPPRESS_COMMON_WARNINGS_PUSH
 #include <thrust/device_ptr.h>
+BG2_SUPPRESS_COMMON_WARNINGS_POP
 #else
 #include <random>
 #endif

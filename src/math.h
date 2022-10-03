@@ -7,8 +7,11 @@
 #include <vector>
 
 #if CUDA_FOUND
+#include "compiler_warning_macros.h"
+BG2_SUPPRESS_COMMON_WARNINGS_PUSH
 #include <thrust/complex.h>
 #include <thrust/swap.h>
+BG2_SUPPRESS_COMMON_WARNINGS_POP
 namespace Complex = thrust;
 #pragma GCC diagnostic ignored "-Wliteral-suffix"
 CUDA_CALLABLE

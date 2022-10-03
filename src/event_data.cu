@@ -4,7 +4,11 @@
 #include "floating_point_comparisons.h"
 #include "math.h"
 #include "rng.h"
+
+#include "compiler_warning_macros.h"
+BG2_SUPPRESS_COMMON_WARNINGS_PUSH
 #include <thrust/inner_product.h>
+BG2_SUPPRESS_COMMON_WARNINGS_POP
 
 void Event_data::initialise_device_data(const Process& proc,
                                         const Helicity_settings& hel_settings)

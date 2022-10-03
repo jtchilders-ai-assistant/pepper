@@ -13,7 +13,11 @@
 #include "sm.h"
 #include "vec4.h"
 #include <cuda_runtime.h>
+
+#include "compiler_warning_macros.h"
+BG2_SUPPRESS_COMMON_WARNINGS_PUSH
 #include <thrust/device_vector.h>
+BG2_SUPPRESS_COMMON_WARNINGS_POP
 
 struct Helicity_settings;
 struct D_device_event_data;

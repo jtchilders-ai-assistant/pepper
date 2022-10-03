@@ -5,9 +5,14 @@
 #include "cuda_utilities.h"
 #include "sm.h"
 #include "weyl.h"
+
 #if CUDA_FOUND
+#include "compiler_warning_macros.h"
+BG2_SUPPRESS_COMMON_WARNINGS_PUSH
 #include <thrust/swap.h>
+BG2_SUPPRESS_COMMON_WARNINGS_POP
 #endif
+
 
 // This corresponds to Eq. (36) in arXiv:0808.3674, evaluating the spinor scalar
 // product using the Weyl--van-der-Waerden--Formalism as laid down in

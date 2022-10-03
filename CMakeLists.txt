@@ -42,6 +42,7 @@ add_compile_options(
 include_directories(.)
 
 add_library(bg2lib
+  src/compiler_warning_macros.h
   src/host_event_data.h
   src/event_data.cpp
   src/event_data.h
@@ -110,9 +111,11 @@ if (CUDA_FOUND)
     src/cuts.cpp
     src/cvec4.cpp
     src/helicity_configurations.cpp
+    src/main.cpp
     src/rambo.cpp
     src/recursion.cpp
     src/weyl.cpp
+    tests/main.cpp
     PROPERTIES LANGUAGE CUDA)
 endif()
 
