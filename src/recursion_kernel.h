@@ -24,23 +24,32 @@ CUDA_CALLABLE inline void copy_external_momenta_kernel(KERNEL_EVT_DATA_T& evt,
 DEFINE_CUDA_KERNEL_NARGS_2(copy_external_momenta_kernel, int, from, int, to)
 
 CUDA_CALLABLE inline void
-calculate_internal_momenta_sums_kernel(KERNEL_EVT_DATA_T& evt, int i, int from1,
-                                       int from2, int to)
+calculate_internal_momenta_sums_kernel(KERNEL_EVT_DATA_T& evt, int i,
+                                       detail::BG_recursion_data& d)
 {
   if (evt.w(i) == 0.0)
     return;
 
-  evt.internal_e(i, to) =
-      evt.internal_e(i, from1) + evt.internal_e(i, from2);
-  evt.internal_px(i, to) =
-      evt.internal_px(i, from1) + evt.internal_px(i, from2);
-  evt.internal_py(i, to) =
-      evt.internal_py(i, from1) + evt.internal_py(i, from2);
-  evt.internal_pz(i, to) =
-      evt.internal_pz(i, from1) + evt.internal_pz(i, from2);
+  // Calculate internal momenta sums.
+  for (int diag {0}, from2 {1}, to {d.n - 1}; diag < d.n - 2; ++diag) {
+    // diag gives the diagonal of the "current matrix", with 0 being the main
+    // diagonal, 1 the first side diagonal, etc.
+    // Pick first index from main diagonal.
+    for (int from1 {0}; from1 < d.n - 2 - diag; from1++, from2++, to++) {
+      evt.internal_e(i, to) =
+          evt.internal_e(i, from1) + evt.internal_e(i, from2);
+      evt.internal_px(i, to) =
+          evt.internal_px(i, from1) + evt.internal_px(i, from2);
+      evt.internal_py(i, to) =
+          evt.internal_py(i, from1) + evt.internal_py(i, from2);
+      evt.internal_pz(i, to) =
+          evt.internal_pz(i, from1) + evt.internal_pz(i, from2);
+    }
+    from2++;
+  }
 }
-DEFINE_CUDA_KERNEL_NARGS_3(calculate_internal_momenta_sums_kernel, int, from1,
-                           int, from2, int, to)
+DEFINE_CUDA_KERNEL_NARGS_1(calculate_internal_momenta_sums_kernel,
+                           detail::BG_recursion_data&, d)
 
 CUDA_CALLABLE inline void
 copy_external_helicity_states_kernel(KERNEL_EVT_DATA_T& evt, int i,

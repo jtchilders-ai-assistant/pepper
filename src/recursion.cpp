@@ -45,20 +45,10 @@ void BG_recursion::prepare(Event_data& evt,
     const int from {perm.get(perm_idx, to + 1)};
     RUN_KERNEL(copy_external_momenta_kernel, evt, from, to);
   }
-
   CUDA_CALL(cudaDeviceSynchronize());
 
-  // Calculate internal momenta sums.
-  for (int diag {0}, from2 {1}, to {h.n - 1}; diag < h.n - 2; ++diag) {
-    // diag gives the diagonal of the "current matrix", with 0 being the main
-    // diagonal, 1 the first side diagonal, etc.
-    // Pick first index from main diagonal.
-    for (int from1 {0}; from1 < h.n - 2 - diag; from1++, from2++, to++) {
-      RUN_KERNEL(calculate_internal_momenta_sums_kernel, evt, from1, from2, to);
-    }
-    CUDA_CALL(cudaDeviceSynchronize());
-    from2++;
-  }
+  RUN_KERNEL(calculate_internal_momenta_sums_kernel, evt, *d);
+  CUDA_CALL(cudaDeviceSynchronize());
 
   // Copy external helicity states into internal current storage re-ordered
   // according to the permutation, leaving out the state of the particle which
