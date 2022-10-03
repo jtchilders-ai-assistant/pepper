@@ -74,17 +74,48 @@ DEFINE_CUDA_KERNEL_NARGS_4(copy_external_helicity_states_kernel, Ptcl_num, ptcl,
 
 CUDA_CALLABLE
 inline void reset_internal_currents_kernel(KERNEL_EVT_DATA_T& evt, int i,
-                                           int to)
+                                           detail::BG_recursion_data& d)
 {
   if (evt.w(i) == 0.0)
     return;
 
-  evt.internal_c0(i, to) = 0.0;
-  evt.internal_c1(i, to) = 0.0;
-  evt.internal_c2(i, to) = 0.0;
-  evt.internal_c3(i, to) = 0.0;
+  for (int to {d.n - 1}; to < d.n * (d.n - 1) / 2; ++to) {
+    evt.internal_c0(i, to) = 0.0;
+    evt.internal_c1(i, to) = 0.0;
+    evt.internal_c2(i, to) = 0.0;
+    evt.internal_c3(i, to) = 0.0;
+  }
 }
-DEFINE_CUDA_KERNEL_NARGS_1(reset_internal_currents_kernel, int, to)
+DEFINE_CUDA_KERNEL_NARGS_1(reset_internal_currents_kernel,
+                           detail::BG_recursion_data&, d)
+
+
+CUDA_CALLABLE
+inline void reset_internal_currents_kernel(KERNEL_EVT_DATA_T& evt, int i,
+                                           detail::BG_recursion_data& d,
+                                           int min_row, int min_column)
+{
+  if (evt.w(i) == 0.0)
+    return;
+
+  // Iterate diagonals of the current matrix.
+  for (int m {1}; m < d.n; m++) {
+
+    // Iterate entries on the mth diagonal.
+    for (int k {0}; k < d.n - m - 1; k++) {
+      if (is_readonly(m, k, d.n, min_row, min_column))
+        continue;
+      const int current {index(k, k + m, d.n)};
+      evt.internal_c0(i, current) = 0.0;
+      evt.internal_c1(i, current) = 0.0;
+      evt.internal_c2(i, current) = 0.0;
+      evt.internal_c3(i, current) = 0.0;
+    }
+  }
+}
+DEFINE_CUDA_KERNEL_NARGS_3(reset_internal_currents_kernel,
+                           detail::BG_recursion_data&, d, int, min_row, int,
+                           min_column)
 
 CUDA_CALLABLE
 inline void evaluate_ggg_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,

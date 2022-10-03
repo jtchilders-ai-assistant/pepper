@@ -101,9 +101,7 @@ void BG_recursion::reset_internal_currents(Event_data& evt)
 
   reset_internal_particle_information(evt);
 
-  for (int to {h.n - 1}; to < h.n * (h.n - 1) / 2; ++to) {
-    RUN_KERNEL(reset_internal_currents_kernel, evt, to);
-  }
+  RUN_KERNEL(reset_internal_currents_kernel, evt, *d);
   CUDA_CALL(cudaDeviceSynchronize());
 
   const auto t1 = std::chrono::high_resolution_clock::now();
@@ -134,20 +132,9 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
 
 
   // Now set everything to zero which has to be recalculated.
-
-  // Iterate diagonals of the current matrix.
-  for (int m {1}; m < h.n; m++) {
-
-    // Iterate entries on the mth diagonal.
-    for (int k {0}; k < h.n - m - 1; k++) {
-      if (is_readonly(m, k, h.n, min_row, min_column))
-        continue;
-      const int current {index(k, k + m, h.n)};
-      RUN_KERNEL(reset_internal_currents_kernel, evt, current);
-    }
-
-  }
+  RUN_KERNEL(reset_internal_currents_kernel, evt, *d, min_row, min_column);
   CUDA_CALL(cudaDeviceSynchronize());
+
   const auto t1 = std::chrono::high_resolution_clock::now();
   reset_internal_currents_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
