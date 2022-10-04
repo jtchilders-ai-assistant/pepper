@@ -37,7 +37,8 @@ int main(int argc, char* argv[])
   const MC_result result {gen.generate_batches(s.n_batches)};
   t1 = std::chrono::high_resolution_clock::now();
   dt = std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0).count();
-  INFO("Event generation duration: ", dt * 1e-6, " s");
+  const auto t_per_event {dt * 1e-6 / (s.n_batches * s.batch_size)};
+  INFO("Event generation duration: ", dt * 1e-6, " s (", t_per_event, " s/evt)");
 
   INFO("Number of nonzero events: ", result.n_nonzero);
   INFO("Efficiency: ", result.n_nonzero / double(s.n_batches * s.batch_size));
