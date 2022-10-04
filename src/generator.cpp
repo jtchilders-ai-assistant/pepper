@@ -3,7 +3,6 @@
 #include "print.h"
 #include "rng.h"
 #include "settings.h"
-#include <chrono>
 #include <iomanip>
 
 //#define BG1_HELICITY_SAMPLING_COMPATIBILITY_MODE 1
@@ -161,7 +160,6 @@ MC_result Generator::generate_batches(int n_batches)
   const bool should_precalculate_all_external_states {
       hel_conf.settings().treatment == Helicity_treatment::summed};
 
-  const auto t0 = std::chrono::high_resolution_clock::now();
   for (int b {0}; b < n_batches; ++b) {
     evt.fill_r();
     evt.debug_r(0);
@@ -214,10 +212,6 @@ MC_result Generator::generate_batches(int n_batches)
     sum += evt.xs_sum();
     sum2 += evt.xs2_sum();
   }
-  const auto t1 = std::chrono::high_resolution_clock::now();
-  const auto t_tot =
-      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0).count();
-  VERBOSE("Event loop duration: ", t_tot * 1e-6, " s");
 
   double prefac {1.0};
   prefac *= proc.averaging_factor(hel_conf.settings());
