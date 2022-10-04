@@ -1,4 +1,5 @@
 #include "rambo.h"
+#include "cuda_utilities.h"
 #include "event_data.h"
 #include "kernel_macros.h"
 #include "mass_dresser_kernel.h"
@@ -30,6 +31,7 @@ void Rambo::fill_momenta(Event_data& evt) const
     if (is_massive_case)
       mass_dresser.transform_momenta(evt);
   }
+  CUDA_CALL(cudaDeviceSynchronize());
 }
 
 void Rambo::update_weights(Event_data& evt) const
