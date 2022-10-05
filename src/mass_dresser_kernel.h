@@ -62,7 +62,7 @@ mass_dresser_update_weights_kernel(KERNEL_EVT_DATA_T& evt, int i,
   // Calculate terms of (4.11) in Computer Physics Communications 40 (1986)
   // 359—373
   double ksum {0.0};
-  double kprod {0.0};
+  double kprod {1.0};
   double k2sum {0.0};
   for (int p {2}; p < evt.n_ptcl(); p++) {
     const double k {std::sqrt(evt.px(i, p) * evt.px(i, p) +
