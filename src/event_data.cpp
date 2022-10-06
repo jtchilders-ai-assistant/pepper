@@ -185,6 +185,17 @@ void Event_data::reset_alt_me(int perm)
 
 #endif
 
+void Event_data::debug_w(int evt)
+{
+  if (Msg::verbosity < Msg::Verbosity::debug)
+    return;
+#if CUDA_FOUND
+  DEBUG("Weight for evt ", evt + 1, "/", h.batch_size, " is on device");
+#else
+  DEBUG("Weight for evt ", evt + 1, "/", h.batch_size, " = ", w(evt));
+#endif
+}
+
 void Event_data::debug_r(int evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
@@ -209,7 +220,7 @@ void Event_data::debug_p(int evt)
     return;
   DEBUG("External momenta for evt ", evt + 1, "/", h.batch_size, ':');
   for (int ptcl {0}; ptcl < h.n_ptcl; ++ptcl) {
-    DEBUG("p #", ptcl, " = ", p(evt, ptcl));
+    DEBUG("p #", ptcl, " = ", p(evt, ptcl), ", m = ", p(evt, ptcl).signed_abs());
   }
 }
 

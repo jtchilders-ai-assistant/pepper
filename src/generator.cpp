@@ -171,6 +171,7 @@ MC_result Generator::generate_batches(int n_batches)
     n_nonzero += n_passed;
     if (!me2_only)
       rambo.update_weights(evt);
+    evt.debug_w(0);
     colour_summer.reset_me2(evt);
     evt.debug_p(0);
 

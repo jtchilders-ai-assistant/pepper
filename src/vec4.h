@@ -9,6 +9,16 @@
 struct Vec4 : std::array<double, 4> {
   CUDA_CALLABLE 
   Vec3 vec3() const { return {(*this)[1], (*this)[2], (*this)[3]}; }
+  // NOTE: The following signed_abs member function is not physical, but can be
+  // used to print the invariant mass of four vectors. Negative values then
+  // mean that the invariant mass squared is negative (which is usually due to
+  // numerics).
+  CUDA_CALLABLE
+  double signed_abs() const
+  {
+    const double _abs2 {abs2()};
+    return (_abs2 < 0.0 ? -1.0 : 1.0) * std::sqrt(std::abs(_abs2));
+  };
   CUDA_CALLABLE 
   double abs() const { return std::sqrt(abs2()); };
   CUDA_CALLABLE 

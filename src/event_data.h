@@ -311,6 +311,7 @@ public:
       me2_i *= fac;
   }
 
+  void debug_w(int evt);
   void debug_r(int evt);
   void debug_p(int evt);
   void debug_c(int evt);
