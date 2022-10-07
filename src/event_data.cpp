@@ -1,6 +1,5 @@
 #include "event_data.h"
 #include "floating_point_comparisons.h"
-#include "helicity_configurations.h"
 #include "print.h"
 #include "process.h"
 #include "rng.h"
@@ -37,81 +36,26 @@ void Event_data::initialise_host_data(const Process& proc,
   h.n_ptcl = proc.n_ptcl();
   h.n_perm = n_perm;
 
-  h.n_internal_states = (h.n_ptcl * (h.n_ptcl - 1)) / 2;
+  detail::configure_internal_state_count(h);
   h.n_external_states = h.n_ptcl;
 
-  // For helicity sampling, we need to hold the corresponding external
-  // states only.  For helicity summing, we want to precalculate and hold
-  // external states in both their "+" and "-" helicities.
-  // Strictly speaking, we do not need one of 2*n_ptcl states when using
-  // parity-symmetric summing, but its calculation time is negligible.
-  h.n_external_helicity_states = h.n_ptcl;
-  if (hel_settings.treatment == Helicity_treatment::summed)
-    h.n_external_helicity_states *= 2;
+  detail::configure_helicity_state_counts(h, hel_settings);
 
-  // For cached helicity summing, we need to store twice the number of
-  // matrix elements, both for the "+" and the "-" helicity of the final
-  // current.
-  h.n_me = n_perm;
-  if (hel_settings.cached_summing())
-    h.n_me *= 2;
-
-  h.w.resize(_batch_size, 1.0);
+  detail::configure_matrix_element_counts(h, hel_settings);
 
 #if !CUDA_FOUND
-  // Random numbers for sampling momenta
-  int n_random_numbers {_batch_size * (4 * (h.n_ptcl - 2))};
-  // Optionally add one random number for helicity sampling
-  if (hel_settings.treatment == Helicity_treatment::sampled)
-    n_random_numbers++;
-  h.r.resize(n_random_numbers, -1.0);
+  detail::configure_storage(h, hel_settings);
 #endif
 
-  h.e.resize(_batch_size * (h.n_internal_states + h.n_external_states), 0.0);
-  h.px.resize(_batch_size * (h.n_internal_states + h.n_external_states), 0.0);
-  h.py.resize(_batch_size * (h.n_internal_states + h.n_external_states), 0.0);
-  h.pz.resize(_batch_size * (h.n_internal_states + h.n_external_states), 0.0);
+  detail::configure_particle_and_helicity_storage(h, proc);
 
-  h.x1.resize(_batch_size, 1.0);
-  h.x2.resize(_batch_size, 1.0);
-
-#if !CUDA_FOUND
-  h.y.resize(_batch_size * (h.n_ptcl - 2));
-  h.phi.resize(_batch_size * (h.n_ptcl - 2));
-#endif
-
-  h.c0.resize(_batch_size *
-              (h.n_internal_states + h.n_external_helicity_states));
-  h.c1.resize(_batch_size *
-              (h.n_internal_states + h.n_external_helicity_states));
-  h.c2.resize(_batch_size *
-              (h.n_internal_states + h.n_external_helicity_states));
-  h.c3.resize(_batch_size *
-              (h.n_internal_states + h.n_external_helicity_states));
-
-  // TODO: Consider to let Process fill external particle numbers instead of
-  // asking Process here for the individual ones. As it is now, we break our
-  // paradigm!
-  // More generally, we should strice to extract `Process_data` and `Batch_data`
-  // from `Event_data`.
-  h.ptcl.resize(h.n_internal_states + h.n_external_states);
-  for (int i {0}; i < h.n_ptcl; ++i) {
-    ptcl(i) = proc.particle_all_outgoing(i);
-  }
-  h.hels.resize(h.n_internal_states);
-
-  h.me_real.resize(_batch_size * h.n_me, 0.0);
-  h.me_imag.resize(_batch_size * h.n_me, 0.0);
   h.me2.resize(_batch_size, 0.0);
 }
 
 #if !CUDA_FOUND
 void Event_data::pull_momenta_from_device() {};
-void Event_data::pull_weights_from_device() {};
 void Event_data::pull_current_from_device(int) {};
 void Event_data::pull_currents_from_device() {};
-void Event_data::pull_me_from_device(int) {};
-void Event_data::pull_alt_me_from_device(int) {};
 void Event_data::pull_me2_from_device() {};
 void Event_data::pull_internal_particles_from_device() {};
 void Event_data::pull_helicities_from_device() {};
@@ -228,6 +172,9 @@ void Event_data::debug_c(int evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
+#if CUDA_FOUND
+  DEBUG("Currents for evt ", evt + 1, "/", h.batch_size, " are on device");
+#else
   if (h.n_external_helicity_states == h.n_ptcl) {
     // For each particle, only a single helicity has been stored. This means
     // that we are dealing with a random sample of helicities or a fixed
@@ -251,6 +198,7 @@ void Event_data::debug_c(int evt)
       }
     }
   }
+#endif
 }
 
 void Event_data::debug_internal_c(int evt)
@@ -269,9 +217,13 @@ void Event_data::debug_me(int evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
+#if CUDA_FOUND
+  DEBUG("Matrix elements for evt ", evt + 1, "/", h.batch_size, " are on device");
+#else
   DEBUG("Matrix elements:");
   for (int p {0}; p < h.n_perm; ++p) {
     C me {me_real(evt, p), me_imag(evt, p)};
     DEBUG("perm #", p, " = ", me);
   }
+#endif
 }

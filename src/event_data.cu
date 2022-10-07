@@ -36,19 +36,16 @@ return thrust::inner_product(d->w.begin(), d->w.end(), d->me2.begin(), 0.0,
 
 void Event_data::pull_momenta_from_device()
 {
+  detail::configure_momentum_storage(h);
   thrust::copy(d->e.begin(), d->e.end(), &e(0, 0));
   thrust::copy(d->px.begin(), d->px.end(), &px(0, 0));
   thrust::copy(d->py.begin(), d->py.end(), &py(0, 0));
   thrust::copy(d->pz.begin(), d->pz.end(), &pz(0, 0));
 }
 
-void Event_data::pull_weights_from_device()
-{
-  thrust::copy(d->w.begin(), d->w.end(), &w(0));
-}
-
 void Event_data::pull_current_from_device(int c)
 {
+  detail::configure_current_storage(h);
   thrust::copy(d->c0.begin() + (h.n_external_helicity_states + c) * h.batch_size,
                d->c0.begin() + (h.n_external_helicity_states + c + 1) * h.batch_size,
                &internal_c0(0, c));
@@ -65,30 +62,11 @@ void Event_data::pull_current_from_device(int c)
 
 void Event_data::pull_currents_from_device()
 {
+  detail::configure_current_storage(h);
   thrust::copy(d->c0.begin(), d->c0.end(), &c0(0, 0));
   thrust::copy(d->c1.begin(), d->c1.end(), &c1(0, 0));
   thrust::copy(d->c2.begin(), d->c2.end(), &c2(0, 0));
   thrust::copy(d->c3.begin(), d->c3.end(), &c3(0, 0));
-}
-
-void Event_data::pull_me_from_device(int perm)
-{
-  thrust::copy(d->me_real.begin() + perm * h.batch_size,
-               d->me_real.begin() + (perm + 1) * h.batch_size,
-               &me_real(0, perm));
-  thrust::copy(d->me_imag.begin() + perm * h.batch_size,
-               d->me_imag.begin() + (perm + 1) * h.batch_size,
-               &me_imag(0, perm));
-}
-
-void Event_data::pull_alt_me_from_device(int perm)
-{
-  thrust::copy(d->me_real.begin() + (h.n_perm + perm) * h.batch_size,
-               d->me_real.begin() + (h.n_perm + perm + 1) * h.batch_size,
-               &alt_me_real(0, perm));
-  thrust::copy(d->me_imag.begin() + (h.n_perm + perm) * h.batch_size,
-               d->me_imag.begin() + (h.n_perm + perm + 1) * h.batch_size,
-               &alt_me_imag(0, perm));
 }
 
 void Event_data::pull_me2_from_device()

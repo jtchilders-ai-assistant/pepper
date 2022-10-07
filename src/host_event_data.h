@@ -16,12 +16,14 @@ struct Host_event_data {
   int n_external_helicity_states;
   int n_me;
 
+#if !CUDA_FOUND
+
   // Weights
   std::vector<double> w;
 
   // Random numbers
-#if !CUDA_FOUND
   std::vector<double> r;
+
 #endif
 
   // Momenta

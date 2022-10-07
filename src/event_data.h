@@ -4,7 +4,9 @@
 #include "config.h"
 #include "cuda_utilities.h"
 #include "cvec4.h"
+#include "helicity_configurations.h"
 #include "host_event_data.h"
+#include "process.h"
 #include "vec4.h"
 #include <algorithm>
 #include <memory>
@@ -45,13 +47,10 @@ public:
 
   int n_nonzero() const;
 
+#if !CUDA_FOUND
   double& w(int evt) { return h.w[evt]; }
   double w(int evt) const { return h.w[evt]; }
-  void apply_weight_prefactor(double fac)
-  {
-    for (auto& w_i : h.w)
-      w_i *= fac;
-  }
+#endif
 
   void fill_r();
 
@@ -319,11 +318,8 @@ public:
   void debug_me(int evt);
 
   void pull_momenta_from_device();
-  void pull_weights_from_device();
   void pull_current_from_device(int c);
   void pull_currents_from_device();
-  void pull_me_from_device(int perm);
-  void pull_alt_me_from_device(int perm);
   void pull_me2_from_device();
   void pull_internal_particles_from_device();
   void pull_helicities_from_device();
@@ -344,5 +340,113 @@ private:
   void initialise_device_data(const Process&, const Helicity_settings&);
   void copy_device_data(const Event_data&);
 };
+
+namespace detail {
+
+template <typename T>
+void configure_helicity_state_counts(T& data,
+                                     const Helicity_settings& hel_settings)
+{
+  // For helicity sampling, we need to hold the corresponding external
+  // states only.  For helicity summing, we want to precalculate and hold
+  // external states in both their "+" and "-" helicities.
+  // Strictly speaking, we do not need one of 2*n_ptcl states when using
+  // parity-symmetric summing, but its calculation time is negligible.
+  data.n_external_helicity_states = data.n_ptcl;
+  if (hel_settings.treatment == Helicity_treatment::summed)
+    data.n_external_helicity_states *= 2;
+}
+
+template <typename T>
+void configure_momentum_storage(T& data)
+{
+  data.e.resize(
+      data.batch_size * (data.n_internal_states + data.n_external_states), 0.0);
+  data.px.resize(
+      data.batch_size * (data.n_internal_states + data.n_external_states), 0.0);
+  data.py.resize(
+      data.batch_size * (data.n_internal_states + data.n_external_states), 0.0);
+  data.pz.resize(
+      data.batch_size * (data.n_internal_states + data.n_external_states), 0.0);
+}
+
+template <typename T>
+void configure_current_storage(T& data)
+{
+  data.c0.resize(data.batch_size *
+                 (data.n_internal_states + data.n_external_helicity_states));
+  data.c1.resize(data.batch_size *
+                 (data.n_internal_states + data.n_external_helicity_states));
+  data.c2.resize(data.batch_size *
+                 (data.n_internal_states + data.n_external_helicity_states));
+  data.c3.resize(data.batch_size *
+                 (data.n_internal_states + data.n_external_helicity_states));
+}
+
+template <typename T>
+void configure_storage(T& data, const Helicity_settings& hel_settings)
+{
+  // Event weights
+  data.w.resize(data.batch_size, 1.0);
+
+  // Random numbers for sampling momenta
+  int n_random_numbers {data.batch_size * (4 * (data.n_ptcl - 2))};
+  // Optionally add one random number for helicity sampling
+  if (hel_settings.treatment == Helicity_treatment::sampled)
+    n_random_numbers++;
+  data.r.resize(n_random_numbers, -1.0);
+
+  configure_momentum_storage(data);
+
+  // Longitudinal momentum fractions
+  data.x1.resize(data.batch_size, 1.0);
+  data.x2.resize(data.batch_size, 1.0);
+
+  // Kinematic information (redundant, but we need some scratch storage for
+  // calculations)
+  data.y.resize(data.batch_size * (data.n_ptcl - 2));
+  data.phi.resize(data.batch_size * (data.n_ptcl - 2));
+
+  configure_current_storage(data);
+
+  data.me_real.resize(data.batch_size * data.n_me, 0.0);
+  data.me_imag.resize(data.batch_size * data.n_me, 0.0);
+}
+
+template <typename T>
+void configure_particle_and_helicity_storage(T& data, const Process& proc)
+{
+  // TODO: Consider to let Process fill external particle numbers instead of
+  // asking Process here for the individual ones. As it is now, we break our
+  // paradigm!
+  // More generally, we should try to extract `Process_data` and `Batch_data`
+  // from `Event_data`, perhaps even put them into shared memory when using
+  // CUDA.
+  data.ptcl.resize(data.n_internal_states + data.n_external_states);
+  for (int i {0}; i < data.n_ptcl; ++i) {
+    data.ptcl[i] = proc.particle_all_outgoing(i);
+  }
+  data.hels.resize(data.n_internal_states);
+
+}
+
+template <typename T> void configure_internal_state_count(T& data)
+{
+  data.n_internal_states = (data.n_ptcl * (data.n_ptcl - 1)) / 2;
+}
+
+template <typename T>
+void configure_matrix_element_counts(T& data,
+                                     const Helicity_settings& hel_settings)
+{
+  // For cached helicity summing, we need to store twice the number of
+  // matrix elements, both for the "+" and the "-" helicity of the final
+  // current.
+  data.n_me = data.n_perm;
+  if (hel_settings.cached_summing())
+    data.n_me *= 2;
+}
+
+} // namespace detail
 
 #endif

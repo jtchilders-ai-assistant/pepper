@@ -30,7 +30,14 @@ struct Device_event_data {
   ~Device_event_data();
   void initialise_device_data();
 
-  int batch_size, n_ptcl, n_perm, n_external_states, n_external_helicity_states;
+  int batch_size;
+  int n_ptcl;
+  int n_perm;
+  int n_internal_states;
+  int n_external_states;
+  int n_external_helicity_states;
+  int n_me;
+
   thrust::device_vector<double> w;
   thrust::device_vector<double> r;
   thrust::device_vector<double> e, px, py, pz;
