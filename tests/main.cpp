@@ -291,6 +291,7 @@ DOCTEST_TEST_CASE("gggg event")
     const int finally_contracted_index {gen.permutations().get(p, 0)};
     gen.bg_recursion().prepare(evt, gen.helicity_configurations(),
                                gen.permutations(), p);
+    evt.pull_momenta_from_device();
     // Check momentum conservation after summing internal momenta.
     DOCTEST_CHECK(evt.internal_e(0, n_ptcl * (n_ptcl - 1) / 2 - 1) ==
                   doctest::Approx(-evt.e(0, finally_contracted_index)));
