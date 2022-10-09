@@ -72,10 +72,10 @@ void Settings::read(int argc, char** argv)
       device_id = atoi(optarg);
       break;
     case 'o':
-      event_output_path = atoi(optarg);
+      event_output_path = optarg;
       break;
     case 'Q':
-      event_output_disabled = false;
+      event_output_disabled = true;
       break;
     case 'c':
       msg_coloured = false;
