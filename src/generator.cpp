@@ -162,14 +162,27 @@ MC_result Generator::generate_batches(int n_batches)
   INFO("Begin generating ", n_batches, " event batch(es)");
   rng.reset();
 
-  double sum {0.0};
-  double sum2 {0.0};
-
   const int n_qcd_perm {perm.n_qcd()};
-  int n_nonzero = 0;
 
   const bool should_precalculate_all_external_states {
       hel_conf.settings().treatment == Helicity_treatment::summed};
+
+  // Prepare calculation of running Monte-Carlo sums and results
+  MC_result result;
+  double sum {0.0};
+  double sum2 {0.0};
+  const int n_events {n_batches * evt.batch_size()};
+  double prefac {1.0};
+  prefac *= proc.averaging_factor(hel_conf.settings());
+  prefac *= proc.coupling_factor();
+  prefac *= proc.final_state_symmetry_factor();
+  prefac *= hel_conf.sampling_factor();
+  if (!me2_only) {
+    prefac *= rambo.flux_factor();
+    prefac *= 3.89379656e8; // conversion from natural units to GeV
+  }
+  if (hel_conf.settings().parity_symmetric_summing())
+    prefac *= 2.0;
 
   for (int b {0}; b < n_batches; ++b) {
     evt.fill_r();
@@ -179,7 +192,6 @@ MC_result Generator::generate_batches(int n_batches)
     const int n_passed = evt.n_nonzero();
     if (n_passed == 0)
       continue;
-    n_nonzero += n_passed;
     if (!me2_only)
       rambo.update_weights(evt);
     evt.debug_w(0);
@@ -221,8 +233,19 @@ MC_result Generator::generate_batches(int n_batches)
       colour_summer.update_me2(evt, hel_conf.settings());
     }
 
+    // Update running Monte-Carlo sums
     sum += evt.xs_sum();
     sum2 += evt.xs2_sum();
+
+    // Update current Monte-Carlo result
+    result.mean = prefac * sum / n_events;
+    if (n_events < 2)
+      result.sigma = result.mean;
+    else
+      result.sigma = std::sqrt(
+          (prefac * prefac * sum2 / n_events - result.mean * result.mean) /
+          (n_events - 1));
+    result.n_nonzero += n_passed;
 
 #if HepMC3_FOUND
     // TODO: Make this compatible with running on device:
@@ -234,29 +257,6 @@ MC_result Generator::generate_batches(int n_batches)
     }
 #endif
   }
-
-  double prefac {1.0};
-  prefac *= proc.averaging_factor(hel_conf.settings());
-  prefac *= proc.coupling_factor();
-  prefac *= proc.final_state_symmetry_factor();
-  prefac *= hel_conf.sampling_factor();
-  if (!me2_only) {
-    prefac *= rambo.flux_factor();
-    prefac *= 3.89379656e8; // conversion from natural units to GeV
-  }
-  if (hel_conf.settings().parity_symmetric_summing())
-    prefac *= 2.0;
-
-  const int n_events {n_batches * evt.batch_size()};
-  MC_result result;
-  result.mean = prefac * sum / n_events;
-  if (n_events < 2)
-    result.sigma = result.mean;
-  else
-    result.sigma = std::sqrt(
-        (prefac * prefac * sum2 / n_events - result.mean * result.mean) /
-        (n_events - 1));
-  result.n_nonzero = n_nonzero;
 
   return result;
 }
