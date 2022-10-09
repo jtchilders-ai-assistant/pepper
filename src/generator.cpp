@@ -171,7 +171,6 @@ MC_result Generator::generate_batches(int n_batches)
   MC_result result;
   double sum {0.0};
   double sum2 {0.0};
-  const int n_events {n_batches * evt.batch_size()};
   double prefac {1.0};
   prefac *= proc.averaging_factor(hel_conf.settings());
   prefac *= proc.coupling_factor();
@@ -184,60 +183,63 @@ MC_result Generator::generate_batches(int n_batches)
   if (hel_conf.settings().parity_symmetric_summing())
     prefac *= 2.0;
 
-  for (int b {0}; b < n_batches; ++b) {
+  for (int b {0}, n_zero_batches {0}; b < n_batches; ++b) {
     evt.fill_r();
     evt.debug_r(0);
     rambo.fill_momenta(evt);
     cuts.fill(evt);
     const int n_passed = evt.n_nonzero();
-    if (n_passed == 0)
-      continue;
-    if (!me2_only)
-      rambo.update_weights(evt);
-    evt.debug_w(0);
-    colour_summer.reset_me2(evt);
-    evt.debug_p(0);
+    if (n_passed != 0) {
 
-    if (should_precalculate_all_external_states) {
-      hel_conf.precalculate_all_external_states(evt, proc);
-    }
+      if (!me2_only)
+        rambo.update_weights(evt);
+      evt.debug_w(0);
+      colour_summer.reset_me2(evt);
+      evt.debug_p(0);
 
-    for (hel_conf.reset(); hel_conf.advance(evt);) {
-      hel_conf.debug_current(evt);
-
-      if (!should_precalculate_all_external_states) {
-        hel_conf.precalculate_external_states(evt, proc);
+      if (should_precalculate_all_external_states) {
+        hel_conf.precalculate_all_external_states(evt, proc);
       }
-      evt.debug_c(0);
 
-      for (int qcd_perm_idx {0}, perm_idx {0}; qcd_perm_idx < n_qcd_perm;
-           ++qcd_perm_idx) {
-        bg.reset_matrix_elements(evt, hel_conf, qcd_perm_idx);
-        for (int qed_perm_idx {0}; qed_perm_idx < perm.n_qed(qcd_perm_idx);
-             ++qed_perm_idx, ++perm_idx) {
-          bg.prepare(evt, hel_conf, perm, perm_idx);
-          for (Ptcl_num boson : active_neutral_gauge_bosons) {
-            bg.set_active_neutral_gauge_boson(boson);
-            if (boson == PHOTON) {
-              bg.reset_internal_currents(evt);
-            } else {
-              bg.reset_internal_currents_for_qed_dependants(evt);
+      for (hel_conf.reset(); hel_conf.advance(evt);) {
+        hel_conf.debug_current(evt);
+
+        if (!should_precalculate_all_external_states) {
+          hel_conf.precalculate_external_states(evt, proc);
+        }
+        evt.debug_c(0);
+
+        for (int qcd_perm_idx {0}, perm_idx {0}; qcd_perm_idx < n_qcd_perm;
+             ++qcd_perm_idx) {
+          bg.reset_matrix_elements(evt, hel_conf, qcd_perm_idx);
+          for (int qed_perm_idx {0}; qed_perm_idx < perm.n_qed(qcd_perm_idx);
+               ++qed_perm_idx, ++perm_idx) {
+            bg.prepare(evt, hel_conf, perm, perm_idx);
+            for (Ptcl_num boson : active_neutral_gauge_bosons) {
+              bg.set_active_neutral_gauge_boson(boson);
+              if (boson == PHOTON) {
+                bg.reset_internal_currents(evt);
+              } else {
+                bg.reset_internal_currents_for_qed_dependants(evt);
+              }
+              bg.perform(evt);
+              bg.update_matrix_elements(evt, hel_conf, perm, qcd_perm_idx);
             }
-            bg.perform(evt);
-            bg.update_matrix_elements(evt, hel_conf, perm, qcd_perm_idx);
           }
         }
-      }
-      evt.debug_me(0);
+        evt.debug_me(0);
 
-      colour_summer.update_me2(evt, hel_conf.settings());
+        colour_summer.update_me2(evt, hel_conf.settings());
+      }
+
+      // Update running Monte-Carlo sums
+      sum += evt.xs_sum();
+      sum2 += evt.xs2_sum();
+
     }
 
-    // Update running Monte-Carlo sums
-    sum += evt.xs_sum();
-    sum2 += evt.xs2_sum();
-
     // Update current Monte-Carlo result
+    const int n_events {(b + 1) * evt.batch_size()};
     result.mean = prefac * sum / n_events;
     if (n_events < 2)
       result.sigma = result.mean;
@@ -247,13 +249,27 @@ MC_result Generator::generate_batches(int n_batches)
           (n_events - 1));
     result.n_nonzero += n_passed;
 
-#if HepMC3_FOUND
-    // TODO: Make this compatible with running on device:
-    // - pull event information from device (momenta, weights)
-    // - perform the writing on the host asynchronously somehow,
-    //   only wait if previous write is not concluded yet
-    if (hepmc3_writer) {
-      hepmc3_writer->write(evt, b);
+#if HepMC3_FOUND && !CUDA_FOUND
+    if (n_passed != 0) {
+      // TODO: Make this compatible with running on device:
+      // - add CUDA-compatible implementation of apply_weight_prefactor
+      // - pull event information from device (momenta, weights)
+      // - perform the writing on the host asynchronously somehow,
+      //   only wait if previous write is not concluded yet
+      // TODO: In write(), we use w*me2, which is a bit weird; So do something
+      // like w *= me2 above.
+      evt.apply_weight_prefactor(prefac * n_passed /
+                                 ((1 + n_zero_batches) * evt.batch_size()));
+      n_zero_batches = 0;
+      if (hepmc3_writer) {
+        hepmc3_writer->write(evt, result, b);
+      }
+    }
+    else {
+      n_zero_batches++;
+      if (b == n_batches - 1) {
+        b--;
+      }
     }
 #endif
   }

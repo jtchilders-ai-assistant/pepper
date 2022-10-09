@@ -24,13 +24,15 @@ Hepmc3_writer::Hepmc3_writer(std::ostream& stream)
   initialise_writer(stream);
 }
 
-void Hepmc3_writer::write(const Event_data& evt, int batch)
+void Hepmc3_writer::write(const Event_data& evt, const MC_result& mc_result,
+                          int batch)
 {
   const int batch_size {evt.batch_size()};
   for (int i {0}; i < batch_size; ++i) {
 
-    GenEvent gen_evt {Units::GEV, Units::MM};
+    GenEvent gen_evt {gen_run_info, Units::GEV, Units::MM};
     gen_evt.set_event_number(batch * batch_size + i);
+    gen_evt.weights()[0] = evt.w(i) * evt.me2(i);
 
     GenVertexPtr gen_vertex = std::make_shared<GenVertex>();
     for (int p {0}; p < evt.n_ptcl(); ++p) {
@@ -43,7 +45,7 @@ void Hepmc3_writer::write(const Event_data& evt, int batch)
       }
       GenParticlePtr ptcl {std::make_shared<GenParticle>(
           hepmc3_mom, ptcl_num,
-          static_cast<int>(Hepmc3_particle_status::documentation))};
+          static_cast<int>(Hepmc3_particle_status::undecayed_physical))};
       if (evt.e(i, p) < 0.0)
         gen_vertex->add_particle_in(ptcl);
       else
@@ -51,13 +53,14 @@ void Hepmc3_writer::write(const Event_data& evt, int batch)
     }
     gen_evt.add_vertex(gen_vertex);
 
-    // TODO: Add cross section
-    /*
-    std::shared_ptr<GenCrossSection> cross_section =
-    std::make_shared<GenCrossSection>();
-    gen_evt.add_attribute("GenCrossSection",cross_section);
-    cross_section->set_cross_section(0.0, 0.0);
-    */
+    if (i == batch_size - 1) {
+      std::shared_ptr<GenCrossSection> cross_section =
+          std::make_shared<GenCrossSection>();
+      cross_section->set_cross_section(mc_result.mean, mc_result.sigma,
+                                       (batch + 1) * batch_size,
+                                       mc_result.n_nonzero);
+      gen_evt.add_attribute("GenCrossSection", cross_section);
+    }
 
     ascii_writer->write_event(gen_evt);
   }

@@ -2,6 +2,7 @@
 #define BG2_HEPMC3_WRITER_H
 
 #include "config.h"
+#include "math.h"
 #include <memory>
 #include <string>
 
@@ -16,7 +17,7 @@ public:
   Hepmc3_writer(const std::string& filename);
   Hepmc3_writer(std::ostream&);
 
-  void write(const Event_data&, int batch);
+  void write(const Event_data&, const MC_result&, int batch);
 
 private:
   template <class T> void initialise_writer(T& out)
@@ -24,6 +25,7 @@ private:
     gen_run_info = std::make_shared<HepMC3::GenRunInfo>();
     HepMC3::GenRunInfo::ToolInfo gen_tool_info {PROJECT_NAME, PROJECT_VERSION, ""};
     gen_run_info->tools().push_back(gen_tool_info);
+    gen_run_info->set_weight_names({""});
     ascii_writer = std::make_unique<HepMC3::WriterAscii>(out, gen_run_info);
   }
   std::shared_ptr<HepMC3::GenRunInfo> gen_run_info;

@@ -6,6 +6,7 @@
 #include "cuts.h"
 #include "event_data.h"
 #include "helicity_configurations.h"
+#include "math.h"
 #include "permutations.h"
 #include "process.h"
 #include "rambo.h"
@@ -18,12 +19,6 @@
 
 struct Settings;
 struct SM_parameters;
-
-struct MC_result {
-  double mean {0.0};
-  double sigma {0.0};
-  int n_nonzero {0};
-};
 
 class Generator {
 public:

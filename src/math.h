@@ -32,6 +32,12 @@ using namespace std::complex_literals;
 #endif
 using C = Complex::complex<double>;
 
+struct MC_result {
+  double mean {0.0};
+  double sigma {0.0};
+  int n_nonzero {0};
+};
+
 CUDA_CALLABLE
 inline int factorial(int n) noexcept
 {
