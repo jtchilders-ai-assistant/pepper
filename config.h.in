@@ -1,2 +1,7 @@
+#cmakedefine PROJECT_NAME "@PROJECT_NAME@"
+#cmakedefine PROJECT_VERSION "@PROJECT_VERSION@"
+
 #cmakedefine01 CUDA_FOUND
+#cmakedefine01 HepMC3_FOUND
+
 #cmakedefine01 FORCE_HOST_RNG

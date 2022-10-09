@@ -1,4 +1,4 @@
-if (NOT DEFINED CUDA_DISABLED)
+if (NOT CUDA_DISABLED)
 
   find_package(CUDAToolkit)
   set(CUDA_FOUND ${CUDAToolkit_FOUND})

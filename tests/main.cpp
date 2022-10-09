@@ -44,6 +44,7 @@ int main(int argc, char** argv)
   settings.n_batches = 1;
   settings.me2_only = true;
   settings.msg_verbosity = Msg::Verbosity::warn;
+  settings.event_output_disabled = true;
   settings.read(args.argc(), args.argv());
   Msg::configure(settings);
   cuda_set_device(settings.device_id);

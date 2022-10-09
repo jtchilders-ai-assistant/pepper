@@ -20,6 +20,17 @@ Generator::Generator(const Settings& s, const SM_parameters& sm, Process _proc)
   // recursion pass with the Z as a propagator (instead of the photon).
   if (proc.n_lepton_pairs() > 0 && sm.ew.z_enabled)
     active_neutral_gauge_bosons.push_back(Z);
+
+#if HepMC3_FOUND
+  if (!s.event_output_disabled) {
+    if (s.event_output_path != "") {
+      hepmc3_writer = std::make_unique<Hepmc3_writer>(s.event_output_path);
+    }
+    else {
+      hepmc3_writer = std::make_unique<Hepmc3_writer>(std::cout);
+    }
+  }
+#endif
 }
 
 void Generator::optimise()
@@ -212,6 +223,16 @@ MC_result Generator::generate_batches(int n_batches)
 
     sum += evt.xs_sum();
     sum2 += evt.xs2_sum();
+
+#if HepMC3_FOUND
+    // TODO: Make this compatible with running on device:
+    // - pull event information from device (momenta, weights)
+    // - perform the writing on the host asynchronously somehow,
+    //   only wait if previous write is not concluded yet
+    if (hepmc3_writer) {
+      hepmc3_writer->write(evt, b);
+    }
+#endif
   }
 
   double prefac {1.0};

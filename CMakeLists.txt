@@ -1,10 +1,14 @@
 cmake_minimum_required(VERSION 3.22.1)
-project(bg2)
+project(BlockGen VERSION 2.0.0)
+
+option(CUDA_DISABLED "Disables CUDA support")
+option(HEPMC3_DISABLED "Disables HepMC3 support.")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
 
 include(CMake/EnableCUDAAndThrust.cmake)
+include(CMake/EnableHepMC3.cmake)
 
 configure_file (
   "${PROJECT_SOURCE_DIR}/config.h.in"
@@ -41,7 +45,7 @@ add_compile_options(
 
 include_directories(.)
 
-add_library(bg2lib
+set(BG2_LIB_SOURCES
   src/compiler_warning_macros.h
   src/host_event_data.h
   src/event_data.cpp
@@ -103,6 +107,15 @@ add_library(bg2lib
   src/bitmask/bitmask.h
 )
 
+if (HepMC3_FOUND)
+  set(BG2_LIB_SOURCES ${BG2_LIB_SOURCES}
+    src/hepmc3_writer.h
+    src/hepmc3_writer.cpp
+  )
+endif()
+
+add_library(bg2lib ${BG2_LIB_SOURCES})
+
 if (CUDA_FOUND)
   set_source_files_properties(
     src/colour_factors.cpp
@@ -141,5 +154,12 @@ if (CUDA_FOUND)
 
   target_link_libraries(bg2 bg2cudalib ${CUDA_curand_LIBRARY} Thrust)
   target_link_libraries(bg2_test bg2cudalib ${CUDA_curand_LIBRARY} Thrust)
+
+endif()
+
+if (HepMC3_FOUND)
+
+  target_link_libraries(bg2 ${HEPMC3_LIBRARIES})
+  target_link_libraries(bg2_test ${HEPMC3_LIBRARIES})
 
 endif()

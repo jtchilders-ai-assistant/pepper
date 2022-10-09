@@ -25,6 +25,8 @@ void Settings::read(int argc, char** argv)
       {"me2-only", no_argument, NULL, 'm'},
       {"dummy-colour-factors-allowed", no_argument, NULL, 'C'},
       {"device", required_argument, NULL, 'D'},
+      {"output", required_argument, NULL, 'o'},
+      {"output-disabled", no_argument, NULL, 'Q'},
       {"no-color", no_argument, NULL, 'c'},
       {"quiet", no_argument, NULL, 'q'},
       {"verbose", no_argument, NULL, 'v'},
@@ -33,7 +35,7 @@ void Settings::read(int argc, char** argv)
   int getopt_err = 0;
   char c;
   int n_verbosity_flags {0};
-  while ((c = getopt_long(argc, argv, ":p:b:n:S::F:D:mCcqvd", longopts, NULL)) != -1) {
+  while ((c = getopt_long(argc, argv, ":p:b:n:S::F:D:o:QmCcqvd", longopts, NULL)) != -1) {
     switch (c) {
     case 'p':
       process = optarg;
@@ -68,6 +70,12 @@ void Settings::read(int argc, char** argv)
       break;
     case 'D':
       device_id = atoi(optarg);
+      break;
+    case 'o':
+      event_output_path = atoi(optarg);
+      break;
+    case 'Q':
+      event_output_disabled = false;
       break;
     case 'c':
       msg_coloured = false;
@@ -126,6 +134,7 @@ int Settings::print_short_help_and_exit(int argc, char** argv)
   assert(argc > 0);
   println("Usage: ", argv[0], " [-p <process_string>]", " [-b <batch_size>]",
           " [-n <n_batches>]", " [-S[c][p]]", " [--no-colour]",
+          " [-o|--output <event_output_file>]", " [-Q|--output-disabled]",
           " [-q|--quiet]", " [-v|--verbose]", " [-d|--debug]", '\n');
   exit(1);
 }
