@@ -1,5 +1,5 @@
-#ifndef FLOATING_POINT_COMPARISONS_H
-#define FLOATING_POINT_COMPARISONS_H
+#ifndef BG2_FLOATING_POINT_COMPARISONS_H
+#define BG2_FLOATING_POINT_COMPARISONS_H
 
 #include "cuda_utilities.h"
 #include "math.h"

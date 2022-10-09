@@ -1,5 +1,5 @@
-#ifndef HELICITY_CONFIGURATIONS_H
-#define HELICITY_CONFIGURATIONS_H
+#ifndef BG2_HELICITY_CONFIGURATIONS_H
+#define BG2_HELICITY_CONFIGURATIONS_H
 
 #include "bitmask/bitmask.h"
 #include "helicity.h"

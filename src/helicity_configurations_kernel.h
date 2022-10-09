@@ -1,5 +1,5 @@
-#ifndef HELICITY_CONFIGURATIONS_KERNEL_H
-#define HELICITY_CONFIGURATIONS_KERNEL_H
+#ifndef BG2_HELICITY_CONFIGURATIONS_KERNEL_H
+#define BG2_HELICITY_CONFIGURATIONS_KERNEL_H
 
 #include "cuda_utilities.h"
 #include "device_event_data.cuh"

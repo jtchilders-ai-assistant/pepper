@@ -1,5 +1,5 @@
-#ifndef CVEC4_H
-#define CVEC4_H
+#ifndef BG2_CVEC4_H
+#define BG2_CVEC4_H
 
 #include "cuda_utilities.h"
 #include "math.h"

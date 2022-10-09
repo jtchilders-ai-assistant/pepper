@@ -1,5 +1,5 @@
-#ifndef UTILITIES_H
-#define UTILITIES_H
+#ifndef BG2_UTILITIES_H
+#define BG2_UTILITIES_H
 
 #include <string>
 

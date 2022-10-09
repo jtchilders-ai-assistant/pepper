@@ -1,5 +1,5 @@
-#ifndef DYCK_PERMUTATION_H
-#define DYCK_PERMUTATION_H
+#ifndef BG2_DYCK_PERMUTATION_H
+#define BG2_DYCK_PERMUTATION_H
 
 #include <map>
 #include <vector>

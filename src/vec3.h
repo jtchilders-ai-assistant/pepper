@@ -1,5 +1,5 @@
-#ifndef VEC3_H
-#define VEC3_H
+#ifndef BG2_VEC3_H
+#define BG2_VEC3_H
 
 #include "cuda_utilities.h"
 #include <array>

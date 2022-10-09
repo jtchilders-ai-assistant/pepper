@@ -1,5 +1,5 @@
-#ifndef EXTERNAL_STATE_BUILDERS_H
-#define EXTERNAL_STATE_BUILDERS_H
+#ifndef BG2_EXTERNAL_STATE_BUILDERS_H
+#define BG2_EXTERNAL_STATE_BUILDERS_H
 
 #include "config.h"
 #include "cuda_utilities.h"

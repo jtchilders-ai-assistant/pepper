@@ -1,5 +1,5 @@
-#ifndef COLOUR_SUMMER_H
-#define COLOUR_SUMMER_H
+#ifndef BG_COLOUR_SUMMER_H
+#define BG_COLOUR_SUMMER_H
 
 #include "colour_factors.h"
 

@@ -1,5 +1,5 @@
-#ifndef PERMUTATION_H
-#define PERMUTATION_H
+#ifndef BG2_PERMUTATION_H
+#define BG2_PERMUTATION_H
 
 #include "config.h"
 #include <vector>

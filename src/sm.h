@@ -1,5 +1,5 @@
-#ifndef SM_H
-#define SM_H
+#ifndef BG2_SM_H
+#define BG2_SM_H
 
 #include <cmath>
 #include <string>

@@ -1,5 +1,5 @@
-#ifndef RNG_H
-#define RNG_H
+#ifndef BG2_RNG_H
+#define BG2_RNG_H
 
 #include "config.h"
 #include "print.h"

@@ -1,5 +1,5 @@
-#ifndef CUTS_H
-#define CUTS_H
+#ifndef BG2_CUTS_H
+#define BG2_CUTS_H
 
 #include "config.h"
 #include <chrono>

@@ -1,5 +1,5 @@
-#ifndef MASSLESS_RAMBO_H
-#define MASSLESS_RAMBO_H
+#ifndef BG2_MASSLESS_RAMBO_H
+#define BG2_MASSLESS_RAMBO_H
 
 #include "config.h"
 #include "print.h"

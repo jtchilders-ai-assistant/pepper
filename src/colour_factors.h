@@ -1,5 +1,5 @@
-#ifndef COLOUR_FACTORS_H
-#define COLOUR_FACTORS_H
+#ifndef BG_COLOUR_FACTORS_H
+#define BG_COLOUR_FACTORS_H
 
 #include "cuda_utilities.h"
 #include <string>

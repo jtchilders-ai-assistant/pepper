@@ -1,5 +1,5 @@
-#ifndef COMPILER_WARNING_MACROS_H
-#define COMPILER_WARNING_MACROS_H
+#ifndef BG2_COMPILER_WARNING_MACROS_H
+#define BG2_COMPILER_WARNING_MACROS_H
 
 // NOTE: most of this file has been initially extracted from the doctest header
 

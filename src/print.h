@@ -1,5 +1,5 @@
-#ifndef PRINT_H
-#define PRINT_H
+#ifndef BG2_PRINT_H
+#define BG2_PRINT_H
 
 #include <iostream>
 #include <map>

@@ -1,5 +1,5 @@
-#ifndef RECURSION_KERNEL_H
-#define RECURSION_KERNEL_H
+#ifndef BG2_RECURSION_KERNEL_H
+#define BG2_RECURSION_KERNEL_H
 
 #include "cuda_utilities.h"
 #include "device_event_data.cuh"

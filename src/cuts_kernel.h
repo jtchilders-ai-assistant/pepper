@@ -1,5 +1,5 @@
-#ifndef CUTS_KERNEL_H
-#define CUTS_KERNEL_H
+#ifndef BG2_CUTS_KERNEL_H
+#define BG2_CUTS_KERNEL_H
 
 #include "cuda_utilities.h"
 #include "cuts.h"

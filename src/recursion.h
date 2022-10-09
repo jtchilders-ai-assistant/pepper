@@ -1,5 +1,5 @@
-#ifndef RECURSION_H
-#define RECURSION_H
+#ifndef BG2_RECURSION_H
+#define BG2_RECURSION_H
 
 #include "math.h"
 #include "print.h"

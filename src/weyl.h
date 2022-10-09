@@ -1,5 +1,5 @@
-#ifndef WEYL_H
-#define WEYL_H
+#ifndef BG2_WEYL_H
+#define BG2_WEYL_H
 
 #include "cuda_utilities.h"
 #include "helicity.h"

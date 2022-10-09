@@ -1,5 +1,5 @@
-#ifndef HOST_EVENT_DATA_H
-#define HOST_EVENT_DATA_H
+#ifndef BG2_HOST_EVENT_DATA_H
+#define BG2_HOST_EVENT_DATA_H
 
 #include "helicity.h"
 #include "math.h"

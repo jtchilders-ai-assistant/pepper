@@ -1,5 +1,5 @@
-#ifndef GENERATOR_H
-#define GENERATOR_H
+#ifndef BG2_GENERATOR_H
+#define BG2_GENERATOR_H
 
 #include "colour_summer.h"
 #include "config.h"

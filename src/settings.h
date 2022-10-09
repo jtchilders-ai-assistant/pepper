@@ -1,5 +1,5 @@
-#ifndef SETTINGS_H
-#define SETTINGS_H
+#ifndef BG2_SETTINGS_H
+#define BG2_SETTINGS_H
 
 #include "helicity_configurations.h"
 #include "print.h"

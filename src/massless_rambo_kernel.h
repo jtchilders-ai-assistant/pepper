@@ -1,5 +1,5 @@
-#ifndef MASSLESS_RAMBO_KERNEL_H
-#define MASSLESS_RAMBO_KERNEL_H
+#ifndef BG2_MASSLESS_RAMBO_KERNEL_H
+#define BG2_MASSLESS_RAMBO_KERNEL_H
 
 #include "cuda_utilities.h"
 #include "device_event_data.cuh"

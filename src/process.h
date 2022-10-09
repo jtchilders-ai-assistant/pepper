@@ -1,5 +1,5 @@
-#ifndef PROCESS_H
-#define PROCESS_H
+#ifndef BG2_PROCESS_H
+#define BG2_PROCESS_H
 
 #include "sm.h"
 

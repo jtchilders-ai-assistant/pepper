@@ -1,5 +1,5 @@
-#ifndef MASS_DRESSER_KERNEL_H
-#define MASS_DRESSER_KERNEL_H
+#ifndef BG2_MASS_DRESSER_KERNEL_H
+#define BG2_MASS_DRESSER_KERNEL_H
 
 #include "cuda_utilities.h"
 #include "device_event_data.cuh"

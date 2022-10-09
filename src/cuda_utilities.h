@@ -1,5 +1,5 @@
-#ifndef CUDA_UTILITIES_H
-#define CUDA_UTILITIES_H
+#ifndef BG2_CUDA_UTILITIES_H
+#define BG2_CUDA_UTILITIES_H
 
 #include "config.h"
 

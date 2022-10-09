@@ -1,5 +1,5 @@
-#ifndef SYSTEM_H
-#define SYSTEM_H
+#ifndef BG2_SYSTEM_H
+#define BG2_SYSTEM_H
 
 #include <string>
 

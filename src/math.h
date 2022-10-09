@@ -1,5 +1,5 @@
-#ifndef MATH_H
-#define MATH_H
+#ifndef BG2_MATH_H
+#define BG2_MATH_H
 
 #include "config.h"
 #include "cuda_utilities.h"

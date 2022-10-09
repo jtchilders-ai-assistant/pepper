@@ -1,5 +1,5 @@
-#ifndef EVENT_DATA_H
-#define EVENT_DATA_H
+#ifndef BG2_EVENT_DATA_H
+#define BG2_EVENT_DATA_H
 
 #include "config.h"
 #include "cuda_utilities.h"
