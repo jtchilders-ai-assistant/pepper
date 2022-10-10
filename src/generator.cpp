@@ -183,7 +183,8 @@ MC_result Generator::generate_batches(int n_batches)
   if (hel_conf.settings().parity_symmetric_summing())
     prefac *= 2.0;
 
-  for (int b {0}, n_zero_batches {0}; b < n_batches; ++b) {
+  for (int b {0}, n_zero_batches_since_last_event_output {0}; b < n_batches;
+       ++b) {
     evt.fill_r();
     evt.debug_r(0);
     rambo.fill_momenta(evt);
@@ -250,27 +251,45 @@ MC_result Generator::generate_batches(int n_batches)
     result.n_nonzero += n_passed;
 
 #if HepMC3_FOUND && !CUDA_FOUND
-    if (n_passed != 0) {
-      // TODO: Make this compatible with running on device:
-      // - add CUDA-compatible implementation of apply_weight_prefactor
-      // - pull event information from device (momenta, weights)
-      // - perform the writing on the host asynchronously somehow,
-      //   only wait if previous write is not concluded yet
-      // TODO: In write(), we use w*me2, which is a bit weird; So do something
-      // like w *= me2 above.
-      evt.apply_weight_prefactor(prefac * n_passed /
-                                 ((1 + n_zero_batches) * evt.batch_size()));
-      n_zero_batches = 0;
-      if (hepmc3_writer) {
+    if (hepmc3_writer) {
+      if (n_passed != 0) {
+        // We only write non-zero events to not waste I/O.
+
+        // TODO: Make this compatible with running on device:
+        // - add CUDA-compatible implementation of apply_weight_prefactor
+        // - pull event information from device (momenta, weights)
+        // - perform the writing on the host asynchronously somehow,
+        //   only wait if previous write is not concluded yet
+        // TODO: In write(), we use w*me2, which is a bit weird; So do something
+        // like w *= me2 above.
+
+        // As we only write non-zero events, we need to take into account the
+        // zeros by multiplying with n_passed / n_batch. Since we might have
+        // skipped entire batches with zeros only, we have to take them into
+        // account here also, by adding n_zero_batches_since_last_event_output *
+        // batch_size to calculate n_batch.
+        evt.apply_weight_prefactor(
+            prefac * n_passed /
+            ((1 + n_zero_batches_since_last_event_output) * evt.batch_size()));
+        n_zero_batches_since_last_event_output = 0;
+
+        // Now the weights are correct and we can pass the event batch data to
+        // the write.
         hepmc3_writer->write(evt, result, b);
       }
-    }
-    else {
-      n_zero_batches++;
-      if (b == n_batches - 1) {
-        b--;
+      else {
+        // All events in this batch have a zero weight, remember this for a
+        // correct weight normalisation later.
+        n_zero_batches_since_last_event_output++;
+        if (b == n_batches - 1) {
+          // We do not want to end with an all-zero batch, as this would break
+          // the normalisation of our event writeout. So, try again.
+          b--;
+        }
       }
     }
+#else
+    (void)n_zero_batches_since_last_event_output;
 #endif
   }
 
