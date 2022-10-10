@@ -22,6 +22,7 @@ std::string to_string(Helicity_treatment h)
     return "Constant";
   }
   assert(false);
+  return "Unknown";
 }
 
 Helicity_summing_options to_helicity_summing_options(const std::string& s)
@@ -148,6 +149,7 @@ bool Helicity_configurations::advance(Event_data& evt)
   }
   }
   assert(false);
+  return false;
 }
 
 Helicity Helicity_configurations::helicity(int ptcl_idx) const
