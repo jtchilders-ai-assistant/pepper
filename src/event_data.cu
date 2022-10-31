@@ -116,11 +116,11 @@ void Event_data::fill_r()
   rng.fill_d(d->r);
 }
 
-double Event_data::r_hel() const
+double Event_data::r_hel(int block) const
 {
   // TODO: Probably move helicity random number to Batch_data, such that we do
   // not need to copy D->H here.
-  return d->r[(h.n_ptcl - 2) * 4 * h.batch_size];
+  return d->r[(h.n_ptcl - 2) * 4 * h.batch_size + block];
 }
 
 void Event_data::reset_me(int perm)

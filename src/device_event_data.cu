@@ -9,6 +9,7 @@ Device_event_data::Device_event_data(const Process& proc,
                                      int _n_perm, int _batch_size)
 {
   batch_size = _batch_size;
+  n_helicity_blocks = (_batch_size - 1) / HELICITY_BLOCK_SIZE + 1;
   n_ptcl = proc.n_ptcl();
   n_perm = _n_perm;
 
@@ -29,7 +30,9 @@ Device_event_data::Device_event_data(const Process& proc,
 }
 
 Device_event_data::Device_event_data(const Device_event_data& other)
-    : batch_size {other.batch_size}, n_ptcl {other.n_ptcl},
+    : batch_size {other.batch_size},
+      n_helicity_blocks {other.n_helicity_blocks},
+      n_ptcl {other.n_ptcl},
       n_perm {other.n_perm},
       n_internal_states {other.n_internal_states},
       n_external_states {other.n_external_states},
@@ -47,6 +50,7 @@ Device_event_data::Device_event_data(const Device_event_data& other)
 Device_event_data& Device_event_data::operator=(const Device_event_data& other)
 {
   batch_size = other.batch_size;
+  n_helicity_blocks = other.n_helicity_blocks;
   n_ptcl = other.n_ptcl;
   n_perm = other.n_perm;
   n_internal_states = other.n_internal_states;
@@ -82,6 +86,7 @@ void Device_event_data::initialise_device_data()
 {
   D_device_event_data data;
   data.batch_size = batch_size;
+  data.n_helicity_blocks = n_helicity_blocks;
   data._n_ptcl = n_ptcl;
   data.n_perm = n_perm;
   data.n_external_states = n_external_states;

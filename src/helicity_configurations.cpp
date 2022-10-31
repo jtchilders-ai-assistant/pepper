@@ -130,7 +130,8 @@ bool Helicity_configurations::advance(Event_data& evt)
   case Helicity_treatment::sampled: {
     if (_current != -1)
       return false;
-    int selector {ri(evt.r_hel(), 1, _n_helicities - n_inactive_helicities)};
+    // TODO: For now, use r_hel(0), but must be adapted to use helicity blocks
+    int selector {ri(evt.r_hel(0), 1, _n_helicities - n_inactive_helicities)};
     for (int i {0};; ++i) {
       if (active_helicities[i])
         selector--;

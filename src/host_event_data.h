@@ -9,6 +9,7 @@
 struct Host_event_data {
 
   int batch_size;
+  int n_helicity_blocks;
   int n_ptcl;
   int n_perm;
   int n_internal_states;

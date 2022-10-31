@@ -11,6 +11,8 @@
 #include <algorithm>
 #include <memory>
 
+#define HELICITY_BLOCK_SIZE 32
+
 #if CUDA_FOUND
 // We are trying to get away with a unique_ptr to a forward declaration Device_event_data,
 // because it requires a CUDA compiler to compile,
@@ -64,9 +66,9 @@ public:
 
   // Convenience methods to pick the appropriate random number for each purpose.
   double r_mom(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
-  double r_hel() const { return r(0, (h.n_ptcl - 2) * 4); }
+  double r_hel(int block) const { return r(block, (h.n_ptcl - 2) * 4); }
 #else
-  double r_hel() const;
+  double r_hel(int block) const;
 #endif
 
   Vec4 p(int evt, int ptcl) const
@@ -398,7 +400,7 @@ void configure_storage(T& data, const Helicity_settings& hel_settings)
   int n_random_numbers {data.batch_size * (4 * (data.n_ptcl - 2))};
   // Optionally add one random number for helicity sampling
   if (hel_settings.treatment == Helicity_treatment::sampled)
-    n_random_numbers++;
+    n_random_numbers += data.n_helicity_blocks;
   data.r.resize(n_random_numbers, -1.0);
 
   configure_momentum_storage(data);

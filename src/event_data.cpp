@@ -33,6 +33,7 @@ void Event_data::initialise_host_data(const Process& proc,
                                       int n_perm, int _batch_size)
 {
   h.batch_size = _batch_size;
+  h.n_helicity_blocks = (_batch_size - 1) / HELICITY_BLOCK_SIZE + 1;
   h.n_ptcl = proc.n_ptcl();
   h.n_perm = n_perm;
 
@@ -91,20 +92,6 @@ int Event_data::n_nonzero() const
 void Event_data::fill_r()
 {
   rng.fill_d(h.r);
-  return;
-
-  // Note: The below variant is designed for direct comparisons with BlockGen v1
-  // irrespective of the batch size.
-
-  for (int i {0}; i < h.batch_size; i++) {
-    for (int p {2}; p < h.n_ptcl; ++p) {
-      for (int c {0}; c < 4; ++c) {
-        h.r[((p - 2) * 4 + c) * h.batch_size + i] = rng.d();
-      }
-    }
-  }
-  if (h.r.size() > static_cast<size_t>(((h.n_ptcl - 2) * 4) * h.batch_size))
-    h.r[((h.n_ptcl - 2) * 4) * h.batch_size] = rng.d();
 }
 
 void Event_data::reset_me(int perm)
@@ -154,7 +141,9 @@ void Event_data::debug_r(int evt)
     DEBUG("p #", ptcl, " = ", r_mom(evt, ptcl, 2));
     DEBUG("p #", ptcl, " = ", r_mom(evt, ptcl, 3));
   }
-  DEBUG("h #", 0, " = ", r_hel());
+  for (int i {0}; i < h.n_helicity_blocks; ++i) {
+    DEBUG("h #", i, " = ", r_hel(i));
+  }
 #endif
 }
 

@@ -31,6 +31,7 @@ struct Device_event_data {
   void initialise_device_data();
 
   int batch_size;
+  int n_helicity_blocks;
   int n_ptcl;
   int n_perm;
   int n_internal_states;
@@ -54,6 +55,7 @@ struct Device_event_data {
 
 struct D_device_event_data {
   int batch_size;
+  int n_helicity_blocks;
   int _n_ptcl;
   int n_perm;
   int n_external_states;
