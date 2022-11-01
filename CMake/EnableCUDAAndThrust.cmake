@@ -18,7 +18,7 @@ if (NOT CUDA_DISABLED)
 
     # Enable experimental relexad constexpr to compile classes that use
     # constexpr operator[] calls to std::array, such as vec4.
-    set(CMAKE_CUDA_FLAGS "${CMAKE_CUDA_FLAGS} --expt-relaxed-constexpr")
+    set(CMAKE_CUDA_FLAGS "${CMAKE_CUDA_FLAGS} --expt-relaxed-constexpr -lineinfo")
 
   else()
 
