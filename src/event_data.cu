@@ -106,6 +106,11 @@ void Event_data::push_helicities_to_device()
   thrust::copy(h.hels.begin(), h.hels.end(), d->hels.begin());
 }
 
+void Event_data::push_helicity_configurations_to_device()
+{
+  thrust::copy(h.hel_conf_idx.begin(), h.hel_conf_idx.end(), d->hel_conf_idx.begin());
+}
+
 int Event_data::n_nonzero() const
 {
 return thrust::count_if(d->w.begin(), d->w.end(), is_nonzero());

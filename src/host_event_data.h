@@ -52,6 +52,7 @@ struct Host_event_data {
   // Particle types and helicities
   std::vector<Ptcl_num> ptcl;
   std::vector<Helicity> hels;
+  std::vector<int> hel_conf_idx;
 
   // Matrix elements
   std::vector<double> me_real;

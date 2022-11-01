@@ -76,7 +76,7 @@ Helicity_configurations::Helicity_configurations(const Helicity_settings& s,
     // the final contraction of the BG recursion twice, without re-calculating
     // the unchanging (n - 1)-current unnecessarily).
     for (int i {0}; i < _n_helicities; ++i) {
-      if (helicity(i, final_idx) == Helicity::minus)
+      if (calculate_helicity(i, final_idx) == Helicity::minus)
         set_enabled(i, false);
     }
   }
@@ -95,11 +95,10 @@ Helicity_configurations::Helicity_configurations(const Helicity_settings& s,
     // all helicities. Hence, we can calculate one half of the amplitudes, and
     // then multiply with a factor of 2.0 at the end.
     for (int i {0}; i < _n_helicities; ++i) {
-      if (helicity(i, idx) == Helicity::minus)
+      if (calculate_helicity(i, idx) == Helicity::minus)
         set_enabled(i, false);
     }
   }
-  reset();
 }
 
 Helicity_configurations::~Helicity_configurations()
@@ -118,54 +117,53 @@ void Helicity_configurations::set_enabled(int idx, bool enabled)
   }
 }
 
+void Helicity_configurations::reset(Event_data& evt)
+{
+  // Even if more than one helicity configuration index is stored (e.g. for
+  // helicity sampling), we only set the first element to -1. This is a
+  // convention.
+  evt.hel_conf_idx()[0] = -1;
+}
+
 bool Helicity_configurations::advance(Event_data& evt)
 {
+  // We use the first helicity configuration index to decide if we are in a
+  // state after being reset or not, see reset(Event_data&). Also, for
+  // non-sampled helicity treatments, we only have one entry anyway.
+  int& main_idx {evt.hel_conf_idx()[0]};
   switch (_settings.treatment) {
   case Helicity_treatment::summed: {
     do {
-      _current++;
-    } while (_current < _n_helicities && !active_helicities[_current]);
-    return (_current < _n_helicities);
+      main_idx++;
+    } while (main_idx < _n_helicities && !active_helicities[main_idx]);
+    return (main_idx < _n_helicities);
   }
   case Helicity_treatment::sampled: {
-    if (_current != -1)
+    if (main_idx != -1)
       return false;
-    // TODO: For now, use r_hel(0), but must be adapted to use helicity blocks
-    int selector {ri(evt.r_hel(0), 1, _n_helicities - n_inactive_helicities)};
-    for (int i {0};; ++i) {
-      if (active_helicities[i])
-        selector--;
-      if (selector == 0) {
-        _current = i;
-        return true;
+    const int n_helicity_blocks {evt.n_helicity_blocks()};
+    for (int b {0}; b < n_helicity_blocks; ++b) {
+      int selector {ri(evt.r_hel(b), 1, _n_helicities - n_inactive_helicities)};
+      for (int i {0};; ++i) {
+        if (active_helicities[i])
+          selector--;
+        if (selector == 0) {
+          evt.hel_conf_idx()[b] = i;
+          break;
+        }
       }
     }
-    assert(false);
+    return true;
   }
   case Helicity_treatment::fixed: {
-    if (_current != -1)
+    if (main_idx != -1)
       return false;
-    _current = fixed_current;
+    main_idx = fixed_current;
     return true;
   }
   }
   assert(false);
   return false;
-}
-
-Helicity Helicity_configurations::helicity(int ptcl_idx) const
-{
-  // Determine selected helicity configuration
-  assert((_settings.treatment == Helicity_treatment::fixed &&
-          _current == fixed_current) ||
-         (_settings.treatment != Helicity_treatment::fixed &&
-          (_current > -1 && _current < _n_helicities)));
-  return helicity(_current, ptcl_idx);
-}
-
-Helicity Helicity_configurations::helicity(int conf_idx, int ptcl_idx) const
-{
-  return calculate_helicity(conf_idx, ptcl_idx);
 }
 
 double Helicity_configurations::sampling_factor() const
@@ -190,28 +188,16 @@ void Helicity_configurations::precalculate_external_states(
   construct_external_state(evt, proc);
 }
 
-void Helicity_configurations::construct_external_state(
-    Event_data& evt, const Process& proc, Helicity fixed_helicity) const
+void Helicity_configurations::construct_external_state(Event_data& evt,
+                                                       const Process& proc,
+                                                       Helicity helicity) const
 {
+  const auto t0 = std::chrono::high_resolution_clock::now();
   const int n_ptcl = evt.n_ptcl();
   for (int p {0}; p < n_ptcl; ++p) {
     const Ptcl_num ptcl {proc.particle_all_outgoing(p)};
-    // Resolve helicity if it is to be chosen randomly or fixed
-    Helicity current_helicity {fixed_helicity};
-    if (fixed_helicity == Helicity::unset) {
-      current_helicity = helicity(p);
-    }
-    construct_external_state(evt, p, ptcl, fixed_helicity, current_helicity);
+    RUN_KERNEL(construct_external_state_kernel, evt, p, ptcl, helicity);
   }
-}
-
-void Helicity_configurations::construct_external_state(
-    Event_data& evt, int p, Ptcl_num ptcl, Helicity storage_helicity,
-    Helicity physics_helicity) const
-{
-  const auto t0 = std::chrono::high_resolution_clock::now();
-  RUN_KERNEL(construct_external_state_kernel, evt, p, ptcl, storage_helicity,
-             physics_helicity);
   const auto t1 = std::chrono::high_resolution_clock::now();
   kernel_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
@@ -221,11 +207,14 @@ void Helicity_configurations::debug_current(const Event_data& evt) const
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
-  print(MARK_DEBUG, "Helicity configuration ", std::setw(3), _current, " = (");
-  for (int p {0}; p < evt.n_ptcl(); ++p) {
-    print(helicity(p));
+  for (int i {0}; i < evt.n_helicity_blocks(); ++i) {
+    print(MARK_DEBUG, "Helicity configuration for block ", std::setw(3), i,
+          ": ", std::setw(3), evt.hel_conf_idx()[i], " = (");
+    for (int p {0}; p < evt.n_ptcl(); ++p) {
+      print(evt.helicity(i, p));
+    }
+    println(")");
   }
-  println(")");
 }
 
 void Helicity_configurations::debug_enabled_helicities(
@@ -238,7 +227,7 @@ void Helicity_configurations::debug_enabled_helicities(
   for (size_t i {0}; i < active_helicities.size(); ++i) {
     print(MARK_DEBUG, " - ", std::setw(3), i, " (");
     for (int p {0}; p < evt.n_ptcl(); ++p) {
-      print(helicity(i, p));
+      print(calculate_helicity(i, p));
     }
     println(") = ", active_helicities[i]);
     n_active_helicities += active_helicities[i];

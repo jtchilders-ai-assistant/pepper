@@ -89,7 +89,8 @@ void Generator::optimise()
     _hel_conf.precalculate_all_external_states(_evt, proc);
     std::vector<double> me2(_hel_conf.n_helicities(), 0.0);
     double me2_max {0.0};
-    for (_hel_conf.reset(); _hel_conf.advance(_evt);) {
+    for (_hel_conf.reset(_evt); _hel_conf.advance(_evt);) {
+      _evt.push_helicity_configurations_to_device();
       colour_summer.reset_me2(_evt);
       for (int qcd_perm_idx {0}, perm_idx {0}; qcd_perm_idx < n_qcd_perm;
            ++qcd_perm_idx) {
@@ -112,7 +113,7 @@ void Generator::optimise()
       colour_summer.update_me2(_evt, _hel_conf.settings());
 
       _evt.pull_me2_from_device();
-      me2[_hel_conf.current()] = _evt.me2(0);
+      me2[_evt.hel_conf_idx()[0]] = _evt.me2(0);
       me2_max = std::max(me2_max, std::abs(_evt.me2(0)));
     }
     DEBUG("ME2_max = ", me2_max);
@@ -121,7 +122,7 @@ void Generator::optimise()
       if (Msg::verbosity >= Msg::Verbosity::debug) {
         print(MARK_DEBUG, " - ", std::setw(3), i, " (");
         for (int p {0}; p < evt.n_ptcl(); ++p) {
-          print(_hel_conf.helicity(i, p));
+          print(calculate_helicity(i, p));
         }
         print(") = ", std::setw(12), std::left, me2[i], std::right);
       }
@@ -202,7 +203,8 @@ MC_result Generator::generate_batches(int n_batches)
         hel_conf.precalculate_all_external_states(evt, proc);
       }
 
-      for (hel_conf.reset(); hel_conf.advance(evt);) {
+      for (hel_conf.reset(evt); hel_conf.advance(evt);) {
+        evt.push_helicity_configurations_to_device();
         hel_conf.debug_current(evt);
 
         if (!should_precalculate_all_external_states) {

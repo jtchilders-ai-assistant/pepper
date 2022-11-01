@@ -51,16 +51,12 @@ public:
   ~Helicity_configurations();
 
   Helicity_settings settings() const { return _settings; };
-  int current() const { return _current; }
 
   int enabled(int idx) { return active_helicities[idx]; };
   void set_enabled(int idx, bool enabled);
 
-  void reset() { _current = -1; }
+  void reset(Event_data&);
   bool advance(Event_data&);
-
-  Helicity helicity(int ptcl_idx) const;
-  Helicity helicity(int conf_idx, int ptcl_idx) const;
 
   void precalculate_all_external_states(Event_data&, const Process&) const;
   void precalculate_external_states(Event_data&, const Process&) const;
@@ -76,15 +72,10 @@ public:
   void debug_enabled_helicities(const Event_data& evt) const;
 
 private:
-  void
-  construct_external_state(Event_data&, const Process&,
-                           Helicity fixed_helicity = Helicity::unset) const;
-  void construct_external_state(Event_data& evt, int p, Ptcl_num ptcl,
-                                Helicity storage_helicity,
-                                Helicity physics_helicity) const;
+  void construct_external_state(Event_data&, const Process&,
+                                Helicity helicity = Helicity::unset) const;
   Helicity_settings _settings;
   int _n_helicities;
-  int _current;
   int fixed_current;
   std::vector<int> active_helicities;
   int n_inactive_helicities;

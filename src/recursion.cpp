@@ -40,7 +40,7 @@ void BG_recursion::prepare(Event_data& evt,
   const bool should_resolve_helicity {hel_conf.settings().treatment ==
                                       Helicity_treatment::summed};
   RUN_KERNEL(prepare_momenta_kernel, evt, perm_idx, *perm.h_or_d(), *d);
-  RUN_KERNEL(prepare_currents_kernel, evt, perm_idx, hel_conf.current(),
+  RUN_KERNEL(prepare_currents_kernel, evt, perm_idx,
              should_resolve_helicity, *perm.h_or_d(), *d);
   CUDA_CALL(cudaDeviceSynchronize());
   const auto t1 = std::chrono::high_resolution_clock::now();
@@ -154,18 +154,17 @@ void BG_recursion::update_matrix_elements(
   const int final_idx {perm.get_final()};
   const Ptcl_num pb {evt.ptcl(final_idx)};
   const double perm_sign {perm.sign(qcd_perm_idx)};
+
   if (hel_conf.settings().cached_summing()) {
     RUN_KERNEL(update_matrix_element_with_cached_summing_kernel, evt,
                qcd_perm_idx, perm_sign, final_idx, pb, *d);
-    return;
   }
-  const Helicity final_h {hel_conf.helicity(final_idx)};
-  Helicity h_for_access {Helicity::unset};
-  if (hel_conf.settings().treatment == Helicity_treatment::summed) {
-    h_for_access = final_h;
+  else {
+    const bool should_resolve_helicity {hel_conf.settings().treatment ==
+                                        Helicity_treatment::summed};
+    RUN_KERNEL(update_matrix_element_kernel, evt, qcd_perm_idx, perm_sign,
+               final_idx, pb, should_resolve_helicity, *d);
   }
-  RUN_KERNEL(update_matrix_element_kernel, evt, qcd_perm_idx, perm_sign,
-             final_idx, pb, final_h, h_for_access, *d);
 
   CUDA_CALL(cudaDeviceSynchronize());
   const auto t1 = std::chrono::high_resolution_clock::now();

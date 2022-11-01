@@ -33,7 +33,12 @@ void Event_data::initialise_host_data(const Process& proc,
                                       int n_perm, int _batch_size)
 {
   h.batch_size = _batch_size;
-  h.n_helicity_blocks = (_batch_size - 1) / HELICITY_BLOCK_SIZE + 1;
+  if (hel_settings.treatment == Helicity_treatment::sampled) {
+    h.n_helicity_blocks = (_batch_size - 1) / HELICITY_BLOCK_SIZE + 1;
+  }
+  else {
+    h.n_helicity_blocks = 1;
+  }
   h.n_ptcl = proc.n_ptcl();
   h.n_perm = n_perm;
 
@@ -64,6 +69,7 @@ void Event_data::pull_helicities_from_device() {};
 void Event_data::push_currents_to_device() {};
 void Event_data::push_internal_particles_to_device() {};
 void Event_data::push_helicities_to_device() {};
+void Event_data::push_helicity_configurations_to_device() {};
 
 void Event_data::initialise_device_data(const Process&, const Helicity_settings&) {}
 void Event_data::copy_device_data(const Event_data&) {}
@@ -197,8 +203,8 @@ void Event_data::debug_internal_c(int evt)
   DEBUG("Internal currents for evt ", evt + 1, "/", h.batch_size, ':');
   for (int c {0}; c < h.n_internal_states; ++c) {
     CVec4 current {internal_c(evt, c)};
-    DEBUG("j #", c, " (", std::setw(2), internal_ptcl(c), ' ', helicity(c),
-          ") = ", current);
+    DEBUG("j #", c, " (", std::setw(2), internal_ptcl(c), ' ',
+          internal_helicity(c), ") = ", current);
   }
 }
 

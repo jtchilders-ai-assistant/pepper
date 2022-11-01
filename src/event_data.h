@@ -42,6 +42,7 @@ public:
   Event_data& operator=(const Event_data&);
 
   int batch_size() const { return h.batch_size; }
+  int n_helicity_blocks() const { return h.n_helicity_blocks; }
   int n_ptcl() const { return h.n_ptcl; }
 
   double xs_sum() const;
@@ -267,8 +268,16 @@ public:
     return h.ptcl[h.n_external_states + p];
   }
 
-  Helicity& helicity(int p) { return h.hels[p]; }
-  Helicity helicity(int p) const { return h.hels[p]; }
+  Helicity helicity(int block, int p) const
+  {
+    return calculate_helicity(h.hel_conf_idx[block], p);
+  }
+
+  Helicity& internal_helicity(int p) { return h.hels[p]; }
+  Helicity internal_helicity(int p) const { return h.hels[p]; }
+
+  std::vector<int>& hel_conf_idx() { return h.hel_conf_idx; }
+  const std::vector<int>& hel_conf_idx() const { return h.hel_conf_idx; }
 
   void reset_me(int perm);
   void reset_alt_me(int perm);
@@ -334,6 +343,7 @@ public:
   void push_currents_to_device();
   void push_internal_particles_to_device();
   void push_helicities_to_device();
+  void push_helicity_configurations_to_device();
 
   Host_event_data h;
 
@@ -434,6 +444,7 @@ void configure_particle_and_helicity_storage(T& data, const Process& proc)
     data.ptcl[i] = proc.particle_all_outgoing(i);
   }
   data.hels.resize(data.n_internal_states);
+  data.hel_conf_idx.resize(data.n_helicity_blocks, -1);
 
 }
 

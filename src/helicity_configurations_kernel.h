@@ -12,30 +12,35 @@
 
 CUDA_CALLABLE inline void
 construct_external_state_kernel(KERNEL_EVT_DATA_T& evt, int i, int p,
-                                Ptcl_num ptcl, Helicity fixed_helicity,
-                                Helicity current_helicity)
+                                Ptcl_num ptcl, Helicity storage_helicity)
 {
+
+  Helicity physics_helicity {storage_helicity};
+  if (storage_helicity == Helicity::unset) {
+    // Resolve randomly sampled helicity for the current helicity block
+    const int block {i / HELICITY_BLOCK_SIZE};
+    physics_helicity = evt.helicity(block, p);
+  }
   if (ptcl == GLUON) {
     const CVec4 j {
-        build_massless_polarisation_vector(evt.p(i, p), current_helicity)};
-    evt.set_c(i, p, j, fixed_helicity);
+        build_massless_polarisation_vector(evt.p(i, p), physics_helicity)};
+    evt.set_c(i, p, j, storage_helicity);
   }
   else {
     if (mass(ptcl) > 0.0) {
-      const CVec4 s {build_massive_spinor(evt.p(i, p), current_helicity, ptcl)};
-      evt.set_c(i, p, s, fixed_helicity);
+      const CVec4 s {build_massive_spinor(evt.p(i, p), physics_helicity, ptcl)};
+      evt.set_c(i, p, s, storage_helicity);
     }
     else {
-      const Weyl s {build_massless_spinor(evt.p(i, p), current_helicity, ptcl)};
-      evt.c0(i, p, fixed_helicity) = s[0];
-      evt.c1(i, p, fixed_helicity) = s[1];
+      const Weyl s {build_massless_spinor(evt.p(i, p), physics_helicity, ptcl)};
+      evt.c0(i, p, storage_helicity) = s[0];
+      evt.c1(i, p, storage_helicity) = s[1];
     }
   }
 }
-DEFINE_CUDA_KERNEL_NARGS_4(construct_external_state_kernel,
+DEFINE_CUDA_KERNEL_NARGS_3(construct_external_state_kernel,
                            int, p,
                            Ptcl_num, ptcl,
-                           Helicity, fixed_helicity,
-                           Helicity, current_helicity)
+                           Helicity, helicity);
 
 #endif
