@@ -17,6 +17,7 @@ add_executable(pepper_test
   math.cpp
   permutations.cpp
   matrix_elements.cpp
+  vcl.cpp
   # helpers
   phase_space_points.h
 )

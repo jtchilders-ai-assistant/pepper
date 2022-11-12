@@ -6,6 +6,7 @@
 #include "vec4.h"
 #include <array>
 #include <cmath>
+#include <ostream>
 
 struct Weyl;
 
@@ -84,6 +85,12 @@ struct CVec4 : std::array<C, 4> {
     return lhs[0] * rhs[0] - lhs[1] * rhs[1] - lhs[2] * rhs[2] -
            lhs[3] * rhs[3];
   };
+
+  friend std::ostream& operator<<(std::ostream& o, const CVec4& v)
+  {
+    return o << "(" << v[0] << ", " << v[1] << ", " << v[2] << ", " << v[3] << ")";
+  }
+  
 };
 
 CUDA_CALLABLE CVec4 operator*(const Vec4&, const C&);

@@ -5,6 +5,7 @@
 #include "vec3.h"
 #include <array>
 #include <cmath>
+#include <ostream>
 
 struct Vec4 : std::array<double, 4> {
   CUDA_CALLABLE 
@@ -66,6 +67,12 @@ struct Vec4 : std::array<double, 4> {
     return lhs[0] * rhs[0] - lhs[1] * rhs[1] - lhs[2] * rhs[2] -
            lhs[3] * rhs[3];
   };
+
+  friend std::ostream& operator<<(std::ostream& o, const Vec4& v)
+  {
+    return o << "(" << v[0] << ", " << v[1] << ", " << v[2] << ", " << v[3] << ")";
+  }
+  
 };
 
 #endif
