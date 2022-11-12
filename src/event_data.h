@@ -73,6 +73,20 @@ public:
     return {internal_e(evt, i), internal_px(evt, i), internal_py(evt, i),
             internal_pz(evt, i)};
   }
+  void set_p(int evt, int ptcl, const Vec4& v)
+  {
+    e(evt, ptcl) = v[0];
+    px(evt, ptcl) = v[1];
+    py(evt, ptcl) = v[2];
+    pz(evt, ptcl) = v[3];
+  }
+  void set_internal_p(int evt, int i, const Vec4& v)
+  {
+    internal_e(evt, i) = v[0];
+    internal_px(evt, i) = v[1];
+    internal_py(evt, i) = v[2];
+    internal_pz(evt, i) = v[3];
+  }
 
   double& e(int evt, int ptcl) { return h.e[ptcl * h.batch_size + evt]; }
   double e(int evt, int ptcl) const { return h.e[ptcl * h.batch_size + evt]; }
@@ -135,21 +149,13 @@ public:
 
   CVec4 c(int evt, int i, Helicity helicity = Helicity::unset) const
   {
-    CVec4 ret;
-    ret[0] = c0(evt, i, helicity);
-    ret[1] = c1(evt, i, helicity);
-    ret[2] = c2(evt, i, helicity);
-    ret[3] = c3(evt, i, helicity);
-    return ret;
+    return {c0(evt, i, helicity), c1(evt, i, helicity), c2(evt, i, helicity),
+            c3(evt, i, helicity)};
   }
   CVec4 internal_c(int evt, int i) const
   {
-    CVec4 ret;
-    ret[0] = internal_c0(evt, i);
-    ret[1] = internal_c1(evt, i);
-    ret[2] = internal_c2(evt, i);
-    ret[3] = internal_c3(evt, i);
-    return ret;
+    return {internal_c0(evt, i), internal_c1(evt, i), internal_c2(evt, i),
+            internal_c3(evt, i)};
   }
   void set_c(int evt, int i, const CVec4& c,
              Helicity helicity = Helicity::unset)

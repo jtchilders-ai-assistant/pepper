@@ -6,6 +6,7 @@
 #include "event_data.h"
 #include "kernel_macros.h"
 #include "math.h"
+#include "vec3.h"
 #include "vec4.h"
 
 CUDA_CALLABLE
@@ -36,10 +37,7 @@ inline void massless_rambo_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int i,
     evt.px(i, p) = evt.e(i, p) * std::sqrt(1.0 - c * c) * std::cos(phi);
     evt.py(i, p) = evt.e(i, p) * std::sqrt(1.0 - c * c) * std::sin(phi);
     evt.pz(i, p) = evt.e(i, p) * c;
-    Q[0] += evt.e(i, p);
-    Q[1] += evt.px(i, p);
-    Q[2] += evt.py(i, p);
-    Q[3] += evt.pz(i, p);
+    Q += Vec4 {evt.e(i, p), evt.px(i, p), evt.py(i, p), evt.pz(i, p)};
   }
 
   // Apply trafo (2.5) in Computer Physics Communications 40 (1986) 359—373

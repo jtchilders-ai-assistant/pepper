@@ -5,15 +5,28 @@
 #include "VCL/vectorclass.h"
 
 #include "math.h"
+#include "vec3.h"
 
 static const Vcl::Vec4d mu {1.0, -1.0, -1.0, -1.0};
 
 class Vcl_cvec4;
+struct Scl_cvec4;
+struct Weyl;
 
 class Vcl_vec4 {
 
 public:
   Vcl_vec4(double e, double px, double py, double pz) : data {e, px, py, pz} {};
+
+  Vec3 vec3() const { return {(*this)[1], (*this)[2], (*this)[3]}; }
+
+  double abs() const { return std::sqrt(abs2()); };
+
+  double abs2() const { return (*this) * (*this); };
+
+  double p_plus() const { return (*this)[0] + (*this)[3]; }
+
+  double p_minus() const { return (*this)[0] - (*this)[3]; }
 
   double operator[](int i) const
   {
@@ -86,6 +99,18 @@ public:
   Vcl_cvec4(const Vcl_vec4& reals, const Vcl_vec4& imags)
       : data {reals.data, imags.data} {}
 
+  Vcl_cvec4(const Scl_cvec4&);
+
+  Vcl_cvec4(const Weyl&, const Weyl&);
+
+  C abs() const { return Complex::sqrt(abs2()); };
+
+  C abs2() const { return (*this) * (*this); };
+
+  C p_plus() const { return (*this)[0] + (*this)[3]; }
+
+  C p_minus() const { return (*this)[0] - (*this)[3]; }
+
   C operator[](int i) const
   {
     return {data[i], data[i + 4]};
@@ -123,6 +148,11 @@ public:
                                  lhs.data.get_high() * rhs.data.get_low()))};
   }
 
+  Vcl_cvec4& operator/=(const C& rhs)
+  {
+    return *this *= 1.0/rhs;
+  }
+
   Vcl_cvec4& operator*=(const C& rhs)
   {
     Vcl::Vec4d reals {data.get_low() * rhs.real() - data.get_high() * rhs.imag()};
@@ -141,6 +171,16 @@ public:
     return rhs *= lhs;
   }
 
+  friend Vcl_cvec4 operator/(Vcl_cvec4 lhs, const C& rhs)
+  {
+    return lhs /= rhs;
+  }
+
+  friend Vcl_cvec4 operator/(const C& lhs, Vcl_cvec4 rhs)
+  {
+    return rhs /= lhs;
+  }
+
   friend std::ostream& operator<<(std::ostream& o, const Vcl_cvec4& v)
   {
     return o << "(" << v[0] << ", " << v[1] << ", " << v[2] << ", " << v[3] << ")";
@@ -148,6 +188,107 @@ public:
   
 private:
   Vcl::Vec8d data;
+};
+
+class Vcl_cvec2 {
+
+public:
+  Vcl_cvec2(const C& c1, const C& c2)
+      : data {c1.real(), c2.real(), c1.imag(), c2.imag()}
+  {
+  }
+
+  C operator[](int i) const
+  {
+    return {data[i], data[i + 2]};
+  }
+
+  Vcl_cvec2& operator*=(const Vcl_cvec2& rhs)
+  {
+    data = Vcl::Vec4d {data.get_low() * rhs.data.get_low() -
+                           data.get_high() * rhs.data.get_high(),
+                       data.get_low() * rhs.data.get_high() +
+                           data.get_high() * rhs.data.get_low()};
+    return *this;
+  }
+
+  Vcl_cvec2& operator+=(const Vcl_cvec2& rhs)
+  {
+    data += rhs.data;
+    return *this;
+  }
+
+  Vcl_cvec2& operator-=(const Vcl_cvec2& rhs)
+  {
+    data -= rhs.data;
+    return *this;
+  }
+
+  friend Vcl_cvec2 operator*(Vcl_cvec2 lhs, const Vcl_cvec2& rhs)
+  {
+    return lhs *= rhs;
+  }
+
+  friend Vcl_cvec2 operator+(Vcl_cvec2 lhs, const Vcl_cvec2& rhs)
+  {
+    return lhs += rhs;
+  }
+
+  friend Vcl_cvec2 operator-(Vcl_cvec2 lhs, const Vcl_cvec2& rhs)
+  {
+    return lhs -= rhs;
+  }
+
+  /*
+  friend C operator*(const Vcl_cvec2& lhs, const Vcl_cvec2& rhs)
+  {
+    return {horizontal_add(lhs.data.get_low() * rhs.data.get_low() -
+                           lhs.data.get_high() * rhs.data.get_high()),
+            horizontal_add(lhs.data.get_low() * rhs.data.get_high() +
+                           lhs.data.get_high() * rhs.data.get_low())};
+  }
+  */
+
+  Vcl_cvec2& operator/=(const C& rhs)
+  {
+    return *this *= 1.0/rhs;
+  }
+
+  Vcl_cvec2& operator*=(const C& rhs)
+  {
+    Vcl::Vec2d reals {data.get_low() * rhs.real() - data.get_high() * rhs.imag()};
+    Vcl::Vec2d imags {data.get_low() * rhs.imag() + data.get_high() * rhs.real()};
+    data = Vcl::Vec4d{reals, imags};
+    return *this;
+  }
+
+  friend Vcl_cvec2 operator*(Vcl_cvec2 lhs, const C& rhs)
+  {
+    return lhs *= rhs;
+  }
+
+  friend Vcl_cvec2 operator*(const C& lhs, Vcl_cvec2 rhs)
+  {
+    return rhs *= lhs;
+  }
+
+  friend Vcl_cvec2 operator/(Vcl_cvec2 lhs, const C& rhs)
+  {
+    return lhs /= rhs;
+  }
+
+  friend Vcl_cvec2 operator/(const C& lhs, Vcl_cvec2 rhs)
+  {
+    return rhs /= lhs;
+  }
+
+  friend std::ostream& operator<<(std::ostream& o, const Vcl_cvec2& v)
+  {
+    return o << "(" << v[0] << ", " << v[1] << ")";
+  }
+  
+private:
+  Vcl::Vec4d data;
 };
 
 inline C operator*(const Vcl_cvec4& lhs, const Vcl_vec4& rhs)

@@ -176,102 +176,10 @@ CUDA_CALLABLE
 inline void evaluate_ggg_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
                                        int i2, int i3)
 {
-#define TMP 3
-
-#if TMP == 1
-  Vcl_vec4 pa_vv {evt.internal_e(i, i1), evt.internal_px(i, i1),
-              evt.internal_py(i, i1), evt.internal_pz(i, i1)};
-  Vcl_vec4 pb_vv {evt.internal_e(i, i2), evt.internal_px(i, i2),
-              evt.internal_py(i, i2), evt.internal_pz(i, i2)};
-  Vcl_cvec4 ja_vv {evt.internal_c0(i, i1), evt.internal_c1(i, i1),
-                evt.internal_c2(i, i1), evt.internal_c3(i, i1)};
-  Vcl_cvec4 jb_vv {evt.internal_c0(i, i2), evt.internal_c1(i, i2),
-                evt.internal_c2(i, i2), evt.internal_c3(i, i2)};
-
-  Vcl_vec4 pab_vv {pa_vv + pb_vv};
-  Vcl_cvec4 jc_vv = (ja_vv * (pb_vv + pab_vv)) * jb_vv +
-                    (ja_vv * jb_vv) * (pa_vv - pb_vv) -
-                    (jb_vv * (pa_vv + pab_vv)) * ja_vv;
-
-  jc_vv *= -1.0;
-
-  evt.internal_c0(i, i3) += jc_vv[0];
-  evt.internal_c1(i, i3) += jc_vv[1];
-  evt.internal_c2(i, i3) += jc_vv[2];
-  evt.internal_c3(i, i3) += jc_vv[3];
-
-  const int block {i / HELICITY_BLOCK_SIZE};
-  evt.internal_helicity(block, i3) = Helicity::unset;
-  evt.internal_ptcl(block, i3) = GLUON;
-  return;
-#endif
-
-#if TMP == 2
-  Vcl::Vec4d pa_v {evt.internal_e(i, i1), evt.internal_px(i, i1),
-              evt.internal_py(i, i1), evt.internal_pz(i, i1)};
-  Vcl::Vec4d pb_v {evt.internal_e(i, i2), evt.internal_px(i, i2),
-              evt.internal_py(i, i2), evt.internal_pz(i, i2)};
-
-  Vcl::Vec4d ja_v_r {evt.internal_c0(i, i1).real(), evt.internal_c1(i, i1).real(),
-                evt.internal_c2(i, i1).real(), evt.internal_c3(i, i1).real()};
-  Vcl::Vec4d ja_v_i {evt.internal_c0(i, i1).imag(), evt.internal_c1(i, i1).imag(),
-                evt.internal_c2(i, i1).imag(), evt.internal_c3(i, i1).imag()};
-  Vcl::Vec4d jb_v_r {evt.internal_c0(i, i2).real(), evt.internal_c1(i, i2).real(),
-                evt.internal_c2(i, i2).real(), evt.internal_c3(i, i2).real()};
-  Vcl::Vec4d jb_v_i {evt.internal_c0(i, i2).imag(), evt.internal_c1(i, i2).imag(),
-                evt.internal_c2(i, i2).imag(), evt.internal_c3(i, i2).imag()};
-
-  // Calculate (ja * (pb + pab)) = x_r + i*x_i
-  Vcl::Vec4d pab_v {pa_v + pb_v};
-  Vcl::Vec4d pa2b_v {pb_v + pab_v};
-  double x_r {horizontal_add(ja_v_r * mu * pa2b_v)};
-  double x_i {horizontal_add(ja_v_i * mu * pa2b_v)};
-
-  // Calculate LAST * j_b
-  Vcl::Vec4d jc_v_r = x_r * jb_v_r - x_i * jb_v_i;
-  Vcl::Vec4d jc_v_i = x_r * jb_v_i + x_i * jb_v_r;
-
-  // Calculate LAST + ((ja * jb) * (pa - pb))
-  double jab_v_r {horizontal_add(mu * (ja_v_r * jb_v_r - ja_v_i * jb_v_i))};
-  double jab_v_i {horizontal_add(mu * (ja_v_r * jb_v_i + ja_v_i * jb_v_r))};
-  jc_v_r += jab_v_r * (pa_v - pb_v);
-  jc_v_i += jab_v_i * (pa_v - pb_v);
-  // CHECKED
-
-  // Calculate (jb * (pa + pab)) = y_r + i*y_i
-  Vcl::Vec4d p2ab_v {pa_v + pab_v};
-  double y_r {horizontal_add(jb_v_r * mu * p2ab_v)};
-  double y_i {horizontal_add(jb_v_i * mu * p2ab_v)};
-
-  // Calculate LAST * j_a
-  Vcl::Vec4d jd_v_r = y_r * ja_v_r - y_i * ja_v_i;
-  Vcl::Vec4d jd_v_i = y_r * ja_v_i + y_i * ja_v_r;
-
-  // Subtract from jc
-  jc_v_r -= jd_v_r;
-  jc_v_i -= jd_v_i;
-
-  // Apply coupling
-  jc_v_r *= -1.0;
-  jc_v_i *= -1.0;
-
-  evt.internal_c0(i, i3) += jc_v_r[0] + 1.0i * jc_v_i[0];
-  evt.internal_c1(i, i3) += jc_v_r[1] + 1.0i * jc_v_i[1];
-  evt.internal_c2(i, i3) += jc_v_r[2] + 1.0i * jc_v_i[2];
-  evt.internal_c3(i, i3) += jc_v_r[3] + 1.0i * jc_v_i[3];
-
-  const int block {i / HELICITY_BLOCK_SIZE};
-  evt.internal_helicity(block, i3) = Helicity::unset;
-  evt.internal_ptcl(block, i3) = GLUON;
-  return;
-#endif
-
-#if TMP == 3
   CVec4 ja {evt.internal_c(i, i1)};
   CVec4 jb {evt.internal_c(i, i2)};
   Vec4 pa {evt.internal_p(i, i1)};
   Vec4 pb {evt.internal_p(i, i2)};
-
 
   Vec4 pab {pa + pb};
   CVec4 jc =
@@ -286,7 +194,6 @@ inline void evaluate_ggg_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
   const int block {i / HELICITY_BLOCK_SIZE};
   evt.internal_helicity(block, i3) = Helicity::unset;
   evt.internal_ptcl(block, i3) = GLUON;
-#endif
 }
 
 CUDA_CALLABLE
@@ -402,7 +309,7 @@ inline void evaluate_massive_qgq_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
   const C j_minus {j.p_minus()};
   const C j_perp {j[1] + 1i * j[2]};
   const C j_perp_star {j[1] - 1i * j[2]};
-  CVec4 s_new;
+  Scl_cvec4 s_new;
   if (p > 0) {
     s_new[0] = s[2] * j_plus + s[3] * j_perp;
     s_new[1] = s[2] * j_perp_star + s[3] * j_minus;
@@ -443,7 +350,7 @@ inline void evaluate_ffz_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
   const C u1v1 {u1 * v1};
   const C u0v1 {u0 * v1};
   const C u1v0 {u1 * v0};
-  CVec4 j;
+  Scl_cvec4 j;
   if (h1 == Helicity::plus) {
     // right-handed
     j[0] = u0v0 + u1v1;
@@ -488,7 +395,7 @@ inline void evaluate_massless_ffv_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
   const C u1v1 {u1 * v1};
   const C u0v1 {u0 * v1};
   const C u1v0 {u1 * v0};
-  CVec4 j;
+  Scl_cvec4 j;
   if (h1 == Helicity::plus) {
     j[0] = u0v0 + u1v1;
     j[1] = u0v1 + u1v0;
@@ -531,7 +438,7 @@ inline void evaluate_massive_ffv_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
   const C u0v3 {u[0] * v[3]};
   const C u1v2 {u[1] * v[2]};
 
-  CVec4 j;
+  Scl_cvec4 j;
   j[0] = u3v1 + u2v0 + u0v2 + u1v3;
   j[1] = u2v1 + u3v0 + u0v3 + u1v2;
   j[2] = -1i * (u2v1 - u3v0 + u0v3 - u1v2);
@@ -557,9 +464,7 @@ inline void evaluate_gggg_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
   CVec4 jb {evt.internal_c(i, i2)};
   CVec4 jc {evt.internal_c(i, i3)};
 
-  CVec4 j = 2.0 * (ja * jc) * jb;
-  j -= (ja * jb) * jc;
-  j -= (jc * jb) * ja;
+  CVec4 j {2.0 * (ja * jc) * jb - (ja * jb) * jc - (jc * jb) * ja};
 
   // NOTE: No additional coupling factor present.
 
@@ -662,7 +567,7 @@ inline void evaluate_massive_quark_propagator_kernel(KERNEL_EVT_DATA_T& evt,
   const C p_perp {mom[1] + 1i * mom[2]};
   const C p_perp_star {Complex::conj(p_perp)};
   CVec4 s {evt.internal_c(i, i1)};
-  CVec4 j;
+  Scl_cvec4 j;
   if (p > 0) {
     j[0] = s[2] * p_plus + s[3] * p_perp;
     j[1] = s[2] * p_perp_star + s[3] * p_minus;
