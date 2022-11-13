@@ -1,9 +1,25 @@
-#ifndef PERMUTATION_H
-#define PERMUTATION_H
+#ifndef BG2_PERMUTATION_H
+#define BG2_PERMUTATION_H
 
+#include "config.h"
 #include <vector>
 
 class Process;
+class Permutations;
+
+#if CUDA_FOUND
+#include <memory>
+// Cf. notes on Device_event_data in event_data.h.
+class Device_permutations;
+struct Device_permutations_deleter
+{
+  void operator()(Device_permutations*);
+};
+class D_device_permutations;
+using Permutations_t = D_device_permutations;
+#else
+using Permutations_t = Permutations;
+#endif
 
 class Permutations {
 
@@ -11,7 +27,7 @@ public:
   Permutations(const Process&);
   int get(int perm_idx, int inner_idx) const
   {
-    return permutations[perm_size * perm_idx + inner_idx];
+    return permutations[_perm_size * perm_idx + inner_idx];
   }
   int get_final() const
   {
@@ -24,16 +40,25 @@ public:
   int n() const { return n_perm; }
   int n_qcd() const { return n_qcdperm; }
   int n_qed(int qcd_idx) const { return qed_permutation_counts[qcd_idx]; }
+  int perm_size() const { return _perm_size; }
+
+  const Permutations_t* h_or_d() const;
 
 private:
   void append_full_permutations_for_melia_permuation(
       const Process&, const std::vector<int>& melia_perm);
+  void initialise_device_data();
   int n_perm {0};
   int n_qcdperm {0};
-  int perm_size {0};
+  int _perm_size {0};
   std::vector<int> qed_permutation_counts;
   std::vector<int> permutations;
   std::vector<double> signs;
+
+#if CUDA_FOUND
+  std::unique_ptr<Device_permutations, Device_permutations_deleter> d;
+#endif
+
 };
 
 std::vector<int> flavour_base_dyck(const Process&,

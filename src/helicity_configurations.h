@@ -1,9 +1,11 @@
-#ifndef HELICITY_CONFIGURATIONS_H
-#define HELICITY_CONFIGURATIONS_H
+#ifndef BG2_HELICITY_CONFIGURATIONS_H
+#define BG2_HELICITY_CONFIGURATIONS_H
 
 #include "bitmask/bitmask.h"
 #include "helicity.h"
+#include "sm.h"
 #include <vector>
+#include <chrono>
 
 enum class Helicity_treatment {
   sampled,
@@ -46,18 +48,15 @@ class Helicity_configurations {
 public:
   Helicity_configurations(const Helicity_settings& m,
                           const Permutations& perm, int n_ptcl);
+  ~Helicity_configurations();
 
   Helicity_settings settings() const { return _settings; };
-  int current() const { return _current; }
 
   int enabled(int idx) { return active_helicities[idx]; };
   void set_enabled(int idx, bool enabled);
 
-  void reset() { _current = -1; }
-  bool advance();
-
-  Helicity helicity(int ptcl_idx) const;
-  Helicity helicity(int conf_idx, int ptcl_idx) const;
+  void reset(Event_data&);
+  bool advance(Event_data&);
 
   void precalculate_all_external_states(Event_data&, const Process&) const;
   void precalculate_external_states(Event_data&, const Process&) const;
@@ -73,15 +72,14 @@ public:
   void debug_enabled_helicities(const Event_data& evt) const;
 
 private:
-  void
-  construct_external_state(Event_data&, const Process&,
-                           Helicity fixed_helicity = Helicity::unset) const;
+  void construct_external_state(Event_data&, const Process&,
+                                Helicity helicity = Helicity::unset) const;
   Helicity_settings _settings;
   int _n_helicities;
-  int _current;
   int fixed_current;
   std::vector<int> active_helicities;
   int n_inactive_helicities;
+  mutable std::chrono::microseconds kernel_duration {0};
 };
 
 #endif

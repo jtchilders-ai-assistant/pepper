@@ -1,7 +1,7 @@
 #include "weyl.h"
 #include "floating_point_comparisons.h"
 
-Weyl::Weyl(Helicity h, const Vec4& p) : representation {h}
+CUDA_CALLABLE Weyl::Weyl(Helicity h, const Vec4& p) : representation {h}
 {
   // For h == plus, we have
   //
@@ -21,7 +21,7 @@ Weyl::Weyl(Helicity h, const Vec4& p) : representation {h}
   // Calculate first entry, which is always sqrt{p^+}.
   const double plus {p.p_plus()};
   const double minus {p.p_minus()};
-  const C sqrt_plus {std::sqrt(C {plus})};
+  const C sqrt_plus {Complex::sqrt(C {plus})};
   (*this)[0] = sqrt_plus;
 
   const C perp {p[1], p[2]};
@@ -31,10 +31,10 @@ Weyl::Weyl(Helicity h, const Vec4& p) : representation {h}
     if (representation == Helicity::plus)
       (*this)[1] = perp / sqrt_plus;
     else
-      (*this)[1] = std::conj(perp) / sqrt_plus;
+      (*this)[1] = Complex::conj(perp) / sqrt_plus;
   }
   else {
-    (*this)[1] = std::sqrt(C {p.p_minus()});
+    (*this)[1] = Complex::sqrt(C {p.p_minus()});
   }
 
   // Use the same phase convention as in Sherpa.

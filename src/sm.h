@@ -1,10 +1,12 @@
-#ifndef src_sm_H
-#define src_sm_H
+#ifndef BG2_SM_H
+#define BG2_SM_H
 
 #include <cmath>
 #include <string>
 #include <vector>
 
+#include "config.h"
+#include "cuda_utilities.h"
 #include "math.h"
 
 constexpr inline int QCD_NC {3};
@@ -110,10 +112,11 @@ constexpr inline Ptcl_num TAU_NEUTRINO      {16};
 constexpr inline Ptcl_num GLUON             {21};
 constexpr inline Ptcl_num PHOTON            {22};
 constexpr inline Ptcl_num Z                 {23};
+// NOTE: Remember to update LAST_PTCL below after adding a new particle here.
 
 // Mark largest particle identifier, such that it can be used to size
 // arrays/vectors.
-constexpr inline Ptcl_num LAST_PTCL {PHOTON};
+constexpr inline Ptcl_num LAST_PTCL {Z};
 
 namespace detail {
 std::vector<double> make_masses();
@@ -125,16 +128,74 @@ const inline std::vector<double> MASSES  {detail::make_masses()};
 const inline std::vector<double> WIDTHS  {detail::make_widths()};
 const inline std::vector<double> CHARGES {detail::make_charges()};
 
+#if CUDA_FOUND
+extern __constant__ double D_MASSES[LAST_PTCL + 1];
+extern __constant__ double D_WIDTHS[LAST_PTCL + 1];
+extern __constant__ double D_CHARGES[LAST_PTCL + 1];
+#endif
+
 // Query particle properties
 bool is_antiparticle(Ptcl_num) noexcept;
-bool is_fermion(Ptcl_num) noexcept;
-bool is_quark(Ptcl_num) noexcept;
-bool is_lepton(Ptcl_num) noexcept;
-bool is_boson(Ptcl_num) noexcept;
-bool is_neutral_gauge_boson(Ptcl_num) noexcept;
-double charge(Ptcl_num) noexcept;
+CUDA_CALLABLE inline bool is_quark(Ptcl_num p) noexcept
+{
+  const Ptcl_num abs_p {std::abs(p)};
+  return (abs_p >= DOWN_QUARK && abs_p <= TOP_QUARK);
+}
+CUDA_CALLABLE inline bool is_lepton(Ptcl_num p) noexcept
+{
+  const Ptcl_num abs_p {std::abs(p)};
+  return (abs_p >= ELECTRON && abs_p <= TAU_NEUTRINO);
+}
+CUDA_CALLABLE inline bool is_fermion(Ptcl_num p) noexcept
+{
+  return (is_lepton(p) || is_quark(p));
+}
+CUDA_CALLABLE inline bool is_boson(Ptcl_num p) noexcept
+{
+  return (p == GLUON || p == PHOTON || p == Z);
+}
+CUDA_CALLABLE inline bool is_neutral_gauge_boson(Ptcl_num p) noexcept
+{
+  return (p == PHOTON || p == Z);
+}
 bool is_colour_charged(Ptcl_num) noexcept;
 double n_colour_states(Ptcl_num) noexcept;
+
+CUDA_CALLABLE
+inline double mass(Ptcl_num p) noexcept
+{
+#ifdef __CUDA_ARCH__
+  return D_MASSES[std::abs(p)];
+#else
+  return MASSES[std::abs(p)];
+#endif
+}
+
+CUDA_CALLABLE
+inline double width(Ptcl_num p) noexcept
+{
+#ifdef __CUDA_ARCH__
+  return D_WIDTHS[std::abs(p)];
+#else
+  return WIDTHS[std::abs(p)];
+#endif
+}
+
+CUDA_CALLABLE
+inline double charge(Ptcl_num p) noexcept
+{
+#ifdef __CUDA_ARCH__
+  if (p < 0)
+    return -D_CHARGES[-p];
+  else
+    return D_CHARGES[p];
+#else
+  if (p < 0)
+    return -CHARGES[-p];
+  else
+    return CHARGES[p];
+#endif
+}
 
 // Transform particles
 Ptcl_num antiparticle(Ptcl_num) noexcept;
@@ -142,5 +203,7 @@ Ptcl_num antiparticle(Ptcl_num) noexcept;
 // Translate between particle numbers and string representations
 Ptcl_num particle_from_string(const std::string&);
 std::string string_from_particle(Ptcl_num);
+
+void push_particle_properties_to_device();
 
 #endif

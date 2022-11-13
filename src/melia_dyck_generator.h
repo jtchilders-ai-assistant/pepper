@@ -1,5 +1,5 @@
-#ifndef DYCK_GENERATOR_H
-#define DYCK_GENERATOR_H
+#ifndef BG2_DYCK_GENERATOR_H
+#define BG2_DYCK_GENERATOR_H
 
 #include "math.h"
 #include "process.h"

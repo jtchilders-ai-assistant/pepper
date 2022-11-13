@@ -1,5 +1,7 @@
 #include "melia_dyck_generator.h"
 #include "sm.h"
+#include <algorithm>
+#include <cassert>
 #include <queue>
 #include <stack>
 

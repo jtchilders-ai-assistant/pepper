@@ -1,13 +1,52 @@
-#ifndef MATH_H
-#define MATH_H
+#ifndef BG2_MATH_H
+#define BG2_MATH_H
 
-#include <complex>
+#include "config.h"
+#include "cuda_utilities.h"
+#include <cassert>
 #include <vector>
 
+#if CUDA_FOUND
+#include "compiler_warning_macros.h"
+BG2_SUPPRESS_COMMON_WARNINGS_PUSH
+#include <thrust/complex.h>
+#include <thrust/swap.h>
+BG2_SUPPRESS_COMMON_WARNINGS_POP
+namespace Complex = thrust;
+#pragma GCC diagnostic ignored "-Wliteral-suffix"
+CUDA_CALLABLE
+inline Complex::complex<double> operator""i(unsigned long long d)
+{
+  return Complex::complex<double> {0.0, static_cast<double>(d)};
+}
+CUDA_CALLABLE
+inline Complex::complex<double> operator""i(long double d)
+{
+  return Complex::complex<double> {0.0, static_cast<double>(d)};
+}
+#pragma GCC diagnostic pop
+#else
+#include <complex>
+namespace Complex = std;
 using namespace std::complex_literals;
-using C = std::complex<double>;
+#endif
+using C = Complex::complex<double>;
 
-int factorial(int n) noexcept;
+struct MC_result {
+  double mean {0.0};
+  double sigma {0.0};
+  int n_nonzero {0};
+};
+
+CUDA_CALLABLE
+inline int factorial(int n) noexcept
+{
+  assert(n >= 0);
+  int ret {1};
+  for (int i {1}; i < n + 1; ++i)
+    ret *= i;
+  return ret;
+}
 
 // Cf. https://stackoverflow.com/questions/44718971/calculate-binomial-coffeficient-very-reliably
 constexpr inline size_t binom(size_t n, size_t k) noexcept
@@ -29,5 +68,13 @@ std::vector<int> revert_perm(const std::vector<int>&);
 std::vector<int> concat_perms(const std::vector<int>& a,
                               const std::vector<int>& b,
                               const std::vector<int>& c);
+
+template <typename T> struct Squared_multiplies {
+  CUDA_CALLABLE
+  T operator()(const T& lhs, const T& rhs) const
+  {
+    return lhs * lhs * rhs * rhs;
+  }
+};
 
 #endif

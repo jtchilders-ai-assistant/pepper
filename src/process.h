@@ -1,5 +1,5 @@
-#ifndef PROCESS_H
-#define PROCESS_H
+#ifndef BG2_PROCESS_H
+#define BG2_PROCESS_H
 
 #include "sm.h"
 
@@ -24,7 +24,6 @@ public:
   int n_quark_pairs() const { return _n_quark_pairs; };
   int n_lepton_pairs() const { return _n_lepton_pairs; };
   std::map<Ptcl_num, int> quark_pair_counts() const;
-  std::vector<double> masses() const;
   std::string qcd_only_uid() const;
   double averaging_factor(const Helicity_settings&) const;
   double coupling_factor() const;

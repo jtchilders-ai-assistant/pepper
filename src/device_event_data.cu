@@ -1,0 +1,123 @@
+#include "device_event_data.cuh"
+#include "event_data.h"
+#include "helicity_configurations.h"
+
+void Device_event_data_deleter::operator()(Device_event_data* d) { delete d; }
+
+Device_event_data::Device_event_data(const Process& proc,
+                                     const Helicity_settings& hel_settings,
+                                     int _n_perm, int _batch_size)
+{
+  batch_size = _batch_size;
+  if (hel_settings.treatment == Helicity_treatment::sampled) {
+    n_helicity_blocks = (_batch_size - 1) / HELICITY_BLOCK_SIZE + 1;
+  }
+  else {
+    n_helicity_blocks = 1;
+  }
+  n_ptcl = proc.n_ptcl();
+  n_perm = _n_perm;
+
+  detail::configure_internal_state_count(*this);
+  n_external_states = n_ptcl;
+
+  detail::configure_helicity_state_counts(*this, hel_settings);
+
+  detail::configure_matrix_element_counts(*this, hel_settings);
+
+  detail::configure_storage(*this, hel_settings);
+
+  detail::configure_particle_and_helicity_storage(*this, proc);
+
+  me2.resize(batch_size, 0.0);
+
+  initialise_device_data();
+}
+
+Device_event_data::Device_event_data(const Device_event_data& other)
+    : batch_size {other.batch_size},
+      n_helicity_blocks {other.n_helicity_blocks},
+      n_ptcl {other.n_ptcl},
+      n_perm {other.n_perm},
+      n_internal_states {other.n_internal_states},
+      n_external_states {other.n_external_states},
+      n_external_helicity_states {other.n_external_helicity_states},
+      n_me {other.n_me},
+      w {other.w}, r {other.r}, e {other.e}, px {other.px}, py {other.py},
+      pz {other.pz}, x1 {other.x1}, x2 {other.x2}, y {other.y}, phi {other.phi},
+      c0 {other.c0}, c1 {other.c1}, c2 {other.c2}, c3 {other.c3},
+      ptcl {other.ptcl}, hels {other.hels}, hel_conf_idx {other.hel_conf_idx},
+      me_real {other.me_real}, me_imag {other.me_imag}, me2 {other.me2}
+{
+  initialise_device_data();
+}
+
+Device_event_data& Device_event_data::operator=(const Device_event_data& other)
+{
+  batch_size = other.batch_size;
+  n_helicity_blocks = other.n_helicity_blocks;
+  n_ptcl = other.n_ptcl;
+  n_perm = other.n_perm;
+  n_internal_states = other.n_internal_states;
+  n_external_states = other.n_external_states;
+  n_external_helicity_states = other.n_external_helicity_states;
+  n_me = other.n_me;
+  w = other.w;
+  r = other.r;
+  e = other.e;
+  px = other.px;
+  py = other.py;
+  pz = other.pz;
+  x1 = other.x1;
+  x2 = other.x2;
+  y = other.y;
+  phi = other.phi;
+  c0 = other.c0;
+  c1 = other.c1;
+  c2 = other.c2;
+  c3 = other.c3;
+  ptcl = other.ptcl;
+  hels = other.hels;
+  hel_conf_idx = other.hel_conf_idx;
+  me_real = other.me_real;
+  me_imag = other.me_imag;
+  me2 = other.me2;
+  initialise_device_data();
+  return *this;
+}
+
+Device_event_data::~Device_event_data() { CUDA_CALL(cudaFree(d)); }
+
+void Device_event_data::initialise_device_data()
+{
+  D_device_event_data data;
+  data.batch_size = batch_size;
+  data.n_helicity_blocks = n_helicity_blocks;
+  data._n_ptcl = n_ptcl;
+  data.n_perm = n_perm;
+  data.n_external_states = n_external_states;
+  data.n_external_helicity_states = n_external_helicity_states;
+  data._w = thrust::raw_pointer_cast(&w[0]);
+  data._r = thrust::raw_pointer_cast(&r[0]);
+  data._e = thrust::raw_pointer_cast(&e[0]);
+  data._px = thrust::raw_pointer_cast(&px[0]);
+  data._py = thrust::raw_pointer_cast(&py[0]);
+  data._pz = thrust::raw_pointer_cast(&pz[0]);
+  data._x1 = thrust::raw_pointer_cast(&x1[0]);
+  data._x2 = thrust::raw_pointer_cast(&x2[0]);
+  data._y = thrust::raw_pointer_cast(&y[0]);
+  data._phi = thrust::raw_pointer_cast(&phi[0]);
+  data._c0 = thrust::raw_pointer_cast(&c0[0]);
+  data._c1 = thrust::raw_pointer_cast(&c1[0]);
+  data._c2 = thrust::raw_pointer_cast(&c2[0]);
+  data._c3 = thrust::raw_pointer_cast(&c3[0]);
+  data._ptcl = thrust::raw_pointer_cast(&ptcl[0]);
+  data._hels = thrust::raw_pointer_cast(&hels[0]);
+  data._hel_conf_idx = thrust::raw_pointer_cast(&hel_conf_idx[0]);
+  data._me_real = thrust::raw_pointer_cast(&me_real[0]);
+  data._me_imag = thrust::raw_pointer_cast(&me_imag[0]);
+  data._me2 = thrust::raw_pointer_cast(&me2[0]);
+  CUDA_CALL(cudaMalloc((void**)&d, sizeof(D_device_event_data)));
+  CUDA_CALL(cudaMemcpy(d, &data, sizeof(D_device_event_data),
+                       cudaMemcpyHostToDevice));
+}

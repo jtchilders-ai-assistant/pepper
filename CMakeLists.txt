@@ -1,8 +1,14 @@
 cmake_minimum_required(VERSION 3.22.1)
-project(bg2)
+project(BlockGen VERSION 2.0.0)
+
+option(CUDA_DISABLED "Disables CUDA support")
+option(HEPMC3_DISABLED "Disables HepMC3 support.")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
+
+include(CMake/EnableCUDAAndThrust.cmake)
+include(CMake/EnableHepMC3.cmake)
 
 configure_file (
   "${PROJECT_SOURCE_DIR}/config.h.in"
@@ -39,7 +45,9 @@ add_compile_options(
 
 include_directories(.)
 
-add_library(bg2lib
+set(BG2_LIB_SOURCES
+  src/compiler_warning_macros.h
+  src/host_event_data.h
   src/event_data.cpp
   src/event_data.h
   src/settings.h
@@ -50,15 +58,20 @@ add_library(bg2lib
   src/generator.h
   src/process.h
   src/process.cpp
+  src/cuda_utilities.h
+  src/cuda_utilities.cpp
   src/utilities.h
   src/utilities.cpp
   src/math.h
   src/math.cpp
   src/sm.h
   src/sm.cpp
+  src/colour_summer.cpp
   src/colour_summer.h
+  src/colour_summer_kernel.h
   src/colour_factors.cpp
   src/colour_factors.h
+  src/kernel_macros.h
   src/print.cpp
   src/print.h
   src/permutations.cpp
@@ -69,12 +82,16 @@ add_library(bg2lib
   src/melia_dyck_generator.h
   src/rambo.cpp
   src/rambo.h
+  src/massless_rambo_kernel.h
+  src/mass_dresser_kernel.h
   src/cuts.cpp
   src/cuts.h
   src/helicity.cpp
   src/helicity.h
   src/helicity_configurations.cpp
   src/helicity_configurations.h
+  src/helicity_configurations_kernel.h
+  src/external_state_builders.h
   src/vec3.h
   src/vec4.h
   src/cvec4.h
@@ -83,13 +100,66 @@ add_library(bg2lib
   src/weyl.cpp
   src/recursion.h
   src/recursion.cpp
+  src/recursion_kernel.h
   src/rng.cpp
   src/floating_point_comparisons.h
   src/rng.h
-  src/bitmask/bitmask.h)
+  src/bitmask/bitmask.h
+)
+
+if (HepMC3_FOUND)
+  set(BG2_LIB_SOURCES ${BG2_LIB_SOURCES}
+    src/hepmc3_writer.h
+    src/hepmc3_writer.cpp
+  )
+endif()
+
+add_library(bg2lib ${BG2_LIB_SOURCES})
+
+if (CUDA_FOUND)
+  set_source_files_properties(
+    src/colour_factors.cpp
+    src/colour_summer.cpp
+    src/cuda_utilities.cpp
+    src/cuts.cpp
+    src/cvec4.cpp
+    src/helicity_configurations.cpp
+    src/main.cpp
+    src/rambo.cpp
+    src/recursion.cpp
+    src/weyl.cpp
+    tests/main.cpp
+    PROPERTIES LANGUAGE CUDA)
+endif()
 
 add_executable(bg2 src/main.cpp)
 add_executable(bg2_test tests/main.cpp tests/doctest.h)
 
 target_link_libraries(bg2 bg2lib)
 target_link_libraries(bg2_test bg2lib)
+
+if (CUDA_FOUND)
+
+  add_library(bg2cudalib
+    src/device_event_data.cu
+    src/device_event_data.cuh
+    src/event_data.cu
+    src/device_permutations.cu
+    src/device_permutations.cuh
+    src/permutations.cu
+    src/rambo.cu
+    src/rng.cu
+    src/sm.cu
+  )
+
+  target_link_libraries(bg2 bg2cudalib ${CUDA_curand_LIBRARY} Thrust)
+  target_link_libraries(bg2_test bg2cudalib ${CUDA_curand_LIBRARY} Thrust)
+
+endif()
+
+if (HepMC3_FOUND)
+
+  target_link_libraries(bg2 ${HEPMC3_LIBRARIES})
+  target_link_libraries(bg2_test ${HEPMC3_LIBRARIES})
+
+endif()

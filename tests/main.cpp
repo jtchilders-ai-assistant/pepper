@@ -3,6 +3,7 @@
 #define DOCTEST_CONFIG_NO_SHORT_MACRO_NAMES
 #include "doctest.h"
 
+#include "src/cuda_utilities.h"
 #include "src/cuts.h"
 #include "src/event_data.h"
 #include "src/generator.h"
@@ -43,8 +44,11 @@ int main(int argc, char** argv)
   settings.n_batches = 1;
   settings.me2_only = true;
   settings.msg_verbosity = Msg::Verbosity::warn;
+  settings.event_output_disabled = true;
   settings.read(args.argc(), args.argv());
   Msg::configure(settings);
+  cuda_set_device(settings.device_id);
+  push_particle_properties_to_device();
   return context.run();
 }
 
@@ -190,6 +194,7 @@ DOCTEST_TEST_CASE("gggg event")
 
   Event_data evt {gen.event_data()};
   evt.debug_p(0);
+  evt.pull_momenta_from_device();
   DOCTEST_CHECK(evt.e(0, 0) == doctest::Approx(-7000));
   DOCTEST_CHECK(evt.e(0, 1) == doctest::Approx(-7000));
   DOCTEST_CHECK(evt.e(0, 2) == doctest::Approx(6999.9999999999627));
@@ -208,6 +213,8 @@ DOCTEST_TEST_CASE("gggg event")
   DOCTEST_CHECK(evt.pz(0, 3) == doctest::Approx(-3549.063982143311));
 
   DOCTEST_CHECK(mc_result.n_nonzero == 1);
+
+  evt.pull_currents_from_device();
 
   // Polarisation vectors for gluon 0
   DOCTEST_CHECK(evt.c0(0, 0, Helicity::plus).real() == doctest::Approx(-0.49999999999999994));
@@ -278,13 +285,15 @@ DOCTEST_TEST_CASE("gggg event")
   DOCTEST_CHECK(evt.c3(0, 3, Helicity::minus).real() == doctest::Approx(-0.70578531013445467));
   DOCTEST_CHECK(evt.c3(0, 3, Helicity::minus).imag() == doctest::Approx(-0.043209906253214421));
 
-  gen.helicity_configurations().reset();
-  gen.helicity_configurations().advance();
+  gen.helicity_configurations().reset(evt);
+  gen.helicity_configurations().advance(evt);
+  evt.push_helicity_configurations_to_device();
   int n_ptcl {gen.process().n_ptcl()};
   for (int p {0}; p < gen.permutations().n(); ++p) {
     const int finally_contracted_index {gen.permutations().get(p, 0)};
     gen.bg_recursion().prepare(evt, gen.helicity_configurations(),
                                gen.permutations(), p);
+    evt.pull_momenta_from_device();
     // Check momentum conservation after summing internal momenta.
     DOCTEST_CHECK(evt.internal_e(0, n_ptcl * (n_ptcl - 1) / 2 - 1) ==
                   doctest::Approx(-evt.e(0, finally_contracted_index)));
@@ -472,6 +481,39 @@ DOCTEST_TEST_CASE("Single massive QCD-only events")
     },
   };
   check_points(phase_space_points_tt_tt, me2_results_comix_tt_tt);
+
+  const std::vector<std::vector<Vec4>> phase_space_points_gg_ttg {
+    {
+      {-7000,0,0,-7000},
+      {-7000,0,0,7000},
+      {6300.09060088,-1192.20057852,-3879.21969554,4815.75043057},
+      {3710.52222152,2447.42088803,2458.31931035,-1305.66864766},
+      {3989.38717759,-1255.22030951,1420.90038519,-3510.0817829},
+    },
+  };
+  const std::map<std::string, std::vector<double>> me2_results_comix_gg_ttg {
+    {
+      {"g g -> t tb g", {1.204975574833071e-05}},
+    },
+  };
+  check_points(phase_space_points_gg_ttg, me2_results_comix_gg_ttg);
+
+  const std::vector<std::vector<Vec4>> phase_space_points_gg_ttgg {
+    {
+      {-7000,0,0,-7000},
+      {-7000,0,0,7000},
+      {1435.30896517,-624.479281086,709.260451544,1066.34204679},
+      {5914.12268785,3794.83815154,2466.07673684,3803.22421039},
+      {6065.41037545,-2757.84546319,-2995.89251788,-4495.34419651},
+      {585.157971524,-412.513407263,-179.444670501,-374.22206067},
+    },
+  };
+  const std::map<std::string, std::vector<double>> me2_results_comix_gg_ttgg {
+    {
+      {"g g -> t tb g g", {9.149430257526555e-09}},
+    },
+  };
+  check_points(phase_space_points_gg_ttgg, me2_results_comix_gg_ttgg);
 
   print_footer();
 }

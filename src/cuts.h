@@ -1,27 +1,35 @@
-#ifndef CUTS_H
-#define CUTS_H
+#ifndef BG2_CUTS_H
+#define BG2_CUTS_H
 
-#include <vector>
+#include "config.h"
+#include <chrono>
+#include <memory>
 
 class Event_data;
 
+namespace detail {
+  struct Cuts_data {
+    double pT_min;
+    double nu_max;
+    double dR_min;
+  };
+}
+
 struct Cuts {
-  Cuts(int _n_ptcl, double _pT_min, double _nu_max, double _dR_min)
-      : n_ptcl {_n_ptcl}, pT_min {_pT_min}, nu_max {_nu_max}, dR_min {_dR_min},
-        y(_n_ptcl - 2), phi(_n_ptcl - 2)
-  {
-  }
+  Cuts(double pT_min, double nu_max, double dR_min);
+  ~Cuts();
 
-  int n_ptcl;
-  double pT_min;
-  double nu_max;
-  double dR_min;
-
-  int fill(Event_data&) const;
+  void fill(Event_data&) const;
 
 private:
-  mutable std::vector<double> y;
-  mutable std::vector<double> phi;
+
+#if CUDA_FOUND
+  detail::Cuts_data* data;
+#else
+  std::unique_ptr<detail::Cuts_data> data;
+#endif
+
+  mutable std::chrono::microseconds kernel_duration {0};
 };
 
 #endif

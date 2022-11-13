@@ -1,8 +1,10 @@
-#ifndef HELICITY_H
-#define HELICITY_H
+#ifndef BG2_HELICITY_H
+#define BG2_HELICITY_H
 
+#include "cuda_utilities.h"
 #include "cvec4.h"
 #include "vec4.h"
+#include <cassert>
 #include <iostream>
 
 // This uses the COLOR_SUMMED_MELIA convention; for the Sherpa convention,
@@ -10,11 +12,20 @@
 // used in cases where the caller of a method does not prescribe a certain
 // helicity (perhaps because it is chosen randomly or fixed anyway).
 enum class Helicity { unset = -1, plus = 1, minus = 0};
-Helicity flip_helicity(Helicity);
 std::ostream& operator<<(std::ostream& os, Helicity);
 
-CVec4 build_massless_polarisation_vector(const Vec4&, Helicity);
-Weyl build_massless_spinor(const Vec4&, Helicity, int particle);
-CVec4 build_massive_spinor(const Vec4&, Helicity, int particle);
+CUDA_CALLABLE inline Helicity flip_helicity(Helicity h)
+{
+  assert(h == Helicity::plus || h == Helicity::minus);
+  return static_cast<Helicity>(!static_cast<int>(h));
+}
+
+CUDA_CALLABLE inline Helicity calculate_helicity(int conf_idx, int ptcl_idx)
+{
+  auto h = static_cast<Helicity>((conf_idx & (1 << ptcl_idx)) >> ptcl_idx);
+  if (ptcl_idx < 2)
+    h = flip_helicity(h);
+  return h;
+}
 
 #endif

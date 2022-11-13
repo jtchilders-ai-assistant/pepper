@@ -1,22 +1,29 @@
-#ifndef WEYL_H
-#define WEYL_H
+#ifndef BG2_WEYL_H
+#define BG2_WEYL_H
 
+#include "cuda_utilities.h"
 #include "helicity.h"
 #include "vec4.h"
+#include <cassert>
 
 struct Weyl : std::array<C, 2> {
-  Weyl() {};
-  Weyl(Helicity h, const Vec4& p);
-  Helicity representation {Helicity::unset};
-  friend C operator*(const Weyl& a, const Weyl& b)
+
+  CUDA_CALLABLE Weyl() {};
+  CUDA_CALLABLE Weyl(Helicity h, const Vec4& p);
+
+  CUDA_CALLABLE friend C operator*(const Weyl& a, const Weyl& b)
   {
     assert(a.representation == b.representation);
     return a[0] * b[1] - a[1] * b[0];
   }
-  void conjugate() {
+
+  CUDA_CALLABLE void conjugate()
+  {
     for (int i {0}; i < 2; ++i)
-      (*this)[i] = std::conj((*this)[i]);
+      (*this)[i] = Complex::conj((*this)[i]);
   }
+
+  Helicity representation {Helicity::unset};
 };
 
 #endif

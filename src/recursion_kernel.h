@@ -1,0 +1,877 @@
+#ifndef BG2_RECURSION_KERNEL_H
+#define BG2_RECURSION_KERNEL_H
+
+#include "cuda_utilities.h"
+#include "device_event_data.cuh"
+#include "device_permutations.cuh"
+#include "event_data.h"
+#include "helicity.h"
+#include "kernel_macros.h"
+#include "math.h"
+#include "permutations.h"
+#include "recursion.h"
+#include "sm.h"
+
+CUDA_CALLABLE inline void
+prepare_momenta_kernel(KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
+                       const Permutations_t& perm,
+                       const detail::BG_recursion_data& d)
+{
+  if (evt.w(i) == 0.0)
+    return;
+
+  // Copy external momenta into internal momentum storage re-ordered according
+  // to the permutation, leaving out the momentum of the particle which takes
+  // part in the final contraction only. Then calculate all partial sums.
+  for (int to {0}; to < d.n - 1; ++to) {
+    const int from {perm.get(perm_idx, to + 1)};
+    evt.internal_e(i, to) = evt.e(i, from);
+    evt.internal_px(i, to) = evt.px(i, from);
+    evt.internal_py(i, to) = evt.py(i, from);
+    evt.internal_pz(i, to) = evt.pz(i, from);
+  }
+
+  // Calculate internal momenta sums.
+  for (int diag {0}, from2 {1}, to {d.n - 1}; diag < d.n - 2; ++diag) {
+    // diag gives the diagonal of the "current matrix", with 0 being the main
+    // diagonal, 1 the first side diagonal, etc.
+    // Pick first index from main diagonal.
+    for (int from1 {0}; from1 < d.n - 2 - diag; from1++, from2++, to++) {
+      evt.internal_e(i, to) =
+          evt.internal_e(i, from1) + evt.internal_e(i, from2);
+      evt.internal_px(i, to) =
+          evt.internal_px(i, from1) + evt.internal_px(i, from2);
+      evt.internal_py(i, to) =
+          evt.internal_py(i, from1) + evt.internal_py(i, from2);
+      evt.internal_pz(i, to) =
+          evt.internal_pz(i, from1) + evt.internal_pz(i, from2);
+    }
+    from2++;
+  }
+}
+DEFINE_CUDA_KERNEL_NARGS_3(prepare_momenta_kernel, int, perm_idx,
+                           const Permutations_t&, perm,
+                           const detail::BG_recursion_data&, d)
+
+CUDA_CALLABLE inline void
+prepare_currents_kernel(KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
+                        bool should_resolve_helicity,
+                        const Permutations_t& perm,
+                        const detail::BG_recursion_data& d)
+{
+  if (evt.w(i) == 0.0)
+    return;
+
+  // Copy external helicity states into internal current storage re-ordered
+  // according to the permutation, leaving out the state of the particle which
+  // takes part in the final contraction only. This is very similar to copying
+  // the external momenta. The only difference is that in case of helicity
+  // summing, we must copy the correct state according to the current helicity
+  // configuration. Also copy the particle type.
+  const int block {i / HELICITY_BLOCK_SIZE};
+  for (int to {0}; to < d.n - 1; ++to) {
+    const int from {perm.get(perm_idx, to + 1)};
+    const Helicity hel {evt.helicity(block, from)};
+    evt.internal_helicity(to) = hel;
+    Helicity h_for_access {hel};
+    if (!should_resolve_helicity) {
+      // To access currents with sampled helicities, we need to use unset.
+      h_for_access = Helicity::unset;
+    }
+    const Ptcl_num ptcl {evt.ptcl(from)};
+    evt.internal_ptcl(to) = ptcl;
+    if (ptcl == GLUON) {
+      evt.set_internal_c(i, to, evt.c(i, from, h_for_access));
+    }
+    else {
+      // For efficiency reasons, massless non-zero spinor components are
+      // always stored in the first two components (then we do never need to
+      // access the other components).
+      evt.internal_c0(i, to) = evt.c0(i, from, h_for_access);
+      evt.internal_c1(i, to) = evt.c1(i, from, h_for_access);
+      if (mass(ptcl) == 0.0) {
+        evt.internal_c2(i, to) = 0.0;
+        evt.internal_c3(i, to) = 0.0;
+      }
+      else {
+        evt.internal_c2(i, to) = evt.c2(i, from, h_for_access);
+        evt.internal_c3(i, to) = evt.c3(i, from, h_for_access);
+      }
+    }
+  }
+}
+DEFINE_CUDA_KERNEL_NARGS_4(prepare_currents_kernel, int, perm_idx,
+                           bool, should_resolve_helicity, const Permutations_t&,
+                           perm, const detail::BG_recursion_data&, d)
+
+CUDA_CALLABLE
+inline void reset_internal_currents_kernel(KERNEL_EVT_DATA_T& evt, int i,
+                                           detail::BG_recursion_data& d)
+{
+  if (evt.w(i) == 0.0)
+    return;
+
+  for (int to {d.n - 1}; to < d.n * (d.n - 1) / 2; ++to) {
+    evt.internal_c0(i, to) = 0.0;
+    evt.internal_c1(i, to) = 0.0;
+    evt.internal_c2(i, to) = 0.0;
+    evt.internal_c3(i, to) = 0.0;
+  }
+}
+DEFINE_CUDA_KERNEL_NARGS_1(reset_internal_currents_kernel,
+                           detail::BG_recursion_data&, d)
+
+
+CUDA_CALLABLE
+inline void reset_internal_currents_kernel(KERNEL_EVT_DATA_T& evt, int i,
+                                           detail::BG_recursion_data& d,
+                                           int min_row, int min_column)
+{
+  if (evt.w(i) == 0.0)
+    return;
+
+  // Iterate diagonals of the current matrix.
+  for (int m {1}; m < d.n; m++) {
+
+    // Iterate entries on the mth diagonal.
+    for (int k {0}; k < d.n - m - 1; k++) {
+      if (is_readonly(m, k, d.n, min_row, min_column))
+        continue;
+      const int current {index(k, k + m, d.n)};
+      evt.internal_c0(i, current) = 0.0;
+      evt.internal_c1(i, current) = 0.0;
+      evt.internal_c2(i, current) = 0.0;
+      evt.internal_c3(i, current) = 0.0;
+    }
+  }
+}
+DEFINE_CUDA_KERNEL_NARGS_3(reset_internal_currents_kernel,
+                           detail::BG_recursion_data&, d, int, min_row, int,
+                           min_column)
+
+CUDA_CALLABLE
+inline void evaluate_ggg_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
+                                       int i2, int i3)
+{
+  CVec4 ja {evt.internal_c(i, i1)};
+  CVec4 jb {evt.internal_c(i, i2)};
+  Vec4 pa {evt.internal_p(i, i1)};
+  Vec4 pb {evt.internal_p(i, i2)};
+
+  Vec4 pab {pa + pb};
+  CVec4 jc = ja * (pb + pab) * jb;
+  jc += (ja * jb) * (pa - pb);
+  jc -= jb * (pa + pab) * ja;
+  jc *= -1.0;
+
+  evt.internal_c0(i, i3) += jc[0];
+  evt.internal_c1(i, i3) += jc[1];
+  evt.internal_c2(i, i3) += jc[2];
+  evt.internal_c3(i, i3) += jc[3];
+
+  evt.internal_helicity(i3) = Helicity::unset;
+  evt.internal_ptcl(i3) = GLUON;
+}
+
+CUDA_CALLABLE
+inline void evaluate_fzf_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
+                                       int i2, int i3, Ptcl_num p, C coupling)
+{
+  const Helicity h {evt.internal_helicity(i1)};
+
+  // Obtain fermion spinor s and Z-boson 4-vector j
+  const C s0 {evt.internal_c0(i, i1)};
+  const C s1 {evt.internal_c1(i, i1)};
+  CVec4 j {evt.internal_c(i, i2)};
+
+  // Calculate Eq. (55)+(57) of arXiv:0808.3674v1
+  const C j_plus {j.p_plus()};
+  const C j_minus {j.p_minus()};
+  const C j_perp {j[1] + 1i * j[2]};
+  const C j_perp_star {j[1] - 1i * j[2]};
+  C upper, lower;
+  if (p > 0) {
+    // ubar-j vertex
+    if (h == Helicity::plus) {
+      upper = s0 * j_minus - s1 * j_perp;
+      lower = -s0 * j_perp_star + s1 * j_plus;
+    }
+    else {
+      upper = s0 * j_plus + s1 * j_perp;
+      lower = s0 * j_perp_star + s1 * j_minus;
+    }
+  }
+  else {
+    // j-v vertex
+    if (h == Helicity::plus) {
+      upper = s0 * j_plus + s1 * j_perp_star;
+      lower = s0 * j_perp + s1 * j_minus;
+    }
+    else {
+      upper = s0 * j_minus - s1 * j_perp_star;
+      lower = -s0 * j_perp + s1 * j_plus;
+    }
+  }
+
+  upper *= coupling;
+  lower *= coupling;
+  evt.internal_c0(i, i3) += upper;
+  evt.internal_c1(i, i3) += lower;
+
+  evt.internal_helicity(i3) = h;
+  evt.internal_ptcl(i3) = p;
+}
+
+CUDA_CALLABLE
+inline void evaluate_massless_qgq_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
+                                                int i1, int i2, int i3,
+                                                Ptcl_num p, C coupling)
+{
+  const Helicity h {evt.internal_helicity(i1)};
+
+  // Obtain quark spinor s and gluon 4-vector j
+  const C s0 {evt.internal_c0(i, i1)};
+  const C s1 {evt.internal_c1(i, i1)};
+  CVec4 j {evt.internal_c(i, i2)};
+
+  // Calculate Eq. (55)+(57) of arXiv:0808.3674v1
+  const C j_plus {j.p_plus()};
+  const C j_minus {j.p_minus()};
+  const C j_perp {j[1] + 1i * j[2]};
+  const C j_perp_star {j[1] - 1i * j[2]};
+  C upper, lower;
+  if (p > 0) {
+    // ubar-j vertex
+    if (h == Helicity::plus) {
+      upper = s0 * j_minus - s1 * j_perp;
+      lower = -s0 * j_perp_star + s1 * j_plus;
+    }
+    else {
+      upper = s0 * j_plus + s1 * j_perp;
+      lower = s0 * j_perp_star + s1 * j_minus;
+    }
+  }
+  else {
+    // j-v vertex
+    if (h == Helicity::plus) {
+      upper = s0 * j_plus + s1 * j_perp_star;
+      lower = s0 * j_perp + s1 * j_minus;
+    }
+    else {
+      upper = s0 * j_minus - s1 * j_perp_star;
+      lower = -s0 * j_perp + s1 * j_plus;
+    }
+  }
+  upper *= coupling;
+  lower *= coupling;
+  evt.internal_c0(i, i3) += upper;
+  evt.internal_c1(i, i3) += lower;
+  evt.internal_helicity(i3) = evt.internal_helicity(i1);
+  evt.internal_ptcl(i3) = p;
+}
+
+CUDA_CALLABLE
+inline void evaluate_massive_qgq_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
+                                               int i1, int i2, int i3,
+                                               Ptcl_num p, C coupling)
+{
+  // Obtain quark spinor s and gluon 4-vector j
+  CVec4 s {evt.internal_c(i, i1)};
+  CVec4 j {evt.internal_c(i, i2)};
+
+  // Calculate Eq. (55)+(57) of arXiv:0808.3674v1
+  const C j_plus {j.p_plus()};
+  const C j_minus {j.p_minus()};
+  const C j_perp {j[1] + 1i * j[2]};
+  const C j_perp_star {j[1] - 1i * j[2]};
+  CVec4 s_new;
+  if (p > 0) {
+    s_new[0] = s[2] * j_plus + s[3] * j_perp;
+    s_new[1] = s[2] * j_perp_star + s[3] * j_minus;
+    s_new[2] = s[0] * j_minus - s[1] * j_perp;
+    s_new[3] = -s[0] * j_perp_star + s[1] * j_plus;
+  }
+  else {
+    s_new[0] = s[2] * j_minus - s[3] * j_perp_star;
+    s_new[1] = -s[2] * j_perp + s[3] * j_plus;
+    s_new[2] = s[0] * j_plus + s[1] * j_perp_star;
+    s_new[3] = s[0] * j_perp + s[1] * j_minus;
+  }
+  s_new *= coupling;
+  evt.internal_c0(i, i3) += s_new[0];
+  evt.internal_c1(i, i3) += s_new[1];
+  evt.internal_c2(i, i3) += s_new[2];
+  evt.internal_c3(i, i3) += s_new[3];
+
+  evt.internal_helicity(i3) = Helicity::unset;
+  evt.internal_ptcl(i3) = p;
+}
+
+CUDA_CALLABLE
+inline void evaluate_ffz_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
+                                       int i2, int i3, C coupling)
+{
+  const Helicity h1 {evt.internal_helicity(i1)};
+
+  const C u0 {evt.internal_c0(i, i1)};
+  const C u1 {evt.internal_c1(i, i1)};
+  const C v0 {evt.internal_c0(i, i2)};
+  const C v1 {evt.internal_c1(i, i2)};
+
+  // Calculate Eq. (56)+(58) of arXiv:0808.3674v1
+  const C u0v0 {u0 * v0};
+  const C u1v1 {u1 * v1};
+  const C u0v1 {u0 * v1};
+  const C u1v0 {u1 * v0};
+  CVec4 j;
+  if (h1 == Helicity::plus) {
+    // right-handed
+    j[0] = u0v0 + u1v1;
+    j[1] = u0v1 + u1v0;
+    j[2] = 1i * (u1v0 - u0v1);
+    j[3] = u0v0 - u1v1;
+  }
+  else {
+    // left-handed
+    j[0] = u0v0 + u1v1;
+    j[1] = -(u0v1 + u1v0);
+    j[2] = 1i * (u0v1 - u1v0);
+    j[3] = u1v1 - u0v0;
+  }
+
+  j *= coupling;
+
+  evt.internal_c0(i, i3) += j[0];
+  evt.internal_c1(i, i3) += j[1];
+  evt.internal_c2(i, i3) += j[2];
+  evt.internal_c3(i, i3) += j[3];
+
+  evt.internal_helicity(i3) = Helicity::unset;
+  evt.internal_ptcl(i3) = Z;
+}
+
+CUDA_CALLABLE
+inline void evaluate_massless_ffv_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
+                                                int i1, int i2, int i3,
+                                                Ptcl_num p3)
+{
+  const Helicity h1 {evt.internal_helicity(i1)};
+
+  const C u0 {evt.internal_c0(i, i1)};
+  const C u1 {evt.internal_c1(i, i1)};
+  const C v0 {evt.internal_c0(i, i2)};
+  const C v1 {evt.internal_c1(i, i2)};
+
+  // Calculate Eq. (56)+(58) of arXiv:0808.3674v1
+  const C u0v0 {u0 * v0};
+  const C u1v1 {u1 * v1};
+  const C u0v1 {u0 * v1};
+  const C u1v0 {u1 * v0};
+  CVec4 j;
+  if (h1 == Helicity::plus) {
+    j[0] = u0v0 + u1v1;
+    j[1] = u0v1 + u1v0;
+    j[2] = 1i * (u1v0 - u0v1);
+    j[3] = u0v0 - u1v1;
+  }
+  else {
+    j[0] = u0v0 + u1v1;
+    j[1] = -(u0v1 + u1v0);
+    j[2] = 1i * (u0v1 - u1v0);
+    j[3] = u1v1 - u0v0;
+  }
+
+  // NOTE: No additional coupling factor present.
+
+  evt.internal_c0(i, i3) += j[0];
+  evt.internal_c1(i, i3) += j[1];
+  evt.internal_c2(i, i3) += j[2];
+  evt.internal_c3(i, i3) += j[3];
+
+  evt.internal_helicity(i3) = Helicity::unset;
+  evt.internal_ptcl(i3) = p3;
+}
+
+CUDA_CALLABLE
+inline void evaluate_massive_ffv_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
+                                               int i1, int i2, int i3, Ptcl_num p3)
+{
+  const CVec4 u {evt.internal_c(i, i1)};
+  const CVec4 v {evt.internal_c(i, i2)};
+
+  // Cf. Sherpa/METOOLS/Vertices/FFV_LC.C
+  const C u3v1 {u[3] * v[1]};
+  const C u2v0 {u[2] * v[0]};
+  const C u2v1 {-u[2] * v[1]};
+  const C u3v0 {-u[3] * v[0]};
+
+  const C u0v2 {u[0] * v[2]};
+  const C u1v3 {u[1] * v[3]};
+  const C u0v3 {u[0] * v[3]};
+  const C u1v2 {u[1] * v[2]};
+
+  CVec4 j;
+  j[0] = u3v1 + u2v0 + u0v2 + u1v3;
+  j[1] = u2v1 + u3v0 + u0v3 + u1v2;
+  j[2] = -1i * (u2v1 - u3v0 + u0v3 - u1v2);
+  j[3] = u3v1 - u2v0 + u0v2 - u1v3;
+
+  // NOTE: No additional coupling factor present.
+
+  evt.internal_c0(i, i3) += j[0];
+  evt.internal_c1(i, i3) += j[1];
+  evt.internal_c2(i, i3) += j[2];
+  evt.internal_c3(i, i3) += j[3];
+
+  evt.internal_helicity(i3) = Helicity::unset;
+  evt.internal_ptcl(i3) = p3;
+}
+
+CUDA_CALLABLE
+inline void evaluate_gggg_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
+                                        int i2, int i3, int i4)
+{
+  CVec4 ja {evt.internal_c(i, i1)};
+  CVec4 jb {evt.internal_c(i, i2)};
+  CVec4 jc {evt.internal_c(i, i3)};
+
+  CVec4 j = 2.0 * (ja * jc) * jb;
+  j -= (ja * jb) * jc;
+  j -= (jc * jb) * ja;
+
+  // NOTE: No additional coupling factor present.
+
+  evt.internal_c0(i, i4) += j[0];
+  evt.internal_c1(i, i4) += j[1];
+  evt.internal_c2(i, i4) += j[2];
+  evt.internal_c3(i, i4) += j[3];
+
+  evt.internal_helicity(i4) = Helicity::unset;
+  evt.internal_ptcl(i4) = GLUON;
+}
+
+CUDA_CALLABLE
+inline void evaluate_massless_boson_propagator_kernel(KERNEL_EVT_DATA_T& evt,
+                                                    int i, int i1)
+{
+  Vec4 mom {evt.internal_p(i, i1)};
+  double prop {1.0 / mom.abs2()};
+  evt.internal_c0(i, i1) *= prop;
+  evt.internal_c1(i, i1) *= prop;
+  evt.internal_c2(i, i1) *= prop;
+  evt.internal_c3(i, i1) *= prop;
+}
+
+CUDA_CALLABLE
+inline void evaluate_massive_boson_propagator_kernel(KERNEL_EVT_DATA_T& evt,
+                                                     int i, int i1,
+                                                     C complex_mass2)
+{
+  const Vec4 mom {evt.internal_p(i, i1)};
+  const C prop {1.0 / (mom.abs2() - complex_mass2)};
+  evt.internal_c0(i, i1) *= prop;
+  evt.internal_c1(i, i1) *= prop;
+  evt.internal_c2(i, i1) *= prop;
+  evt.internal_c3(i, i1) *= prop;
+}
+
+CUDA_CALLABLE
+inline void evaluate_massless_quark_propagator_kernel(KERNEL_EVT_DATA_T& evt,
+                                                      int i, int i1, Ptcl_num p)
+{
+  const Helicity h {evt.internal_helicity(i1)};
+
+  const Vec4 mom {evt.internal_p(i, i1)};
+  const C prefac {1i / mom.abs2()};
+  const double p_plus {mom.p_plus()};
+  const double p_minus {mom.p_minus()};
+  const C p_perp {mom[1] + 1i * mom[2]};
+  const C p_perp_star {Complex::conj(p_perp)};
+  const C s0 {evt.internal_c0(i, i1)};
+  const C s1 {evt.internal_c1(i, i1)};
+  C upper, lower;
+  if (p > 0) {
+    // ubar * pslash
+    if (h == Helicity::plus) {
+      upper = s0 * p_plus + s1 * p_perp;
+      lower = s0 * p_perp_star + s1 * p_minus;
+    }
+    else {
+      upper = s0 * p_minus - s1 * p_perp;
+      lower = -s0 * p_perp_star + s1 * p_plus;
+    }
+  }
+  else {
+    // (-pslash) * v
+    if (h == Helicity::plus) {
+      upper = -s0 * p_minus + s1 * p_perp_star;
+      lower = s0 * p_perp - s1 * p_plus;
+    }
+    else {
+      upper = -s0 * p_plus - s1 * p_perp_star;
+      lower = -s0 * p_perp - s1 * p_minus;
+    }
+  }
+  if (h == Helicity::plus) {
+    evt.internal_c0(i, i1) = prefac * upper;
+    evt.internal_c1(i, i1) = prefac * lower;
+  }
+  else {
+    evt.internal_c0(i, i1) = prefac * upper;
+    evt.internal_c1(i, i1) = prefac * lower;
+  }
+  evt.internal_c2(i, i1) = 0.0;
+  evt.internal_c3(i, i1) = 0.0;
+}
+
+CUDA_CALLABLE
+inline void evaluate_massive_quark_propagator_kernel(KERNEL_EVT_DATA_T& evt,
+                                                     int i, int i1, Ptcl_num p,
+                                                     C complex_mass2)
+{
+  const C complex_mass {Complex::sqrt(complex_mass2)};
+
+  const Vec4 mom {evt.internal_p(i, i1)};
+  const C prefac {1i / (mom.abs2() - complex_mass2)};
+  const double p_plus {mom.p_plus()};
+  const double p_minus {mom.p_minus()};
+  const C p_perp {mom[1] + 1i * mom[2]};
+  const C p_perp_star {Complex::conj(p_perp)};
+  CVec4 s {evt.internal_c(i, i1)};
+  CVec4 j;
+  if (p > 0) {
+    j[0] = s[2] * p_plus + s[3] * p_perp;
+    j[1] = s[2] * p_perp_star + s[3] * p_minus;
+    j[2] = s[0] * p_minus - s[1] * p_perp;
+    j[3] = -s[0] * p_perp_star + s[1] * p_plus;
+  }
+  else {
+    j[0] = -s[2] * p_minus + s[3] * p_perp_star;
+    j[1] = s[2] * p_perp - s[3] * p_plus;
+    j[2] = -s[0] * p_plus - s[1] * p_perp_star;
+    j[3] = -s[0] * p_perp - s[1] * p_minus;
+  }
+  evt.set_internal_c(i, i1, (j + complex_mass * s) * prefac);
+}
+
+CUDA_CALLABLE
+inline void update_matrix_element_kernel(KERNEL_EVT_DATA_T& evt, int i,
+                                         int qcd_perm_idx, double perm_sign,
+                                         int final_idx, Ptcl_num pb,
+                                         bool should_resolve_helicity,
+                                         detail::BG_recursion_data& d)
+{
+  if (evt.w(i) == 0.0)
+    return;
+
+  const int block {i / HELICITY_BLOCK_SIZE};
+  const Helicity final_h {evt.helicity(block, final_idx)};
+  Helicity h_for_access {final_h};
+  if (!should_resolve_helicity) {
+    // To access currents with sampled helicities, we need to use unset.
+    h_for_access = Helicity::unset;
+  }
+
+  const int last_idx {d.n * (d.n - 1) / 2 - 1};
+  const Helicity last_h {evt.internal_helicity(last_idx)};
+
+  const CVec4 ja {evt.internal_c(i, last_idx)};
+  const CVec4 jb {evt.c(i, final_idx, h_for_access)};
+  C me {0.0};
+  if (pb != GLUON) {
+    if (mass(pb) == 0.0) {
+      if (final_h != last_h)
+        me = ja[0] * jb[0] + ja[1] * jb[1];
+    }
+    else {
+      me = ja[0] * jb[0] + ja[1] * jb[1] + ja[2] * jb[2] + ja[3] * jb[3];
+    }
+  }
+  else {
+    me = ja * jb;
+  }
+  evt.me_real(i, qcd_perm_idx) += perm_sign * me.real();
+  evt.me_imag(i, qcd_perm_idx) += perm_sign * me.imag();
+}
+DEFINE_CUDA_KERNEL_NARGS_6(update_matrix_element_kernel, int, qcd_perm_idx,
+                           double, perm_sign, int, final_idx, Ptcl_num, pb,
+                           bool, should_resolve_helicity,
+                           detail::BG_recursion_data&, d)
+
+CUDA_CALLABLE
+inline void update_matrix_element_with_cached_summing_kernel(
+    KERNEL_EVT_DATA_T& evt, int i, int qcd_perm_idx, double perm_sign,
+    int final_idx, Ptcl_num pb,
+    detail::BG_recursion_data& d)
+{
+  if (evt.w(i) == 0.0)
+    return;
+
+  const int last_idx {d.n * (d.n - 1) / 2 - 1};
+  const Helicity last_h {evt.internal_helicity(last_idx)};
+
+  const CVec4 ja {evt.internal_c(i, last_idx)};
+  const CVec4 jb_minus {evt.c(i, final_idx, Helicity::minus)};
+  const CVec4 jb_plus {evt.c(i, final_idx, Helicity::plus)};
+  C me_minus {0.0, 0.0};
+  C me_plus {0.0, 0.0};
+  if (pb != GLUON) {
+    if (mass(pb) == 0.0) {
+      if (Helicity::minus != last_h) {
+        me_minus = ja[0] * jb_minus[0] + ja[1] * jb_minus[1];
+      }
+      else {
+        me_plus = ja[0] * jb_plus[0] + ja[1] * jb_plus[1];
+      }
+    }
+    else {
+      me_plus = ja[0] * jb_plus[0] + ja[1] * jb_plus[1] +
+                ja[2] * jb_plus[2] + ja[3] * jb_plus[3];
+      me_minus = ja[0] * jb_minus[0] + ja[1] * jb_minus[1] +
+                 ja[2] * jb_minus[2] + ja[3] * jb_minus[3];
+    }
+  }
+  else {
+    me_plus = ja * jb_plus;
+    me_minus = ja * jb_minus;
+  }
+  evt.me_real(i, qcd_perm_idx) += perm_sign * me_plus.real();
+  evt.me_imag(i, qcd_perm_idx) += perm_sign * me_plus.imag();
+  evt.alt_me_real(i, qcd_perm_idx) += perm_sign * me_minus.real();
+  evt.alt_me_imag(i, qcd_perm_idx) += perm_sign * me_minus.imag();
+}
+DEFINE_CUDA_KERNEL_NARGS_5(update_matrix_element_with_cached_summing_kernel,
+                           int, qcd_perm_idx, double, perm_sign, int, final_idx,
+                           Ptcl_num, pb, detail::BG_recursion_data&, d)
+
+CUDA_CALLABLE inline void evaluate_fzf_vertex(KERNEL_EVT_DATA_T& evt, int i,
+                                              int i1, int i2, int i3,
+                                              Ptcl_num p,
+                                              detail::BG_recursion_data& d)
+{
+  const Helicity hel {evt.internal_helicity(i1)};
+  const double p_charge {charge(std::abs(p))};
+  C coupling;
+  if ((p > 0) ^ (hel == Helicity::minus)) {
+    // right-handed current
+    coupling = -1i * p_charge * d.stripped_g_ew_right;
+  }
+  else {
+    // left-handed current
+    const double weak_isospin {p_charge < 0 ? -0.5 : 0.5};
+    coupling = 1i * (p_charge * d.stripped_g_ew_left_1 +
+                     weak_isospin * d.stripped_g_ew_left_2);
+  }
+  evaluate_fzf_vertex_kernel(evt, i, i1, i2, i3, p, coupling);
+}
+
+CUDA_CALLABLE
+inline void evaluate_fvf_vertex(KERNEL_EVT_DATA_T& evt, int i, int i1, int i2,
+                                int i3, Ptcl_num p1, Ptcl_num p2,
+                                detail::BG_recursion_data& d)
+{
+  // For additional minus sign depending on the ordering, see (A.1c) in
+  // arXiv:1507.00332v3. For photons, there is no such minus sign, since it is
+  // an artifact of colour ordering.
+  C coupling {0.0, 1.0};
+  bool should_swap {false};
+  if (p2 == GLUON) {
+    if (p1 > 0)
+      coupling *= -1.0;
+  }
+  else if (p1 == GLUON) {
+    should_swap = true;
+    if (p2 < 0)
+      coupling *= -1.0;
+  }
+  else if (is_neutral_gauge_boson(p1)) {
+    should_swap = true;
+  }
+  if (should_swap) {
+    // Reorder to put the vector boson at position 2
+    Complex::swap(i1, i2);
+    Complex::swap(p1, p2);
+  }
+  if (p2 == Z) {
+    evaluate_fzf_vertex(evt, i, i1, i2, i3, p1, d);
+  }
+  else {
+    if (p2 == PHOTON) {
+      // TODO: Should we not multiply by charge(p1) here, to take into account
+      // the opposite charge of antiparticles? But then the result is not
+      // correct anymore.
+      coupling *= charge(std::abs(p1));
+    }
+    const double m {mass(p1)};
+    if (m == 0.0) {
+      evaluate_massless_qgq_vertex_kernel(evt, i, i1, i2, i3, p1, coupling);
+    }
+    else {
+      evaluate_massive_qgq_vertex_kernel(evt, i, i1, i2, i3, p1, coupling);
+    }
+  }
+}
+
+CUDA_CALLABLE inline void evaluate_ffz_vertex(KERNEL_EVT_DATA_T& evt, int i,
+                                              int i1, int i2, int i3,
+                                              detail::BG_recursion_data& d)
+{
+  const Helicity h1 {evt.internal_helicity(i1)};
+  const Helicity h2 {evt.internal_helicity(i2)};
+  if (h1 == h2) {
+    evt.internal_ptcl(i3) = NO_PTCL;
+    return;
+  }
+
+  const double charge {1};
+  C coupling;
+  if (h1 == Helicity::plus) {
+    // right-handed current
+    coupling = -1.0 * charge * d.stripped_g_ew_right;
+  }
+  else {
+    // left-handed current
+    const double weak_isospin {0.5};
+    coupling = 1.0 * (charge * d.stripped_g_ew_left_1 +
+                      weak_isospin * d.stripped_g_ew_left_2);
+  }
+
+  evaluate_ffz_vertex_kernel(evt, i, i1, i2, i3, coupling);
+}
+
+CUDA_CALLABLE inline void evaluate_massless_ffv_vertex(KERNEL_EVT_DATA_T& evt,
+                                                       int i, int i1, int i2,
+                                                       int i3, Ptcl_num p3)
+{
+  const Helicity h1 {evt.internal_helicity(i1)};
+  const Helicity h2 {evt.internal_helicity(i2)};
+  if (h1 == h2) {
+    evt.internal_ptcl(i3) = NO_PTCL;
+    return;
+  }
+  evaluate_massless_ffv_vertex_kernel(evt, i, i1, i2, i3, p3);
+}
+
+CUDA_CALLABLE inline void
+evaluate_ffv_vertex(KERNEL_EVT_DATA_T& evt, int i, int i1, int i2, int i3,
+                    Ptcl_num p, Ptcl_num active_neutral_gauge_boson,
+                    detail::BG_recursion_data& d)
+{
+  Ptcl_num p3 {is_quark(p) ? GLUON : active_neutral_gauge_boson};
+  if (p3 == Z) {
+    evaluate_ffz_vertex(evt, i, i1, i2, i3, d);
+  }
+  else {
+    const double m {mass(p)};
+    if (m == 0.0) {
+      evaluate_massless_ffv_vertex(evt, i, i1, i2, i3, p3);
+    }
+    else {
+      evaluate_massive_ffv_vertex_kernel(evt, i, i1, i2, i3, p3);
+    }
+  }
+}
+
+CUDA_CALLABLE
+inline void evaluate_3_vertex(KERNEL_EVT_DATA_T& evt, int i, int i1, int i2,
+                              int i3, Ptcl_num active_neutral_gauge_boson,
+                              detail::BG_recursion_data& d)
+{
+  Ptcl_num p1 {evt.internal_ptcl(i1)};
+  Ptcl_num p2 {evt.internal_ptcl(i2)};
+
+  if (p1 == GLUON && p2 == GLUON) {
+    evaluate_ggg_vertex_kernel(evt, i, i1, i2, i3);
+  }
+  else if ((p1 == GLUON && is_quark(p2)) || (p2 == GLUON && is_quark(p1))) {
+    evaluate_fvf_vertex(evt, i, i1, i2, i3, p1, p2, d);
+  }
+  else if ((is_neutral_gauge_boson(p1) && is_fermion(p2)) ||
+           (is_neutral_gauge_boson(p2) && is_fermion(p1))) {
+    evaluate_fvf_vertex(evt, i, i1, i2, i3, p1, p2, d);
+  }
+  else if (p1 > 0 && p1 == -p2) {
+    evaluate_ffv_vertex(evt, i, i1, i2, i3, p1, active_neutral_gauge_boson, d);
+  }
+}
+
+CUDA_CALLABLE inline void evaluate_4_vertex(KERNEL_EVT_DATA_T& evt, int i,
+                                            int i1, int i2, int i3, int i4)
+{
+  const Ptcl_num p1 {evt.internal_ptcl(i1)};
+  const Ptcl_num p2 {evt.internal_ptcl(i2)};
+  const Ptcl_num p3 {evt.internal_ptcl(i3)};
+
+  if (p1 == GLUON && p2 == GLUON && p3 == GLUON) {
+    // Gluon-gluon-gluon vertex
+    evaluate_gggg_vertex_kernel(evt, i, i1, i2, i3, i4);
+  }
+}
+
+CUDA_CALLABLE inline void evaluate_propagator(KERNEL_EVT_DATA_T& evt, int i,
+                                              int i1)
+{
+  const Ptcl_num p {evt.internal_ptcl(i1)};
+  const double m {mass(p)};
+  if (m == 0.0) {
+    if (is_boson(p)) {
+      evaluate_massless_boson_propagator_kernel(evt, i, i1);
+    }
+    else {
+      evaluate_massless_quark_propagator_kernel(evt, i, i1, p);
+    }
+  }
+  else {
+    const C complex_mass2 {m * m, -m * width(p)};
+    if (is_boson(p)) {
+      evaluate_massive_boson_propagator_kernel(evt, i, i1, complex_mass2);
+    }
+    else {
+      evaluate_massive_quark_propagator_kernel(evt, i, i1, p, complex_mass2);
+    }
+  }
+}
+
+CUDA_CALLABLE
+inline void perform_kernel(KERNEL_EVT_DATA_T& evt, int i,
+                           detail::BG_recursion_data& d, int min_row,
+                           int min_column, Ptcl_num active_neutral_gauge_boson)
+{
+  if (evt.w(i) == 0.0)
+    return;
+
+  // Iterate diagonals of the current matrix.
+  for (int m {1}; m < d.n; m++) {
+
+    // Iterate entries on the mth diagonal.
+    for (int k {0}; k < d.n - m - 1; k++) {
+
+      // Ignore currents that should be left intact.
+      if (is_readonly(m, k, d.n, min_row, min_column))
+        continue;
+
+      const int current {index(k, k + m, d.n)};
+
+      // Iterate possible three vertices.
+      for (int i1 {k}; i1 < k + m; i1++) {
+        evaluate_3_vertex(evt, i, index(k, i1, d.n), index(i1 + 1, k + m, d.n),
+                          current, active_neutral_gauge_boson, d);
+
+        // Iterate possible four vertices.
+        for (int i2 {i1 + 1}; i2 < k + m; i2++) {
+          evaluate_4_vertex(evt, i, index(k, i1, d.n), index(i1 + 1, i2, d.n),
+                            index(i2 + 1, k + m, d.n), current);
+        }
+      }
+
+      if (evt.internal_ptcl(current) == NO_PTCL)
+        continue;
+      if (m < d.n - 2)
+        evaluate_propagator(evt, i, current);
+    }
+  }
+}
+DEFINE_CUDA_KERNEL_NARGS_4(perform_kernel, detail::BG_recursion_data&, d, int,
+                           min_row, int, min_column, Ptcl_num, active_neutral_gauge_boson)
+
+#endif

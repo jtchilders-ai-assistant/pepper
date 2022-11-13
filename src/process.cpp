@@ -4,6 +4,7 @@
 #include "print.h"
 #include "settings.h"
 #include "utilities.h"
+#include <iterator>
 #include <sstream>
 #include <vector>
 
@@ -91,15 +92,6 @@ std::map<Ptcl_num, int> Process::quark_pair_counts() const
     }
   }
   return counts;
-}
-
-std::vector<double> Process::masses() const
-{
-  std::vector<double> masses(n, 0.0);
-  for (int i {0}; i < n; ++i) {
-    masses[i] = MASSES[std::abs(particles[i])];
-  }
-  return masses;
 }
 
 std::string Process::qcd_only_uid() const

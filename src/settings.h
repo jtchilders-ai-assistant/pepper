@@ -1,5 +1,5 @@
-#ifndef SETTINGS_H
-#define SETTINGS_H
+#ifndef BG2_SETTINGS_H
+#define BG2_SETTINGS_H
 
 #include "helicity_configurations.h"
 #include "print.h"
@@ -19,6 +19,9 @@ struct Settings {
   bool dummy_colour_factors_allowed {false};
   bool msg_coloured {true};
   Msg::Verbosity msg_verbosity {Msg::verbosity};
+  int device_id {0};
+  std::string event_output_path {""};
+  bool event_output_disabled {false};
 
 private:
   int print_short_help_and_exit(int argc, char** argv);

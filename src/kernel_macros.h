@@ -1,0 +1,159 @@
+#ifndef BG2_KERNEL_MACROS_H
+#define BG2_KERNEL_MACROS_H
+
+#include "config.h"
+
+// All of the below is set up to eventually use two macros in client code.
+// First, we want to define compute kernels that can run on the host or the
+// device like this:
+//
+//    inline void CUDA_CALLABLE
+//    some_kernel(KERNEL_EVT_DATA_T& evt, int i, Arg1_Type arg1, ..., ArgN_Type argN)
+//    {
+//      // Do something with evt
+//    }
+//    DEFINE_KERNEL_NARGS_N(some_kernel, Arg1_Type arg1, ..., ArgN_Type argN)
+//
+//  Second, we want to use this kernel like this:
+//
+//    RUN_KERNEL(some_kernel, evt, arg1, ...);
+
+// First, we need a mechanism to take in a kernel name and generate a derived
+// CUDA kernel function name from it, e.g. my_great_kernel ->
+// d_my_great_kernel.
+#define GLUE(a, b) a##b
+#define PREPEND_D(KERNEL) GLUE(d_, KERNEL)
+
+// Kernels are used either in host or device code, so we need the right type
+// name accordingly.
+#if CUDA_FOUND
+#define KERNEL_EVT_DATA_T D_device_event_data
+#else
+#define KERNEL_EVT_DATA_T Event_data
+#endif
+
+// Now, we define a dispatch-over-events macros, which will usually just
+// iterate over all events in a for loop, if there is no device available.
+// But when CUDA is enabled, we instead take the kernel and parallelise its
+// execution on the device.
+#if CUDA_FOUND
+#define RUN_KERNEL(KERNEL, EVT, ...)                                           \
+  {                                                                            \
+    PREPEND_D(KERNEL)<<<EVT.batch_size() / 256, 256>>>(*EVT.d->d, 0,           \
+                                                       __VA_ARGS__);           \
+    const int offset {256 * (EVT.batch_size() / 256)};                         \
+    PREPEND_D(KERNEL)<<<1, EVT.batch_size() % 256>>>(*EVT.d->d, offset,        \
+                                                     __VA_ARGS__);             \
+  }
+#else
+#define RUN_KERNEL(KERNEL, EVT, ...)                                           \
+  {                                                                            \
+    const int batch_size {EVT.batch_size()};                                   \
+    for (int i {0}; i < batch_size; ++i) {                                     \
+      KERNEL(EVT, i, __VA_ARGS__);                                             \
+    }                                                                          \
+  }
+#endif
+
+// Finally, we want to auto-generate a CUDA wrapper for a given kernel.
+#if CUDA_FOUND
+#define DEFINE_CUDA_KERNEL_NARGS_1(KERNEL, ARG1_T, ARG1)                       \
+  __global__ void PREPEND_D(KERNEL)(D_device_event_data & evt, int offset,     \
+                                    ARG1_T ARG1)                               \
+  {                                                                            \
+    const size_t t {threadIdx.x + blockDim.x * blockIdx.x};                    \
+    const size_t i {t + offset};                                               \
+    KERNEL(evt, i, ARG1);                                                      \
+  }
+#define DEFINE_CUDA_KERNEL_NARGS_2(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2)         \
+  __global__ void PREPEND_D(KERNEL)(D_device_event_data & evt, int offset,     \
+                                    ARG1_T ARG1, ARG2_T ARG2)                  \
+  {                                                                            \
+    const size_t t {threadIdx.x + blockDim.x * blockIdx.x};                    \
+    const size_t i {t + offset};                                               \
+    KERNEL(evt, i, ARG1, ARG2);                                                \
+  }
+#define DEFINE_CUDA_KERNEL_NARGS_3(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2, ARG3_T, \
+                                   ARG3)                                       \
+  __global__ void PREPEND_D(KERNEL)(D_device_event_data & evt, int offset,     \
+                                    ARG1_T ARG1, ARG2_T ARG2, ARG3_T ARG3)     \
+  {                                                                            \
+    const size_t t {threadIdx.x + blockDim.x * blockIdx.x};                    \
+    const size_t i {t + offset};                                               \
+    KERNEL(evt, i, ARG1, ARG2, ARG3);                                          \
+  }
+#define DEFINE_CUDA_KERNEL_NARGS_4(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2, ARG3_T, \
+                                   ARG3, ARG4_T, ARG4)                         \
+  __global__ void PREPEND_D(KERNEL)(D_device_event_data & evt, int offset,     \
+                                    ARG1_T ARG1, ARG2_T ARG2, ARG3_T ARG3,     \
+                                    ARG4_T ARG4)                               \
+  {                                                                            \
+    const size_t t {threadIdx.x + blockDim.x * blockIdx.x};                    \
+    const size_t i {t + offset};                                               \
+    KERNEL(evt, i, ARG1, ARG2, ARG3, ARG4);                                    \
+  }
+#define DEFINE_CUDA_KERNEL_NARGS_5(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2, ARG3_T, \
+                                   ARG3, ARG4_T, ARG4, ARG5_T, ARG5)           \
+  __global__ void PREPEND_D(KERNEL)(D_device_event_data & evt, int offset,     \
+                                    ARG1_T ARG1, ARG2_T ARG2, ARG3_T ARG3,     \
+                                    ARG4_T ARG4, ARG5_T ARG5)                  \
+  {                                                                            \
+    const size_t t {threadIdx.x + blockDim.x * blockIdx.x};                    \
+    const size_t i {t + offset};                                               \
+    KERNEL(evt, i, ARG1, ARG2, ARG3, ARG4, ARG5);                              \
+  }
+#define DEFINE_CUDA_KERNEL_NARGS_6(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2, ARG3_T, \
+                                   ARG3, ARG4_T, ARG4, ARG5_T, ARG5, ARG6_T,   \
+                                   ARG_6)                                      \
+  __global__ void PREPEND_D(KERNEL)(D_device_event_data & evt, int offset,     \
+                                    ARG1_T ARG1, ARG2_T ARG2, ARG3_T ARG3,     \
+                                    ARG4_T ARG4, ARG5_T ARG5, ARG6_T ARG6)     \
+  {                                                                            \
+    const size_t t {threadIdx.x + blockDim.x * blockIdx.x};                    \
+    const size_t i {t + offset};                                               \
+    KERNEL(evt, i, ARG1, ARG2, ARG3, ARG4, ARG5, ARG6);                        \
+  }
+#define DEFINE_CUDA_KERNEL_NARGS_7(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2, ARG3_T, \
+                                   ARG3, ARG4_T, ARG4, ARG5_T, ARG5, ARG6_T,   \
+                                   ARG6, ARG7_T, ARG7)                         \
+  __global__ void PREPEND_D(KERNEL)(                                           \
+      D_device_event_data & evt, int offset, ARG1_T ARG1, ARG2_T ARG2,         \
+      ARG3_T ARG3, ARG4_T ARG4, ARG5_T ARG5, ARG6_T ARG6, ARG7_T ARG7)         \
+  {                                                                            \
+    const size_t t {threadIdx.x + blockDim.x * blockIdx.x};                    \
+    const size_t i {t + offset};                                               \
+    KERNEL(evt, i, ARG1, ARG2, ARG3, ARG4, ARG5, ARG6, ARG7);                  \
+  }
+#define DEFINE_CUDA_KERNEL_NARGS_8(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2, ARG3_T, \
+                                   ARG3, ARG4_T, ARG4, ARG5_T, ARG5, ARG6_T,   \
+                                   ARG_6, ARG7_T, ARG_7, ARG8_T, ARG_8)        \
+  __global__ void PREPEND_D(KERNEL)(D_device_event_data & evt, int offset,     \
+                                    ARG1_T ARG1, ARG2_T ARG2, ARG3_T ARG3,     \
+                                    ARG4_T ARG4, ARG5_T ARG5, ARG6_T ARG6,     \
+                                    ARG7_T ARG7, ARG8_T ARG8)                  \
+  {                                                                            \
+    const size_t t {threadIdx.x + blockDim.x * blockIdx.x};                    \
+    const size_t i {t + offset};                                               \
+    KERNEL(evt, i, ARG1, ARG2, ARG3, ARG4, ARG5, ARG6, ARG7, ARG8);            \
+  }
+#else
+#define DEFINE_CUDA_KERNEL_NARGS_1(KERNEL, ARG1_T, ARG1)
+#define DEFINE_CUDA_KERNEL_NARGS_2(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2)
+#define DEFINE_CUDA_KERNEL_NARGS_3(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2, ARG3_T, \
+                                   ARG3)
+#define DEFINE_CUDA_KERNEL_NARGS_4(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2, ARG3_T, \
+                                   ARG3, ARG4_T, ARG4)
+#define DEFINE_CUDA_KERNEL_NARGS_5(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2, ARG3_T, \
+                                   ARG3, ARG4_T, ARG4, ARG5_T, ARG5)
+#define DEFINE_CUDA_KERNEL_NARGS_6(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2, ARG3_T, \
+                                   ARG3, ARG4_T, ARG4, ARG5_T, ARG5, ARG6_T,   \
+                                   ARG_6)
+#define DEFINE_CUDA_KERNEL_NARGS_7(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2, ARG3_T, \
+                                   ARG3, ARG4_T, ARG4, ARG5_T, ARG5, ARG6_T,   \
+                                   ARG_6, ARG7_T, ARG_7)
+#define DEFINE_CUDA_KERNEL_NARGS_8(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2, ARG3_T, \
+                                   ARG3, ARG4_T, ARG4, ARG5_T, ARG5, ARG6_T,   \
+                                   ARG_6, ARG7_T, ARG_7, ARG8_T, ARG_8)
+#endif
+
+#endif

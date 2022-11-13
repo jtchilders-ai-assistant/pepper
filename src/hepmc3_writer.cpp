@@ -1,0 +1,67 @@
+#include "hepmc3_writer.h"
+#include "event_data.h"
+
+#include "HepMC3/GenParticle.h"
+#include "HepMC3/GenVertex.h"
+
+enum class Hepmc3_particle_status {
+  undefined = 0,
+  undecayed_physical = 1,
+  decayed_physical = 2,
+  documentation = 3, // Often used for hard process in/out particles
+  incoming_beam = 4
+};
+
+using namespace HepMC3;
+
+Hepmc3_writer::Hepmc3_writer(const std::string& filename)
+{
+  initialise_writer(filename);
+}
+
+Hepmc3_writer::Hepmc3_writer(std::ostream& stream)
+{
+  initialise_writer(stream);
+}
+
+void Hepmc3_writer::write(const Event_data& evt, const MC_result& mc_result,
+                          int batch)
+{
+  const int batch_size {evt.batch_size()};
+  for (int i {0}; i < batch_size; ++i) {
+
+    GenEvent gen_evt {gen_run_info, Units::GEV, Units::MM};
+    gen_evt.set_event_number(batch * batch_size + i);
+    gen_evt.weights()[0] = evt.w(i) * evt.me2(i);
+
+    GenVertexPtr gen_vertex = std::make_shared<GenVertex>();
+    for (int p {0}; p < evt.n_ptcl(); ++p) {
+      FourVector hepmc3_mom {evt.px(i, p), evt.py(i, p), evt.pz(i, p),
+                             evt.e(i, p)};
+      Ptcl_num ptcl_num {evt.ptcl(p)};
+      if (evt.e(i, p) < 0.0) {
+        hepmc3_mom *= -1.0;
+        ptcl_num *= -1;
+      }
+      GenParticlePtr ptcl {std::make_shared<GenParticle>(
+          hepmc3_mom, ptcl_num,
+          static_cast<int>(Hepmc3_particle_status::undecayed_physical))};
+      if (evt.e(i, p) < 0.0)
+        gen_vertex->add_particle_in(ptcl);
+      else
+        gen_vertex->add_particle_out(ptcl);
+    }
+    gen_evt.add_vertex(gen_vertex);
+
+    if (i == batch_size - 1) {
+      std::shared_ptr<GenCrossSection> cross_section =
+          std::make_shared<GenCrossSection>();
+      cross_section->set_cross_section(mc_result.mean, mc_result.sigma,
+                                       (batch + 1) * batch_size,
+                                       mc_result.n_nonzero);
+      gen_evt.add_attribute("GenCrossSection", cross_section);
+    }
+
+    ascii_writer->write_event(gen_evt);
+  }
+}

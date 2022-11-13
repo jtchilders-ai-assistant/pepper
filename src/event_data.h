@@ -1,77 +1,76 @@
-#ifndef EVENT_DATA_H
-#define EVENT_DATA_H
+#ifndef BG2_EVENT_DATA_H
+#define BG2_EVENT_DATA_H
 
+#include "config.h"
+#include "cuda_utilities.h"
 #include "cvec4.h"
-#include "helicity.h"
 #include "helicity_configurations.h"
-#include "math.h"
-#include "sm.h"
+#include "host_event_data.h"
+#include "process.h"
 #include "vec4.h"
-#include <vector>
+#include <algorithm>
+#include <memory>
+
+#define HELICITY_BLOCK_SIZE 32
+
+#if CUDA_FOUND
+// We are trying to get away with a unique_ptr to a forward declaration Device_event_data,
+// because it requires a CUDA compiler to compile,
+// and we prefer to compile as much with the host compiler as possible.
+// We an use example code for the PIMPL idiom to make this work:
+// https://en.cppreference.com/w/cpp/language/pimpl
+// However, for GCC < 9.2 this does not work due to a compiler bug.
+// The workaround is to define a custom deleter function, see:
+// https://stackoverflow.com/questions/58375922/compile-error-with-gcc-when-in-class-initializing-unique-ptr-of-incomplete-type?rq=1
+class Device_event_data;
+struct Device_event_data_deleter
+{
+  void operator()(Device_event_data*);
+};
+#endif
+
+class Process;
+struct Helicity_settings;
 
 class Event_data {
 
 public:
-  Event_data(int __n_ptcl, const Helicity_settings& hel_settings, int _n_perm,
-             int __batch_size = 1)
-      : _batch_size {__batch_size}, _n_ptcl {__n_ptcl}, n_perm {_n_perm},
+  Event_data(const Process&, const Helicity_settings&, int n_perm,
+             int batch_size = 1);
 
-        n_internal_states {(_n_ptcl * (_n_ptcl - 1)) / 2},
-        n_external_states {_n_ptcl},
+  Event_data(const Event_data&);
+  Event_data& operator=(const Event_data&);
 
-        // For helicity sampling, we need to hold the corresponding external
-        // states only.  For helicity summing, we want to precalculate and hold
-        // external states in both their "+" and "-" helicities.
-        // Strictly speaking, we do not need one of 2*n_ptcl states when using
-        // parity-symmetric summing, but its calculation time is negligible.
-        n_external_helicity_states {
-            hel_settings.treatment == Helicity_treatment::summed ? 2 * _n_ptcl
-                                                                 : _n_ptcl},
-
-        // For cached helicity summing, we need to store twice the number of
-        // matrix elements, both for the "+" and the "-" helicity of the final
-        // current.
-        n_me {n_perm * (hel_settings.cached_summing() ? 2 : 1)},
-
-        _w(_batch_size, 1.0), _r(_batch_size * 4 * (_n_ptcl - 2), -1.0),
-
-        _e(_batch_size * (n_internal_states + n_external_states), 0.0),
-        _px(_batch_size * (n_internal_states + n_external_states), 0.0),
-        _py(_batch_size * (n_internal_states + n_external_states), 0.0),
-        _pz(_batch_size * (n_internal_states + n_external_states), 0.0),
-
-        _x1(_batch_size, 1.0), _x2(_batch_size, 1.0),
-
-        _c0(_batch_size * (n_internal_states + n_external_helicity_states)),
-        _c1(_batch_size * (n_internal_states + n_external_helicity_states)),
-        _c2(_batch_size * (n_internal_states + n_external_helicity_states)),
-        _c3(_batch_size * (n_internal_states + n_external_helicity_states)),
-
-        _ptcl(n_internal_states + n_external_helicity_states),
-        _hels(n_internal_states),
-
-        _me_real(_batch_size * n_me, 0.0), _me_imag(_batch_size * n_me, 0.0),
-        _me2(_batch_size, 0.0)
-  {
-  }
-
-  int batch_size() const { return _batch_size; };
-  int n_ptcl() const { return _n_ptcl; };
+  int batch_size() const { return h.batch_size; }
+  int n_helicity_blocks() const { return h.n_helicity_blocks; }
+  int n_ptcl() const { return h.n_ptcl; }
 
   double xs_sum() const;
   double xs2_sum() const;
 
-  double& w(int evt) { return _w[evt]; }
-  double w(int evt) const { return _w[evt]; }
+  int n_nonzero() const;
+
+#if !CUDA_FOUND
+  double& w(int evt) { return h.w[evt]; }
+  double w(int evt) const { return h.w[evt]; }
   void apply_weight_prefactor(double fac)
   {
-    for (auto& w_i : _w)
+    for (auto& w_i : h.w)
       w_i *= fac;
   }
+#endif
 
-  // This must not be used to change the form of _r, just to update its entries.
-  std::vector<double>& r() { return _r; }
-  double r(int evt, int i) const { return _r[i * _batch_size + evt]; }
+  void fill_r();
+
+#if !CUDA_FOUND
+  double r(int evt, int i) const { return h.r[i * h.batch_size + evt]; }
+
+  // Convenience methods to pick the appropriate random number for each purpose.
+  double r_mom(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
+  double r_hel(int block) const { return r(block, (h.n_ptcl - 2) * 4); }
+#else
+  double r_hel(int block) const;
+#endif
 
   Vec4 p(int evt, int ptcl) const
   {
@@ -83,55 +82,63 @@ public:
             internal_pz(evt, i)};
   }
 
-  double& e(int evt, int ptcl) { return _e[ptcl * _batch_size + evt]; }
-  double e(int evt, int ptcl) const { return _e[ptcl * _batch_size + evt]; }
+  double& e(int evt, int ptcl) { return h.e[ptcl * h.batch_size + evt]; }
+  double e(int evt, int ptcl) const { return h.e[ptcl * h.batch_size + evt]; }
 
-  double& px(int evt, int ptcl) { return _px[ptcl * _batch_size + evt]; }
-  double px(int evt, int ptcl) const { return _px[ptcl * _batch_size + evt]; }
+  double& px(int evt, int ptcl) { return h.px[ptcl * h.batch_size + evt]; }
+  double px(int evt, int ptcl) const { return h.px[ptcl * h.batch_size + evt]; }
 
-  double& py(int evt, int ptcl) { return _py[ptcl * _batch_size + evt]; }
-  double py(int evt, int ptcl) const { return _py[ptcl * _batch_size + evt]; }
+  double& py(int evt, int ptcl) { return h.py[ptcl * h.batch_size + evt]; }
+  double py(int evt, int ptcl) const { return h.py[ptcl * h.batch_size + evt]; }
 
-  double& pz(int evt, int ptcl) { return _pz[ptcl * _batch_size + evt]; }
-  double pz(int evt, int ptcl) const { return _pz[ptcl * _batch_size + evt]; }
+  double& pz(int evt, int ptcl) { return h.pz[ptcl * h.batch_size + evt]; }
+  double pz(int evt, int ptcl) const { return h.pz[ptcl * h.batch_size + evt]; }
 
-  double& x1(int evt) { return _x1[evt]; }
-  double x1(int evt) const { return _x1[evt]; }
+  double& x1(int evt) { return h.x1[evt]; }
+  double x1(int evt) const { return h.x1[evt]; }
 
-  double& x2(int evt) { return _x2[evt]; }
-  double x2(int evt) const { return _x2[evt]; }
+#if !CUDA_FOUND
+  double& y(int evt, int ptcl) { return h.y[(ptcl - 2) * h.batch_size + evt]; }
+  double y(int evt, int ptcl) const { return h.y[(ptcl - 2) * h.batch_size + evt]; }
+
+  double& phi(int evt, int ptcl) { return h.phi[(ptcl - 2) * h.batch_size + evt]; }
+  double phi(int evt, int ptcl) const { return h.phi[(ptcl - 2) * h.batch_size + evt]; }
+#endif
+
+  double& x2(int evt) { return h.x2[evt]; }
+  double x2(int evt) const { return h.x2[evt]; }
 
   double& internal_e(int evt, int i)
   {
-    return _e[(n_external_states + i) * _batch_size + evt];
+    return h.e[(h.n_external_states + i) * h.batch_size + evt];
   }
   double internal_e(int evt, int i) const
   {
-    return _e[(n_external_states + i) * _batch_size + evt];
+    return h.e[(h.n_external_states + i) * h.batch_size + evt];
   }
   double& internal_px(int evt, int i)
   {
-    return _px[(n_external_states + i) * _batch_size + evt];
+    return h.px[(h.n_external_states + i) * h.batch_size + evt];
   }
   double internal_px(int evt, int i) const
   {
-    return _px[(n_external_states + i) * _batch_size + evt];
+    return h.px[(h.n_external_states + i) * h.batch_size + evt];
   }
   double& internal_py(int evt, int i)
   {
-    return _py[(n_external_states + i) * _batch_size + evt];
+    return h.py[(h.n_external_states + i) * h.batch_size + evt];
   }
   double internal_py(int evt, int i) const
   {
-    return _py[(n_external_states + i) * _batch_size + evt];
+    return h.py[(h.n_external_states + i) * h.batch_size + evt];
   }
   double& internal_pz(int evt, int i)
   {
-    return _pz[(n_external_states + i) * _batch_size + evt];
+    return h.pz[(h.n_external_states + i) * h.batch_size + evt];
   }
   double internal_pz(int evt, int i) const
   {
-    return _pz[(n_external_states + i) * _batch_size + evt];
+    return h.pz[(h.n_external_states + i) * h.batch_size + evt];
   }
 
   CVec4 c(int evt, int i, Helicity helicity = Helicity::unset) const
@@ -169,201 +176,295 @@ public:
   }
   C& c0(int evt, int i, Helicity helicity = Helicity::unset)
   {
-    return _c0[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
-                   _batch_size +
-               evt];
+    return h.c0[(i + ((static_cast<int>(helicity) + 1) % 2) * h.n_ptcl) *
+                    h.batch_size +
+                evt];
   }
   C c0(int evt, int i, Helicity helicity = Helicity::unset) const
   {
-    return _c0[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
-                   _batch_size +
-               evt];
+    return h.c0[(i + ((static_cast<int>(helicity) + 1) % 2) * h.n_ptcl) *
+                    h.batch_size +
+                evt];
   }
   C& c1(int evt, int i, Helicity helicity = Helicity::unset)
   {
-    return _c1[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
-                   _batch_size +
-               evt];
+    return h.c1[(i + ((static_cast<int>(helicity) + 1) % 2) * h.n_ptcl) *
+                    h.batch_size +
+                evt];
   }
   C c1(int evt, int i, Helicity helicity = Helicity::unset) const
   {
-    return _c1[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
-                   _batch_size +
-               evt];
+    return h.c1[(i + ((static_cast<int>(helicity) + 1) % 2) * h.n_ptcl) *
+                    h.batch_size +
+                evt];
   }
   C& c2(int evt, int i, Helicity helicity = Helicity::unset)
   {
-    return _c2[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
-                   _batch_size +
-               evt];
+    return h.c2[(i + ((static_cast<int>(helicity) + 1) % 2) * h.n_ptcl) *
+                    h.batch_size +
+                evt];
   }
   C c2(int evt, int i, Helicity helicity = Helicity::unset) const
   {
-    return _c2[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
-                   _batch_size +
-               evt];
+    return h.c2[(i + ((static_cast<int>(helicity) + 1) % 2) * h.n_ptcl) *
+                    h.batch_size +
+                evt];
   }
   C& c3(int evt, int i, Helicity helicity = Helicity::unset)
   {
-    return _c3[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
-                   _batch_size +
-               evt];
+    return h.c3[(i + ((static_cast<int>(helicity) + 1) % 2) * h.n_ptcl) *
+                    h.batch_size +
+                evt];
   }
   C c3(int evt, int i, Helicity helicity = Helicity::unset) const
   {
-    return _c3[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
-                   _batch_size +
-               evt];
+    return h.c3[(i + ((static_cast<int>(helicity) + 1) % 2) * h.n_ptcl) *
+                    h.batch_size +
+                evt];
   }
 
   C& internal_c0(int evt, int c)
   {
-    return _c0[(n_external_helicity_states + c) * _batch_size + evt];
+    return h.c0[(h.n_external_helicity_states + c) * h.batch_size + evt];
   }
   C internal_c0(int evt, int c) const
   {
-    return _c0[(n_external_helicity_states + c) * _batch_size + evt];
+    return h.c0[(h.n_external_helicity_states + c) * h.batch_size + evt];
   }
   C& internal_c1(int evt, int c)
   {
-    return _c1[(n_external_helicity_states + c) * _batch_size + evt];
+    return h.c1[(h.n_external_helicity_states + c) * h.batch_size + evt];
   }
   C internal_c1(int evt, int c) const
   {
-    return _c1[(n_external_helicity_states + c) * _batch_size + evt];
+    return h.c1[(h.n_external_helicity_states + c) * h.batch_size + evt];
   }
   C& internal_c2(int evt, int c)
   {
-    return _c2[(n_external_helicity_states + c) * _batch_size + evt];
+    return h.c2[(h.n_external_helicity_states + c) * h.batch_size + evt];
   }
   C internal_c2(int evt, int c) const
   {
-    return _c2[(n_external_helicity_states + c) * _batch_size + evt];
+    return h.c2[(h.n_external_helicity_states + c) * h.batch_size + evt];
   }
   C& internal_c3(int evt, int c)
   {
-    return _c3[(n_external_helicity_states + c) * _batch_size + evt];
+    return h.c3[(h.n_external_helicity_states + c) * h.batch_size + evt];
   }
   C internal_c3(int evt, int c) const
   {
-    return _c3[(n_external_helicity_states + c) * _batch_size + evt];
+    return h.c3[(h.n_external_helicity_states + c) * h.batch_size + evt];
   }
 
-  Ptcl_num& ptcl(int p)
-  {
-    return _ptcl[p];
-  }
-  Ptcl_num ptcl(int p) const
-  {
-    return _ptcl[p];
-  }
+  Ptcl_num& ptcl(int p) { return h.ptcl[p]; }
+  Ptcl_num ptcl(int p) const { return h.ptcl[p]; }
 
   Ptcl_num& internal_ptcl(int p)
   {
-    return _ptcl[n_external_helicity_states + p];
+    return h.ptcl[h.n_external_states + p];
   }
   Ptcl_num internal_ptcl(int p) const
   {
-    return _ptcl[n_external_helicity_states + p];
+    return h.ptcl[h.n_external_states + p];
   }
 
-  Helicity& helicity(int p)
+  Helicity helicity(int block, int p) const
   {
-    return _hels[p];
+    return calculate_helicity(h.hel_conf_idx[block], p);
   }
-  Helicity helicity(int p) const
-  {
-    return _hels[p];
-  }
+
+  Helicity& internal_helicity(int p) { return h.hels[p]; }
+  Helicity internal_helicity(int p) const { return h.hels[p]; }
+
+  std::vector<int>& hel_conf_idx() { return h.hel_conf_idx; }
+  const std::vector<int>& hel_conf_idx() const { return h.hel_conf_idx; }
+
+  void reset_me(int perm);
+  void reset_alt_me(int perm);
 
   double& me_real(int evt, int perm)
   {
-    return _me_real[perm * _batch_size + evt];
+    return h.me_real[perm * h.batch_size + evt];
   }
   double me_real(int evt, int perm) const
   {
-    return _me_real[perm * _batch_size + evt];
+    return h.me_real[perm * h.batch_size + evt];
   }
 
   double& me_imag(int evt, int perm)
   {
-    return _me_imag[perm * _batch_size + evt];
+    return h.me_imag[perm * h.batch_size + evt];
   }
   double me_imag(int evt, int perm) const
   {
-    return _me_imag[perm * _batch_size + evt];
+    return h.me_imag[perm * h.batch_size + evt];
   }
 
   double& alt_me_real(int evt, int perm)
   {
-    return _me_real[(n_perm + perm) * _batch_size + evt];
+    return h.me_real[(h.n_perm + perm) * h.batch_size + evt];
   }
   double alt_me_real(int evt, int perm) const
   {
-    return _me_real[(n_perm + perm) * _batch_size + evt];
+    return h.me_real[(h.n_perm + perm) * h.batch_size + evt];
   }
 
   double& alt_me_imag(int evt, int perm)
   {
-    return _me_imag[(n_perm + perm) * _batch_size + evt];
+    return h.me_imag[(h.n_perm + perm) * h.batch_size + evt];
   }
   double alt_me_imag(int evt, int perm) const
   {
-    return _me_imag[(n_perm + perm) * _batch_size + evt];
+    return h.me_imag[(h.n_perm + perm) * h.batch_size + evt];
   }
 
-  double& me2(int evt) { return _me2[evt]; }
-  double me2(int evt) const { return _me2[evt]; }
+  double& me2(int evt) { return h.me2[evt]; }
+  double me2(int evt) const { return h.me2[evt]; }
   void apply_me2_prefactor(double fac)
   {
-    for (auto& me2_i : _me2)
+    for (auto& me2_i : h.me2)
       me2_i *= fac;
   }
 
+  void debug_w(int evt);
+  void debug_r(int evt);
   void debug_p(int evt);
   void debug_c(int evt);
   void debug_internal_c(int evt);
   void debug_me(int evt);
 
+  void pull_momenta_from_device();
+  void pull_current_from_device(int c);
+  void pull_currents_from_device();
+  void pull_me2_from_device();
+  void pull_internal_particles_from_device();
+  void pull_helicities_from_device();
+
+  void push_currents_to_device();
+  void push_internal_particles_to_device();
+  void push_helicities_to_device();
+  void push_helicity_configurations_to_device();
+
+  Host_event_data h;
+
+#if CUDA_FOUND
+  std::unique_ptr<Device_event_data, Device_event_data_deleter> d;
+#endif
+
 private:
-  int _batch_size;
-  int _n_ptcl;
-  int n_perm;
-  int n_internal_states;
-  int n_external_states;
-  int n_external_helicity_states;
-  int n_me;
+  void initialise_host_data(const Process&, const Helicity_settings& hel_settings,
+                            int n_perm, int _batch_size);
+  void initialise_device_data(const Process&, const Helicity_settings&);
+  void copy_device_data(const Event_data&);
+};
 
-  // Weights
-  std::vector<double> _w;
+namespace detail {
 
-  // Random numbers
-  std::vector<double> _r;
+template <typename T>
+void configure_helicity_state_counts(T& data,
+                                     const Helicity_settings& hel_settings)
+{
+  // For helicity sampling, we need to hold the corresponding external
+  // states only.  For helicity summing, we want to precalculate and hold
+  // external states in both their "+" and "-" helicities.
+  // Strictly speaking, we do not need one of 2*n_ptcl states when using
+  // parity-symmetric summing, but its calculation time is negligible.
+  data.n_external_helicity_states = data.n_ptcl;
+  if (hel_settings.treatment == Helicity_treatment::summed)
+    data.n_external_helicity_states *= 2;
+}
 
-  // Momenta
-  std::vector<double> _e;
-  std::vector<double> _px;
-  std::vector<double> _py;
-  std::vector<double> _pz;
+template <typename T>
+void configure_momentum_storage(T& data)
+{
+  data.e.resize(
+      data.batch_size * (data.n_internal_states + data.n_external_states), 0.0);
+  data.px.resize(
+      data.batch_size * (data.n_internal_states + data.n_external_states), 0.0);
+  data.py.resize(
+      data.batch_size * (data.n_internal_states + data.n_external_states), 0.0);
+  data.pz.resize(
+      data.batch_size * (data.n_internal_states + data.n_external_states), 0.0);
+}
+
+template <typename T>
+void configure_current_storage(T& data)
+{
+  data.c0.resize(data.batch_size *
+                 (data.n_internal_states + data.n_external_helicity_states));
+  data.c1.resize(data.batch_size *
+                 (data.n_internal_states + data.n_external_helicity_states));
+  data.c2.resize(data.batch_size *
+                 (data.n_internal_states + data.n_external_helicity_states));
+  data.c3.resize(data.batch_size *
+                 (data.n_internal_states + data.n_external_helicity_states));
+}
+
+template <typename T>
+void configure_storage(T& data, const Helicity_settings& hel_settings)
+{
+  // Event weights
+  data.w.resize(data.batch_size, 1.0);
+
+  // Random numbers for sampling momenta
+  int n_random_numbers {data.batch_size * (4 * (data.n_ptcl - 2))};
+  // Optionally add one random number for helicity sampling
+  if (hel_settings.treatment == Helicity_treatment::sampled)
+    n_random_numbers += data.n_helicity_blocks;
+  data.r.resize(n_random_numbers, -1.0);
+
+  configure_momentum_storage(data);
 
   // Longitudinal momentum fractions
-  std::vector<double> _x1;
-  std::vector<double> _x2;
+  data.x1.resize(data.batch_size, 1.0);
+  data.x2.resize(data.batch_size, 1.0);
 
-  // Currents
-  std::vector<C> _c0;
-  std::vector<C> _c1;
-  std::vector<C> _c2;
-  std::vector<C> _c3;
+  // Kinematic information (redundant, but we need some scratch storage for
+  // calculations)
+  data.y.resize(data.batch_size * (data.n_ptcl - 2));
+  data.phi.resize(data.batch_size * (data.n_ptcl - 2));
 
-  // Particle types and helicities
-  std::vector<Ptcl_num> _ptcl;
-  std::vector<Helicity> _hels;
+  configure_current_storage(data);
 
-  // Matrix elements
-  std::vector<double> _me_real;
-  std::vector<double> _me_imag;
-  std::vector<double> _me2;
-};
+  data.me_real.resize(data.batch_size * data.n_me, 0.0);
+  data.me_imag.resize(data.batch_size * data.n_me, 0.0);
+}
+
+template <typename T>
+void configure_particle_and_helicity_storage(T& data, const Process& proc)
+{
+  // TODO: Consider to let Process fill external particle numbers instead of
+  // asking Process here for the individual ones. As it is now, we break our
+  // paradigm!
+  // More generally, we should try to extract `Process_data` and `Batch_data`
+  // from `Event_data`, perhaps even put them into shared memory when using
+  // CUDA.
+  data.ptcl.resize(data.n_internal_states + data.n_external_states);
+  for (int i {0}; i < data.n_ptcl; ++i) {
+    data.ptcl[i] = proc.particle_all_outgoing(i);
+  }
+  data.hels.resize(data.n_internal_states);
+  data.hel_conf_idx.resize(data.n_helicity_blocks, -1);
+
+}
+
+template <typename T> void configure_internal_state_count(T& data)
+{
+  data.n_internal_states = (data.n_ptcl * (data.n_ptcl - 1)) / 2;
+}
+
+template <typename T>
+void configure_matrix_element_counts(T& data,
+                                     const Helicity_settings& hel_settings)
+{
+  // For cached helicity summing, we need to store twice the number of
+  // matrix elements, both for the "+" and the "-" helicity of the final
+  // current.
+  data.n_me = data.n_perm;
+  if (hel_settings.cached_summing())
+    data.n_me *= 2;
+}
+
+} // namespace detail
 
 #endif

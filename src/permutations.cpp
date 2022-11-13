@@ -1,15 +1,17 @@
 #include "permutations.h"
+#include "config.h"
 #include "math.h"
 #include "melia_dyck_generator.h"
 #include "melia_dyck_permutator.h"
 #include "print.h"
 #include "process.h"
 #include "sm.h"
+#include <cassert>
 #include <numeric>
 #include <stack>
 
 Permutations::Permutations(const Process& proc)
-    : perm_size {proc.n_ptcl()}
+    : _perm_size {proc.n_ptcl()}
 {
   Melia_dyck_generator dyck_gen {proc};
   std::vector<std::vector<int>> dyck_arrays = dyck_gen.generate();
@@ -90,6 +92,8 @@ Permutations::Permutations(const Process& proc)
       signs[melia_perm_idx++] = (1 - 2 * (nswaps % 2));
     } while (dyck_permutator.advance());
   } // end permutation loop
+
+  initialise_device_data();
 }
 
 void Permutations::append_full_permutations_for_melia_permuation(
@@ -156,3 +160,8 @@ void Permutations::append_full_permutations_for_melia_permuation(
   n_perm += insertion_points.size();
   qed_permutation_counts.push_back(insertion_points.size());
 }
+
+#if !CUDA_FOUND
+const Permutations_t* Permutations::h_or_d() const { return this; }
+void Permutations::initialise_device_data() {}
+#endif
