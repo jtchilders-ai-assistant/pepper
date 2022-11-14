@@ -9,9 +9,9 @@ Generator::Generator(const Settings& s, const SM_parameters& sm, Process _proc)
     : proc {std::move(_proc)}, perm {proc}, colour_summer {proc.qcd_only_uid(),
                                                            perm.n_qcd(), s},
       evt {proc, s.helicity_settings, perm.n(), s.batch_size},
-      rambo {proc, 14000}, cuts {20.0, 2.5, 0.4}, hel_conf {s.helicity_settings,
-                                                            perm,
-                                                            proc.n_ptcl()},
+      rambo {proc, s.e_cms},
+      cuts {20.0, 2.5, 0.4},
+      hel_conf {s.helicity_settings, perm, proc.n_ptcl()},
       bg {proc.n_ptcl(), sm}, me2_only {s.me2_only}
 {
   // Only when an external lepton pair is present, we need to do another
@@ -19,16 +19,7 @@ Generator::Generator(const Settings& s, const SM_parameters& sm, Process _proc)
   if (proc.n_lepton_pairs() > 0 && sm.ew.z_enabled)
     active_neutral_gauge_bosons.push_back(Z);
 
-#if HepMC3_FOUND
-  if (!s.event_output_disabled) {
-    if (s.event_output_path != "") {
-      hepmc3_writer = std::make_unique<Hepmc3_writer>(s.event_output_path);
-    }
-    else {
-      hepmc3_writer = std::make_unique<Hepmc3_writer>(std::cout);
-    }
-  }
-#endif
+  event_writer = create_event_writer(s, proc);
 }
 
 void Generator::optimise()
@@ -245,8 +236,8 @@ MC_result Generator::generate_batches(int n_batches)
           (n_events - 1));
     result.n_nonzero += n_passed;
 
-#if HepMC3_FOUND && !CUDA_FOUND
-    if (hepmc3_writer) {
+#if !CUDA_FOUND
+    if (event_writer) {
       if (n_passed != 0) {
         // We only write non-zero events to not waste I/O.
 
@@ -270,7 +261,7 @@ MC_result Generator::generate_batches(int n_batches)
 
         // Now the weights are correct and we can pass the event batch data to
         // the write.
-        hepmc3_writer->write(evt, result, b);
+        event_writer->write(evt, result, b);
       }
       else {
         // All events in this batch have a zero weight, remember this for a

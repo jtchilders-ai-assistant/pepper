@@ -73,6 +73,13 @@ double n_colour_states(Ptcl_num p) noexcept
   return 1.0;
 }
 
+double spin(Ptcl_num p) noexcept
+{
+  if (is_fermion(p))
+    return 0.5;
+  return 1.0;
+}
+
 Ptcl_num particle_from_string(const std::string& s)
 {
   size_t scan_position {0};

@@ -1,6 +1,11 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(BlockGen VERSION 2.0.0)
 
+find_package(HDF5)
+if (HDF5_FOUND)
+  add_subdirectory(HighFive)
+endif()
+
 option(CUDA_DISABLED "Disables CUDA support")
 option(HEPMC3_DISABLED "Disables HepMC3 support.")
 
@@ -50,6 +55,8 @@ set(BG2_LIB_SOURCES
   src/host_event_data.h
   src/event_data.cpp
   src/event_data.h
+  src/event_writer.h
+  src/event_writer.cpp
   src/settings.h
   src/settings.cpp
   src/system.h
@@ -114,7 +121,18 @@ if (HepMC3_FOUND)
   )
 endif()
 
+if (HDF5_FOUND)
+  set(BG2_LIB_SOURCES ${BG2_LIB_SOURCES}
+    src/hdf5_writer.cpp
+    src/hdf5_writer.h
+  )
+endif()
+
 add_library(bg2lib ${BG2_LIB_SOURCES})
+
+if (HDF5_FOUND)
+  target_link_libraries(bg2lib HighFive)
+endif()
 
 if (CUDA_FOUND)
   set_source_files_properties(

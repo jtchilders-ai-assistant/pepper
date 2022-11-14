@@ -11,6 +11,7 @@ struct Settings {
   Settings();
   void read(int argc, char** argv);
   std::string process {"d u -> d u"};
+  double e_cms {14000};
   std::string data_path {"."};
   int batch_size {1};
   int n_batches {1};

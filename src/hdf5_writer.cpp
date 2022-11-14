@@ -1,0 +1,146 @@
+#include "hdf5_writer.h"
+#include "event_data.h"
+#include "process.h"
+#include "settings.h"
+
+using namespace HighFive;
+
+Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
+                         const Process& proc)
+    : file {std::make_unique<File>(filename, File::Truncate)}
+{
+  write_header(s, proc);
+}
+
+void Hdf5_writer::write_header(const Settings& s, const Process& proc)
+{
+  // write version
+  file->createDataSet("version", std::array<int, 3>{2, 0, 0});
+
+  // write init data
+  constexpr int n_procs {
+      1}; // For now, BlockGen only supports a single process.
+  std::vector<std::string> init_data_keys {
+      "beamA",     "beamB",   "energyA", "energyB",           "PDFgroupA",
+      "PDFgroupB", "PDFsetA", "PDFsetB", "weightingStrategy", "numProcesses"};
+  std::vector<double> init_data {static_cast<double>(proc[0]),
+                                 static_cast<double>(proc[1]),
+                                 s.e_cms / 2.0,
+                                 s.e_cms / 2.0,
+                                 0,
+                                 0,
+                                 -1,
+                                 -1,
+                                 1,
+                                 n_procs};
+  file->createDataSet("init", init_data)
+      .createAttribute("properties", init_data_keys);
+
+  // write process data and find n_ptcl_max
+  std::vector<std::string> proc_data_keys {"procId",   "npLO",  "npNLO",
+                                           "xSection", "error", "unitWeight"};
+  std::vector<std::vector<double>> proc_data(n_procs,
+                                             std::vector<double>(6, 0));
+  for (int i {0}; i < n_procs; i++) {
+    proc_data[i][0] = i + 1;
+    proc_data[i][1] = proc.n_ptcl();
+    // We do not support NLO processes yet.
+    proc_data[i][2] = -1;
+    // We do not know the MC XS mean/error/max before event generation.
+    proc_data[i][3] = -1;
+    proc_data[i][4] = -1;
+    proc_data[i][5] = -1;
+    n_ptcl_max = std::max(n_ptcl_max, proc.n_ptcl());
+  }
+  file->createDataSet("procInfo", proc_data)
+      .createAttribute("properties", proc_data_keys);
+
+  // LHEF event information
+  std::vector<std::string> evt_data_keys {
+      "pid",    "nparticles", "start", "trials", "scale",
+      "fscale", "rscale",     "aqed",  "aqcd",   "NOMINAL"};
+  std::vector<size_t> evt_data_dimensions_min {
+      static_cast<size_t>(s.n_batches * s.batch_size), evt_data_keys.size()};
+  std::vector<size_t> evt_data_dimensions_max {evt_data_dimensions_min};
+  auto evt_data_space {
+      DataSpace(evt_data_dimensions_min, evt_data_dimensions_max)};
+  file->createDataSet<double>("events", evt_data_space)
+      .createAttribute("events", evt_data_keys);
+
+  // LHEF particle information
+  std::vector<std::string> ptcl_data_keys {
+      "id", "status", "mother1", "mother2", "color1",   "color2", "px",
+      "py", "pz",     "e",       "m",       "lifetime", "spin"};
+  std::vector<size_t> ptcl_data_dimensions_min {
+      static_cast<size_t>(s.n_batches * s.batch_size * n_ptcl_max), ptcl_data_keys.size()};
+  std::vector<size_t> ptcl_data_dimensions_max {ptcl_data_dimensions_min};
+  auto ptcl_data_space {
+      DataSpace(ptcl_data_dimensions_min, ptcl_data_dimensions_max)};
+  file->createDataSet<double>("particles", ptcl_data_space)
+      .createAttribute("properties", ptcl_data_keys);
+}
+
+void Hdf5_writer::write(const Event_data& evt, const MC_result& mc_result,
+                        int batch)
+{
+  auto evt_data_set {file->getDataSet("events")};
+  auto ptcl_data_set {file->getDataSet("particles")};
+
+  (void)mc_result;
+  (void)batch;
+  const int batch_size {evt.batch_size()};
+  for (int i {0}; i < batch_size; ++i) {
+
+    // fill event information
+    std::array<std::array<double, 10>, 1> evt_data {
+        {{1, // pid
+         static_cast<double>(evt.n_ptcl()),
+         0,  // start
+         0,  // trials
+         0,  // muq2
+         0,  // muf2
+         0,  // mur2
+         -1, // aqed
+         -1, // aqcd
+         evt.w(i) * evt.me2(i)}}
+    };
+    evt_data_set
+        .select({static_cast<size_t>(batch * batch_size) + i, 0}, {1, 10})
+        .write(evt_data);
+
+    for (int p {0}; p < evt.n_ptcl(); ++p) {
+      Ptcl_num ptcl_num {evt.ptcl(p)};
+      int mother_p1 {0};
+      int mother_p2 {0};
+      Vec4 mom {evt.p(i, p)};
+      if (mom[0] < 0.0) {
+        ptcl_num *= -1;
+        mom *= -1;
+      }
+      else {
+        // outgoing particles have the incoming ones as mothers
+        mother_p1 = 1;
+        mother_p2 = 2;
+      }
+      std::array<std::array<double, 13>, 1> ptcl_data {
+        {{static_cast<double>(ptcl_num),
+         1,
+         static_cast<double>(mother_p1),
+         static_cast<double>(mother_p2),
+         -1,
+         -1,
+         mom[1],
+         mom[2],
+         mom[3],
+         mom[0],
+         mass(p),
+         0,
+         2 * spin(ptcl_num)}}
+      };
+      ptcl_data_set
+          .select({static_cast<size_t>((batch * batch_size + i) * n_ptcl_max) + p, 0},
+                  {1, 13})
+          .write(ptcl_data);
+    }
+  }
+}

@@ -2,22 +2,20 @@
 #define BG2_HEPMC3_WRITER_H
 
 #include "config.h"
-#include "math.h"
+#include "event_writer.h"
 #include <memory>
 #include <string>
 
 #include "HepMC3/GenRunInfo.h"
 #include "HepMC3/WriterAscii.h"
 
-class Event_data;
-
-class Hepmc3_writer {
+class Hepmc3_writer : public Event_writer {
 
 public:
   Hepmc3_writer(const std::string& filename);
   Hepmc3_writer(std::ostream&);
 
-  void write(const Event_data&, const MC_result&, int batch);
+  void write(const Event_data&, const MC_result&, int batch) override;
 
 private:
   template <class T> void initialise_writer(T& out)

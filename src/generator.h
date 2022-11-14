@@ -5,17 +5,14 @@
 #include "config.h"
 #include "cuts.h"
 #include "event_data.h"
+#include "event_writer.h"
 #include "helicity_configurations.h"
 #include "math.h"
 #include "permutations.h"
 #include "process.h"
 #include "rambo.h"
 #include "recursion.h"
-
-#if HepMC3_FOUND
-#include "hepmc3_writer.h"
 #include <memory>
-#endif
 
 struct Settings;
 struct SM_parameters;
@@ -43,10 +40,7 @@ private:
   BG_recursion bg;
   bool me2_only;
   std::vector<Ptcl_num> active_neutral_gauge_bosons {PHOTON};
-
-#if HepMC3_FOUND
-  std::unique_ptr<Hepmc3_writer> hepmc3_writer;
-#endif
+  std::unique_ptr<Event_writer> event_writer;
 };
 
 #endif

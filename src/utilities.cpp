@@ -1,5 +1,12 @@
 #include "utilities.h"
 
+bool ends_with(const std::string& str, const std::string& end)
+{
+  if (end.size() > str.size())
+    return false;
+  return (str.substr(str.size() - end.size()) == end);
+}
+
 std::size_t replace_all(std::string& inout, std::string_view what,
                         std::string_view with)
 {
