@@ -10,6 +10,7 @@ struct Host_event_data {
 
   int batch_size;
   int n_helicity_blocks;
+  int n_active_helicities;
   int n_ptcl;
   int n_perm;
   int n_internal_states;
@@ -53,6 +54,7 @@ struct Host_event_data {
   std::vector<Ptcl_num> ptcl;
   std::vector<Helicity> hels;
   std::vector<int> hel_conf_idx;
+  std::vector<int> active_hel_conf_idx;
 
   // Matrix elements
   std::vector<double> me_real;

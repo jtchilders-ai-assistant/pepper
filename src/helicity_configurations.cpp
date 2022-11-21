@@ -143,12 +143,15 @@ bool Helicity_configurations::advance(Event_data& evt)
       return false;
     const int n_helicity_blocks {evt.n_helicity_blocks()};
     for (int b {0}; b < n_helicity_blocks; ++b) {
-      int selector {ri(evt.r_hel(b), 1, _n_helicities - n_inactive_helicities)};
+      const int active_hel_conf_idx {
+          ri(evt.r_hel(b), 1, _n_helicities - n_inactive_helicities) - 1};
+      int selector {active_hel_conf_idx + 1};
       for (int i {0};; ++i) {
         if (active_helicities[i])
           selector--;
         if (selector == 0) {
           evt.hel_conf_idx()[b] = i;
+          evt.active_hel_conf_idx()[b] = active_hel_conf_idx;
           break;
         }
       }

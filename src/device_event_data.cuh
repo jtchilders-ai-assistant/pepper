@@ -19,11 +19,11 @@ BG2_SUPPRESS_COMMON_WARNINGS_PUSH
 #include <thrust/device_vector.h>
 BG2_SUPPRESS_COMMON_WARNINGS_POP
 
-struct Helicity_settings;
+class Helicity_configurations;
 struct D_device_event_data;
 
 struct Device_event_data {
-  Device_event_data(const Process&, const Helicity_settings&,
+  Device_event_data(const Process&, const Helicity_configurations&,
                     int n_perm, int batch_size = 1);
   Device_event_data(const Device_event_data&);
   Device_event_data& operator=(const Device_event_data&);
@@ -32,6 +32,7 @@ struct Device_event_data {
 
   int batch_size;
   int n_helicity_blocks;
+  int n_active_helicities;
   int n_ptcl;
   int n_perm;
   int n_internal_states;
@@ -48,6 +49,7 @@ struct Device_event_data {
   thrust::device_vector<Ptcl_num> ptcl;
   thrust::device_vector<Helicity> hels;
   thrust::device_vector<int> hel_conf_idx;
+  thrust::device_vector<int> active_hel_conf_idx;
   thrust::device_vector<double> me_real, me_imag;
   thrust::device_vector<double> me2;
 
@@ -57,6 +59,7 @@ struct Device_event_data {
 struct D_device_event_data {
   int batch_size;
   int n_helicity_blocks;
+  int n_active_helicities;
   int _n_ptcl;
   int n_perm;
   int n_external_states;
@@ -78,6 +81,7 @@ struct D_device_event_data {
   Ptcl_num* _ptcl;
   Helicity* _hels;
   int* _hel_conf_idx;
+  int* _active_hel_conf_idx;
   double* _me_real;
   double* _me_imag;
   double* _me2;
@@ -301,22 +305,33 @@ struct D_device_event_data {
   CUDA_CALLABLE Ptcl_num& ptcl(int p) { return _ptcl[p]; }
   CUDA_CALLABLE Ptcl_num ptcl(int p) const { return _ptcl[p]; }
 
-  CUDA_CALLABLE Ptcl_num& internal_ptcl(int p)
+  CUDA_CALLABLE Ptcl_num& internal_ptcl(int block, int p)
   {
-    return _ptcl[n_external_states + p];
+    block = std::min(block, n_helicity_blocks - 1);
+    return _ptcl[n_external_states + n_internal_states * _active_hel_conf_idx[block] + p];
   }
-  CUDA_CALLABLE Ptcl_num internal_ptcl(int p) const
+  CUDA_CALLABLE Ptcl_num internal_ptcl(int block, int p) const
   {
-    return _ptcl[n_external_states + p];
+    block = std::min(block, n_helicity_blocks - 1);
+    return _ptcl[n_external_states + n_internal_states * _active_hel_conf_idx[block] + p];
   }
 
   CUDA_CALLABLE Helicity helicity(int block, int p) const
   {
+    block = std::min(block, n_helicity_blocks - 1);
     return calculate_helicity(_hel_conf_idx[block], p);
   }
 
-  CUDA_CALLABLE Helicity& internal_helicity(int p) { return _hels[p]; }
-  CUDA_CALLABLE Helicity internal_helicity(int p) const { return _hels[p]; }
+  CUDA_CALLABLE Helicity& internal_helicity(int block, int p)
+  {
+    block = std::min(block, n_helicity_blocks - 1);
+    return _hels[n_internal_states * _active_hel_conf_idx[block] + p];
+  }
+  CUDA_CALLABLE Helicity internal_helicity(int block, int p) const
+  {
+    block = std::min(block, n_helicity_blocks - 1);
+    return _hels[n_internal_states * _active_hel_conf_idx[block] + p];
+  }
 
   CUDA_CALLABLE double& me_real(int evt, int perm)
   {

@@ -72,14 +72,14 @@ prepare_currents_kernel(KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
   for (int to {0}; to < d.n - 1; ++to) {
     const int from {perm.get(perm_idx, to + 1)};
     const Helicity hel {evt.helicity(block, from)};
-    evt.internal_helicity(to) = hel;
+    evt.internal_helicity(block, to) = hel;
     Helicity h_for_access {hel};
     if (!should_resolve_helicity) {
       // To access currents with sampled helicities, we need to use unset.
       h_for_access = Helicity::unset;
     }
     const Ptcl_num ptcl {evt.ptcl(from)};
-    evt.internal_ptcl(to) = ptcl;
+    evt.internal_ptcl(block, to) = ptcl;
     if (ptcl == GLUON) {
       evt.set_internal_c(i, to, evt.c(i, from, h_for_access));
     }
@@ -169,15 +169,17 @@ inline void evaluate_ggg_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
   evt.internal_c2(i, i3) += jc[2];
   evt.internal_c3(i, i3) += jc[3];
 
-  evt.internal_helicity(i3) = Helicity::unset;
-  evt.internal_ptcl(i3) = GLUON;
+  const int block {i / HELICITY_BLOCK_SIZE};
+  evt.internal_helicity(block, i3) = Helicity::unset;
+  evt.internal_ptcl(block, i3) = GLUON;
 }
 
 CUDA_CALLABLE
 inline void evaluate_fzf_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
                                        int i2, int i3, Ptcl_num p, C coupling)
 {
-  const Helicity h {evt.internal_helicity(i1)};
+  const int block {i / HELICITY_BLOCK_SIZE};
+  const Helicity h {evt.internal_helicity(block, i1)};
 
   // Obtain fermion spinor s and Z-boson 4-vector j
   const C s0 {evt.internal_c0(i, i1)};
@@ -218,8 +220,8 @@ inline void evaluate_fzf_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
   evt.internal_c0(i, i3) += upper;
   evt.internal_c1(i, i3) += lower;
 
-  evt.internal_helicity(i3) = h;
-  evt.internal_ptcl(i3) = p;
+  evt.internal_helicity(block, i3) = h;
+  evt.internal_ptcl(block, i3) = p;
 }
 
 CUDA_CALLABLE
@@ -227,7 +229,8 @@ inline void evaluate_massless_qgq_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
                                                 int i1, int i2, int i3,
                                                 Ptcl_num p, C coupling)
 {
-  const Helicity h {evt.internal_helicity(i1)};
+  const int block {i / HELICITY_BLOCK_SIZE};
+  const Helicity h {evt.internal_helicity(block, i1)};
 
   // Obtain quark spinor s and gluon 4-vector j
   const C s0 {evt.internal_c0(i, i1)};
@@ -266,8 +269,8 @@ inline void evaluate_massless_qgq_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
   lower *= coupling;
   evt.internal_c0(i, i3) += upper;
   evt.internal_c1(i, i3) += lower;
-  evt.internal_helicity(i3) = evt.internal_helicity(i1);
-  evt.internal_ptcl(i3) = p;
+  evt.internal_helicity(block, i3) = evt.internal_helicity(block, i1);
+  evt.internal_ptcl(block, i3) = p;
 }
 
 CUDA_CALLABLE
@@ -303,15 +306,17 @@ inline void evaluate_massive_qgq_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
   evt.internal_c2(i, i3) += s_new[2];
   evt.internal_c3(i, i3) += s_new[3];
 
-  evt.internal_helicity(i3) = Helicity::unset;
-  evt.internal_ptcl(i3) = p;
+  const int block {i / HELICITY_BLOCK_SIZE};
+  evt.internal_helicity(block, i3) = Helicity::unset;
+  evt.internal_ptcl(block, i3) = p;
 }
 
 CUDA_CALLABLE
 inline void evaluate_ffz_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
                                        int i2, int i3, C coupling)
 {
-  const Helicity h1 {evt.internal_helicity(i1)};
+  const int block {i / HELICITY_BLOCK_SIZE};
+  const Helicity h1 {evt.internal_helicity(block, i1)};
 
   const C u0 {evt.internal_c0(i, i1)};
   const C u1 {evt.internal_c1(i, i1)};
@@ -346,8 +351,8 @@ inline void evaluate_ffz_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
   evt.internal_c2(i, i3) += j[2];
   evt.internal_c3(i, i3) += j[3];
 
-  evt.internal_helicity(i3) = Helicity::unset;
-  evt.internal_ptcl(i3) = Z;
+  evt.internal_helicity(block, i3) = Helicity::unset;
+  evt.internal_ptcl(block, i3) = Z;
 }
 
 CUDA_CALLABLE
@@ -355,7 +360,8 @@ inline void evaluate_massless_ffv_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
                                                 int i1, int i2, int i3,
                                                 Ptcl_num p3)
 {
-  const Helicity h1 {evt.internal_helicity(i1)};
+  const int block {i / HELICITY_BLOCK_SIZE};
+  const Helicity h1 {evt.internal_helicity(block, i1)};
 
   const C u0 {evt.internal_c0(i, i1)};
   const C u1 {evt.internal_c1(i, i1)};
@@ -388,8 +394,8 @@ inline void evaluate_massless_ffv_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
   evt.internal_c2(i, i3) += j[2];
   evt.internal_c3(i, i3) += j[3];
 
-  evt.internal_helicity(i3) = Helicity::unset;
-  evt.internal_ptcl(i3) = p3;
+  evt.internal_helicity(block, i3) = Helicity::unset;
+  evt.internal_ptcl(block, i3) = p3;
 }
 
 CUDA_CALLABLE
@@ -423,8 +429,9 @@ inline void evaluate_massive_ffv_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
   evt.internal_c2(i, i3) += j[2];
   evt.internal_c3(i, i3) += j[3];
 
-  evt.internal_helicity(i3) = Helicity::unset;
-  evt.internal_ptcl(i3) = p3;
+  const int block {i / HELICITY_BLOCK_SIZE};
+  evt.internal_helicity(block, i3) = Helicity::unset;
+  evt.internal_ptcl(block, i3) = p3;
 }
 
 CUDA_CALLABLE
@@ -446,8 +453,9 @@ inline void evaluate_gggg_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
   evt.internal_c2(i, i4) += j[2];
   evt.internal_c3(i, i4) += j[3];
 
-  evt.internal_helicity(i4) = Helicity::unset;
-  evt.internal_ptcl(i4) = GLUON;
+  const int block {i / HELICITY_BLOCK_SIZE};
+  evt.internal_helicity(block, i4) = Helicity::unset;
+  evt.internal_ptcl(block, i4) = GLUON;
 }
 
 CUDA_CALLABLE
@@ -479,7 +487,8 @@ CUDA_CALLABLE
 inline void evaluate_massless_quark_propagator_kernel(KERNEL_EVT_DATA_T& evt,
                                                       int i, int i1, Ptcl_num p)
 {
-  const Helicity h {evt.internal_helicity(i1)};
+  const int block {i / HELICITY_BLOCK_SIZE};
+  const Helicity h {evt.internal_helicity(block, i1)};
 
   const Vec4 mom {evt.internal_p(i, i1)};
   const C prefac {1i / mom.abs2()};
@@ -573,7 +582,7 @@ inline void update_matrix_element_kernel(KERNEL_EVT_DATA_T& evt, int i,
   }
 
   const int last_idx {d.n * (d.n - 1) / 2 - 1};
-  const Helicity last_h {evt.internal_helicity(last_idx)};
+  const Helicity last_h {evt.internal_helicity(block, last_idx)};
 
   const CVec4 ja {evt.internal_c(i, last_idx)};
   const CVec4 jb {evt.c(i, final_idx, h_for_access)};
@@ -607,8 +616,9 @@ inline void update_matrix_element_with_cached_summing_kernel(
   if (evt.w(i) == 0.0)
     return;
 
+  const int block {i / HELICITY_BLOCK_SIZE};
   const int last_idx {d.n * (d.n - 1) / 2 - 1};
-  const Helicity last_h {evt.internal_helicity(last_idx)};
+  const Helicity last_h {evt.internal_helicity(block, last_idx)};
 
   const CVec4 ja {evt.internal_c(i, last_idx)};
   const CVec4 jb_minus {evt.c(i, final_idx, Helicity::minus)};
@@ -649,7 +659,8 @@ CUDA_CALLABLE inline void evaluate_fzf_vertex(KERNEL_EVT_DATA_T& evt, int i,
                                               Ptcl_num p,
                                               detail::BG_recursion_data& d)
 {
-  const Helicity hel {evt.internal_helicity(i1)};
+  const int block {i / HELICITY_BLOCK_SIZE};
+  const Helicity hel {evt.internal_helicity(block, i1)};
   const double p_charge {charge(std::abs(p))};
   C coupling;
   if ((p > 0) ^ (hel == Helicity::minus)) {
@@ -716,10 +727,11 @@ CUDA_CALLABLE inline void evaluate_ffz_vertex(KERNEL_EVT_DATA_T& evt, int i,
                                               int i1, int i2, int i3,
                                               detail::BG_recursion_data& d)
 {
-  const Helicity h1 {evt.internal_helicity(i1)};
-  const Helicity h2 {evt.internal_helicity(i2)};
+  const int block {i / HELICITY_BLOCK_SIZE};
+  const Helicity h1 {evt.internal_helicity(block, i1)};
+  const Helicity h2 {evt.internal_helicity(block, i2)};
   if (h1 == h2) {
-    evt.internal_ptcl(i3) = NO_PTCL;
+    evt.internal_ptcl(block, i3) = NO_PTCL;
     return;
   }
 
@@ -743,10 +755,11 @@ CUDA_CALLABLE inline void evaluate_massless_ffv_vertex(KERNEL_EVT_DATA_T& evt,
                                                        int i, int i1, int i2,
                                                        int i3, Ptcl_num p3)
 {
-  const Helicity h1 {evt.internal_helicity(i1)};
-  const Helicity h2 {evt.internal_helicity(i2)};
+  const int block {i / HELICITY_BLOCK_SIZE};
+  const Helicity h1 {evt.internal_helicity(block, i1)};
+  const Helicity h2 {evt.internal_helicity(block, i2)};
   if (h1 == h2) {
-    evt.internal_ptcl(i3) = NO_PTCL;
+    evt.internal_ptcl(block, i3) = NO_PTCL;
     return;
   }
   evaluate_massless_ffv_vertex_kernel(evt, i, i1, i2, i3, p3);
@@ -777,8 +790,9 @@ inline void evaluate_3_vertex(KERNEL_EVT_DATA_T& evt, int i, int i1, int i2,
                               int i3, Ptcl_num active_neutral_gauge_boson,
                               detail::BG_recursion_data& d)
 {
-  Ptcl_num p1 {evt.internal_ptcl(i1)};
-  Ptcl_num p2 {evt.internal_ptcl(i2)};
+  const int block {i / HELICITY_BLOCK_SIZE};
+  Ptcl_num p1 {evt.internal_ptcl(block, i1)};
+  Ptcl_num p2 {evt.internal_ptcl(block, i2)};
 
   if (p1 == GLUON && p2 == GLUON) {
     evaluate_ggg_vertex_kernel(evt, i, i1, i2, i3);
@@ -798,9 +812,10 @@ inline void evaluate_3_vertex(KERNEL_EVT_DATA_T& evt, int i, int i1, int i2,
 CUDA_CALLABLE inline void evaluate_4_vertex(KERNEL_EVT_DATA_T& evt, int i,
                                             int i1, int i2, int i3, int i4)
 {
-  const Ptcl_num p1 {evt.internal_ptcl(i1)};
-  const Ptcl_num p2 {evt.internal_ptcl(i2)};
-  const Ptcl_num p3 {evt.internal_ptcl(i3)};
+  const int block {i / HELICITY_BLOCK_SIZE};
+  const Ptcl_num p1 {evt.internal_ptcl(block, i1)};
+  const Ptcl_num p2 {evt.internal_ptcl(block, i2)};
+  const Ptcl_num p3 {evt.internal_ptcl(block, i3)};
 
   if (p1 == GLUON && p2 == GLUON && p3 == GLUON) {
     // Gluon-gluon-gluon vertex
@@ -811,7 +826,8 @@ CUDA_CALLABLE inline void evaluate_4_vertex(KERNEL_EVT_DATA_T& evt, int i,
 CUDA_CALLABLE inline void evaluate_propagator(KERNEL_EVT_DATA_T& evt, int i,
                                               int i1)
 {
-  const Ptcl_num p {evt.internal_ptcl(i1)};
+  const int block {i / HELICITY_BLOCK_SIZE};
+  const Ptcl_num p {evt.internal_ptcl(block, i1)};
   const double m {mass(p)};
   if (m == 0.0) {
     if (is_boson(p)) {
@@ -864,7 +880,8 @@ inline void perform_kernel(KERNEL_EVT_DATA_T& evt, int i,
         }
       }
 
-      if (evt.internal_ptcl(current) == NO_PTCL)
+      const int block {i / HELICITY_BLOCK_SIZE};
+      if (evt.internal_ptcl(block, current) == NO_PTCL)
         continue;
       if (m < d.n - 2)
         evaluate_propagator(evt, i, current);

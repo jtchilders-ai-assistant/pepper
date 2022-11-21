@@ -1,5 +1,6 @@
 #include "event_data.h"
 #include "floating_point_comparisons.h"
+#include "helicity_configurations.h"
 #include "print.h"
 #include "process.h"
 #include "rng.h"
@@ -8,11 +9,11 @@
 #include <iomanip>
 
 Event_data::Event_data(const Process& proc,
-                       const Helicity_settings& hel_settings, int n_perm,
-                       int _batch_size)
+                       const Helicity_configurations& hel_conf,
+                       int n_perm, int _batch_size)
 {
-  initialise_host_data(proc, hel_settings, n_perm, _batch_size);
-  initialise_device_data(proc, hel_settings);
+  initialise_host_data(proc, hel_conf, n_perm, _batch_size);
+  initialise_device_data(proc, hel_conf);
 }
 
 Event_data::Event_data(const Event_data& evt)
@@ -29,11 +30,12 @@ Event_data& Event_data::operator=(const Event_data& evt)
 }
 
 void Event_data::initialise_host_data(const Process& proc,
-                                      const Helicity_settings& hel_settings,
+                                      const Helicity_configurations& hel_conf,
                                       int n_perm, int _batch_size)
 {
   h.batch_size = _batch_size;
-  if (hel_settings.treatment == Helicity_treatment::sampled) {
+  h.n_active_helicities = hel_conf.n_active_helicities();
+  if (hel_conf.settings().treatment == Helicity_treatment::sampled) {
     h.n_helicity_blocks = (_batch_size - 1) / HELICITY_BLOCK_SIZE + 1;
   }
   else {
@@ -45,15 +47,15 @@ void Event_data::initialise_host_data(const Process& proc,
   detail::configure_internal_state_count(h);
   h.n_external_states = h.n_ptcl;
 
-  detail::configure_helicity_state_counts(h, hel_settings);
+  detail::configure_helicity_state_counts(h, hel_conf.settings());
 
-  detail::configure_matrix_element_counts(h, hel_settings);
+  detail::configure_matrix_element_counts(h, hel_conf.settings());
 
 #if !CUDA_FOUND
-  detail::configure_storage(h, hel_settings);
+  detail::configure_storage(h, hel_conf.settings());
 #endif
 
-  detail::configure_particle_and_helicity_storage(h, proc);
+  detail::configure_particle_and_helicity_storage(h, proc, hel_conf.settings());
 
   h.me2.resize(_batch_size, 0.0);
 }
@@ -71,7 +73,10 @@ void Event_data::push_internal_particles_to_device() {};
 void Event_data::push_helicities_to_device() {};
 void Event_data::push_helicity_configurations_to_device() {};
 
-void Event_data::initialise_device_data(const Process&, const Helicity_settings&) {}
+void Event_data::initialise_device_data(const Process&,
+                                        const Helicity_configurations&)
+{
+}
 void Event_data::copy_device_data(const Event_data&) {}
 
 double Event_data::xs_sum() const
@@ -201,10 +206,11 @@ void Event_data::debug_internal_c(int evt)
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
   DEBUG("Internal currents for evt ", evt + 1, "/", h.batch_size, ':');
+  const int block {evt / HELICITY_BLOCK_SIZE};
   for (int c {0}; c < h.n_internal_states; ++c) {
     CVec4 current {internal_c(evt, c)};
-    DEBUG("j #", c, " (", std::setw(2), internal_ptcl(c), ' ',
-          internal_helicity(c), ") = ", current);
+    DEBUG("j #", c, " (", std::setw(2), internal_ptcl(block, c), ' ',
+          internal_helicity(block, c), ") = ", current);
   }
 }
 

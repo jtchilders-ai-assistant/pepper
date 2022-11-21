@@ -50,7 +50,7 @@ public:
                           const Permutations& perm, int n_ptcl);
   ~Helicity_configurations();
 
-  Helicity_settings settings() const { return _settings; };
+  const Helicity_settings& settings() const { return _settings; };
 
   int enabled(int idx) { return active_helicities[idx]; };
   void set_enabled(int idx, bool enabled);

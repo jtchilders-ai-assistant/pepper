@@ -8,10 +8,10 @@
 Generator::Generator(const Settings& s, const SM_parameters& sm, Process _proc)
     : proc {std::move(_proc)}, perm {proc}, colour_summer {proc.qcd_only_uid(),
                                                            perm.n_qcd(), s},
-      evt {proc, s.helicity_settings, perm.n(), s.batch_size},
       rambo {proc, s.e_cms},
       cuts {20.0, 2.5, 0.4},
       hel_conf {s.helicity_settings, perm, proc.n_ptcl()},
+      evt {proc, hel_conf, perm.n(), s.batch_size},
       bg {proc.n_ptcl(), sm}, me2_only {s.me2_only}
 {
   // Only when an external lepton pair is present, we need to do another
@@ -54,8 +54,8 @@ void Generator::optimise()
   // Use custom objects configured for helicity summing and with batches
   // consisting of a single event only, to find all helicities
   // that are zero anyway.
-  Event_data _evt {proc, hel_settings, perm.n(), 1};
   Helicity_configurations _hel_conf {hel_settings, perm, proc.n_ptcl()};
+  Event_data _evt {proc, _hel_conf, perm.n(), 1};
 
   for (int b {0}; b < 1; ++b) {
     // TODO: Accidentally, we found that setting all momenta to zero

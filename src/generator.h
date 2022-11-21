@@ -33,10 +33,10 @@ private:
   Process proc;
   Permutations perm;
   Colour_summer colour_summer;
-  Event_data evt;
   Rambo rambo;
   Cuts cuts;
   Helicity_configurations hel_conf;
+  Event_data evt;
   BG_recursion bg;
   bool me2_only;
   std::vector<Ptcl_num> active_neutral_gauge_bosons {PHOTON};

@@ -5,11 +5,12 @@
 void Device_event_data_deleter::operator()(Device_event_data* d) { delete d; }
 
 Device_event_data::Device_event_data(const Process& proc,
-                                     const Helicity_settings& hel_settings,
+                                     const Helicity_configurations& hel_conf,
                                      int _n_perm, int _batch_size)
 {
   batch_size = _batch_size;
-  if (hel_settings.treatment == Helicity_treatment::sampled) {
+  n_active_helicities = hel_conf.n_active_helicities();
+  if (hel_conf.settings().treatment == Helicity_treatment::sampled) {
     n_helicity_blocks = (_batch_size - 1) / HELICITY_BLOCK_SIZE + 1;
   }
   else {
@@ -21,13 +22,13 @@ Device_event_data::Device_event_data(const Process& proc,
   detail::configure_internal_state_count(*this);
   n_external_states = n_ptcl;
 
-  detail::configure_helicity_state_counts(*this, hel_settings);
+  detail::configure_helicity_state_counts(h, hel_conf.settings());
 
-  detail::configure_matrix_element_counts(*this, hel_settings);
+  detail::configure_matrix_element_counts(h, hel_conf.settings());
 
-  detail::configure_storage(*this, hel_settings);
+  detail::configure_storage(h, hel_conf.settings());
 
-  detail::configure_particle_and_helicity_storage(*this, proc);
+  detail::configure_particle_and_helicity_storage(h, proc, hel_conf.settings());
 
   me2.resize(batch_size, 0.0);
 
@@ -37,6 +38,7 @@ Device_event_data::Device_event_data(const Process& proc,
 Device_event_data::Device_event_data(const Device_event_data& other)
     : batch_size {other.batch_size},
       n_helicity_blocks {other.n_helicity_blocks},
+      n_active_helicities {other.active_helicities},
       n_ptcl {other.n_ptcl},
       n_perm {other.n_perm},
       n_internal_states {other.n_internal_states},
@@ -46,7 +48,9 @@ Device_event_data::Device_event_data(const Device_event_data& other)
       w {other.w}, r {other.r}, e {other.e}, px {other.px}, py {other.py},
       pz {other.pz}, x1 {other.x1}, x2 {other.x2}, y {other.y}, phi {other.phi},
       c0 {other.c0}, c1 {other.c1}, c2 {other.c2}, c3 {other.c3},
-      ptcl {other.ptcl}, hels {other.hels}, hel_conf_idx {other.hel_conf_idx},
+      ptcl {other.ptcl}, hels {other.hels},
+      hel_conf_idx {other.hel_conf_idx},
+      active_hel_conf_idx {other.active_hel_conf_idx},
       me_real {other.me_real}, me_imag {other.me_imag}, me2 {other.me2}
 {
   initialise_device_data();
@@ -56,6 +60,7 @@ Device_event_data& Device_event_data::operator=(const Device_event_data& other)
 {
   batch_size = other.batch_size;
   n_helicity_blocks = other.n_helicity_blocks;
+  n_active_helicities = other.active_helicities;
   n_ptcl = other.n_ptcl;
   n_perm = other.n_perm;
   n_internal_states = other.n_internal_states;
@@ -79,6 +84,7 @@ Device_event_data& Device_event_data::operator=(const Device_event_data& other)
   ptcl = other.ptcl;
   hels = other.hels;
   hel_conf_idx = other.hel_conf_idx;
+  active_hel_conf_idx = other.active_hel_conf_idx;
   me_real = other.me_real;
   me_imag = other.me_imag;
   me2 = other.me2;
@@ -93,6 +99,7 @@ void Device_event_data::initialise_device_data()
   D_device_event_data data;
   data.batch_size = batch_size;
   data.n_helicity_blocks = n_helicity_blocks;
+  data.n_active_helicities = n_active_helicities;
   data._n_ptcl = n_ptcl;
   data.n_perm = n_perm;
   data.n_external_states = n_external_states;
@@ -114,6 +121,7 @@ void Device_event_data::initialise_device_data()
   data._ptcl = thrust::raw_pointer_cast(&ptcl[0]);
   data._hels = thrust::raw_pointer_cast(&hels[0]);
   data._hel_conf_idx = thrust::raw_pointer_cast(&hel_conf_idx[0]);
+  data._active_hel_conf_idx = thrust::raw_pointer_cast(&active_hel_conf_idx[0]);
   data._me_real = thrust::raw_pointer_cast(&me_real[0]);
   data._me_imag = thrust::raw_pointer_cast(&me_imag[0]);
   data._me2 = thrust::raw_pointer_cast(&me2[0]);

@@ -2,6 +2,7 @@
 #include "device_event_data.cuh"
 #include "event_data.h"
 #include "floating_point_comparisons.h"
+#include "helicity_configurations.h"
 #include "math.h"
 #include "rng.h"
 
@@ -11,10 +12,10 @@ BG2_SUPPRESS_COMMON_WARNINGS_PUSH
 BG2_SUPPRESS_COMMON_WARNINGS_POP
 
 void Event_data::initialise_device_data(const Process& proc,
-                                        const Helicity_settings& hel_settings)
+                                        const Helicity_configurations& hel_conf)
 {
   // We can not use std::make_unique, because we use a custom deleter.
-  d.reset(new Device_event_data {proc, hel_settings, h.n_perm, h.batch_size});
+  d.reset(new Device_event_data {proc, hel_conf, h.n_perm, h.batch_size});
 }
 
 void Event_data::copy_device_data(const Event_data& evt)

@@ -29,13 +29,14 @@ struct Device_event_data_deleter
 };
 #endif
 
+class Helicity_configurations;
 class Process;
 struct Helicity_settings;
 
 class Event_data {
 
 public:
-  Event_data(const Process&, const Helicity_settings&, int n_perm,
+  Event_data(const Process&, const Helicity_configurations&, int n_perm,
              int batch_size = 1);
 
   Event_data(const Event_data&);
@@ -259,25 +260,39 @@ public:
   Ptcl_num& ptcl(int p) { return h.ptcl[p]; }
   Ptcl_num ptcl(int p) const { return h.ptcl[p]; }
 
-  Ptcl_num& internal_ptcl(int p)
+  Ptcl_num& internal_ptcl(int block, int p)
   {
-    return h.ptcl[h.n_external_states + p];
+    block = std::min(block, h.n_helicity_blocks - 1);
+    return h.ptcl[h.n_external_states + h.n_internal_states * h.active_hel_conf_idx[block] + p];
   }
-  Ptcl_num internal_ptcl(int p) const
+  Ptcl_num internal_ptcl(int block, int p) const
   {
-    return h.ptcl[h.n_external_states + p];
+    block = std::min(block, h.n_helicity_blocks - 1);
+    return h.ptcl[h.n_external_states + h.n_internal_states * h.active_hel_conf_idx[block] + p];
   }
 
   Helicity helicity(int block, int p) const
   {
+    block = std::min(block, h.n_helicity_blocks - 1);
     return calculate_helicity(h.hel_conf_idx[block], p);
   }
 
-  Helicity& internal_helicity(int p) { return h.hels[p]; }
-  Helicity internal_helicity(int p) const { return h.hels[p]; }
+  Helicity& internal_helicity(int block, int p)
+  {
+    block = std::min(block, h.n_helicity_blocks - 1);
+    return h.hels[h.n_internal_states * h.active_hel_conf_idx[block] + p];
+  }
+  Helicity internal_helicity(int block, int p) const
+  {
+    block = std::min(block, h.n_helicity_blocks - 1);
+    return h.hels[h.n_internal_states * h.active_hel_conf_idx[block] + p];
+  }
 
   std::vector<int>& hel_conf_idx() { return h.hel_conf_idx; }
   const std::vector<int>& hel_conf_idx() const { return h.hel_conf_idx; }
+
+  std::vector<int>& active_hel_conf_idx() { return h.active_hel_conf_idx; }
+  const std::vector<int>& active_hel_conf_idx() const { return h.active_hel_conf_idx; }
 
   void reset_me(int perm);
   void reset_alt_me(int perm);
@@ -352,9 +367,9 @@ public:
 #endif
 
 private:
-  void initialise_host_data(const Process&, const Helicity_settings& hel_settings,
+  void initialise_host_data(const Process&, const Helicity_configurations&,
                             int n_perm, int _batch_size);
-  void initialise_device_data(const Process&, const Helicity_settings&);
+  void initialise_device_data(const Process&, const Helicity_configurations&);
   void copy_device_data(const Event_data&);
 };
 
@@ -431,21 +446,30 @@ void configure_storage(T& data, const Helicity_settings& hel_settings)
 }
 
 template <typename T>
-void configure_particle_and_helicity_storage(T& data, const Process& proc)
+void configure_particle_and_helicity_storage(
+    T& data, const Process& proc, const Helicity_settings& hel_settings)
 {
+  if (hel_settings.treatment == Helicity_treatment::sampled) {
+    data.hels.resize(data.n_internal_states * data.n_active_helicities);
+    data.hel_conf_idx.resize(data.n_helicity_blocks, -1);
+    data.active_hel_conf_idx.resize(data.n_helicity_blocks, 0);
+    data.ptcl.resize(data.n_internal_states + data.n_external_states * data.n_active_helicities);
+  }
+  else {
+    data.hels.resize(data.n_internal_states);
+    data.hel_conf_idx.resize(1, -1);
+    data.active_hel_conf_idx.resize(1, 0);
+    data.ptcl.resize(data.n_internal_states + data.n_external_states);
+  }
   // TODO: Consider to let Process fill external particle numbers instead of
   // asking Process here for the individual ones. As it is now, we break our
   // paradigm!
   // More generally, we should try to extract `Process_data` and `Batch_data`
   // from `Event_data`, perhaps even put them into shared memory when using
   // CUDA.
-  data.ptcl.resize(data.n_internal_states + data.n_external_states);
   for (int i {0}; i < data.n_ptcl; ++i) {
     data.ptcl[i] = proc.particle_all_outgoing(i);
   }
-  data.hels.resize(data.n_internal_states);
-  data.hel_conf_idx.resize(data.n_helicity_blocks, -1);
-
 }
 
 template <typename T> void configure_internal_state_count(T& data)

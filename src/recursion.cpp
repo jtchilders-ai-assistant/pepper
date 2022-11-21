@@ -68,6 +68,7 @@ void BG_recursion::reset_internal_currents(Event_data& evt)
 
 void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
 {
+  evt.pull_internal_particles_from_device();
   const auto t0 = std::chrono::high_resolution_clock::now();
 
   // We can re-use everything that is not directly affected by the EW
@@ -77,7 +78,7 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
   min_row = 0;
   min_column = 0;
   for (int to {0}; to < h.n - 1; ++to) {
-    const Ptcl_num ptcl {evt.internal_ptcl(to)};
+    const Ptcl_num ptcl {evt.internal_ptcl(0, to)};
     if (!is_lepton(ptcl))
       continue;
     min_row = row(to, h.n);
@@ -99,14 +100,15 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
 
 void BG_recursion::reset_internal_particle_information(Event_data& evt)
 {
-  evt.pull_internal_particles_from_device();
   const auto t0 = std::chrono::high_resolution_clock::now();
-  for (int m {1}; m < h.n; m++) {
-    for (int k {0}; k < h.n - m - 1; k++) {
-      if (is_readonly(m, k, h.n, min_row, min_column))
-        continue;
-      const int current {index(k, k + m, h.n)};
-      evt.internal_ptcl(current) = NO_PTCL;
+  for (int block {0}; block < evt.n_helicity_blocks(); block++) {
+    for (int m {1}; m < h.n; m++) {
+      for (int k {0}; k < h.n - m - 1; k++) {
+        if (is_readonly(m, k, h.n, min_row, min_column))
+          continue;
+        const int current {index(k, k + m, h.n)};
+        evt.internal_ptcl(block, current) = NO_PTCL;
+      }
     }
   }
   evt.push_internal_particles_to_device();
