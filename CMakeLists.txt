@@ -1,19 +1,16 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(BlockGen VERSION 2.0.0)
 
-find_package(HDF5)
-if (HDF5_FOUND)
-  add_subdirectory(HighFive)
-endif()
-
 option(CUDA_DISABLED "Disables CUDA support")
 option(HEPMC3_DISABLED "Disables HepMC3 support.")
+option(HDF5_DISABLED "Disables HDF5 support.")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
 
 include(CMake/EnableCUDAAndThrust.cmake)
 include(CMake/EnableHepMC3.cmake)
+include(CMake/EnableHDF5.cmake)
 
 configure_file (
   "${PROJECT_SOURCE_DIR}/config.h.in"
