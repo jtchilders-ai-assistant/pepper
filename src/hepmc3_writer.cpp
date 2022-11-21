@@ -25,17 +25,24 @@ Hepmc3_writer::Hepmc3_writer(std::ostream& stream)
 }
 
 void Hepmc3_writer::write(const Event_data& evt, const MC_result& mc_result,
-                          int batch)
+                          int batch, int n_nonzero, int n_trials)
 {
   const int batch_size {evt.batch_size()};
-  for (int i {0}; i < batch_size; ++i) {
+  for (int i {0}, i_nonzero {mc_result.n_nonzero - n_nonzero}; i < batch_size; ++i) {
 
     if (evt.w(i) == 0.0)
       continue;
 
     GenEvent gen_evt {gen_run_info, Units::GEV, Units::MM};
     gen_evt.set_event_number(batch * batch_size + i);
-    gen_evt.weights()[0] = evt.w(i) * evt.me2(i);
+
+    // The first (non-zero) event absorbs reports via its "trials" the number
+    // of events that have been zero, all other will just set "trials" to 1.
+    const auto n_evt_trials {(i_nonzero == mc_result.n_nonzero - n_nonzero)
+                                 ? 1 + n_trials - n_nonzero
+                                 : 1};
+
+    gen_evt.weights() = {evt.w(i) * evt.me2(i), static_cast<double>(n_evt_trials)};
 
     GenVertexPtr gen_vertex = std::make_shared<GenVertex>();
     for (int p {0}; p < evt.n_ptcl(); ++p) {
@@ -66,5 +73,7 @@ void Hepmc3_writer::write(const Event_data& evt, const MC_result& mc_result,
     }
 
     ascii_writer->write_event(gen_evt);
+
+    i_nonzero++;
   }
 }

@@ -254,14 +254,14 @@ MC_result Generator::generate_batches(int n_batches)
         // skipped entire batches with zeros only, we have to take them into
         // account here also, by adding n_zero_batches_since_last_event_output *
         // batch_size to calculate n_batch.
-        evt.apply_weight_prefactor(
-            prefac * n_passed /
-            ((1 + n_zero_batches_since_last_event_output) * evt.batch_size()));
+        evt.apply_weight_prefactor(prefac);
+        const int n_trials {(1 + n_zero_batches_since_last_event_output) *
+                            evt.batch_size()};
         n_zero_batches_since_last_event_output = 0;
 
         // Now the weights are correct and we can pass the event batch data to
         // the write.
-        event_writer->write(evt, result, b);
+        event_writer->write(evt, result, b, n_passed, n_trials);
       }
       else {
         // All events in this batch have a zero weight, remember this for a

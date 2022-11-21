@@ -59,44 +59,60 @@ void Hdf5_writer::write_header(const Settings& s, const Process& proc)
   std::vector<std::string> evt_data_keys {
       "pid",    "nparticles", "start", "trials", "scale",
       "fscale", "rscale",     "aqed",  "aqcd",   "NOMINAL"};
-  std::vector<size_t> evt_data_dimensions_min {
+  DataSetCreateProps evt_props {};
+  evt_props.add(Chunking({1, evt_data_keys.size()}));
+  std::vector<size_t> evt_data_dimensions_min {0, evt_data_keys.size()};
+  std::vector<size_t> evt_data_dimensions_max {
       static_cast<size_t>(s.n_batches * s.batch_size), evt_data_keys.size()};
-  std::vector<size_t> evt_data_dimensions_max {evt_data_dimensions_min};
   auto evt_data_space {
       DataSpace(evt_data_dimensions_min, evt_data_dimensions_max)};
-  file->createDataSet<double>("events", evt_data_space)
+  file->createDataSet<double>("events", evt_data_space, evt_props)
       .createAttribute("events", evt_data_keys);
 
   // LHEF particle information
   std::vector<std::string> ptcl_data_keys {
       "id", "status", "mother1", "mother2", "color1",   "color2", "px",
       "py", "pz",     "e",       "m",       "lifetime", "spin"};
-  std::vector<size_t> ptcl_data_dimensions_min {
+  DataSetCreateProps ptcl_props {};
+  ptcl_props.add(Chunking({static_cast<size_t>(n_ptcl_max), evt_data_keys.size()}));
+  std::vector<size_t> ptcl_data_dimensions_min {0, ptcl_data_keys.size()};
+  std::vector<size_t> ptcl_data_dimensions_max {
       static_cast<size_t>(s.n_batches * s.batch_size * n_ptcl_max), ptcl_data_keys.size()};
-  std::vector<size_t> ptcl_data_dimensions_max {ptcl_data_dimensions_min};
   auto ptcl_data_space {
       DataSpace(ptcl_data_dimensions_min, ptcl_data_dimensions_max)};
-  file->createDataSet<double>("particles", ptcl_data_space)
+  file->createDataSet<double>("particles", ptcl_data_space, ptcl_props)
       .createAttribute("properties", ptcl_data_keys);
 }
 
 void Hdf5_writer::write(const Event_data& evt, const MC_result& mc_result,
-                        int batch)
+                        int batch, int n_nonzero, int n_trials)
 {
+  (void)batch;
+
   auto evt_data_set {file->getDataSet("events")};
   auto ptcl_data_set {file->getDataSet("particles")};
 
-  (void)mc_result;
-  (void)batch;
   const int batch_size {evt.batch_size()};
-  for (int i {0}; i < batch_size; ++i) {
+  evt_data_set.resize({static_cast<size_t>(mc_result.n_nonzero), 10});
+  ptcl_data_set.resize({static_cast<size_t>(mc_result.n_nonzero * n_ptcl_max), 13});
+
+  for (int i {0}, i_nonzero {mc_result.n_nonzero - n_nonzero}; i < batch_size; ++i) {
+
+    if (evt.w(i) == 0.0)
+        continue;
+
+    // The first (non-zero) event absorbs reports via its "trials" the number
+    // of events that have been zero, all other will just set "trials" to 1.
+    const auto n_evt_trials {(i_nonzero == mc_result.n_nonzero - n_nonzero)
+                                 ? 1 + n_trials - n_nonzero
+                                 : 1};
 
     // fill event information
     std::array<std::array<double, 10>, 1> evt_data {
         {{1, // pid
          static_cast<double>(evt.n_ptcl()),
          0,  // start
-         0,  // trials
+         static_cast<double>(n_evt_trials),
          0,  // muq2
          0,  // muf2
          0,  // mur2
@@ -105,7 +121,7 @@ void Hdf5_writer::write(const Event_data& evt, const MC_result& mc_result,
          evt.w(i) * evt.me2(i)}}
     };
     evt_data_set
-        .select({static_cast<size_t>(batch * batch_size) + i, 0}, {1, 10})
+        .select({static_cast<size_t>(i_nonzero), 0}, {1, 10})
         .write(evt_data);
 
     for (int p {0}; p < evt.n_ptcl(); ++p) {
@@ -138,9 +154,10 @@ void Hdf5_writer::write(const Event_data& evt, const MC_result& mc_result,
          2 * spin(ptcl_num)}}
       };
       ptcl_data_set
-          .select({static_cast<size_t>((batch * batch_size + i) * n_ptcl_max) + p, 0},
+          .select({static_cast<size_t>(static_cast<size_t>(i_nonzero) * n_ptcl_max) + p, 0},
                   {1, 13})
           .write(ptcl_data);
     }
+    i_nonzero++;
   }
 }

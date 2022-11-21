@@ -12,7 +12,8 @@ class Hdf5_writer : public Event_writer {
 public:
   Hdf5_writer(const std::string& filename, const Settings&, const Process&);
 
-  void write(const Event_data&, const MC_result&, int batch) override;
+  void write(const Event_data&, const MC_result&, int batch, int n_nonzero,
+             int n_trials) override;
 
 private:
   std::unique_ptr<HighFive::File> file;

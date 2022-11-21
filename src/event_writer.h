@@ -15,7 +15,8 @@ class Event_writer {
 
 public:
   virtual ~Event_writer() = default;
-  virtual void write(const Event_data&, const MC_result&, int batch) = 0;
+  virtual void write(const Event_data&, const MC_result&, int batch,
+                     int n_nonzero, int n_trials) = 0;
 
 private:
 };
