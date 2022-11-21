@@ -30,6 +30,9 @@ void Hepmc3_writer::write(const Event_data& evt, const MC_result& mc_result,
   const int batch_size {evt.batch_size()};
   for (int i {0}; i < batch_size; ++i) {
 
+    if (evt.w(i) == 0.0)
+      continue;
+
     GenEvent gen_evt {gen_run_info, Units::GEV, Units::MM};
     gen_evt.set_event_number(batch * batch_size + i);
     gen_evt.weights()[0] = evt.w(i) * evt.me2(i);
