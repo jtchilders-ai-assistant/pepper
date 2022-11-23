@@ -35,6 +35,12 @@ return thrust::inner_product(d->w.begin(), d->w.end(), d->me2.begin(), 0.0,
                              Squared_multiplies<double> {});
 }
 
+void Event_data::pull_weights_from_device()
+{
+  detail::configure_weight_storage(h);
+  thrust::copy(d->w.begin(), d->w.end(), &w(0));
+}
+
 void Event_data::pull_momenta_from_device()
 {
   detail::configure_momentum_storage(h);

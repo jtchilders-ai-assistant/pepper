@@ -62,6 +62,7 @@ struct D_device_event_data {
   int n_active_helicities;
   int _n_ptcl;
   int n_perm;
+  int n_internal_states;
   int n_external_states;
   int n_external_helicity_states;
   double* _w;

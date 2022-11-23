@@ -22,13 +22,13 @@ Device_event_data::Device_event_data(const Process& proc,
   detail::configure_internal_state_count(*this);
   n_external_states = n_ptcl;
 
-  detail::configure_helicity_state_counts(h, hel_conf.settings());
+  detail::configure_helicity_state_counts(*this, hel_conf.settings());
 
-  detail::configure_matrix_element_counts(h, hel_conf.settings());
+  detail::configure_matrix_element_counts(*this, hel_conf.settings());
 
-  detail::configure_storage(h, hel_conf.settings());
+  detail::configure_storage(*this, hel_conf.settings());
 
-  detail::configure_particle_and_helicity_storage(h, proc, hel_conf.settings());
+  detail::configure_particle_and_helicity_storage(*this, proc, hel_conf.settings());
 
   me2.resize(batch_size, 0.0);
 
@@ -38,7 +38,7 @@ Device_event_data::Device_event_data(const Process& proc,
 Device_event_data::Device_event_data(const Device_event_data& other)
     : batch_size {other.batch_size},
       n_helicity_blocks {other.n_helicity_blocks},
-      n_active_helicities {other.active_helicities},
+      n_active_helicities {other.n_active_helicities},
       n_ptcl {other.n_ptcl},
       n_perm {other.n_perm},
       n_internal_states {other.n_internal_states},
@@ -60,7 +60,7 @@ Device_event_data& Device_event_data::operator=(const Device_event_data& other)
 {
   batch_size = other.batch_size;
   n_helicity_blocks = other.n_helicity_blocks;
-  n_active_helicities = other.active_helicities;
+  n_active_helicities = other.n_active_helicities;
   n_ptcl = other.n_ptcl;
   n_perm = other.n_perm;
   n_internal_states = other.n_internal_states;
@@ -102,6 +102,7 @@ void Device_event_data::initialise_device_data()
   data.n_active_helicities = n_active_helicities;
   data._n_ptcl = n_ptcl;
   data.n_perm = n_perm;
+  data.n_internal_states = n_internal_states;
   data.n_external_states = n_external_states;
   data.n_external_helicity_states = n_external_helicity_states;
   data._w = thrust::raw_pointer_cast(&w[0]);

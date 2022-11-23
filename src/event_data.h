@@ -51,7 +51,6 @@ public:
 
   int n_nonzero() const;
 
-#if !CUDA_FOUND
   double& w(int evt) { return h.w[evt]; }
   double w(int evt) const { return h.w[evt]; }
   void apply_weight_prefactor(double fac)
@@ -59,7 +58,6 @@ public:
     for (auto& w_i : h.w)
       w_i *= fac;
   }
-#endif
 
   void fill_r();
 
@@ -348,6 +346,7 @@ public:
   void debug_internal_c(int evt);
   void debug_me(int evt);
 
+  void pull_weights_from_device();
   void pull_momenta_from_device();
   void pull_current_from_device(int c);
   void pull_currents_from_device();
@@ -390,6 +389,12 @@ void configure_helicity_state_counts(T& data,
 }
 
 template <typename T>
+void configure_weight_storage(T& data)
+{
+  data.w.resize(data.batch_size, 1.0);
+}
+
+template <typename T>
 void configure_momentum_storage(T& data)
 {
   data.e.resize(
@@ -418,8 +423,7 @@ void configure_current_storage(T& data)
 template <typename T>
 void configure_storage(T& data, const Helicity_settings& hel_settings)
 {
-  // Event weights
-  data.w.resize(data.batch_size, 1.0);
+  configure_weight_storage(data);
 
   // Random numbers for sampling momenta
   int n_random_numbers {data.batch_size * (4 * (data.n_ptcl - 2))};
