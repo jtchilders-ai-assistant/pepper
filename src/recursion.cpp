@@ -68,7 +68,6 @@ void BG_recursion::reset_internal_currents(Event_data& evt)
 
 void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
 {
-  evt.pull_internal_particles_from_device();
   const auto t0 = std::chrono::high_resolution_clock::now();
 
   // We can re-use everything that is not directly affected by the EW
@@ -100,6 +99,7 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
 
 void BG_recursion::reset_internal_particle_information(Event_data& evt)
 {
+  evt.pull_internal_particles_from_device();
   const auto t0 = std::chrono::high_resolution_clock::now();
   for (int block {0}; block < evt.n_helicity_blocks(); block++) {
     for (int m {1}; m < h.n; m++) {
