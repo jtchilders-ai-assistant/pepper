@@ -116,6 +116,7 @@ void Event_data::push_helicities_to_device()
 void Event_data::push_helicity_configurations_to_device()
 {
   thrust::copy(h.hel_conf_idx.begin(), h.hel_conf_idx.end(), d->hel_conf_idx.begin());
+  thrust::copy(h.active_hel_conf_idx.begin(), h.active_hel_conf_idx.end(), d->active_hel_conf_idx.begin());
 }
 
 int Event_data::n_nonzero() const
