@@ -163,10 +163,14 @@ void Event_data::debug_p(int evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
+#if CUDA_FOUND
+  DEBUG("Momenta for evt ", evt + 1, "/", h.batch_size, " are on device");
+#else
   DEBUG("External momenta for evt ", evt + 1, "/", h.batch_size, ':');
   for (int ptcl {0}; ptcl < h.n_ptcl; ++ptcl) {
     DEBUG("p #", ptcl, " = ", p(evt, ptcl), ", m = ", p(evt, ptcl).signed_abs());
   }
+#endif
 }
 
 void Event_data::debug_c(int evt)
