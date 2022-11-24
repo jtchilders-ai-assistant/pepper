@@ -84,7 +84,7 @@ void Event_data::pull_me2_from_device()
 void Event_data::pull_internal_particles_from_device()
 {
   thrust::copy(d->ptcl.begin() + h.n_external_states,
-               d->ptcl.begin() + h.n_external_states + h.n_internal_states,
+               d->ptcl.end(),
                h.ptcl.begin() + h.n_external_states);
 }
 
@@ -104,7 +104,7 @@ void Event_data::push_currents_to_device()
 void Event_data::push_internal_particles_to_device()
 {
   thrust::copy(h.ptcl.begin() + h.n_external_states,
-               h.ptcl.begin() + h.n_external_states + h.n_internal_states,
+               h.ptcl.end(),
                d->ptcl.begin() + h.n_external_states);
 }
 

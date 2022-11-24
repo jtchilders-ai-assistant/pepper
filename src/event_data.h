@@ -457,13 +457,13 @@ void configure_particle_and_helicity_storage(
     data.hels.resize(data.n_internal_states * data.n_active_helicities);
     data.hel_conf_idx.resize(data.n_helicity_blocks, -1);
     data.active_hel_conf_idx.resize(data.n_helicity_blocks, 0);
-    data.ptcl.resize(data.n_internal_states + data.n_external_states * data.n_active_helicities);
+    data.ptcl.resize(data.n_external_states + data.n_internal_states * data.n_active_helicities);
   }
   else {
     data.hels.resize(data.n_internal_states);
     data.hel_conf_idx.resize(1, -1);
     data.active_hel_conf_idx.resize(1, 0);
-    data.ptcl.resize(data.n_internal_states + data.n_external_states);
+    data.ptcl.resize(data.n_external_states + data.n_internal_states);
   }
   // TODO: Consider to let Process fill external particle numbers instead of
   // asking Process here for the individual ones. As it is now, we break our
