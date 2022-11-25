@@ -80,7 +80,7 @@ private:
   int fixed_current;
   std::vector<int> active_helicities;
   int n_inactive_helicities;
-  bool did_sample_helicities;
+  bool needs_reset;
   mutable std::chrono::microseconds kernel_duration {0};
 };
 

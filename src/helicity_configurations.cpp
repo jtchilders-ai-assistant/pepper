@@ -131,15 +131,14 @@ void Helicity_configurations::set_active_helicities(Event_data& evt)
 
 void Helicity_configurations::reset(Event_data& evt)
 {
-  // Even if more than one helicity configuration index is stored (e.g. for
-  // helicity sampling), we only set the first element to -1. This is a
-  // convention.
   evt.hel_conf_idx()[0] = -1;
-  did_sample_helicities = false;
+  needs_reset = false;
 }
 
 bool Helicity_configurations::advance(Event_data& evt)
 {
+  if (needs_reset)
+    return false;
   // We use the first helicity configuration index to decide if we are in a
   // state after being reset or not, see reset(Event_data&). Also, for
   // non-sampled helicity treatments, we only have one entry anyway.
@@ -154,21 +153,19 @@ bool Helicity_configurations::advance(Event_data& evt)
       return true;
     }
     else {
+      needs_reset = true;
       return false;
     }
   }
   case Helicity_treatment::sampled: {
-    if (did_sample_helicities)
-      return false;
     RUN_HELICITY_BLOCK_KERNEL(set_random_helicities_kernel, evt);
-    did_sample_helicities = true;
+    needs_reset = true;
     return true;
   }
   case Helicity_treatment::fixed: {
-    if (main_idx != -1)
-      return false;
     main_idx = fixed_current;
     evt.push_helicity_configurations_to_device();
+    needs_reset = true;
     return true;
   }
   }
