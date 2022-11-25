@@ -116,7 +116,13 @@ void Event_data::push_helicities_to_device()
 void Event_data::push_helicity_configurations_to_device()
 {
   thrust::copy(h.hel_conf_idx.begin(), h.hel_conf_idx.end(), d->hel_conf_idx.begin());
-  thrust::copy(h.active_hel_conf_idx.begin(), h.active_hel_conf_idx.end(), d->active_hel_conf_idx.begin());
+}
+
+void Event_data::push_active_helicities_to_device()
+{
+  d->active_hels = h.active_hels;
+  d->n_active_helicities = h.n_active_helicities;
+  d->update_device_data();
 }
 
 int Event_data::n_nonzero() const
@@ -127,13 +133,6 @@ return thrust::count_if(d->w.begin(), d->w.end(), is_nonzero());
 void Event_data::fill_r()
 {
   rng.fill_d(d->r);
-}
-
-double Event_data::r_hel(int block) const
-{
-  // TODO: Probably move helicity random number to Batch_data, such that we do
-  // not need to copy D->H here.
-  return d->r[(h.n_ptcl - 2) * 4 * h.batch_size + block];
 }
 
 void Event_data::reset_me(int perm)

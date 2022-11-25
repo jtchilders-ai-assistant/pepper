@@ -28,7 +28,7 @@ struct Device_event_data {
   Device_event_data(const Device_event_data&);
   Device_event_data& operator=(const Device_event_data&);
   ~Device_event_data();
-  void initialise_device_data();
+  void update_device_data();
 
   int batch_size;
   int n_helicity_blocks;
@@ -50,6 +50,7 @@ struct Device_event_data {
   thrust::device_vector<Helicity> hels;
   thrust::device_vector<int> hel_conf_idx;
   thrust::device_vector<int> active_hel_conf_idx;
+  thrust::device_vector<int> active_hels;
   thrust::device_vector<double> me_real, me_imag;
   thrust::device_vector<double> me2;
 
@@ -59,7 +60,7 @@ struct Device_event_data {
 struct D_device_event_data {
   int batch_size;
   int n_helicity_blocks;
-  int n_active_helicities;
+  int _n_active_helicities;
   int _n_ptcl;
   int n_perm;
   int n_internal_states;
@@ -83,11 +84,13 @@ struct D_device_event_data {
   Helicity* _hels;
   int* _hel_conf_idx;
   int* _active_hel_conf_idx;
+  int* _active_hels;
   double* _me_real;
   double* _me_imag;
   double* _me2;
 
   CUDA_CALLABLE int n_ptcl() const { return _n_ptcl; }
+  CUDA_CALLABLE int n_active_helicities() const { return _n_active_helicities; }
 
   CUDA_CALLABLE double& w(int evt) { return _w[evt]; }
   CUDA_CALLABLE double w(int evt) const { return _w[evt]; }
@@ -96,7 +99,7 @@ struct D_device_event_data {
 
   // Convenience methods to pick the appropriate random number for each purpose.
   CUDA_CALLABLE double r_mom(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
-  CUDA_CALLABLE double r_hel() const { return r(0, (_n_ptcl - 2) * 4); }
+  CUDA_CALLABLE double r_hel(int block) const { return r(block, (_n_ptcl - 2) * 4); }
 
   CUDA_CALLABLE 
   Vec4 p(int evt, int ptcl) const
@@ -333,6 +336,17 @@ struct D_device_event_data {
     block = std::min(block, n_helicity_blocks - 1);
     return _hels[n_internal_states * _active_hel_conf_idx[block] + p];
   }
+
+  CUDA_CALLABLE void set_hel_conf_idx(int block, int idx)
+  {
+    _hel_conf_idx[block] = idx;
+  }
+  CUDA_CALLABLE void set_active_hel_conf_idx(int block, int idx)
+  {
+    _active_hel_conf_idx[block] = idx;
+  }
+
+  CUDA_CALLABLE int active_hel(int idx) { return _active_hels[idx]; }
 
   CUDA_CALLABLE double& me_real(int evt, int perm)
   {

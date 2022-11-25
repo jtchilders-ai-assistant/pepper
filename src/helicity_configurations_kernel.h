@@ -7,8 +7,19 @@
 #include "external_state_builders.h"
 #include "helicity.h"
 #include "kernel_macros.h"
+#include "rng.h"
 #include "sm.h"
 #include "weyl.h"
+
+CUDA_CALLABLE inline void
+set_random_helicities_kernel(KERNEL_EVT_DATA_T& evt, int b)
+{
+  const int active_hel_conf_idx {
+      ri(evt.r_hel(b), 0, evt.n_active_helicities() - 1)};
+  evt.set_hel_conf_idx(b, evt.active_hel(active_hel_conf_idx));
+  evt.set_active_hel_conf_idx(b, active_hel_conf_idx);
+}
+DEFINE_CUDA_KERNEL_NARGS_0(set_random_helicities_kernel);
 
 CUDA_CALLABLE inline void
 construct_external_state_kernel(KERNEL_EVT_DATA_T& evt, int i, int p,

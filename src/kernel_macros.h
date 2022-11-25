@@ -17,6 +17,20 @@
 //  Second, we want to use this kernel like this:
 //
 //    RUN_KERNEL(some_kernel, evt, arg1, ...);
+//
+//  The above is for running a kernel looping/paralellising over events.
+//  There is also the possibility to do that over helicity blocks instead:
+//
+//    inline void CUDA_CALLABLE
+//    some_kernel(KERNEL_EVT_DATA_T& evt, int block, Arg1_Type arg1, ..., ArgN_Type argN)
+//    {
+//      // Do something with block
+//    }
+//    DEFINE_KERNEL_NARGS_N(some_kernel, Arg1_Type arg1, ..., ArgN_Type argN)
+//
+//  Then one can use that kernel like this:
+//
+//    RUN_HELICITY_BLOCK_KERNEL(some_kernel, evt, arg1, ...);
 
 // First, we need a mechanism to take in a kernel name and generate a derived
 // CUDA kernel function name from it, e.g. my_great_kernel ->
@@ -55,8 +69,36 @@
   }
 #endif
 
+// Now, do the same, but to dispatch over helicity blocks.
+#if CUDA_FOUND
+#define RUN_HELICITY_BLOCK_KERNEL(KERNEL, EVT)                                 \
+  {                                                                            \
+    PREPEND_D(KERNEL)<<<EVT.n_helicity_blocks() / HELICITY_BLOCK_SIZE,         \
+                        HELICITY_BLOCK_SIZE>>>(*EVT.d->d, 0);                  \
+    const int offset {HELICITY_BLOCK_SIZE *                                    \
+                      (EVT.n_helicity_blocks() / HELICITY_BLOCK_SIZE)};        \
+    PREPEND_D(KERNEL)<<<1, EVT.n_helicity_blocks() % HELICITY_BLOCK_SIZE>>>(   \
+        *EVT.d->d, offset);                                                    \
+  }
+#else
+#define RUN_HELICITY_BLOCK_KERNEL(KERNEL, EVT)                                 \
+  {                                                                            \
+    const int n_helicity_blocks {EVT.n_helicity_blocks()};                     \
+    for (int block {0}; block < n_helicity_blocks; ++block) {                  \
+      KERNEL(EVT, block);                                                      \
+    }                                                                          \
+  }
+#endif
+
 // Finally, we want to auto-generate a CUDA wrapper for a given kernel.
 #if CUDA_FOUND
+#define DEFINE_CUDA_KERNEL_NARGS_0(KERNEL)                                     \
+  __global__ void PREPEND_D(KERNEL)(D_device_event_data & evt, int offset)     \
+  {                                                                            \
+    const size_t t {threadIdx.x + blockDim.x * blockIdx.x};                    \
+    const size_t i {t + offset};                                               \
+    KERNEL(evt, i);                                                            \
+  }
 #define DEFINE_CUDA_KERNEL_NARGS_1(KERNEL, ARG1_T, ARG1)                       \
   __global__ void PREPEND_D(KERNEL)(D_device_event_data & evt, int offset,     \
                                     ARG1_T ARG1)                               \
@@ -137,6 +179,7 @@
     KERNEL(evt, i, ARG1, ARG2, ARG3, ARG4, ARG5, ARG6, ARG7, ARG8);            \
   }
 #else
+#define DEFINE_CUDA_KERNEL_NARGS_0(KERNEL)
 #define DEFINE_CUDA_KERNEL_NARGS_1(KERNEL, ARG1_T, ARG1)
 #define DEFINE_CUDA_KERNEL_NARGS_2(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2)
 #define DEFINE_CUDA_KERNEL_NARGS_3(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2, ARG3_T, \

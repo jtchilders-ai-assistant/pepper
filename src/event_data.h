@@ -45,6 +45,7 @@ public:
   int batch_size() const { return h.batch_size; }
   int n_helicity_blocks() const { return h.n_helicity_blocks; }
   int n_ptcl() const { return h.n_ptcl; }
+  int n_active_helicities() const { return h.n_active_helicities; }
 
   double xs_sum() const;
   double xs2_sum() const;
@@ -67,8 +68,6 @@ public:
   // Convenience methods to pick the appropriate random number for each purpose.
   double r_mom(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
   double r_hel(int block) const { return r(block, (h.n_ptcl - 2) * 4); }
-#else
-  double r_hel(int block) const;
 #endif
 
   Vec4 p(int evt, int ptcl) const
@@ -288,9 +287,17 @@ public:
 
   std::vector<int>& hel_conf_idx() { return h.hel_conf_idx; }
   const std::vector<int>& hel_conf_idx() const { return h.hel_conf_idx; }
+  void set_hel_conf_idx(int block, int idx) { h.hel_conf_idx[block] = idx; }
 
   std::vector<int>& active_hel_conf_idx() { return h.active_hel_conf_idx; }
   const std::vector<int>& active_hel_conf_idx() const { return h.active_hel_conf_idx; }
+  void set_active_hel_conf_idx(int block, int idx) { h.active_hel_conf_idx[block] = idx; }
+
+  std::vector<int>& active_hels() { return h.active_hels; }
+  const std::vector<int>& active_hels() const { return h.active_hels; }
+  int active_hel(int idx) { return h.active_hels[idx]; }
+
+  void set_n_active_helicities(int n) { h.n_active_helicities = n; }
 
   void reset_me(int perm);
   void reset_alt_me(int perm);
@@ -358,6 +365,7 @@ public:
   void push_internal_particles_to_device();
   void push_helicities_to_device();
   void push_helicity_configurations_to_device();
+  void push_active_helicities_to_device();
 
   Host_event_data h;
 

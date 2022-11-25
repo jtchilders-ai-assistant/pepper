@@ -117,12 +117,25 @@ void Helicity_configurations::set_enabled(int idx, bool enabled)
   }
 }
 
+void Helicity_configurations::set_active_helicities(Event_data& evt)
+{
+  evt.active_hels().clear();
+  for (size_t i {0}; i < active_helicities.size(); i++) {
+    if (active_helicities[i]) {
+      evt.active_hels().push_back(i);
+    }
+  }
+  evt.set_n_active_helicities(_n_helicities - n_inactive_helicities);
+  evt.push_active_helicities_to_device();
+}
+
 void Helicity_configurations::reset(Event_data& evt)
 {
   // Even if more than one helicity configuration index is stored (e.g. for
   // helicity sampling), we only set the first element to -1. This is a
   // convention.
   evt.hel_conf_idx()[0] = -1;
+  did_sample_helicities = false;
 }
 
 bool Helicity_configurations::advance(Event_data& evt)
@@ -136,32 +149,26 @@ bool Helicity_configurations::advance(Event_data& evt)
     do {
       main_idx++;
     } while (main_idx < _n_helicities && !active_helicities[main_idx]);
-    return (main_idx < _n_helicities);
+    if (main_idx < _n_helicities) {
+      evt.push_helicity_configurations_to_device();
+      return true;
+    }
+    else {
+      return false;
+    }
   }
   case Helicity_treatment::sampled: {
-    if (main_idx != -1)
+    if (did_sample_helicities)
       return false;
-    const int n_helicity_blocks {evt.n_helicity_blocks()};
-    for (int b {0}; b < n_helicity_blocks; ++b) {
-      const int active_hel_conf_idx {
-          ri(evt.r_hel(b), 1, _n_helicities - n_inactive_helicities) - 1};
-      int selector {active_hel_conf_idx + 1};
-      for (int i {0};; ++i) {
-        if (active_helicities[i])
-          selector--;
-        if (selector == 0) {
-          evt.hel_conf_idx()[b] = i;
-          evt.active_hel_conf_idx()[b] = active_hel_conf_idx;
-          break;
-        }
-      }
-    }
+    RUN_HELICITY_BLOCK_KERNEL(set_random_helicities_kernel, evt);
+    did_sample_helicities = true;
     return true;
   }
   case Helicity_treatment::fixed: {
     if (main_idx != -1)
       return false;
     main_idx = fixed_current;
+    evt.push_helicity_configurations_to_device();
     return true;
   }
   }

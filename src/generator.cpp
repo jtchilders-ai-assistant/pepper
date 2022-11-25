@@ -138,6 +138,8 @@ void Generator::optimise()
     exit(1);
   }
 
+  hel_conf.set_active_helicities(evt);
+
   VERBOSE("Active helicities: ", hel_conf.n_active_helicities(), " of ",
           hel_conf.n_helicities());
 }
@@ -188,7 +190,6 @@ MC_result Generator::generate_batches(int n_batches)
       }
 
       for (hel_conf.reset(evt); hel_conf.advance(evt);) {
-        evt.push_helicity_configurations_to_device();
         hel_conf.debug_current(evt);
 
         if (!should_precalculate_all_external_states) {

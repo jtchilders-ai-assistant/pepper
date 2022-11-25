@@ -55,6 +55,7 @@ struct Host_event_data {
   std::vector<Helicity> hels;
   std::vector<int> hel_conf_idx;
   std::vector<int> active_hel_conf_idx;
+  std::vector<int> active_hels;
 
   // Matrix elements
   std::vector<double> me_real;

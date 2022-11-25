@@ -142,6 +142,7 @@ if (CUDA_FOUND)
     src/main.cpp
     src/rambo.cpp
     src/recursion.cpp
+    src/rng.cpp
     src/weyl.cpp
     tests/main.cpp
     PROPERTIES LANGUAGE CUDA)

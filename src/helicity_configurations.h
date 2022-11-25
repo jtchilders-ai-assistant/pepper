@@ -54,6 +54,7 @@ public:
 
   int enabled(int idx) { return active_helicities[idx]; };
   void set_enabled(int idx, bool enabled);
+  void set_active_helicities(Event_data&);
 
   void reset(Event_data&);
   bool advance(Event_data&);
@@ -79,6 +80,7 @@ private:
   int fixed_current;
   std::vector<int> active_helicities;
   int n_inactive_helicities;
+  bool did_sample_helicities;
   mutable std::chrono::microseconds kernel_duration {0};
 };
 

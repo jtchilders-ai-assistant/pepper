@@ -4,7 +4,7 @@
 
 Rng rng = Rng();
 
-int ri(double r, int min, int max)
+CUDA_CALLABLE int ri(double r, int min, int max)
 {
   const double diff {static_cast<double>(max - min)};
   return (int)((diff + 1.0) * r) + min;

@@ -2,6 +2,7 @@
 #define BG2_RNG_H
 
 #include "config.h"
+#include "cuda_utilities.h"
 #include "print.h"
 #include <chrono>
 #include <vector>
@@ -62,6 +63,6 @@ private:
 extern Rng rng;
 
 // Transform a random number to an integer between min and max, inclusively.
-int ri(double r, int min, int max);
+CUDA_CALLABLE int ri(double r, int min, int max);
 
 #endif
