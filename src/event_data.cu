@@ -9,7 +9,11 @@
 #include "compiler_warning_macros.h"
 BG2_SUPPRESS_COMMON_WARNINGS_PUSH
 #include <thrust/inner_product.h>
+#include <thrust/functional.h>
+#include <thrust/transform.h>
 BG2_SUPPRESS_COMMON_WARNINGS_POP
+
+using namespace thrust::placeholders;
 
 void Event_data::initialise_device_data(const Process& proc,
                                         const Helicity_configurations& hel_conf)
@@ -128,6 +132,11 @@ void Event_data::push_active_helicities_to_device()
 int Event_data::n_nonzero() const
 {
 return thrust::count_if(d->w.begin(), d->w.end(), is_nonzero());
+}
+
+void Event_data::apply_weight_prefactor(double fac)
+{
+  thrust::transform(d->w.begin(), d->w.end(), d->w.begin(), fac * _1);
 }
 
 void Event_data::fill_r()

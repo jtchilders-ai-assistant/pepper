@@ -102,6 +102,12 @@ int Event_data::n_nonzero() const
   return std::count_if(h.w.begin(), h.w.end(), is_nonzero());
 }
 
+void Event_data::apply_weight_prefactor(double fac)
+{
+  for (auto& w_i : h.w)
+    w_i *= fac;
+}
+
 void Event_data::fill_r()
 {
   rng.fill_d(h.r);

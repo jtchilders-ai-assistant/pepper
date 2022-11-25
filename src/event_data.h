@@ -54,11 +54,7 @@ public:
 
   double& w(int evt) { return h.w[evt]; }
   double w(int evt) const { return h.w[evt]; }
-  void apply_weight_prefactor(double fac)
-  {
-    for (auto& w_i : h.w)
-      w_i *= fac;
-  }
+  void apply_weight_prefactor(double);
 
   void fill_r();
 

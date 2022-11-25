@@ -237,16 +237,14 @@ MC_result Generator::generate_batches(int n_batches)
           (n_events - 1));
     result.n_nonzero += n_passed;
 
-#if !CUDA_FOUND
     if (event_writer) {
       if (n_passed != 0) {
         // We only write non-zero events to not waste I/O.
 
         // TODO: Make this compatible with running on device:
-        // - add CUDA-compatible implementation of apply_weight_prefactor
-        // - pull event information from device (momenta, weights)
         // - perform the writing on the host asynchronously somehow,
         //   only wait if previous write is not concluded yet
+        //   (measure first)
         // TODO: In write(), we use w*me2, which is a bit weird; So do something
         // like w *= me2 above.
 
@@ -256,6 +254,9 @@ MC_result Generator::generate_batches(int n_batches)
         // account here also, by adding n_zero_batches_since_last_event_output *
         // batch_size to calculate n_batch.
         evt.apply_weight_prefactor(prefac);
+        evt.pull_momenta_from_device();
+        evt.pull_weights_from_device();
+        evt.pull_me2_from_device();
         const int n_trials {(1 + n_zero_batches_since_last_event_output) *
                             evt.batch_size()};
         n_zero_batches_since_last_event_output = 0;
@@ -275,9 +276,6 @@ MC_result Generator::generate_batches(int n_batches)
         }
       }
     }
-#else
-    (void)n_zero_batches_since_last_event_output;
-#endif
   }
 
   return result;
