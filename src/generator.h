@@ -20,6 +20,7 @@ struct SM_parameters;
 class Generator {
 public:
   Generator(const Settings&, const SM_parameters&, Process);
+  ~Generator();
   void optimise();
   MC_result generate_batches(int);
   const Event_data& event_data() const { return evt; }
@@ -41,6 +42,8 @@ private:
   bool me2_only;
   std::vector<Ptcl_num> active_neutral_gauge_bosons {PHOTON};
   std::unique_ptr<Event_writer> event_writer;
+
+  mutable std::chrono::microseconds write_events_duration {0};
 };
 
 #endif

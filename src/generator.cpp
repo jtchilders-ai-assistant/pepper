@@ -22,6 +22,11 @@ Generator::Generator(const Settings& s, const SM_parameters& sm, Process _proc)
   event_writer = create_event_writer(s, proc);
 }
 
+Generator::~Generator()
+{
+  VERBOSE("Event writing duration: ", write_events_duration.count() * 1e-6, " s");
+}
+
 void Generator::optimise()
 {
   // Make a copy of the main event loop's helicity settings, as we might need to
@@ -238,6 +243,7 @@ MC_result Generator::generate_batches(int n_batches)
     result.n_nonzero += n_passed;
 
     if (event_writer) {
+      const auto t0 = std::chrono::high_resolution_clock::now();
       if (n_passed != 0) {
         // We only write non-zero events to not waste I/O.
 
@@ -275,6 +281,9 @@ MC_result Generator::generate_batches(int n_batches)
           b--;
         }
       }
+      const auto t1 = std::chrono::high_resolution_clock::now();
+      write_events_duration +=
+          std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
     }
   }
 
