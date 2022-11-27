@@ -54,7 +54,6 @@ void Generator::optimise()
   // configuration.
 
   rng.reset();
-  const int n_qcd_perm {perm.n_qcd()};
 
   // Use custom objects configured for helicity summing and with batches
   // consisting of a single event only, to find all helicities
@@ -79,28 +78,8 @@ void Generator::optimise()
     std::vector<double> me2(_hel_conf.n_helicities(), 0.0);
     double me2_max {0.0};
     for (_hel_conf.reset(_evt); _hel_conf.advance(_evt);) {
-      _evt.push_helicity_configurations_to_device();
       colour_summer.reset_me2(_evt);
-      for (int qcd_perm_idx {0}, perm_idx {0}; qcd_perm_idx < n_qcd_perm;
-           ++qcd_perm_idx) {
-        bg.reset_matrix_elements(_evt, _hel_conf, qcd_perm_idx);
-        for (int qed_perm_idx {0}; qed_perm_idx < perm.n_qed(qcd_perm_idx);
-             ++qed_perm_idx, ++perm_idx) {
-          bg.prepare(_evt, _hel_conf, perm, perm_idx);
-          for (Ptcl_num boson : active_neutral_gauge_bosons) {
-            bg.set_active_neutral_gauge_boson(boson);
-            if (boson == PHOTON) {
-              bg.reset_internal_currents(_evt);
-            } else {
-              bg.reset_internal_currents_for_qed_dependants(_evt);
-            }
-            bg.perform(_evt);
-            bg.update_matrix_elements(_evt, _hel_conf, perm, qcd_perm_idx);
-          }
-        }
-      }
-      colour_summer.update_me2(_evt, _hel_conf.settings());
-
+      perform_colour_sum(_evt, _hel_conf);
       _evt.pull_me2_from_device();
       me2[_evt.hel_conf_idx()[0]] = _evt.me2(0);
       me2_max = std::max(me2_max, std::abs(_evt.me2(0)));
@@ -154,8 +133,6 @@ MC_result Generator::generate_batches(int n_batches)
   INFO("Begin generating ", n_batches, " event batch(es)");
   rng.reset();
 
-  const int n_qcd_perm {perm.n_qcd()};
-
   const bool should_precalculate_all_external_states {
       hel_conf.settings().treatment == Helicity_treatment::summed};
 
@@ -202,27 +179,7 @@ MC_result Generator::generate_batches(int n_batches)
         }
         evt.debug_c(0);
 
-        for (int qcd_perm_idx {0}, perm_idx {0}; qcd_perm_idx < n_qcd_perm;
-             ++qcd_perm_idx) {
-          bg.reset_matrix_elements(evt, hel_conf, qcd_perm_idx);
-          for (int qed_perm_idx {0}; qed_perm_idx < perm.n_qed(qcd_perm_idx);
-               ++qed_perm_idx, ++perm_idx) {
-            bg.prepare(evt, hel_conf, perm, perm_idx);
-            for (Ptcl_num boson : active_neutral_gauge_bosons) {
-              bg.set_active_neutral_gauge_boson(boson);
-              if (boson == PHOTON) {
-                bg.reset_internal_currents(evt);
-              } else {
-                bg.reset_internal_currents_for_qed_dependants(evt);
-              }
-              bg.perform(evt);
-              bg.update_matrix_elements(evt, hel_conf, perm, qcd_perm_idx);
-            }
-          }
-        }
-        evt.debug_me(0);
-
-        colour_summer.update_me2(evt, hel_conf.settings());
+        perform_colour_sum(evt, hel_conf);
       }
 
       // Update running Monte-Carlo sums
@@ -288,4 +245,28 @@ MC_result Generator::generate_batches(int n_batches)
   }
 
   return result;
+}
+
+void Generator::perform_colour_sum(Event_data& _evt, Helicity_configurations& _hel_conf)
+{
+  for (int qcd_perm_idx {0}, perm_idx {0}; qcd_perm_idx < perm.n_qcd();
+       ++qcd_perm_idx) {
+    bg.reset_matrix_elements(_evt, _hel_conf, qcd_perm_idx);
+    for (int qed_perm_idx {0}; qed_perm_idx < perm.n_qed(qcd_perm_idx);
+         ++qed_perm_idx, ++perm_idx) {
+      bg.prepare(_evt, _hel_conf, perm, perm_idx);
+      for (Ptcl_num boson : active_neutral_gauge_bosons) {
+        bg.set_active_neutral_gauge_boson(boson);
+        if (boson == PHOTON) {
+          bg.reset_internal_currents(_evt);
+        }
+        else {
+          bg.reset_internal_currents_for_qed_dependants(_evt);
+        }
+        bg.perform(_evt);
+        bg.update_matrix_elements(_evt, _hel_conf, perm, qcd_perm_idx);
+      }
+    }
+  }
+  colour_summer.update_me2(_evt, _hel_conf.settings());
 }
