@@ -12,6 +12,7 @@
 #include "process.h"
 #include "rambo.h"
 #include "recursion.h"
+#include "unweighter.h"
 #include <memory>
 
 struct Settings;
@@ -42,9 +43,9 @@ private:
   Helicity_configurations hel_conf;
   Event_data evt;
   BG_recursion bg;
+  Unweighter unweighter;
   bool me2_only;
   bool diagnostic_output_enabled;
-  double w_max;
   std::vector<Ptcl_num> active_neutral_gauge_bosons {PHOTON};
   std::unique_ptr<Event_writer> event_writer;
 

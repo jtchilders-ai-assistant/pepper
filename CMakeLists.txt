@@ -61,7 +61,6 @@ set(BG2_LIB_SOURCES
   src/system.cpp
   src/generator.cpp
   src/generator.h
-  src/generator_kernel.h
   src/process.h
   src/process.cpp
   src/cuda_utilities.h
@@ -108,8 +107,11 @@ set(BG2_LIB_SOURCES
   src/recursion.cpp
   src/recursion_kernel.h
   src/rng.cpp
-  src/floating_point_comparisons.h
   src/rng.h
+  src/floating_point_comparisons.h
+  src/unweighter.h
+  src/unweighter.cpp
+  src/unweight_kernel.h
   src/bitmask/bitmask.h
 )
 
@@ -145,6 +147,7 @@ if (CUDA_FOUND)
     src/rambo.cpp
     src/recursion.cpp
     src/rng.cpp
+    src/unweighter.cpp
     src/weyl.cpp
     tests/main.cpp
     PROPERTIES LANGUAGE CUDA)

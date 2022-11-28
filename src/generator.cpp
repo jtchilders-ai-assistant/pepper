@@ -1,6 +1,5 @@
 #include "generator.h"
 #include "floating_point_comparisons.h"
-#include "generator_kernel.h"
 #include "print.h"
 #include "rng.h"
 #include "settings.h"
@@ -15,8 +14,8 @@ Generator::Generator(const Settings& s, const SM_parameters& sm, Process _proc)
       hel_conf {s.helicity_settings, perm, proc.n_ptcl()}, evt {proc, hel_conf,
                                                                 perm.n(),
                                                                 s.batch_size},
-      bg {proc.n_ptcl(), sm}, me2_only {s.me2_only},
-      diagnostic_output_enabled {s.diagnostic_output_enabled}, w_max {-1.0}
+      bg {proc.n_ptcl(), sm}, unweighter {-1.0}, me2_only {s.me2_only},
+      diagnostic_output_enabled {s.diagnostic_output_enabled}
 {
   // Only when an external lepton pair is present, we need to do another
   // recursion pass with the Z as a propagator (instead of the photon).
@@ -181,7 +180,7 @@ void Generator::setup_unweighting()
   // Find "maximum" weight (allowing for at most 0.1 % of overweight events)
   const double n_non_overweight_events {0.999 * n_batches * evt.batch_size()};
   double sum {0.0};
-  w_max = 0.0;
+  double w_max {0.0};
   for (auto x : indexed(h, coverage::all)) {
     if (sum >= n_non_overweight_events) {
       w_max = x.bin(0);
@@ -190,6 +189,11 @@ void Generator::setup_unweighting()
     sum += *x;
   }
   INFO("Set weight maximum to ", w_max);
+  // TODO: Use w (= phase space weight * me2) instead of w (= phase space
+  // weight), such that we do not have to divide by prefac here and more
+  // importantly, we do not need to multiply w and me2 whenever we want to get
+  // the full event weight.
+  unweighter.w_max = w_max / prefac;
 
   if (diagnostic_output_enabled) {
     INFO("Write histogram to `weight_histogram.dat`");
@@ -247,9 +251,8 @@ MC_result Generator::generate_batches(int n_batches)
         perform_colour_sum(evt, hel_conf);
       }
 
-      if (w_max > 0.0) {
-        // Unweight events
-        RUN_KERNEL(unweight_kernel, evt, w_max / prefac);
+      if (unweighter.enabled()) {
+        unweighter.unweight(evt);
         n_nonzero = evt.n_nonzero();
       }
 
