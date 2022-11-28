@@ -99,7 +99,8 @@ struct D_device_event_data {
 
   // Convenience methods to pick the appropriate random number for each purpose.
   CUDA_CALLABLE double r_mom(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
-  CUDA_CALLABLE double r_hel(int block) const { return r(block, (_n_ptcl - 2) * 4); }
+  CUDA_CALLABLE double r_hel(int block) const { return r(block, (_n_ptcl - 2) * 4 + 1); }
+  CUDA_CALLABLE double r_unweighting(int evt) const { return r(evt, (_n_ptcl - 2) * 4); }
 
   CUDA_CALLABLE 
   Vec4 p(int evt, int ptcl) const

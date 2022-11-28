@@ -22,6 +22,7 @@ public:
   Generator(const Settings&, const SM_parameters&, Process);
   ~Generator();
   void optimise();
+  void setup_unweighting();
   MC_result generate_batches(int);
   const Event_data& event_data() const { return evt; }
   const Permutations& permutations() const { return perm; }
@@ -31,6 +32,8 @@ public:
   Rambo& ps_generator() { return rambo; }
 
 private:
+  void perform_colour_sum(Event_data&, Helicity_configurations&);
+  double prefactor() const;
   Process proc;
   Permutations perm;
   Colour_summer colour_summer;
@@ -40,6 +43,8 @@ private:
   Event_data evt;
   BG_recursion bg;
   bool me2_only;
+  bool diagnostic_output_enabled;
+  double w_max;
   std::vector<Ptcl_num> active_neutral_gauge_bosons {PHOTON};
   std::unique_ptr<Event_writer> event_writer;
 

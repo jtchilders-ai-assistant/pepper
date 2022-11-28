@@ -29,6 +29,8 @@ int main(int argc, char* argv[])
 
   t0 = std::chrono::high_resolution_clock::now();
   gen.optimise();
+  if (!s.unweighting_disabled)
+    gen.setup_unweighting();
   t1 = std::chrono::high_resolution_clock::now();
   dt = std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0).count();
   INFO("Optimisation duration: ", dt * 1e-6, " s");
@@ -40,8 +42,14 @@ int main(int argc, char* argv[])
   const auto t_per_event {dt * 1e-6 / (s.n_batches * s.batch_size)};
   INFO("Event generation duration: ", dt * 1e-6, " s (", t_per_event, " s/evt)");
 
+  INFO("Number of nonzero events after cuts: ", result.n_nonzero_after_cuts);
   INFO("Number of nonzero events: ", result.n_nonzero);
-  INFO("Efficiency: ", result.n_nonzero / double(s.n_batches * s.batch_size));
+  INFO("Phase-space efficiency: ",
+       result.n_nonzero_after_cuts / double(s.n_batches * s.batch_size));
+  if (!s.unweighting_disabled) {
+    INFO("Unweighting efficiency: ",
+         result.n_nonzero / double(result.n_nonzero_after_cuts));
+  }
   INFO("Total cross section: ", result.mean, " +- ", result.sigma, " pb");
 
   return EXIT_SUCCESS;

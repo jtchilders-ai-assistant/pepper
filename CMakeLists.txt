@@ -46,6 +46,7 @@ add_compile_options(
   $<$<CONFIG:Trace>:-fno-omit-frame-pointer>)
 
 include_directories(.)
+include_directories(BEFORE SYSTEM src/boost)
 
 set(BG2_LIB_SOURCES
   src/compiler_warning_macros.h
@@ -60,6 +61,7 @@ set(BG2_LIB_SOURCES
   src/system.cpp
   src/generator.cpp
   src/generator.h
+  src/generator_kernel.h
   src/process.h
   src/process.cpp
   src/cuda_utilities.h

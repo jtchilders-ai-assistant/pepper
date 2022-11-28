@@ -27,6 +27,8 @@ void Settings::read(int argc, char** argv)
       {"device", required_argument, NULL, 'D'},
       {"output", required_argument, NULL, 'o'},
       {"output-disabled", no_argument, NULL, 'Q'},
+      {"unweighting-disabled", no_argument, NULL, 'w'},
+      {"diagnostic-output-enabled", no_argument, NULL, 'g'},
       {"no-color", no_argument, NULL, 'c'},
       {"quiet", no_argument, NULL, 'q'},
       {"verbose", no_argument, NULL, 'v'},
@@ -35,7 +37,7 @@ void Settings::read(int argc, char** argv)
   int getopt_err = 0;
   char c;
   int n_verbosity_flags {0};
-  while ((c = getopt_long(argc, argv, ":p:b:n:S::F:D:o:QmCcqvd", longopts, NULL)) != -1) {
+  while ((c = getopt_long(argc, argv, ":p:b:n:S::F:D:o:QwgmCcqvd", longopts, NULL)) != -1) {
     switch (c) {
     case 'p':
       process = optarg;
@@ -76,6 +78,12 @@ void Settings::read(int argc, char** argv)
       break;
     case 'Q':
       event_output_disabled = true;
+      break;
+    case 'w':
+      unweighting_disabled = true;
+      break;
+    case 'g':
+      diagnostic_output_enabled = true;
       break;
     case 'c':
       msg_coloured = false;
@@ -135,6 +143,7 @@ int Settings::print_short_help_and_exit(int argc, char** argv)
   println("Usage: ", argv[0], " [-p <process_string>]", " [-b <batch_size>]",
           " [-n <n_batches>]", " [-S[c][p]]", " [--no-colour]",
           " [-o|--output <event_output_file>]", " [-Q|--output-disabled]",
+          " [-w|--unweighting-disabled]", " [-g|--diagnostic-output-enabled]",
           " [-q|--quiet]", " [-v|--verbose]", " [-d|--debug]", '\n');
   exit(1);
 }

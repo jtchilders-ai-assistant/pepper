@@ -63,7 +63,8 @@ public:
 
   // Convenience methods to pick the appropriate random number for each purpose.
   double r_mom(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
-  double r_hel(int block) const { return r(block, (h.n_ptcl - 2) * 4); }
+  double r_hel(int block) const { return r(block, (h.n_ptcl - 2) * 4 + 1); }
+  double r_unweighting(int evt) const { return r(evt, (h.n_ptcl - 2) * 4); }
 #endif
 
   Vec4 p(int evt, int ptcl) const
@@ -431,6 +432,8 @@ void configure_storage(T& data, const Helicity_settings& hel_settings)
 
   // Random numbers for sampling momenta
   int n_random_numbers {data.batch_size * (4 * (data.n_ptcl - 2))};
+  // Random numbers for unweighting
+  n_random_numbers += data.batch_size;
   // Optionally add one random number for helicity sampling
   if (hel_settings.treatment == Helicity_treatment::sampled)
     n_random_numbers += data.n_helicity_blocks;

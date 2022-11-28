@@ -1,18 +1,22 @@
 #include "generator.h"
 #include "floating_point_comparisons.h"
+#include "generator_kernel.h"
 #include "print.h"
 #include "rng.h"
 #include "settings.h"
+#include <boost/histogram.hpp>
+#include <fstream>
 #include <iomanip>
 
 Generator::Generator(const Settings& s, const SM_parameters& sm, Process _proc)
     : proc {std::move(_proc)}, perm {proc}, colour_summer {proc.qcd_only_uid(),
                                                            perm.n_qcd(), s},
-      rambo {proc, s.e_cms},
-      cuts {20.0, 2.5, 0.4},
-      hel_conf {s.helicity_settings, perm, proc.n_ptcl()},
-      evt {proc, hel_conf, perm.n(), s.batch_size},
-      bg {proc.n_ptcl(), sm}, me2_only {s.me2_only}
+      rambo {proc, s.e_cms}, cuts {20.0, 2.5, 0.4},
+      hel_conf {s.helicity_settings, perm, proc.n_ptcl()}, evt {proc, hel_conf,
+                                                                perm.n(),
+                                                                s.batch_size},
+      bg {proc.n_ptcl(), sm}, me2_only {s.me2_only},
+      diagnostic_output_enabled {s.diagnostic_output_enabled}, w_max {-1.0}
 {
   // Only when an external lepton pair is present, we need to do another
   // recursion pass with the Z as a propagator (instead of the photon).
@@ -128,6 +132,76 @@ void Generator::optimise()
           hel_conf.n_helicities());
 }
 
+void Generator::setup_unweighting()
+{
+  rng.reset();
+
+  // Make weight histogram
+  using namespace boost::histogram;
+  axis::regular<double, axis::transform::log> r_log{100, 1.0e-4, 1.0e6};
+  auto h = make_histogram(r_log);
+
+  const bool should_precalculate_all_external_states {
+      hel_conf.settings().treatment == Helicity_treatment::summed};
+
+  const double prefac {prefactor()};
+
+  const int n_batches {100};
+
+  for (int b {0}; b < n_batches; ++b) {
+    evt.fill_r();
+    rambo.fill_momenta(evt);
+    cuts.fill(evt);
+    const int n_passed = evt.n_nonzero();
+    if (n_passed != 0) {
+      if (!me2_only)
+        rambo.update_weights(evt);
+      colour_summer.reset_me2(evt);
+      if (should_precalculate_all_external_states) {
+        hel_conf.precalculate_all_external_states(evt, proc);
+      }
+      for (hel_conf.reset(evt); hel_conf.advance(evt);) {
+        if (!should_precalculate_all_external_states) {
+          hel_conf.precalculate_external_states(evt, proc);
+        }
+        perform_colour_sum(evt, hel_conf);
+      }
+    }
+    evt.apply_weight_prefactor(prefac);
+
+    // Fill weight histogram
+    evt.pull_weights_from_device();
+    evt.pull_me2_from_device();
+    const int batch_size {evt.batch_size()};
+    for (int i {0}; i < batch_size; ++i) {
+      h(evt.w(i) * evt.me2(i));
+    }
+  }
+
+  // Find "maximum" weight (allowing for at most 0.1 % of overweight events)
+  const double n_non_overweight_events {0.999 * n_batches * evt.batch_size()};
+  double sum {0.0};
+  w_max = 0.0;
+  for (auto x : indexed(h, coverage::all)) {
+    if (sum >= n_non_overweight_events) {
+      w_max = x.bin(0);
+      break;
+    }
+    sum += *x;
+  }
+  INFO("Set weight maximum to ", w_max);
+
+  if (diagnostic_output_enabled) {
+    INFO("Write histogram to `weight_histogram.dat`");
+    // Output weight histogram in CSV format
+    std::ofstream f {"weight_histogram.dat"};
+    f << "Weight (left bin edge),Number of events\n";
+    for (auto x : indexed(h, coverage::all)) {
+      f << x.bin(0) << ',' << *x << '\n';
+    }
+  }
+}
+
 MC_result Generator::generate_batches(int n_batches)
 {
   INFO("Begin generating ", n_batches, " event batch(es)");
@@ -140,17 +214,7 @@ MC_result Generator::generate_batches(int n_batches)
   MC_result result;
   double sum {0.0};
   double sum2 {0.0};
-  double prefac {1.0};
-  prefac *= proc.averaging_factor(hel_conf.settings());
-  prefac *= proc.coupling_factor();
-  prefac *= proc.final_state_symmetry_factor();
-  prefac *= hel_conf.sampling_factor();
-  if (!me2_only) {
-    prefac *= rambo.flux_factor();
-    prefac *= 3.89379656e8; // conversion from natural units to GeV
-  }
-  if (hel_conf.settings().parity_symmetric_summing())
-    prefac *= 2.0;
+  const double prefac {prefactor()};
 
   for (int b {0}, n_zero_batches_since_last_event_output {0}; b < n_batches;
        ++b) {
@@ -158,7 +222,8 @@ MC_result Generator::generate_batches(int n_batches)
     evt.debug_r(0);
     rambo.fill_momenta(evt);
     cuts.fill(evt);
-    const int n_passed = evt.n_nonzero();
+    const int n_passed {evt.n_nonzero()};
+    int n_nonzero {n_passed};
     if (n_passed != 0) {
 
       if (!me2_only)
@@ -182,6 +247,12 @@ MC_result Generator::generate_batches(int n_batches)
         perform_colour_sum(evt, hel_conf);
       }
 
+      if (w_max > 0.0) {
+        // Unweight events
+        RUN_KERNEL(unweight_kernel, evt, w_max / prefac);
+        n_nonzero = evt.n_nonzero();
+      }
+
       // Update running Monte-Carlo sums
       sum += evt.xs_sum();
       sum2 += evt.xs2_sum();
@@ -197,11 +268,12 @@ MC_result Generator::generate_batches(int n_batches)
       result.sigma = std::sqrt(
           (prefac * prefac * sum2 / n_events - result.mean * result.mean) /
           (n_events - 1));
-    result.n_nonzero += n_passed;
+    result.n_nonzero_after_cuts += n_passed;
+    result.n_nonzero += n_nonzero;
 
     if (event_writer) {
       const auto t0 = std::chrono::high_resolution_clock::now();
-      if (n_passed != 0) {
+      if (n_nonzero != 0) {
         // We only write non-zero events to not waste I/O.
 
         // TODO: Make this compatible with running on device:
@@ -212,7 +284,7 @@ MC_result Generator::generate_batches(int n_batches)
         // like w *= me2 above.
 
         // As we only write non-zero events, we need to take into account the
-        // zeros by multiplying with n_passed / n_batch. Since we might have
+        // zeros by multiplying with n_nonzero / n_batch. Since we might have
         // skipped entire batches with zeros only, we have to take them into
         // account here also, by adding n_zero_batches_since_last_event_output *
         // batch_size to calculate n_batch.
@@ -226,7 +298,7 @@ MC_result Generator::generate_batches(int n_batches)
 
         // Now the weights are correct and we can pass the event batch data to
         // the write.
-        event_writer->write(evt, result, b, n_passed, n_trials);
+        event_writer->write(evt, result, b, n_nonzero, n_trials);
       }
       else {
         // All events in this batch have a zero weight, remember this for a
@@ -269,4 +341,20 @@ void Generator::perform_colour_sum(Event_data& _evt, Helicity_configurations& _h
     }
   }
   colour_summer.update_me2(_evt, _hel_conf.settings());
+}
+
+double Generator::prefactor() const
+{
+  double prefac {1.0};
+  prefac *= proc.averaging_factor(hel_conf.settings());
+  prefac *= proc.coupling_factor();
+  prefac *= proc.final_state_symmetry_factor();
+  prefac *= hel_conf.sampling_factor();
+  if (!me2_only) {
+    prefac *= rambo.flux_factor();
+    prefac *= 3.89379656e8; // conversion from natural units to GeV
+  }
+  if (hel_conf.settings().parity_symmetric_summing())
+    prefac *= 2.0;
+  return prefac;
 }
