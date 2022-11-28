@@ -61,6 +61,7 @@ void Event_data::initialise_host_data(const Process& proc,
 }
 
 #if !CUDA_FOUND
+void Event_data::pull_nonzero_events_from_device() {};
 void Event_data::pull_weights_from_device() {};
 void Event_data::pull_momenta_from_device() {};
 void Event_data::pull_current_from_device(int) {};

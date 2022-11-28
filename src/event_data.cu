@@ -39,6 +39,15 @@ return thrust::inner_product(d->w.begin(), d->w.end(), d->me2.begin(), 0.0,
                              Squared_multiplies<double> {});
 }
 
+void Event_data::pull_nonzero_events_from_device()
+{
+  // TODO: Use copy_if that checks for w*me2 != 0.0
+  // TODO: Make sure that client code only uses n_nonzero elements of the copied over elements
+  thrust::copy(thrust::make_zip_iterator(thrust::make_tuple(d->w.begin(), d->me2.begin())),
+               thrust::make_zip_iterator(thrust::make_tuple(d->w.end(), d->me2.end())),
+               thrust::make_zip_iterator(h.w.begin(), h.me2.begin()));
+}
+
 void Event_data::pull_weights_from_device()
 {
   detail::configure_weight_storage(h);

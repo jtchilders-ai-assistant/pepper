@@ -350,6 +350,7 @@ public:
   void debug_internal_c(int evt);
   void debug_me(int evt);
 
+  void pull_nonzero_events_from_device();
   void pull_weights_from_device();
   void pull_momenta_from_device();
   void pull_current_from_device(int c);
