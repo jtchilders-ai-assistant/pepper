@@ -84,19 +84,19 @@ void Hdf5_writer::write_header(const Settings& s, const Process& proc)
       .createAttribute("properties", ptcl_data_keys);
 }
 
-void Hdf5_writer::write(const Event_data& evt, const MC_result& mc_result,
-                        int batch, int n_nonzero, int n_trials)
+void Hdf5_writer::write_n(const Event_data& evt, int n,
+                          const MC_result& mc_result, int batch, int n_nonzero,
+                          int n_trials)
 {
   (void)batch;
 
   auto evt_data_set {file->getDataSet("events")};
   auto ptcl_data_set {file->getDataSet("particles")};
 
-  const int batch_size {evt.batch_size()};
   evt_data_set.resize({static_cast<size_t>(mc_result.n_nonzero), 10});
   ptcl_data_set.resize({static_cast<size_t>(mc_result.n_nonzero * n_ptcl_max), 13});
 
-  for (int i {0}, i_nonzero {mc_result.n_nonzero - n_nonzero}; i < batch_size; ++i) {
+  for (int i {0}, i_nonzero {mc_result.n_nonzero - n_nonzero}; i < n; ++i) {
 
     if (evt.w(i) == 0.0)
         continue;

@@ -15,8 +15,8 @@ public:
   Hepmc3_writer(const std::string& filename);
   Hepmc3_writer(std::ostream&);
 
-  void write(const Event_data&, const MC_result&, int batch, int n_nonzero,
-             int n_trials) override;
+  void write_n(const Event_data&, int n, const MC_result&, int batch,
+               int n_nonzero, int n_trials) override;
 
 private:
   template <class T> void initialise_writer(T& out)

@@ -24,11 +24,11 @@ Hepmc3_writer::Hepmc3_writer(std::ostream& stream)
   initialise_writer(stream);
 }
 
-void Hepmc3_writer::write(const Event_data& evt, const MC_result& mc_result,
+void Hepmc3_writer::write_n(const Event_data& evt, int n, const MC_result& mc_result,
                           int batch, int n_nonzero, int n_trials)
 {
   const int batch_size {evt.batch_size()};
-  for (int i {0}, i_nonzero {mc_result.n_nonzero - n_nonzero}; i < batch_size; ++i) {
+  for (int i {0}, i_nonzero {mc_result.n_nonzero - n_nonzero}; i < n; ++i) {
 
     if (evt.w(i) == 0.0)
       continue;

@@ -1,4 +1,5 @@
 #include "generator.h"
+#include "config.h"
 #include "floating_point_comparisons.h"
 #include "print.h"
 #include "rng.h"
@@ -276,32 +277,32 @@ MC_result Generator::generate_batches(int n_batches)
 
     if (event_writer) {
       const auto t0 = std::chrono::high_resolution_clock::now();
+
       if (n_nonzero != 0) {
         // We only write non-zero events to not waste I/O.
 
-        // TODO: Make this compatible with running on device:
-        // - perform the writing on the host asynchronously somehow,
-        //   only wait if previous write is not concluded yet
-        //   (measure first)
-        // TODO: In write(), we use w*me2, which is a bit weird; So do something
-        // like w *= me2 above.
+        // TODO: In write_n() etc., we use w*me2, which is a bit weird; So do
+        // something like w *= me2 above.
 
         // As we only write non-zero events, we need to take into account the
         // zeros by multiplying with n_nonzero / n_batch. Since we might have
         // skipped entire batches with zeros only, we have to take them into
         // account here also, by adding n_zero_batches_since_last_event_output *
         // batch_size to calculate n_batch.
-        evt.apply_weight_prefactor(prefac);
-        evt.pull_momenta_from_device();
-        evt.pull_weights_from_device();
-        evt.pull_me2_from_device();
         const int n_trials {(1 + n_zero_batches_since_last_event_output) *
                             evt.batch_size()};
         n_zero_batches_since_last_event_output = 0;
 
         // Now the weights are correct and we can pass the event batch data to
         // the write.
-        event_writer->write(evt, result, b, n_nonzero, n_trials);
+        evt.apply_weight_prefactor(prefac);
+#if CUDA_FOUND
+        evt.pull_nonzero_events_from_device();
+        const int n {n_nonzero};
+#else
+        const int n {evt.batch_size()};
+#endif
+        event_writer->write_n(evt, n, result, b, n_nonzero, n_trials);
       }
       else {
         // All events in this batch have a zero weight, remember this for a

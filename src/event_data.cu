@@ -11,6 +11,7 @@ BG2_SUPPRESS_COMMON_WARNINGS_PUSH
 #include <thrust/inner_product.h>
 #include <thrust/functional.h>
 #include <thrust/transform.h>
+#include <thrust/copy.h>
 BG2_SUPPRESS_COMMON_WARNINGS_POP
 
 using namespace thrust::placeholders;
@@ -39,13 +40,37 @@ return thrust::inner_product(d->w.begin(), d->w.end(), d->me2.begin(), 0.0,
                              Squared_multiplies<double> {});
 }
 
+struct has_zero_product
+{
+  __host__ __device__
+  bool operator()(const thrust::tuple<double, double, double, double, double, double> t)
+  {
+    return thrust::get<0>(t) == 0.0 || thrust::get<1>(t) == 0.0;
+  }
+};
+
 void Event_data::pull_nonzero_events_from_device()
 {
-  // TODO: Use copy_if that checks for w*me2 != 0.0
-  // TODO: Make sure that client code only uses n_nonzero elements of the copied over elements
-  thrust::copy(thrust::make_zip_iterator(thrust::make_tuple(d->w.begin(), d->me2.begin())),
-               thrust::make_zip_iterator(thrust::make_tuple(d->w.end(), d->me2.end())),
-               thrust::make_zip_iterator(h.w.begin(), h.me2.begin()));
+  detail::configure_weight_storage(h);
+  detail::configure_momentum_storage(h);
+  // remove events that have a zero weight
+  auto end = thrust::remove_if(thrust::make_zip_iterator(thrust::make_tuple(
+                                   d->w.begin(), d->me2.begin(), d->e.begin(),
+                                   d->px.begin(), d->py.begin(), d->pz.begin())),
+                               thrust::make_zip_iterator(thrust::make_tuple(
+                                   d->w.end(), d->me2.end(), d->e.end(),
+                                   d->px.end(), d->py.end(), d->pz.end())),
+                               has_zero_product());
+  // Copy over events with a non-zero weight. Note that the host data will be
+  // garbage beyond the number of non-zero events.
+  thrust::copy(
+      thrust::make_zip_iterator(thrust::make_tuple(d->w.begin(), d->me2.begin(),
+                                                   d->e.begin(), d->px.begin(),
+                                                   d->py.begin(), d->pz.begin())),
+      end,
+      thrust::make_zip_iterator(thrust::make_tuple(h.w.begin(), h.me2.begin(),
+                                                   h.e.begin(), h.px.begin(),
+                                                   h.py.begin(), h.pz.begin())));
 }
 
 void Event_data::pull_weights_from_device()

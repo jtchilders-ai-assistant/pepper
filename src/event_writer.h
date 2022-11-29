@@ -15,8 +15,13 @@ class Event_writer {
 
 public:
   virtual ~Event_writer() = default;
-  virtual void write(const Event_data&, const MC_result&, int batch,
-                     int n_nonzero, int n_trials) = 0;
+
+  // Write the first n events from Event_data, taking into account the full
+  // event generation's MC_result, the current batch number, the number of
+  // non-zero events in the batch, and the number of trials of this batch
+  // (potentially including previous all-zero batches).
+  virtual void write_n(const Event_data&, int n, const MC_result&, int batch,
+                       int n_nonzero, int n_trials) = 0;
 
 private:
 };
