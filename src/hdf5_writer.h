@@ -18,10 +18,19 @@ public:
                int n_nonzero, int n_trials) override;
 
 private:
+  void flush();
+
   std::unique_ptr<HighFive::File> file;
   std::unordered_map<std::string, HighFive::DataSet> datasets;
   void write_header(const Settings&, const Process&);
   int n_ptcl_max {0};
+
+  // Caching as implemented in the Sherpa HDF5 add-on
+  size_t n_cache;
+  int n_batches;
+  size_t n_written;
+  std::vector<std::array<double, 10>> evt_cache;
+  std::vector<std::array<double, 13>> ptcl_cache;
 
   mutable std::chrono::microseconds write_events_duration {0};
 };

@@ -7,8 +7,12 @@ using namespace HighFive;
 
 Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
                          const Process& proc)
-    : file {std::make_unique<File>(filename, File::Truncate)}
+    : file {std::make_unique<File>(filename, File::Truncate)},
+      n_cache {static_cast<size_t>(std::min(s.batch_size * s.n_batches, 10000))},
+      n_batches {s.n_batches}, n_written {0}
 {
+  evt_cache.reserve(n_cache);
+  ptcl_cache.reserve(n_cache);
   write_header(s, proc);
 }
 
@@ -97,12 +101,6 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
 
   const auto t0 = std::chrono::high_resolution_clock::now();
 
-  auto evt_data_set {file->getDataSet("events")};
-  auto ptcl_data_set {file->getDataSet("particles")};
-
-  evt_data_set.resize({static_cast<size_t>(mc_result.n_nonzero), 10});
-  ptcl_data_set.resize({static_cast<size_t>(mc_result.n_nonzero * n_ptcl_max), 13});
-
   for (int i {0}, i_nonzero {mc_result.n_nonzero - n_nonzero}; i < n; ++i) {
 
     if (evt.w(i) == 0.0)
@@ -115,8 +113,8 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
                                  : 1};
 
     // fill event information
-    std::array<std::array<double, 10>, 1> evt_data {
-        {{1, // pid
+    evt_cache.push_back({
+         1, // pid
          static_cast<double>(evt.n_ptcl()),
          0,  // start
          static_cast<double>(n_evt_trials),
@@ -125,11 +123,8 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
          0,  // mur2
          -1, // aqed
          -1, // aqcd
-         evt.w(i) * evt.me2(i)}}
-    };
-    evt_data_set
-        .select({static_cast<size_t>(i_nonzero), 0}, {1, 10})
-        .write(evt_data);
+         evt.w(i) * evt.me2(i)
+         });
 
     for (int p {0}; p < evt.n_ptcl(); ++p) {
       Ptcl_num ptcl_num {evt.ptcl(p)};
@@ -145,8 +140,8 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
         mother_p1 = 1;
         mother_p2 = 2;
       }
-      std::array<std::array<double, 13>, 1> ptcl_data {
-        {{static_cast<double>(ptcl_num),
+      ptcl_cache.push_back({
+         static_cast<double>(ptcl_num),
          1,
          static_cast<double>(mother_p1),
          static_cast<double>(mother_p2),
@@ -158,17 +153,43 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
          mom[0],
          mass(p),
          0,
-         2 * spin(ptcl_num)}}
-      };
-      ptcl_data_set
-          .select({static_cast<size_t>(static_cast<size_t>(i_nonzero) * n_ptcl_max) + p, 0},
-                  {1, 13})
-          .write(ptcl_data);
+         2 * spin(ptcl_num)
+      });
     }
     i_nonzero++;
+
+    if (evt_cache.size() == n_cache)
+        flush();
   }
+
+  if (batch == n_batches - 1)
+      flush();
 
   const auto t1 = std::chrono::high_resolution_clock::now();
   write_events_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
+}
+
+void Hdf5_writer::flush()
+{
+  const size_t n {evt_cache.size()};
+
+  auto evt_data_set {file->getDataSet("events")};
+  auto ptcl_data_set {file->getDataSet("particles")};
+
+  evt_data_set.resize({n_written + n, 10});
+  ptcl_data_set.resize({(n_written + n) * n_ptcl_max, 13});
+
+  evt_data_set
+    .select({n_written, 0}, {n, 10})
+    .write(evt_cache);
+
+  ptcl_data_set
+    .select({n_written * n_ptcl_max, 0}, {n * n_ptcl_max, 13})
+    .write(ptcl_cache);
+
+  evt_cache.clear();
+  ptcl_cache.clear();
+
+  n_written += n;
 }
