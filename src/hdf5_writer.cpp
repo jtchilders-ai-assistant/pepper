@@ -12,6 +12,11 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
   write_header(s, proc);
 }
 
+Hdf5_writer::~Hdf5_writer()
+{
+  VERBOSE("HDF5 Event writing duration: ", write_events_duration.count() * 1e-6, " s");
+}
+
 void Hdf5_writer::write_header(const Settings& s, const Process& proc)
 {
   // write version
@@ -90,6 +95,8 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
 {
   (void)batch;
 
+  const auto t0 = std::chrono::high_resolution_clock::now();
+
   auto evt_data_set {file->getDataSet("events")};
   auto ptcl_data_set {file->getDataSet("particles")};
 
@@ -160,4 +167,8 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
     }
     i_nonzero++;
   }
+
+  const auto t1 = std::chrono::high_resolution_clock::now();
+  write_events_duration +=
+      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 }

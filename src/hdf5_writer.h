@@ -4,6 +4,7 @@
 #include "config.h"
 #include "event_writer.h"
 #include "highfive/H5File.hpp"
+#include <chrono>
 #include <string>
 #include <unordered_map>
 
@@ -11,6 +12,7 @@ class Hdf5_writer : public Event_writer {
 
 public:
   Hdf5_writer(const std::string& filename, const Settings&, const Process&);
+  ~Hdf5_writer();
 
   void write_n(const Event_data&, int n, const MC_result&, int batch,
                int n_nonzero, int n_trials) override;
@@ -20,6 +22,8 @@ private:
   std::unordered_map<std::string, HighFive::DataSet> datasets;
   void write_header(const Settings&, const Process&);
   int n_ptcl_max {0};
+
+  mutable std::chrono::microseconds write_events_duration {0};
 };
 
 #endif

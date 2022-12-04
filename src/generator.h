@@ -13,6 +13,7 @@
 #include "rambo.h"
 #include "recursion.h"
 #include "unweighter.h"
+#include <chrono>
 #include <memory>
 
 struct Settings;
