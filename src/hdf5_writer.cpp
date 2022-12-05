@@ -69,7 +69,7 @@ void Hdf5_writer::write_header(const Settings& s, const Process& proc)
       "pid",    "nparticles", "start", "trials", "scale",
       "fscale", "rscale",     "aqed",  "aqcd",   "NOMINAL"};
   DataSetCreateProps evt_props {};
-  evt_props.add(Chunking({1, evt_data_keys.size()}));
+  evt_props.add(Chunking({100, evt_data_keys.size()}));
   std::vector<size_t> evt_data_dimensions_min {0, evt_data_keys.size()};
   std::vector<size_t> evt_data_dimensions_max {
       static_cast<size_t>(s.n_batches * s.batch_size), evt_data_keys.size()};
@@ -83,7 +83,7 @@ void Hdf5_writer::write_header(const Settings& s, const Process& proc)
       "id", "status", "mother1", "mother2", "color1",   "color2", "px",
       "py", "pz",     "e",       "m",       "lifetime", "spin"};
   DataSetCreateProps ptcl_props {};
-  ptcl_props.add(Chunking({static_cast<size_t>(n_ptcl_max), evt_data_keys.size()}));
+  ptcl_props.add(Chunking({static_cast<size_t>(100*n_ptcl_max), evt_data_keys.size()}));
   std::vector<size_t> ptcl_data_dimensions_min {0, ptcl_data_keys.size()};
   std::vector<size_t> ptcl_data_dimensions_max {
       static_cast<size_t>(s.n_batches * s.batch_size * n_ptcl_max), ptcl_data_keys.size()};
