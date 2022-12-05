@@ -8,7 +8,7 @@ using namespace HighFive;
 Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
                          const Process& proc)
     : file {std::make_unique<File>(filename, File::Truncate)},
-      n_cache {static_cast<size_t>(std::min(s.batch_size * s.n_batches, 10000))},
+      n_cache {static_cast<size_t>(std::min(s.batch_size * s.n_batches, 100))},
       n_batches {s.n_batches}, n_written {0}
 {
   evt_cache.reserve(n_cache);
