@@ -151,7 +151,7 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
          mom[2],
          mom[3],
          mom[0],
-         mass(p),
+         mass(ptcl_num),
          0,
          2 * spin(ptcl_num)
       });
