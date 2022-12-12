@@ -32,7 +32,6 @@ void Hdf5_writer::write_header(const Settings& s, const Process& proc)
   std::vector<std::string> init_data_keys {
       "beamA",     "beamB",   "energyA", "energyB",           "PDFgroupA",
       "PDFgroupB", "PDFsetA", "PDFsetB", "weightingStrategy", "numProcesses"};
-  // TODO: set weightingStrategy to (Partially)Unweighted when appropriate
   std::vector<double> init_data {static_cast<double>(proc[0]),
                                  static_cast<double>(proc[1]),
                                  s.e_cms / 2.0,
@@ -41,7 +40,7 @@ void Hdf5_writer::write_header(const Settings& s, const Process& proc)
                                  0,
                                  -1,
                                  -1,
-                                 1,
+                                 s.unweighting_disabled ? 1 : 3,
                                  n_procs};
   file->createDataSet("init", init_data)
       .createAttribute("properties", init_data_keys);
