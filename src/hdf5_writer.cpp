@@ -135,7 +135,7 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
       int mother_p2 {0};
       Vec4 mom {evt.p(i, p)};
       if (mom[0] < 0.0) {
-        ptcl_num *= -1;
+        ptcl_num = antiparticle(ptcl_num);
         mom *= -1;
       }
       else {
