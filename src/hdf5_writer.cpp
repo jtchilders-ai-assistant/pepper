@@ -32,6 +32,7 @@ void Hdf5_writer::write_header(const Settings& s, const Process& proc)
   std::vector<std::string> init_data_keys {
       "beamA",     "beamB",   "energyA", "energyB",           "PDFgroupA",
       "PDFgroupB", "PDFsetA", "PDFsetB", "weightingStrategy", "numProcesses"};
+  // TODO: set weightingStrategy to (Partially)Unweighted when appropriate
   std::vector<double> init_data {static_cast<double>(proc[0]),
                                  static_cast<double>(proc[1]),
                                  s.e_cms / 2.0,
@@ -56,6 +57,8 @@ void Hdf5_writer::write_header(const Settings& s, const Process& proc)
     // We do not support NLO processes yet.
     proc_data[i][2] = -1;
     // We do not know the MC XS mean/error/max before event generation.
+    // TODO: with unweighted evtgen, we might, adapt accordingly, also the
+    // unitWeight below
     proc_data[i][3] = -1;
     proc_data[i][4] = -1;
     proc_data[i][5] = -1;
