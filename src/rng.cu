@@ -14,6 +14,7 @@ Rng::Rng()
 void Rng::reset()
 {
   CURAND_CALL(curandSetPseudoRandomGeneratorSeed(gen, 1234ULL));
+  CURAND_CALL(curandSetGeneratorOffset(gen, 0ULL));
 }
 
 Rng::~Rng()
