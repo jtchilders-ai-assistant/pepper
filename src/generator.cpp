@@ -370,6 +370,7 @@ MC_result Generator::generate_batches(int n_batches)
         if (b == n_batches - 1) {
           // We do not want to end with an all-zero batch, as this would break
           // the normalisation of our event writeout. So, try again.
+          VERBOSE("Last batch was zero. Continue to end on a batch with at least one non-zero event");
           b--;
         }
       }
