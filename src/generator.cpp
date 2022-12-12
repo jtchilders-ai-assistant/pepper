@@ -323,14 +323,14 @@ MC_result Generator::generate_batches(int n_batches)
     }
 
     // Update current Monte-Carlo result
-    const int n_events {(b + 1) * evt.batch_size()};
-    result.mean = prefac * sum / n_events;
-    if (n_events < 2)
+    result.n_trials += evt.batch_size();
+    result.mean = prefac * sum / result.n_trials;
+    if (result.n_trials < 2)
       result.sigma = result.mean;
     else
       result.sigma = std::sqrt(
-          (prefac * prefac * sum2 / n_events - result.mean * result.mean) /
-          (n_events - 1));
+          (prefac * prefac * sum2 / result.n_trials - result.mean * result.mean) /
+          (result.n_trials - 1));
     result.n_nonzero_after_cuts += n_passed;
     result.n_nonzero += n_nonzero;
 
@@ -361,7 +361,7 @@ MC_result Generator::generate_batches(int n_batches)
 #else
         const int n {evt.batch_size()};
 #endif
-        event_writer->write_n(evt, n, result, b, n_nonzero, n_trials);
+        event_writer->write_n(evt, n, result, n_nonzero, n_trials);
       }
       else {
         // All events in this batch have a zero weight, remember this for a

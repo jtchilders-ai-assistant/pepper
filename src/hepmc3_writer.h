@@ -15,7 +15,7 @@ public:
   Hepmc3_writer(const std::string& filename);
   Hepmc3_writer(std::ostream&);
 
-  void write_n(const Event_data&, int n, const MC_result&, int batch,
+  void write_n(const Event_data&, int n, const MC_result&,
                int n_nonzero, int n_trials) override;
 
 private:
@@ -29,6 +29,7 @@ private:
   }
   std::shared_ptr<HepMC3::GenRunInfo> gen_run_info;
   std::unique_ptr<HepMC3::WriterAscii> ascii_writer;
+  size_t n_written {0};
 };
 
 #endif

@@ -9,7 +9,7 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
                          const Process& proc)
     : file {std::make_unique<File>(filename, File::Truncate)},
       n_cache {static_cast<size_t>(std::min(s.batch_size * s.n_batches, 100))},
-      n_batches {s.n_batches}, n_written {0}
+      n_written {0}
 {
   evt_cache.reserve(n_cache);
   ptcl_cache.reserve(n_cache);
@@ -18,6 +18,12 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
 
 Hdf5_writer::~Hdf5_writer()
 {
+  const auto t0 = std::chrono::high_resolution_clock::now();
+  write_cache();
+  const auto t1 = std::chrono::high_resolution_clock::now();
+  write_events_duration +=
+      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
+
   VERBOSE("HDF5 Event writing duration: ", write_events_duration.count() * 1e-6, " s");
 }
 
@@ -97,11 +103,9 @@ void Hdf5_writer::write_header(const Settings& s, const Process& proc)
 }
 
 void Hdf5_writer::write_n(const Event_data& evt, int n,
-                          const MC_result& mc_result, int batch, int n_nonzero,
+                          const MC_result& mc_result, int n_nonzero,
                           int n_trials)
 {
-  (void)batch;
-
   const auto t0 = std::chrono::high_resolution_clock::now();
 
   for (int i {0}, i_nonzero {mc_result.n_nonzero - n_nonzero}; i < n; ++i) {
@@ -162,20 +166,25 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
     i_nonzero++;
 
     if (evt_cache.size() == n_cache)
-        flush();
+        flush_cache();
   }
-
-  if (batch == n_batches - 1)
-      flush();
 
   const auto t1 = std::chrono::high_resolution_clock::now();
   write_events_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 }
 
-void Hdf5_writer::flush()
+void Hdf5_writer::flush_cache()
+{
+    write_cache();
+    clear_cache();
+}
+
+void Hdf5_writer::write_cache()
 {
   const size_t n {evt_cache.size()};
+  if (n == 0)
+    return;
 
   auto evt_data_set {file->getDataSet("events")};
   auto ptcl_data_set {file->getDataSet("particles")};
@@ -191,8 +200,12 @@ void Hdf5_writer::flush()
     .select({n_written * n_ptcl_max, 0}, {n * n_ptcl_max, 13})
     .write(ptcl_cache);
 
-  evt_cache.clear();
-  ptcl_cache.clear();
-
   n_written += n;
 }
+
+void Hdf5_writer::clear_cache()
+{
+  evt_cache.clear();
+  ptcl_cache.clear();
+}
+

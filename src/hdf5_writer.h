@@ -14,11 +14,13 @@ public:
   Hdf5_writer(const std::string& filename, const Settings&, const Process&);
   ~Hdf5_writer();
 
-  void write_n(const Event_data&, int n, const MC_result&, int batch,
+  void write_n(const Event_data&, int n, const MC_result&,
                int n_nonzero, int n_trials) override;
 
 private:
-  void flush();
+  void flush_cache();
+  void write_cache();
+  void clear_cache();
 
   std::unique_ptr<HighFive::File> file;
   std::unordered_map<std::string, HighFive::DataSet> datasets;
@@ -27,7 +29,6 @@ private:
 
   // Caching as implemented in the Sherpa HDF5 add-on
   size_t n_cache;
-  int n_batches;
   size_t n_written;
   std::vector<std::array<double, 10>> evt_cache;
   std::vector<std::array<double, 13>> ptcl_cache;

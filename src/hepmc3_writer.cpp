@@ -24,8 +24,9 @@ Hepmc3_writer::Hepmc3_writer(std::ostream& stream)
   initialise_writer(stream);
 }
 
-void Hepmc3_writer::write_n(const Event_data& evt, int n, const MC_result& mc_result,
-                          int batch, int n_nonzero, int n_trials)
+void Hepmc3_writer::write_n(const Event_data& evt, int n,
+                            const MC_result& mc_result, int n_nonzero,
+                            int n_trials)
 {
   const int batch_size {evt.batch_size()};
   for (int i {0}, i_nonzero {mc_result.n_nonzero - n_nonzero}; i < n; ++i) {
@@ -34,7 +35,7 @@ void Hepmc3_writer::write_n(const Event_data& evt, int n, const MC_result& mc_re
       continue;
 
     GenEvent gen_evt {gen_run_info, Units::GEV, Units::MM};
-    gen_evt.set_event_number(batch * batch_size + i);
+    gen_evt.set_event_number(n_written);
 
     // The first (non-zero) event absorbs reports via its "trials" the number
     // of events that have been zero, all other will just set "trials" to 1.
@@ -67,7 +68,7 @@ void Hepmc3_writer::write_n(const Event_data& evt, int n, const MC_result& mc_re
       std::shared_ptr<GenCrossSection> cross_section =
           std::make_shared<GenCrossSection>();
       cross_section->set_cross_section(mc_result.mean, mc_result.sigma,
-                                       (batch + 1) * batch_size,
+                                       mc_result.n_trials,
                                        mc_result.n_nonzero);
       gen_evt.add_attribute("GenCrossSection", cross_section);
     }
@@ -75,5 +76,6 @@ void Hepmc3_writer::write_n(const Event_data& evt, int n, const MC_result& mc_re
     ascii_writer->write_event(gen_evt);
 
     i_nonzero++;
+    n_written++;
   }
 }
