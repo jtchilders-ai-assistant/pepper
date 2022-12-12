@@ -40,7 +40,7 @@ void Hdf5_writer::write_header(const Settings& s, const Process& proc)
                                  0,
                                  -1,
                                  -1,
-                                 s.unweighting_disabled ? 1 : 3,
+                                 s.unweighting_disabled ? 1.0 : 3.0,
                                  n_procs};
   file->createDataSet("init", init_data)
       .createAttribute("properties", init_data_keys);
@@ -56,8 +56,9 @@ void Hdf5_writer::write_header(const Settings& s, const Process& proc)
     // We do not support NLO processes yet.
     proc_data[i][2] = -1;
     // We do not know the MC XS mean/error/max before event generation.
-    // TODO: with unweighted evtgen, we might, adapt accordingly, also the
-    // unitWeight below
+    // TODO:  Fill XS, Error and w_max here. This however needs some
+    // restructuring, i.e. this function can only be called after the Generator
+    // instance has run its optimisation.
     proc_data[i][3] = -1;
     proc_data[i][4] = -1;
     proc_data[i][5] = -1;
