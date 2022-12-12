@@ -43,7 +43,7 @@ return thrust::inner_product(d->w.begin(), d->w.end(), d->me2.begin(), 0.0,
 struct has_zero_product
 {
   CUDA_CALLABLE
-  bool operator()(const thrust::tuple<double, double, double, double, double, double> t)
+  bool operator()(const thrust::tuple<double, double> t)
   {
     return thrust::get<0>(t) == 0.0 || thrust::get<1>(t) == 0.0;
   }
@@ -53,24 +53,45 @@ void Event_data::pull_nonzero_events_from_device()
 {
   detail::configure_weight_storage(h);
   detail::configure_momentum_storage(h);
-  // remove events that have a zero weight
-  auto end = thrust::remove_if(thrust::make_zip_iterator(thrust::make_tuple(
-                                   d->w.begin(), d->me2.begin(), d->e.begin(),
-                                   d->px.begin(), d->py.begin(), d->pz.begin())),
-                               thrust::make_zip_iterator(thrust::make_tuple(
-                                   d->w.end(), d->me2.end(), d->e.end(),
-                                   d->px.end(), d->py.end(), d->pz.end())),
-                               has_zero_product());
-  // Copy over events with a non-zero weight. Note that the host data will be
-  // garbage beyond the number of non-zero events.
+
+  // Remove events that have a zero weight and Copy over events with a non-zero
+  // weight. Note that the host data will be garbage beyond the number of
+  // non-zero events.
+  for (int p {0}; p < n_ptcl(); ++p) {
+    auto end = thrust::remove_if(
+        thrust::make_zip_iterator(thrust::make_tuple(
+                                     d->e.begin() + p * h.batch_size,
+                                     d->px.begin() + p * h.batch_size,
+                                     d->py.begin() + p * h.batch_size,
+                                     d->pz.begin() + p * h.batch_size)),
+        thrust::make_zip_iterator(thrust::make_tuple(
+                                     d->e.begin() + (p + 1) * h.batch_size,
+                                     d->px.begin() + (p + 1) * h.batch_size,
+                                     d->py.begin() + (p + 1) * h.batch_size,
+                                     d->pz.begin() + (p + 1) * h.batch_size)),
+        thrust::make_zip_iterator(thrust::make_tuple(d->w.begin(), d->me2.begin())),
+        has_zero_product());
+    thrust::copy(
+        thrust::make_zip_iterator(thrust::make_tuple(
+                                     d->e.begin() + p * h.batch_size,
+                                     d->px.begin() + p * h.batch_size,
+                                     d->py.begin() + p * h.batch_size,
+                                     d->pz.begin() + p * h.batch_size)),
+        end,
+        thrust::make_zip_iterator(thrust::make_tuple(
+                                     h.e.begin() + p * h.batch_size,
+                                     h.px.begin() + p * h.batch_size,
+                                     h.py.begin() + p * h.batch_size,
+                                     h.pz.begin() + p * h.batch_size)));
+  }
+  auto end = thrust::remove_if(
+      thrust::make_zip_iterator(thrust::make_tuple(d->w.begin(), d->me2.begin())),
+      thrust::make_zip_iterator(thrust::make_tuple(d->w.end(), d->me2.end())),
+      has_zero_product());
   thrust::copy(
-      thrust::make_zip_iterator(thrust::make_tuple(d->w.begin(), d->me2.begin(),
-                                                   d->e.begin(), d->px.begin(),
-                                                   d->py.begin(), d->pz.begin())),
+      thrust::make_zip_iterator(thrust::make_tuple(d->w.begin(), d->me2.begin())),
       end,
-      thrust::make_zip_iterator(thrust::make_tuple(h.w.begin(), h.me2.begin(),
-                                                   h.e.begin(), h.px.begin(),
-                                                   h.py.begin(), h.pz.begin())));
+      thrust::make_zip_iterator(thrust::make_tuple(h.w.begin(), h.me2.begin())));
 }
 
 void Event_data::pull_weights_from_device()
