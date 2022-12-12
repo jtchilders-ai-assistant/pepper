@@ -5,8 +5,11 @@
 #include "rng.h"
 #include "settings.h"
 #include <boost/histogram.hpp>
+#include <filesystem>
 #include <fstream>
 #include <iomanip>
+
+namespace fs = std::filesystem;
 
 Generator::Generator(const Settings& s, const SM_parameters& sm, Process _proc)
     : proc {std::move(_proc)}, perm {proc}, colour_summer {proc.qcd_only_uid(),
@@ -134,7 +137,29 @@ void Generator::optimise()
 
 void Generator::setup_unweighting()
 {
-  rng.reset();
+  INFO("Run unweighting optimisation");
+
+  const double prefac {prefactor()};
+
+  // TODO: Handling the cache, making the dir etc. should be handled somewhere else
+
+  // cd to cache path
+  fs::path cache_path {"bg2_cache"};
+  if (!fs::exists(cache_path)) {
+    fs::create_directory(cache_path);
+  }
+  fs::current_path(cache_path);
+
+  // try to load w_max from the cache
+  fs::path w_max_path {"w_max"};
+  if (fs::exists(w_max_path)) {
+    std::ifstream file {w_max_path.string()};
+    double w_max;
+    file >> w_max;
+    INFO("Use cached weight maximum: ", w_max);
+    unweighter.w_max = w_max / prefac;
+    return;
+  }
 
   // Make weight histogram
   using namespace boost::histogram;
@@ -144,11 +169,28 @@ void Generator::setup_unweighting()
   const bool should_precalculate_all_external_states {
       hel_conf.settings().treatment == Helicity_treatment::summed};
 
-  const double prefac {prefactor()};
+  const int batch_size {evt.batch_size()};
+  const int n_find_mean_batches {100};
+  const int n_fill_histo_batches {100};
+  const int n_batches {n_find_mean_batches + n_fill_histo_batches};
 
-  const int n_batches {100};
+  double weight_sum {0.0};
+  double average_weight {0.0};
 
   for (int b {0}; b < n_batches; ++b) {
+
+    if (b == 0) {
+      INFO("Find average weight");
+      rng.reset();
+    }
+
+    if (b == n_find_mean_batches) {
+      average_weight = weight_sum / n_find_mean_batches / evt.batch_size();
+      INFO("Average weight: ", average_weight);
+      INFO("Fill weight histogram to determine w_max");
+      rng.reset();
+    }
+
     evt.fill_r();
     rambo.fill_momenta(evt);
     cuts.fill(evt);
@@ -168,27 +210,39 @@ void Generator::setup_unweighting()
       }
     }
     evt.apply_weight_prefactor(prefac);
-
-    // Fill weight histogram
     evt.pull_weights_from_device();
     evt.pull_me2_from_device();
-    const int batch_size {evt.batch_size()};
-    for (int i {0}; i < batch_size; ++i) {
-      h(evt.w(i) * evt.me2(i));
+
+    if (b < n_find_mean_batches) {
+      for (int i {0}; i < batch_size; ++i) {
+        weight_sum += evt.w(i) * evt.me2(i);
+      }
+    }
+    else {
+      // Fill weight histogram
+      for (int i {0}; i < batch_size; ++i) {
+        h(evt.w(i) * evt.me2(i) / average_weight);
+      }
     }
   }
 
   // Find "maximum" weight (allowing for at most 0.1 % of overweight events)
-  const double n_non_overweight_events {0.999 * n_batches * evt.batch_size()};
+  const double non_overweight_weight_sum {0.999 * n_fill_histo_batches *
+                                          evt.batch_size()};
+  INFO("Non-overweight weight sum: ", non_overweight_weight_sum);
   double sum {0.0};
-  double w_max {0.0};
+  double w_max {1.0e6 * average_weight};
+  double last_nonzero {w_max};
   for (auto x : indexed(h, coverage::all)) {
-    if (sum >= n_non_overweight_events) {
-      w_max = x.bin(0);
+    sum += (*x) * x.bin(0).lower();
+    if (sum >= non_overweight_weight_sum) {
+      w_max = x.bin(0).upper() * average_weight;
       break;
     }
-    sum += *x;
+    if ((*x) > 0)
+      last_nonzero = x.bin(0).upper() * average_weight;
   }
+  w_max = std::min(w_max, last_nonzero);
   INFO("Set weight maximum to ", w_max);
   // TODO: Use w (= phase space weight * me2) instead of w (= phase space
   // weight), such that we do not have to divide by prefac here and more
@@ -196,10 +250,15 @@ void Generator::setup_unweighting()
   // the full event weight.
   unweighter.w_max = w_max / prefac;
 
+  std::ofstream file {w_max_path.string()};
+  file << w_max << '\n';
+
   if (diagnostic_output_enabled) {
     INFO("Write histogram to `weight_histogram.dat`");
     // Output weight histogram in CSV format
     std::ofstream f {"weight_histogram.dat"};
+    f << "#average_weight=" << average_weight << '\n';
+    f << "#n_events=" << batch_size * n_fill_histo_batches << '\n';
     f << "Weight (left bin edge),Number of events\n";
     for (auto x : indexed(h, coverage::all)) {
       f << x.bin(0) << ',' << *x << '\n';
