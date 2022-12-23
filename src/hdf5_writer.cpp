@@ -192,18 +192,13 @@ void Hdf5_writer::write_cache()
   evt_data_set.resize({n_written + n, 10});
   ptcl_data_set.resize({(n_written + n) * n_ptcl_max, 13});
 
-  auto write_props = DataTransferProps {};
-#if H5_HAVE_PARALLEL
-  write_props.add(UseCollectiveIO {});
-#endif
-
   evt_data_set
     .select({n_written, 0}, {n, 10})
-    .write(evt_cache, write_props);
+    .write(evt_cache);
 
   ptcl_data_set
     .select({n_written * n_ptcl_max, 0}, {n * n_ptcl_max, 13})
-    .write(ptcl_cache, write_props);
+    .write(ptcl_cache);
 
   n_written += n;
 }
