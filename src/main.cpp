@@ -8,6 +8,8 @@
 
 int main(int argc, char* argv[])
 {
+  print_banner();
+
   auto t0 = std::chrono::high_resolution_clock::now();
 
   Settings s;

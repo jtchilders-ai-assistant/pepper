@@ -1,6 +1,7 @@
 #ifndef BG2_PRINT_H
 #define BG2_PRINT_H
 
+#include "config.h"
 #include <iostream>
 #include <map>
 #include <vector>
@@ -131,6 +132,15 @@ template <typename... Args> void print(const Args&... args)
 template <typename... Args> void println(const Args&... args)
 {
   (std::cerr << ... << args) << "\n";
+}
+
+inline void print_banner()
+{
+  println();
+  println("   \\\\//");
+  println("  (°", Msg::yellow, ")))", Msg::reset, ">-  )))  ", PROJECT_NAME, " v", PROJECT_VERSION);
+  println("    ```");
+  println();
 }
 
 #endif
