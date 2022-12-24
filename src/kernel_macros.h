@@ -53,11 +53,15 @@
 #if CUDA_FOUND
 #define RUN_KERNEL(KERNEL, EVT, ...)                                           \
   {                                                                            \
-    PREPEND_D(KERNEL)<<<EVT.batch_size() / 256, 256>>>(*EVT.d->d, 0,           \
+    if (EVT.batch_size() >= 256) {                                             \
+      PREPEND_D(KERNEL)<<<EVT.batch_size() / 256, 256>>>(*EVT.d->d, 0,         \
+                                                         __VA_ARGS__);         \
+    }                                                                          \
+    if (EVT.batch_size() % 256 != 0) {                                         \
+      const int offset {256 * (EVT.batch_size() / 256)};                       \
+      PREPEND_D(KERNEL)<<<1, EVT.batch_size() % 256>>>(*EVT.d->d, offset,      \
                                                        __VA_ARGS__);           \
-    const int offset {256 * (EVT.batch_size() / 256)};                         \
-    PREPEND_D(KERNEL)<<<1, EVT.batch_size() % 256>>>(*EVT.d->d, offset,        \
-                                                     __VA_ARGS__);             \
+    }                                                                          \
   }
 #else
 #define RUN_KERNEL(KERNEL, EVT, ...)                                           \
@@ -73,12 +77,14 @@
 #if CUDA_FOUND
 #define RUN_HELICITY_BLOCK_KERNEL(KERNEL, EVT)                                 \
   {                                                                            \
-    PREPEND_D(KERNEL)<<<EVT.n_helicity_blocks() / HELICITY_BLOCK_SIZE,         \
-                        HELICITY_BLOCK_SIZE>>>(*EVT.d->d, 0);                  \
-    const int offset {HELICITY_BLOCK_SIZE *                                    \
-                      (EVT.n_helicity_blocks() / HELICITY_BLOCK_SIZE)};        \
-    PREPEND_D(KERNEL)<<<1, EVT.n_helicity_blocks() % HELICITY_BLOCK_SIZE>>>(   \
-        *EVT.d->d, offset);                                                    \
+    if (EVT.n_helicity_blocks() >= 256) {                                      \
+      PREPEND_D(KERNEL)<<<EVT.n_helicity_blocks() / 256, 256>>>(*EVT.d->d, 0); \
+    }                                                                          \
+    if (EVT.n_helicity_blocks() % 256 != 0) {                                  \
+      const int offset {256 * (EVT.n_helicity_blocks() / 256)};                \
+      PREPEND_D(KERNEL)<<<1, EVT.n_helicity_blocks() % 256>>>(*EVT.d->d,       \
+                                                              offset);         \
+    }                                                                          \
   }
 #else
 #define RUN_HELICITY_BLOCK_KERNEL(KERNEL, EVT)                                 \
