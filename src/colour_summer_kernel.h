@@ -10,6 +10,9 @@ CUDA_CALLABLE inline void update_me2_kernel(KERNEL_EVT_DATA_T& evt, int i,
                                             int n_perm, const double* colour_factors,
                                             bool cached_summing)
 {
+  if (evt.w(i) == 0.0)
+    return;
+
   int coulor_counter {0};
   for (int i1 {0}; i1 < n_perm; ++i1) {
     for (int i2 {i1}; i2 < n_perm; ++i2) {
