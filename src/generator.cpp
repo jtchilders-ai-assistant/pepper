@@ -337,17 +337,20 @@ MC_result Generator::generate_batches(int n_batches)
     if (event_writer) {
       const auto t0 = std::chrono::high_resolution_clock::now();
 
-      if (n_nonzero != 0) {
-        // We only write non-zero events to not waste I/O.
+      if (n_nonzero != 0 || event_writer->prints_zero_events()) {
+        // We usually only write non-zero events to not waste I/O, but if the
+        // event writer wants to print zero-weight events, we pass them on to
+        // it.
 
         // TODO: In write_n() etc., we use w*me2, which is a bit weird; So do
         // something like w *= me2 above.
 
-        // As we only write non-zero events, we need to take into account the
-        // zeros by multiplying with n_nonzero / n_batch. Since we might have
-        // skipped entire batches with zeros only, we have to take them into
-        // account here also, by adding n_zero_batches_since_last_event_output *
-        // batch_size to calculate n_batch.
+        // As we might only write non-zero events, we need to take into account
+        // the zeros by multiplying with n_nonzero / n_batch. Since we might
+        // have skipped entire batches with zeros only, we have to take them
+        // into account here also, by adding
+        // n_zero_batches_since_last_event_output * batch_size to calculate
+        // n_batch.
         const int n_trials {(1 + n_zero_batches_since_last_event_output) *
                             evt.batch_size()};
         n_zero_batches_since_last_event_output = 0;
@@ -355,17 +358,23 @@ MC_result Generator::generate_batches(int n_batches)
         // Now the weights are correct and we can pass the event batch data to
         // the write.
         evt.apply_weight_prefactor(prefac);
+        int n {evt.batch_size()};
 #if CUDA_FOUND
-        evt.pull_nonzero_events_from_device();
-        const int n {n_nonzero};
-#else
-        const int n {evt.batch_size()};
+        if (event_writer->prints_zero_events()) {
+          evt.pull_weights_from_device();
+          evt.pull_me2_from_device();
+          evt.pull_momenta_from_device();
+        }
+        else {
+          evt.pull_nonzero_events_from_device();
+          n = n_nonzero;
+        }
 #endif
         event_writer->write_n(evt, n, result, n_nonzero, n_trials);
       }
       else {
-        // All events in this batch have a zero weight, remember this for a
-        // correct weight normalisation later.
+        // We could not pass an all-zero-weight event batch to the event
+        // writer, remember this for a correct weight normalisation later.
         n_zero_batches_since_last_event_output++;
         if (b == n_batches - 1) {
           // We do not want to end with an all-zero batch, as this would break

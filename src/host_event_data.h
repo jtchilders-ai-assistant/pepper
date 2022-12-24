@@ -21,12 +21,8 @@ struct Host_event_data {
   // Weights
   std::vector<double> w;
 
-#if !CUDA_FOUND
-
   // Random numbers
   std::vector<double> r;
-
-#endif
 
   // Momenta
   std::vector<double> e;

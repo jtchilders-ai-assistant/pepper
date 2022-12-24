@@ -23,6 +23,7 @@ struct Settings {
   int device_id {0};
   std::string event_output_path {""};
   bool event_output_disabled {false};
+  bool zero_weight_event_output_enabled {false};
   bool unweighting_disabled {false};
   bool diagnostic_output_enabled {false};
 

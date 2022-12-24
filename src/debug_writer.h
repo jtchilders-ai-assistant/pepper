@@ -1,0 +1,30 @@
+#ifndef BG2_DEBUG_WRITER_H
+#define BG2_DEBUG_WRITER_H
+
+#include "event_writer.h"
+#include "helicity_configurations.h"
+#include <fstream>
+
+struct Settings;
+
+class Debug_writer : public Event_writer {
+
+public:
+  Debug_writer(const std::string& filename, const Settings&);
+
+  void write_n(const Event_data&, int n, const MC_result&, int n_nonzero,
+               int n_trials) override;
+
+  bool prints_zero_events() override
+  {
+    return zero_weight_event_output_enabled;
+  }
+
+private:
+  int n_nonzero_written {0};
+  std::ofstream out;
+  Helicity_treatment hel_treatment;
+  bool zero_weight_event_output_enabled {false};
+};
+
+#endif

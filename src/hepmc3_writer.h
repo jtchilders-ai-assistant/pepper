@@ -18,6 +18,8 @@ public:
   void write_n(const Event_data&, int n, const MC_result&,
                int n_nonzero, int n_trials) override;
 
+  bool prints_zero_events() override { return false; }
+
 private:
   template <class T> void initialise_writer(T& out)
   {

@@ -55,6 +55,8 @@ set(BG2_LIB_SOURCES
   src/event_data.h
   src/event_writer.h
   src/event_writer.cpp
+  src/debug_writer.h
+  src/debug_writer.cpp
   src/settings.h
   src/settings.cpp
   src/system.h

@@ -94,6 +94,12 @@ void Event_data::pull_nonzero_events_from_device()
       thrust::make_zip_iterator(thrust::make_tuple(h.w.begin(), h.me2.begin())));
 }
 
+void Event_data::pull_random_numbers_from_device()
+{
+  h.r.resize(d->r.size());
+  thrust::copy(d->r.begin(), d->r.end(), h.r.begin());
+}
+
 void Event_data::pull_weights_from_device()
 {
   detail::configure_weight_storage(h);
@@ -107,6 +113,23 @@ void Event_data::pull_momenta_from_device()
   thrust::copy(d->px.begin(), d->px.end(), &px(0, 0));
   thrust::copy(d->py.begin(), d->py.end(), &py(0, 0));
   thrust::copy(d->pz.begin(), d->pz.end(), &pz(0, 0));
+}
+
+void Event_data::pull_internal_momenta_from_device()
+{
+  detail::configure_momentum_storage(h);
+  thrust::copy(d->e.begin() + h.n_external_helicity_states * h.batch_size,
+               d->e.end(),
+               &internal_e(0, 0));
+  thrust::copy(d->px.begin() + h.n_external_helicity_states * h.batch_size,
+               d->px.end(),
+               &internal_px(0, 0));
+  thrust::copy(d->py.begin() + h.n_external_helicity_states * h.batch_size,
+               d->py.end(),
+               &internal_py(0, 0));
+  thrust::copy(d->pz.begin() + h.n_external_helicity_states * h.batch_size,
+               d->pz.end(),
+               &internal_pz(0, 0));
 }
 
 void Event_data::pull_current_from_device(int c)

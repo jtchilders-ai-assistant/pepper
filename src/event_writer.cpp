@@ -1,4 +1,5 @@
 #include "event_writer.h"
+#include "debug_writer.h"
 #include "process.h"
 #include "settings.h"
 #include "utilities.h"
@@ -11,15 +12,19 @@
 #include "hepmc3_writer.h"
 #endif
 
+
 Event_output_format detect_event_output_format(const std::string& filepath)
 {
+  if (ends_with(filepath, ".debug"))
+    return Event_output_format::debug;
   if (ends_with(filepath, ".hepmc3"))
     return Event_output_format::hepmc3;
   if (ends_with(filepath, ".hdf5"))
     return Event_output_format::hdf5;
   throw std::invalid_argument {
       "`" + filepath +
-      "' has no known event output extension. Use `.hepmc3` or `.hdf5`."};
+      "' has no known event output extension."
+      " Use `.hepmc3` or `.hdf5` (or `.debug` for debugging purposes)."};
 }
 
 std::unique_ptr<Event_writer> create_event_writer(const Settings& s,
@@ -31,6 +36,9 @@ std::unique_ptr<Event_writer> create_event_writer(const Settings& s,
   if (s.event_output_path != "") {
     Event_output_format format =
         detect_event_output_format(s.event_output_path);
+    if (format == Event_output_format::debug) {
+      return std::make_unique<Debug_writer>(s.event_output_path, s);
+    }
     if (format == Event_output_format::hdf5) {
 #if HDF5_FOUND
       return std::make_unique<Hdf5_writer>(s.event_output_path, s, proc);
