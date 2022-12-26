@@ -263,6 +263,18 @@ public:
     return h.ptcl[h.n_external_states + h.n_internal_states * h.active_hel_conf_idx[block] + p];
   }
 
+  // The following internal_ptcl functions should only be used when not
+  // sampling helicities or when accessing particles on the diagonal of the
+  // Berends-Giele recursion matrix.
+  Ptcl_num& internal_ptcl(int p)
+  {
+    return h.ptcl[h.n_external_states + p];
+  }
+  Ptcl_num internal_ptcl(int p) const
+  {
+    return h.ptcl[h.n_external_states + p];
+  }
+
   Helicity helicity(int block, int p) const
   {
     block = std::min(block, h.n_helicity_blocks - 1);

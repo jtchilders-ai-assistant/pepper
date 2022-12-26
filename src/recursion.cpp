@@ -56,8 +56,6 @@ void BG_recursion::reset_internal_currents(Event_data& evt)
   min_row = 0;
   min_column = 0;
 
-  reset_internal_particle_information(evt);
-
   RUN_KERNEL(reset_internal_currents_kernel, evt, *d);
   CUDA_CALL(cudaDeviceSynchronize());
 
@@ -70,6 +68,12 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
 {
   const auto t0 = std::chrono::high_resolution_clock::now();
 
+  // TODO: We only need the particles on the diagonal, perhaps we can get the
+  // information elsewhere (it's just external particle designations with the
+  // permutation applied) instead of triggering a D->H copy here. At least copy
+  // only what we need.
+  evt.pull_internal_particles_from_device();
+
   // We can re-use everything that is not directly affected by the EW
   // propagator; find where that propagator enters the recursion and adapt
   // min_row and min_column accordingly to restrict the recursion to the
@@ -77,16 +81,13 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
   min_row = 0;
   min_column = 0;
   for (int to {0}; to < h.n - 1; ++to) {
-    const Ptcl_num ptcl {evt.internal_ptcl(0, to)};
+    const Ptcl_num ptcl {evt.internal_ptcl(to)};
     if (!is_lepton(ptcl))
       continue;
     min_row = row(to, h.n);
     min_column = column(to, 0) + 1;
     break;
   }
-
-  reset_internal_particle_information(evt);
-
 
   // Now set everything to zero which has to be recalculated.
   RUN_KERNEL(reset_internal_currents_kernel, evt, *d, min_row, min_column);
@@ -96,27 +97,6 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
   reset_internal_currents_duration +=
       std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
 }
-
-void BG_recursion::reset_internal_particle_information(Event_data& evt)
-{
-  evt.pull_internal_particles_from_device();
-  const auto t0 = std::chrono::high_resolution_clock::now();
-  for (int block {0}; block < evt.n_helicity_blocks(); block++) {
-    for (int m {1}; m < h.n; m++) {
-      for (int k {0}; k < h.n - m - 1; k++) {
-        if (is_readonly(m, k, h.n, min_row, min_column))
-          continue;
-        const int current {index(k, k + m, h.n)};
-        evt.internal_ptcl(block, current) = NO_PTCL;
-      }
-    }
-  }
-  evt.push_internal_particles_to_device();
-  const auto t1 = std::chrono::high_resolution_clock::now();
-  reset_internal_particle_information_duration +=
-      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
-}
-
 
 void BG_recursion::perform(Event_data& evt) const
 {

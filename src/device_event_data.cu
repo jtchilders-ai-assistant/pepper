@@ -100,7 +100,7 @@ void Device_event_data::update_device_data()
 {
   D_device_event_data data;
   data.batch_size = batch_size;
-  data.n_helicity_blocks = n_helicity_blocks;
+  data._n_helicity_blocks = n_helicity_blocks;
   data._n_active_helicities = n_active_helicities;
   data._n_ptcl = n_ptcl;
   data.n_perm = n_perm;
