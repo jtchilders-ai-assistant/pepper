@@ -104,6 +104,15 @@ std::string Process::qcd_only_uid() const
   return id;
 }
 
+std::string Process::uid() const
+{
+  std::string id = "2_" + std::to_string(n - 2);
+  for (int i {0}; i < n; ++i) {
+    id += "__" + particle_name(i);
+  }
+  return id;
+}
+
 double Process::averaging_factor(const Helicity_settings& hel_settings) const
 {
   double n_colours {1.0};

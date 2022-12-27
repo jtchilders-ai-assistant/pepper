@@ -110,6 +110,8 @@ set(BG2_LIB_SOURCES
   src/recursion_kernel.h
   src/rng.cpp
   src/rng.h
+  src/timing.h
+  src/timing.cpp
   src/floating_point_comparisons.h
   src/unweighter.h
   src/unweighter.cpp

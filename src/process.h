@@ -25,6 +25,7 @@ public:
   int n_lepton_pairs() const { return _n_lepton_pairs; };
   std::map<Ptcl_num, int> quark_pair_counts() const;
   std::string qcd_only_uid() const;
+  std::string uid() const;
   double averaging_factor(const Helicity_settings&) const;
   double coupling_factor() const;
   double final_state_symmetry_factor() const;

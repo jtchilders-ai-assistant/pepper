@@ -3,14 +3,18 @@
 #include "print.h"
 #include "settings.h"
 #include "sm.h"
-#include <chrono>
+#include "timing.h"
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
+
+namespace fs = std::filesystem;
 
 int main(int argc, char* argv[])
 {
   print_banner();
 
-  auto t0 = std::chrono::high_resolution_clock::now();
+  Timer timer;
 
   Settings s;
   s.read(argc, argv);
@@ -22,27 +26,23 @@ int main(int argc, char* argv[])
 
   SM_parameters sm;
   Process proc {s, sm};
+  std::string proc_uid {proc.uid()};
   Generator gen {s, sm, std::move(proc)};
 
-  auto t1 = std::chrono::high_resolution_clock::now();
-  auto dt =
-      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0).count();
-  INFO("Initialisation duration: ", dt * 1e-6, " s");
+  timer.register_elapsed("Initialisation");
 
-  t0 = std::chrono::high_resolution_clock::now();
+  timer.reset();
   gen.optimise();
   if (!s.unweighting_disabled)
     gen.setup_unweighting();
-  t1 = std::chrono::high_resolution_clock::now();
-  dt = std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0).count();
-  INFO("Optimisation duration: ", dt * 1e-6, " s");
+  timer.register_elapsed("Optimisation");
 
-  t0 = std::chrono::high_resolution_clock::now();
+  timer.reset();
   const MC_result result {gen.generate_batches(s.n_batches)};
-  t1 = std::chrono::high_resolution_clock::now();
-  dt = std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0).count();
-  const auto t_per_event {dt * 1e-6 / (s.n_batches * s.batch_size)};
-  INFO("Event generation duration: ", dt * 1e-6, " s (", t_per_event, " s/evt)");
+  const double event_gen_time {timer.elapsed()};
+  const auto event_gen_time_per_event {event_gen_time / (s.n_batches * s.batch_size)};
+  Timing::register_duration("Event generation", event_gen_time);
+  Timing::register_duration("Event generation (per event)", event_gen_time_per_event);
 
   INFO("Number of nonzero events after cuts: ", result.n_nonzero_after_cuts);
   INFO("Number of nonzero events: ", result.n_nonzero);
@@ -53,6 +53,24 @@ int main(int argc, char* argv[])
          result.n_nonzero / double(result.n_nonzero_after_cuts));
   }
   INFO("Total cross section: ", result.mean, " +- ", result.sigma, " pb");
+
+  // TODO: Refactor this (also see Generator::setup_unweighting)
+  if (s.diagnostic_output_enabled) {
+    // cd to diagnostics path
+    fs::path diagnostics_path {"bg2_diagnostics"};
+    if (!fs::exists(diagnostics_path)) {
+      fs::create_directory(diagnostics_path);
+    }
+    fs::current_path(diagnostics_path);
+    fs::path process_path {proc_uid};
+    if (!fs::exists(process_path)) {
+      fs::create_directory(process_path);
+    }
+    fs::current_path(process_path);
+    std::ofstream file {"timers"};
+    Timing::print_durations(file);
+    fs::current_path(fs::path {"../.."});
+  }
 
   return EXIT_SUCCESS;
 }
