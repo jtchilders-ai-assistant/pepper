@@ -1,8 +1,5 @@
 #include "rng.h"
 #include "event_data.h"
-#include "print.h"
-
-Rng rng = Rng();
 
 CUDA_CALLABLE int ri(double r, int min, int max)
 {
@@ -10,13 +7,22 @@ CUDA_CALLABLE int ri(double r, int min, int max)
   return (int)((diff + 1.0) * r) + min;
 }
 
+#if !CUDA_FOUND
+
+void Rng::fill(Event_data& evt)
+{
+  fill_d(evt.h.r);
+}
+
+#endif
+
 #if !CUDA_FOUND || FORCE_HOST_RNG
 
 Rng::Rng() {}
 
 Rng::~Rng()
 {
-  VERBOSE("Rng loop duration: ", fill_d_duration.count() * 1e-6, " s");
+  Timing::register_duration("Rng loop", fill_d_duration);
 }
 
 void Rng::reset() { gen.seed(); }

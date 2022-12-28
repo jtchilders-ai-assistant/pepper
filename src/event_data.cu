@@ -4,7 +4,6 @@
 #include "floating_point_comparisons.h"
 #include "helicity_configurations.h"
 #include "math.h"
-#include "rng.h"
 
 #include "compiler_warning_macros.h"
 BG2_SUPPRESS_COMMON_WARNINGS_PUSH
@@ -215,11 +214,6 @@ int Event_data::n_nonzero() const
 void Event_data::apply_weight_prefactor(double fac)
 {
   thrust::transform(d->w.begin(), d->w.end(), d->w.begin(), fac * _1);
-}
-
-void Event_data::fill_r()
-{
-  rng.fill_d(d->r);
 }
 
 void Event_data::reset_me(int perm)

@@ -4,7 +4,7 @@
 #include "config.h"
 #include "cuda_utilities.h"
 #include "print.h"
-#include <chrono>
+#include "timing.h"
 #include <vector>
 
 #if CUDA_FOUND && !FORCE_HOST_RNG
@@ -26,10 +26,11 @@ public:
   Rng();
   ~Rng();
   void reset();
+  void fill(Event_data&);
   template <typename T>
   void fill_d(T& v)
   {
-    const auto t0 = std::chrono::high_resolution_clock::now();
+    Timer timer;
 #if CUDA_FOUND && !FORCE_HOST_RNG
     const size_t n = v.size();
     double* devData = thrust::raw_pointer_cast(&v[0]);
@@ -41,9 +42,7 @@ public:
       v[i] = d();
     }
 #endif
-    const auto t1 = std::chrono::high_resolution_clock::now();
-    fill_d_duration +=
-        std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
+    fill_d_duration += timer.elapsed();
   }
 
 #if CUDA_FOUND && !FORCE_HOST_RNG
@@ -57,10 +56,8 @@ private:
   std::mt19937_64 gen;
   std::uniform_real_distribution<double> dis {0.0, 1.0};
 #endif
-  mutable std::chrono::microseconds fill_d_duration {0};
+  mutable double fill_d_duration {0.0};
 };
-
-extern Rng rng;
 
 // Transform a random number to an integer between min and max, inclusively.
 CUDA_CALLABLE int ri(double r, int min, int max);

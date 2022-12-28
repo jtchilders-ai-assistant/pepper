@@ -24,3 +24,12 @@ Rng::~Rng()
 }
 
 #endif
+
+#if CUDA_FOUND
+
+void Rng::fill(Event_data& evt)
+{
+  fill_d(evt.d->r);
+}
+
+#endif

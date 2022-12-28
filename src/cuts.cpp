@@ -4,7 +4,7 @@
 #include "cuts_kernel.h"
 #include "event_data.h"
 #include "kernel_macros.h"
-#include "print.h"
+#include "timing.h"
 
 Cuts::Cuts(double pT_min, double nu_max, double dR_min)
 {
@@ -21,14 +21,13 @@ Cuts::Cuts(double pT_min, double nu_max, double dR_min)
 Cuts::~Cuts()
 {
   CUDA_CALL(cudaFree(data));
-  VERBOSE("Cuts loop duration: ", kernel_duration.count() * 1e-6, " s");
+  Timing::register_duration("Cuts loop", kernel_duration);
 }
 
 void Cuts::fill(Event_data& evt) const
 {
-  const auto t0 = std::chrono::high_resolution_clock::now();
+  Timer timer;
   RUN_KERNEL(cuts_kernel, evt, *data);
-  const auto t1 = std::chrono::high_resolution_clock::now();
-  kernel_duration +=
-      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
+  CUDA_CALL(cudaDeviceSynchronize());
+  kernel_duration += timer.elapsed();
 }

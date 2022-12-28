@@ -3,7 +3,6 @@
 #include "helicity_configurations.h"
 #include "print.h"
 #include "process.h"
-#include "rng.h"
 
 #include <array>
 #include <iomanip>
@@ -109,11 +108,6 @@ void Event_data::apply_weight_prefactor(double fac)
 {
   for (auto& w_i : h.w)
     w_i *= fac;
-}
-
-void Event_data::fill_r()
-{
-  rng.fill_d(h.r);
 }
 
 void Event_data::reset_me(int perm)

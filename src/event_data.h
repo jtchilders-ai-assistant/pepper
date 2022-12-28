@@ -56,8 +56,6 @@ public:
   double w(int evt) const { return h.w[evt]; }
   void apply_weight_prefactor(double);
 
-  void fill_r();
-
   double r(int evt, int i) const { return h.r[i * h.batch_size + evt]; }
 
   // Convenience methods to pick the appropriate random number for each purpose.

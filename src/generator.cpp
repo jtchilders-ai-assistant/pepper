@@ -2,7 +2,6 @@
 #include "config.h"
 #include "floating_point_comparisons.h"
 #include "print.h"
-#include "rng.h"
 #include "settings.h"
 #include <boost/histogram.hpp>
 #include <filesystem>
@@ -73,7 +72,7 @@ void Generator::optimise()
     // gives NaN MEs for all helicities that should be enabled.
     // Could this be the most numerically stable way even to find them?
     // You can test this by just commenting out the fill_r line.
-    _evt.fill_r();
+    rng.fill(_evt);
     rambo.fill_momenta(_evt);
     cuts.fill(_evt);
     const int n_passed = _evt.n_nonzero();
@@ -191,7 +190,7 @@ void Generator::setup_unweighting()
       rng.reset();
     }
 
-    evt.fill_r();
+    rng.fill(evt);
     rambo.fill_momenta(evt);
     cuts.fill(evt);
     const int n_passed = evt.n_nonzero();
@@ -282,7 +281,7 @@ MC_result Generator::generate_batches(int n_batches)
 
   for (int b {0}, n_zero_batches_since_last_event_output {0}; b < n_batches;
        ++b) {
-    evt.fill_r();
+    rng.fill(evt);
     evt.debug_r(0);
     rambo.fill_momenta(evt);
     cuts.fill(evt);

@@ -12,6 +12,7 @@
 #include "process.h"
 #include "rambo.h"
 #include "recursion.h"
+#include "rng.h"
 #include "unweighter.h"
 #include <chrono>
 #include <memory>
@@ -40,6 +41,7 @@ private:
   Permutations perm;
   Colour_summer colour_summer;
   Rambo rambo;
+  Rng rng;
   Cuts cuts;
   Helicity_configurations hel_conf;
   Event_data evt;

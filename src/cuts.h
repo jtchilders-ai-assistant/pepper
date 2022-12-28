@@ -2,7 +2,6 @@
 #define BG2_CUTS_H
 
 #include "config.h"
-#include <chrono>
 #include <memory>
 
 class Event_data;
@@ -29,7 +28,7 @@ private:
   std::unique_ptr<detail::Cuts_data> data;
 #endif
 
-  mutable std::chrono::microseconds kernel_duration {0};
+  mutable double kernel_duration {0};
 };
 
 #endif

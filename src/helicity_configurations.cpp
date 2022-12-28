@@ -4,7 +4,6 @@
 #include "permutations.h"
 #include "print.h"
 #include "process.h"
-#include "rng.h"
 #include "weyl.h"
 #include <array>
 #include <cassert>

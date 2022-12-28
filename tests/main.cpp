@@ -12,7 +12,6 @@
 #include "src/process.h"
 #include "src/rambo.h"
 #include "src/recursion.h"
-#include "src/rng.h"
 #include "src/settings.h"
 
 Settings settings;
