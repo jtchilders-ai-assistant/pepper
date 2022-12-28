@@ -209,7 +209,7 @@ void Event_data::push_active_helicities_to_device()
 
 int Event_data::n_nonzero() const
 {
-return thrust::count_if(d->w.begin(), d->w.end(), is_nonzero());
+  return thrust::count_if(d->w.begin(), d->w.end(), is_nonzero());
 }
 
 void Event_data::apply_weight_prefactor(double fac)
