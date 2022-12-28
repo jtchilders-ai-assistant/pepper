@@ -1,32 +1,23 @@
 #include "cuda_utilities.h"
 #include "generator.h"
+#include "paths.h"
 #include "print.h"
 #include "settings.h"
 #include "sm.h"
 #include "timing.h"
 #include <cstdlib>
-#include <filesystem>
 #include <fstream>
 
-namespace fs = std::filesystem;
-
-int main(int argc, char* argv[])
+void run_generator(Settings& s)
 {
-  print_banner();
-
   Timer timer;
-
-  Settings s;
-  s.read(argc, argv);
-  Msg::configure(s);
-  cuda_set_device(s.device_id);
 
   // TODO: Can we wrap this somehow into SM_parameters?
   push_particle_properties_to_device();
 
   SM_parameters sm;
   Process proc {s, sm};
-  std::string proc_uid {proc.uid()};
+  Paths::create_paths(s, proc);
   Generator gen {s, sm, std::move(proc)};
 
   timer.register_elapsed("Initialisation");
@@ -53,23 +44,24 @@ int main(int argc, char* argv[])
          result.n_nonzero / double(result.n_nonzero_after_cuts));
   }
   INFO("Total cross section: ", result.mean, " +- ", result.sigma, " pb");
+}
+
+int main(int argc, char* argv[])
+{
+  print_banner();
+
+  Settings s;
+  s.read(argc, argv);
+  Msg::configure(s);
+  cuda_set_device(s.device_id);
+
+  run_generator(s);
 
   // TODO: Refactor this (also see Generator::setup_unweighting)
   if (s.diagnostic_output_enabled) {
     // cd to diagnostics path
-    fs::path diagnostics_path {"bg2_diagnostics"};
-    if (!fs::exists(diagnostics_path)) {
-      fs::create_directory(diagnostics_path);
-    }
-    fs::current_path(diagnostics_path);
-    fs::path process_path {proc_uid};
-    if (!fs::exists(process_path)) {
-      fs::create_directory(process_path);
-    }
-    fs::current_path(process_path);
-    std::ofstream file {"timers"};
+    std::ofstream file {Paths::diagnostics + "/timers"};
     Timing::print_durations(file);
-    fs::current_path(fs::path {"../.."});
   }
 
   return EXIT_SUCCESS;
