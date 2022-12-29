@@ -63,6 +63,7 @@ set(BG2_LIB_SOURCES
   src/system.cpp
   src/generator.cpp
   src/generator.h
+  src/paths.cpp
   src/paths.h
   src/process.h
   src/process.cpp

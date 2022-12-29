@@ -10,6 +10,7 @@
 
 void run_generator(Settings& s)
 {
+  INFO("Initialise process and event generation ...");
   Timer timer;
 
   // TODO: Can we wrap this somehow into SM_parameters?
@@ -21,6 +22,7 @@ void run_generator(Settings& s)
   Generator gen {s, sm, std::move(proc)};
 
   timer.register_elapsed("Initialisation");
+  INFO("Done");
 
   timer.reset();
   gen.optimise();
@@ -54,10 +56,8 @@ int main(int argc, char* argv[])
 
   run_generator(s);
 
-  // TODO: Refactor this (also see Generator::setup_unweighting)
   if (s.diagnostic_output_enabled) {
-    // cd to diagnostics path
-    std::ofstream file {Paths::diagnostics + "/timers"};
+    std::ofstream file {Paths::diagnostics + "/timers.csv"};
     Timing::print_durations(file);
   }
 

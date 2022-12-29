@@ -1,6 +1,7 @@
 #include "generator.h"
 #include "config.h"
 #include "floating_point_comparisons.h"
+#include "paths.h"
 #include "print.h"
 #include "settings.h"
 #include "timing.h"
@@ -41,6 +42,7 @@ void Generator::optimise()
   // some adjustments next.
   Helicity_settings hel_settings {hel_conf.settings()};
 
+  INFO("");
   INFO("Run helicity configuration optimisation ...");
 
   if (hel_settings.treatment == Helicity_treatment::fixed)
@@ -138,26 +140,18 @@ void Generator::optimise()
 
 void Generator::setup_unweighting()
 {
+  INFO("");
   INFO("Run unweighting optimisation");
 
   const double prefac {prefactor()};
 
-  // TODO: Handling the cache, making the dir etc. should be handled somewhere else
-
-  // cd to cache path
-  fs::path cache_path {"bg2_cache"};
-  if (!fs::exists(cache_path)) {
-    fs::create_directory(cache_path);
-  }
-  fs::current_path(cache_path);
-
   // try to load w_max from the cache
-  fs::path w_max_path {"w_max"};
+  fs::path w_max_path {Paths::cache + "/w_max"};
   if (fs::exists(w_max_path)) {
     std::ifstream file {w_max_path.string()};
     double w_max;
     file >> w_max;
-    INFO("Use cached weight maximum: ", w_max);
+    INFO("Done (cached weight maximum: ", w_max, ')');
     unweighter.w_max = w_max / prefac;
     return;
   }
@@ -255,9 +249,10 @@ void Generator::setup_unweighting()
   file << w_max << '\n';
 
   if (diagnostic_output_enabled) {
-    INFO("Write histogram to `weight_histogram.dat`");
+    INFO("Write event weight histogram to `", Paths::diagnostics,
+         "/weight_histogram.dat`");
     // Output weight histogram in CSV format
-    std::ofstream f {"weight_histogram.dat"};
+    std::ofstream f {Paths::diagnostics + "/weight_histogram.dat"};
     f << "#average_weight=" << average_weight << '\n';
     f << "#n_events=" << batch_size * n_fill_histo_batches << '\n';
     f << "Weight (left bin edge),Number of events\n";
