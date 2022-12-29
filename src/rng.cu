@@ -20,12 +20,15 @@ void Rng::reset()
 Rng::~Rng()
 {
   CURAND_CALL(curandDestroyGenerator(gen));
-  VERBOSE("Rng loop duration: ", fill_d_duration.count() * 1e-6, " s");
+  Timing::register_duration("Random number generation", fill_d_duration);
 }
 
 #endif
 
 #if CUDA_FOUND
+
+#include "event_data.h"
+#include "device_event_data.cuh"
 
 void Rng::fill(Event_data& evt)
 {
