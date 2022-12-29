@@ -22,7 +22,7 @@ Rng::Rng() {}
 
 Rng::~Rng()
 {
-  Timing::register_duration("Rng loop", fill_d_duration);
+  Timing::register_duration("Random number generation", fill_d_duration);
 }
 
 void Rng::reset() { gen.seed(); }

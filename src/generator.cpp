@@ -141,7 +141,7 @@ void Generator::optimise()
 void Generator::setup_unweighting()
 {
   INFO("");
-  INFO("Run unweighting optimisation");
+  INFO("Run unweighting optimisation ...");
 
   const double prefac {prefactor()};
 
@@ -174,16 +174,13 @@ void Generator::setup_unweighting()
 
   for (int b {0}; b < n_batches; ++b) {
 
-    if (b == 0) {
-      INFO("Find average weight");
+    if (b == 0 || b == n_find_mean_batches) {
       rng.reset();
     }
 
     if (b == n_find_mean_batches) {
       average_weight = weight_sum / n_find_mean_batches / evt.batch_size();
-      INFO("Average weight: ", average_weight);
-      INFO("Fill weight histogram to determine w_max");
-      rng.reset();
+      VERBOSE("Average weight: ", average_weight);
     }
 
     rng.fill(evt);
@@ -224,7 +221,6 @@ void Generator::setup_unweighting()
   // Find "maximum" weight (allowing for at most 0.1 % of overweight events)
   const double non_overweight_weight_sum {0.999 * n_fill_histo_batches *
                                           evt.batch_size()};
-  INFO("Non-overweight weight sum: ", non_overweight_weight_sum);
   double sum {0.0};
   double w_max {1.0e6 * average_weight};
   double last_nonzero {w_max};
@@ -238,7 +234,7 @@ void Generator::setup_unweighting()
       last_nonzero = x.bin(0).upper() * average_weight;
   }
   w_max = std::min(w_max, last_nonzero);
-  INFO("Set weight maximum to ", w_max);
+  VERBOSE("Weight maximum ", w_max);
   // TODO: Use w (= phase space weight * me2) instead of w (= phase space
   // weight), such that we do not have to divide by prefac here and more
   // importantly, we do not need to multiply w and me2 whenever we want to get
@@ -249,8 +245,8 @@ void Generator::setup_unweighting()
   file << w_max << '\n';
 
   if (diagnostic_output_enabled) {
-    INFO("Write event weight histogram to `", Paths::diagnostics,
-         "/weight_histogram.dat`");
+    VERBOSE("Write event weight histogram to `", Paths::diagnostics,
+            "/weight_histogram.dat`");
     // Output weight histogram in CSV format
     std::ofstream f {Paths::diagnostics + "/weight_histogram.dat"};
     f << "#average_weight=" << average_weight << '\n';
@@ -260,6 +256,7 @@ void Generator::setup_unweighting()
       f << x.bin(0) << ',' << *x << '\n';
     }
   }
+  INFO("Done (expected unweighting efficiency is ", average_weight / w_max * 100, " %");
 }
 
 MC_result Generator::generate_batches(int n_batches)
