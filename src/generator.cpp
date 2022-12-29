@@ -388,7 +388,7 @@ MC_result Generator::generate_batches(int n_batches)
             result.n_nonzero / double(result.n_nonzero_after_cuts));
   }
   INFO("Done (", result.n_nonzero, " of ", result.n_trials, " events or ",
-       result.n_nonzero / double(result.n_trials),
+       result.n_nonzero / double(result.n_trials) * 100.0,
        " % have non-zero weights)");
 
   return result;
