@@ -24,9 +24,11 @@ void run_generator(Settings& s)
 
   timer.reset();
   gen.optimise();
+  timer.register_elapsed("Optimisation");
+  timer.reset();
   if (!s.unweighting_disabled)
     gen.setup_unweighting();
-  timer.register_elapsed("Optimisation");
+  timer.register_elapsed("Unweighting setup");
 
   timer.reset();
   const MC_result result {gen.generate_batches(s.n_batches)};
@@ -35,15 +37,10 @@ void run_generator(Settings& s)
   Timing::register_duration("Event generation", event_gen_time);
   Timing::register_duration("Event generation (per event)", event_gen_time_per_event);
 
-  INFO("Number of nonzero events after cuts: ", result.n_nonzero_after_cuts);
-  INFO("Number of nonzero events: ", result.n_nonzero);
-  INFO("Phase-space efficiency: ",
-       result.n_nonzero_after_cuts / double(s.n_batches * s.batch_size));
-  if (!s.unweighting_disabled) {
-    INFO("Unweighting efficiency: ",
-         result.n_nonzero / double(result.n_nonzero_after_cuts));
-  }
+  INFO("");
   INFO("Total cross section: ", result.mean, " +- ", result.sigma, " pb");
+  INFO("Relative uncertainty: ", result.sigma / result.mean * 100.0, " %");
+  INFO("");
 }
 
 int main(int argc, char* argv[])

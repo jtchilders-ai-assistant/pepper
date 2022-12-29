@@ -14,7 +14,6 @@
 #include "recursion.h"
 #include "rng.h"
 #include "unweighter.h"
-#include <chrono>
 #include <memory>
 
 struct Settings;
@@ -52,7 +51,7 @@ private:
   std::vector<Ptcl_num> active_neutral_gauge_bosons {PHOTON};
   std::unique_ptr<Event_writer> event_writer;
 
-  mutable std::chrono::microseconds write_events_duration {0};
+  mutable double write_events_duration {0};
 };
 
 #endif

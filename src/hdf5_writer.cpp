@@ -2,6 +2,7 @@
 #include "event_data.h"
 #include "process.h"
 #include "settings.h"
+#include "timing.h"
 
 using namespace HighFive;
 
@@ -18,13 +19,11 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
 
 Hdf5_writer::~Hdf5_writer()
 {
-  const auto t0 = std::chrono::high_resolution_clock::now();
+  Timer timer;
   write_cache();
-  const auto t1 = std::chrono::high_resolution_clock::now();
-  write_events_duration +=
-      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
+  write_events_duration += timer.elapsed();
 
-  VERBOSE("HDF5 Event writing duration: ", write_events_duration.count() * 1e-6, " s");
+  Timing::register_duration("Event output (HDF5)", write_events_duration);
 }
 
 void Hdf5_writer::write_header(const Settings& s, const Process& proc)
@@ -106,7 +105,7 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
                           const MC_result& mc_result, int n_nonzero,
                           int n_trials)
 {
-  const auto t0 = std::chrono::high_resolution_clock::now();
+  Timer timer;
 
   for (int i {0}, i_nonzero {mc_result.n_nonzero - n_nonzero}; i < n; ++i) {
 
@@ -169,9 +168,7 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
         flush_cache();
   }
 
-  const auto t1 = std::chrono::high_resolution_clock::now();
-  write_events_duration +=
-      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
+  write_events_duration += timer.elapsed();
 }
 
 void Hdf5_writer::flush_cache()

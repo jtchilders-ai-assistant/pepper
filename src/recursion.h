@@ -4,7 +4,6 @@
 #include "math.h"
 #include "print.h"
 #include "sm.h"
-#include <chrono>
 #include <memory>
 
 class Event_data;
@@ -77,12 +76,12 @@ private:
   int min_row {0};
   int min_column {0};
 
-  mutable std::chrono::microseconds prepare_duration {0};
-  mutable std::chrono::microseconds reset_internal_currents_duration {0};
-  mutable std::chrono::microseconds reset_internal_particle_information_duration {0};
-  mutable std::chrono::microseconds perform_duration {0};
-  mutable std::chrono::microseconds reset_me_duration {0};
-  mutable std::chrono::microseconds update_me_duration {0};
+  mutable double prepare_duration {0};
+  mutable double reset_internal_currents_duration {0};
+  mutable double reset_internal_particle_information_duration {0};
+  mutable double perform_duration {0};
+  mutable double reset_me_duration {0};
+  mutable double update_me_duration {0};
 };
 
 CUDA_CALLABLE inline int index(int k, int l, int n)

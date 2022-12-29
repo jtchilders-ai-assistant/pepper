@@ -21,7 +21,7 @@ Cuts::Cuts(double pT_min, double nu_max, double dR_min)
 Cuts::~Cuts()
 {
   CUDA_CALL(cudaFree(data));
-  Timing::register_duration("Cuts loop", kernel_duration);
+  Timing::register_duration("Phase-space cuts", kernel_duration);
 }
 
 void Cuts::fill(Event_data& evt) const

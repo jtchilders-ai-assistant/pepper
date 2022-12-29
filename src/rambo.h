@@ -3,8 +3,8 @@
 
 #include "config.h"
 #include "print.h"
+#include "src/timing.h"
 #include "vec4.h"
-#include <chrono>
 #include <memory>
 #include <vector>
 
@@ -17,8 +17,10 @@ public:
   Massless_rambo(double _e_cms) : e_cms {_e_cms} {}
   ~Massless_rambo()
   {
-    VERBOSE("Massless Rambo fill momenta loop duration: ", fill_momenta_duration.count() * 1e-6, " s");
-    VERBOSE("Massless Rambo update weights loop duration: ", update_weights_duration.count() * 1e-6, " s");
+    Timing::register_duration("Rambo massless momenta contruction",
+                              fill_momenta_duration);
+    Timing::register_duration("Rambo massless weight update",
+                              update_weights_duration);
   }
 
   void fill_momenta(Event_data&) const;
@@ -26,8 +28,8 @@ public:
 
 private:
   double e_cms;
-  mutable std::chrono::microseconds fill_momenta_duration {0};
-  mutable std::chrono::microseconds update_weights_duration {0};
+  mutable double fill_momenta_duration {0};
+  mutable double update_weights_duration {0};
 };
 
 namespace detail {
@@ -55,8 +57,8 @@ private:
   std::unique_ptr<detail::Mass_dresser_data> data;
 #endif
 
-  mutable std::chrono::microseconds transform_momenta_duration {0};
-  mutable std::chrono::microseconds update_weights_duration {0};
+  mutable double transform_momenta_duration {0};
+  mutable double update_weights_duration {0};
 };
 
 class Rambo {

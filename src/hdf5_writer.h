@@ -4,7 +4,6 @@
 #include "config.h"
 #include "event_writer.h"
 #include "highfive/H5File.hpp"
-#include <chrono>
 #include <string>
 #include <unordered_map>
 
@@ -35,7 +34,7 @@ private:
   std::vector<std::array<double, 10>> evt_cache;
   std::vector<std::array<double, 13>> ptcl_cache;
 
-  mutable std::chrono::microseconds write_events_duration {0};
+  mutable double write_events_duration {0.0};
 };
 
 #endif

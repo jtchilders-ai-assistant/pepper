@@ -4,6 +4,7 @@
 #include "permutations.h"
 #include "print.h"
 #include "process.h"
+#include "timing.h"
 #include "weyl.h"
 #include <array>
 #include <cassert>
@@ -102,7 +103,7 @@ Helicity_configurations::Helicity_configurations(const Helicity_settings& s,
 
 Helicity_configurations::~Helicity_configurations()
 {
-  VERBOSE("External states loop duration: ", kernel_duration.count() * 1e-6, " s");
+  Timing::register_duration("External states construction", kernel_duration);
 }
 
 void Helicity_configurations::set_enabled(int idx, bool enabled)
@@ -198,15 +199,13 @@ void Helicity_configurations::construct_external_state(Event_data& evt,
                                                        const Process& proc,
                                                        Helicity helicity) const
 {
-  const auto t0 = std::chrono::high_resolution_clock::now();
+  Timer timer;
   const int n_ptcl = evt.n_ptcl();
   for (int p {0}; p < n_ptcl; ++p) {
     const Ptcl_num ptcl {proc.particle_all_outgoing(p)};
     RUN_KERNEL(construct_external_state_kernel, evt, p, ptcl, helicity);
   }
-  const auto t1 = std::chrono::high_resolution_clock::now();
-  kernel_duration +=
-      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
+  kernel_duration += timer.elapsed();
 }
 
 void Helicity_configurations::debug_current(const Event_data& evt) const

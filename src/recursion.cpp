@@ -6,6 +6,7 @@
 #include "permutations.h"
 #include "print.h"
 #include "recursion_kernel.h"
+#include "timing.h"
 #include "vec4.h"
 
 BG_recursion::BG_recursion(int n_ptcl, const SM_parameters& sm)
@@ -24,33 +25,33 @@ BG_recursion::BG_recursion(int n_ptcl, const SM_parameters& sm)
 BG_recursion::~BG_recursion()
 {
   CUDA_CALL(cudaFree(d));
-  VERBOSE("Prepare duration: ", prepare_duration.count() * 1e-6, " s");
-  VERBOSE("Reset internal currents duration: ", reset_internal_currents_duration.count() * 1e-6, " s");
-  VERBOSE("Reset internal particle information duration: ", reset_internal_particle_information_duration.count() * 1e-6, " s");
-  VERBOSE("Perform duration: ", perform_duration.count() * 1e-6, " s");
-  VERBOSE("Reset ME duration: ", reset_me_duration.count() * 1e-6, " s");
-  VERBOSE("Update ME duration: ", update_me_duration.count() * 1e-6, " s");
+  Timing::register_duration("Recursion preparation", prepare_duration);
+  Timing::register_duration("Recursion internal currents reset",
+                            reset_internal_currents_duration);
+  Timing::register_duration("Recursion internal particle information reset",
+                            reset_internal_particle_information_duration);
+  Timing::register_duration("Recursion proper", perform_duration);
+  Timing::register_duration("Recursion ME reset", reset_me_duration);
+  Timing::register_duration("Recursion ME update", update_me_duration);
 }
 
 void BG_recursion::prepare(Event_data& evt,
                            const Helicity_configurations& hel_conf,
                            const Permutations& perm, int perm_idx) const
 {
-  const auto t0 = std::chrono::high_resolution_clock::now();
+  Timer timer;
   const bool should_resolve_helicity {hel_conf.settings().treatment ==
                                       Helicity_treatment::summed};
   RUN_KERNEL(prepare_momenta_kernel, evt, perm_idx, *perm.h_or_d(), *d);
   RUN_KERNEL(prepare_currents_kernel, evt, perm_idx,
              should_resolve_helicity, *perm.h_or_d(), *d);
   CUDA_CALL(cudaDeviceSynchronize());
-  const auto t1 = std::chrono::high_resolution_clock::now();
-  prepare_duration +=
-      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
+  prepare_duration += timer.elapsed();
 }
 
 void BG_recursion::reset_internal_currents(Event_data& evt)
 {
-  const auto t0 = std::chrono::high_resolution_clock::now();
+  Timer timer;
 
   // After resetting everything to zero, there will be nothing left to re-use.
   min_row = 0;
@@ -59,14 +60,12 @@ void BG_recursion::reset_internal_currents(Event_data& evt)
   RUN_KERNEL(reset_internal_currents_kernel, evt, *d);
   CUDA_CALL(cudaDeviceSynchronize());
 
-  const auto t1 = std::chrono::high_resolution_clock::now();
-  reset_internal_currents_duration +=
-      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
+  reset_internal_currents_duration += timer.elapsed();
 }
 
 void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
 {
-  const auto t0 = std::chrono::high_resolution_clock::now();
+  Timer timer;
 
   // TODO: We only need the particles on the diagonal, perhaps we can get the
   // information elsewhere (it's just external particle designations with the
@@ -93,45 +92,39 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
   RUN_KERNEL(reset_internal_currents_kernel, evt, *d, min_row, min_column);
   CUDA_CALL(cudaDeviceSynchronize());
 
-  const auto t1 = std::chrono::high_resolution_clock::now();
-  reset_internal_currents_duration +=
-      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
+  reset_internal_currents_duration += timer.elapsed();
 }
 
 void BG_recursion::perform(Event_data& evt) const
 {
-  const auto t0 = std::chrono::high_resolution_clock::now();
+  Timer timer;
 
   RUN_KERNEL(perform_kernel, evt, *d, min_row, min_column,
              active_neutral_gauge_boson);
   CUDA_CALL(cudaDeviceSynchronize());
 
-  const auto t1 = std::chrono::high_resolution_clock::now();
-  perform_duration +=
-      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
+  perform_duration += timer.elapsed();
 }
 
 void BG_recursion::reset_matrix_elements(
     Event_data& evt, const Helicity_configurations& hel_conf,
     int qcd_perm_idx) const
 {
-  const auto t0 = std::chrono::high_resolution_clock::now();
+  Timer timer;
 
   if (hel_conf.settings().cached_summing()) {
     evt.reset_alt_me(qcd_perm_idx);
   }
   evt.reset_me(qcd_perm_idx);
 
-  const auto t1 = std::chrono::high_resolution_clock::now();
-  reset_me_duration +=
-      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
+  reset_me_duration += timer.elapsed();
 }
 
 void BG_recursion::update_matrix_elements(
     Event_data& evt, const Helicity_configurations& hel_conf,
     const Permutations& perm, int qcd_perm_idx) const
 {
-  const auto t0 = std::chrono::high_resolution_clock::now();
+  Timer timer;
 
   const int final_idx {perm.get_final()};
   const Ptcl_num pb {evt.ptcl(final_idx)};
@@ -149,7 +142,5 @@ void BG_recursion::update_matrix_elements(
   }
 
   CUDA_CALL(cudaDeviceSynchronize());
-  const auto t1 = std::chrono::high_resolution_clock::now();
-  update_me_duration +=
-      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
+  update_me_duration += timer.elapsed();
 }

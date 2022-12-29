@@ -3,6 +3,7 @@
 #include "floating_point_comparisons.h"
 #include "print.h"
 #include "settings.h"
+#include "timing.h"
 #include <boost/histogram.hpp>
 #include <filesystem>
 #include <fstream>
@@ -30,7 +31,8 @@ Generator::Generator(const Settings& s, const SM_parameters& sm, Process _proc)
 
 Generator::~Generator()
 {
-  VERBOSE("Event writing duration: ", write_events_duration.count() * 1e-6, " s");
+  Timing::register_duration("Event retrieval and output",
+                            write_events_duration);
 }
 
 void Generator::optimise()
@@ -39,7 +41,7 @@ void Generator::optimise()
   // some adjustments next.
   Helicity_settings hel_settings {hel_conf.settings()};
 
-  INFO("Run optimisation");
+  INFO("Run helicity configuration optimisation ...");
 
   if (hel_settings.treatment == Helicity_treatment::fixed)
     // For now, we only optimise to filter out non-zero helicity
@@ -130,8 +132,8 @@ void Generator::optimise()
 
   hel_conf.set_active_helicities(evt);
 
-  VERBOSE("Active helicities: ", hel_conf.n_active_helicities(), " of ",
-          hel_conf.n_helicities());
+  INFO("Done (", hel_conf.n_active_helicities(), " of ",
+       hel_conf.n_helicities(), " helicity configurations are active)");
 }
 
 void Generator::setup_unweighting()
@@ -267,7 +269,8 @@ void Generator::setup_unweighting()
 
 MC_result Generator::generate_batches(int n_batches)
 {
-  INFO("Begin generating ", n_batches, " event batch(es)");
+  INFO("");
+  INFO("Begin generating ", n_batches, " event batch(es) ...");
   rng.reset();
 
   const bool should_precalculate_all_external_states {
@@ -334,7 +337,7 @@ MC_result Generator::generate_batches(int n_batches)
     result.n_nonzero += n_nonzero;
 
     if (event_writer) {
-      const auto t0 = std::chrono::high_resolution_clock::now();
+      Timer timer;
 
       if (n_nonzero != 0 || event_writer->prints_zero_events()) {
         // We usually only write non-zero events to not waste I/O, but if the
@@ -382,11 +385,19 @@ MC_result Generator::generate_batches(int n_batches)
           b--;
         }
       }
-      const auto t1 = std::chrono::high_resolution_clock::now();
-      write_events_duration +=
-          std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
+      write_events_duration += timer.elapsed();
     }
   }
+
+  VERBOSE("Phase-space efficiency: ",
+          result.n_nonzero_after_cuts / double(result.n_trials));
+  if (unweighter.enabled()) {
+    VERBOSE("Unweighting efficiency: ",
+            result.n_nonzero / double(result.n_nonzero_after_cuts));
+  }
+  INFO("Done (", result.n_nonzero, " of ", result.n_trials, " events or ",
+       result.n_nonzero / double(result.n_trials),
+       " % have non-zero weights)");
 
   return result;
 }

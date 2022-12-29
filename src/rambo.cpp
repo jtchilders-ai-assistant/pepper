@@ -60,20 +60,16 @@ void Rambo::fill_fixed_momenta(Event_data& evt) const
 
 void Massless_rambo::fill_momenta(Event_data& evt) const
 {
-  const auto t0 = std::chrono::high_resolution_clock::now();
+  Timer timer;
   RUN_KERNEL(massless_rambo_fill_momenta_kernel, evt, e_cms);
-  const auto t1 = std::chrono::high_resolution_clock::now();
-  fill_momenta_duration +=
-      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
+  fill_momenta_duration += timer.elapsed();
 }
 
 void Massless_rambo::update_weights(Event_data& evt) const
 {
-  const auto t0 = std::chrono::high_resolution_clock::now();
+  Timer timer;
   RUN_KERNEL(massless_rambo_update_weights_kernel, evt, e_cms);
-  const auto t1 = std::chrono::high_resolution_clock::now();
-  update_weights_duration +=
-      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
+  update_weights_duration += timer.elapsed();
 }
 
 Mass_dresser::Mass_dresser(Process& proc, double e_cms)
@@ -98,24 +94,22 @@ Mass_dresser::Mass_dresser(Process& proc, double e_cms)
 Mass_dresser::~Mass_dresser()
 {
   CUDA_CALL(cudaFree(data));
-  VERBOSE("Mass dressing fill momenta loop duration: ", transform_momenta_duration.count() * 1e-6, " s");
-  VERBOSE("Mass dressing update weights duration: ", update_weights_duration.count() * 1e-6, " s");
+  Timing::register_duration("Rambo massive momenta transformation",
+                            transform_momenta_duration);
+  Timing::register_duration("Rambo massive weight update",
+                            update_weights_duration);
 }
 
 void Mass_dresser::transform_momenta(Event_data& evt) const
 {
-  const auto t0 = std::chrono::high_resolution_clock::now();
+  Timer timer;
   RUN_KERNEL(mass_dresser_transform_momenta_kernel, evt, *data);
-  const auto t1 = std::chrono::high_resolution_clock::now();
-  transform_momenta_duration +=
-      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
+  transform_momenta_duration += timer.elapsed();
 }
 
 void Mass_dresser::update_weights(Event_data& evt) const
 {
-  const auto t0 = std::chrono::high_resolution_clock::now();
+  Timer timer;
   RUN_KERNEL(mass_dresser_update_weights_kernel, evt, *data);
-  const auto t1 = std::chrono::high_resolution_clock::now();
-  update_weights_duration +=
-      std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0);
+  update_weights_duration += timer.elapsed();
 }
