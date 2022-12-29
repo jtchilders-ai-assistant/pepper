@@ -23,7 +23,14 @@ Hdf5_writer::~Hdf5_writer()
   write_cache();
   write_events_duration += timer.elapsed();
 
-  Timing::register_duration("Event output (HDF5)", write_events_duration);
+  Timing::register_duration("Event output (HDF5 write)", write_events_duration);
+
+  // Explicitly delete the HDF5 file, such that we can measure the duration of
+  // this operation This can be significant, depending on the number of events
+  // in RAM and the file system.
+  timer.reset();
+  file.reset();
+  Timing::register_duration("Event output (HDF5 close)", timer.elapsed());
 }
 
 void Hdf5_writer::write_header(const Settings& s, const Process& proc)
