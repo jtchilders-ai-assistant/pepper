@@ -164,8 +164,9 @@ endif()
 add_executable(bg2 src/main.cpp)
 add_executable(bg2_test tests/main.cpp tests/doctest.h)
 
-target_link_libraries(bg2 bg2lib)
-target_link_libraries(bg2_test bg2lib)
+find_package(Filesystem REQUIRED)
+target_link_libraries(bg2 bg2lib std::filesystem)
+target_link_libraries(bg2_test bg2lib std::filesystem)
 
 if (CUDA_FOUND)
 
