@@ -5,12 +5,26 @@ if (NOT CUDA_DISABLED)
 
   if (CUDA_FOUND)
 
+    # enable CUDA as a language
     message(STATUS "This build will use CUDA support.")
     if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
       set(CMAKE_CUDA_ARCHITECTURES 70)
     endif()
-    include(CMake/EnableCUDALanguage.cmake)
-    include(CMake/EnableThrust.cmake)
+    enable_language(CUDA)
+
+    # Now enable Thrust, first check if a config file is available ...
+    find_package(Thrust CONFIG)
+    if (Thrust_FOUND)
+      message(STATUS "Found the Thrust package via config mode.")
+      thrust_create_target(Thrust)
+      # Now we can use target_link_libraries with "Thrust".
+    else()
+      # ... otherwise fall back to our "FindThrust.cmake" module file.
+      message(STATUS "Thrust package not found via config mode, will try find-module heuristics next.")
+      find_package(Thrust MODULE REQUIRED)
+      message(STATUS "Thrust package found via heuristics with include dir: ${THRUST_INCLUDE_DIR}.")
+      # Now we can use target_include_directories with "${THRUST_INCLUDE_DIR}".
+    endif()
 
     # Enable separable compilation, e.g. to use the "extern" keyword for
     # __constant__ variables.

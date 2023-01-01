@@ -8,6 +8,8 @@ option(HDF5_DISABLED "Disables HDF5 support.")
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
 
+set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/CMake")
+
 include(CMake/EnableCUDAAndThrust.cmake)
 include(CMake/EnableHepMC3.cmake)
 include(CMake/EnableHDF5.cmake)
@@ -179,8 +181,20 @@ if (CUDA_FOUND)
     src/sm.cu
   )
 
-  target_link_libraries(bg2 bg2cudalib ${CUDA_curand_LIBRARY} Thrust)
-  target_link_libraries(bg2_test bg2cudalib ${CUDA_curand_LIBRARY} Thrust)
+  target_link_libraries(bg2 bg2cudalib ${CUDA_curand_LIBRARY})
+  target_link_libraries(bg2_test bg2cudalib ${CUDA_curand_LIBRARY})
+
+  if (TARGET Thrust)
+    # use modern method to add the include directory for Thrust
+    target_link_libraries(bg2 Thrust)
+    target_link_libraries(bg2_test Thrust)
+  else()
+    # fall back to legacy method to add the include directory for Thrust
+    target_include_directories(bg2lib PUBLIC ${THRUST_INCLUDE_DIR})
+    target_include_directories(bg2cudalib PUBLIC ${THRUST_INCLUDE_DIR})
+    target_include_directories(bg2 PUBLIC ${THRUST_INCLUDE_DIR})
+    target_include_directories(bg2_test PUBLIC ${THRUST_INCLUDE_DIR})
+  endif()
 
 endif()
 
