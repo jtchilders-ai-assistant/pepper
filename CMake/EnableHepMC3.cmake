@@ -1,6 +1,6 @@
 if (NOT HEPMC3_DISABLED)
 
-  find_package(HepMC3 QUIET 3.02.04)
+  find_package(HepMC3 3.02.04)
 
   if (HepMC3_FOUND)
 

@@ -8,6 +8,10 @@ option(HDF5_DISABLED "Disables HDF5 support.")
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
 
+# Add RPATHs for external libraries in installed targets,
+# cf. https://gitlab.kitware.com/cmake/community/-/wikis/doc/cmake/RPATH-handling
+set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
+
 set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/CMake")
 
 include(CMake/EnableCUDAAndThrust.cmake)
@@ -205,3 +209,12 @@ if (HepMC3_FOUND)
   target_link_libraries(bg2_test ${HEPMC3_LIBRARIES})
 
 endif()
+
+# the RPATH to be used when installing, but only if it's not a system directory,
+# cf. https://gitlab.kitware.com/cmake/community/-/wikis/doc/cmake/RPATH-handling
+list(FIND CMAKE_PLATFORM_IMPLICIT_LINK_DIRECTORIES "${CMAKE_INSTALL_PREFIX}/lib" isSystemDir)
+if("${isSystemDir}" STREQUAL "-1")
+  set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/lib")
+endif("${isSystemDir}" STREQUAL "-1")
+
+install(TARGETS bg2 DESTINATION bin)

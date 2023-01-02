@@ -5,7 +5,7 @@ if (NOT HDF5_DISABLED)
   if (HDF5_FOUND)
 
     message(STATUS "This build will use HDF5 support.")
-    add_subdirectory(HighFive)
+    add_subdirectory(HighFive EXCLUDE_FROM_ALL)
 
   else()
 
