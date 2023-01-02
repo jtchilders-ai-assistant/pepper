@@ -2,6 +2,7 @@
 #define BG2_PRINT_H
 
 #include "config.h"
+#include "mpi.h"
 #include <iostream>
 #include <map>
 #include <vector>
@@ -52,13 +53,13 @@ void configure(const Settings&);
 
 #define INFO(...)                                                              \
   do {                                                                         \
-    if (Msg::verbosity >= Msg::Verbosity::info)                                \
+    if (Msg::verbosity >= Msg::Verbosity::info && Mpi::is_main_rank())         \
       println(__VA_ARGS__);                                                    \
   } while (false)
 
 #define VERBOSE(...)                                                           \
   do {                                                                         \
-    if (Msg::verbosity >= Msg::Verbosity::verbose)                             \
+    if (Msg::verbosity >= Msg::Verbosity::verbose && Mpi::is_main_rank())      \
       println(__VA_ARGS__);                                                    \
   } while (false)
 
@@ -134,13 +135,6 @@ template <typename... Args> void println(const Args&... args)
   (std::cerr << ... << args) << "\n";
 }
 
-inline void print_banner()
-{
-  println();
-  println("   \\\\//");
-  println("  (°", Msg::yellow, ")))", Msg::reset, ">-  )))  ", PROJECT_NAME, " v", PROJECT_VERSION);
-  println("    ```");
-  println();
-}
+void print_banner();
 
 #endif

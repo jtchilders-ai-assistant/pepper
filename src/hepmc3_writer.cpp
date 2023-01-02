@@ -67,9 +67,8 @@ void Hepmc3_writer::write_n(const Event_data& evt, int n,
     if (i == batch_size - 1) {
       std::shared_ptr<GenCrossSection> cross_section =
           std::make_shared<GenCrossSection>();
-      cross_section->set_cross_section(mc_result.mean, mc_result.sigma,
-                                       mc_result.n_trials,
-                                       mc_result.n_nonzero);
+      cross_section->set_cross_section(mc_result.mean(), mc_result.stddev(),
+                                       mc_result.n_trials, mc_result.n_nonzero);
       gen_evt.add_attribute("GenCrossSection", cross_section);
     }
 

@@ -4,6 +4,7 @@ project(BlockGen VERSION 2.0.0)
 option(CUDA_DISABLED "Disables CUDA support")
 option(HEPMC3_DISABLED "Disables HepMC3 support.")
 option(HDF5_DISABLED "Disables HDF5 support.")
+option(MPI_DISABLED "Disables MPI support.")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
@@ -17,12 +18,6 @@ set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/CMake")
 include(CMake/EnableCUDAAndThrust.cmake)
 include(CMake/EnableHepMC3.cmake)
 include(CMake/EnableHDF5.cmake)
-
-configure_file (
-  "${PROJECT_SOURCE_DIR}/config.h.in"
-  "${PROJECT_BINARY_DIR}/config.h"
-  )
-include_directories("${PROJECT_BINARY_DIR}")
 
 if (NOT GENERATOR_IS_MULTI_CONFIG)
   message(STATUS "This is a ${CMAKE_BUILD_TYPE} build.")
@@ -69,6 +64,8 @@ set(BG2_LIB_SOURCES
   src/system.cpp
   src/generator.cpp
   src/generator.h
+  src/mpi.cpp
+  src/mpi.h
   src/paths.cpp
   src/paths.h
   src/process.h
@@ -209,6 +206,17 @@ if (HepMC3_FOUND)
   target_link_libraries(bg2_test ${HEPMC3_LIBRARIES})
 
 endif()
+
+if (NOT HDF5_FOUND AND NOT MPI_DISABLED)
+  find_package(MPI COMPONENTS CXX)
+  target_link_libraries(bg2lib MPI::MPI_CXX)
+endif()
+
+configure_file (
+  "${PROJECT_SOURCE_DIR}/config.h.in"
+  "${PROJECT_BINARY_DIR}/config.h"
+  )
+include_directories("${PROJECT_BINARY_DIR}")
 
 # the RPATH to be used when installing, but only if it's not a system directory,
 # cf. https://gitlab.kitware.com/cmake/community/-/wikis/doc/cmake/RPATH-handling

@@ -1,0 +1,62 @@
+#include "mpi.h"
+#include "print.h"
+
+void Mpi::initialise()
+{
+#if MPI_FOUND
+  MPI_Init(NULL, NULL);
+#endif
+}
+
+void Mpi::finalise()
+{
+#if MPI_FOUND
+  MPI_Finalize();
+#endif
+}
+
+int Mpi::rank()
+{
+#if MPI_FOUND
+  int world_rank;
+  MPI_Comm_rank(MPI_COMM_WORLD, &world_rank);
+  return world_rank;
+#else
+  return main_rank;
+#endif
+}
+
+int Mpi::n_ranks()
+{
+#if MPI_FOUND
+  int world_size;
+  MPI_Comm_size(MPI_COMM_WORLD, &world_size);
+  return world_size;
+#else
+  return 1;
+#endif
+}
+
+void Mpi::cast_d(double& d)
+{
+#if MPI_FOUND
+  MPI_Bcast(&d, 1, MPI_DOUBLE, Mpi::main_rank, MPI_COMM_WORLD);
+#endif
+}
+
+void Mpi::all_sum_d(double& d)
+{
+#if MPI_FOUND
+  MPI_Allreduce(MPI_IN_PLACE, &d, 1, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
+#endif
+}
+
+void Mpi::sum_d(double& d)
+{
+#if MPI_FOUND
+  double result;
+  MPI_Reduce(&d, &result, 1, MPI_DOUBLE, MPI_SUM, Mpi::main_rank,
+             MPI_COMM_WORLD);
+  d = result;
+#endif
+}

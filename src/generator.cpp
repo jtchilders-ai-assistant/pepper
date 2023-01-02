@@ -1,6 +1,7 @@
 #include "generator.h"
 #include "config.h"
 #include "floating_point_comparisons.h"
+#include "mpi.h"
 #include "paths.h"
 #include "print.h"
 #include "settings.h"
@@ -179,7 +180,9 @@ void Generator::setup_unweighting()
     }
 
     if (b == n_find_mean_batches) {
-      average_weight = weight_sum / n_find_mean_batches / evt.batch_size();
+      Mpi::all_sum_d(weight_sum);
+      average_weight =
+          weight_sum / n_find_mean_batches / evt.batch_size() / Mpi::n_ranks();
       VERBOSE("Average weight: ", average_weight);
     }
 
@@ -218,9 +221,18 @@ void Generator::setup_unweighting()
     }
   }
 
-  // Find "maximum" weight (allowing for at most 0.1 % of overweight events)
+  // synchronise histograms from all workers
+  for (auto x : indexed(h, coverage::all)) {
+    double n_entries {*x};
+    Mpi::sum_d(n_entries);
+    if (Mpi::is_main_rank())
+      h.at(x.index()) = n_entries;
+  }
+
+  // find "maximum" weight (allowing for at most 0.1 % of the cross section to
+  // be coming from overweight events)
   const double non_overweight_weight_sum {0.999 * n_fill_histo_batches *
-                                          evt.batch_size()};
+                                          evt.batch_size() * Mpi::n_ranks()};
   double sum {0.0};
   double w_max {1.0e6 * average_weight};
   double last_nonzero {w_max};
@@ -234,6 +246,7 @@ void Generator::setup_unweighting()
       last_nonzero = x.bin(0).upper() * average_weight;
   }
   w_max = std::min(w_max, last_nonzero);
+  Mpi::cast_d(w_max);
   VERBOSE("Weight maximum ", w_max);
   // TODO: Use w (= phase space weight * me2) instead of w (= phase space
   // weight), such that we do not have to divide by prefac here and more
@@ -244,7 +257,7 @@ void Generator::setup_unweighting()
   std::ofstream file {w_max_path.string()};
   file << w_max << '\n';
 
-  if (diagnostic_output_enabled) {
+  if (diagnostic_output_enabled && Mpi::is_main_rank()) {
     VERBOSE("Write event weight histogram to `", Paths::diagnostics,
             "/weight_histogram.dat`");
     // Output weight histogram in CSV format
@@ -256,7 +269,7 @@ void Generator::setup_unweighting()
       f << x.bin(0) << ',' << *x << '\n';
     }
   }
-  INFO("Done (expected unweighting efficiency is ", average_weight / w_max * 100, " %");
+  INFO("Done (expected unweighting efficiency is ", average_weight / w_max * 100, " %)");
 }
 
 MC_result Generator::generate_batches(int n_batches)
@@ -270,8 +283,6 @@ MC_result Generator::generate_batches(int n_batches)
 
   // Prepare calculation of running Monte-Carlo sums and results
   MC_result result;
-  double sum {0.0};
-  double sum2 {0.0};
   const double prefac {prefactor()};
 
   for (int b {0}, n_zero_batches_since_last_event_output {0}; b < n_batches;
@@ -311,20 +322,13 @@ MC_result Generator::generate_batches(int n_batches)
       }
 
       // Update running Monte-Carlo sums
-      sum += evt.xs_sum();
-      sum2 += evt.xs2_sum();
+      result.sum += prefac * evt.xs_sum();
+      result.sum2 += prefac * prefac * evt.xs2_sum();
 
     }
 
     // Update current Monte-Carlo result
     result.n_trials += evt.batch_size();
-    result.mean = prefac * sum / result.n_trials;
-    if (result.n_trials < 2)
-      result.sigma = result.mean;
-    else
-      result.sigma = std::sqrt(
-          (prefac * prefac * sum2 / result.n_trials - result.mean * result.mean) /
-          (result.n_trials - 1));
     result.n_nonzero_after_cuts += n_passed;
     result.n_nonzero += n_nonzero;
 
@@ -380,6 +384,8 @@ MC_result Generator::generate_batches(int n_batches)
       write_events_duration += timer.elapsed();
     }
   }
+
+  result.mpi_sum();
 
   VERBOSE("Phase-space efficiency: ",
           result.n_nonzero_after_cuts / double(result.n_trials));

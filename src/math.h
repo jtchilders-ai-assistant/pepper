@@ -33,11 +33,15 @@ using namespace std::complex_literals;
 using C = Complex::complex<double>;
 
 struct MC_result {
-  double mean {0.0};
-  double sigma {0.0};
+  double sum {0.0};
+  double sum2 {0.0};
   int n_trials {0};
   int n_nonzero_after_cuts {0};
   int n_nonzero {0};
+
+  double mean() const { return sum / n_trials; }
+  double stddev() const;
+  void mpi_sum();
 };
 
 CUDA_CALLABLE

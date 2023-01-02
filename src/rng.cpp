@@ -1,5 +1,6 @@
 #include "rng.h"
 #include "event_data.h"
+#include "mpi.h"
 
 CUDA_CALLABLE int ri(double r, int min, int max)
 {
@@ -18,14 +19,16 @@ void Rng::fill(Event_data& evt)
 
 #if !CUDA_FOUND || FORCE_HOST_RNG
 
-Rng::Rng() {}
+Rng::Rng() { reset(); }
 
 Rng::~Rng()
 {
   Timing::register_duration("Random number generation", fill_d_duration);
 }
 
-void Rng::reset() { gen.seed(); }
+// It should be sufficient to use subsequent seeds, cf.
+// http://dx.doi.org/10.5194/ars-12-75-2014
+void Rng::reset() { gen.seed(5489ULL + Mpi::rank()); }
 
 double Rng::d() { return dis(gen); }
 

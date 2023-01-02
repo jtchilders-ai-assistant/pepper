@@ -1,5 +1,6 @@
 #include "cuda_utilities.h"
 #include "generator.h"
+#include "mpi.h"
 #include "paths.h"
 #include "print.h"
 #include "settings.h"
@@ -40,14 +41,17 @@ void run_generator(Settings& s)
   Timing::register_duration("Event generation (per event)", event_gen_time_per_event);
 
   INFO("");
-  INFO("Total cross section: ", result.mean, " +- ", result.sigma, " pb");
-  INFO("Relative uncertainty: ", result.sigma / result.mean * 100.0, " %");
+  INFO("Total cross section: ", result.mean(), " +- ", result.stddev(), " pb");
+  INFO("Relative uncertainty: ", result.stddev() / result.mean() * 100.0, " %");
   INFO("");
 }
 
 int main(int argc, char* argv[])
 {
-  print_banner();
+  Mpi::initialise();
+
+  if (Mpi::is_main_rank())
+    print_banner();
 
   Settings s;
   s.read(argc, argv);
@@ -60,6 +64,8 @@ int main(int argc, char* argv[])
     std::ofstream file {Paths::diagnostics + "/timers.csv"};
     Timing::print_durations(file);
   }
+
+  Mpi::finalise();
 
   return EXIT_SUCCESS;
 }

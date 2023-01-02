@@ -20,3 +20,13 @@ void Msg::configure(const Settings& s)
     coloured = false;
   }
 }
+
+void print_banner()
+{
+  println();
+  println("   \\\\//");
+  println("  (°", Msg::yellow, ")))", Msg::reset, ">-  )))  ", PROJECT_NAME, " v", PROJECT_VERSION);
+  println("    ```");
+  println();
+}
+

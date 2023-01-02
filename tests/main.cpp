@@ -1,3 +1,4 @@
+#include "src/mpi.h"
 #define DOCTEST_CONFIG_IMPLEMENT
 #define DOCTEST_CONFIG_NO_UNPREFIXED_OPTIONS
 #define DOCTEST_CONFIG_NO_SHORT_MACRO_NAMES
@@ -8,6 +9,7 @@
 #include "src/event_data.h"
 #include "src/generator.h"
 #include "src/math.h"
+#include "src/mpi.h"
 #include "src/permutations.h"
 #include "src/process.h"
 #include "src/rambo.h"
@@ -36,6 +38,7 @@ public:
 
 int main(int argc, char** argv)
 {
+  Mpi::initialise();
   doctest::Context context(argc, argv);
   dt_removed args(argv);
   settings.helicity_settings.treatment = Helicity_treatment::summed;
@@ -48,7 +51,9 @@ int main(int argc, char** argv)
   Msg::configure(settings);
   cuda_set_device(settings.device_id);
   push_particle_properties_to_device();
-  return context.run();
+  const int result {context.run()};
+  Mpi::finalise();
+  return result;
 }
 
 DOCTEST_TEST_CASE("Factorials")
@@ -344,12 +349,12 @@ void check_points(
       std::cerr << std::setw(proc_column_width + column_spacing) << std::left
                 << proc_results_pair.first;
       std::cerr << std::setw(value_column_width + column_spacing) << std::left
-                << result.mean;
+                << result.mean();
       std::cerr << std::setw(value_column_width) << std::left
                 << reference;
       std::cerr << '\n';
       std::cerr.precision(old_precision);
-      DOCTEST_CHECK_MESSAGE(result.mean / reference ==
+      DOCTEST_CHECK_MESSAGE(result.mean() / reference ==
                                 doctest::Approx(1.0).epsilon(1e-6),
                             proc_results_pair.first);
     }

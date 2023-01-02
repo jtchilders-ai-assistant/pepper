@@ -1,5 +1,6 @@
 #include "event_writer.h"
 #include "debug_writer.h"
+#include "mpi.h"
 #include "process.h"
 #include "settings.h"
 #include "utilities.h"
@@ -27,6 +28,22 @@ Event_output_format detect_event_output_format(const std::string& filepath)
       " Use `.hepmc3` or `.hdf5` (or `.debug` for debugging purposes)."};
 }
 
+std::string path_with_rank_info(const std::string& filepath)
+{
+  if (!Mpi::has_workers())
+    return filepath;
+  const size_t pos {filepath.rfind('.')};
+  if (pos == std::string::npos) {
+    throw std::invalid_argument {
+        "`" + filepath +
+        "' has no event output extension."
+        " Use `.hepmc3` or `.hdf5` (or `.debug` for debugging purposes)."};
+  }
+  std::string ret {filepath};
+  ret.insert(pos, "." + std::to_string(Mpi::rank()));
+  return ret;
+}
+
 std::unique_ptr<Event_writer> create_event_writer(const Settings& s,
                                                   const Process& proc)
 {
@@ -36,12 +53,13 @@ std::unique_ptr<Event_writer> create_event_writer(const Settings& s,
   if (s.event_output_path != "") {
     Event_output_format format =
         detect_event_output_format(s.event_output_path);
+    std::string path {path_with_rank_info(s.event_output_path)};
     if (format == Event_output_format::debug) {
-      return std::make_unique<Debug_writer>(s.event_output_path, s);
+      return std::make_unique<Debug_writer>(path, s);
     }
     if (format == Event_output_format::hdf5) {
 #if HDF5_FOUND
-      return std::make_unique<Hdf5_writer>(s.event_output_path, s, proc);
+      return std::make_unique<Hdf5_writer>(path, s, proc);
 #else
       throw std::invalid_argument {
         "Can not write to `" + s.event_output_path +
@@ -50,7 +68,7 @@ std::unique_ptr<Event_writer> create_event_writer(const Settings& s,
     }
     if (format == Event_output_format::hepmc3) {
 #if HepMC3_FOUND
-      return std::make_unique<Hepmc3_writer>(s.event_output_path);
+      return std::make_unique<Hepmc3_writer>(path);
 #else
       throw std::invalid_argument {
         "Can not write to `" + s.event_output_path +
@@ -59,10 +77,14 @@ std::unique_ptr<Event_writer> create_event_writer(const Settings& s,
     }
     return nullptr;
   }
-  // For now, writing events to cout is only supported by HepMC3
+  // For now, writing events to cout is only supported by HepMC3 ...
 #if HepMC3_FOUND
-  return std::make_unique<Hepmc3_writer>(std::cout);
-#else
-  return nullptr;
+  // ... however, even then it only makes sense if cout is not shared with
+  // worker nodes.
+  if (!Mpi::has_workers())
+    return std::make_unique<Hepmc3_writer>(std::cout);
+  VERBOSE("Disabling event output to cout"
+          " since this is an MPI job with workers.");
 #endif
+  return nullptr;
 }
