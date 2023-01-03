@@ -2,6 +2,7 @@
 #define BG2_MPI_H
 
 #include "config.h"
+#include <array>
 
 #if MPI_FOUND
 #include <mpi.h>
@@ -35,6 +36,8 @@ template <size_t N> void sum_d(std::array<double, N>& a)
   MPI_Reduce(&a, &result, N, MPI_DOUBLE, MPI_SUM, Mpi::main_rank,
              MPI_COMM_WORLD);
   a = result;
+#else
+  (void)a;
 #endif
 }
 
@@ -44,6 +47,8 @@ template <size_t N> void sum_i(std::array<int, N>& a)
   std::array<int, N> result;
   MPI_Reduce(&a, &result, N, MPI_INT, MPI_SUM, Mpi::main_rank, MPI_COMM_WORLD);
   a = result;
+#else
+  (void)a;
 #endif
 }
 

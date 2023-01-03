@@ -41,6 +41,8 @@ void Mpi::cast_d(double& d)
 {
 #if MPI_FOUND
   MPI_Bcast(&d, 1, MPI_DOUBLE, Mpi::main_rank, MPI_COMM_WORLD);
+#else
+  (void)d;
 #endif
 }
 
@@ -48,6 +50,8 @@ void Mpi::all_sum_d(double& d)
 {
 #if MPI_FOUND
   MPI_Allreduce(MPI_IN_PLACE, &d, 1, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
+#else
+  (void)d;
 #endif
 }
 
@@ -58,5 +62,7 @@ void Mpi::sum_d(double& d)
   MPI_Reduce(&d, &result, 1, MPI_DOUBLE, MPI_SUM, Mpi::main_rank,
              MPI_COMM_WORLD);
   d = result;
+#else
+  (void)d;
 #endif
 }
