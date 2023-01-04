@@ -18,6 +18,8 @@ public:
 
   bool prints_zero_events() override { return true; }
 
+  void set_expected_n_nonzero_per_batch(double) override;
+
 private:
   void flush_cache();
   void write_cache();

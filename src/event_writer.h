@@ -25,7 +25,7 @@ public:
 
   virtual bool prints_zero_events() = 0;
 
-private:
+  virtual void set_expected_n_nonzero_per_batch(double) {};
 };
 
 std::unique_ptr<Event_writer> create_event_writer(const Settings&,

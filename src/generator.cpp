@@ -144,16 +144,20 @@ void Generator::setup_unweighting()
   INFO("");
   INFO("Run unweighting optimisation ...");
 
+  const int batch_size {evt.batch_size()};
   const double prefac {prefactor()};
 
   // try to load w_max from the cache
-  fs::path w_max_path {Paths::cache + "/w_max"};
-  if (fs::exists(w_max_path)) {
-    std::ifstream file {w_max_path.string()};
-    double w_max;
+  fs::path unweighting_path {Paths::cache + "/unweighting"};
+  if (fs::exists(unweighting_path)) {
+    std::ifstream file {unweighting_path.string()};
+    double w_max, eff;
     file >> w_max;
-    INFO("Done (cached weight maximum: ", w_max, ')');
+    file >> eff;
+    VERBOSE("Done (cached weight maximum: ", w_max, ')');
     unweighter.w_max = w_max / prefac;
+    if (event_writer)
+      event_writer->set_expected_n_nonzero_per_batch(eff * batch_size);
     return;
   }
 
@@ -165,13 +169,14 @@ void Generator::setup_unweighting()
   const bool should_precalculate_all_external_states {
       hel_conf.settings().treatment == Helicity_treatment::summed};
 
-  const int batch_size {evt.batch_size()};
   const int n_find_mean_batches {100};
   const int n_fill_histo_batches {100};
   const int n_batches {n_find_mean_batches + n_fill_histo_batches};
 
   MC_result result;
   double average_weight {0.0};
+  double phasespace_efficiency {1.0};
+  double unweighting_efficiency {1.0};
 
   for (int b {0}; b < n_batches; ++b) {
 
@@ -179,6 +184,8 @@ void Generator::setup_unweighting()
       result.mpi_sum();
       average_weight = result.sum / result.n_nonzero;
       VERBOSE("Average weight: ", average_weight);
+      phasespace_efficiency = double(result.n_nonzero) / result.n_trials;
+      VERBOSE("Phase-space efficiency: ", phasespace_efficiency);
     }
 
     if (b == 0 || b == n_find_mean_batches) {
@@ -219,7 +226,7 @@ void Generator::setup_unweighting()
       const double weight {evt.w(i) * evt.me2(i)};
       result.sum += weight;
       result.sum2 += weight * weight;
-      if (b >= n_find_mean_batches) {
+      if (weight != 0.0 && b >= n_find_mean_batches) {
         h(weight / average_weight);
       }
     }
@@ -235,8 +242,7 @@ void Generator::setup_unweighting()
 
   // find "maximum" weight (allowing for at most 0.1 % of the cross section to
   // be coming from overweight events)
-  const double non_overweight_weight_sum {0.999 * n_fill_histo_batches *
-                                          evt.batch_size() * Mpi::n_ranks()};
+  const double non_overweight_weight_sum {0.999 * result.sum / average_weight};
   double sum {0.0};
   double w_max {1.0e6 * average_weight};
   double last_nonzero {w_max};
@@ -258,8 +264,14 @@ void Generator::setup_unweighting()
   // the full event weight.
   unweighter.w_max = w_max / prefac;
 
-  std::ofstream file {w_max_path.string()};
+  unweighting_efficiency = average_weight / w_max;
+  if (event_writer)
+    event_writer->set_expected_n_nonzero_per_batch(
+        phasespace_efficiency * unweighting_efficiency * batch_size);
+
+  std::ofstream file {unweighting_path.string()};
   file << w_max << '\n';
+  file << phasespace_efficiency * unweighting_efficiency << '\n';
 
   if (diagnostic_output_enabled && Mpi::is_main_rank()) {
     VERBOSE("Write event weight histogram to `", Paths::diagnostics,
@@ -273,7 +285,8 @@ void Generator::setup_unweighting()
       f << x.bin(0) << ',' << *x << '\n';
     }
   }
-  INFO("Done (expected unweighting efficiency is ", average_weight / w_max * 100, " %)");
+  VERBOSE("Done (expected unweighting efficiency is ",
+          unweighting_efficiency * 100, " %)");
 }
 
 MC_result Generator::generate_batches(int n_batches)

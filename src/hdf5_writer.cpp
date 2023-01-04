@@ -22,11 +22,7 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
   file = std::make_unique<File>(filename, File::Overwrite, props);
 
 #if MPI_FOUND
-  // TODO: Use the expected efficiency to pick a suitable cache size and cache
-  // reservation size.
-  batch_cache_size = 100;
-  evt_cache.reserve(batch_cache_size * s.batch_size / 10);
-  ptcl_cache.reserve(batch_cache_size * s.batch_size / 10);
+  set_expected_n_nonzero_per_batch(s.batch_size);
 #else
   event_cache_size = 100;
   evt_cache.reserve(100);
@@ -34,6 +30,15 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
 #endif
 
   write_header(s, proc);
+}
+
+void Hdf5_writer::set_expected_n_nonzero_per_batch(double n_nonzero)
+{
+#if MPI_FOUND
+  batch_cache_size = int(std::max(1.0, 100 / n_nonzero));
+  evt_cache.reserve(200);
+  ptcl_cache.reserve(200);
+#endif
 }
 
 Hdf5_writer::~Hdf5_writer()
