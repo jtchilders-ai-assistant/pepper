@@ -37,7 +37,14 @@ void configure(const Settings&);
 // never appear in code on a production branch.
 #define VAR(a)                                                                 \
   do {                                                                         \
-    println(Msg::blue, "[VAR] ", Msg::reset, #a, " = ", (a));                  \
+    if (Mpi::is_main_rank())                                                   \
+      println(Msg::blue, "[VAR] ", Msg::reset, #a, " = ", (a));                \
+  } while (false)
+
+#define VAR_ALL(a)                                                             \
+  do {                                                                         \
+    println(Msg::blue, "[VAR (Rank ", Mpi::rank(), ")] ", Msg::reset, #a,      \
+            " = ", (a));                                                       \
   } while (false)
 
 #define ERROR(...)                                                             \
