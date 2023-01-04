@@ -19,8 +19,14 @@ enum class Verbosity {
   debug    // additionally, information only relevant for debugging
 };
 
+enum class Colourfulness {
+  automatic, // use heuristics to determine if output is coloured
+  always,
+  never
+};
+
 inline Verbosity verbosity {Verbosity::info};
-inline bool coloured {true};
+inline Colourfulness colourfulness {Colourfulness::automatic};
 inline std::string red {"\033[31m"};
 inline std::string yellow {"\033[33m"};
 inline std::string blue {"\033[34m"};

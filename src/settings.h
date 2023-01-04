@@ -18,7 +18,7 @@ struct Settings {
   Helicity_settings helicity_settings;
   bool me2_only {false};
   bool dummy_colour_factors_allowed {false};
-  bool msg_coloured {true};
+  Msg::Colourfulness msg_colourfulness {Msg::colourfulness};
   Msg::Verbosity msg_verbosity {Msg::verbosity};
   int device_id {0};
   std::string event_output_path {""};

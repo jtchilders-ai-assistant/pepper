@@ -23,7 +23,7 @@ void Settings::read(int argc, char** argv)
       {"helicity-summing", optional_argument, NULL, 'S'},
       {"fixed-helicities", required_argument, NULL, 'F'},
       {"me2-only", no_argument, NULL, 'm'},
-      {"dummy-colour-factors-allowed", no_argument, NULL, 'C'},
+      {"dummy-colour-factors-allowed", no_argument, NULL, 'M'},
       {"device", required_argument, NULL, 'D'},
       {"output", required_argument, NULL, 'o'},
       {"output-disabled", no_argument, NULL, 'Q'},
@@ -31,6 +31,7 @@ void Settings::read(int argc, char** argv)
       {"unweighting-disabled", no_argument, NULL, 'w'},
       {"diagnostic-output-enabled", no_argument, NULL, 'g'},
       {"no-color", no_argument, NULL, 'c'},
+      {"color", no_argument, NULL, 'C'},
       {"quiet", no_argument, NULL, 'q'},
       {"verbose", no_argument, NULL, 'v'},
       {"debug", no_argument, NULL, 'd'},
@@ -38,7 +39,8 @@ void Settings::read(int argc, char** argv)
   int getopt_err = 0;
   char c;
   int n_verbosity_flags {0};
-  while ((c = getopt_long(argc, argv, ":p:b:n:S::F:D:o:QzwgmCcqvd", longopts, NULL)) != -1) {
+  int n_colourfulness_flags {0};
+  while ((c = getopt_long(argc, argv, ":p:b:n:S::F:D:o:QzwgmMcCqvd", longopts, NULL)) != -1) {
     switch (c) {
     case 'p':
       process = optarg;
@@ -68,7 +70,7 @@ void Settings::read(int argc, char** argv)
     case 'm':
       me2_only = true;
       break;
-    case 'C':
+    case 'M':
       dummy_colour_factors_allowed = true;
       break;
     case 'D':
@@ -90,7 +92,12 @@ void Settings::read(int argc, char** argv)
       diagnostic_output_enabled = true;
       break;
     case 'c':
-      msg_coloured = false;
+      n_colourfulness_flags++;
+      msg_colourfulness = Msg::Colourfulness::never;
+      break;
+    case 'C':
+      n_colourfulness_flags++;
+      msg_colourfulness = Msg::Colourfulness::always;
       break;
     case 'q':
       n_verbosity_flags++;
@@ -134,6 +141,10 @@ void Settings::read(int argc, char** argv)
   if (n_verbosity_flags > 1) {
     println("ERROR: Only one of --quiet|-q, --verbose|-v, or --debug|-d may be "
             "used.");
+    getopt_err = 1;
+  }
+  if (n_colourfulness_flags > 1) {
+    println("ERROR: Only one of --color|-C or --no-color|-c may be used.");
     getopt_err = 1;
   }
   if (getopt_err)
