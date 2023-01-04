@@ -66,3 +66,12 @@ void Mpi::sum_d(double& d)
   (void)d;
 #endif
 }
+
+void Mpi::all_gather_i(std::vector<int>& v)
+{
+#if MPI_FOUND
+  MPI_Allgather(MPI_IN_PLACE, 0, MPI_DATATYPE_NULL, &v[0], 1, MPI_INT, MPI_COMM_WORLD);
+#else
+  (void)v;
+#endif
+}

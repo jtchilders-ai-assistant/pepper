@@ -26,9 +26,9 @@ inline bool has_workers() { return n_ranks() > 1; }
 
 void cast_d(double&);
 
+// calculating sums
 void all_sum_d(double&);
 void sum_d(double&);
-
 template <size_t N> void sum_d(std::array<double, N>& a)
 {
 #if MPI_FOUND
@@ -40,7 +40,6 @@ template <size_t N> void sum_d(std::array<double, N>& a)
   (void)a;
 #endif
 }
-
 template <size_t N> void sum_i(std::array<int, N>& a)
 {
 #if MPI_FOUND
@@ -51,6 +50,9 @@ template <size_t N> void sum_i(std::array<int, N>& a)
   (void)a;
 #endif
 }
+
+// gathering values
+void all_gather_i(std::vector<int>&);
 
 } // namespace Mpi
 

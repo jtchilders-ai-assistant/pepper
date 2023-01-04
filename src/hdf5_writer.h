@@ -16,21 +16,29 @@ public:
   void write_n(const Event_data&, int n, const MC_result&,
                int n_nonzero, int n_trials) override;
 
-  bool prints_zero_events() override { return false; }
+  bool prints_zero_events() override { return true; }
 
 private:
   void flush_cache();
   void write_cache();
   void clear_cache();
+  void append_n_trials_dummy_to_cache_if_needed();
 
   std::unique_ptr<HighFive::File> file;
   std::unordered_map<std::string, HighFive::DataSet> datasets;
   void write_header(const Settings&, const Process&);
   int n_ptcl_max {0};
 
-  // Caching as implemented in the Sherpa HDF5 add-on
-  size_t n_cache;
-  size_t n_written;
+  // Control when the cache is flushed, either after a number of (non-zero)
+  // events, or after a number of batches. Only one of the two is expected to
+  // be non-zero. Note that MPI support requires the use of the batch-based
+  // cache logic.
+  size_t event_cache_size {0};
+  size_t batch_cache_size {0};
+
+  size_t n_written {0};
+  size_t n_cached_batches {0};
+  size_t n_zero_events {0};
   std::vector<std::array<double, 10>> evt_cache;
   std::vector<std::array<double, 13>> ptcl_cache;
 

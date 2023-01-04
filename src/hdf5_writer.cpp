@@ -1,25 +1,47 @@
 #include "hdf5_writer.h"
+#include "config.h"
 #include "event_data.h"
+#include "mpi.h"
 #include "process.h"
 #include "settings.h"
 #include "timing.h"
+
+#if MPI_FOUND
+#include <mpi.h>
+#endif
 
 using namespace HighFive;
 
 Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
                          const Process& proc)
-    : file {std::make_unique<File>(filename, File::Truncate)},
-      n_cache {static_cast<size_t>(std::min(s.batch_size * s.n_batches, 100))},
-      n_written {0}
 {
-  evt_cache.reserve(n_cache);
-  ptcl_cache.reserve(n_cache);
+  HighFive::FileAccessProps props;
+#if MPI_FOUND
+  props.add(MPIOFileAccess {MPI_COMM_WORLD, MPI_INFO_NULL});
+#endif
+  file = std::make_unique<File>(filename, File::Overwrite, props);
+
+#if MPI_FOUND
+  // TODO: Use the expected efficiency to pick a suitable cache size and cache
+  // reservation size.
+  batch_cache_size = 100;
+  evt_cache.reserve(batch_cache_size * s.batch_size / 10);
+  ptcl_cache.reserve(batch_cache_size * s.batch_size / 10);
+#else
+  event_cache_size = 100;
+  evt_cache.reserve(100);
+  ptcl_cache.reserve(100);
+#endif
+
   write_header(s, proc);
 }
 
 Hdf5_writer::~Hdf5_writer()
 {
   Timer timer;
+  // This is our last write, so we might need a dummy with weight zero to
+  // account for n_trials which have not been attached to any event yet.
+  append_n_trials_dummy_to_cache_if_needed();
   write_cache();
   write_events_duration += timer.elapsed();
 
@@ -114,22 +136,31 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
 {
   Timer timer;
 
+  n_cached_batches++;
+
+  if (n_nonzero == 0) {
+    n_zero_events += n_trials;
+  }
+  else {
   for (int i {0}, i_nonzero {mc_result.n_nonzero - n_nonzero}; i < n; ++i) {
 
     if (evt.w(i) == 0.0)
         continue;
 
     // The first (non-zero) event absorbs reports via its "trials" the number
-    // of events that have been zero, all other will just set "trials" to 1.
+    // of events that have been zero (in this batch and previous all-zero
+    // batches via n_zero_events), all other will just set "trials" to 1.
     const auto n_evt_trials {(i_nonzero == mc_result.n_nonzero - n_nonzero)
-                                 ? 1 + n_trials - n_nonzero
+                                 ? 1 + n_trials - n_nonzero + n_zero_events
                                  : 1};
+    n_zero_events = 0;
 
     // fill event information
     evt_cache.push_back({
          1, // pid
          static_cast<double>(evt.n_ptcl()),
-         0,  // start
+         // start index of associated particles:
+         static_cast<double>((n_written + evt_cache.size()) * n_ptcl_max),
          static_cast<double>(n_evt_trials),
          0,  // muq2
          0,  // muf2
@@ -171,11 +202,42 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
     }
     i_nonzero++;
 
-    if (evt_cache.size() == n_cache)
-        flush_cache();
+    if (event_cache_size > 0 && evt_cache.size() == event_cache_size)
+      flush_cache();
+  }
   }
 
+  if (batch_cache_size > 0 && n_cached_batches == batch_cache_size)
+    flush_cache();
+
   write_events_duration += timer.elapsed();
+}
+
+void Hdf5_writer::append_n_trials_dummy_to_cache_if_needed()
+{
+  if (n_zero_events == 0)
+    return;
+
+  // fill event information
+  evt_cache.push_back(
+      {1, // pid
+       static_cast<double>(n_ptcl_max),
+       // start index of associated particles:
+       static_cast<double>((n_written + evt_cache.size()) * n_ptcl_max),
+       static_cast<double>(n_zero_events),
+       -1, // muq2
+       -1, // muf2
+       -1, // mur2
+       -1, // aqed
+       -1, // aqcd
+       0.0});
+  n_zero_events = 0;
+
+  for (int p {0}; p < n_ptcl_max; ++p) {
+    std::array<double, 13> ptcl;
+    ptcl.fill(0.0);
+    ptcl_cache.push_back(ptcl);
+  }
 }
 
 void Hdf5_writer::flush_cache()
@@ -187,29 +249,46 @@ void Hdf5_writer::flush_cache()
 void Hdf5_writer::write_cache()
 {
   const size_t n {evt_cache.size()};
-  if (n == 0)
+
+#if MPI_FOUND
+  const int rank {Mpi::rank()};
+  std::vector<int> n_all(Mpi::n_ranks(), n);
+  Mpi::all_gather_i(n_all);
+  const size_t n_total = std::reduce(n_all.begin(), n_all.end());
+  size_t relative_evt_idx = std::reduce(n_all.begin(), n_all.begin() + rank);
+  for (auto& evt : evt_cache) {
+    evt[2] += relative_evt_idx * n_ptcl_max;
+  }
+#else
+  const size_t n_total {n};
+  const size_t relative_evt_idx {0};
+#endif
+
+  if (n_total == 0)
     return;
 
   auto evt_data_set {file->getDataSet("events")};
   auto ptcl_data_set {file->getDataSet("particles")};
 
-  evt_data_set.resize({n_written + n, 10});
-  ptcl_data_set.resize({(n_written + n) * n_ptcl_max, 13});
+  evt_data_set.resize({n_written + n_total, 10});
+  ptcl_data_set.resize({(n_written + n_total) * n_ptcl_max, 13});
+
+  const size_t absolute_evt_idx {n_written + relative_evt_idx};
 
   evt_data_set
-    .select({n_written, 0}, {n, 10})
+    .select({absolute_evt_idx, 0}, {n, 10})
     .write(evt_cache);
 
   ptcl_data_set
-    .select({n_written * n_ptcl_max, 0}, {n * n_ptcl_max, 13})
+    .select({absolute_evt_idx * n_ptcl_max, 0}, {n * n_ptcl_max, 13})
     .write(ptcl_cache);
 
-  n_written += n;
+  n_written += n_total;
 }
 
 void Hdf5_writer::clear_cache()
 {
   evt_cache.clear();
   ptcl_cache.clear();
+  n_cached_batches = 0;
 }
-
