@@ -207,7 +207,7 @@ if (HepMC3_FOUND)
 
 endif()
 
-if (NOT HDF5_FOUND AND NOT MPI_DISABLED)
+if (NOT MPI_DISABLED)
   find_package(MPI COMPONENTS CXX)
   target_link_libraries(bg2lib MPI::MPI_CXX)
 endif()
