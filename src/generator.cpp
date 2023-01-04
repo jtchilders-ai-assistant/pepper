@@ -170,20 +170,20 @@ void Generator::setup_unweighting()
   const int n_fill_histo_batches {100};
   const int n_batches {n_find_mean_batches + n_fill_histo_batches};
 
-  double weight_sum {0.0};
+  MC_result result;
   double average_weight {0.0};
 
   for (int b {0}; b < n_batches; ++b) {
 
-    if (b == 0 || b == n_find_mean_batches) {
-      rng.reset();
+    if (b == n_find_mean_batches) {
+      result.mpi_sum();
+      average_weight = result.sum / result.n_nonzero;
+      VERBOSE("Average weight: ", average_weight);
     }
 
-    if (b == n_find_mean_batches) {
-      Mpi::all_sum_d(weight_sum);
-      average_weight =
-          weight_sum / n_find_mean_batches / evt.batch_size() / Mpi::n_ranks();
-      VERBOSE("Average weight: ", average_weight);
+    if (b == 0 || b == n_find_mean_batches) {
+      rng.reset();
+      result = MC_result{};
     }
 
     rng.fill(evt);
@@ -204,19 +204,23 @@ void Generator::setup_unweighting()
         perform_colour_sum(evt, hel_conf);
       }
     }
+
+    // Update current Monte-Carlo result
+    result.n_trials += evt.batch_size();
+    result.n_nonzero_after_cuts += n_passed;
+    result.n_nonzero += n_passed;
+
     evt.apply_weight_prefactor(prefac);
     evt.pull_weights_from_device();
     evt.pull_me2_from_device();
 
-    if (b < n_find_mean_batches) {
-      for (int i {0}; i < batch_size; ++i) {
-        weight_sum += evt.w(i) * evt.me2(i);
-      }
-    }
-    else {
-      // Fill weight histogram
-      for (int i {0}; i < batch_size; ++i) {
-        h(evt.w(i) * evt.me2(i) / average_weight);
+    // Update running Monte-Carlo sums and fill weight histogram
+    for (int i {0}; i < batch_size; ++i) {
+      const double weight {evt.w(i) * evt.me2(i)};
+      result.sum += weight;
+      result.sum2 += weight * weight;
+      if (b >= n_find_mean_batches) {
+        h(weight / average_weight);
       }
     }
   }
