@@ -14,9 +14,9 @@ enum class Hepmc3_particle_status {
 
 using namespace HepMC3;
 
-Hepmc3_writer::Hepmc3_writer(const std::string& filename)
+Hepmc3_writer::Hepmc3_writer(const std::string& filepath)
 {
-  initialise_writer(filename);
+  initialise_writer(path_with_rank_info(filepath));
 }
 
 Hepmc3_writer::Hepmc3_writer(std::ostream& stream)

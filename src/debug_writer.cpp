@@ -3,8 +3,9 @@
 #include "event_data.h"
 #include "settings.h"
 
-Debug_writer::Debug_writer(const std::string& filename, const Settings& s)
-    : out {filename}, hel_treatment {s.helicity_settings.treatment},
+Debug_writer::Debug_writer(const std::string& filepath, const Settings& s)
+    : out {path_with_rank_info(filepath)},
+      hel_treatment {s.helicity_settings.treatment},
       zero_weight_event_output_enabled {s.zero_weight_event_output_enabled}
 {
 }

@@ -10,7 +10,7 @@ struct Settings;
 class Debug_writer : public Event_writer {
 
 public:
-  Debug_writer(const std::string& filename, const Settings&);
+  Debug_writer(const std::string& filepath, const Settings&);
 
   void write_n(const Event_data&, int n, const MC_result&, int n_nonzero,
                int n_trials) override;

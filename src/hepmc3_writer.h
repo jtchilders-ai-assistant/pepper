@@ -12,7 +12,7 @@
 class Hepmc3_writer : public Event_writer {
 
 public:
-  Hepmc3_writer(const std::string& filename);
+  Hepmc3_writer(const std::string& filepath);
   Hepmc3_writer(std::ostream&);
 
   void write_n(const Event_data&, int n, const MC_result&,
@@ -21,7 +21,7 @@ public:
   bool prints_zero_events() override { return false; }
 
 private:
-  template <class T> void initialise_writer(T& out)
+  template <class T> void initialise_writer(T&& out)
   {
     gen_run_info = std::make_shared<HepMC3::GenRunInfo>();
     HepMC3::GenRunInfo::ToolInfo gen_tool_info {PROJECT_NAME, PROJECT_VERSION, ""};

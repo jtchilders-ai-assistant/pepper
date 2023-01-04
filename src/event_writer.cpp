@@ -53,13 +53,12 @@ std::unique_ptr<Event_writer> create_event_writer(const Settings& s,
   if (s.event_output_path != "") {
     Event_output_format format =
         detect_event_output_format(s.event_output_path);
-    std::string path {path_with_rank_info(s.event_output_path)};
     if (format == Event_output_format::debug) {
-      return std::make_unique<Debug_writer>(path, s);
+      return std::make_unique<Debug_writer>(s.event_output_path, s);
     }
     if (format == Event_output_format::hdf5) {
 #if HDF5_FOUND
-      return std::make_unique<Hdf5_writer>(path, s, proc);
+      return std::make_unique<Hdf5_writer>(s.event_output_path, s, proc);
 #else
       throw std::invalid_argument {
         "Can not write to `" + s.event_output_path +
@@ -68,7 +67,7 @@ std::unique_ptr<Event_writer> create_event_writer(const Settings& s,
     }
     if (format == Event_output_format::hepmc3) {
 #if HepMC3_FOUND
-      return std::make_unique<Hepmc3_writer>(path);
+      return std::make_unique<Hepmc3_writer>(s.event_output_path);
 #else
       throw std::invalid_argument {
         "Can not write to `" + s.event_output_path +
