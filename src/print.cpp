@@ -33,12 +33,22 @@ void Msg::configure(const Settings& s)
   }
 }
 
-void print_banner()
+void Msg::print_banner()
 {
   println();
-  println("   \\\\//");
-  println("  (°", Msg::yellow, ")))", Msg::reset, ">-  )))  ", PROJECT_NAME, " v", PROJECT_VERSION);
-  println("    ```");
-  println();
+  print_left_facing_bee_with_label(PROJECT_NAME " v" PROJECT_VERSION);
 }
 
+void Msg::print_left_facing_bee_with_label(const std::string& label)
+{
+  println(R"(   \\//)");
+  println("  (°", yellow, ")))", reset, ">-  )))   ", label);
+  println("    ```");
+}
+
+void Msg::print_right_facing_bee()
+{
+  println(R"(   \\//)");
+  println(" -<", yellow, "(((", reset, "°)");
+  println("   ´´´");
+}

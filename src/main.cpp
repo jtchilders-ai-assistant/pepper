@@ -23,7 +23,7 @@ void run_generator(Settings& s)
   Generator gen {s, sm, std::move(proc)};
 
   timer.register_elapsed("Initialisation");
-  INFO("Done");
+  VERBOSE("Done");
 
   timer.reset();
   gen.optimise();
@@ -40,23 +40,26 @@ void run_generator(Settings& s)
   Timing::register_duration("Event generation", event_gen_time);
   Timing::register_duration("Event generation (per event)", event_gen_time_per_event);
 
-  INFO("");
-  INFO("Total cross section: ", result.mean(), " +- ", result.stddev(), " pb");
-  INFO("Relative uncertainty: ", result.stddev() / result.mean() * 100.0, " %");
-  INFO("");
+  VERBOSE();
+  double rel_unc{1.0};
+  if (result.mean() != 0.0)
+    rel_unc = result.stddev() / result.mean();
+  INFO("Total cross section: ", result.mean(), " +- ", result.stddev(), " pb",
+       " (rel. unc.: ", rel_unc * 100.0, " %)");
+  VERBOSE();
 }
 
 int main(int argc, char* argv[])
 {
   Mpi::initialise();
 
-  if (Mpi::is_main_rank())
-    print_banner();
-
   Settings s;
   s.read(argc, argv);
   Msg::configure(s);
   cuda_set_device(s.device_id);
+
+  if (Mpi::is_main_rank())
+    Msg::print_banner();
 
   run_generator(s);
 

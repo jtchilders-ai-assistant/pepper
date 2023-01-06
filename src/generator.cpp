@@ -43,7 +43,7 @@ void Generator::optimise()
   // some adjustments next.
   Helicity_settings hel_settings {hel_conf.settings()};
 
-  INFO("");
+  VERBOSE("");
   INFO("Run helicity configuration optimisation ...");
 
   if (hel_settings.treatment == Helicity_treatment::fixed)
@@ -135,13 +135,13 @@ void Generator::optimise()
 
   hel_conf.set_active_helicities(evt);
 
-  INFO("Done (", hel_conf.n_active_helicities(), " of ",
+  VERBOSE("Done (", hel_conf.n_active_helicities(), " of ",
        hel_conf.n_helicities(), " helicity configurations are active)");
 }
 
 void Generator::setup_unweighting()
 {
-  INFO("");
+  VERBOSE("");
   INFO("Run unweighting optimisation ...");
 
   const int batch_size {evt.batch_size()};
@@ -291,7 +291,7 @@ void Generator::setup_unweighting()
 
 MC_result Generator::generate_batches(int n_batches)
 {
-  INFO("");
+  VERBOSE();
   INFO("Begin generating ", n_batches, " event batch(es) ...");
   rng.reset();
 
@@ -410,9 +410,9 @@ MC_result Generator::generate_batches(int n_batches)
     VERBOSE("Unweighting efficiency: ",
             result.n_nonzero / double(result.n_nonzero_after_cuts));
   }
-  INFO("Done (", result.n_nonzero, " of ", result.n_trials, " events or ",
-       result.n_nonzero / double(result.n_trials) * 100.0,
-       " % have non-zero weights)");
+  VERBOSE("Done (", result.n_nonzero, " of ", result.n_trials, " events or ",
+          result.n_nonzero / double(result.n_trials) * 100.0,
+          " % have non-zero weights)");
 
   return result;
 }

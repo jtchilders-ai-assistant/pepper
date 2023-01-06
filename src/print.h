@@ -35,6 +35,10 @@ constexpr inline auto reset {"\033[0m"};
 
 void configure(const Settings&);
 
+void print_banner();
+void print_left_facing_bee_with_label(const std::string&);
+void print_right_facing_bee();
+
 } // namespace Msg
 
 // Define a VAR function to print the name and the value of a single
@@ -147,7 +151,5 @@ template <typename... Args> void println(const Args&... args)
 {
   (std::cerr << ... << args) << "\n";
 }
-
-void print_banner();
 
 #endif
