@@ -6,7 +6,7 @@
 #include "settings.h"
 #include "timing.h"
 
-#if MPI_FOUND
+#if MPI_FOUND && H5_HAVE_PARALLEL
 #include <mpi.h>
 #endif
 
@@ -15,13 +15,15 @@ using namespace HighFive;
 Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
                          const Process& proc)
 {
+#if MPI_FOUND && H5_HAVE_PARALLEL
   HighFive::FileAccessProps props;
-#if MPI_FOUND
   props.add(MPIOFileAccess {MPI_COMM_WORLD, MPI_INFO_NULL});
-#endif
   file = std::make_unique<File>(filename, File::Overwrite, props);
+#else
+  file = std::make_unique<File>(path_with_rank_info(filename), File::Overwrite);
+#endif
 
-#if MPI_FOUND
+#if MPI_FOUND && H5_HAVE_PARALLEL
   set_expected_n_nonzero_per_batch(s.batch_size);
 #else
   event_cache_size = 100;
@@ -34,7 +36,7 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
 
 void Hdf5_writer::set_expected_n_nonzero_per_batch(double n_nonzero)
 {
-#if MPI_FOUND
+#if MPI_FOUND && H5_HAVE_PARALLEL
   batch_cache_size = int(std::max(1.0, 100 / n_nonzero));
   evt_cache.reserve(200);
   ptcl_cache.reserve(200);
@@ -260,7 +262,7 @@ void Hdf5_writer::write_cache()
 {
   const size_t n {evt_cache.size()};
 
-#if MPI_FOUND
+#if MPI_FOUND && H5_HAVE_PARALLEL
   const int rank {Mpi::rank()};
   std::vector<int> n_all(Mpi::n_ranks(), n);
   Mpi::all_gather_i(n_all);
