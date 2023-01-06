@@ -210,6 +210,9 @@ endif()
 if (NOT MPI_DISABLED)
   find_package(MPI COMPONENTS CXX)
   target_link_libraries(bg2lib MPI::MPI_CXX)
+  if (CUDA_FOUND)
+    target_link_libraries(bg2cudalib MPI::MPI_CXX)
+  endif()
 endif()
 
 configure_file (
