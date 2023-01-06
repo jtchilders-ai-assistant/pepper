@@ -3,6 +3,7 @@
 
 #include "config.h"
 #include <array>
+#include <vector>
 
 #if MPI_FOUND
 #include <mpi.h>
