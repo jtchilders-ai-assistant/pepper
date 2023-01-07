@@ -39,7 +39,7 @@ struct MC_result {
   int n_nonzero_after_cuts {0};
   int n_nonzero {0};
 
-  double mean() const { return sum / n_trials; }
+  double mean() const;
   double stddev() const;
   void mpi_sum();
 

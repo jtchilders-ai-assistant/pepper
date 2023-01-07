@@ -156,7 +156,10 @@ void Generator::setup_unweighting()
     double w_max, eff;
     file >> w_max;
     file >> eff;
-    VERBOSE("Done (cached weight maximum: ", w_max, ')');
+    VERBOSE("Will use cached results");
+    VERBOSE("-> maximum weight: ", w_max);
+    VERBOSE("-> expected overall efficiency: ", eff * 100, " %");
+    VERBOSE("Done");
     unweighter.w_max = w_max / prefac;
     if (event_writer)
       event_writer->set_expected_n_nonzero_per_batch(eff * batch_size);
@@ -432,11 +435,17 @@ MC_result Generator::generate_batches(int n_batches)
   result.mpi_sum();
   INFO(result);
 
-  VERBOSE("-> phase-space efficiency: ",
-          result.n_nonzero_after_cuts / double(result.n_trials));
+  double ps_eff {1.0};
+  if (result.n_trials > 0)
+    ps_eff = result.n_nonzero_after_cuts / double(result.n_trials);
+
+  double unw_eff {1.0};
+  if (result.n_nonzero_after_cuts > 0)
+    unw_eff = result.n_nonzero / double(result.n_nonzero_after_cuts);
+
+  VERBOSE("-> phase-space efficiency: ", ps_eff * 100.0, " %");
   if (unweighter.enabled()) {
-    VERBOSE("-> unweighting efficiency: ",
-            result.n_nonzero / double(result.n_nonzero_after_cuts));
+    VERBOSE("-> unweighting efficiency: ", unw_eff * 100.0, " %");
   }
   VERBOSE("Done");
 
