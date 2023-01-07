@@ -26,7 +26,7 @@ struct Settings {
   bool zero_weight_event_output_enabled {false};
   bool unweighting_disabled {false};
   bool diagnostic_output_enabled {false};
-
+  std::string ps_generator {"Rambo"};
 private:
   int print_short_help_and_exit(int argc, char** argv);
 };

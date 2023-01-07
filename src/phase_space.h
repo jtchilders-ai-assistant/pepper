@@ -1,6 +1,7 @@
 #pragma once
 
 #include "config.h"
+#include "settings.h"
 #include "print.h"
 #include "src/timing.h"
 #include "vec4.h"
