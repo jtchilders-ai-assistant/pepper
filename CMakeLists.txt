@@ -92,6 +92,8 @@ set(BG2_LIB_SOURCES
   src/melia_dyck_permutator.h
   src/melia_dyck_generator.cpp
   src/melia_dyck_generator.h
+  src/phase_space.cpp
+  src/phase_space.h
   src/rambo.cpp
   src/rambo.h
   src/massless_rambo_kernel.h

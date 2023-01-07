@@ -10,6 +10,7 @@
 #include "math.h"
 #include "permutations.h"
 #include "process.h"
+#include "phase_space.h"
 #include "rambo.h"
 #include "recursion.h"
 #include "rng.h"
@@ -31,7 +32,7 @@ public:
   const BG_recursion& bg_recursion() const { return bg; }
   const Process& process() const { return proc; }
   Helicity_configurations& helicity_configurations() { return hel_conf; }
-  Rambo& ps_generator() { return rambo; }
+  Phase_Space_Generator& ps_generator() { return *rambo; }
 
 private:
   void perform_colour_sum(Event_data&, Helicity_configurations&);
@@ -39,7 +40,8 @@ private:
   Process proc;
   Permutations perm;
   Colour_summer colour_summer;
-  Rambo rambo;
+  // TODO: use std::unique_ptr for the PS-Generator
+  Phase_Space_Generator* rambo;
   Rng rng;
   Cuts cuts;
   Helicity_configurations hel_conf;
