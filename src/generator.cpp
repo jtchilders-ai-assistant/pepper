@@ -296,18 +296,20 @@ void Generator::setup_unweighting()
     event_writer->set_expected_n_nonzero_per_batch(
         phasespace_efficiency * unweighting_efficiency * batch_size);
 
-  std::ofstream file {unweighting_path.string()};
-  file << w_max << '\n';
-  file << phasespace_efficiency * unweighting_efficiency << '\n';
+  if (Mpi::is_main_rank()) {
+    std::ofstream file {unweighting_path.string()};
+    file << w_max << '\n';
+    file << phasespace_efficiency * unweighting_efficiency << '\n';
 
-  if (diagnostic_output_enabled && Mpi::is_main_rank()) {
-    // Output weight histogram in CSV format
-    std::ofstream f {Paths::diagnostics + "/weight_histogram.dat"};
-    f << "#mean_weight=" << mean_weight << '\n';
-    f << "#n_events=" << find_max_result.n_trials << '\n';
-    f << "Weight (left bin edge),Number of events\n";
-    for (auto x : indexed(h, coverage::all)) {
-      f << x.bin(0) << ',' << *x << '\n';
+    if (diagnostic_output_enabled) {
+      // Output weight histogram in CSV format
+      std::ofstream f {Paths::diagnostics + "/weight_histogram.dat"};
+      f << "#mean_weight=" << mean_weight << '\n';
+      f << "#n_events=" << find_max_result.n_trials << '\n';
+      f << "Weight (left bin edge),Number of events\n";
+      for (auto x : indexed(h, coverage::all)) {
+        f << x.bin(0) << ',' << *x << '\n';
+      }
     }
   }
 
