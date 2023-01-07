@@ -11,7 +11,7 @@
 
 void run_generator(Settings& s)
 {
-  INFO("Initialise process and event generation ...");
+  STATUS("Initialise process and event generation ...");
   Timer timer;
 
   // TODO: Can we wrap this somehow into SM_parameters?
@@ -34,19 +34,11 @@ void run_generator(Settings& s)
   timer.register_elapsed("Unweighting setup");
 
   timer.reset();
-  const MC_result result {gen.generate_batches(s.n_batches)};
+  gen.generate_batches(s.n_batches);
   const double event_gen_time {timer.elapsed()};
   const auto event_gen_time_per_event {event_gen_time / (s.n_batches * s.batch_size)};
   Timing::register_duration("Event generation", event_gen_time);
   Timing::register_duration("Event generation (per event)", event_gen_time_per_event);
-
-  VERBOSE();
-  double rel_unc{1.0};
-  if (result.mean() != 0.0)
-    rel_unc = result.stddev() / result.mean();
-  INFO("Total cross section: ", result.mean(), " +- ", result.stddev(), " pb",
-       " (rel. unc.: ", rel_unc * 100.0, " %)");
-  VERBOSE();
 }
 
 int main(int argc, char* argv[])

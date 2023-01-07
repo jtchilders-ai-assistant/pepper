@@ -42,6 +42,14 @@ struct MC_result {
   double mean() const { return sum / n_trials; }
   double stddev() const;
   void mpi_sum();
+
+  MC_result& operator+=(const MC_result&);
+  friend MC_result operator+(MC_result lhs, const MC_result& rhs)
+  {
+    return lhs += rhs;
+  }
+
+  friend std::ostream& operator<<(std::ostream& os, const MC_result&);
 };
 
 CUDA_CALLABLE

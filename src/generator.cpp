@@ -17,11 +17,12 @@ Generator::Generator(const Settings& s, const SM_parameters& sm, Process _proc)
     : proc {std::move(_proc)}, perm {proc}, colour_summer {proc.qcd_only_uid(),
                                                            perm.n_qcd(), s},
       rambo {proc, s.e_cms}, cuts {20.0, 2.5, 0.4},
-      hel_conf {s.helicity_settings, perm, proc.n_ptcl()}, evt {proc, hel_conf,
-                                                                perm.n(),
-                                                                s.batch_size},
-      bg {proc.n_ptcl(), sm}, unweighter {-1.0}, me2_only {s.me2_only},
-      diagnostic_output_enabled {s.diagnostic_output_enabled}
+      hel_conf {s.helicity_settings, perm, proc.n_ptcl()},
+      should_precalculate_all_external_states {hel_conf.settings().treatment ==
+                                               Helicity_treatment::summed},
+      evt {proc, hel_conf, perm.n(), s.batch_size}, bg {proc.n_ptcl(), sm},
+      unweighter {-1.0}, me2_only {s.me2_only}, diagnostic_output_enabled {
+                                                    s.diagnostic_output_enabled}
 {
   // Only when an external lepton pair is present, we need to do another
   // recursion pass with the Z as a propagator (instead of the photon).
@@ -44,7 +45,7 @@ void Generator::optimise()
   Helicity_settings hel_settings {hel_conf.settings()};
 
   VERBOSE("");
-  INFO("Run helicity configuration optimisation ...");
+  STATUS("Run helicity configuration optimisation ...");
 
   if (hel_settings.treatment == Helicity_treatment::fixed)
     // For now, we only optimise to filter out non-zero helicity
@@ -135,14 +136,15 @@ void Generator::optimise()
 
   hel_conf.set_active_helicities(evt);
 
-  VERBOSE("Done (", hel_conf.n_active_helicities(), " of ",
-       hel_conf.n_helicities(), " helicity configurations are active)");
+  VERBOSE("-> ", hel_conf.n_active_helicities(), " of ",
+          hel_conf.n_helicities(), " helicity configurations are active");
+  VERBOSE("Done ");
 }
 
 void Generator::setup_unweighting()
 {
   VERBOSE("");
-  INFO("Run unweighting optimisation ...");
+  STATUS("Run unweighting optimisation step 1/2 (find mean weight) ...");
 
   const int batch_size {evt.batch_size()};
   const double prefac {prefactor()};
@@ -166,70 +168,90 @@ void Generator::setup_unweighting()
   axis::regular<double, axis::transform::log> r_log{100, 1.0e-4, 1.0e6};
   auto h = make_histogram(r_log);
 
-  const bool should_precalculate_all_external_states {
-      hel_conf.settings().treatment == Helicity_treatment::summed};
-
-  const int n_find_mean_batches {100};
-  const int n_fill_histo_batches {100};
-  const int n_batches {n_find_mean_batches + n_fill_histo_batches};
+  const int n_find_mean_iter {10};
+  const int n_find_max_iter {3};
+  double n_nonzero_min {25000.0};
 
   MC_result result;
-  double average_weight {0.0};
+  MC_result find_max_result;
+  double mean_weight {0.0};
   double phasespace_efficiency {1.0};
   double unweighting_efficiency {1.0};
+  bool did_find_mean {false};
+  double w_max {std::numeric_limits<double>::lowest()};
 
-  for (int b {0}; b < n_batches; ++b) {
+  for (int n_iter {0};; n_iter++) {
 
-    if (b == n_find_mean_batches) {
-      result.mpi_sum();
-      average_weight = result.sum / result.n_nonzero;
-      VERBOSE("Average weight: ", average_weight);
-      phasespace_efficiency = double(result.n_nonzero) / result.n_trials;
-      VERBOSE("Phase-space efficiency: ", phasespace_efficiency);
-    }
-
-    if (b == 0 || b == n_find_mean_batches) {
-      rng.reset();
-      result = MC_result{};
-    }
-
-    rng.fill(evt);
-    rambo.fill_momenta(evt);
-    cuts.fill(evt);
-    const int n_passed = evt.n_nonzero();
-    if (n_passed != 0) {
-      if (!me2_only)
-        rambo.update_weights(evt);
-      colour_summer.reset_me2(evt);
-      if (should_precalculate_all_external_states) {
-        hel_conf.precalculate_all_external_states(evt, proc);
+    if (!did_find_mean) {
+      if (n_iter == n_find_mean_iter) {
+        did_find_mean = true;
+        mean_weight = result.sum / result.n_nonzero;
+        phasespace_efficiency = double(result.n_nonzero) / result.n_trials;
+        VERBOSE("-> mean non-zero weight: ", mean_weight);
+        VERBOSE("Done");
+        n_iter = 0;
+        VERBOSE("");
+        STATUS("Run unweighting optimisation step 2/2 (find maximum weight) ...");
       }
-      for (hel_conf.reset(evt); hel_conf.advance(evt);) {
-        if (!should_precalculate_all_external_states) {
-          hel_conf.precalculate_external_states(evt, proc);
+    }
+    else {
+      if (n_iter == n_find_max_iter) {
+        break;
+      }
+    }
+
+    MC_result iter_result;
+
+    while (iter_result.n_nonzero < n_nonzero_min) {
+
+      rng.fill(evt);
+      rambo.fill_momenta(evt);
+      cuts.fill(evt);
+      const int n_passed = evt.n_nonzero();
+      if (n_passed != 0) {
+        if (!me2_only)
+          rambo.update_weights(evt);
+        colour_summer.reset_me2(evt);
+        if (should_precalculate_all_external_states) {
+          hel_conf.precalculate_all_external_states(evt, proc);
         }
-        perform_colour_sum(evt, hel_conf);
+        for (hel_conf.reset(evt); hel_conf.advance(evt);) {
+          if (!should_precalculate_all_external_states) {
+            hel_conf.precalculate_external_states(evt, proc);
+          }
+          perform_colour_sum(evt, hel_conf);
+        }
+      }
+
+      // Update current Monte-Carlo result
+      iter_result.n_trials += evt.batch_size();
+      iter_result.n_nonzero_after_cuts += n_passed;
+      iter_result.n_nonzero += n_passed;
+
+      evt.apply_weight_prefactor(prefac);
+      evt.pull_weights_from_device();
+      evt.pull_me2_from_device();
+
+      // Update running Monte-Carlo sums and fill weight histogram
+      for (int i {0}; i < batch_size; ++i) {
+        const double weight {evt.w(i) * evt.me2(i)};
+        iter_result.sum += weight;
+        iter_result.sum2 += weight * weight;
+        if (weight != 0.0 && did_find_mean) {
+          h(weight / mean_weight);
+          w_max = std::max(w_max, weight);
+        }
       }
     }
 
-    // Update current Monte-Carlo result
-    result.n_trials += evt.batch_size();
-    result.n_nonzero_after_cuts += n_passed;
-    result.n_nonzero += n_passed;
+    iter_result.mpi_sum();
+    result += iter_result;
+    if (did_find_mean)
+      find_max_result += iter_result;
+    INFO(result);
 
-    evt.apply_weight_prefactor(prefac);
-    evt.pull_weights_from_device();
-    evt.pull_me2_from_device();
+    n_nonzero_min *= std::sqrt(2);
 
-    // Update running Monte-Carlo sums and fill weight histogram
-    for (int i {0}; i < batch_size; ++i) {
-      const double weight {evt.w(i) * evt.me2(i)};
-      result.sum += weight;
-      result.sum2 += weight * weight;
-      if (weight != 0.0 && b >= n_find_mean_batches) {
-        h(weight / average_weight);
-      }
-    }
   }
 
   // synchronise histograms from all workers
@@ -242,29 +264,34 @@ void Generator::setup_unweighting()
 
   // find "maximum" weight (allowing for at most 0.1 % of the cross section to
   // be coming from overweight events)
-  const double non_overweight_weight_sum {0.999 * result.sum / average_weight};
+  const double non_overweight_weight_sum {0.999 * find_max_result.sum /
+                                          mean_weight};
   double sum {0.0};
-  double w_max {1.0e6 * average_weight};
-  double last_nonzero {w_max};
+  double w_max_from_histo {1.0e6 * mean_weight};
+  double last_nonzero {w_max_from_histo};
   for (auto x : indexed(h, coverage::all)) {
     sum += (*x) * x.bin(0).lower();
     if (sum >= non_overweight_weight_sum) {
-      w_max = x.bin(0).upper() * average_weight;
+      w_max_from_histo = x.bin(0).upper() * mean_weight;
       break;
     }
     if ((*x) > 0)
-      last_nonzero = x.bin(0).upper() * average_weight;
+      last_nonzero = x.bin(0).upper() * mean_weight;
   }
-  w_max = std::min(w_max, last_nonzero);
+  w_max_from_histo = std::min(w_max_from_histo, last_nonzero);
+  // If we select the last filled bin to determine w_max_from_histo and then
+  // take the right bin edge, we have w_max_from_histo > w_max. In that case,
+  // we just use w_max.
+  Mpi::max_d(w_max);
+  w_max = std::min(w_max, w_max_from_histo);
   Mpi::cast_d(w_max);
-  VERBOSE("Weight maximum ", w_max);
   // TODO: Use w (= phase space weight * me2) instead of w (= phase space
   // weight), such that we do not have to divide by prefac here and more
   // importantly, we do not need to multiply w and me2 whenever we want to get
   // the full event weight.
   unweighter.w_max = w_max / prefac;
 
-  unweighting_efficiency = average_weight / w_max;
+  unweighting_efficiency = mean_weight / w_max;
   if (event_writer)
     event_writer->set_expected_n_nonzero_per_batch(
         phasespace_efficiency * unweighting_efficiency * batch_size);
@@ -274,29 +301,27 @@ void Generator::setup_unweighting()
   file << phasespace_efficiency * unweighting_efficiency << '\n';
 
   if (diagnostic_output_enabled && Mpi::is_main_rank()) {
-    VERBOSE("Write event weight histogram to `", Paths::diagnostics,
-            "/weight_histogram.dat`");
     // Output weight histogram in CSV format
     std::ofstream f {Paths::diagnostics + "/weight_histogram.dat"};
-    f << "#average_weight=" << average_weight << '\n';
-    f << "#n_events=" << batch_size * n_fill_histo_batches << '\n';
+    f << "#mean_weight=" << mean_weight << '\n';
+    f << "#n_events=" << find_max_result.n_trials << '\n';
     f << "Weight (left bin edge),Number of events\n";
     for (auto x : indexed(h, coverage::all)) {
       f << x.bin(0) << ',' << *x << '\n';
     }
   }
-  VERBOSE("Done (expected unweighting efficiency is ",
-          unweighting_efficiency * 100, " %)");
+
+  VERBOSE("-> maximum weight: ", w_max);
+  VERBOSE("-> expected unweighting efficiency: ", unweighting_efficiency * 100,
+          " %");
+  VERBOSE("Done");
 }
 
 MC_result Generator::generate_batches(int n_batches)
 {
   VERBOSE();
-  INFO("Begin generating ", n_batches, " event batch(es) ...");
+  STATUS("Begin generating ", n_batches, " event batch(es) ...");
   rng.reset();
-
-  const bool should_precalculate_all_external_states {
-      hel_conf.settings().treatment == Helicity_treatment::summed};
 
   // Prepare calculation of running Monte-Carlo sums and results
   MC_result result;
@@ -403,16 +428,15 @@ MC_result Generator::generate_batches(int n_batches)
   }
 
   result.mpi_sum();
+  INFO(result);
 
-  VERBOSE("Phase-space efficiency: ",
+  VERBOSE("-> phase-space efficiency: ",
           result.n_nonzero_after_cuts / double(result.n_trials));
   if (unweighter.enabled()) {
-    VERBOSE("Unweighting efficiency: ",
+    VERBOSE("-> unweighting efficiency: ",
             result.n_nonzero / double(result.n_nonzero_after_cuts));
   }
-  VERBOSE("Done (", result.n_nonzero, " of ", result.n_trials, " events or ",
-          result.n_nonzero / double(result.n_trials) * 100.0,
-          " % have non-zero weights)");
+  VERBOSE("Done");
 
   return result;
 }
