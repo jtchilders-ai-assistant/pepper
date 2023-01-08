@@ -46,6 +46,18 @@ void Mpi::cast_d(double& d)
 #endif
 }
 
+void Mpi::max_d(double& d)
+{
+#if MPI_FOUND
+  double result;
+  MPI_Reduce(&d, &result, 1, MPI_DOUBLE, MPI_MAX, Mpi::main_rank,
+             MPI_COMM_WORLD);
+  d = result;
+#else
+  (void)d;
+#endif
+}
+
 void Mpi::all_sum_d(double& d)
 {
 #if MPI_FOUND

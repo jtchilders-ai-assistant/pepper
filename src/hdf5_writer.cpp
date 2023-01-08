@@ -40,6 +40,8 @@ void Hdf5_writer::set_expected_n_nonzero_per_batch(double n_nonzero)
   batch_cache_size = int(std::max(1.0, 100 / n_nonzero));
   evt_cache.reserve(200);
   ptcl_cache.reserve(200);
+#else
+  (void)n_nonzero;
 #endif
 }
 

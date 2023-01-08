@@ -1,7 +1,16 @@
 #include "math.h"
 #include "config.h"
 #include "mpi.h"
+#include "print.h"
 #include <array>
+
+double MC_result::mean() const
+{
+  if (n_trials == 0)
+    return 0.0;
+  else
+    return sum / n_trials;
+}
 
 double MC_result::stddev() const
 {
@@ -28,6 +37,34 @@ void MC_result::mpi_sum()
   n_nonzero_after_cuts = n_events[1];
   n_nonzero = n_events[2];
 #endif
+}
+
+MC_result& MC_result::operator+=(const MC_result& rhs)
+{
+  sum += rhs.sum;
+  sum2 += rhs.sum2;
+  n_trials += rhs.n_trials;
+  n_nonzero_after_cuts += rhs.n_nonzero_after_cuts;
+  n_nonzero += rhs.n_nonzero;
+  return *this;
+}
+
+std::ostream& operator<<(std::ostream& os, const MC_result& res)
+{
+  double rel_unc {1.0};
+  if (res.mean() != 0.0)
+    rel_unc = res.stddev() / res.mean();
+
+  double rel_nonzero {1.0};
+  if (res.n_trials != 0.0)
+    rel_nonzero = double(res.n_nonzero) / res.n_trials;
+
+  os << Msg::green << res.mean() << " +- " << res.stddev() << " pb"
+     << Msg::reset << " (" << rel_unc * 100.0 << " %"
+     << ")\n";
+  os << res.n_nonzero << " of " << res.n_trials << " events are non-zero ("
+     << 100.0 * rel_nonzero << " %)";
+  return os;
 }
 
 std::vector<int> revert_perm(const std::vector<int>& perm)

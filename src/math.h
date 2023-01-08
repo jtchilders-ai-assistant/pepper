@@ -39,9 +39,17 @@ struct MC_result {
   int n_nonzero_after_cuts {0};
   int n_nonzero {0};
 
-  double mean() const { return sum / n_trials; }
+  double mean() const;
   double stddev() const;
   void mpi_sum();
+
+  MC_result& operator+=(const MC_result&);
+  friend MC_result operator+(MC_result lhs, const MC_result& rhs)
+  {
+    return lhs += rhs;
+  }
+
+  friend std::ostream& operator<<(std::ostream& os, const MC_result&);
 };
 
 CUDA_CALLABLE

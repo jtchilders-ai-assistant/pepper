@@ -45,6 +45,7 @@ private:
   Rng rng;
   Cuts cuts;
   Helicity_configurations hel_conf;
+  bool should_precalculate_all_external_states;
   Event_data evt;
   BG_recursion bg;
   Unweighter unweighter;

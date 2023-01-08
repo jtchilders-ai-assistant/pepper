@@ -4,6 +4,7 @@
 #include "config.h"
 #include <cstddef>
 #include <array>
+#include <cstddef>
 #include <vector>
 
 #if MPI_FOUND
@@ -27,6 +28,7 @@ inline bool is_worker_rank() { return !is_main_rank(); };
 inline bool has_workers() { return n_ranks() > 1; }
 
 void cast_d(double&);
+void max_d(double&);
 
 // calculating sums
 void all_sum_d(double&);
