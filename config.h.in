@@ -5,5 +5,6 @@
 #cmakedefine01 HDF5_FOUND
 #cmakedefine01 HepMC3_FOUND
 #cmakedefine01 MPI_FOUND
+#cmakedefine01 APES_FOUND
 
 #cmakedefine01 FORCE_HOST_RNG
