@@ -16,6 +16,11 @@ void Phase_Space_Generator::set_fixed_momenta(std::vector<Vec4> mom){
 }
 
 double Phase_Space_Generator::flux_factor() const {
+  // TODO this should be PS-gen independant
   return 0;
+}
+
+void Phase_Space_Generator::optimize() {
+  return;
 }
 

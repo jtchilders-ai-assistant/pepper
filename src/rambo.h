@@ -56,7 +56,7 @@ class Rambo : public virtual Phase_Space_Generator {
 
 public:
   Rambo(Process&, double e_cms);
-  double flux_factor() const { return _flux_factor; };
+  double flux_factor() const override { return _flux_factor; };
 
   // This is only useful for testing purposes.
   void set_fixed_momenta(std::vector<Vec4> mom) override

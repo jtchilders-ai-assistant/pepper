@@ -218,12 +218,12 @@ void Generator::setup_unweighting()
     while (iter_result.n_nonzero < n_nonzero_min) {
 
       rng.fill(evt);
-      rambo.fill_momenta(evt);
+      rambo->fill_momenta(evt);
       cuts.fill(evt);
       const int n_passed = evt.n_nonzero();
       if (n_passed != 0) {
         if (!me2_only)
-          rambo.update_weights(evt);
+          rambo->update_weights(evt);
         colour_summer.reset_me2(evt);
         if (should_precalculate_all_external_states) {
           hel_conf.precalculate_all_external_states(evt, proc);
