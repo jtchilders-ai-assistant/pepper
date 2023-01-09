@@ -27,6 +27,11 @@ struct Settings {
   bool unweighting_disabled {false};
   bool diagnostic_output_enabled {false};
   std::string ps_generator {"Rambo"};
+
+  // PDF Settings
+  std::string pdfset {"NNPDF30_nlo_as_0118"};
+  int pdfmember {0};
+
 private:
   int print_short_help_and_exit(int argc, char** argv);
 };
