@@ -2,7 +2,8 @@
 
 #include "phase_space.h"
 
-#if APES_FOUND
+#if APES_FOUND && !CUDA_FOUND
+// Apes includes
 #include "Channel/ChannelNode.hh"
 #include "Channel/Integrand.hh"
 #include "Channel/MultiChannel.hh"
@@ -10,6 +11,8 @@
 #include "Channel/Channel.hh"
 #include "Tools/Cuts.hh"
 
+// BlockGen2
+#include "event_data.h"
 #include "process.h"
 
 namespace detail{
@@ -27,7 +30,8 @@ namespace detail{
 };
 
 class Apes : public virtual Phase_Space_Generator {
-  Apes(Process&, Settings&);
+public:
+  Apes(const Process&, const Settings&);
 
   // methods used in the point generation phase
   double flux_factor() const override { return 1; };
@@ -42,8 +46,18 @@ class Apes : public virtual Phase_Space_Generator {
   // channel weights
   void optimize() override;
   void add_train_data();
+
+  // methods to handle apes Multichannel
+  size_t NChannels() const { return integrator.NChannels(); }
+  size_t Dimensions() const { return integrator.Dimensions(); }
+
+private:
+  apes::MultiChannel integrator;
+  // TODO: can we use the BG2 Four-Vector class?
+  apes::Integrand<apes::FourVector> integrand;
 };
 #else
 // TODO handle this case more gracefully
-// currently this will give errors somewhere unexpected
+// Currently we cannot use Apes in combination with the cuda version and
+// we cannot use apes when not installed
 #endif

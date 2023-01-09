@@ -1,7 +1,6 @@
 #include "apes_interface.h"
 
-#if APES_FOUND
-
+#if APES_FOUND && !CUDA_FOUND
 bool isjet(int pid){
   if((-5 <= pid and pid <= 5) or pid == 21) return true;
   return false;
@@ -120,7 +119,7 @@ apes::Cuts Apes::init_cuts(detail::apes_cuts& cuts,std::vector<int>& particles,
 
 }
 
-Apes::Apes(Process& proc, Settings& s){
+Apes::Apes(const Process& proc, const Settings& s){
   // init apes model
   apes::Model model(combine);
   set_model_masses(model);
@@ -146,7 +145,7 @@ Apes::Apes(Process& proc, Settings& s){
                                           apes_cuts, settings.num_s_channels);
 
   // Setup integrator
-  apes::Integrand<apes::FourVector> integrand;
+  //apess::Integrand<apes::FourVector> integrand;
   for(auto &mapping : mappings) {
     apes::Channel<apes::FourVector> channel;
     channel.mapping = std::move(mapping);
@@ -158,7 +157,8 @@ Apes::Apes(Process& proc, Settings& s){
     integrand.AddChannel(std::move(channel));
   }
 
-  apes::MultiChannel integrator{integrand.NDims(), integrand.NChannels(), {}};
+  //integrator.MultiChannel(integrand.NDims(), integrand.NChannels(), {});
+  integrator = apes::MultiChannel (integrand.NDims(), integrand.NChannels(), {});
 
   // this needs to be synchronized with the internal variables
   auto& params = integrator.Parameters();
@@ -168,14 +168,38 @@ Apes::Apes(Process& proc, Settings& s){
 
 }
 
-void Apes::fill_momenta(Event_data& evt) const{
-  (void) evt;
-  return;
+void Apes::fill_momenta(Event_data& evt) const {
+  // container to store points
+  const size_t n = evt.n_ptcl();
+
+  std::vector<apes::FourVector> point(n);
+  for (int i {0}; i < evt.batch_size(); ++i) {
+    // generate Apes point
+    integrator.GeneratePoint(integrand, point);
+
+    // fill point into data structure
+    for (size_t p{0}; p < n; ++p){
+      evt.e(i,p) = point[p][0];
+      evt.px(i,p) = point[p][1];
+      evt.py(i,p) = point[p][2];
+      evt.pz(i,p) = point[p][3];
+    }
+  }
 }
 
-void Apes::update_weights(Event_data& evt) const{
-  (void) evt;
-  return;
+void Apes::update_weights(Event_data& evt) const {
+  const size_t n = evt.n_ptcl();
+  std::vector<apes::FourVector> point(n);
+  for (int i {0}; i < evt.batch_size(); ++i) {
+    // fill point into data structure
+    for (size_t p{0}; p < n; ++p){
+      point[p][0] = evt.e(i,p);
+      point[p][1] = evt.px(i,p);
+      point[p][2] = evt.py(i,p);
+      point[p][3] = evt.pz(i,p);
+    }
+    evt.w(i) = integrator.GenerateWeight(integrand, point);
+  }
 }
 
 void Apes::optimize(){

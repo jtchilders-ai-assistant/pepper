@@ -54,7 +54,7 @@ int main(int argc, char* argv[])
     Msg::print_banner();
 
   run_generator(s);
-
+  s.ps_generator = "Apes";
   if (s.diagnostic_output_enabled) {
     std::ofstream file {Paths::diagnostics + "/timers.csv"};
     Timing::print_durations(file);

@@ -27,9 +27,9 @@ Generator::Generator(const Settings& s, const SM_parameters& sm, Process _proc)
   // Phase-Space Generator depends in settings
   if(s.ps_generator == "Rambo"){
     rambo = new Rambo(proc,s.e_cms);
-  } else if(s.ps_generator == "Rambo"){
-    // check if apes has been found
-    ERROR("Phase Space Generator ", s.ps_generator, " could not be found");
+  } else if(s.ps_generator == "Apes"){
+    // check if this has been compiled with apes
+    rambo = new Apes(proc, s);
   } else {
     ERROR("Phase Space Generator ", s.ps_generator, " could not be found");
   }
