@@ -16,7 +16,7 @@ namespace fs = std::filesystem;
 Generator::Generator(const Settings& s, const SM_parameters& sm, Process _proc)
     : proc {std::move(_proc)}, perm {proc}, colour_summer {proc.qcd_only_uid(),
                                                            perm.n_qcd(), s},
-      cuts {20.0, 2.5, 0.4},
+      cuts {30.0, 5.0, 0.4},
       hel_conf {s.helicity_settings, perm, proc.n_ptcl()},
       should_precalculate_all_external_states {hel_conf.settings().treatment ==
                                                Helicity_treatment::summed},

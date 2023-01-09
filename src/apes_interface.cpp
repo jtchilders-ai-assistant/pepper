@@ -175,14 +175,19 @@ void Apes::fill_momenta(Event_data& evt) const {
   std::vector<apes::FourVector> point(n);
   for (int i {0}; i < evt.batch_size(); ++i) {
     // generate Apes point
-    integrator.GeneratePoint(integrand, point);
-
-    // fill point into data structure
-    for (size_t p{0}; p < n; ++p){
-      evt.e(i,p) = point[p][0];
-      evt.px(i,p) = point[p][1];
-      evt.py(i,p) = point[p][2];
-      evt.pz(i,p) = point[p][3];
+    while (true) {
+      integrator.GeneratePoint(integrand, point);
+      // need these two to make sure the apes point is valid
+      if(std::isnan(point[0][0])) continue;
+      if(std::abs(point[0][0]) > 7000) continue;
+      // fill point into data structure
+      for (size_t p{0}; p < n; ++p){
+        evt.e(i,p) = point[p][0];
+        evt.px(i,p) = point[p][1];
+        evt.py(i,p) = point[p][2];
+        evt.pz(i,p) = point[p][3];
+      }
+      break;
     }
   }
 }
@@ -198,7 +203,8 @@ void Apes::update_weights(Event_data& evt) const {
       point[p][2] = evt.py(i,p);
       point[p][3] = evt.pz(i,p);
     }
-    evt.w(i) = integrator.GenerateWeight(integrand, point);
+    double wgt = integrator.GenerateWeight(integrand, point);
+    evt.w(i) = wgt;
   }
 }
 
