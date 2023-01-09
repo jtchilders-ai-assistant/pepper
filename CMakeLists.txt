@@ -15,9 +15,12 @@ set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 
 set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/CMake")
 
+include(CMake/EnableGit.cmake)
 include(CMake/EnableCUDAAndThrust.cmake)
 include(CMake/EnableHepMC3.cmake)
 include(CMake/EnableHDF5.cmake)
+
+add_subdirectory(extern/argparse)
 
 if (NOT GENERATOR_IS_MULTI_CONFIG)
   message(STATUS "This is a ${CMAKE_BUILD_TYPE} build.")
@@ -143,6 +146,8 @@ add_library(bg2lib ${BG2_LIB_SOURCES})
 if (HDF5_FOUND)
   target_link_libraries(bg2lib HighFive)
 endif()
+
+target_link_libraries(bg2lib argparse)
 
 if (CUDA_FOUND)
   set_source_files_properties(
