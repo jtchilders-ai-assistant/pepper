@@ -187,6 +187,8 @@ void Apes::fill_momenta(Event_data& evt) const {
         evt.py(i,p) = point[p][2];
         evt.pz(i,p) = point[p][3];
       }
+      evt.x1(i) = std::abs(point[0][0] / e_cms / 2);
+      evt.x2(i) = std::abs(point[1][0] / e_cms / 2);
       break;
     }
   }
@@ -206,6 +208,7 @@ void Apes::update_weights(Event_data& evt) const {
     double wgt = integrator.GenerateWeight(integrand, point);
     evt.w(i) = wgt;
   }
+
 }
 
 void Apes::optimize(){
