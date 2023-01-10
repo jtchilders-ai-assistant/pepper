@@ -13,6 +13,7 @@
 #include "phase_space.h"
 #include "rambo.h"
 #include "apes_interface.h"
+#include "lhapdf_interface.h"
 #include "recursion.h"
 #include "rng.h"
 #include "unweighter.h"
@@ -55,6 +56,7 @@ private:
   std::vector<Ptcl_num> active_neutral_gauge_bosons {PHOTON};
   std::unique_ptr<Event_writer> event_writer;
 
+  PDF pdf;
   mutable double write_events_duration {0};
 };
 

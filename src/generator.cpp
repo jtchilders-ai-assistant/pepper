@@ -22,7 +22,8 @@ Generator::Generator(const Settings& s, const SM_parameters& sm, Process _proc)
                                                Helicity_treatment::summed},
       evt {proc, hel_conf, perm.n(), s.batch_size}, bg {proc.n_ptcl(), sm},
       unweighter {-1.0}, me2_only {s.me2_only}, diagnostic_output_enabled {
-                                                    s.diagnostic_output_enabled}
+        s.diagnostic_output_enabled},
+      pdf (_proc, s)
 {
   // Phase-Space Generator depends in settings
   if(s.ps_generator == "Rambo"){

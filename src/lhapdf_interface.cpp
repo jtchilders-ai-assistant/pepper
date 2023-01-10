@@ -1,15 +1,30 @@
 #include "lhapdf_interface.h"
 
 #if LHAPDF_FOUND
-PDF::PDF(const Process& proc, const Settings& s){
-  id1 =  1;
-  id2 = -1;
 
-  gridpdf = LHAPDF::GridPDF (s.pdfset, s.pdfmember);
+PDF::PDF(const Process& proc, const Settings& s, double){
+  id1 = proc[0];
+  id2 = proc[1];
+  gridpdf = new LHAPDF::GridPDF (s.pdfset, s.pdfmember);
 }
 
-void PDF::add_pdf_to_weights(Event_data & evt) {
-  (void)evt;
+void PDF::add_pdf_to_weights(Event_data & evt) const {
+  // at some point we want this to be the sum over all PDF's of the group
+  // but since there is currently no notion of a Process-group we use the
+  // 'usual' way for now
+  double x1, x2, xfx1, xfx2, pdffact;
+  for (int i {0}; i < evt.batch_size(); ++i) {
+    x1 = evt.x1(i);
+    x2 = evt.x2(i);
+    xfx1 = gridpdf->xfxQ2(id1,x1,fixed_scale);
+    xfx2 = gridpdf->xfxQ2(id2,x2,fixed_scale);
+    pdffact = xfx1 * xfx2 / (x1*x1 * x2*x2);
+    evt.w(i) *= pdffact;
+  }
+}
+
+void PDF::set_fixed_scale(double scale) {
+  fixed_scale = scale;
 }
 
 

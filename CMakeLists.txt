@@ -6,6 +6,7 @@ option(HEPMC3_DISABLED "Disables HepMC3 support." FALSE)
 option(HDF5_DISABLED   "Disables HDF5 support."   FALSE)
 option(MPI_DISABLED    "Disables MPI support."    FALSE)
 option(APES_DISABLED   "Disables Apes support."   TRUE)
+option(LHAPDF_DISABLED "Disables LHAPDF support." TRUE)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
@@ -20,6 +21,7 @@ include(CMake/EnableCUDAAndThrust.cmake)
 include(CMake/EnableHepMC3.cmake)
 include(CMake/EnableHDF5.cmake)
 include(CMake/EnableApes.cmake)
+include(CMake/EnableLHAPDF.cmake)
 
 if (NOT GENERATOR_IS_MULTI_CONFIG)
   message(STATUS "This is a ${CMAKE_BUILD_TYPE} build.")
@@ -102,6 +104,8 @@ set(BG2_LIB_SOURCES
   src/apes_interface.h
   src/massless_rambo_kernel.h
   src/mass_dresser_kernel.h
+  src/lhapdf_interface.cpp
+  src/lhapdf_interface.h
   src/cuts.cpp
   src/cuts.h
   src/helicity.cpp
@@ -222,13 +226,17 @@ if (NOT MPI_DISABLED)
 endif()
 
 if (APES_FOUND)
-  message("Linking apes")
-  message(${APES_INCLUDE_DIR})
   target_link_libraries(bg2 apes Channel Integrator Tools fmt)
   target_link_libraries(bg2_test apes Channel Integrator Tools fmt)
   target_include_directories(bg2lib PUBLIC ${APES_INCLUDE_DIR})
-  target_include_directories(bg2 PUBLIC ${APES_INCLUDE_DIR})
-  target_include_directories(bg2_test PUBLIC ${APES_INCLUDE_DIR})
+#  target_include_directories(bg2 PUBLIC ${APES_INCLUDE_DIR})
+#  target_include_directories(bg2_test PUBLIC ${APES_INCLUDE_DIR})
+endif()
+
+if (LHAPDF_FOUND)
+  target_link_libraries(bg2 ${LHAPDF_LIBRARIES})
+  target_link_libraries(bg2_test ${LHAPDF_LIBRARIES})
+  target_include_directories(bg2lib PUBLIC ${LHAPDF_INCLUDE_DIRS})
 endif()
 
 configure_file (
