@@ -24,79 +24,79 @@ void Settings::read(int argc, char** argv)
   // physics
   parser.add_argument("-p", "--process")
       .help("selects process")
-      .default_value(std::string("d u -> d u"));
+      .default_value(process);
   parser.add_argument("-F", "--fixed-helicities")
       .help("selects a fixed helicity")
-      .default_value(std::string{});
+      .default_value(helicity_settings.fixed_helicities);
   parser.add_argument("-m", "--me2-only")
       .help("enables integration over |ME|^2 only")
-      .default_value(false)
+      .default_value(me2_only)
       .implicit_value(true);
 
   // debugging
   parser.add_argument("-M", "--dummy-color-factors-allowed")
       .help("sets colour factors to `1' when no colour factor file is found")
-      .default_value(false)
+      .default_value(dummy_colour_factors_allowed)
       .implicit_value(true);
   parser.add_argument("-d", "--debug")
       .help("selects maximum output velocity")
-      .default_value(false)
+      .default_value(msg_verbosity >= Msg::Verbosity::debug)
       .implicit_value(true);
   parser.add_argument("-g", "--diagnostic-output-enabled")
       .help("enables diagnostic output")
-      .default_value(false)
+      .default_value(diagnostic_output_enabled)
       .implicit_value(true);
 
   // Monte Carlo arguments
   parser.add_argument("-b", "--batch-size")
       .help("sets event batch size")
-      .default_value(1)
+      .default_value(batch_size)
       .scan<'d', int>();
   parser.add_argument("-n", "--n-batches")
       .help("sets number of event batches")
-      .default_value(1)
+      .default_value(n_batches)
       .scan<'d', int>();
   parser.add_argument("-S", "--helicity-summing")
       .help("enables helicity summing")
-      .default_value(std::string{});
+      .default_value(helicity_settings.treatment == Helicity_treatment::summed);
   parser.add_argument("-w", "--unweighting-disabled")
       .help("disables event unweighting")
-      .default_value(false)
+      .default_value(unweighting_disabled)
       .implicit_value(true);
 
   // steering program output
   parser.add_argument("-q", "--quiet")
       .help("selects low output verbosity")
-      .default_value(false)
+      .default_value(msg_verbosity >= Msg::Verbosity::warn)
       .implicit_value(true);
   parser.add_argument("-V", "--verbose")
       .help("selects high output verbosity")
-      .default_value(false)
+      .default_value(msg_verbosity >= Msg::Verbosity::verbose)
       .implicit_value(true);
   parser.add_argument("-c", "--no-color")
       .help("never use colored output")
-      .default_value(false)
+      .default_value(msg_colourfulness == Msg::Colourfulness::never)
       .implicit_value(true);
   parser.add_argument("-C", "--color")
       .help("always use colored output")
-      .default_value(false)
+      .default_value(msg_colourfulness == Msg::Colourfulness::always)
       .implicit_value(true);
   parser.add_argument("-o", "--output")
       .help("selects event output path")
-      .default_value(std::string{});
+      .default_value(event_output_path);
   parser.add_argument("-Q", "--output-disabled")
       .help("disables event output")
-      .default_value(false)
+      .default_value(event_output_disabled)
       .implicit_value(true);
   parser.add_argument("-z", "--zero-weight-output-disabled")
       .help("disables zero-weight event output")
-      .default_value(false)
+      .default_value(!zero_weight_event_output_enabled)
       .implicit_value(true);
 
   // GPU options
   parser.add_argument("-D", "--device")
       .help("selects GPU device ID")
-      .default_value(1)
+      .default_value(device_id)
       .scan<'d', int>();
 
   try {
