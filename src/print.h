@@ -18,12 +18,16 @@ enum class Verbosity {
   verbose, // additionally, lots of only occasionally relevant information
   debug    // additionally, information only relevant for debugging
 };
+Verbosity to_verbosity(const std::string&);
+std::string to_string(Verbosity);
 
 enum class Colourfulness {
   automatic, // use heuristics to determine if output is coloured
   always,
   never
 };
+Colourfulness to_colourfulness(const std::string&);
+std::string to_string(Colourfulness);
 
 inline Verbosity verbosity {Verbosity::info};
 inline Colourfulness colourfulness {Colourfulness::automatic};

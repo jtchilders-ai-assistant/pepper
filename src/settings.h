@@ -3,6 +3,9 @@
 
 #include "helicity_configurations.h"
 #include "print.h"
+#include <filesystem>
+#include <memory>
+#include <mini/ini.h>
 #include <string>
 #include <unordered_map>
 
@@ -10,6 +13,8 @@
 struct Settings {
   Settings();
   void read(int argc, char** argv);
+  void write_resolved_settings();
+  std::filesystem::path ini_path {"bg2.ini"};
   std::string process {"d u -> d u"};
   double e_cms {14000};
   std::string data_path {"."};
@@ -26,6 +31,10 @@ struct Settings {
   bool zero_weight_event_output_enabled {false};
   bool unweighting_disabled {false};
   bool diagnostic_output_enabled {false};
+
+private:
+  std::shared_ptr<mINI::INIFile> ini_file;
+  mINI::INIStructure ini_structure;
 };
 
 #endif

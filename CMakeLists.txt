@@ -51,6 +51,7 @@ add_compile_options(
 
 include_directories(.)
 include_directories(BEFORE SYSTEM src/boost)
+include_directories(BEFORE SYSTEM extern/mINI/src)
 
 set(BG2_LIB_SOURCES
   src/compiler_warning_macros.h
@@ -234,3 +235,4 @@ if("${isSystemDir}" STREQUAL "-1")
 endif("${isSystemDir}" STREQUAL "-1")
 
 install(TARGETS bg2 DESTINATION bin)
+install(FILES examples/defaults.ini DESTINATION share/bg2/examples)

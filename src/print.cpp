@@ -5,6 +5,72 @@
 
 using namespace Msg;
 
+Verbosity Msg::to_verbosity(const std::string& s)
+{
+  auto c = std::tolower(s[0]);
+  switch (c) {
+  case 'e':
+    return Verbosity::error;
+  case 'w':
+    return Verbosity::warn;
+  case 'i':
+    return Verbosity::info;
+  case 'v':
+    return Verbosity::verbose;
+  case 'd':
+    return Verbosity::debug;
+  default:
+    throw std::invalid_argument {"`" + s +
+                                 "' can not be translated to a verbosity."};
+  }
+}
+std::string Msg::to_string(Verbosity v)
+{
+  switch (v) {
+  case Verbosity::error:
+    return "error";
+  case Verbosity::warn:
+    return "warn";
+  case Verbosity::info:
+    return "info";
+  case Verbosity::verbose:
+    return "verbose";
+  case Verbosity::debug:
+    return "debug";
+  }
+  assert(false);
+  return "unknown";
+}
+
+Colourfulness Msg::to_colourfulness(const std::string& s)
+{
+  auto c = std::tolower(s[1]);
+  switch (c) {
+  case 'e':
+    return Colourfulness::never;
+  case 'u':
+    return Colourfulness::automatic;
+  case 'l':
+    return Colourfulness::always;
+  default:
+    throw std::invalid_argument {"`" + s +
+                                 "' can not be translated to a colourfulness."};
+  }
+}
+std::string Msg::to_string(Colourfulness c)
+{
+  switch (c) {
+  case Colourfulness::never:
+    return "never";
+  case Colourfulness::automatic:
+    return "automatic";
+  case Colourfulness::always:
+    return "always";
+  }
+  assert(false);
+  return "unknown";
+}
+
 void Msg::configure(const Settings& s)
 {
   verbosity = s.msg_verbosity;

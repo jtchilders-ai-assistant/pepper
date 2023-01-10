@@ -1,15 +1,26 @@
 #include "settings.h"
+#include "paths.h"
 #include "print.h"
 #include "system.h"
 #include <argparse/argparse.hpp>
 #include <cassert>
 #include <iostream>
+#include <mini/ini.h>
 #include <string>
+
+namespace fs = std::filesystem;
 
 void print_help_and_exit_with_error(const argparse::ArgumentParser& parser)
 {
   std::cerr << parser;
   std::exit(1);
+}
+
+bool stob(const std::string& s)
+{
+  if (s == "false" || s == "0" || s == "no" || s == "none")
+    return false;
+  return true;
 }
 
 Settings::Settings()
@@ -19,86 +30,76 @@ Settings::Settings()
 
 void Settings::read(int argc, char** argv)
 {
+  // The parsing logic is as follows:
+  // 1. Read positional cmd line argument to possibly override the ini file path.
+  // 2. Write ini file contents into the ini structure.
+  // 3. Read optional cmd line arguments and if present, override the
+  //    corresponding ini structure fields.
+  // 4. Finally we can parse the string-typed ini structure fields into typed
+  //    Setting data members.
+  // Note that we ignore ArgumentParser's typed parsing capabilities on
+  // purpose, because we anyway need to parse string-typed ini structure
+  // fields.
+
   argparse::ArgumentParser parser(PROJECT_NAME, PROJECT_VERSION);
 
-  // physics
+  // the ini path can optionally be set as a positional argument
+  parser.add_argument("runcard_path")
+      .help("set runcard path")
+      .nargs(argparse::nargs_pattern::optional)
+      .default_value(std::string{ini_path});
+
+  // declare main options
   parser.add_argument("-p", "--process")
-      .help("selects process")
-      .default_value(process);
-  parser.add_argument("-F", "--fixed-helicities")
-      .help("selects a fixed helicity")
-      .default_value(helicity_settings.fixed_helicities);
-  parser.add_argument("-m", "--me2-only")
-      .help("enables integration over |ME|^2 only")
-      .default_value(me2_only)
-      .implicit_value(true);
-
-  // debugging
-  parser.add_argument("-M", "--dummy-color-factors-allowed")
-      .help("sets colour factors to `1' when no colour factor file is found")
-      .default_value(dummy_colour_factors_allowed)
-      .implicit_value(true);
-  parser.add_argument("-d", "--debug")
-      .help("selects maximum output velocity")
-      .default_value(msg_verbosity >= Msg::Verbosity::debug)
-      .implicit_value(true);
-  parser.add_argument("-g", "--diagnostic-output-enabled")
-      .help("enables diagnostic output")
-      .default_value(diagnostic_output_enabled)
-      .implicit_value(true);
-
-  // Monte Carlo arguments
+      .help("select process");
   parser.add_argument("-b", "--batch-size")
-      .help("sets event batch size")
-      .default_value(batch_size)
-      .scan<'d', int>();
+      .help("set event batch size");
   parser.add_argument("-n", "--n-batches")
-      .help("sets number of event batches")
-      .default_value(n_batches)
-      .scan<'d', int>();
-  parser.add_argument("-S", "--helicity-summing")
-      .help("enables helicity summing")
-      .default_value(helicity_settings.treatment == Helicity_treatment::summed);
-  parser.add_argument("-w", "--unweighting-disabled")
-      .help("disables event unweighting")
-      .default_value(unweighting_disabled)
-      .implicit_value(true);
-
-  // steering program output
+      .help("set number of event batches");
   parser.add_argument("-q", "--quiet")
-      .help("selects low output verbosity")
-      .default_value(msg_verbosity >= Msg::Verbosity::warn)
+      .help("use minimum output verbosity")
       .implicit_value(true);
   parser.add_argument("-V", "--verbose")
-      .help("selects high output verbosity")
-      .default_value(msg_verbosity >= Msg::Verbosity::verbose)
+      .help("use high output verbosity")
       .implicit_value(true);
-  parser.add_argument("-c", "--no-color")
+  parser.add_argument("-d", "--debug")
+      .help("use maximum output verbosity")
+      .implicit_value(true);
+  parser.add_argument("--no-color")
       .help("never use colored output")
-      .default_value(msg_colourfulness == Msg::Colourfulness::never)
       .implicit_value(true);
-  parser.add_argument("-C", "--color")
+  parser.add_argument("--color")
       .help("always use colored output")
-      .default_value(msg_colourfulness == Msg::Colourfulness::always)
+      .implicit_value(true);
+  parser.add_argument("-D", "--device")
+      .help("select GPU device ID");
+  parser.add_argument("-S", "--helicity-summing")
+      .help("enable/configure helicity summing")
+      .implicit_value(std::string{"true"});
+
+  // declare events options
+  parser.add_argument("-Q", "--output-disabled")
+      .help("disable event output")
       .implicit_value(true);
   parser.add_argument("-o", "--output")
-      .help("selects event output path")
-      .default_value(event_output_path);
-  parser.add_argument("-Q", "--output-disabled")
-      .help("disables event output")
-      .default_value(event_output_disabled)
-      .implicit_value(true);
+      .help("set event output path");
   parser.add_argument("-z", "--zero-weight-output-disabled")
-      .help("disables zero-weight event output")
-      .default_value(!zero_weight_event_output_enabled)
+      .help("disable zero-weight event output")
       .implicit_value(true);
 
-  // GPU options
-  parser.add_argument("-D", "--device")
-      .help("selects GPU device ID")
-      .default_value(device_id)
-      .scan<'d', int>();
+  // declare dev options
+  parser.add_argument("-g", "--diagnostic-output-enabled")
+      .help("enable diagnostic output")
+      .implicit_value(true);
+  parser.add_argument("--me2-only")
+      .help("integrate over |ME|^2 only")
+      .implicit_value(true);
+  parser.add_argument("--dummy-color-factors-allowed")
+      .help("set colour factors to `1' if no colour factor file is found");
+  parser.add_argument("--fixed-helicities")
+      .help("select a fixed helicity configuration");
 
+  // parse command line arguments
   try {
     parser.parse_args(argc, argv);
   }
@@ -109,74 +110,171 @@ void Settings::read(int argc, char** argv)
     std::exit(1);
   }
 
-  process = parser.get<std::string>("--process");
-  batch_size = parser.get<int>("--batch-size");
-  n_batches = parser.get<int>("--n-batches");
-  me2_only = parser.get<bool>("--me2-only");
-  dummy_colour_factors_allowed =
-      parser.get<bool>("--dummy-color-factors-allowed");
-  device_id = parser.get<int>("--device");
-  event_output_path = parser.get<std::string>("--output");
-  event_output_disabled = parser.get<bool>("--output-disabled");
-  zero_weight_event_output_enabled =
-      !parser.get<bool>("--zero-weight-output-disabled");
-  unweighting_disabled =
-      parser.get<bool>("--unweighting-disabled");
-  diagnostic_output_enabled =
-      parser.get<bool>("--diagnostic-output-enabled");
-
-  if (parser.is_used("--helicity-summing")) {
-    helicity_settings.treatment = Helicity_treatment::summed;
-    auto optarg {parser.get<std::string>("--helicity-summing")};
-    if (optarg != "") {
-      try {
-        helicity_settings.summing_options = to_helicity_summing_options(optarg);
-      }
-      catch (std::invalid_argument& e) {
-        ERROR("While parsing value for option `-S|--helicity-summing': ", e.what());
-        print_help_and_exit_with_error(parser);
-      }
+  ini_path = parser.get<std::string>("runcard_path");
+  if (ini_path == "-")
+    ini_path = "";
+  if (ini_path != "") {
+    if (fs::exists(ini_path)) {
+      ini_file = std::make_shared<mINI::INIFile>(ini_path);
+    }
+    else if (parser.is_used("runcard_path")) {
+      ERROR("There is not file at the given runcard path `", ini_path, "'.");
+      std::exit(1);
     }
   }
-  if (parser.is_used("--fixed-helicities")) {
-    helicity_settings.fixed_helicities = parser.get<std::string>("--fixed-helicities");
-    if (helicity_settings.fixed_helicities != "") {
-      WARN("`-F|--fixed-helicities' is a debugging option.\n",
-           "Its ordering is not related to the ordering of the particles in\n"
-           "the process definition, but to the so-called base dyck ordering.");
-    }
-    helicity_settings.treatment = Helicity_treatment::fixed;
-  }
 
+  // load runcard
+  if (ini_file)
+    ini_file->read(ini_structure);
+
+  // write main options to ini structure
+  if (auto fn = parser.present("--process")) {
+    ini_structure["main"]["process"] = *fn;
+  }
+  if (auto fn = parser.present("--batch-size")) {
+    ini_structure["main"]["batch_size"] = *fn;
+  }
+  if (auto fn = parser.present("--n-batches")) {
+    ini_structure["main"]["n_batches"] = *fn;
+  }
   int n_verbosity_flags {0};
   if (parser.is_used("--quiet")) {
-    msg_verbosity = Msg::Verbosity::warn;
     n_verbosity_flags++;
-  }
-  if (parser.is_used("--debug")) {
-    msg_verbosity = Msg::Verbosity::debug;
-    n_verbosity_flags++;
+    ini_structure["main"]["verbosity"] = "warn";
   }
   if (parser.is_used("--verbose")) {
-    msg_verbosity = Msg::Verbosity::verbose;
     n_verbosity_flags++;
+    ini_structure["main"]["verbosity"] = "verbose";
+  }
+  if (parser.is_used("--debug")) {
+    n_verbosity_flags++;
+    ini_structure["main"]["verbosity"] = "debug";
   }
   if (n_verbosity_flags > 1) {
     ERROR("Only one of --quiet|-q, --verbose|-v, or --debug|-d may be used.");
     print_help_and_exit_with_error(parser);
   }
-
   int n_colour_flags {0};
   if (parser.is_used("--no-color")) {
-      msg_colourfulness = Msg::Colourfulness::never;
-      n_colour_flags++;
+    n_colour_flags++;
+    ini_structure["main"]["color"] = "never";
   }
   if (parser.is_used("--color")) {
-      msg_colourfulness = Msg::Colourfulness::always;
-      n_colour_flags++;
+    n_colour_flags++;
+    ini_structure["main"]["color"] = "always";
   }
   if (n_colour_flags > 1) {
     ERROR("Only one of --color|-C or --no-color|-c may be used.");
     print_help_and_exit_with_error(parser);
+  }
+  if (auto fn = parser.present("--device")) {
+    ini_structure["main"]["device"] = *fn;
+  }
+  if (auto fn = parser.present("--helicity-summing")) {
+    ini_structure["main"]["helicity_summing"] = *fn;
+  }
+
+  // write events options to ini structure
+  if (auto fn = parser.present("--output")) {
+    ini_structure["events"]["output_path"] = *fn;
+  }
+  if (parser.is_used("--zero-weight-output-disabled")) {
+    ini_structure["events"]["zero_weight_output_disabled"] = "true";
+  }
+  if (parser.is_used("--output-disabled")) {
+    ini_structure["events"]["output_disabled"] = "true";
+  }
+
+  // write dev options to ini structure
+  if (parser.is_used("--diagnostic-output-enabled")) {
+    ini_structure["dev"]["diagnostic_output_enabled"] = "true";
+  };
+  if (parser.is_used("--me2-only")) {
+    ini_structure["dev"]["me2_only"] = "true";
+  };
+  if (parser.is_used("--dummy-color-factors-allowed")) {
+    ini_structure["dev"]["dummy_color_factors_allowed"] = "true";
+  };
+  if (auto fn = parser.present("--fixed-helicities")) {
+    ini_structure["dev"]["fixed_helicities"] = *fn;
+  };
+
+  for (const auto& [section, collection] : ini_structure) {
+    //println("[", section, "]");
+
+    for (auto const& [key, value] : collection) {
+    //println(key, " = ", value);
+
+      if (section == "main") {
+        if (key == "process")
+          process = value;
+        else if (key == "batch_size")
+          batch_size = std::stoi(value);
+        else if (key == "n_batches")
+          n_batches = std::stoi(value);
+        else if (key == "verbosity")
+          msg_verbosity = Msg::to_verbosity(value);
+        else if (key == "color")
+          msg_colourfulness = Msg::to_colourfulness(value);
+        else if (key == "device")
+          device_id = std::stoi(value);
+        else if (key == "helicity_summing" && stob(value)) {
+          helicity_settings.treatment = Helicity_treatment::summed;
+          if (value != "") {
+            helicity_settings.summing_options = to_helicity_summing_options(value);
+          }
+        }
+      }
+
+      else if (section == "events") {
+        if (key == "output_disabled")
+          event_output_disabled = stob(value);
+        else if (key == "output_path" && stob(value))
+          event_output_path = value;
+        else if (key == "zero_weight_output_disabled")
+          zero_weight_event_output_enabled = !stob(value);
+      }
+
+      else if (section == "dev") {
+        if (key == "me2_only")
+          me2_only = stob(value);
+        else if (key == "dummy_color_factors_allowed")
+          dummy_colour_factors_allowed = stob(value);
+        else if (key == "diagnostic_output_enabled")
+          diagnostic_output_enabled = stob(value);
+        else if (key == "fixed_helicities" && stob(value)) {
+          helicity_settings.fixed_helicities = value;
+          if (helicity_settings.fixed_helicities != "") {
+            WARN("`-F|--fixed-helicities' is a debugging option.\n",
+                 "Its ordering is not related to the ordering of the particles in\n"
+                 "the process definition, but to the so-called base dyck ordering.");
+          }
+          helicity_settings.treatment = Helicity_treatment::fixed;
+        }
+      }
+    }
+  }
+}
+
+void Settings::write_resolved_settings()
+{
+  // write ini file with all resolved settings (i.e. with overrides from the cmd
+  // line applied)
+  if (ini_file) {
+    fs::path ini_filename {ini_path.filename()};
+
+    fs::path tmp_path {fs::path{Paths::diagnostics}};
+    tmp_path /= ini_filename;
+    tmp_path += ".original";
+
+    fs::path storage_path {fs::path{Paths::diagnostics}};
+    storage_path /= "resolved.ini";
+
+    fs::copy(ini_path, tmp_path, fs::copy_options::update_existing);
+
+    ini_file->write(ini_structure, true);
+
+    fs::rename(ini_path, storage_path);
+    fs::rename(tmp_path, ini_path);
   }
 }
