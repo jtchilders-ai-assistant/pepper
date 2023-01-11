@@ -242,7 +242,7 @@ void Settings::read(int argc, char** argv)
           device_id = std::stoi(value);
         else if (key == "helicity_summing" && stob(value)) {
           helicity_settings.treatment = Helicity_treatment::summed;
-          if (value != "") {
+          if (value != "true") {
             helicity_settings.summing_options = to_helicity_summing_options(value);
           }
         }
