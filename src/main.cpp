@@ -56,7 +56,8 @@ int main(int argc, char* argv[])
   s.ps_generator = "Apes";
   run_generator(s);
 
-  if (s.diagnostic_output_enabled) {
+  if (Mpi::is_main_rank() && s.diagnostic_output_enabled) {
+    s.write_resolved_settings();
     std::ofstream file {Paths::diagnostics + "/timers.csv"};
     Timing::print_durations(file);
   }

@@ -17,11 +17,14 @@ set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 
 set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/CMake")
 
+include(CMake/EnableGit.cmake)
 include(CMake/EnableCUDAAndThrust.cmake)
 include(CMake/EnableHepMC3.cmake)
 include(CMake/EnableHDF5.cmake)
 include(CMake/EnableApes.cmake)
 include(CMake/EnableLHAPDF.cmake)
+
+add_subdirectory(extern/argparse)
 
 if (NOT GENERATOR_IS_MULTI_CONFIG)
   message(STATUS "This is a ${CMAKE_BUILD_TYPE} build.")
@@ -52,6 +55,7 @@ add_compile_options(
 
 include_directories(.)
 include_directories(BEFORE SYSTEM src/boost)
+include_directories(BEFORE SYSTEM extern/mINI/src)
 
 set(BG2_LIB_SOURCES
   src/compiler_warning_macros.h
@@ -154,6 +158,8 @@ if (HDF5_FOUND)
   target_link_libraries(bg2lib HighFive)
 endif()
 
+target_link_libraries(bg2lib argparse)
+
 if (CUDA_FOUND)
   set_source_files_properties(
     src/colour_factors.cpp
@@ -253,3 +259,4 @@ if("${isSystemDir}" STREQUAL "-1")
 endif("${isSystemDir}" STREQUAL "-1")
 
 install(TARGETS bg2 DESTINATION bin)
+install(FILES examples/defaults.ini DESTINATION share/bg2/examples)
