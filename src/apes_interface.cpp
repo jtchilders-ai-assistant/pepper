@@ -148,6 +148,7 @@ Apes::Apes(const Process& proc, const Settings& s){
   auto mappings = apes::ConstructChannels(s.e_cms, particles, model,
                                           apes_cuts, settings.num_s_channels);
 
+  apes::Random::Instance().Seed(4);
   // Setup integrator
   //apess::Integrand<apes::FourVector> integrand;
   for(auto &mapping : mappings) {
@@ -177,13 +178,20 @@ void Apes::fill_momenta(Event_data& evt) const {
   const size_t n = evt.n_ptcl();
 
   std::vector<apes::FourVector> point(n);
+  int failed{0};
   for (int i {0}; i < evt.batch_size(); ++i) {
     // generate Apes point
     while (true) {
       integrator.GeneratePoint(integrand, point);
+
       // need these two to make sure the apes point is valid
+      // TODO: need to figure out why apes is creating too large momenta
       if(std::isnan(point[0][0])) continue;
-      if(std::abs(point[0][0]) > 7000) continue;
+      if(std::abs(point[0][0]) > 7000) {
+        ++failed;
+        continue;
+      }
+
       // fill point into data structure
       for (size_t p{0}; p < n; ++p){
         evt.e(i,p) = point[p][0];
@@ -191,17 +199,20 @@ void Apes::fill_momenta(Event_data& evt) const {
         evt.py(i,p) = point[p][2];
         evt.pz(i,p) = point[p][3];
       }
-      evt.x1(i) = std::abs(point[0][0] / e_cms / 2);
-      evt.x2(i) = std::abs(point[1][0] / e_cms / 2);
+      evt.x1(i) = std::abs(point[0][0] / (e_cms / 2));
+      evt.x2(i) = std::abs(point[1][0] / (e_cms / 2));
       break;
     }
   }
+
 }
 
 void Apes::update_weights(Event_data& evt) const {
   const size_t n = evt.n_ptcl();
   std::vector<apes::FourVector> point(n);
   for (int i {0}; i < evt.batch_size(); ++i) {
+    if(evt.w(i) == 0) continue;;
+
     // fill point into data structure
     for (size_t p{0}; p < n; ++p){
       point[p][0] = evt.e(i,p);
@@ -209,7 +220,7 @@ void Apes::update_weights(Event_data& evt) const {
       point[p][2] = evt.py(i,p);
       point[p][3] = evt.pz(i,p);
     }
-    double wgt = integrator.GenerateWeight(integrand, point,-1);
+    double wgt = integrator.GenerateWeight(integrand, point, -1);
     evt.w(i) = wgt;
   }
 
