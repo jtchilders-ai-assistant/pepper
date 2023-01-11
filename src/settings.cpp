@@ -1,4 +1,5 @@
 #include "settings.h"
+#include "mpi.h"
 #include "paths.h"
 #include "print.h"
 #include "system.h"
@@ -41,7 +42,28 @@ void Settings::read(int argc, char** argv)
   // purpose, because we anyway need to parse string-typed ini structure
   // fields.
 
-  argparse::ArgumentParser parser(PROJECT_NAME, PROJECT_VERSION);
+  argparse::ArgumentParser parser(PROJECT_NAME, PROJECT_VERSION,
+                                  argparse::default_arguments::none);
+
+  parser.add_argument("-h", "--help")
+      .action([&](const std::string&) {
+        if (Mpi::is_main_rank())
+          print(parser.help().str());
+        Mpi::finalise();
+        std::exit(0);
+      })
+      .help("show help message and exit")
+      .implicit_value(true);
+
+  parser.add_argument("-v", "--version")
+      .action([&](const std::string&) {
+        if (Mpi::is_main_rank())
+          println(PROJECT_VERSION);
+        Mpi::finalise();
+        std::exit(0);
+      })
+      .help("show version information and exit")
+      .implicit_value(true);
 
   // the ini path can optionally be set as a positional argument
   parser.add_argument("runcard_path")
