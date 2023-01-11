@@ -124,6 +124,10 @@ Apes::Apes(const Process& proc, const Settings& s){
   apes::Model model(combine);
   set_model_masses(model);
 
+  // set private variables
+  e_cms = s.e_cms;
+  _flux_factor = 1.0 / (2 * e_cms * e_cms);
+
   // create vector of particles we need for the apes init
   // TODO: we can probable use a reference to the proc particle container
   std::vector<int> particles;
@@ -161,10 +165,10 @@ Apes::Apes(const Process& proc, const Settings& s){
   integrator = apes::MultiChannel (integrand.NDims(), integrand.NChannels(), {});
 
   // this needs to be synchronized with the internal variables
-  auto& params = integrator.Parameters();
-  params.ncalls = 50000;
-  params.niterations = 10;
-  params.refine_size = 1;
+  // auto& params = integrator.Parameters();
+  // params.ncalls = 50000;
+  // params.niterations = 10;
+  // params.refine_size = 1;
 
 }
 
@@ -205,7 +209,7 @@ void Apes::update_weights(Event_data& evt) const {
       point[p][2] = evt.py(i,p);
       point[p][3] = evt.pz(i,p);
     }
-    double wgt = integrator.GenerateWeight(integrand, point);
+    double wgt = integrator.GenerateWeight(integrand, point,-1);
     evt.w(i) = wgt;
   }
 

@@ -23,7 +23,7 @@ Generator::Generator(const Settings& s, const SM_parameters& sm, Process _proc)
       evt {proc, hel_conf, perm.n(), s.batch_size}, bg {proc.n_ptcl(), sm},
       unweighter {-1.0}, me2_only {s.me2_only}, diagnostic_output_enabled {
         s.diagnostic_output_enabled},
-      pdf (_proc, s)
+      pdf (proc, s)
 {
   // Phase-Space Generator depends in settings
   if(s.ps_generator == "Rambo"){
@@ -223,8 +223,10 @@ void Generator::setup_unweighting()
       cuts.fill(evt);
       const int n_passed = evt.n_nonzero();
       if (n_passed != 0) {
-        if (!me2_only)
+        if (!me2_only){
           rambo->update_weights(evt);
+          pdf.add_pdf_to_weights(evt);
+        }
         colour_summer.reset_me2(evt);
         if (should_precalculate_all_external_states) {
           hel_conf.precalculate_all_external_states(evt, proc);
@@ -353,8 +355,10 @@ MC_result Generator::generate_batches(int n_batches)
     int n_nonzero {n_passed};
     if (n_passed != 0) {
 
-      if (!me2_only)
+      if (!me2_only){
         rambo->update_weights(evt);
+        pdf.add_pdf_to_weights(evt);
+      }
       evt.debug_w(0);
       colour_summer.reset_me2(evt);
       evt.debug_p(0);

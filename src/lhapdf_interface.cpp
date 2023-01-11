@@ -2,10 +2,11 @@
 
 #if LHAPDF_FOUND
 
-PDF::PDF(const Process& proc, const Settings& s, double){
+PDF::PDF(const Process& proc, const Settings& s, double scale){
   id1 = proc[0];
   id2 = proc[1];
   gridpdf = new LHAPDF::GridPDF (s.pdfset, s.pdfmember);
+  fixed_scale = scale;
 }
 
 void PDF::add_pdf_to_weights(Event_data & evt) const {
