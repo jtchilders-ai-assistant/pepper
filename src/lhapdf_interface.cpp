@@ -3,6 +3,7 @@
 #if LHAPDF_FOUND
 
 PDF::PDF(const Process& proc, const Settings& s, double scale){
+  if(s.me2_only) return;
   id1 = proc[0];
   id2 = proc[1];
   gridpdf = new LHAPDF::GridPDF (s.pdfset, s.pdfmember);
