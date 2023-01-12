@@ -26,7 +26,7 @@ Generator::Generator(const Settings& s, const SM_parameters& sm, Process _proc)
       pdf (proc, s)
 {
   // Phase-Space Generator depends in settings
-  rambo = create_phase_space_generator(proc,s);
+  psi = create_phase_space_generator(proc,s);
 
   // Only when an external lepton pair is present, we need to do another
   // recursion pass with the Z as a propagator (instead of the photon).
@@ -83,7 +83,7 @@ void Generator::optimise()
     // Could this be the most numerically stable way even to find them?
     // You can test this by just commenting out the fill_r line.
     rng.fill(_evt);
-    rambo->fill_momenta(_evt);
+    psi->fill_momenta(_evt);
     cuts.fill(_evt);
     const int n_passed = _evt.n_nonzero();
     if (!n_passed) {
@@ -212,12 +212,12 @@ void Generator::setup_unweighting()
     while (iter_result.n_nonzero < n_nonzero_min) {
 
       rng.fill(evt);
-      rambo->fill_momenta(evt);
+      psi->fill_momenta(evt);
       cuts.fill(evt);
       const int n_passed = evt.n_nonzero();
       if (n_passed != 0) {
         if (!me2_only){
-          rambo->update_weights(evt);
+          psi->update_weights(evt);
           pdf.add_pdf_to_weights(evt);
         }
         colour_summer.reset_me2(evt);
@@ -342,14 +342,14 @@ MC_result Generator::generate_batches(int n_batches)
        ++b) {
     rng.fill(evt);
     evt.debug_r(0);
-    rambo->fill_momenta(evt);
+    psi->fill_momenta(evt);
     cuts.fill(evt);
     const int n_passed {evt.n_nonzero()};
     int n_nonzero {n_passed};
     if (n_passed != 0) {
 
       if (!me2_only){
-        rambo->update_weights(evt);
+        psi->update_weights(evt);
         pdf.add_pdf_to_weights(evt);
       }
       evt.debug_w(0);
@@ -492,7 +492,7 @@ double Generator::prefactor() const
   prefac *= proc.final_state_symmetry_factor();
   prefac *= hel_conf.sampling_factor();
   if (!me2_only) {
-    prefac *= rambo->flux_factor();
+    prefac *= psi->flux_factor();
     prefac *= 3.89379656e8; // conversion from natural units to GeV
   }
   if (hel_conf.settings().parity_symmetric_summing())

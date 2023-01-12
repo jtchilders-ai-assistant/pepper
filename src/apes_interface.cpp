@@ -2,11 +2,11 @@
 #include "sm.h"
 
 #if APES_FOUND && !CUDA_FOUND
+// TODO replace these with functions from sm.h
 bool isjet(int pid){
   if((-5 <= pid and pid <= 5) or pid == 21) return true;
   return false;
 }
-
 bool isLepton(int pid){
   if(pid == 11 or pid == -11) return true;
   return false;
@@ -14,6 +14,7 @@ bool isLepton(int pid){
 
 
 std::vector<int> combine(int i, int j) {
+  // TODO can we easily extract this from our recursion?
   if((i == 21 && j == 23) || (i == 23 && j == 21)) return {};
   if(i == 21 && j == 21) return {21};
   if((i == 11 and j == -11) or (i==-11 and j == 11)) return {23};
@@ -171,7 +172,6 @@ void Apes::fill_momenta(Event_data& evt) const {
   const size_t n = evt.n_ptcl();
 
   std::vector<apes::FourVector> point(n);
-  int failed{0};
   for (int i {0}; i < evt.batch_size(); ++i) {
     // generate Apes point
     while (true) {
@@ -180,10 +180,7 @@ void Apes::fill_momenta(Event_data& evt) const {
       // need these two to make sure the apes point is valid
       // TODO: need to figure out why apes is creating too large momenta
       if(std::isnan(point[0][0])) continue;
-      if(std::abs(point[0][0]) > e_cms / 2) {
-        ++failed;
-        continue;
-      }
+      if(std::abs(point[0][0]) > e_cms / 2) continue;
 
       // fill point into data structure
       for (size_t p{0}; p < n; ++p){

@@ -15,17 +15,17 @@
 #include "event_data.h"
 #include "process.h"
 
-namespace detail{
-  struct apes_cuts{
+namespace detail {
+  struct apes_cuts {
     double dR;
     double smin;
     double ptmin;
     double etamax;
   };
 
-  struct apes_settings{
-    int num_s_channels{99};
-    int num_vegas_bins{20};
+  struct apes_settings {
+    int num_s_channels {99};
+    int num_vegas_bins {20};
   };
 };
 
