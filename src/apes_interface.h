@@ -52,6 +52,7 @@ public:
   size_t Dimensions() const { return integrator.Dimensions(); }
 
 private:
+  mutable int n_errors {0};
   double _flux_factor;
   apes::MultiChannel integrator;
   // TODO: can we use the BG2 Four-Vector class?

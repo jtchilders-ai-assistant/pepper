@@ -12,6 +12,20 @@ CUDA_CALLABLE
 inline void cuts_kernel(KERNEL_EVT_DATA_T& evt, int i, const detail::Cuts_data& cuts)
 {
   evt.w(i) = 1.0;
+
+  // check if momentum is valid
+  if(std::isnan(evt.e(i,0))){
+    evt.w(i) = 0.0;
+    return;
+  }
+
+  // check if invariant masses of incoming partons is "small" enough
+  double m2 = evt.e(i,0)*evt.e(i,1) - evt.px(i,0)*evt.px(i,1) - evt.py(i,0)*evt.py(i,1) - evt.pz(i,0)*evt.pz(i,1);
+  if(m2 > 14000*14000 || (-evt.e(i,0) > 7000 || -evt.e(i,1) > 7000)) {
+    evt.w(i) = 0.0;
+    return;
+  }
+
   // Check (pseudo-)rapidity, which are the same in the massless case we
   // consider here
   for (int ptcl {2}; ptcl < evt.n_ptcl(); ptcl++) {

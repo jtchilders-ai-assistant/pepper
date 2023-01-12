@@ -16,12 +16,17 @@ void PDF::add_pdf_to_weights(Event_data & evt) const {
   // 'usual' way for now
   double x1, x2, xfx1, xfx2, pdffact;
   for (int i {0}; i < evt.batch_size(); ++i) {
-    x1 = evt.x1(i);
-    x2 = evt.x2(i);
-    xfx1 = gridpdf->xfxQ2(id1,x1,fixed_scale);
-    xfx2 = gridpdf->xfxQ2(id2,x2,fixed_scale);
-    pdffact = xfx1 * xfx2 / (x1*x1 * x2*x2);
-    evt.w(i) *= pdffact;
+    // this is probably not ideal, might break the lock on gpus
+    // currently required because apes can produce too large momenta which
+    // raises errors in LHAPDF
+    if(evt.w(i) != 0.0){
+      x1 = evt.x1(i);
+      x2 = evt.x2(i);
+      xfx1 = gridpdf->xfxQ2(id1,x1,fixed_scale);
+      xfx2 = gridpdf->xfxQ2(id2,x2,fixed_scale);
+      pdffact = xfx1 * xfx2 / (x1*x1 * x2*x2);
+      evt.w(i) *= pdffact;
+    }
   }
 }
 

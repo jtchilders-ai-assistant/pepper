@@ -179,8 +179,15 @@ void Apes::fill_momenta(Event_data& evt) const {
 
       // need these two to make sure the apes point is valid
       // TODO: need to figure out why apes is creating too large momenta
-      if(std::isnan(point[0][0])) continue;
-      if(std::abs(point[0][0]) > e_cms / 2) continue;
+      // if(std::isnan(point[0][0])) continue;
+      // if(std::abs(point[0][0]) > e_cms / 2) {
+      //   n_errors++;
+      //   std::cout << "fail " << n_errors << ", excess = "
+      //             << std::abs(point[0][0]) - e_cms / 2 << " GeV"
+      //             << std::endl;
+      //   continue;
+      // }
+
 
       // fill point into data structure
       for (size_t p{0}; p < n; ++p){
