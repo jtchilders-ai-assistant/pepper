@@ -141,6 +141,17 @@ CUDA_CALLABLE inline bool is_quark(Ptcl_num p) noexcept
   const Ptcl_num abs_p {std::abs(p)};
   return (abs_p >= DOWN_QUARK && abs_p <= TOP_QUARK);
 }
+CUDA_CALLABLE inline bool is_massless_quark(Ptcl_num p) noexcept
+{
+  const Ptcl_num abs_p {std::abs(p)};
+  return (abs_p >= DOWN_QUARK && abs_p <= BOTTOM_QUARK);
+}
+CUDA_CALLABLE inline bool is_jet(Ptcl_num p) noexcept
+{
+  const Ptcl_num abs_p {std::abs(p)};
+  return is_massless_quark && 
+}
+
 CUDA_CALLABLE inline bool is_lepton(Ptcl_num p) noexcept
 {
   const Ptcl_num abs_p {std::abs(p)};

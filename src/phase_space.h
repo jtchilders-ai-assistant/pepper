@@ -14,6 +14,8 @@ class Process;
 class Phase_Space_Generator {
 
 public:
+  virtual ~Phase_Space_Generator() = default;
+
   virtual void fill_momenta (Event_data &) const;
   virtual void update_weights (Event_data &) const;
   virtual void update_weights_and_train (Event_data &);
@@ -24,3 +26,6 @@ public:
   double e_cms;
   double should_optimize {false};
 };
+
+std::unique_ptr<Phase_Space_Generator> create_phase_space_generator(const Settings&,
+								    const Process&);

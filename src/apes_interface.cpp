@@ -1,4 +1,5 @@
 #include "apes_interface.h"
+#include "sm.h"
 
 #if APES_FOUND && !CUDA_FOUND
 bool isjet(int pid){
@@ -129,7 +130,7 @@ Apes::Apes(const Process& proc, const Settings& s){
   _flux_factor = 1.0 / (2 * e_cms * e_cms);
 
   // create vector of particles we need for the apes init
-  // TODO: we can probable use a reference to the proc particle container
+  // TODO: we can probably use a reference to the proc particle container
   std::vector<int> particles;
   for(int i{0}; i<proc.n_ptcl(); ++i)
     particles.push_back(proc.particle_all_outgoing(i));
@@ -149,8 +150,8 @@ Apes::Apes(const Process& proc, const Settings& s){
                                           apes_cuts, settings.num_s_channels);
 
   apes::Random::Instance().Seed(4);
+
   // Setup integrator
-  //apess::Integrand<apes::FourVector> integrand;
   for(auto &mapping : mappings) {
     apes::Channel<apes::FourVector> channel;
     channel.mapping = std::move(mapping);
@@ -162,15 +163,7 @@ Apes::Apes(const Process& proc, const Settings& s){
     integrand.AddChannel(std::move(channel));
   }
 
-  //integrator.MultiChannel(integrand.NDims(), integrand.NChannels(), {});
   integrator = apes::MultiChannel (integrand.NDims(), integrand.NChannels(), {});
-
-  // this needs to be synchronized with the internal variables
-  // auto& params = integrator.Parameters();
-  // params.ncalls = 50000;
-  // params.niterations = 10;
-  // params.refine_size = 1;
-
 }
 
 void Apes::fill_momenta(Event_data& evt) const {
@@ -187,7 +180,7 @@ void Apes::fill_momenta(Event_data& evt) const {
       // need these two to make sure the apes point is valid
       // TODO: need to figure out why apes is creating too large momenta
       if(std::isnan(point[0][0])) continue;
-      if(std::abs(point[0][0]) > 7000) {
+      if(std::abs(point[0][0]) > e_cms / 2) {
         ++failed;
         continue;
       }
@@ -204,7 +197,6 @@ void Apes::fill_momenta(Event_data& evt) const {
       break;
     }
   }
-
 }
 
 void Apes::update_weights(Event_data& evt) const {
@@ -223,7 +215,6 @@ void Apes::update_weights(Event_data& evt) const {
     double wgt = integrator.GenerateWeight(integrand, point, -1);
     evt.w(i) = wgt;
   }
-
 }
 
 void Apes::optimize(){
