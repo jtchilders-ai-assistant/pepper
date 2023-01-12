@@ -27,5 +27,5 @@ public:
   double should_optimize {false};
 };
 
-std::unique_ptr<Phase_Space_Generator> create_phase_space_generator(const Settings&,
-								    const Process&);
+std::unique_ptr<Phase_Space_Generator>
+create_phase_space_generator(const Process&, const Settings&);

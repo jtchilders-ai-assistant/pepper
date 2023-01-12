@@ -8,7 +8,7 @@
 
 #include <array>
 
-Rambo::Rambo(Process& proc, double _e_cms)
+Rambo::Rambo(const Process& proc, double _e_cms)
     : massless_rambo {_e_cms}, mass_dresser {proc, _e_cms}
 {
   e_cms = _e_cms;
@@ -73,7 +73,7 @@ void Massless_rambo::update_weights(Event_data& evt) const
   update_weights_duration += timer.elapsed();
 }
 
-Mass_dresser::Mass_dresser(Process& proc, double e_cms)
+Mass_dresser::Mass_dresser(const Process& proc, double e_cms)
 {
   detail::Mass_dresser_data _data;
   double m_total {0.0};

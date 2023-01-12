@@ -26,14 +26,7 @@ Generator::Generator(const Settings& s, const SM_parameters& sm, Process _proc)
       pdf (proc, s)
 {
   // Phase-Space Generator depends in settings
-  if(s.ps_generator == "Rambo"){
-    rambo = new Rambo(proc,s.e_cms);
-  } else if(s.ps_generator == "Apes"){
-    // check if this has been compiled with apes
-    rambo = new Apes(proc, s);
-  } else {
-    ERROR("Phase Space Generator ", s.ps_generator, " could not be found");
-  }
+  rambo = create_phase_space_generator(proc,s);
 
   // Only when an external lepton pair is present, we need to do another
   // recursion pass with the Z as a propagator (instead of the photon).

@@ -42,8 +42,7 @@ private:
   Process proc;
   Permutations perm;
   Colour_summer colour_summer;
-  // TODO: use std::unique_ptr for the PS-Generator
-  Phase_Space_Generator* rambo;
+  std::unique_ptr<Phase_Space_Generator> rambo;
   Rng rng;
   Cuts cuts;
   Helicity_configurations hel_conf;

@@ -1,5 +1,30 @@
 #include "phase_space.h"
+#include "rambo.h"
+#include "apes_interface.h"
+#include <stdexcept>
 
+// factory to create PS generators
+std::unique_ptr<Phase_Space_Generator>
+create_phase_space_generator(const Process& proc, const Settings& s) {
+  if(s.ps_generator == "Rambo"){
+    return std::make_unique<Rambo>(proc,s.e_cms);
+  } else if(s.ps_generator == "Apes"){
+#if APES_FOUND
+    return std::make_unique<Apes>(proc,s);
+#else
+    throw std::invalid_argument {
+      "Can not use Apes as phase space generator becase it has not been" +
+      "found at configuration."};
+#endif
+  } else {
+    throw std::invalid_argument {
+      "Phase Space Generator " + s.ps_generator + " could not be found"};
+  }
+}
+
+
+
+// default methods in case these are not implemented by derived classes
 void Phase_Space_Generator::fill_momenta (Event_data & evt) const {
   (void) evt;
   ERROR("Setting fill momenta has not been implemented for this PS Generater");
