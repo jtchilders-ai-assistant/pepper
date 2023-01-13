@@ -272,9 +272,13 @@ void Settings::read(int argc, char** argv)
       }
 
       else if (section == "pdf") {
-        if(key == "set")
-          pdfset = value;
-        if(key == "member")
+        if (key == "set") {
+          if (value == "None")
+            pdf_disabled = true;
+          else
+            pdfset = value;
+        }
+        if (key == "member")
           pdfmember = stoi(value);
       }
 

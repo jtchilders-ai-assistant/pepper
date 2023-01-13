@@ -13,7 +13,8 @@ PDF::PDF(const Process& proc, const Settings& s, double scale)
   fixed_scale = scale;
 }
 
-void PDF::add_pdf_to_weights(Event_data & evt) const {
+void PDF::add_pdf_to_weights(Event_data& evt) const
+{
   if (disabled)
     return;
   // at some point we want this to be the sum over all PDF's of the group
@@ -37,9 +38,6 @@ void PDF::add_pdf_to_weights(Event_data & evt) const {
   }
 }
 
-void PDF::set_fixed_scale(double scale) {
-  fixed_scale = scale;
-}
-
+void PDF::set_fixed_scale(double scale) { fixed_scale = scale; }
 
 #endif
