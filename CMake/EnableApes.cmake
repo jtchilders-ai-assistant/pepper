@@ -18,5 +18,6 @@ if (NOT APES_DISABLED)
 else()
 
   message(STATUS "This build will not use Apes support (disabled by user).")
+  set(APES_FOUND 0)
 
 endif()
