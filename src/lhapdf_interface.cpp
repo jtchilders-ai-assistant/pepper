@@ -22,6 +22,8 @@ void PDF::add_pdf_to_weights(Event_data & evt) const {
     if(evt.w(i) != 0.0){
       x1 = evt.x1(i);
       x2 = evt.x2(i);
+      // do not add pdffactors if both x's are exactly one
+      if(x1 == 1.0 and x2 == 1.0) continue;
       xfx1 = gridpdf->xfxQ2(id1,x1,fixed_scale);
       xfx2 = gridpdf->xfxQ2(id2,x2,fixed_scale);
       pdffact = xfx1 * xfx2 / (x1*x1 * x2*x2);

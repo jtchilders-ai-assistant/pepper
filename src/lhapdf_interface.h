@@ -4,7 +4,7 @@
 #include "process.h"
 #include "settings.h"
 
-#if LHAPDF_FOUND
+#if LHAPDF_FOUND && !CUDA_FOUND
 
 // LHAPDF
 #include "LHAPDF/LHAPDF.h"
@@ -24,6 +24,12 @@ private:
 };
 
 #else
-class PDF;
-// Do this gracefully if no PDF is found
+// Do no break everything on cuda or if no LHAPDF has been found
+class PDF {
+public:
+  PDF(const Process &, const Settings &, double scale = 91.8*91.8);
+  void set_fixed_scale(double s) { (void) s; }
+
+  void add_pdf_to_weights(Event_data & evt) const { (void) evt; };
+};
 #endif

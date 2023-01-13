@@ -213,7 +213,6 @@ void Settings::read(int argc, char** argv)
 
   // write phase space options to ini structure
   if (auto fn = parser.present("--psi")) {
-    std::cout << "ini : " << *fn << std::endl;
     ini_structure["psi"]["integrator"] = *fn;
   };
 
