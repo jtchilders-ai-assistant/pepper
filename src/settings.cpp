@@ -266,9 +266,16 @@ void Settings::read(int argc, char** argv)
           zero_weight_event_output_enabled = !stob(value);
       }
 
-      else if (section == "psi"){
+      else if (section == "psi") {
         if(key == "integrator")
           ps_generator = value;
+      }
+
+      else if (section == "pdf") {
+        if(key == "set")
+          pdfset = value;
+        if(key == "member")
+          pdfmember = stoi(value);
       }
 
       else if (section == "dev") {
