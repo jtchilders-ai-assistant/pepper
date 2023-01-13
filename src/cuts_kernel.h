@@ -20,8 +20,10 @@ inline void cuts_kernel(KERNEL_EVT_DATA_T& evt, int i, const detail::Cuts_data& 
     return;
   }
   // check if invariant masses of incoming partons is "small" enough
-  double m2 = evt.e(i,0)*evt.e(i,1) - evt.px(i,0)*evt.px(i,1) - evt.py(i,0)*evt.py(i,1) - evt.pz(i,0)*evt.pz(i,1);
-  if(m2 > 14000*14000 || (-evt.e(i,0) > 7000 || -evt.e(i,1) > 7000)) {
+  double m2 = evt.e(i, 0) * evt.e(i, 1) - evt.px(i, 0) * evt.px(i, 1) -
+              evt.py(i, 0) * evt.py(i, 1) - evt.pz(i, 0) * evt.pz(i, 1);
+  if ((m2 > cuts.e_cms * cuts.e_cms) ||
+      (-evt.e(i, 0) > cuts.e_cms || -evt.e(i, 1) > cuts.e_cms)) {
     evt.w(i) = 0.0;
     return;
   }
@@ -55,10 +57,11 @@ inline void cuts_kernel(KERNEL_EVT_DATA_T& evt, int i, const detail::Cuts_data& 
     }
   }
 
+  // Check dR cuts between massless qcd particles
   for (int ptcl {2}; ptcl < evt.n_ptcl(); ptcl++) {
     for (int other_ptcl {ptcl + 1}; other_ptcl < evt.n_ptcl(); other_ptcl++) {
       // only check dR between jets
-      if(!( is_jet( evt.ptcl(ptcl)) && is_jet( evt.ptcl(other_ptcl)) ) continue;
+      if(!( is_jet( evt.ptcl(ptcl)) && is_jet( evt.ptcl(other_ptcl)) )) continue;
       const double dy = evt.y(i, ptcl) - evt.y(i, other_ptcl);
       const double dphi = evt.phi(i, ptcl) - evt.phi(i, other_ptcl);
       const double dR = std::sqrt(dy * dy + dphi * dphi);
@@ -66,6 +69,27 @@ inline void cuts_kernel(KERNEL_EVT_DATA_T& evt, int i, const detail::Cuts_data& 
         evt.w(i) = 0.0;
         return;
       }
+    }
+  }
+
+  // if necessary, check invariant mass of ew-gauge boson
+  int i1 {-1};
+  int i2 {-1};
+  for (int ptcl {2}; ptcl < evt.n_ptcl(); ptcl++) {
+    if (!is_lepton(ptcl))
+      continue;
+    if (i1 == -1)
+      i1 = ptcl;
+    else
+      i2 = ptcl;
+  }
+  if (i1 != -1 && i2 != -1) {
+    double zm2 = evt.e(i, i1) * evt.e(i, i2) - evt.px(i, i1) * evt.px(i, i2) -
+                 evt.py(i, i1) * evt.py(i, i2) - evt.pz(i, i1) * evt.pz(i, i2);
+
+    if (zm2 < cuts.z_s_min || cuts.z_s_max < zm2) {
+      evt.w(i) = 0.0;
+      return;
     }
   }
 }
