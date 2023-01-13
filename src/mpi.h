@@ -2,7 +2,6 @@
 #define BG2_MPI_H
 
 #include "config.h"
-#include <cstddef>
 #include <array>
 #include <cstddef>
 #include <vector>
