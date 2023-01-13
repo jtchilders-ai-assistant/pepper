@@ -13,7 +13,7 @@ create_phase_space_generator(const Process& proc, const Settings& s) {
     return std::make_unique<Apes>(proc,s);
 #else
     throw std::invalid_argument {
-      "Can not use Apes as phase space generator becase it has not been" +
+      "Can not use Apes as phase space generator becase it has not been"
       "found at configuration."};
 #endif
   } else {
