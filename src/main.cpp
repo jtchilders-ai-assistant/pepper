@@ -53,7 +53,6 @@ int main(int argc, char* argv[])
   if (Mpi::is_main_rank())
     Msg::print_banner();
 
-  s.ps_generator = "Apes";
   run_generator(s);
 
   if (Mpi::is_main_rank() && s.diagnostic_output_enabled) {

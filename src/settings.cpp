@@ -109,6 +109,10 @@ void Settings::read(int argc, char** argv)
       .help("disable zero-weight event output")
       .implicit_value(true);
 
+  // declare phase space options
+  parser.add_argument("--psi")
+      .help("Choice of phase space integrator");
+
   // declare dev options
   parser.add_argument("-g", "--diagnostic-output-enabled")
       .help("enable diagnostic output")
@@ -207,6 +211,12 @@ void Settings::read(int argc, char** argv)
     ini_structure["events"]["output_disabled"] = "true";
   }
 
+  // write phase space options to ini structure
+  if (auto fn = parser.present("--psi")) {
+    std::cout << "ini : " << *fn << std::endl;
+    ini_structure["psi"]["integrator"] = *fn;
+  };
+
   // write dev options to ini structure
   if (parser.is_used("--diagnostic-output-enabled")) {
     ini_structure["dev"]["diagnostic_output_enabled"] = "true";
@@ -222,10 +232,10 @@ void Settings::read(int argc, char** argv)
   };
 
   for (const auto& [section, collection] : ini_structure) {
-    //println("[", section, "]");
+    // println("[", section, "]");
 
     for (auto const& [key, value] : collection) {
-    //println(key, " = ", value);
+    // println(key, " = ", value);
 
       if (section == "main") {
         if (key == "process")
@@ -255,6 +265,11 @@ void Settings::read(int argc, char** argv)
           event_output_path = value;
         else if (key == "zero_weight_output_disabled")
           zero_weight_event_output_enabled = !stob(value);
+      }
+
+      else if (section == "psi"){
+        if(key == "integrator")
+          ps_generator = value;
       }
 
       else if (section == "dev") {
