@@ -1,4 +1,5 @@
-#pragma once
+#ifndef BG2_LHAPDF_INTERFACE_H
+#define BG2_LHAPDF_INTERFACE_H
 
 #include "event_data.h"
 #include "process.h"
@@ -35,4 +36,6 @@ public:
 
   void add_pdf_to_weights(Event_data & evt) const { (void) evt; };
 };
+#endif
+
 #endif

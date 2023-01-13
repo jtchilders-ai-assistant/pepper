@@ -1,4 +1,5 @@
-#pragma once
+#ifndef BG2_APES_INTERFACE_H
+#define BG2_APES_INTERFACE_H
 
 #include "phase_space.h"
 
@@ -65,4 +66,6 @@ private:
 // TODO handle this case more gracefully
 // Currently we cannot use Apes in combination with the cuda version and
 // we cannot use apes when not installed
+#endif
+
 #endif
