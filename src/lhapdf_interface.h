@@ -7,8 +7,11 @@
 #if LHAPDF_FOUND && !CUDA_FOUND
 
 // LHAPDF
+#include "compiler_warning_macros.h"
+BG2_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "LHAPDF/LHAPDF.h"
 #include "LHAPDF/GridPDF.h"
+BG2_SUPPRESS_COMMON_WARNINGS_POP
 
 class PDF {
 public:

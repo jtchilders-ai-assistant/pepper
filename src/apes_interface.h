@@ -4,12 +4,15 @@
 
 #if APES_FOUND && !CUDA_FOUND
 // Apes includes
+#include "compiler_warning_macros.h"
+BG2_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "Channel/ChannelNode.hh"
 #include "Channel/Integrand.hh"
 #include "Channel/MultiChannel.hh"
 #include "Model/Model.hh"
 #include "Channel/Channel.hh"
 #include "Tools/Cuts.hh"
+BG2_SUPPRESS_COMMON_WARNINGS_POP
 
 // BlockGen2
 #include "event_data.h"
@@ -52,7 +55,7 @@ public:
   size_t Dimensions() const { return integrator.Dimensions(); }
 
 private:
-  mutable int n_errors {0};
+  // mutable int n_errors {0};
   double _flux_factor;
   apes::MultiChannel integrator;
   // TODO: can we use the BG2 Four-Vector class?
