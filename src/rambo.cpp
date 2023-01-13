@@ -9,9 +9,8 @@
 #include <array>
 
 Rambo::Rambo(const Process& proc, double _e_cms)
-    : massless_rambo {_e_cms}, mass_dresser {proc, _e_cms}
+    : Phase_space_generator {_e_cms}, massless_rambo {_e_cms}, mass_dresser {proc, _e_cms}
 {
-  e_cms = _e_cms;
   is_massive_case = false;
   for (int p {2}; p < proc.n_ptcl(); ++p) {
     const double m {mass(proc[p])};

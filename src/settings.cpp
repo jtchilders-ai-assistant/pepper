@@ -111,7 +111,7 @@ void Settings::read(int argc, char** argv)
 
   // declare phase space options
   parser.add_argument("--psi")
-      .help("Choice of phase space integrator");
+      .help("select phase space integrator");
 
   // declare dev options
   parser.add_argument("-g", "--diagnostic-output-enabled")
@@ -213,7 +213,7 @@ void Settings::read(int argc, char** argv)
 
   // write phase space options to ini structure
   if (auto fn = parser.present("--psi")) {
-    ini_structure["psi"]["integrator"] = *fn;
+    ini_structure["phase_space"]["integrator"] = *fn;
   };
 
   // write dev options to ini structure
@@ -266,8 +266,8 @@ void Settings::read(int argc, char** argv)
           zero_weight_event_output_enabled = !stob(value);
       }
 
-      else if (section == "psi") {
-        if(key == "integrator")
+      else if (section == "phase_space") {
+        if (key == "integrator")
           ps_generator = value;
       }
 
