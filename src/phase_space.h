@@ -1,31 +1,36 @@
-#pragma once
+#ifndef BG2_PHASE_SPACE_H
+#define BG2_PHASE_SPACE_H
 
-#include "config.h"
-#include "settings.h"
-#include "print.h"
-#include "src/timing.h"
 #include "vec4.h"
 #include <memory>
 #include <vector>
 
 class Event_data;
 class Process;
+struct Settings;
 
-class Phase_Space_Generator {
+class Phase_space_generator {
 
 public:
-  virtual ~Phase_Space_Generator() = default;
+  Phase_space_generator(double _e_cms) : e_cms {_e_cms} {}
+  virtual ~Phase_space_generator() = default;
 
-  virtual void fill_momenta (Event_data &) const;
-  virtual void update_weights (Event_data &) const;
-  virtual void update_weights_and_train (Event_data &);
+  // TODO: Should this be pure virtual functions, because they must be
+  // implemented? Then we could also get rid of the run-time warnings
+  // implemented in phase_space.cpp, when those are not implemented by a
+  // subclass.
+  virtual void fill_momenta(Event_data&) const;
+  virtual void update_weights(Event_data&) const;
+  virtual void update_weights_and_train(Event_data&);
   virtual double flux_factor() const;
   virtual void set_fixed_momenta(std::vector<Vec4> mom);
-  virtual void optimize();
+  virtual void optimise();
 
   double e_cms;
-  double should_optimize {false};
+  double should_optimise {false};
 };
 
-std::unique_ptr<Phase_Space_Generator>
+std::unique_ptr<Phase_space_generator>
 create_phase_space_generator(const Process&, const Settings&);
+
+#endif

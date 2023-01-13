@@ -16,5 +16,6 @@ if (NOT HEPMC3_DISABLED)
 else()
 
   message(STATUS "This build will not use HepMC3 support (disabled by user).")
+  set(HepMC3_FOUND 0)
 
 endif()

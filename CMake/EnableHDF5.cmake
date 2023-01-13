@@ -16,5 +16,6 @@ if (NOT HDF5_DISABLED)
 else()
 
   message(STATUS "This build will not use HDF5 support (disabled by user).")
+  set(HDF5_FOUND 0)
 
 endif()

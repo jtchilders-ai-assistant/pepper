@@ -10,12 +10,15 @@
 #include <cmath>
 
 CUDA_CALLABLE
-inline void cuts_kernel(KERNEL_EVT_DATA_T& evt, int i, const detail::Cuts_data& cuts)
+inline void cuts_kernel(KERNEL_EVT_DATA_T& evt, int i,
+                        const detail::Cuts_data& cuts)
 {
   evt.w(i) = 1.0;
 
   // check if momentum is valid
-  if(std::isnan(evt.e(i,0))){
+  // TODO: We must check with the Apes authors, if we should discard such
+  // points, or count them as zeros (as we do here).
+  if (std::isnan(evt.e(i, 0))) {
     evt.w(i) = 0.0;
     return;
   }

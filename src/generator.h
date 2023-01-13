@@ -7,13 +7,12 @@
 #include "event_data.h"
 #include "event_writer.h"
 #include "helicity_configurations.h"
+#include "lhapdf_interface.h"
 #include "math.h"
 #include "permutations.h"
-#include "process.h"
 #include "phase_space.h"
+#include "process.h"
 #include "rambo.h"
-#include "apes_interface.h"
-#include "lhapdf_interface.h"
 #include "recursion.h"
 #include "rng.h"
 #include "unweighter.h"
@@ -34,7 +33,7 @@ public:
   const BG_recursion& bg_recursion() const { return bg; }
   const Process& process() const { return proc; }
   Helicity_configurations& helicity_configurations() { return hel_conf; }
-  Phase_Space_Generator& ps_generator() { return *psi; }
+  Phase_space_generator& ps_generator() { return *ps_gen; }
 
 private:
   void perform_colour_sum(Event_data&, Helicity_configurations&);
@@ -42,7 +41,7 @@ private:
   Process proc;
   Permutations perm;
   Colour_summer colour_summer;
-  std::unique_ptr<Phase_Space_Generator> psi;
+  std::unique_ptr<Phase_space_generator> ps_gen;
   Rng rng;
   Cuts cuts;
   Helicity_configurations hel_conf;
