@@ -104,9 +104,11 @@
 #define BG2_SUPPRESS_COMMON_WARNINGS_PUSH                                      \
   BG2_CLANG_SUPPRESS_WARNING_PUSH                                              \
   BG2_CLANG_SUPPRESS_WARNING("-Wshadow")                                       \
+  BG2_CLANG_SUPPRESS_WARNING("-Wdeprecated-copy")                              \
                                                                                \
   BG2_GCC_SUPPRESS_WARNING_PUSH                                                \
   BG2_GCC_SUPPRESS_WARNING("-Wshadow")                                         \
+  BG2_GCC_SUPPRESS_WARNING("-Wdeprecated-copy")                                \
                                                                                \
   BG2_MSVC_SUPPRESS_WARNING_PUSH                                               \
   /* local declaration of <variable> hides previous declaration at <line> of   \

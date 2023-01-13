@@ -11,30 +11,50 @@
 
 // user options (set to their default values)
 struct Settings {
+
   Settings();
   void read(int argc, char** argv);
   void write_resolved_settings();
   std::filesystem::path ini_path {"bg2.ini"};
+
+  // main settings
   std::string process {"d u -> d u"};
-  double e_cms {14000};
-  std::string data_path {"."};
   int batch_size {1};
   int n_batches {1};
   Helicity_settings helicity_settings;
-  bool me2_only {false};
-  bool dummy_colour_factors_allowed {false};
   Msg::Colourfulness msg_colourfulness {Msg::colourfulness};
   Msg::Verbosity msg_verbosity {Msg::verbosity};
   int device_id {0};
+
+  // dev settings
+  bool me2_only {false};
+  bool dummy_colour_factors_allowed {false};
+  bool diagnostic_output_enabled {false};
+
+  // events settings
   std::string event_output_path {""};
   bool event_output_disabled {false};
   bool zero_weight_event_output_enabled {false};
+  // TODO: I have accidentally removed the `-w' switch, it seems. Re-add this
+  // and also add a corresponding ini file switch.
   bool unweighting_disabled {false};
-  bool diagnostic_output_enabled {false};
+
+  // phase-space settings
+  std::string ps_generator {"Rambo"};
+
+  // PDF Settings
+  bool pdf_disabled {false};
+  std::string pdfset {"NNPDF30_nlo_as_0118"};
+  int pdfmember {0};
+
+  // other settings
+  std::string data_path {"."};
+  double e_cms {14000};
 
 private:
   std::shared_ptr<mINI::INIFile> ini_file;
   mINI::INIStructure ini_structure;
+
 };
 
 #endif

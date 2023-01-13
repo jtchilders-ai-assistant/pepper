@@ -16,19 +16,20 @@ namespace fs = std::filesystem;
 Generator::Generator(const Settings& s, const SM_parameters& sm, Process _proc)
     : proc {std::move(_proc)}, perm {proc}, colour_summer {proc.qcd_only_uid(),
                                                            perm.n_qcd(), s},
-      rambo {proc, s.e_cms}, cuts {20.0, 2.5, 0.4},
-      hel_conf {s.helicity_settings, perm, proc.n_ptcl()},
+      cuts {30.0, 5.0, 0.4}, hel_conf {s.helicity_settings, perm,
+                                       proc.n_ptcl()},
       should_precalculate_all_external_states {hel_conf.settings().treatment ==
                                                Helicity_treatment::summed},
       evt {proc, hel_conf, perm.n(), s.batch_size}, bg {proc.n_ptcl(), sm},
-      unweighter {-1.0}, me2_only {s.me2_only}, diagnostic_output_enabled {
-                                                    s.diagnostic_output_enabled}
+      unweighter {-1.0}, me2_only {s.me2_only},
+      diagnostic_output_enabled {s.diagnostic_output_enabled}, pdf {proc, s}
 {
   // Only when an external lepton pair is present, we need to do another
   // recursion pass with the Z as a propagator (instead of the photon).
   if (proc.n_lepton_pairs() > 0 && sm.ew.z_enabled)
     active_neutral_gauge_bosons.push_back(Z);
 
+  ps_gen = create_phase_space_generator(proc, s);
   event_writer = create_event_writer(s, proc);
 }
 
@@ -79,7 +80,7 @@ void Generator::optimise()
     // Could this be the most numerically stable way even to find them?
     // You can test this by just commenting out the fill_r line.
     rng.fill(_evt);
-    rambo.fill_momenta(_evt);
+    ps_gen->fill_momenta(_evt);
     cuts.fill(_evt);
     const int n_passed = _evt.n_nonzero();
     if (!n_passed) {
@@ -126,7 +127,7 @@ void Generator::optimise()
       // its configs.
     }
   }
-  
+
   if (hel_conf.n_active_helicities() < 1) {
     ERROR("All helicity configurations gave a vanishing amplitude during "
         "optimisation. This indicates that the process is invalid. "
@@ -208,12 +209,14 @@ void Generator::setup_unweighting()
     while (iter_result.n_nonzero < n_nonzero_min) {
 
       rng.fill(evt);
-      rambo.fill_momenta(evt);
+      ps_gen->fill_momenta(evt);
       cuts.fill(evt);
       const int n_passed = evt.n_nonzero();
       if (n_passed != 0) {
-        if (!me2_only)
-          rambo.update_weights(evt);
+        if (!me2_only){
+          ps_gen->update_weights(evt);
+          pdf.update_weights(evt);
+        }
         colour_summer.reset_me2(evt);
         if (should_precalculate_all_external_states) {
           hel_conf.precalculate_all_external_states(evt, proc);
@@ -336,14 +339,16 @@ MC_result Generator::generate_batches(int n_batches)
        ++b) {
     rng.fill(evt);
     evt.debug_r(0);
-    rambo.fill_momenta(evt);
+    ps_gen->fill_momenta(evt);
     cuts.fill(evt);
     const int n_passed {evt.n_nonzero()};
     int n_nonzero {n_passed};
     if (n_passed != 0) {
 
-      if (!me2_only)
-        rambo.update_weights(evt);
+      if (!me2_only){
+        ps_gen->update_weights(evt);
+        pdf.update_weights(evt);
+      }
       evt.debug_w(0);
       colour_summer.reset_me2(evt);
       evt.debug_p(0);
@@ -484,7 +489,7 @@ double Generator::prefactor() const
   prefac *= proc.final_state_symmetry_factor();
   prefac *= hel_conf.sampling_factor();
   if (!me2_only) {
-    prefac *= rambo.flux_factor();
+    prefac *= ps_gen->flux_factor();
     prefac *= 3.89379656e8; // conversion from natural units to GeV
   }
   if (hel_conf.settings().parity_symmetric_summing())

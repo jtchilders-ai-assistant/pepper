@@ -1,20 +1,13 @@
 #ifndef BG2_MASSLESS_RAMBO_H
 #define BG2_MASSLESS_RAMBO_H
 
-#include "config.h"
-#include "print.h"
-#include "src/timing.h"
-#include "vec4.h"
-#include <memory>
-#include <vector>
+#include "phase_space.h"
+#include "timing.h"
 
-class Event_data;
-class Process;
-
-class Massless_rambo {
+class Massless_rambo : public Phase_space_generator {
 
 public:
-  Massless_rambo(double _e_cms) : e_cms {_e_cms} {}
+  Massless_rambo(double _e_cms) : Phase_space_generator {_e_cms} {}
   ~Massless_rambo()
   {
     Timing::register_duration("Rambo massless momenta contruction",
@@ -22,12 +15,11 @@ public:
     Timing::register_duration("Rambo massless weight update",
                               update_weights_duration);
   }
+  void fill_momenta (Event_data &) const override;
+  void update_weights (Event_data &) const override;
 
-  void fill_momenta(Event_data&) const;
-  void update_weights(Event_data&) const;
 
 private:
-  double e_cms;
   mutable double fill_momenta_duration {0};
   mutable double update_weights_duration {0};
 };
@@ -44,7 +36,7 @@ namespace detail {
 class Mass_dresser {
 
 public:
-  Mass_dresser(Process&, double e_cms);
+  Mass_dresser(const Process&, double e_cms);
   ~Mass_dresser();
   void transform_momenta(Event_data&) const;
   void update_weights(Event_data&) const;
@@ -61,19 +53,20 @@ private:
   mutable double update_weights_duration {0};
 };
 
-class Rambo {
+class Rambo : public Phase_space_generator {
 
 public:
-  Rambo(Process&, double e_cms);
-  void fill_momenta(Event_data&) const;
-  void update_weights(Event_data&) const;
-  double flux_factor() const { return _flux_factor; };
+  Rambo(const Process&, double e_cms);
+  double flux_factor() const override { return _flux_factor; };
 
   // This is only useful for testing purposes.
-  void set_fixed_momenta(std::vector<Vec4> mom)
+  void set_fixed_momenta(std::vector<Vec4> mom) override
   {
     fixed_momenta = std::move(mom);
   }
+
+  void fill_momenta (Event_data &) const override;
+  void update_weights (Event_data &) const override;
 
 private:
   void fill_fixed_momenta(Event_data&) const;
