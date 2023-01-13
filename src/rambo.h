@@ -2,11 +2,12 @@
 #define BG2_MASSLESS_RAMBO_H
 
 #include "phase_space.h"
+#include "timing.h"
 
-class Massless_rambo : public virtual Phase_Space_Generator {
+class Massless_rambo : public Phase_space_generator {
 
 public:
-  Massless_rambo(double _e_cms) {e_cms = _e_cms;}
+  Massless_rambo(double _e_cms) : Phase_space_generator {_e_cms} {}
   ~Massless_rambo()
   {
     Timing::register_duration("Rambo massless momenta contruction",
@@ -52,7 +53,7 @@ private:
   mutable double update_weights_duration {0};
 };
 
-class Rambo : public virtual Phase_Space_Generator {
+class Rambo : public Phase_space_generator {
 
 public:
   Rambo(const Process&, double e_cms);

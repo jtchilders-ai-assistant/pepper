@@ -1,64 +1,61 @@
 #ifndef BG2_APES_INTERFACE_H
 #define BG2_APES_INTERFACE_H
 
+#include "event_data.h"
 #include "phase_space.h"
+#include "process.h"
 
 // Apes includes
 #include "compiler_warning_macros.h"
 BG2_SUPPRESS_COMMON_WARNINGS_PUSH
+#include "Channel/Channel.hh"
 #include "Channel/ChannelNode.hh"
 #include "Channel/Integrand.hh"
 #include "Channel/MultiChannel.hh"
 #include "Model/Model.hh"
-#include "Channel/Channel.hh"
 #include "Tools/Cuts.hh"
 BG2_SUPPRESS_COMMON_WARNINGS_POP
 
-// BlockGen2
-#include "event_data.h"
-#include "process.h"
-
 namespace detail {
-  struct apes_cuts {
-    double dR;
-    double smin;
-    double ptmin;
-    double etamax;
-  };
-
-  struct apes_settings {
-    int num_s_channels {99};
-    int num_vegas_bins {20};
-  };
+struct Apes_cuts {
+  double dR;
+  double smin;
+  double ptmin;
+  double etamax;
 };
+struct Apes_settings {
+  int num_s_channels {99};
+  int num_vegas_bins {20};
+};
+}; // namespace detail
 
-class Apes : public virtual Phase_Space_Generator {
+class Apes : public Phase_space_generator {
 public:
   Apes(const Process&, const Settings&);
 
   // methods used in the point generation phase
   double flux_factor() const override { return _flux_factor; };
-  void fill_momenta (Event_data &) const override;
-  void update_weights (Event_data &) const override;
+  void fill_momenta(Event_data&) const override;
+  void update_weights(Event_data&) const override;
 
   // helper functions to create necessary apes objects
   void set_model_masses(apes::Model&);
-  apes::Cuts init_cuts(detail::apes_cuts &, std::vector<int> &, apes::Model);
+  apes::Cuts init_cuts(detail::Apes_cuts&, std::vector<int>&, apes::Model);
 
-  // methods to train the integrator, i.e. optimize vegas grids and
-  // channel weights
-  void optimize() override;
-  void add_train_data();
+  // methods to train the integrator, i.e. optimise vegas grids and channel
+  // weights
+  void optimise() override;
+  void add_training_data();
 
   // methods to handle apes Multichannel
-  size_t NChannels() const { return integrator.NChannels(); }
-  size_t Dimensions() const { return integrator.Dimensions(); }
+  size_t n_channels() const { return integrator.NChannels(); }
+  size_t n_dimensions() const { return integrator.Dimensions(); }
 
 private:
   // mutable int n_errors {0};
   double _flux_factor;
   apes::MultiChannel integrator;
-  // TODO: can we use the BG2 Four-Vector class?
+  // TODO: Can we use our Vec4 class instead?
   apes::Integrand<apes::FourVector> integrand;
 };
 

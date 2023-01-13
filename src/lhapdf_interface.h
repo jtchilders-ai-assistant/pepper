@@ -11,16 +11,16 @@
 // LHAPDF
 #include "compiler_warning_macros.h"
 BG2_SUPPRESS_COMMON_WARNINGS_PUSH
-#include "LHAPDF/LHAPDF.h"
 #include "LHAPDF/GridPDF.h"
+#include "LHAPDF/LHAPDF.h"
 BG2_SUPPRESS_COMMON_WARNINGS_POP
 
 class PDF {
 public:
-  PDF(const Process &, const Settings &, double scale = 91.8*91.8);
+  PDF(const Process&, const Settings&, double scale = 91.8 * 91.8);
   void set_fixed_scale(double);
 
-  void add_pdf_to_weights(Event_data &) const;
+  void update_weights(Event_data&) const;
 
 private:
   bool disabled;
@@ -49,7 +49,7 @@ public:
   }
   void set_fixed_scale(double) {}
 
-  void add_pdf_to_weights(Event_data&) const {};
+  void update_weights(Event_data&) const {};
 
 private:
   bool disabled;
