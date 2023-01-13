@@ -3,7 +3,6 @@
 
 #include "phase_space.h"
 
-#if APES_FOUND && !CUDA_FOUND
 // Apes includes
 #include "compiler_warning_macros.h"
 BG2_SUPPRESS_COMMON_WARNINGS_PUSH
@@ -62,10 +61,5 @@ private:
   // TODO: can we use the BG2 Four-Vector class?
   apes::Integrand<apes::FourVector> integrand;
 };
-#else
-// TODO handle this case more gracefully
-// Currently we cannot use Apes in combination with the cuda version and
-// we cannot use apes when not installed
-#endif
 
 #endif

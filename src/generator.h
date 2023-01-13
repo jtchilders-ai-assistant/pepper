@@ -12,7 +12,6 @@
 #include "process.h"
 #include "phase_space.h"
 #include "rambo.h"
-#include "apes_interface.h"
 #include "lhapdf_interface.h"
 #include "recursion.h"
 #include "rng.h"

@@ -104,8 +104,6 @@ set(BG2_LIB_SOURCES
   src/phase_space.h
   src/rambo.cpp
   src/rambo.h
-  src/apes_interface.cpp
-  src/apes_interface.h
   src/massless_rambo_kernel.h
   src/mass_dresser_kernel.h
   src/lhapdf_interface.cpp
@@ -149,6 +147,13 @@ if (HDF5_FOUND)
   set(BG2_LIB_SOURCES ${BG2_LIB_SOURCES}
     src/hdf5_writer.cpp
     src/hdf5_writer.h
+  )
+endif()
+
+if (APES_FOUND)
+  set(BG2_LIB_SOURCES ${BG2_LIB_SOURCES}
+    src/apes_interface.cpp
+    src/apes_interface.h
   )
 endif()
 
