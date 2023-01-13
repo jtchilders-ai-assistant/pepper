@@ -5,8 +5,8 @@ option(CUDA_DISABLED   "Disables CUDA support."   FALSE)
 option(HEPMC3_DISABLED "Disables HepMC3 support." FALSE)
 option(HDF5_DISABLED   "Disables HDF5 support."   FALSE)
 option(MPI_DISABLED    "Disables MPI support."    FALSE)
-option(APES_DISABLED   "Disables Apes support."   TRUE)
-option(LHAPDF_DISABLED "Disables LHAPDF support." TRUE)
+option(APES_DISABLED   "Disables Apes support."   FALSE)
+option(LHAPDF_DISABLED "Disables LHAPDF support." FALSE)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
@@ -104,8 +104,6 @@ set(BG2_LIB_SOURCES
   src/phase_space.h
   src/rambo.cpp
   src/rambo.h
-  src/apes_interface.cpp
-  src/apes_interface.h
   src/massless_rambo_kernel.h
   src/mass_dresser_kernel.h
   src/lhapdf_interface.cpp
@@ -149,6 +147,13 @@ if (HDF5_FOUND)
   set(BG2_LIB_SOURCES ${BG2_LIB_SOURCES}
     src/hdf5_writer.cpp
     src/hdf5_writer.h
+  )
+endif()
+
+if (APES_FOUND)
+  set(BG2_LIB_SOURCES ${BG2_LIB_SOURCES}
+    src/apes_interface.cpp
+    src/apes_interface.h
   )
 endif()
 

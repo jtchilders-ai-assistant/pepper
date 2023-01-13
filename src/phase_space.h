@@ -1,4 +1,5 @@
-#pragma once
+#ifndef BG2_PHASE_SPACE_H
+#define BG2_PHASE_SPACE_H
 
 #include "config.h"
 #include "settings.h"
@@ -29,3 +30,5 @@ public:
 
 std::unique_ptr<Phase_Space_Generator>
 create_phase_space_generator(const Process&, const Settings&);
+
+#endif

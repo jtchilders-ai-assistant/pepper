@@ -1,7 +1,10 @@
 #include "phase_space.h"
 #include "rambo.h"
-#include "apes_interface.h"
 #include <stdexcept>
+
+#if APES_FOUND
+#include "apes_interface.h"
+#endif
 
 // factory to create PS generators
 std::unique_ptr<Phase_Space_Generator>
@@ -9,12 +12,16 @@ create_phase_space_generator(const Process& proc, const Settings& s) {
   if(s.ps_generator == "Rambo"){
     return std::make_unique<Rambo>(proc,s.e_cms);
   } else if(s.ps_generator == "Apes"){
-#if APES_FOUND
-    return std::make_unique<Apes>(proc,s);
-#else
+#if APES_FOUND && CUDA_FOUND
     throw std::invalid_argument {
-      "Can not use Apes as phase space generator becase it has not been" +
-      "found at configuration."};
+      "Can not use Apes as phase space generator when CUDA is enabled, because"
+      " Apes itself does not yet support CUDA."};
+#elif !APES_FOUND
+    throw std::invalid_argument {
+      "Can not use Apes as phase space generator because it has not been found"
+      " at configuration."};
+#else
+    return std::make_unique<Apes>(proc,s);
 #endif
   } else {
     throw std::invalid_argument {
