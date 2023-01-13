@@ -271,6 +271,17 @@ void Settings::read(int argc, char** argv)
           ps_generator = value;
       }
 
+      else if (section == "pdf") {
+        if (key == "set") {
+          if (value == "none")
+            pdf_disabled = true;
+          else
+            pdfset = value;
+        }
+        if (key == "member")
+          pdfmember = stoi(value);
+      }
+
       else if (section == "dev") {
         if (key == "me2_only")
           me2_only = stob(value);
