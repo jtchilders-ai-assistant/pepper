@@ -235,3 +235,43 @@ void Event_data::debug_me(int evt)
   }
 #endif
 }
+
+std::ostream& operator<<(std::ostream& os, const Event_data& evt)
+{
+  os << "{\n";
+  os << "  batch_size: " << evt.h.batch_size << '\n';
+  os << "  n_helicity_blocks: " << evt.h.n_helicity_blocks << '\n';
+  os << "  n_active_helicities: " << evt.h.n_active_helicities << '\n';
+  os << "  n_ptcl: " << evt.h.n_ptcl << '\n';
+  os << "  n_perm: " << evt.h.n_perm << '\n';
+  os << "  n_internal_states: " << evt.h.n_internal_states << '\n';
+  os << "  n_external_states: " << evt.h.n_external_states << '\n';
+  os << "  n_external_helicity_states: " << evt.h.n_external_helicity_states << '\n';
+  os << "  n_me: " << evt.h.n_me << '\n';
+  os << "  weights: " << evt.h.w << '\n';
+  os << "  random numbers: " << evt.h.r << '\n';
+  os << "   e: " << evt.h.e << '\n';
+  os << "   px: " << evt.h.px << '\n';
+  os << "   py: " << evt.h.py << '\n';
+  os << "   pz: " << evt.h.pz << '\n';
+  os << "   x1: " << evt.h.x1 << '\n';
+  os << "   x2: " << evt.h.x2 << '\n';
+#if !CUDA_FOUND
+  os << "    y: " << evt.h.y << '\n';
+  os << "  phi: " << evt.h.phi << '\n';
+#endif
+  os << "   c0: " << evt.h.c0 << '\n';
+  os << "   c1: " << evt.h.c1 << '\n';
+  os << "   c2: " << evt.h.c2 << '\n';
+  os << "   c2: " << evt.h.c3 << '\n';
+  os << " ptcl: " << evt.h.ptcl << '\n';
+  os << " hels: " << evt.h.hels << '\n';
+  os << "  hel conf idx: " << evt.h.hel_conf_idx << '\n';
+  os << "  active hel conf idx: " << evt.h.active_hel_conf_idx << '\n';
+  os << "  active hels: " << evt.h.active_hels << '\n';
+  os << "  me_real: " << evt.h.me_real << '\n';
+  os << "  me_imag: " << evt.h.me_imag << '\n';
+  os << "  me2: " << evt.h.me2 << '\n';
+  os << "}";
+  return os;
+}

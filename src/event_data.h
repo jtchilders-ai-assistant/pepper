@@ -39,6 +39,8 @@ public:
   Event_data(const Event_data&);
   Event_data& operator=(const Event_data&);
 
+  friend std::ostream& operator<<(std::ostream&, const Event_data&);
+
   int batch_size() const { return h.batch_size; }
   int n_helicity_blocks() const { return h.n_helicity_blocks; }
   int n_ptcl() const { return h.n_ptcl; }
@@ -446,6 +448,7 @@ void configure_storage(T& data, const Helicity_treatment hel_treatment)
   // TODO: Make the following two dependent on the unweighting_disabled and
   // Process_group::summing_enabled settings.
   // Random numbers for unweighting
+  // TODO: Make this dependent on the unweighting_disabled setting.
   n_random_numbers += data.batch_size;
   // Random number for process selction
   n_random_numbers += 1;
