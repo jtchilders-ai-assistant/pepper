@@ -22,6 +22,7 @@ struct Settings {
   int n_batches {1};
   Helicity_settings helicity_settings;
   bool me2_only {false};
+  bool pdf_disabled {false};
   bool dummy_colour_factors_allowed {false};
   Msg::Colourfulness msg_colourfulness {Msg::colourfulness};
   Msg::Verbosity msg_verbosity {Msg::verbosity};

@@ -2,15 +2,20 @@
 
 #if LHAPDF_FOUND
 
-PDF::PDF(const Process& proc, const Settings& s, double scale){
-  if(s.me2_only) return;
+PDF::PDF(const Process& proc, const Settings& s, double scale)
+{
+  disabled = (s.pdf_disabled || s.me2_only);
+  if (disabled)
+    return;
   id1 = proc[0];
   id2 = proc[1];
-  gridpdf = new LHAPDF::GridPDF (s.pdfset, s.pdfmember);
+  gridpdf = new LHAPDF::GridPDF(s.pdfset, s.pdfmember);
   fixed_scale = scale;
 }
 
 void PDF::add_pdf_to_weights(Event_data & evt) const {
+  if (disabled)
+    return;
   // at some point we want this to be the sum over all PDF's of the group
   // but since there is currently no notion of a Process-group we use the
   // 'usual' way for now
