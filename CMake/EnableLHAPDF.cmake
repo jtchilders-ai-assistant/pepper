@@ -1,22 +1,31 @@
 if (NOT LHAPDF_DISABLED)
 
-  find_package(PkgConfig REQUIRED)
-  pkg_check_modules(LHAPDF REQUIRED IMPORTED_TARGET lhapdf>=6.5)
-  link_directories(${LHAPDF_LIBDIR})
+  find_package(PkgConfig)
 
-  if (LHAPDF_FOUND)
+  if (PkgConfig_FOUND)
 
-    message(STATUS "This build will use LHAPDF for PDF's.")
+    pkg_check_modules(LHAPDF IMPORTED_TARGET lhapdf>=6.5)
+
+    if (LHAPDF_FOUND)
+
+      message(STATUS "This build will use LHAPDF.")
+      link_directories(${LHAPDF_LIBDIR})
+
+    else()
+
+      message(STATUS "This build will not use LHAPDF (not found).")
+
+    endif()
 
   else()
 
-    message(STATUS
-      "This build will not use LHAPDF for PDF's (not found).")
+    message(STATUS "This build will not use LHAPDF (PkgConfig not found).")
 
   endif()
 
+
 else()
 
-  message(STATUS "This build will not use LHAPDF for PDS's (disabled by user).")
+  message(STATUS "This build will not use LHAPDF (disabled by user).")
 
 endif()
