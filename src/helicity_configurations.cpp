@@ -1,6 +1,7 @@
 #include "helicity_configurations.h"
 #include "event_data.h"
 #include "helicity_configurations_kernel.h"
+#include "helicity_configurations_mask.h"
 #include "permutations.h"
 #include "print.h"
 #include "process.h"
@@ -45,9 +46,8 @@ Helicity_summing_options to_helicity_summing_options(const std::string& s)
 }
 
 Helicity_configurations::Helicity_configurations(const Helicity_settings& s,
-                                                 const Permutations& perm,
                                                  int n_ptcl)
-    : _settings {s}, n_inactive_helicities {0}
+    : _settings {s}
 {
   if (s.treatment == Helicity_treatment::fixed) {
     assert((int)s.fixed_helicities.size() == n_ptcl);
@@ -66,67 +66,11 @@ Helicity_configurations::Helicity_configurations(const Helicity_settings& s,
   else {
     _n_helicities = 1 << n_ptcl;
   }
-  active_helicities.resize(_n_helicities, 1);
-  if (s.cached_summing()) {
-    const int final_idx {perm.get_final()};
-    // Disable all helicities with "-" at this position, because the
-    // corresponding amplitudes are calculated along with the corresponding "+"
-    // configuration at that index for cached summing, by re-using the (n -
-    // 1)-current excluding the 1-current at this position (effectively doing
-    // the final contraction of the BG recursion twice, without re-calculating
-    // the unchanging (n - 1)-current unnecessarily).
-    for (int i {0}; i < _n_helicities; ++i) {
-      if (calculate_helicity(i, final_idx) == Helicity::minus)
-        set_enabled(i, false);
-    }
-  }
-  if (s.parity_symmetric_summing()) {
-    const int final_idx {perm.get_final()};
-    int idx {0};
-    // Do not use the same index as for cached summing, such that both
-    // optimisations can be combined.
-    while (idx == final_idx)
-      idx++;
-    // Disable all helicities with "-" at this position, because the
-    // corresponding amplitudes are calculated along with the corresponding "+"
-    // configuration at that index for parity-symmetric summing,
-    // by simply making use of the fact that QCD and QED amplitudes are
-    // symmetric under the parity transformation, i.e. symmetric under flipping
-    // all helicities. Hence, we can calculate one half of the amplitudes, and
-    // then multiply with a factor of 2.0 at the end.
-    for (int i {0}; i < _n_helicities; ++i) {
-      if (calculate_helicity(i, idx) == Helicity::minus)
-        set_enabled(i, false);
-    }
-  }
 }
 
 Helicity_configurations::~Helicity_configurations()
 {
   Timing::register_duration("External states construction", kernel_duration);
-}
-
-void Helicity_configurations::set_enabled(int idx, bool enabled)
-{
-  if (active_helicities[idx] != enabled) {
-    active_helicities[idx] = enabled;
-    if (enabled)
-      n_inactive_helicities--;
-    else
-      n_inactive_helicities++;
-  }
-}
-
-void Helicity_configurations::set_active_helicities(Event_data& evt)
-{
-  evt.active_hels().clear();
-  for (size_t i {0}; i < active_helicities.size(); i++) {
-    if (active_helicities[i]) {
-      evt.active_hels().push_back(i);
-    }
-  }
-  evt.set_n_active_helicities(_n_helicities - n_inactive_helicities);
-  evt.push_active_helicities_to_device();
 }
 
 void Helicity_configurations::reset(Event_data& evt)
@@ -135,7 +79,8 @@ void Helicity_configurations::reset(Event_data& evt)
   needs_reset = false;
 }
 
-bool Helicity_configurations::advance(Event_data& evt)
+bool Helicity_configurations::advance(Event_data& evt,
+                                      const Helicity_configurations_mask& mask)
 {
   if (needs_reset)
     return false;
@@ -147,7 +92,7 @@ bool Helicity_configurations::advance(Event_data& evt)
   case Helicity_treatment::summed: {
     do {
       main_idx++;
-    } while (main_idx < _n_helicities && !active_helicities[main_idx]);
+    } while (main_idx < _n_helicities && !mask.enabled(main_idx));
     if (main_idx < _n_helicities) {
       evt.push_helicity_configurations_to_device();
       return true;
@@ -173,36 +118,35 @@ bool Helicity_configurations::advance(Event_data& evt)
   return false;
 }
 
-double Helicity_configurations::sampling_factor() const
+double Helicity_configurations::sampling_factor(int n_active) const
 {
   if (_settings.treatment == Helicity_treatment::sampled) {
-    return n_active_helicities() / (double)_n_helicities;
+    return n_active / (double)_n_helicities;
   }
   return 1.0;
 }
 
 void Helicity_configurations::precalculate_all_external_states(
-    Event_data& evt, const Process& proc) const
+    Event_data& evt) const
 {
   for (int h {0}; h < 2; ++h) {
-    construct_external_state(evt, proc, static_cast<Helicity>(h));
+    construct_external_state(evt, static_cast<Helicity>(h));
   }
 }
 
 void Helicity_configurations::precalculate_external_states(
-    Event_data& evt, const Process& proc) const
+    Event_data& evt) const
 {
-  construct_external_state(evt, proc);
+  construct_external_state(evt);
 }
 
 void Helicity_configurations::construct_external_state(Event_data& evt,
-                                                       const Process& proc,
                                                        Helicity helicity) const
 {
   Timer timer;
   const int n_ptcl = evt.n_ptcl();
   for (int p {0}; p < n_ptcl; ++p) {
-    const Ptcl_num ptcl {proc.particle_all_outgoing(p)};
+    const Ptcl_num ptcl {evt.ptcl(p)};
     RUN_KERNEL(construct_external_state_kernel, evt, p, ptcl, helicity);
   }
   kernel_duration += timer.elapsed();
@@ -220,23 +164,4 @@ void Helicity_configurations::debug_current(const Event_data& evt) const
     }
     println(")");
   }
-}
-
-void Helicity_configurations::debug_enabled_helicities(
-    const Event_data& evt) const
-{
-  if (Msg::verbosity < Msg::Verbosity::debug)
-    return;
-  DEBUG("Enabled helicity configurations:");
-  int n_active_helicities {0};
-  for (size_t i {0}; i < active_helicities.size(); ++i) {
-    print(MARK_DEBUG, " - ", std::setw(3), i, " (");
-    for (int p {0}; p < evt.n_ptcl(); ++p) {
-      print(calculate_helicity(i, p));
-    }
-    println(") = ", active_helicities[i]);
-    n_active_helicities += active_helicities[i];
-  }
-  DEBUG(n_active_helicities, " of ", active_helicities.size(),
-        " helicities are active.");
 }

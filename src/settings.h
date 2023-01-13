@@ -8,6 +8,7 @@
 #include <mini/ini.h>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 // user options (set to their default values)
 struct Settings {
@@ -15,7 +16,8 @@ struct Settings {
   void read(int argc, char** argv);
   void write_resolved_settings();
   std::filesystem::path ini_path {"bg2.ini"};
-  std::string process {"d u -> d u"};
+  std::vector<std::string> process_specs {"d u -> d u"};
+  bool process_summing_enabled {false};
   double e_cms {14000};
   std::string data_path {"."};
   int batch_size {1};

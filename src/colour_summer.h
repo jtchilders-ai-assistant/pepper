@@ -15,7 +15,8 @@ public:
   }
 
   void reset_me2(Event_data& evt) const;
-  void update_me2(Event_data& evt, const Helicity_settings& hel_settings) const;
+  void update_me2(Event_data& evt, const Helicity_settings& hel_settings,
+                  double prefactor) const;
 
 private:
   int n_perm;

@@ -1,11 +1,42 @@
 #ifndef BG2_UTILITIES_H
 #define BG2_UTILITIES_H
 
+#include <sstream>
 #include <string>
+#include <vector>
 
 bool ends_with(const std::string& str, const std::string& end);
 
 std::size_t replace_all(std::string& inout, std::string_view what,
                         std::string_view with);
+
+// Cf. https://stackoverflow.com/questions/236129/how-do-i-iterate-over-the-words-of-a-string
+template <typename Out> void split(const std::string& s, char delim, Out result)
+{
+  std::istringstream iss(s);
+  std::string item;
+  while (std::getline(iss, item, delim)) {
+    *result++ = item;
+  }
+}
+inline std::vector<std::string> split(const std::string& s, char delim)
+{
+  std::vector<std::string> elems;
+  split(s, delim, std::back_inserter(elems));
+  return elems;
+}
+
+// Cf. https://stackoverflow.com/questions/9277906/stdvector-to-string-with-custom-delimiter
+template <typename T> std::string join(const T& v, const std::string& delim)
+{
+  std::ostringstream s;
+  for (const auto& i : v) {
+    if (&i != &v[0]) {
+      s << delim;
+    }
+    s << i;
+  }
+  return s.str();
+}
 
 #endif

@@ -6,7 +6,6 @@
 #include "cvec4.h"
 #include "helicity_configurations.h"
 #include "host_event_data.h"
-#include "process.h"
 #include "vec4.h"
 #include <algorithm>
 #include <memory>
@@ -29,14 +28,12 @@ struct Device_event_data_deleter
 };
 #endif
 
-class Helicity_configurations;
-class Process;
-struct Helicity_settings;
+class Process_group;
 
 class Event_data {
 
 public:
-  Event_data(const Process&, const Helicity_configurations&, int n_perm,
+  Event_data(const Process_group&, const Helicity_settings&,
              int batch_size = 1);
 
   Event_data(const Event_data&);
@@ -60,7 +57,8 @@ public:
 
   // Convenience methods to pick the appropriate random number for each purpose.
   double r_mom(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
-  double r_hel(int block) const { return r(block, (h.n_ptcl - 2) * 4 + 1); }
+  double r_proc() const { return r(0, (h.n_ptcl - 2) * 4 + 1); }
+  double r_hel(int block) const { return r(block + 1, (h.n_ptcl - 2) * 4 + 1); }
   double r_unweighting(int evt) const { return r(evt, (h.n_ptcl - 2) * 4); }
 
   Vec4 p(int evt, int ptcl) const
@@ -370,21 +368,23 @@ public:
   void pull_helicities_from_device();
 
   void push_currents_to_device();
+  void push_particles_to_device();
   void push_internal_particles_to_device();
   void push_helicities_to_device();
   void push_helicity_configurations_to_device();
   void push_active_helicities_to_device();
 
-  Host_event_data h;
+  int proc_idx {0};
 
+  Host_event_data h;
 #if CUDA_FOUND
   std::unique_ptr<Device_event_data, Device_event_data_deleter> d;
 #endif
 
 private:
-  void initialise_host_data(const Process&, const Helicity_configurations&,
-                            int n_perm, int _batch_size);
-  void initialise_device_data(const Process&, const Helicity_configurations&);
+  void initialise_host_data(const Process_group&, const Helicity_settings&,
+                            int _batch_size);
+  void initialise_device_data(const Process_group&, const Helicity_settings&);
   void copy_device_data(const Event_data&);
 };
 
@@ -392,7 +392,7 @@ namespace detail {
 
 template <typename T>
 void configure_helicity_state_counts(T& data,
-                                     const Helicity_settings& hel_settings)
+                                     const Helicity_treatment hel_treatment)
 {
   // For helicity sampling, we need to hold the corresponding external
   // states only.  For helicity summing, we want to precalculate and hold
@@ -400,7 +400,7 @@ void configure_helicity_state_counts(T& data,
   // Strictly speaking, we do not need one of 2*n_ptcl states when using
   // parity-symmetric summing, but its calculation time is negligible.
   data.n_external_helicity_states = data.n_ptcl;
-  if (hel_settings.treatment == Helicity_treatment::summed)
+  if (hel_treatment == Helicity_treatment::summed)
     data.n_external_helicity_states *= 2;
 }
 
@@ -437,16 +437,20 @@ void configure_current_storage(T& data)
 }
 
 template <typename T>
-void configure_storage(T& data, const Helicity_settings& hel_settings)
+void configure_storage(T& data, const Helicity_treatment hel_treatment)
 {
   configure_weight_storage(data);
 
   // Random numbers for sampling momenta
   int n_random_numbers {data.batch_size * (4 * (data.n_ptcl - 2))};
+  // TODO: Make the following two dependent on the unweighting_disabled and
+  // Process_group::summing_enabled settings.
   // Random numbers for unweighting
   n_random_numbers += data.batch_size;
+  // Random number for process selction
+  n_random_numbers += 1;
   // Optionally add one random number for helicity sampling
-  if (hel_settings.treatment == Helicity_treatment::sampled)
+  if (hel_treatment == Helicity_treatment::sampled)
     n_random_numbers += data.n_helicity_blocks;
   data.r.resize(n_random_numbers, -1.0);
 
@@ -469,9 +473,9 @@ void configure_storage(T& data, const Helicity_settings& hel_settings)
 
 template <typename T>
 void configure_particle_and_helicity_storage(
-    T& data, const Process& proc, const Helicity_settings& hel_settings)
+    T& data, const Helicity_treatment hel_treatment)
 {
-  if (hel_settings.treatment == Helicity_treatment::sampled) {
+  if (hel_treatment == Helicity_treatment::sampled) {
     data.hels.resize(data.n_internal_states * data.n_active_helicities);
     data.hel_conf_idx.resize(data.n_helicity_blocks, -1);
     data.active_hel_conf_idx.resize(data.n_helicity_blocks, 0);
@@ -482,15 +486,6 @@ void configure_particle_and_helicity_storage(
     data.hel_conf_idx.resize(1, -1);
     data.active_hel_conf_idx.resize(1, 0);
     data.ptcl.resize(data.n_external_states + data.n_internal_states);
-  }
-  // TODO: Consider to let Process fill external particle numbers instead of
-  // asking Process here for the individual ones. As it is now, we break our
-  // paradigm!
-  // More generally, we should try to extract `Process_data` and `Batch_data`
-  // from `Event_data`, perhaps even put them into shared memory when using
-  // CUDA.
-  for (int i {0}; i < data.n_ptcl; ++i) {
-    data.ptcl[i] = proc.particle_all_outgoing(i);
   }
 }
 

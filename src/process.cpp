@@ -8,7 +8,8 @@
 #include <sstream>
 #include <vector>
 
-Process::Process(Settings& s, const SM_parameters& sm)
+#if 0
+Process::Process(const Settings& s, const SM_parameters& sm)
     : g_s {sm.qcd.g()}, g_em {sm.ew.g()}
 {
   parse_proc_string(s.process);
@@ -18,14 +19,13 @@ Process::Process(Settings& s, const SM_parameters& sm)
   if (_n_lepton_pairs > 0 && sm.ew.z_enabled &&
       (s.helicity_settings.summing_options &
        Helicity_summing_option::parity_symmetric)) {
-    println("WARNING: Parity symmetric helicity summation (`-Sp` or "
-            "`--helicity-summing parity_symmetric`) can not be used for "
-            "processes that involve EW interactions such as \"",
-            s.process, "\". Will disable and continue.");
-    s.helicity_settings.summing_options &=
-        ~Helicity_summing_option::parity_symmetric;
+    ERROR("Parity symmetric helicity summation (`-Sp` or "
+          "`--helicity-summing parity_symmetric`) can not be used for "
+          "processes that involve EW interactions such as \"",
+          s.process, "\".");
   }
 }
+#endif
 
 Process::Process(const std::string& proc_str, const SM_parameters& sm)
     : g_s {sm.qcd.g()}, g_em {sm.ew.g()}

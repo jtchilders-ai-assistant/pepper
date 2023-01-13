@@ -18,9 +18,7 @@ void run_generator(Settings& s)
   push_particle_properties_to_device();
 
   SM_parameters sm;
-  Process proc {s, sm};
-  Paths::create_paths(s, proc);
-  Generator gen {s, sm, std::move(proc)};
+  Generator gen {s, sm};
 
   timer.register_elapsed("Initialisation");
   VERBOSE("Done");

@@ -16,8 +16,10 @@ void Colour_summer::reset_me2(Event_data& evt) const
 }
 
 void Colour_summer::update_me2(Event_data& evt,
-                               const Helicity_settings& hel_settings) const
+                               const Helicity_settings& hel_settings,
+                               double prefactor) const
 {
   const bool cached_summing = hel_settings.cached_summing();
-  RUN_KERNEL(update_me2_kernel, evt, n_perm, cf.data(), cached_summing);
+  RUN_KERNEL(update_me2_kernel, evt, n_perm, cf.data(), cached_summing,
+             prefactor);
 }

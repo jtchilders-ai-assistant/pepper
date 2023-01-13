@@ -1,0 +1,31 @@
+#ifndef BG2_HELICITY_CONFIGURATIONS_MASK_H
+#define BG2_HELICITY_CONFIGURATIONS_MASK_H
+
+#include <vector>
+
+class Event_data;
+
+class Helicity_configurations_mask {
+public:
+  Helicity_configurations_mask(int n) : mask(n, 1), n_disabled {0} {}
+  bool enabled(int idx) const { return mask[idx]; }
+  void set_enabled(int idx, bool enabled)
+  {
+    if (mask[idx] != enabled) {
+      mask[idx] = enabled;
+      if (enabled)
+        n_disabled--;
+      else
+        n_disabled++;
+    }
+  }
+  int n_enabled() const { return mask.size() - n_disabled; }
+  void update(Event_data& evt) const;
+  void debug_enabled_helicities(const Event_data& evt) const;
+
+private:
+  std::vector<int> mask;
+  int n_disabled;
+};
+
+#endif

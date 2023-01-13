@@ -2,16 +2,18 @@
 #define BG_COLOUR_FACTORS_H
 
 #include "cuda_utilities.h"
+#include <memory>
 #include <string>
 #include <vector>
 
 #if CUDA_FOUND
-#include "compiler_warning_macros.h"
-BG2_SUPPRESS_COMMON_WARNINGS_PUSH
-//#pragma nv_diag_suppress = shadow
-#include <thrust/device_vector.h>
-//#pragma nv_diag_default = shadow
-BG2_SUPPRESS_COMMON_WARNINGS_POP
+// see notes on Device_event_data_deleter in event_data.h on why the following
+// is necessary
+class Device_colour_factors_data;
+struct Device_colour_factors_data_deleter
+{
+  void operator()(Device_colour_factors_data*);
+};
 #endif
 
 struct Settings;
@@ -21,20 +23,13 @@ class Colour_factors {
 public:
   Colour_factors(const std::string& qcd_only_proc_uid, int n_perm,
                  const Settings&);
-  double operator[](int i) const { return factors[i]; }
-  double& operator[](int i) { return factors[i]; }
-  const double* data() const {
-#if CUDA_FOUND
-    return thrust::raw_pointer_cast(&d_factors[0]);
-#else
-    return &factors[0];
-#endif
-  }
+  const double* data() const;
 
 private:
   std::vector<double> factors;
 #if CUDA_FOUND
-  thrust::device_vector<double> d_factors;
+  std::unique_ptr<Device_colour_factors_data,
+                  Device_colour_factors_data_deleter> d;
 #endif
 };
 

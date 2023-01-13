@@ -13,7 +13,9 @@ struct Settings;
 class Process {
 
 public:
-  Process(Settings&, const SM_parameters&);
+#if 0
+  Process(const Settings&, const SM_parameters&);
+#endif
   Process(const std::string& proc_str, const SM_parameters&);
   Ptcl_num operator[](int i) const { return particles[i]; }
   Ptcl_num particle_all_outgoing(int i) const;
@@ -29,6 +31,11 @@ public:
   double averaging_factor(const Helicity_settings&) const;
   double coupling_factor() const;
   double final_state_symmetry_factor() const;
+
+  friend std::ostream& operator<<(std::ostream& o, const Process& p)
+  {
+    return o << p.uid();
+  }
 
 private:
   void parse_proc_string(std::string proc_str);

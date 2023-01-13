@@ -1,7 +1,6 @@
 #include "event_writer.h"
 #include "debug_writer.h"
 #include "mpi.h"
-#include "process.h"
 #include "settings.h"
 #include "utilities.h"
 
@@ -44,10 +43,10 @@ std::string path_with_rank_info(const std::string& filepath)
   return ret;
 }
 
-std::unique_ptr<Event_writer> create_event_writer(const Settings& s,
-                                                  const Process& proc)
+std::unique_ptr<Event_writer>
+create_event_writer(const Settings& s, const Process_group& proc_group)
 {
-  (void)proc;
+  (void)proc_group;
   if (s.event_output_disabled)
     return nullptr;
   if (s.event_output_path != "") {
@@ -58,7 +57,7 @@ std::unique_ptr<Event_writer> create_event_writer(const Settings& s,
     }
     if (format == Event_output_format::hdf5) {
 #if HDF5_FOUND
-      return std::make_unique<Hdf5_writer>(s.event_output_path, s, proc);
+      return std::make_unique<Hdf5_writer>(s.event_output_path, s, proc_group);
 #else
       throw std::invalid_argument {
         "Can not write to `" + s.event_output_path +

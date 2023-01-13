@@ -15,11 +15,11 @@ BG2_SUPPRESS_COMMON_WARNINGS_POP
 
 using namespace thrust::placeholders;
 
-void Event_data::initialise_device_data(const Process& proc,
-                                        const Helicity_configurations& hel_conf)
+void Event_data::initialise_device_data(const Process_group& proc_group,
+                                        const Helicity_settings& hel_settings)
 {
   // We can not use std::make_unique, because we use a custom deleter.
-  d.reset(new Device_event_data {proc, hel_conf, h.n_perm, h.batch_size});
+  d.reset(new Device_event_data {proc_group, hel_settings, h.batch_size});
 }
 
 void Event_data::copy_device_data(const Event_data& evt)
@@ -180,6 +180,13 @@ void Event_data::push_currents_to_device()
   thrust::copy(h.c1.begin(), h.c1.end(), d->c1.begin());
   thrust::copy(h.c2.begin(), h.c2.end(), d->c2.begin());
   thrust::copy(h.c3.begin(), h.c3.end(), d->c3.begin());
+}
+
+void Event_data::push_particles_to_device()
+{
+  thrust::copy(h.ptcl.begin(),
+               h.ptcl.begin() + h.n_external_states,
+               d->ptcl.begin());
 }
 
 void Event_data::push_internal_particles_to_device()

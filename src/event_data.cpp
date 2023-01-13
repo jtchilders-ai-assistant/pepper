@@ -2,17 +2,16 @@
 #include "floating_point_comparisons.h"
 #include "helicity_configurations.h"
 #include "print.h"
-#include "process.h"
+#include "process_group.h"
 
 #include <array>
 #include <iomanip>
 
-Event_data::Event_data(const Process& proc,
-                       const Helicity_configurations& hel_conf,
-                       int n_perm, int _batch_size)
+Event_data::Event_data(const Process_group& proc_group,
+                       const Helicity_settings& hel_settings, int _batch_size)
 {
-  initialise_host_data(proc, hel_conf, n_perm, _batch_size);
-  initialise_device_data(proc, hel_conf);
+  initialise_host_data(proc_group, hel_settings, _batch_size);
+  initialise_device_data(proc_group, hel_settings);
 }
 
 Event_data::Event_data(const Event_data& evt)
@@ -28,59 +27,58 @@ Event_data& Event_data::operator=(const Event_data& evt)
   return *this;
 }
 
-void Event_data::initialise_host_data(const Process& proc,
-                                      const Helicity_configurations& hel_conf,
-                                      int n_perm, int _batch_size)
+void Event_data::initialise_host_data(const Process_group& proc_group,
+                                      const Helicity_settings& hel_settings,
+                                      int _batch_size)
 {
   h.batch_size = _batch_size;
-  h.n_active_helicities = hel_conf.n_active_helicities();
-  if (hel_conf.settings().treatment == Helicity_treatment::sampled) {
+  h.n_active_helicities = proc_group.max_n_active_helicities();
+  if (hel_settings.treatment == Helicity_treatment::sampled) {
     h.n_helicity_blocks = (_batch_size - 1) / HELICITY_BLOCK_SIZE + 1;
   }
   else {
     h.n_helicity_blocks = 1;
   }
-  h.n_ptcl = proc.n_ptcl();
-  h.n_perm = n_perm;
+  h.n_ptcl = proc_group.n_ptcl();
+  h.n_perm = proc_group.max_n_perm();
 
   detail::configure_internal_state_count(h);
   h.n_external_states = h.n_ptcl;
 
-  detail::configure_helicity_state_counts(h, hel_conf.settings());
+  detail::configure_helicity_state_counts(h, hel_settings.treatment);
 
-  detail::configure_matrix_element_counts(h, hel_conf.settings());
+  detail::configure_matrix_element_counts(h, hel_settings);
 
 #if !CUDA_FOUND
-  detail::configure_storage(h, hel_conf.settings());
+  detail::configure_storage(h, hel_settings.treatment);
 #endif
 
-  detail::configure_particle_and_helicity_storage(h, proc, hel_conf.settings());
+  detail::configure_particle_and_helicity_storage(h, hel_settings.treatment);
 
   h.me2.resize(_batch_size, 0.0);
 }
 
 #if !CUDA_FOUND
-void Event_data::pull_nonzero_events_from_device() {};
-void Event_data::pull_random_numbers_from_device() {};
-void Event_data::pull_weights_from_device() {};
-void Event_data::pull_momenta_from_device() {};
-void Event_data::pull_internal_momenta_from_device() {};
-void Event_data::pull_current_from_device(int) {};
-void Event_data::pull_currents_from_device() {};
-void Event_data::pull_me2_from_device() {};
-void Event_data::pull_internal_particles_from_device() {};
-void Event_data::pull_helicities_from_device() {};
+void Event_data::pull_nonzero_events_from_device() {}
+void Event_data::pull_random_numbers_from_device() {}
+void Event_data::pull_weights_from_device() {}
+void Event_data::pull_momenta_from_device() {}
+void Event_data::pull_internal_momenta_from_device() {}
+void Event_data::pull_current_from_device(int) {}
+void Event_data::pull_currents_from_device() {}
+void Event_data::pull_me2_from_device() {}
+void Event_data::pull_internal_particles_from_device() {}
+void Event_data::pull_helicities_from_device() {}
 
-void Event_data::push_currents_to_device() {};
-void Event_data::push_internal_particles_to_device() {};
-void Event_data::push_helicities_to_device() {};
-void Event_data::push_helicity_configurations_to_device() {};
-void Event_data::push_active_helicities_to_device() {};
+void Event_data::push_currents_to_device() {}
+void Event_data::push_particles_to_device() {}
+void Event_data::push_internal_particles_to_device() {}
+void Event_data::push_helicities_to_device() {}
+void Event_data::push_helicity_configurations_to_device() {}
+void Event_data::push_active_helicities_to_device() {}
 
-void Event_data::initialise_device_data(const Process&,
-                                        const Helicity_configurations&)
-{
-}
+void Event_data::initialise_device_data(const Process_group&,
+                                        const Helicity_settings&) {}
 void Event_data::copy_device_data(const Event_data&) {}
 
 double Event_data::xs_sum() const
