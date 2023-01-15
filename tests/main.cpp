@@ -307,7 +307,7 @@ DOCTEST_TEST_CASE("gggg event")
   }
 }
 
-constexpr int proc_column_width {23};
+constexpr int proc_column_width {31};
 constexpr int column_spacing {2};
 constexpr int value_column_width {19};
 constexpr int table_width {proc_column_width + 2 * value_column_width +
@@ -350,6 +350,11 @@ void check_points(
       const auto old_precision = std::cerr.precision(12);
       std::cerr << std::setw(proc_column_width + column_spacing) << std::left
                 << proc_results_pair.first;
+      if (proc_results_pair.first.size() + 1 >
+          proc_column_width + column_spacing) {
+        std::cerr << '\n';
+        std::cerr << std::string(proc_column_width + column_spacing, ' ');
+      }
       std::cerr << std::setw(value_column_width + column_spacing) << std::left
                 << result.mean();
       std::cerr << std::setw(value_column_width) << std::left
@@ -371,30 +376,35 @@ DOCTEST_TEST_CASE("Single massless QCD-only events")
   print_header("Massless 2->n QCD processes");
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n4 {
-    {"d u  -> d u",  {25.21538433095478, 1.683950232971565}},
+    {"d u  -> d u", {25.21538433095478, 1.683950232971565}},
     {"d d* -> u u*", {0.6142237962480158, 0.641859476396982}},
-    {"d u  -> d u",  {25.21538433095478, 1.683950232971565}},
+    {"d u  -> d u", {25.21538433095478, 1.683950232971565}},
     {"d u* -> d u*", {25.21538433095478, 1.683950232971565}},
-    {"d d  -> d d",  {11.76675747320042, 15.1823994058852}},
+    {"d d  -> d d", {11.76675747320042, 15.1823994058852}},
     {"d d* -> d d*", {27.33023553875784, 2.366232540493232}},
-    {"d d* -> g g",  {2.566638395746051, 3.061797517938494}},
+    {"d d* -> g g", {2.566638395746051, 3.061797517938494}},
     {"g g  -> d d*", {0.7218670488035805, 0.861130551920203}},
-    {"g d  -> g d",  {58.76789594200876, 8.446025714235159}},
-    {"g g  -> g g",  {77.42359737943518, 95.51685246612145}},
-    // also test if adding several processes works
-    {"d u  -> d u, d d* -> u u*",  {25.21538433095478+0.6142237962480158, 1.683950232971565+0.641859476396982}},
+    {"g d  -> g d", {58.76789594200876, 8.446025714235159}},
+    {"g g  -> g g", {77.42359737943518, 95.51685246612145}},
+    // also test if adding two processes works
+    {"d u  -> d u, d d* -> u u*",
+     {25.21538433095478 + 0.6142237962480158,
+      1.683950232971565 + 0.641859476396982}},
   };
   check_points(phase_space_points_n4, me2_results_comix_n4);
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n5 {
     {"d d* -> u u* g", {1.482336902143919e-06}},
     {"d d* -> g u u*", {3.37236387507458e-06}},
-    {"d u  -> d u g",  {1.069967706457995e-05}},
+    {"d u  -> d u g", {1.069967706457995e-05}},
     {"d u* -> d u* g", {1.107036280810463e-05}},
     {"d u* -> g d u*", {0.0009124737590002958}},
-    {"d d  -> d d g",  {9.114764354629857e-06}},
+    {"d d  -> d d g", {9.114764354629857e-06}},
     {"d d* -> d d* g", {1.271175550851087e-05}},
-    {"g g  -> g g g",  {0.001206071978388147}},
+    {"g g  -> g g g", {0.001206071978388147}},
+    // also test if adding two processes works
+    {"d d*  -> u u* g, g g -> g g g",
+     {1.482336902143919e-06 + 0.001206071978388147}},
   };
   check_points(phase_space_points_n5, me2_results_comix_n5);
 
