@@ -285,7 +285,7 @@ void Settings::read(int argc, char** argv)
           pdfmember = std::stoi(value);
       }
 
-      else if (section == "selector") {
+      else if (section == "cuts") {
         if (key == "jets.pt_min" || key == "jets.pT_min")
           cuts.pT_min = std::stod(value);
         else if (key == "jets.nu_max")
