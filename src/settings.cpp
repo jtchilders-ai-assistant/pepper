@@ -276,7 +276,7 @@ void Settings::read(int argc, char** argv)
 
       else if (section == "pdf") {
         if (key == "set") {
-          if (stob(value))
+           if (!stob(value))
             pdf_disabled = true;
           else
             pdfset = value;
