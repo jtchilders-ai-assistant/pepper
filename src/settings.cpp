@@ -283,11 +283,11 @@ void Settings::read(int argc, char** argv)
       }
 
       else if (section == "selector") {
-        if (key == "jets.pt_min")
+        if (key == "jets.pt_min" || key == "jets.pT_min")
           cuts.pT_min = stof(value);
         else if (key == "jets.nu_max")
           cuts.nu_max = stof(value);
-        else if (key == "jets.dR_min")
+        else if (key == "jets.dR_min" || key == "jets.dr_min")
           cuts.dR_min = stof(value);
         else if (key == "ll.s_min")
           cuts.ll_m_min = stof(value);
