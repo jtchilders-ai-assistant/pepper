@@ -13,10 +13,10 @@
 std::unique_ptr<Phase_space_generator>
 create_phase_space_generator(const Process& proc, const Settings& s)
 {
-  if (s.ps_generator == "Rambo") {
+  if (s.ps_generator == "Rambo" || s.ps_generator == "rambo") {
     return std::make_unique<Rambo>(proc, s.e_cms);
   }
-  else if (s.ps_generator == "Apes") {
+  else if (s.ps_generator == "Apes" || s.ps_generator == "apes") {
 #if APES_FOUND && CUDA_FOUND
     throw std::invalid_argument {"Can not use Apes as phase space generator "
                                  "when CUDA is enabled, because"
