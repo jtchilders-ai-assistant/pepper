@@ -8,19 +8,17 @@ class Event_data;
 
 namespace detail {
 struct Cuts_data {
-  double pT_min;
-  double nu_max;
-  double dR_min;
-  double e_cms;
+  double pT_min {30.0};
+  double nu_max {5.0};
+  double dR_min {0.4};
+  double e_cms {14000};
   // invariant mass of lepton pairs
-  double ll_m_min;
-  double ll_m_max;
+  double ll_m_min {66.0};
+  double ll_m_max {116.0};
 };
 } // namespace detail
 
 struct Cuts {
-  Cuts(double pT_min, double nu_max, double dR_min, double e_cms,
-       double ll_m_min = 66., double ll_m_max = 116.);
   Cuts(detail::Cuts_data);
   ~Cuts();
 
