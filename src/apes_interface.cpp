@@ -228,6 +228,9 @@ void Apes::update_weights(Event_data& evt) const
   rans.resize(evt.batch_size(), std::vector<double>(ndims));
   densities.resize(evt.batch_size(), std::vector<double>(nchannels));
 
+  // these should all be set to zero
+  ps_weight.resize(evt.batch_size());
+
   for (int i {0}; i < evt.batch_size(); ++i) {
     if (evt.w(i) == 0)
       continue;
@@ -243,22 +246,28 @@ void Apes::update_weights(Event_data& evt) const
     // in principle, when we are not training, should probably not give channel
     double wgt = integrator.GenerateWeight(integrand, point, ichannel[i],
                                            densities[i], rans[i]);
+    ps_weight[i] = wgt;
     evt.w(i) = wgt;
   }
 }
 
 void Apes::optimise() {
-  std::vector<double> train_data;
+  // what should the train_data be here in this case?
+  // need to clear this up with Apes authors
   integrator.Train(integrand, train_data);
 }
 
-void Apes::add_training_data(Event_data& evt) {
-  if(need_init)
+void Apes::add_training_data(Event_data& evt)
+{
+  // this should happen after the pdf etc have been added to the weights
+  if (need_init)
     integrand.InitializeTrain();
 
   for (int i {0}; i < evt.batch_size(); ++i) {
     if (evt.w(i) == 0)
       continue;
+    integrator.AddTrainData(integrand, ichannel[i], evt.w(i) * evt.me2(i),
+                            ps_weight[i], train_data, rans[i], densities[i]);
     // in that case add to trainings-data
   }
 }

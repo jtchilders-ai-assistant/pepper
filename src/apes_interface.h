@@ -67,8 +67,11 @@ private:
   int ndims;
 
   mutable std::vector<int> ichannel;
+  mutable std::vector<double> train_data;
+
   mutable std::vector<std::vector<double>> rans;
   mutable std::vector<std::vector<double>> densities;
+  mutable std::vector<double> ps_weight;
 };
 
 #endif
