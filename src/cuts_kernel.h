@@ -26,7 +26,7 @@ inline void cuts_kernel(KERNEL_EVT_DATA_T& evt, int i,
   double m2 = evt.e(i, 0) * evt.e(i, 1) - evt.px(i, 0) * evt.px(i, 1) -
               evt.py(i, 0) * evt.py(i, 1) - evt.pz(i, 0) * evt.pz(i, 1);
   if ((m2 > cuts.e_cms * cuts.e_cms) ||
-      (-evt.e(i, 0) > cuts.e_cms || -evt.e(i, 1) > cuts.e_cms)) {
+      (-evt.e(i, 0) > cuts.e_cms / 2. || -evt.e(i, 1) > cuts.e_cms / 2.)) {
     evt.w(i) = 0.0;
     return;
   }
