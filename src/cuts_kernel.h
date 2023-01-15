@@ -31,11 +31,15 @@ inline void cuts_kernel(KERNEL_EVT_DATA_T& evt, int i,
     return;
   }
 
-  // Check (pseudo-)rapidity, which are the same in the massless case we
+  // check (pseudo-)rapidity, which are the same in the massless case we
   // consider here
   for (int ptcl {2}; ptcl < evt.n_ptcl(); ptcl++) {
-    // do not require this for non-jet particles
-    if(!is_jet( evt.ptcl(ptcl))) continue;
+    // Do not require this for non-jet particles. Note that this means that we
+    // never calculate y (and phi below) for non-jet particles, so we need to
+    // amend here (and below) as soon as we add additional lepton cuts beyond
+    // the invariant mass cut below.
+    if (!is_jet(evt.ptcl(ptcl)))
+      continue;
     evt.y(i, ptcl) = 0.5 * std::log((evt.e(i, ptcl) + evt.pz(i, ptcl)) /
                                  (evt.e(i, ptcl) - evt.pz(i, ptcl)));
     if (std::abs(evt.y(i, ptcl)) > cuts.nu_max) {
@@ -46,10 +50,11 @@ inline void cuts_kernel(KERNEL_EVT_DATA_T& evt, int i,
 
   for (int ptcl {2}; ptcl < evt.n_ptcl(); ptcl++) {
     // do not require this for non-jet particles
-    if(!is_jet( evt.ptcl(ptcl))) continue;
+    if (!is_jet(evt.ptcl(ptcl)))
+      continue;
     const double pT = std::sqrt(evt.px(i, ptcl) * evt.px(i, ptcl) +
                                 evt.py(i, ptcl) * evt.py(i, ptcl));
-    // Check transverse momentum
+    // check transverse momentum
     if (pT < cuts.pT_min) {
       evt.w(i) = 0.0;
       return;
@@ -60,11 +65,12 @@ inline void cuts_kernel(KERNEL_EVT_DATA_T& evt, int i,
     }
   }
 
-  // Check dR cuts between massless qcd particles
+  // check dR cuts between massless qcd particles
   for (int ptcl {2}; ptcl < evt.n_ptcl(); ptcl++) {
     for (int other_ptcl {ptcl + 1}; other_ptcl < evt.n_ptcl(); other_ptcl++) {
       // only check dR between jets
-      if(!( is_jet( evt.ptcl(ptcl)) && is_jet( evt.ptcl(other_ptcl)) )) continue;
+      if (!(is_jet(evt.ptcl(ptcl)) && is_jet(evt.ptcl(other_ptcl))))
+        continue;
       const double dy = evt.y(i, ptcl) - evt.y(i, other_ptcl);
       const double dphi = evt.phi(i, ptcl) - evt.phi(i, other_ptcl);
       const double dR = std::sqrt(dy * dy + dphi * dphi);
