@@ -43,16 +43,17 @@ struct Settings {
   // phase-space settings
   std::string ps_generator {"Rambo"};
 
-  // PDF Settings
+  // PDF settings
   bool pdf_disabled {false};
   std::string pdfset {"NNPDF30_nlo_as_0118"};
   int pdfmember {0};
 
+  // selector settings
+  detail::Cuts_data cuts;
+
   // other settings
   std::string data_path {"."};
   double e_cms {14000};
-
-  detail::Cuts_data cuts;
 
 private:
   std::shared_ptr<mINI::INIFile> ini_file;

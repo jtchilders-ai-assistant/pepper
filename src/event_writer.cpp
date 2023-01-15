@@ -16,11 +16,11 @@
 
 Event_output_format detect_event_output_format(const std::string& filepath)
 {
-  if (ends_with(filepath, ".debug"))
+  if (case_insensitive_ends_with(filepath, ".debug"))
     return Event_output_format::debug;
-  if (ends_with(filepath, ".hepmc3"))
+  if (case_insensitive_ends_with(filepath, ".hepmc3"))
     return Event_output_format::hepmc3;
-  if (ends_with(filepath, ".hdf5"))
+  if (case_insensitive_ends_with(filepath, ".hdf5"))
     return Event_output_format::hdf5;
   throw std::invalid_argument {
       "`" + filepath +

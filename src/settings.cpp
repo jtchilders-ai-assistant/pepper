@@ -3,6 +3,7 @@
 #include "paths.h"
 #include "print.h"
 #include "system.h"
+#include "utilities.h"
 #include <argparse/argparse.hpp>
 #include <cassert>
 #include <iostream>
@@ -19,8 +20,10 @@ void print_help_and_exit_with_error(const argparse::ArgumentParser& parser)
 
 bool stob(const std::string& s)
 {
-  if (s == "false" || s == "0" || s == "no" || s == "none")
+  if (case_insensitive_equal(s, "false") || case_insensitive_equal(s, "no") ||
+      case_insensitive_equal(s, "none") || s == "0") {
     return false;
+  }
   return true;
 }
 
@@ -273,7 +276,7 @@ void Settings::read(int argc, char** argv)
 
       else if (section == "pdf") {
         if (key == "set") {
-          if (value == "none")
+          if (stob(value))
             pdf_disabled = true;
           else
             pdfset = value;
@@ -284,15 +287,15 @@ void Settings::read(int argc, char** argv)
 
       else if (section == "selector") {
         if (key == "jets.pt_min" || key == "jets.pT_min")
-          cuts.pT_min = stof(value);
+          cuts.pT_min = std::stod(value);
         else if (key == "jets.nu_max")
-          cuts.nu_max = stof(value);
+          cuts.nu_max = std::stod(value);
         else if (key == "jets.dR_min" || key == "jets.dr_min")
-          cuts.dR_min = stof(value);
+          cuts.dR_min = std::stod(value);
         else if (key == "ll.s_min")
-          cuts.ll_m_min = stof(value);
+          cuts.ll_m_min = std::stod(value);
         else if (key == "ll.s_max")
-          cuts.ll_m_max = stof(value);
+          cuts.ll_m_max = std::stod(value);
       }
 
       else if (section == "dev") {

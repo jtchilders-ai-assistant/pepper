@@ -1,20 +1,35 @@
 #include "utilities.h"
+#include <algorithm>
 
-bool ends_with(const std::string& str, const std::string& end)
+using namespace std;
+
+bool ends_with(const string& str, const string& end)
 {
   if (end.size() > str.size())
     return false;
   return (str.substr(str.size() - end.size()) == end);
 }
 
-std::size_t replace_all(std::string& inout, std::string_view what,
-                        std::string_view with)
+bool case_insensitive_ends_with(const string& str, const string& end)
 {
-  std::size_t count {};
-  for (std::string::size_type pos {};
+  if (end.size() > str.size())
+    return false;
+  return (case_insensitive_equal(str.substr(str.size() - end.size()), end));
+}
+
+size_t replace_all(string& inout, string_view what, string_view with)
+{
+  size_t count {};
+  for (string::size_type pos {};
        inout.npos != (pos = inout.find(what.data(), pos, what.length()));
        pos += with.length(), ++count) {
     inout.replace(pos, what.length(), with.data(), with.length());
   }
   return count;
+}
+
+bool case_insensitive_equal(const string& a, const string& b)
+{
+  return equal(a.begin(), a.end(), b.begin(), b.end(),
+               [](char a, char b) { return tolower(a) == tolower(b); });
 }
