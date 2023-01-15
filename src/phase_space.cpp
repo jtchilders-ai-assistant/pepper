@@ -3,6 +3,7 @@
 #include "print.h"
 #include "rambo.h"
 #include "settings.h"
+#include "utilities.h"
 #include <stdexcept>
 
 #if APES_FOUND
@@ -13,10 +14,10 @@
 std::unique_ptr<Phase_space_generator>
 create_phase_space_generator(const Process& proc, const Settings& s)
 {
-  if (s.ps_generator == "Rambo") {
+  if (case_insensitive_equal(s.ps_generator, "Rambo")) {
     return std::make_unique<Rambo>(proc, s.e_cms);
   }
-  else if (s.ps_generator == "Apes") {
+  else if (case_insensitive_equal(s.ps_generator, "Apes")) {
 #if APES_FOUND && CUDA_FOUND
     throw std::invalid_argument {"Can not use Apes as phase space generator "
                                  "when CUDA is enabled, because"

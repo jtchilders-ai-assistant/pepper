@@ -7,21 +7,24 @@
 class Event_data;
 
 namespace detail {
-  struct Cuts_data {
-    double pT_min;
-    double nu_max;
-    double dR_min;
-  };
-}
+struct Cuts_data {
+  double pT_min {30.0};
+  double nu_max {5.0};
+  double dR_min {0.4};
+  double e_cms {14000};
+  // invariant mass of lepton pairs
+  double ll_m_min {66.0};
+  double ll_m_max {116.0};
+};
+} // namespace detail
 
 struct Cuts {
-  Cuts(double pT_min, double nu_max, double dR_min);
+  Cuts(detail::Cuts_data);
   ~Cuts();
 
   void fill(Event_data&) const;
 
 private:
-
 #if CUDA_FOUND
   detail::Cuts_data* data;
 #else

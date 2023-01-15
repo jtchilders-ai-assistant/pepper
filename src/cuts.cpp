@@ -6,9 +6,8 @@
 #include "kernel_macros.h"
 #include "timing.h"
 
-Cuts::Cuts(double pT_min, double nu_max, double dR_min)
+Cuts::Cuts(detail::Cuts_data _data)
 {
-  detail::Cuts_data _data {pT_min, nu_max, dR_min};
 #if CUDA_FOUND
   CUDA_CALL(cudaMalloc((void**)&data, sizeof(detail::Cuts_data)));
   CUDA_CALL(cudaMemcpy(data, &_data, sizeof(detail::Cuts_data),

@@ -1,4 +1,5 @@
 #include "apes_interface.h"
+#include "cuts.h"
 #include "settings.h"
 #include "sm.h"
 
@@ -145,8 +146,8 @@ Apes::Apes(const Process& proc, const Settings& s)
     particles.push_back(proc.particle_all_outgoing(i));
 
   // init Apes internal generation cuts
-  // TODO: we should take this from internal cuts
-  detail::Apes_cuts cts {0.4, 66. * 66., 30., 99.};
+  detail::Apes_cuts cts {s.cuts.dR_min, s.cuts.ll_m_min * s.cuts.ll_m_min,
+                         s.cuts.pT_min, 99.};
   auto Apes_cuts = init_cuts(cts, particles, model);
 
   // init Apes settings
