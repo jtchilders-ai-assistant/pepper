@@ -2,6 +2,7 @@
 #define BG2_SETTINGS_H
 
 #include "helicity_configurations.h"
+#include "cuts.h"
 #include "print.h"
 #include <filesystem>
 #include <memory>
@@ -50,6 +51,8 @@ struct Settings {
   // other settings
   std::string data_path {"."};
   double e_cms {14000};
+
+  detail::Cuts_data cuts;
 
 private:
   std::shared_ptr<mINI::INIFile> ini_file;

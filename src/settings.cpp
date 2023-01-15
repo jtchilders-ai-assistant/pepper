@@ -279,7 +279,20 @@ void Settings::read(int argc, char** argv)
             pdfset = value;
         }
         if (key == "member")
-          pdfmember = stoi(value);
+          pdfmember = std::stoi(value);
+      }
+
+      else if (section == "selector") {
+        if (key == "jets.pt_min")
+          cuts.pT_min = stof(value);
+        else if (key == "jets.nu_max")
+          cuts.nu_max = stof(value);
+        else if (key == "jets.dR_min")
+          cuts.dR_min = stof(value);
+        else if (key == "ll.s_min")
+          cuts.z_s_min = stof(value);
+        else if (key == "ll.s_max")
+          cuts.z_s_max = stof(value);
       }
 
       else if (section == "dev") {

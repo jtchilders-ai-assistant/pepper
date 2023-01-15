@@ -20,6 +20,7 @@ struct Cuts_data {
 struct Cuts {
   Cuts(double pT_min, double nu_max, double dR_min, double e_cms,
        double z_s_min = 66., double z_s_max = 116.);
+  Cuts(detail::Cuts_data);
   ~Cuts();
 
   void fill(Event_data&) const;
