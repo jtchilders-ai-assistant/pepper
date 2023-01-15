@@ -175,6 +175,8 @@ Apes::Apes(const Process& proc, const Settings& s)
   }
 
   integrator = apes::MultiChannel(integrand.NDims(), integrand.NChannels(), {});
+  nchannels = integrator.NChannels();
+  ndims = integrator.Dimensions();
 }
 
 void Apes::fill_momenta(Event_data& evt) const
@@ -182,11 +184,12 @@ void Apes::fill_momenta(Event_data& evt) const
   // construct container to store points
   const size_t n = evt.n_ptcl();
   std::vector<apes::FourVector> point(n);
+  ichannel.resize(evt.batch_size());
 
   for (int i {0}; i < evt.batch_size(); ++i) {
     // generate Apes point
     while (true) {
-      integrator.GeneratePoint(integrand, point);
+      int channel_choice = integrator.GeneratePoint(integrand, point);
 
       // TODO: Remove when not needed any longer.
       // need these two to make sure the Apes point is valid
@@ -209,6 +212,9 @@ void Apes::fill_momenta(Event_data& evt) const
       }
       evt.x1(i) = std::abs(point[0][0] / (e_cms / 2));
       evt.x2(i) = std::abs(point[1][0] / (e_cms / 2));
+
+      // remember which channel produced this point
+      ichannel[i] = channel_choice;
       break;
     }
   }
@@ -218,6 +224,10 @@ void Apes::update_weights(Event_data& evt) const
 {
   const size_t n = evt.n_ptcl();
   std::vector<apes::FourVector> point(n);
+
+  rans.resize(evt.batch_size(), std::vector<double>(ndims));
+  densities.resize(evt.batch_size(), std::vector<double>(nchannels));
+
   for (int i {0}; i < evt.batch_size(); ++i) {
     if (evt.w(i) == 0)
       continue;
@@ -229,11 +239,26 @@ void Apes::update_weights(Event_data& evt) const
       point[p][2] = evt.py(i, p);
       point[p][3] = evt.pz(i, p);
     }
-    double wgt = integrator.GenerateWeight(integrand, point, -1);
+
+    // in principle, when we are not training, should probably not give channel
+    double wgt = integrator.GenerateWeight(integrand, point, ichannel[i],
+                                           densities[i], rans[i]);
     evt.w(i) = wgt;
   }
 }
 
-void Apes::optimise() { return; }
+void Apes::optimise() {
+  std::vector<double> train_data;
+  integrator.Train(integrand, train_data);
+}
 
-void Apes::add_training_data() { return; }
+void Apes::add_training_data(Event_data& evt) {
+  if(need_init)
+    integrand.InitializeTrain();
+
+  for (int i {0}; i < evt.batch_size(); ++i) {
+    if (evt.w(i) == 0)
+      continue;
+    // in that case add to trainings-data
+  }
+}
