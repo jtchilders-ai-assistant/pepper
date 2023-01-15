@@ -28,8 +28,8 @@ size_t replace_all(string& inout, string_view what, string_view with)
   return count;
 }
 
-bool case_insensitive_equal(const string& a, const string& b)
+bool case_insensitive_equal(const string& lhs, const string& rhs)
 {
-  return equal(a.begin(), a.end(), b.begin(), b.end(),
+  return equal(lhs.begin(), lhs.end(), rhs.begin(), rhs.end(),
                [](char a, char b) { return tolower(a) == tolower(b); });
 }
