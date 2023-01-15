@@ -7,9 +7,9 @@
 #include "timing.h"
 
 Cuts::Cuts(double pT_min, double nu_max, double dR_min, double e_cms,
-           double z_s_min, double z_s_max)
+           double ll_m_min, double ll_m_max)
     : Cuts::Cuts(
-          detail::Cuts_data {pT_min, nu_max, dR_min, e_cms, z_s_min, z_s_max})
+          detail::Cuts_data {pT_min, nu_max, dR_min, e_cms, ll_m_min, ll_m_max})
 {
 }
 

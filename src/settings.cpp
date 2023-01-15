@@ -290,9 +290,9 @@ void Settings::read(int argc, char** argv)
         else if (key == "jets.dR_min")
           cuts.dR_min = stof(value);
         else if (key == "ll.s_min")
-          cuts.z_s_min = stof(value);
+          cuts.ll_m_min = stof(value);
         else if (key == "ll.s_max")
-          cuts.z_s_max = stof(value);
+          cuts.ll_m_max = stof(value);
       }
 
       else if (section == "dev") {

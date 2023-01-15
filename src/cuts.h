@@ -12,14 +12,15 @@ struct Cuts_data {
   double nu_max;
   double dR_min;
   double e_cms;
-  double z_s_min;
-  double z_s_max;
+  // invariant mass of lepton pairs
+  double ll_m_min;
+  double ll_m_max;
 };
 } // namespace detail
 
 struct Cuts {
   Cuts(double pT_min, double nu_max, double dR_min, double e_cms,
-       double z_s_min = 66., double z_s_max = 116.);
+       double ll_m_min = 66., double ll_m_max = 116.);
   Cuts(detail::Cuts_data);
   ~Cuts();
 

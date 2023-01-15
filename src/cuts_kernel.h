@@ -87,10 +87,10 @@ inline void cuts_kernel(KERNEL_EVT_DATA_T& evt, int i,
       i2 = ptcl;
   }
   if (i1 != -1 && i2 != -1) {
-    double zm2 = evt.e(i, i1) * evt.e(i, i2) - evt.px(i, i1) * evt.px(i, i2) -
+    double llm2 = evt.e(i, i1) * evt.e(i, i2) - evt.px(i, i1) * evt.px(i, i2) -
                  evt.py(i, i1) * evt.py(i, i2) - evt.pz(i, i1) * evt.pz(i, i2);
-
-    if (zm2 < cuts.z_s_min || cuts.z_s_max < zm2) {
+    double llm = sqrt(llm2);
+    if (llm < cuts.ll_m_min || cuts.ll_m_max < llm) {
       evt.w(i) = 0.0;
       return;
     }
