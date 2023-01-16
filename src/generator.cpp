@@ -247,6 +247,10 @@ void Generator::setup_unweighting()
           w_max = std::max(w_max, weight);
         }
       }
+      if (!me2_only){
+        ps_gen->add_training_data(evt);
+      }
+
     }
 
     iter_result.mpi_sum();
@@ -256,8 +260,13 @@ void Generator::setup_unweighting()
     INFO(result);
 
     n_nonzero_min *= std::sqrt(2);
+    // adapt phase space generator
+    if (!me2_only){
+      ps_gen->optimise();
+    }
 
   }
+
 
   // synchronise histograms from all workers
   for (auto x : indexed(h, coverage::all)) {

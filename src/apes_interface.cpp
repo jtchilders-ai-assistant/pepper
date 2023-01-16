@@ -177,6 +177,7 @@ Apes::Apes(const Process& proc, const Settings& s)
   integrator = apes::MultiChannel(integrand.NDims(), integrand.NChannels(), {});
   nchannels = integrator.NChannels();
   ndims = integrator.Dimensions();
+  train_data.resize(nchannels);
 }
 
 void Apes::fill_momenta(Event_data& evt) const
@@ -227,8 +228,6 @@ void Apes::update_weights(Event_data& evt) const
 
   rans.resize(evt.batch_size(), std::vector<double>(ndims));
   densities.resize(evt.batch_size(), std::vector<double>(nchannels));
-
-  // these should all be set to zero
   ps_weight.resize(evt.batch_size());
 
   for (int i {0}; i < evt.batch_size(); ++i) {
@@ -252,16 +251,20 @@ void Apes::update_weights(Event_data& evt) const
 }
 
 void Apes::optimise() {
-  // what should the train_data be here in this case?
-  // need to clear this up with Apes authors
   integrator.Train(integrand, train_data);
+
+  // reset everything that need resetting
+  std::fill(train_data.begin(), train_data.end(), 0);
+  need_init = true;
 }
 
 void Apes::add_training_data(Event_data& evt)
 {
   // this should happen after the pdf etc have been added to the weights
-  if (need_init)
+  if (need_init) {
     integrand.InitializeTrain();
+    need_init = false;
+  }
 
   for (int i {0}; i < evt.batch_size(); ++i) {
     if (evt.w(i) == 0)

@@ -45,7 +45,7 @@ public:
   // methods to train the integrator, i.e. optimise vegas grids and channel
   // weights
   void optimise() override;
-  void add_training_data(Event_data& evt);
+  void add_training_data(Event_data& evt) override;
 
   // methods to handle apes Multichannel
   size_t n_channels() const { return integrator.NChannels(); }
@@ -61,17 +61,19 @@ private:
   // apes internal variables necessary for the training
   // some of these are probably not necessary as member variables, but for now
   // convenient
-  bool need_init {true};
-  bool should_optimize {false};
   int nchannels;
   int ndims;
+  bool need_init {true};
+  bool should_optimize {false};
 
-  mutable std::vector<int> ichannel;
+  // 'working' vector
   mutable std::vector<double> train_data;
 
+  // need to remember this per point
+  mutable std::vector<int> ichannel;
+  mutable std::vector<double> ps_weight;
   mutable std::vector<std::vector<double>> rans;
   mutable std::vector<std::vector<double>> densities;
-  mutable std::vector<double> ps_weight;
 };
 
 #endif
