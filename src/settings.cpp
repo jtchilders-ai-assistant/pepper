@@ -272,6 +272,16 @@ void Settings::read(int argc, char** argv)
       else if (section == "phase_space") {
         if (key == "integrator")
           ps_generator = value;
+        else if (key == "iter_mean")
+          integ_settings.n_find_mean_iter = stoi(value);
+        else if (key == "iter_max")
+          integ_settings.n_find_max_iter = stoi(value);
+        else if (key == "increase_factor")
+          integ_settings.increase_factor = stof(value);
+        else if (key == "n_nonzero_min")
+          integ_settings.n_nonzero_min = stoi(value);
+        else if (key == "use_cached_results")
+          integ_settings.use_cached_results_if_possible = stob(value);
       }
 
       else if (section == "pdf") {
