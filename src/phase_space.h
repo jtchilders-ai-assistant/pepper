@@ -26,7 +26,7 @@ public:
   virtual void set_fixed_momenta(std::vector<Vec4> mom);
   virtual void add_training_data(Event_data& evt);
   virtual void optimise();
-
+  void freeze() { should_optimise = false; }
   double e_cms;
   double should_optimise {false};
 };

@@ -196,6 +196,7 @@ Apes::Apes(const Process& proc, const Settings& s)
   train_data.resize(nchannels);
 
   // TODO: clear the contents of these, when we are done training
+  should_optimise = true;
   ichannel.resize(s.batch_size);
   ps_weight.resize(s.batch_size);
   rans.resize(s.batch_size, std::vector<double>(ndims));
@@ -252,7 +253,15 @@ void Apes::update_weights(Event_data& evt) const
   }
 }
 
-void Apes::optimise() {
+void Apes::optimise()
+{
+  // this should only be called when the integrator has not been frozen
+  if (!should_optimise) {
+    ERROR(
+        "Phase space generator tried to optimise although it has been frozen");
+    ERROR("Skipping the optimisation");
+    return;
+  }
   integrator.Train(integrand, train_data);
 
   // reset everything that needs resetting
@@ -262,6 +271,14 @@ void Apes::optimise() {
 
 void Apes::add_training_data(Event_data& evt)
 {
+  // this should only be called when the integrator has not been frozen
+  if (!should_optimise) {
+    ERROR(
+        "Phase space generator tried to optimise although it has been frozen");
+    ERROR("Skipping the optimisation");
+    return;
+  }
+
   // this should happen after the pdf etc have been added to the weights
   if (need_init) {
     integrand.InitializeTrain();
