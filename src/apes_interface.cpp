@@ -178,46 +178,35 @@ Apes::Apes(const Process& proc, const Settings& s)
   nchannels = integrator.NChannels();
   ndims = integrator.Dimensions();
   train_data.resize(nchannels);
+
+  // TODO: dealocate these, when we are done training
+  ichannel.resize(s.batch_size);
+  ps_weight.resize(s.batch_size);
+  rans.resize(s.batch_size, std::vector<double>(ndims));
+  densities.resize(s.batch_size, std::vector<double>(nchannels));
 }
 
 void Apes::fill_momenta(Event_data& evt) const
 {
   // construct container to store points
+  // TODO: maybe promote these to class members to save init-time
   const size_t n = evt.n_ptcl();
   std::vector<apes::FourVector> point(n);
-  ichannel.resize(evt.batch_size());
 
   for (int i {0}; i < evt.batch_size(); ++i) {
-    // generate Apes point
-    while (true) {
-      int channel_choice = integrator.GeneratePoint(integrand, point);
+    // generate Apes point and remember which channel produced this point
+    // TODO: when not in training, we do not need the channel information
+    ichannel[i] = integrator.GeneratePoint(integrand, point);
 
-      // TODO: Remove when not needed any longer.
-      // need these two to make sure the Apes point is valid
-      // TODO: need to figure out why Apes is creating too large momenta
-      // if(std::isnan(point[0][0])) continue;
-      // if(std::abs(point[0][0]) > e_cms / 2) {
-      //   n_errors++;
-      //   std::cout << "fail " << n_errors << ", excess = "
-      //             << std::abs(point[0][0]) - e_cms / 2 << " GeV"
-      //             << std::endl;
-      //   continue;
-      // }
-
-      // fill point into data structure
-      for (size_t p {0}; p < n; ++p) {
-        evt.e(i, p) = point[p][0];
-        evt.px(i, p) = point[p][1];
-        evt.py(i, p) = point[p][2];
-        evt.pz(i, p) = point[p][3];
-      }
-      evt.x1(i) = std::abs(point[0][0] / (e_cms / 2));
-      evt.x2(i) = std::abs(point[1][0] / (e_cms / 2));
-
-      // remember which channel produced this point
-      ichannel[i] = channel_choice;
-      break;
+    // fill point into data structure
+    for (size_t p {0}; p < n; ++p) {
+      evt.e(i, p) = point[p][0];
+      evt.px(i, p) = point[p][1];
+      evt.py(i, p) = point[p][2];
+      evt.pz(i, p) = point[p][3];
     }
+    evt.x1(i) = std::abs(point[0][0] / (e_cms / 2));
+    evt.x2(i) = std::abs(point[1][0] / (e_cms / 2));
   }
 }
 
@@ -225,10 +214,6 @@ void Apes::update_weights(Event_data& evt) const
 {
   const size_t n = evt.n_ptcl();
   std::vector<apes::FourVector> point(n);
-
-  rans.resize(evt.batch_size(), std::vector<double>(ndims));
-  densities.resize(evt.batch_size(), std::vector<double>(nchannels));
-  ps_weight.resize(evt.batch_size());
 
   for (int i {0}; i < evt.batch_size(); ++i) {
     if (evt.w(i) == 0)
@@ -242,7 +227,8 @@ void Apes::update_weights(Event_data& evt) const
       point[p][3] = evt.pz(i, p);
     }
 
-    // in principle, when we are not training, should probably not give channel
+    // TODO: add non-training mode in which case we don't need the training
+    // information
     double wgt = integrator.GenerateWeight(integrand, point, ichannel[i],
                                            densities[i], rans[i]);
     ps_weight[i] = wgt;
@@ -253,7 +239,7 @@ void Apes::update_weights(Event_data& evt) const
 void Apes::optimise() {
   integrator.Train(integrand, train_data);
 
-  // reset everything that need resetting
+  // reset everything that needs resetting
   std::fill(train_data.begin(), train_data.end(), 0);
   need_init = true;
 }
@@ -271,6 +257,5 @@ void Apes::add_training_data(Event_data& evt)
       continue;
     integrator.AddTrainData(integrand, ichannel[i], evt.w(i) * evt.me2(i),
                             ps_weight[i], train_data, rans[i], densities[i]);
-    // in that case add to trainings-data
   }
 }
