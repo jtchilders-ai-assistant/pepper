@@ -21,16 +21,13 @@ Generator::Generator(const Settings& s, const SM_parameters& sm, Process _proc)
                                                Helicity_treatment::summed},
       evt {proc, hel_conf, perm.n(), s.batch_size}, bg {proc.n_ptcl(), sm},
       unweighter {-1.0}, me2_only {s.me2_only},
-      diagnostic_output_enabled {s.diagnostic_output_enabled}, pdf {proc, s}
+      diagnostic_output_enabled {s.diagnostic_output_enabled}, pdf {proc, s},
+      integration_settings {s.integration}
 {
   // Only when an external lepton pair is present, we need to do another
   // recursion pass with the Z as a propagator (instead of the photon).
   if (proc.n_lepton_pairs() > 0 && sm.ew.z_enabled)
     active_neutral_gauge_bosons.push_back(Z);
-
-  // copy integration settings
-  integration_params =
-      std::make_unique<parameter::Integration_settings>(s.integ_settings);
 
   ps_gen = create_phase_space_generator(proc, s);
   event_writer = create_event_writer(s, proc);
@@ -156,7 +153,7 @@ void Generator::setup_unweighting()
   // try to load w_max from the cache
   fs::path unweighting_path {Paths::cache + "/unweighting"};
   if (fs::exists(unweighting_path) and
-      integration_params->use_cached_results_if_possible) {
+      integration_settings.use_cached_results_if_possible) {
     std::ifstream file {unweighting_path.string()};
     double w_max, eff;
     file >> w_max;
@@ -176,10 +173,10 @@ void Generator::setup_unweighting()
   axis::regular<double, axis::transform::log> r_log{100, 1.0e-4, 1.0e6};
   auto h = make_histogram(r_log);
 
-  const int n_find_mean_iter {integration_params->n_find_mean_iter};
-  const int n_find_max_iter {integration_params->n_find_max_iter};
-  const double increase_factor {integration_params->increase_factor};
-  double n_nonzero_min {integration_params->n_nonzero_min};
+  const int n_find_mean_iter {integration_settings.n_find_mean_iter};
+  const int n_find_max_iter {integration_settings.n_find_max_iter};
+  const double increase_factor {integration_settings.increase_factor};
+  double n_nonzero_min {integration_settings.n_nonzero_min};
 
   MC_result result;
   MC_result find_max_result;
