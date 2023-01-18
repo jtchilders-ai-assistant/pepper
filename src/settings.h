@@ -10,7 +10,7 @@
 #include <string>
 #include <unordered_map>
 
-namespace detail {
+namespace parameter {
 struct Integration_settings {
   int n_find_mean_iter {10};
   int n_find_max_iter {3};
@@ -18,7 +18,7 @@ struct Integration_settings {
   double n_nonzero_min {10000.0};
   bool use_cached_results_if_possible {true};
 };
-}; // namespace detail
+}; // namespace parameter
 
 // user options (set to their default values)
 struct Settings {
@@ -51,7 +51,7 @@ struct Settings {
   bool unweighting_disabled {false};
 
   // phase-space settings
-  detail::Integration_settings integ_settings;
+  parameter::Integration_settings integ_settings;
   std::string ps_generator {"Rambo"};
 
   // PDF settings

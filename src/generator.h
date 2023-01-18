@@ -56,7 +56,7 @@ private:
   std::unique_ptr<Event_writer> event_writer;
 
   PDF pdf;
-  detail::Integration_settings integration_params;
+  std::unique_ptr<parameter::Integration_settings> integration_params;
   mutable double write_events_duration {0};
 };
 
