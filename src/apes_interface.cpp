@@ -82,7 +82,7 @@ apes::Cuts Apes::init_cuts(detail::Apes_cuts& cuts, std::vector<int>& particles,
 
   // internal s_external cuts
   for (size_t i {2}; i < particles.size(); ++i)
-    internal_cuts.sexternal.push_back(pow(model.Mass(particles[i]), 0));
+    internal_cuts.sexternal.push_back(pow(model.Mass(particles[i]), 2));
 
   // internal dR cuts
   for (auto f1 : particles) {
