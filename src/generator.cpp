@@ -250,7 +250,7 @@ void Generator::setup_unweighting()
           w_max = std::max(w_max, weight);
         }
       }
-      if (!me2_only){
+      if (!me2_only and !did_find_mean){
         ps_gen->add_training_data(evt);
       }
 
@@ -267,7 +267,7 @@ void Generator::setup_unweighting()
 
     n_nonzero_min *= increase_factor;
     // adapt phase space generator
-    if (!me2_only){
+    if (!me2_only and !did_find_mean){
       ps_gen->optimise();
     }
 
