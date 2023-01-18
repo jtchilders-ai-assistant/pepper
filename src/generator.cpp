@@ -276,7 +276,6 @@ void Generator::setup_unweighting()
 
   }
 
-
   // synchronise histograms from all workers
   for (auto x : indexed(h, coverage::all)) {
     double n_entries {*x};
