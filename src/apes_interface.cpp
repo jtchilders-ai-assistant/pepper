@@ -96,9 +96,9 @@ apes::Cuts Apes::init_cuts(detail::Apes_cuts& cuts, std::vector<int>& particles,
     }
   }
 
-  // need to add internal particles that can be generated but are not part
-  // of the external particles (e.g. gluons via qqb -> g)
-  // TODO: need to repeat this for EW particles; is the treatment the same?
+  // add particles that can be generated internally, but are not part of the
+  // external particles (e.g. gluons via qqb -> g)
+  // TODO: Repeat this for EW particles; is the treatment the same?
   for (auto f1 : particles) {
     bool v1 = (std::abs(f1) <= 5 || (f1 == 21 || f1 == 22));
     if (v1) {
@@ -110,7 +110,7 @@ apes::Cuts Apes::init_cuts(detail::Apes_cuts& cuts, std::vector<int>& particles,
       internal_cuts.deltaR[{f1, 21}] = 0.;
     }
   }
-  internal_cuts.deltaR[{21,21}] = cuts.dR;
+  internal_cuts.deltaR[{21, 21}] = cuts.dR;
 
   // internal smin cuts
   for (size_t i {0}; i < particles.size(); ++i)
@@ -195,7 +195,7 @@ Apes::Apes(const Process& proc, const Settings& s)
   ndims = integrator.Dimensions();
   train_data.resize(nchannels);
 
-  // TODO: dealocate these, when we are done training
+  // TODO: clear the contents of these, when we are done training
   ichannel.resize(s.batch_size);
   ps_weight.resize(s.batch_size);
   rans.resize(s.batch_size, std::vector<double>(ndims));
@@ -205,7 +205,7 @@ Apes::Apes(const Process& proc, const Settings& s)
 void Apes::fill_momenta(Event_data& evt) const
 {
   // construct container to store points
-  // TODO: maybe promote these to class members to save init-time
+  // TODO: maybe promote these to class members to save init time
   const size_t n = evt.n_ptcl();
   std::vector<apes::FourVector> point(n);
 
