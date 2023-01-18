@@ -96,6 +96,22 @@ apes::Cuts Apes::init_cuts(detail::Apes_cuts& cuts, std::vector<int>& particles,
     }
   }
 
+  // need to add internal particles that can be generated but are not part
+  // of the external particles (e.g. gluons via qqb -> g)
+  // TODO: need to repeat this for EW particles; is the treatment the same?
+  for (auto f1 : particles) {
+    bool v1 = (std::abs(f1) <= 5 || (f1 == 21 || f1 == 22));
+    if (v1) {
+      internal_cuts.deltaR[{21, f1}] = cuts.dR;
+      internal_cuts.deltaR[{f1, 21}] = cuts.dR;
+    }
+    else {
+      internal_cuts.deltaR[{21, f1}] = 0.;
+      internal_cuts.deltaR[{f1, 21}] = 0.;
+    }
+  }
+  internal_cuts.deltaR[{21,21}] = cuts.dR;
+
   // internal smin cuts
   for (size_t i {0}; i < particles.size(); ++i)
     internal_cuts.smin[1 << i] = pow(model.Mass(particles[i]), 2);
