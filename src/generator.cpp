@@ -153,7 +153,7 @@ void Generator::setup_unweighting()
 
   // try to load w_max from the cache
   fs::path unweighting_path {Paths::cache + "/unweighting"};
-  if (fs::exists(unweighting_path) and
+  if (fs::exists(unweighting_path) &&
       integration_settings.use_cached_results_if_possible) {
     std::ifstream file {unweighting_path.string()};
     double w_max, eff;
@@ -249,7 +249,7 @@ void Generator::setup_unweighting()
           w_max = std::max(w_max, weight);
         }
       }
-      if (!me2_only and !did_find_mean){
+      if (!me2_only && !did_find_mean){
         ps_gen->add_training_data(evt);
       }
 
@@ -268,7 +268,7 @@ void Generator::setup_unweighting()
 
     n_nonzero_min *= integration_settings.n_nonzero_min_growth_factor;
     // adapt phase space generator
-    if (!me2_only and !did_find_mean){
+    if (!me2_only && !did_find_mean){
       ps_gen->optimise();
     }
 
