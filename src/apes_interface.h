@@ -63,7 +63,6 @@ private:
   int nchannels;
   int ndims;
   bool need_init {true};
-  bool should_optimize {false};
 
   // 'working' vector
   mutable std::vector<double> train_data;
