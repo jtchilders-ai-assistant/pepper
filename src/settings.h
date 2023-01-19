@@ -11,9 +11,9 @@
 #include <unordered_map>
 
 struct Integration_settings {
-  int n_find_mean_iter {10};
-  int n_find_max_iter {3};
-  double increase_factor {std::sqrt(1)};
+  int n_iter_find_mean_weight {10};
+  int n_iter_find_max_weight {3};
+  double n_nonzero_min_growth_factor {1.0};
   double n_nonzero_min {10000.0};
   bool use_cached_results_if_possible {true};
 };

@@ -173,9 +173,6 @@ void Generator::setup_unweighting()
   axis::regular<double, axis::transform::log> r_log{100, 1.0e-4, 1.0e6};
   auto h = make_histogram(r_log);
 
-  const int n_find_mean_iter {integration_settings.n_find_mean_iter};
-  const int n_find_max_iter {integration_settings.n_find_max_iter};
-  const double increase_factor {integration_settings.increase_factor};
   double n_nonzero_min {integration_settings.n_nonzero_min};
 
   MC_result result;
@@ -189,7 +186,7 @@ void Generator::setup_unweighting()
   for (int n_iter {0};; n_iter++) {
 
     if (!did_find_mean) {
-      if (n_iter == n_find_mean_iter) {
+      if (n_iter == integration_settings.n_iter_find_mean_weight) {
         did_find_mean = true;
         ps_gen->freeze();
         mean_weight = result.sum / result.n_nonzero;
@@ -202,7 +199,7 @@ void Generator::setup_unweighting()
       }
     }
     else {
-      if (n_iter == n_find_max_iter) {
+      if (n_iter == integration_settings.n_iter_find_max_weight) {
         break;
       }
     }
@@ -262,11 +259,13 @@ void Generator::setup_unweighting()
     if (did_find_mean)
       find_max_result += iter_result;
     if (!did_find_mean)
-      INFO("Step ", n_iter+1,"/",n_find_mean_iter, " : ", result);
+      INFO("Step ", n_iter + 1, "/",
+           integration_settings.n_iter_find_mean_weight, ": ", result);
     else
-      INFO("Step ", n_iter+1,"/",n_find_max_iter, " : ", result);
+      INFO("Step ", n_iter + 1, "/",
+           integration_settings.n_iter_find_max_weight, ": ", result);
 
-    n_nonzero_min *= increase_factor;
+    n_nonzero_min *= integration_settings.n_nonzero_min_growth_factor;
     // adapt phase space generator
     if (!me2_only and !did_find_mean){
       ps_gen->optimise();

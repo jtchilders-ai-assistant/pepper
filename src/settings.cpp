@@ -272,14 +272,14 @@ void Settings::read(int argc, char** argv)
       else if (section == "phase_space") {
         if (key == "integrator")
           ps_generator = value;
-        else if (key == "iter_mean")
-          integration.n_find_mean_iter = stoi(value);
-        else if (key == "iter_max")
-          integration.n_find_max_iter = stoi(value);
-        else if (key == "increase_factor")
-          integration.increase_factor = stof(value);
+        else if (key == "n_iter_mean_weight")
+          integration.n_iter_find_mean_weight = std::stoi(value);
+        else if (key == "n_iter_max_weight")
+          integration.n_iter_find_max_weight = std::stoi(value);
+        else if (key == "n_nonzero_min_growth_factor")
+          integration.n_nonzero_min_growth_factor = std::stod(value);
         else if (key == "n_nonzero_min")
-          integration.n_nonzero_min = stoi(value);
+          integration.n_nonzero_min = std::stoi(value);
         else if (key == "use_cached_results")
           integration.use_cached_results_if_possible = stob(value);
       }
