@@ -33,7 +33,7 @@ private:
 // Do no break everything on cuda or if no LHAPDF has been found
 class PDF {
 public:
-  PDF(const Process&, const Settings& s, double scale = 91.8 * 91.8)
+  PDF(const Process&, const Settings& s, double scale = 91.1876 * 91.1876)
   {
     (void)scale;
     disabled = (s.pdf_disabled || s.me2_only);

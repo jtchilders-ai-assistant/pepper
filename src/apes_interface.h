@@ -24,7 +24,7 @@ struct Apes_cuts {
   double etamax;
 };
 struct Apes_settings {
-  int num_s_channels {99};
+  int num_s_channels {1};
   int num_vegas_bins {20};
 };
 }; // namespace detail
