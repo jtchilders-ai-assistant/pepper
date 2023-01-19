@@ -145,7 +145,8 @@ void Generator::optimise()
 void Generator::setup_unweighting()
 {
   VERBOSE("");
-  STATUS("Run unweighting optimisation step 1/2 (find mean weight) ...");
+  STATUS("Run unweighting optimisation step 1/2 (find mean weight and "
+         "optimise) ...");
 
   const int batch_size {evt.batch_size()};
   const double prefac {prefactor()};
