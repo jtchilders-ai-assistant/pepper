@@ -21,7 +21,8 @@ Generator::Generator(const Settings& s, const SM_parameters& sm, Process _proc)
                                                Helicity_treatment::summed},
       evt {proc, hel_conf, perm.n(), s.batch_size}, bg {proc.n_ptcl(), sm},
       unweighter {-1.0}, me2_only {s.me2_only},
-      diagnostic_output_enabled {s.diagnostic_output_enabled}, pdf {proc, s}
+      diagnostic_output_enabled {s.diagnostic_output_enabled}, pdf {proc, s},
+      integration_settings {s.integration}
 {
   // Only when an external lepton pair is present, we need to do another
   // recursion pass with the Z as a propagator (instead of the photon).
@@ -144,14 +145,16 @@ void Generator::optimise()
 void Generator::setup_unweighting()
 {
   VERBOSE("");
-  STATUS("Run unweighting optimisation step 1/2 (find mean weight) ...");
+  STATUS("Run unweighting optimisation step 1/2 (find mean weight and "
+         "optimise) ...");
 
   const int batch_size {evt.batch_size()};
   const double prefac {prefactor()};
 
   // try to load w_max from the cache
   fs::path unweighting_path {Paths::cache + "/unweighting"};
-  if (fs::exists(unweighting_path)) {
+  if (fs::exists(unweighting_path) &&
+      integration_settings.use_cached_results_if_possible) {
     std::ifstream file {unweighting_path.string()};
     double w_max, eff;
     file >> w_max;
@@ -171,9 +174,7 @@ void Generator::setup_unweighting()
   axis::regular<double, axis::transform::log> r_log{100, 1.0e-4, 1.0e6};
   auto h = make_histogram(r_log);
 
-  const int n_find_mean_iter {10};
-  const int n_find_max_iter {3};
-  double n_nonzero_min {25000.0};
+  double n_nonzero_min {integration_settings.n_nonzero_min};
 
   MC_result result;
   MC_result find_max_result;
@@ -186,8 +187,9 @@ void Generator::setup_unweighting()
   for (int n_iter {0};; n_iter++) {
 
     if (!did_find_mean) {
-      if (n_iter == n_find_mean_iter) {
+      if (n_iter == integration_settings.n_iter_find_mean_weight) {
         did_find_mean = true;
+        ps_gen->stop_optimisation();
         mean_weight = result.sum / result.n_nonzero;
         phasespace_efficiency = double(result.n_nonzero) / result.n_trials;
         VERBOSE("-> mean non-zero weight: ", mean_weight);
@@ -198,7 +200,7 @@ void Generator::setup_unweighting()
       }
     }
     else {
-      if (n_iter == n_find_max_iter) {
+      if (n_iter == integration_settings.n_iter_find_max_weight) {
         break;
       }
     }
@@ -247,15 +249,28 @@ void Generator::setup_unweighting()
           w_max = std::max(w_max, weight);
         }
       }
+      if (!me2_only && !did_find_mean){
+        ps_gen->add_training_data(evt);
+      }
+
     }
 
     iter_result.mpi_sum();
     result += iter_result;
     if (did_find_mean)
       find_max_result += iter_result;
-    INFO(result);
+    if (!did_find_mean)
+      INFO("Step ", n_iter + 1, "/",
+           integration_settings.n_iter_find_mean_weight, ": ", result);
+    else
+      INFO("Step ", n_iter + 1, "/",
+           integration_settings.n_iter_find_max_weight, ": ", result);
 
-    n_nonzero_min *= std::sqrt(2);
+    n_nonzero_min *= integration_settings.n_nonzero_min_growth_factor;
+    // adapt phase space generator
+    if (!me2_only && !did_find_mean){
+      ps_gen->optimise();
+    }
 
   }
 

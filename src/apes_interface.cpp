@@ -82,7 +82,7 @@ apes::Cuts Apes::init_cuts(detail::Apes_cuts& cuts, std::vector<int>& particles,
 
   // internal s_external cuts
   for (size_t i {2}; i < particles.size(); ++i)
-    internal_cuts.sexternal.push_back(pow(model.Mass(particles[i]), 0));
+    internal_cuts.sexternal.push_back(pow(model.Mass(particles[i]), 2));
 
   // internal dR cuts
   for (auto f1 : particles) {
@@ -95,6 +95,22 @@ apes::Cuts Apes::init_cuts(detail::Apes_cuts& cuts, std::vector<int>& particles,
         internal_cuts.deltaR[{f1, f2}] = 0.;
     }
   }
+
+  // add particles that can be generated internally, but are not part of the
+  // external particles (e.g. gluons via qqb -> g)
+  // TODO: Repeat this for EW particles; is the treatment the same?
+  for (auto f1 : particles) {
+    bool v1 = (std::abs(f1) <= 5 || (f1 == 21 || f1 == 22));
+    if (v1) {
+      internal_cuts.deltaR[{21, f1}] = cuts.dR;
+      internal_cuts.deltaR[{f1, 21}] = cuts.dR;
+    }
+    else {
+      internal_cuts.deltaR[{21, f1}] = 0.;
+      internal_cuts.deltaR[{f1, 21}] = 0.;
+    }
+  }
+  internal_cuts.deltaR[{21, 21}] = cuts.dR;
 
   // internal smin cuts
   for (size_t i {0}; i < particles.size(); ++i)
@@ -175,42 +191,39 @@ Apes::Apes(const Process& proc, const Settings& s)
   }
 
   integrator = apes::MultiChannel(integrand.NDims(), integrand.NChannels(), {});
+  nchannels = integrator.NChannels();
+  ndims = integrator.Dimensions();
+  train_data.resize(nchannels);
+
+  // TODO: clear the contents of these, when we are done training
+  should_optimise = true;
+  ichannel.resize(s.batch_size);
+  ps_weight.resize(s.batch_size);
+  rans.resize(s.batch_size, std::vector<double>(ndims));
+  densities.resize(s.batch_size, std::vector<double>(nchannels));
 }
 
 void Apes::fill_momenta(Event_data& evt) const
 {
   // construct container to store points
+  // TODO: maybe promote these to class members to save init time
   const size_t n = evt.n_ptcl();
   std::vector<apes::FourVector> point(n);
 
   for (int i {0}; i < evt.batch_size(); ++i) {
-    // generate Apes point
-    while (true) {
-      integrator.GeneratePoint(integrand, point);
+    // generate Apes point and remember which channel produced this point
+    // TODO: when not in training, we do not need the channel information
+    ichannel[i] = integrator.GeneratePoint(integrand, point);
 
-      // TODO: Remove when not needed any longer.
-      // need these two to make sure the Apes point is valid
-      // TODO: need to figure out why Apes is creating too large momenta
-      // if(std::isnan(point[0][0])) continue;
-      // if(std::abs(point[0][0]) > e_cms / 2) {
-      //   n_errors++;
-      //   std::cout << "fail " << n_errors << ", excess = "
-      //             << std::abs(point[0][0]) - e_cms / 2 << " GeV"
-      //             << std::endl;
-      //   continue;
-      // }
-
-      // fill point into data structure
-      for (size_t p {0}; p < n; ++p) {
-        evt.e(i, p) = point[p][0];
-        evt.px(i, p) = point[p][1];
-        evt.py(i, p) = point[p][2];
-        evt.pz(i, p) = point[p][3];
-      }
-      evt.x1(i) = std::abs(point[0][0] / (e_cms / 2));
-      evt.x2(i) = std::abs(point[1][0] / (e_cms / 2));
-      break;
+    // fill point into data structure
+    for (size_t p {0}; p < n; ++p) {
+      evt.e(i, p) = point[p][0];
+      evt.px(i, p) = point[p][1];
+      evt.py(i, p) = point[p][2];
+      evt.pz(i, p) = point[p][3];
     }
+    evt.x1(i) = std::abs(point[0][0] / (e_cms / 2));
+    evt.x2(i) = std::abs(point[1][0] / (e_cms / 2));
   }
 }
 
@@ -218,6 +231,7 @@ void Apes::update_weights(Event_data& evt) const
 {
   const size_t n = evt.n_ptcl();
   std::vector<apes::FourVector> point(n);
+
   for (int i {0}; i < evt.batch_size(); ++i) {
     if (evt.w(i) == 0)
       continue;
@@ -229,11 +243,52 @@ void Apes::update_weights(Event_data& evt) const
       point[p][2] = evt.py(i, p);
       point[p][3] = evt.pz(i, p);
     }
-    double wgt = integrator.GenerateWeight(integrand, point, -1);
+
+    // TODO: add non-training mode in which case we don't need the training
+    // information
+    double wgt = integrator.GenerateWeight(integrand, point, ichannel[i],
+                                           densities[i], rans[i]);
+    ps_weight[i] = wgt;
     evt.w(i) = wgt;
   }
 }
 
-void Apes::optimise() { return; }
+void Apes::optimise()
+{
+  // this should only be called when the integrator has not been frozen
+  if (!should_optimise) {
+    ERROR(
+        "Phase space generator tried to optimise although it has been frozen");
+    ERROR("Skipping the optimisation");
+    return;
+  }
+  integrator.Train(integrand, train_data);
 
-void Apes::add_training_data() { return; }
+  // reset everything that needs resetting
+  std::fill(train_data.begin(), train_data.end(), 0);
+  need_init = true;
+}
+
+void Apes::add_training_data(Event_data& evt)
+{
+  // this should only be called when the integrator has not been frozen
+  if (!should_optimise) {
+    ERROR(
+        "Phase space generator tried to optimise although it has been frozen");
+    ERROR("Skipping the optimisation");
+    return;
+  }
+
+  // this should happen after the pdf etc have been added to the weights
+  if (need_init) {
+    integrand.InitializeTrain();
+    need_init = false;
+  }
+
+  for (int i {0}; i < evt.batch_size(); ++i) {
+    if (evt.w(i) == 0)
+      continue;
+    integrator.AddTrainData(integrand, ichannel[i], evt.w(i) * evt.me2(i),
+                            ps_weight[i], train_data, rans[i], densities[i]);
+  }
+}

@@ -10,6 +10,14 @@
 #include <string>
 #include <unordered_map>
 
+struct Integration_settings {
+  int n_iter_find_mean_weight {10};
+  int n_iter_find_max_weight {3};
+  double n_nonzero_min_growth_factor {1.0};
+  double n_nonzero_min {10000.0};
+  bool use_cached_results_if_possible {true};
+};
+
 // user options (set to their default values)
 struct Settings {
 
@@ -41,6 +49,7 @@ struct Settings {
   bool unweighting_disabled {false};
 
   // phase-space settings
+  Integration_settings integration;
   std::string ps_generator {"Rambo"};
 
   // PDF settings

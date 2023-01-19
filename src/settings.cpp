@@ -272,11 +272,21 @@ void Settings::read(int argc, char** argv)
       else if (section == "phase_space") {
         if (key == "integrator")
           ps_generator = value;
+        else if (key == "n_iter_mean_weight")
+          integration.n_iter_find_mean_weight = std::stoi(value);
+        else if (key == "n_iter_max_weight")
+          integration.n_iter_find_max_weight = std::stoi(value);
+        else if (key == "n_nonzero_min_growth_factor")
+          integration.n_nonzero_min_growth_factor = std::stod(value);
+        else if (key == "n_nonzero_min")
+          integration.n_nonzero_min = std::stoi(value);
+        else if (key == "use_cached_results")
+          integration.use_cached_results_if_possible = stob(value);
       }
 
       else if (section == "pdf") {
         if (key == "set") {
-           if (!stob(value))
+          if (!stob(value))
             pdf_disabled = true;
           else
             pdfset = value;
@@ -292,9 +302,9 @@ void Settings::read(int argc, char** argv)
           cuts.nu_max = std::stod(value);
         else if (key == "jets.dR_min" || key == "jets.dr_min")
           cuts.dR_min = std::stod(value);
-        else if (key == "ll.s_min")
+        else if (key == "ll.m_min")
           cuts.ll_m_min = std::stod(value);
-        else if (key == "ll.s_max")
+        else if (key == "ll.m_max")
           cuts.ll_m_max = std::stod(value);
       }
 

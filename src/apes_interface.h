@@ -45,7 +45,7 @@ public:
   // methods to train the integrator, i.e. optimise vegas grids and channel
   // weights
   void optimise() override;
-  void add_training_data();
+  void add_training_data(Event_data&) override;
 
   // methods to handle apes Multichannel
   size_t n_channels() const { return integrator.NChannels(); }
@@ -57,6 +57,21 @@ private:
   apes::MultiChannel integrator;
   // TODO: Can we use our Vec4 class instead?
   apes::Integrand<apes::FourVector> integrand;
+
+  // Apes-internal variables necessary for the training; some of these are
+  // probably not necessary as member variables, but for now this is convenient
+  int nchannels;
+  int ndims;
+  bool need_init {true};
+
+  // 'working' vector
+  mutable std::vector<double> train_data;
+
+  // need to remember this per point
+  mutable std::vector<int> ichannel;
+  mutable std::vector<double> ps_weight;
+  mutable std::vector<std::vector<double>> rans;
+  mutable std::vector<std::vector<double>> densities;
 };
 
 #endif
