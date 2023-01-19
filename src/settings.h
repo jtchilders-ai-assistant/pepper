@@ -18,6 +18,12 @@ struct Integration_settings {
   bool use_cached_results_if_possible {true};
 };
 
+struct Apes_settings {
+  int num_s_channels {1};
+  int start_vegas_bins {20};
+  int max_vegas_bins {200};
+};
+
 // user options (set to their default values)
 struct Settings {
 
@@ -51,6 +57,7 @@ struct Settings {
   // phase-space settings
   Integration_settings integration;
   std::string ps_generator {"Rambo"};
+  Apes_settings ps_generator_settings;
 
   // PDF settings
   bool pdf_disabled {false};

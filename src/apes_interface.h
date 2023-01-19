@@ -23,10 +23,6 @@ struct Apes_cuts {
   double ptmin;
   double etamax;
 };
-struct Apes_settings {
-  int num_s_channels {1};
-  int num_vegas_bins {20};
-};
 }; // namespace detail
 
 class Apes : public Phase_space_generator {

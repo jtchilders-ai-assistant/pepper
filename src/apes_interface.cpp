@@ -167,11 +167,9 @@ Apes::Apes(const Process& proc, const Settings& s)
   auto Apes_cuts = init_cuts(cts, particles, model);
 
   // init Apes settings
-  // TODO: make this read in
-  detail::Apes_settings settings;
+  auto settings = s.ps_generator_settings;
 
   // construct channels, last number is the number of s-channels
-  // TODO: make number of s-channels a read-in parameter
   auto mappings = apes::ConstructChannels(s.e_cms, particles, model, Apes_cuts,
                                           settings.num_s_channels);
 
@@ -183,7 +181,7 @@ Apes::Apes(const Process& proc, const Settings& s)
     channel.mapping = std::move(mapping);
     // The constructor takes the number of integration dimensions and the
     // number of bins for vegas to start with.
-    apes::AdaptiveMap map(channel.mapping->NDims(), settings.num_vegas_bins);
+    apes::AdaptiveMap map(channel.mapping->NDims(), settings.start_vegas_bins);
     // The constructor takes the adaptive map and settings (found in the
     // VegasParams struct).
     channel.integrator = apes::Vegas(map, apes::VegasParams {});
@@ -191,6 +189,11 @@ Apes::Apes(const Process& proc, const Settings& s)
   }
 
   integrator = apes::MultiChannel(integrand.NDims(), integrand.NChannels(), {});
+  // set some of the remaining multi-channel paramter
+  auto& params = integrator.Parameters();
+  params.max_bins = settings.max_vegas_bins;
+  params.should_optimize = true;
+
   nchannels = integrator.NChannels();
   ndims = integrator.Dimensions();
   train_data.resize(nchannels);
