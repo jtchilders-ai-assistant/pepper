@@ -4,6 +4,7 @@
 #include "event_data.h"
 #include "phase_space.h"
 #include "process.h"
+#include "cuts.h"
 
 // Apes includes
 #include "compiler_warning_macros.h"
@@ -16,15 +17,6 @@ BG2_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "Tools/Cuts.hh"
 BG2_SUPPRESS_COMMON_WARNINGS_POP
 
-namespace detail {
-struct Apes_cuts {
-  double dR;
-  double smin;
-  double ptmin;
-  double etamax;
-};
-}; // namespace detail
-
 class Apes : public Phase_space_generator {
 public:
   Apes(const Process&, const Settings&);
@@ -36,7 +28,7 @@ public:
 
   // helper functions to create necessary apes objects
   void set_model_masses(apes::Model&);
-  apes::Cuts init_cuts(detail::Apes_cuts&, std::vector<int>&, apes::Model);
+  apes::Cuts init_cuts(const detail::Cuts_data&, std::vector<int>&, apes::Model);
 
   // methods to train the integrator, i.e. optimise vegas grids and channel
   // weights

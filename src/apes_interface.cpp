@@ -73,8 +73,8 @@ void Apes::set_model_masses(apes::Model& model)
   model.Width(-6) = 5;
 }
 
-apes::Cuts Apes::init_cuts(detail::Apes_cuts& cuts, std::vector<int>& particles,
-                           apes::Model model)
+apes::Cuts Apes::init_cuts(const detail::Cuts_data& cuts,
+                           std::vector<int>& particles, apes::Model model)
 {
   // Initialise the internal cuts of the PS generator. Apes has internal dR
   // cuts, internal pt cuts and smin cuts for the internal propagators.
@@ -90,7 +90,7 @@ apes::Cuts Apes::init_cuts(detail::Apes_cuts& cuts, std::vector<int>& particles,
       bool v1 = (std::abs(f1) <= 5 || (f1 == 21 || f1 == 22));
       bool v2 = (std::abs(f2) <= 5 || (f2 == 21 || f2 == 22));
       if (v1 && v2)
-        internal_cuts.deltaR[{f1, f2}] = cuts.dR;
+        internal_cuts.deltaR[{f1, f2}] = cuts.dR_min;
       else
         internal_cuts.deltaR[{f1, f2}] = 0.;
     }
@@ -102,15 +102,15 @@ apes::Cuts Apes::init_cuts(detail::Apes_cuts& cuts, std::vector<int>& particles,
   for (auto f1 : particles) {
     bool v1 = (std::abs(f1) <= 5 || (f1 == 21 || f1 == 22));
     if (v1) {
-      internal_cuts.deltaR[{21, f1}] = cuts.dR;
-      internal_cuts.deltaR[{f1, 21}] = cuts.dR;
+      internal_cuts.deltaR[{21, f1}] = cuts.dR_min;
+      internal_cuts.deltaR[{f1, 21}] = cuts.dR_min;
     }
     else {
       internal_cuts.deltaR[{21, f1}] = 0.;
       internal_cuts.deltaR[{f1, 21}] = 0.;
     }
   }
-  internal_cuts.deltaR[{21, 21}] = cuts.dR;
+  internal_cuts.deltaR[{21, 21}] = cuts.dR_min;
 
   // internal smin cuts
   for (size_t i {0}; i < particles.size(); ++i)
@@ -130,20 +130,22 @@ apes::Cuts Apes::init_cuts(detail::Apes_cuts& cuts, std::vector<int>& particles,
   }
 
   if (i1 != -1 && i2 != -1)
-    internal_cuts.smin[i1 | i2] = cuts.smin;
+    internal_cuts.smin[i1 | i2] = pow(cuts.ll_m_min,2);
 
-  // internal ptmin cut
+  // internal pT_min cut
   for (size_t i = 0; i < particles.size(); ++i) {
     if (std::abs(particles[i]) <= 5 ||
         (particles[i] == 21 || particles[i] == 22))
-      internal_cuts.ptmin[1 << i] = cuts.ptmin;
+      internal_cuts.ptmin[1 << i] = cuts.pT_min;
     else
       internal_cuts.ptmin[1 << i] = 0.;
   }
 
   // internal etamax cut
+  // TODO: do we need to be able to read this in?
+  double etamax = 99;
   for (size_t i = 0; i < particles.size(); ++i)
-    internal_cuts.etamax[1 << i] = cuts.etamax;
+    internal_cuts.etamax[1 << i] = etamax;
 
   return internal_cuts;
 }
@@ -161,10 +163,8 @@ Apes::Apes(const Process& proc, const Settings& s)
   for (int i {0}; i < proc.n_ptcl(); ++i)
     particles.push_back(proc.particle_all_outgoing(i));
 
-  // init Apes internal generation cuts
-  detail::Apes_cuts cts {s.cuts.dR_min, s.cuts.ll_m_min * s.cuts.ll_m_min,
-                         s.cuts.pT_min, 99.};
-  auto Apes_cuts = init_cuts(cts, particles, model);
+  // // init Apes internal generation cuts
+  auto Apes_cuts = init_cuts(s.cuts, particles, model);
 
   // init Apes settings
   auto settings = s.ps_generator_settings;
@@ -173,6 +173,7 @@ Apes::Apes(const Process& proc, const Settings& s)
   auto mappings = apes::ConstructChannels(s.e_cms, particles, model, Apes_cuts,
                                           settings.num_s_channels);
 
+  // TODO: synchronize random number generation
   apes::Random::Instance().Seed(4);
 
   // Setup integrator
