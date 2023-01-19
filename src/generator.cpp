@@ -189,7 +189,7 @@ void Generator::setup_unweighting()
     if (!did_find_mean) {
       if (n_iter == integration_settings.n_iter_find_mean_weight) {
         did_find_mean = true;
-        ps_gen->freeze();
+        ps_gen->stop_optimisation();
         mean_weight = result.sum / result.n_nonzero;
         phasespace_efficiency = double(result.n_nonzero) / result.n_trials;
         VERBOSE("-> mean non-zero weight: ", mean_weight);

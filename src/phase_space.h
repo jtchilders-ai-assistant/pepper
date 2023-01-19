@@ -19,6 +19,8 @@ public:
   // implemented? Then we could also get rid of the run-time warnings
   // implemented in phase_space.cpp, when those are not implemented by a
   // subclass.
+  // TODO: We use both optimise and train to indicate the same thing, do we not?
+  // Let's unify that nomenclature.
   virtual void fill_momenta(Event_data&) const;
   virtual void update_weights(Event_data&) const;
   virtual void update_weights_and_train(Event_data&);
@@ -26,7 +28,9 @@ public:
   virtual void set_fixed_momenta(std::vector<Vec4> mom);
   virtual void add_training_data(Event_data& evt);
   virtual void optimise();
-  void freeze() { should_optimise = false; }
+  void stop_optimisation() { should_optimise = false; }
+
+protected:
   double e_cms;
   double should_optimise {false};
 };
