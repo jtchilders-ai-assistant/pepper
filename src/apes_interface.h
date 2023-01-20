@@ -4,7 +4,6 @@
 #include "event_data.h"
 #include "phase_space.h"
 #include "process.h"
-#include "cuts.h"
 
 // Apes includes
 #include "compiler_warning_macros.h"
@@ -16,6 +15,10 @@ BG2_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "Model/Model.hh"
 #include "Tools/Cuts.hh"
 BG2_SUPPRESS_COMMON_WARNINGS_POP
+
+namespace detail {
+struct Cuts_data;
+}
 
 class Apes : public Phase_space_generator {
 public:
