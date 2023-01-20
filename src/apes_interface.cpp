@@ -196,7 +196,8 @@ Apes::Apes(const Process& proc, const Settings& s)
   }
 
   integrator = apes::MultiChannel(integrand.NDims(), integrand.NChannels(), {});
-  // set some of the remaining multi-channel paramter
+
+  // set some of the remaining multi-channel parameters
   auto& params = integrator.Parameters();
   params.max_bins = settings.max_vegas_bins;
   params.should_optimize = true;
