@@ -74,7 +74,8 @@ void Apes::set_model_masses(apes::Model& model)
 }
 
 apes::Cuts Apes::init_cuts(const detail::Cuts_data& cuts,
-                           std::vector<int>& particles, apes::Model model)
+                           const std::vector<int>& particles,
+                           const apes::Model& model)
 {
   // Initialise the internal cuts of the PS generator. Apes has internal dR
   // cuts, internal pt cuts and smin cuts for the internal propagators.

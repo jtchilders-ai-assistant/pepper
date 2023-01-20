@@ -28,7 +28,8 @@ public:
 
   // helper functions to create necessary apes objects
   void set_model_masses(apes::Model&);
-  apes::Cuts init_cuts(const detail::Cuts_data&, std::vector<int>&, apes::Model);
+  apes::Cuts init_cuts(const detail::Cuts_data&, const std::vector<int>&,
+                       const apes::Model&);
 
   // methods to train the integrator, i.e. optimise vegas grids and channel
   // weights
