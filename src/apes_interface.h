@@ -17,17 +17,8 @@ BG2_SUPPRESS_COMMON_WARNINGS_PUSH
 BG2_SUPPRESS_COMMON_WARNINGS_POP
 
 namespace detail {
-struct Apes_cuts {
-  double dR;
-  double smin;
-  double ptmin;
-  double etamax;
-};
-struct Apes_settings {
-  int num_s_channels {99};
-  int num_vegas_bins {20};
-};
-}; // namespace detail
+struct Cuts_data;
+}
 
 class Apes : public Phase_space_generator {
 public:
@@ -40,7 +31,8 @@ public:
 
   // helper functions to create necessary apes objects
   void set_model_masses(apes::Model&);
-  apes::Cuts init_cuts(detail::Apes_cuts&, std::vector<int>&, apes::Model);
+  apes::Cuts init_cuts(const detail::Cuts_data&, const std::vector<int>&,
+                       const apes::Model&);
 
   // methods to train the integrator, i.e. optimise vegas grids and channel
   // weights

@@ -282,6 +282,12 @@ void Settings::read(int argc, char** argv)
           integration.n_nonzero_min = std::stoi(value);
         else if (key == "use_cached_results")
           integration.use_cached_results_if_possible = stob(value);
+        else if (key == "apes.n_s_channels")
+          ps_generator_settings.n_s_channels = std::stoi(value);
+        else if (key == "apes.start_vegas_bins")
+          ps_generator_settings.start_vegas_bins = std::stoi(value);
+        else if (key == "apes.max_vegas_bins")
+          ps_generator_settings.max_vegas_bins = std::stoi(value);
       }
 
       else if (section == "pdf") {

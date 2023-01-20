@@ -256,6 +256,9 @@ void Generator::setup_unweighting()
     }
 
     iter_result.mpi_sum();
+    // TODO: implement smart method to skip iterations
+    // This could e.g. be useful when the integrator has not been optimised and
+    // the initial xs has large uncertainties.
     result += iter_result;
     if (did_find_mean)
       find_max_result += iter_result;
