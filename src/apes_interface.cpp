@@ -177,7 +177,7 @@ Apes::Apes(const Process& proc, const Settings& s)
 
   // construct channels, last number is the number of s-channels
   auto mappings = apes::ConstructChannels(s.e_cms, particles, model, Apes_cuts,
-                                          settings.num_s_channels);
+                                          settings.n_s_channels);
 
   // TODO: synchronize random number generation
   apes::Random::Instance().Seed(4);

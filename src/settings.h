@@ -19,7 +19,7 @@ struct Integration_settings {
 };
 
 struct Apes_settings {
-  int num_s_channels {1};
+  int n_s_channels {1};
   int start_vegas_bins {20};
   int max_vegas_bins {200};
 };
