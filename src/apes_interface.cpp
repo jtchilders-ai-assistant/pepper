@@ -30,10 +30,10 @@ std::vector<int> combine(int i, int j)
     return {21};
   }
   else if (i != j) {
-    if ((i == 21 && isjet(j)) || i == 23) {
+    if ((i == 21 && is_quark(j)) || i == 23) {
       return {j};
     }
-    else if ((j == 21 && isjet(i)) || j == 23) {
+    else if ((j == 21 && is_quark(i)) || j == 23) {
       return {i};
     }
   }
@@ -111,6 +111,11 @@ apes::Cuts Apes::init_cuts(const detail::Cuts_data& cuts,
     }
   }
   internal_cuts.deltaR[{21, 21}] = cuts.dR_min;
+
+  for (auto f1 : particles) {
+    internal_cuts.deltaR[{23, f1}] = 0.;
+    internal_cuts.deltaR[{f1, 23}] = 0.;
+  }
 
   // internal smin cuts
   for (size_t i {0}; i < particles.size(); ++i)
