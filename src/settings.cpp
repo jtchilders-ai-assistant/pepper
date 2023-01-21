@@ -61,7 +61,7 @@ void Settings::read(int argc, char** argv)
   parser.add_argument("-v", "--version")
       .action([&](const std::string&) {
         if (Mpi::is_main_rank())
-          println(PROJECT_VERSION);
+          println(Msg::version_string());
         Mpi::finalise();
         std::exit(0);
       })

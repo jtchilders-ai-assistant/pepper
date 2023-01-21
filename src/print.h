@@ -5,6 +5,7 @@
 #include "mpi.h"
 #include <iostream>
 #include <map>
+#include <string>
 #include <vector>
 
 struct Settings;
@@ -42,6 +43,7 @@ constexpr inline auto reset {"\033[0m"};
 
 void configure(const Settings&);
 
+std::string version_string();
 void print_banner();
 void print_left_facing_bee_with_label(const std::string&);
 void print_right_facing_bee();
