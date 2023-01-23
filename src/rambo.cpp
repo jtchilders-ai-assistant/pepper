@@ -8,8 +8,8 @@
 
 #include <array>
 
-Rambo::Rambo(Process& proc, double e_cms)
-    : massless_rambo {e_cms}, mass_dresser {proc, e_cms}
+Rambo::Rambo(const Process& proc, double _e_cms)
+    : Phase_space_generator {_e_cms}, massless_rambo {_e_cms}, mass_dresser {proc, _e_cms}
 {
   is_massive_case = false;
   for (int p {2}; p < proc.n_ptcl(); ++p) {
@@ -72,7 +72,7 @@ void Massless_rambo::update_weights(Event_data& evt) const
   update_weights_duration += timer.elapsed();
 }
 
-Mass_dresser::Mass_dresser(Process& proc, double e_cms)
+Mass_dresser::Mass_dresser(const Process& proc, double e_cms)
 {
   detail::Mass_dresser_data _data;
   double m_total {0.0};

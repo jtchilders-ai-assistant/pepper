@@ -6,6 +6,7 @@
 #include <vector>
 
 bool ends_with(const std::string& str, const std::string& end);
+bool case_insensitive_ends_with(const std::string& str, const std::string& end);
 
 std::size_t replace_all(std::string& inout, std::string_view what,
                         std::string_view with);
@@ -38,5 +39,7 @@ template <typename T> std::string join(const T& v, const std::string& delim)
   }
   return s.str();
 }
+
+bool case_insensitive_equal(const std::string&, const std::string&);
 
 #endif

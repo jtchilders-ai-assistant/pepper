@@ -24,7 +24,10 @@ public:
   void set_selection_weights_from_stream(std::istream&);
   void write_selection_weights_to_stream(std::ostream&);
 
-  Rambo& ps_generator() const { return *rambos[0]; }
+  // FIXME: We probably need phase-space generators for all processes, not just
+  // for the ones of the first process of the process group, this is just a
+  // mock-up to test single-process setups.
+  Phase_space_generator* ps_generator() const { return ps_gens[0].get(); }
   const Permutations& permutations() const { return perms[_current]; }
   const Colour_summer& colour_summer() const
   {
@@ -92,6 +95,8 @@ public:
   int current() const { return _current; }
   int n_procs() const { return _n_procs; }
 
+  const Process& operator[](int i) { return procs[i]; }
+
 private:
   int _n_procs {0};
   int n {0};
@@ -105,7 +110,7 @@ private:
   std::vector<Helicity_configurations_mask> helicities_masks;
   // NOTE: We anticipate using pointers to an abstract phase-space generator
   // superclass, hence using pointer.
-  std::vector<std::unique_ptr<Rambo>> rambos;
+  std::vector<std::unique_ptr<Phase_space_generator>> ps_gens;
 
   // summing and sampling
   bool _summing_enabled {false};

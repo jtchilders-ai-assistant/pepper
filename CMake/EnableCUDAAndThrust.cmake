@@ -43,5 +43,6 @@ if (NOT CUDA_DISABLED)
 else()
 
   message(STATUS "This build will not use CUDA support (disabled by user).")
+  set(CUDA_FOUND 0)
 
 endif()

@@ -14,13 +14,17 @@
 namespace fs = std::filesystem;
 
 Generator::Generator(const Settings& s, const SM_parameters& sm)
-    : proc_group {s, sm}, cuts {20.0, 2.5, 0.4}, hel_conf {s.helicity_settings,
-                                                           proc_group.n_ptcl()},
+    : proc_group {s, sm}, cuts {s.cuts}, hel_conf {s.helicity_settings,
+                                                   proc_group.n_ptcl()},
       should_precalculate_all_external_states {hel_conf.settings().treatment ==
                                                Helicity_treatment::summed},
       evt {proc_group, hel_conf.settings(), s.batch_size},
       bg {proc_group.n_ptcl(), sm}, unweighter {-1.0}, me2_only {s.me2_only},
-      diagnostic_output_enabled {s.diagnostic_output_enabled}
+      diagnostic_output_enabled {s.diagnostic_output_enabled},
+      // FIXME: We need PDFs for all possible initial states, not just for the
+      // ones of the first process of the process group, this is just a mock-up
+      // to test single-process setups.
+      pdf {s, proc_group[0]}, integration_settings {s.integration}
 {
   Paths::create_paths(s, proc_group);
 
@@ -81,7 +85,7 @@ void Generator::optimise()
     // Could this be the most numerically stable way even to find them?
     // You can test this by just commenting out the fill line.
     rng.fill(_evt);
-    proc_group.ps_generator().fill_momenta(_evt);
+    proc_group.ps_generator()->fill_momenta(_evt);
     cuts.fill(_evt);
     const int n_passed = _evt.n_nonzero();
     if (!n_passed) {
@@ -157,13 +161,15 @@ void Generator::optimise()
 void Generator::setup_unweighting()
 {
   VERBOSE("");
-  STATUS("Run unweighting optimisation step 1/2 (find mean weight) ...");
+  STATUS("Run unweighting optimisation step 1/2 (find mean weight and "
+         "optimise) ...");
 
   const int batch_size {evt.batch_size()};
 
   // try to load w_max from the cache
   fs::path unweighting_path {Paths::cache + "/unweighting"};
-  if (fs::exists(unweighting_path)) {
+  if (fs::exists(unweighting_path) &&
+      integration_settings.use_cached_results_if_possible) {
     std::ifstream file {unweighting_path.string()};
     double w_max, eff;
     file >> w_max;
@@ -184,9 +190,7 @@ void Generator::setup_unweighting()
   axis::regular<double, axis::transform::log> r_log{100, 1.0e-4, 1.0e6};
   auto h = make_histogram(r_log);
 
-  const int n_find_mean_iter {10};
-  const int n_find_max_iter {3};
-  double n_nonzero_min {25000.0};
+  double n_nonzero_min {integration_settings.n_nonzero_min};
 
   // the overall Monte-Carlo results (for both steps, or only the max-finding
   // step)
@@ -217,12 +221,14 @@ void Generator::setup_unweighting()
     while (iter_result.n_nonzero < n_nonzero_min) {
 
       rng.fill(evt);
-      proc_group.ps_generator().fill_momenta(evt);
+      proc_group.ps_generator()->fill_momenta(evt);
       cuts.fill(evt);
       const int n_passed = evt.n_nonzero();
       if (n_passed != 0) {
-        if (!me2_only)
-          proc_group.ps_generator().update_weights(evt);
+        if (!me2_only) {
+          proc_group.ps_generator()->update_weights(evt);
+          pdf.update_weights(evt);
+        }
         proc_group.reset_me2(evt);
         for (proc_group.reset(); proc_group.advance(evt);) {
 
@@ -273,13 +279,25 @@ void Generator::setup_unweighting()
           w_max = std::max(w_max, weight);
         }
       }
+      if (!me2_only && !did_find_mean){
+        proc_group.ps_generator()->add_training_data(evt);
+      }
+
     }
 
     iter_result.mpi_sum();
+    // TODO: implement smart method to skip iterations
+    // This could e.g. be useful when the integrator has not been optimised and
+    // the initial xs has large uncertainties.
     result += iter_result;
     if (did_find_mean)
       find_max_result += iter_result;
-    INFO(result);
+    if (!did_find_mean)
+      INFO("Step ", n_iter + 1, "/",
+           integration_settings.n_iter_find_mean_weight, ": ", result);
+    else
+      INFO("Step ", n_iter + 1, "/",
+           integration_settings.n_iter_find_max_weight, ": ", result);
 
     if (!proc_group.summing_enabled() && proc_group.n_procs() > 1) {
       for (int i {0}; i < proc_group.n_procs(); ++i) {
@@ -288,9 +306,15 @@ void Generator::setup_unweighting()
       }
     }
 
+    // adapt phase space generator
+    if (!me2_only && !did_find_mean){
+      proc_group.ps_generator()->optimise();
+    }
+
     if (!did_find_mean) {
-      if (n_iter + 1 == n_find_mean_iter) {
+      if (n_iter + 1 == integration_settings.n_iter_find_mean_weight) {
         did_find_mean = true;
+        proc_group.ps_generator()->stop_optimisation();
         mean_weight = result.sum / result.n_nonzero;
         phasespace_efficiency = double(result.n_nonzero) / result.n_trials;
         VERBOSE("-> mean non-zero weight: ", mean_weight);
@@ -303,7 +327,7 @@ void Generator::setup_unweighting()
 
     if (did_find_mean) {
       proc_group.set_selection_weights_from_means(partial_results);
-      if (n_iter + 1 == n_find_max_iter) {
+      if (n_iter + 1 == integration_settings.n_iter_find_max_weight) {
         break;
       }
     }
@@ -311,7 +335,7 @@ void Generator::setup_unweighting()
       proc_group.set_selection_weights_from_variances(partial_results);
     }
 
-    n_nonzero_min *= std::sqrt(2);
+    n_nonzero_min *= integration_settings.n_nonzero_min_growth_factor;
 
   }
 
@@ -392,14 +416,16 @@ MC_result Generator::generate_batches(int n_batches)
   for (int b {0}, n_zero_batches_since_last_event_output {0}; b < n_batches;
        ++b) {
     rng.fill(evt);
-    proc_group.ps_generator().fill_momenta(evt);
+    proc_group.ps_generator()->fill_momenta(evt);
     cuts.fill(evt);
     const int n_passed {evt.n_nonzero()};
     int n_nonzero {n_passed};
     if (n_passed != 0) {
 
-      if (!me2_only)
-        proc_group.ps_generator().update_weights(evt);
+      if (!me2_only) {
+        proc_group.ps_generator()->update_weights(evt);
+        pdf.update_weights(evt);
+      }
       proc_group.reset_me2(evt);
       for (proc_group.reset(); proc_group.advance(evt);) {
 
@@ -541,7 +567,7 @@ double Generator::prefactor() const
   prefac *= hel_conf.sampling_factor(proc_group.n_active_helicities());
   prefac *= proc_group.sampling_factor();
   if (!me2_only) {
-    prefac *= proc_group.ps_generator().flux_factor();
+    prefac *= proc_group.ps_generator()->flux_factor();
     prefac *= 3.89379656e8; // conversion from natural units to GeV
   }
   if (hel_conf.settings().parity_symmetric_summing())

@@ -20,8 +20,10 @@ void print_help_and_exit_with_error(const argparse::ArgumentParser& parser)
 
 bool stob(const std::string& s)
 {
-  if (s == "false" || s == "0" || s == "no" || s == "none")
+  if (case_insensitive_equal(s, "false") || case_insensitive_equal(s, "no") ||
+      case_insensitive_equal(s, "none") || s == "0") {
     return false;
+  }
   return true;
 }
 
@@ -59,7 +61,7 @@ void Settings::read(int argc, char** argv)
   parser.add_argument("-v", "--version")
       .action([&](const std::string&) {
         if (Mpi::is_main_rank())
-          println(PROJECT_VERSION);
+          println(Msg::version_string());
         Mpi::finalise();
         std::exit(0);
       })
@@ -109,6 +111,10 @@ void Settings::read(int argc, char** argv)
   parser.add_argument("-z", "--zero-weight-output-disabled")
       .help("disable zero-weight event output")
       .implicit_value(true);
+
+  // declare phase space options
+  parser.add_argument("--psi")
+      .help("select phase space integrator");
 
   // declare dev options
   parser.add_argument("-g", "--diagnostic-output-enabled")
@@ -208,6 +214,11 @@ void Settings::read(int argc, char** argv)
     ini_structure["events"]["output_disabled"] = "true";
   }
 
+  // write phase space options to ini structure
+  if (auto fn = parser.present("--psi")) {
+    ini_structure["phase_space"]["integrator"] = *fn;
+  };
+
   // write dev options to ini structure
   if (parser.is_used("--diagnostic-output-enabled")) {
     ini_structure["dev"]["diagnostic_output_enabled"] = "true";
@@ -223,10 +234,10 @@ void Settings::read(int argc, char** argv)
   };
 
   for (const auto& [section, collection] : ini_structure) {
-    //println("[", section, "]");
+    // println("[", section, "]");
 
     for (auto const& [key, value] : collection) {
-    //println(key, " = ", value);
+    // println(key, " = ", value);
 
       if (section == "main") {
         if (key == "process")
@@ -256,6 +267,51 @@ void Settings::read(int argc, char** argv)
           event_output_path = value;
         else if (key == "zero_weight_output_disabled")
           zero_weight_event_output_enabled = !stob(value);
+      }
+
+      else if (section == "phase_space") {
+        if (key == "integrator")
+          ps_generator = value;
+        else if (key == "n_iter_mean_weight")
+          integration.n_iter_find_mean_weight = std::stoi(value);
+        else if (key == "n_iter_max_weight")
+          integration.n_iter_find_max_weight = std::stoi(value);
+        else if (key == "n_nonzero_min_growth_factor")
+          integration.n_nonzero_min_growth_factor = std::stod(value);
+        else if (key == "n_nonzero_min")
+          integration.n_nonzero_min = std::stoi(value);
+        else if (key == "use_cached_results")
+          integration.use_cached_results_if_possible = stob(value);
+        else if (key == "apes.n_s_channels")
+          ps_generator_settings.n_s_channels = std::stoi(value);
+        else if (key == "apes.start_vegas_bins")
+          ps_generator_settings.start_vegas_bins = std::stoi(value);
+        else if (key == "apes.max_vegas_bins")
+          ps_generator_settings.max_vegas_bins = std::stoi(value);
+      }
+
+      else if (section == "pdf") {
+        if (key == "set") {
+          if (!stob(value))
+            pdf_disabled = true;
+          else
+            pdfset = value;
+        }
+        if (key == "member")
+          pdfmember = std::stoi(value);
+      }
+
+      else if (section == "cuts") {
+        if (key == "jets.pt_min" || key == "jets.pT_min")
+          cuts.pT_min = std::stod(value);
+        else if (key == "jets.nu_max")
+          cuts.nu_max = std::stod(value);
+        else if (key == "jets.dR_min" || key == "jets.dr_min")
+          cuts.dR_min = std::stod(value);
+        else if (key == "ll.m_min")
+          cuts.ll_m_min = std::stod(value);
+        else if (key == "ll.m_max")
+          cuts.ll_m_max = std::stod(value);
       }
 
       else if (section == "dev") {

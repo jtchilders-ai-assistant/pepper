@@ -5,7 +5,6 @@
 std::vector<double> detail::make_masses()
 {
   std::vector<double> masses(LAST_PTCL + 1, 0.0);
-  masses[BOTTOM_QUARK] = 4.8;
   masses[TOP_QUARK] = 173.21;
   masses[Z] = 91.1876;
   return masses;

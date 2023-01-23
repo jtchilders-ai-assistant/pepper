@@ -102,10 +102,19 @@ void Msg::configure(const Settings& s)
   }
 }
 
+std::string Msg::version_string()
+{
+  std::string s {PROJECT_VERSION};
+  if (PACKAGE_GIT_VERSION != std::string("Unknown"))
+    s += " (" PACKAGE_GIT_VERSION ")";
+  return s;
+}
+
 void Msg::print_banner()
 {
   println();
-  print_left_facing_bee_with_label(PROJECT_NAME " v" PROJECT_VERSION);
+  std::string label {PROJECT_NAME " v" + version_string()};
+  print_left_facing_bee_with_label(label);
 }
 
 void Msg::print_left_facing_bee_with_label(const std::string& label)

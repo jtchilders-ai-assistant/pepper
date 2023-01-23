@@ -1,10 +1,12 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(BlockGen VERSION 2.0.0)
 
-option(CUDA_DISABLED "Disables CUDA support")
-option(HEPMC3_DISABLED "Disables HepMC3 support.")
-option(HDF5_DISABLED "Disables HDF5 support.")
-option(MPI_DISABLED "Disables MPI support.")
+option(CUDA_DISABLED   "Disables CUDA support."   FALSE)
+option(HEPMC3_DISABLED "Disables HepMC3 support." FALSE)
+option(HDF5_DISABLED   "Disables HDF5 support."   FALSE)
+option(MPI_DISABLED    "Disables MPI support."    FALSE)
+option(APES_DISABLED   "Disables Apes support."   FALSE)
+option(LHAPDF_DISABLED "Disables LHAPDF support." FALSE)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
@@ -19,6 +21,8 @@ include(CMake/EnableGit.cmake)
 include(CMake/EnableCUDAAndThrust.cmake)
 include(CMake/EnableHepMC3.cmake)
 include(CMake/EnableHDF5.cmake)
+include(CMake/EnableApes.cmake)
+include(CMake/EnableLHAPDF.cmake)
 
 add_subdirectory(extern/argparse)
 
@@ -98,10 +102,14 @@ set(BG2_LIB_SOURCES
   src/melia_dyck_permutator.h
   src/melia_dyck_generator.cpp
   src/melia_dyck_generator.h
+  src/phase_space.cpp
+  src/phase_space.h
   src/rambo.cpp
   src/rambo.h
   src/massless_rambo_kernel.h
   src/mass_dresser_kernel.h
+  src/lhapdf_interface.cpp
+  src/lhapdf_interface.h
   src/cuts.cpp
   src/cuts.h
   src/helicity.cpp
@@ -143,6 +151,13 @@ if (HDF5_FOUND)
   set(BG2_LIB_SOURCES ${BG2_LIB_SOURCES}
     src/hdf5_writer.cpp
     src/hdf5_writer.h
+  )
+endif()
+
+if (APES_FOUND)
+  set(BG2_LIB_SOURCES ${BG2_LIB_SOURCES}
+    src/apes_interface.cpp
+    src/apes_interface.h
   )
 endif()
 
@@ -227,11 +242,49 @@ if (NOT MPI_DISABLED)
   endif()
 endif()
 
+if (APES_FOUND)
+  target_link_libraries(bg2 apes Channel Integrator Tools fmt)
+  target_link_libraries(bg2_test apes Channel Integrator Tools fmt)
+  target_include_directories(bg2lib PUBLIC ${APES_INCLUDE_DIR})
+#  target_include_directories(bg2 PUBLIC ${APES_INCLUDE_DIR})
+#  target_include_directories(bg2_test PUBLIC ${APES_INCLUDE_DIR})
+endif()
+
+if (LHAPDF_FOUND)
+  target_link_libraries(bg2 ${LHAPDF_LIBRARIES})
+  target_link_libraries(bg2_test ${LHAPDF_LIBRARIES})
+  target_include_directories(bg2lib PUBLIC ${LHAPDF_INCLUDE_DIRS})
+endif()
+
 configure_file (
   "${PROJECT_SOURCE_DIR}/config.h.in"
   "${PROJECT_BINARY_DIR}/config.h"
   )
 include_directories("${PROJECT_BINARY_DIR}")
+
+find_program(RONN_COMMAND NAMES ronn)
+if (RONN_COMMAND)
+  message(STATUS "This build will generate man files using ronn.")
+
+  file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/docs")
+
+  add_custom_command(
+    OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/docs/bg2.1"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/docs/bg2.1.ronn"
+    COMMAND "${RONN_COMMAND}"
+    --roff
+    --output-dir="${CMAKE_CURRENT_BINARY_DIR}/docs"
+    --manual="BlockGen v2 Manual"
+    --organization="BlockGen Collaboration"
+    --date="2023-01-21"
+    "${CMAKE_CURRENT_SOURCE_DIR}/docs/bg2.1.ronn"
+  )
+
+  add_custom_target(
+    generate_manfiles ALL
+    DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/docs/bg2.1"
+  )
+endif()
 
 # the RPATH to be used when installing, but only if it's not a system directory,
 # cf. https://gitlab.kitware.com/cmake/community/-/wikis/doc/cmake/RPATH-handling
@@ -242,3 +295,9 @@ endif("${isSystemDir}" STREQUAL "-1")
 
 install(TARGETS bg2 DESTINATION bin)
 install(FILES examples/defaults.ini DESTINATION share/bg2/examples)
+if (RONN_COMMAND)
+  install(
+    FILES "${CMAKE_CURRENT_BINARY_DIR}/docs/bg2.1"
+    DESTINATION share/man/man1
+  )
+endif()
