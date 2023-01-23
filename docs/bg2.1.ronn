@@ -1,0 +1,28 @@
+bg2(1) -- efficient parton-level event generator
+================================================
+
+## SYNOPSIS
+
+`bg2` [<ini-file>]
+
+## DESCRIPTION
+
+bg2(1) is a program that generates parton-level events at a high-energy physics
+collider such as the LHC.
+
+## OPTIONS
+
+* `-p`, `--process`=<process>:
+  Generate events for the given <process>. Defaults to "d u -> d u".
+
+## ENVIRONMENT
+
+The following environment variables affect the execution of bg2(1):
+
+* BG2_DATA_PATH:
+  The search path used by bg2(1) to find colour factor files.
+
+## AUTHOR
+
+* Enrico Bothmann <enrico.bothmann@uni-goettingen.de>
+* Max Knobbe <max.knobbe@uni-goettingen.de>
