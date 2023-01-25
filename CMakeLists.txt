@@ -243,11 +243,9 @@ if (NOT MPI_DISABLED)
 endif()
 
 if (APES_FOUND)
-  target_link_libraries(bg2 apes Channel Integrator Tools fmt)
-  target_link_libraries(bg2_test apes Channel Integrator Tools fmt)
+  target_link_libraries(bg2 apes Channel Integrator Tools fmt spdlog)
+  target_link_libraries(bg2_test apes Channel Integrator Tools fmt spdlog)
   target_include_directories(bg2lib PUBLIC ${APES_INCLUDE_DIR})
-#  target_include_directories(bg2 PUBLIC ${APES_INCLUDE_DIR})
-#  target_include_directories(bg2_test PUBLIC ${APES_INCLUDE_DIR})
 endif()
 
 if (LHAPDF_FOUND)
