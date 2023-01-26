@@ -3,7 +3,7 @@
 
 #include "event_data.h"
 #include "phase_space.h"
-#include "process.h"
+#include "flavour_process.h"
 
 // Apes includes
 #include "compiler_warning_macros.h"

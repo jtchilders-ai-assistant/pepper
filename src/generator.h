@@ -8,7 +8,7 @@
 #include "helicity_configurations.h"
 #include "lhapdf_interface.h"
 #include "math.h"
-#include "process_group.h"
+#include "process.h"
 #include "recursion.h"
 #include "rng.h"
 #include "unweighter.h"

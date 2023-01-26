@@ -2,7 +2,7 @@
 #define BG2_PATHS_H
 
 #include "print.h"
-#include "process_group.h"
+#include "process.h"
 #include "settings.h"
 #include <filesystem>
 #include <string>

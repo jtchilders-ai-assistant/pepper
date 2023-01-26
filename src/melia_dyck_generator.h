@@ -2,7 +2,7 @@
 #define BG2_DYCK_GENERATOR_H
 
 #include "math.h"
-#include "process.h"
+#include "flavour_process.h"
 #include <vector>
 
 class Melia_dyck_generator {

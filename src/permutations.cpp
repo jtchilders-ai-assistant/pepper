@@ -4,7 +4,7 @@
 #include "melia_dyck_generator.h"
 #include "melia_dyck_permutator.h"
 #include "print.h"
-#include "process.h"
+#include "flavour_process.h"
 #include "sm.h"
 #include <cassert>
 #include <numeric>

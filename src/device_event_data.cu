@@ -1,7 +1,7 @@
 #include "device_event_data.cuh"
 #include "event_data.h"
 #include "helicity_configurations.h"
-#include "process_group.h"
+#include "process.h"
 
 void Device_event_data_deleter::operator()(Device_event_data* d) { delete d; }
 

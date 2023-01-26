@@ -2,7 +2,7 @@
 #include "floating_point_comparisons.h"
 #include "helicity_configurations.h"
 #include "print.h"
-#include "process_group.h"
+#include "process.h"
 
 #include <array>
 #include <iomanip>

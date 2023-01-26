@@ -2,7 +2,7 @@
 
 #if LHAPDF_FOUND
 
-#include "process.h"
+#include "flavour_process.h"
 
 PDF::PDF(const Settings& s, const Flavour_process& proc, double scale)
 {

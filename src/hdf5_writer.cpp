@@ -2,7 +2,7 @@
 #include "config.h"
 #include "event_data.h"
 #include "mpi.h"
-#include "process_group.h"
+#include "process.h"
 #include "settings.h"
 #include "timing.h"
 

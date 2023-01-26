@@ -76,10 +76,10 @@ set(BG2_LIB_SOURCES
   src/mpi.h
   src/paths.cpp
   src/paths.h
+  src/flavour_process.h
+  src/flavour_process.cpp
   src/process.h
   src/process.cpp
-  src/process_group.h
-  src/process_group.cpp
   src/cuda_utilities.h
   src/cuda_utilities.cpp
   src/utilities.h

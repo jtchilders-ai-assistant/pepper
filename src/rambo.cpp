@@ -4,7 +4,7 @@
 #include "kernel_macros.h"
 #include "mass_dresser_kernel.h"
 #include "massless_rambo_kernel.h"
-#include "process.h"
+#include "flavour_process.h"
 
 #include <array>
 
