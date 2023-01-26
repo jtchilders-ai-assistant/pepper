@@ -68,7 +68,9 @@ double Phase_space_generator::flux_factor() const
 
 void Phase_space_generator::optimise() { return; }
 
-void Phase_space_generator::add_training_data(Event_data& evt) {
-  (void) evt;
-  return;
+void Phase_space_generator::add_training_data(Event_data& evt)
+{
+  (void)evt;
 }
+
+void Phase_space_generator::stop_optimisation() { should_optimise = false; }

@@ -204,10 +204,9 @@ Apes::Apes(const Process& proc, const Settings& s)
 
   nchannels = integrator.NChannels();
   ndims = integrator.Dimensions();
-  train_data.resize(nchannels);
 
-  // TODO: clear the contents of these, when we are done training
   should_optimise = true;
+  train_data.resize(nchannels);
   ichannel.resize(s.batch_size);
   ps_weight.resize(s.batch_size);
   rans.resize(s.batch_size, std::vector<double>(ndims));
@@ -255,10 +254,14 @@ void Apes::update_weights(Event_data& evt) const
       point[p][3] = evt.pz(i, p);
     }
 
-    // TODO: add non-training mode in which case we don't need the training
-    // information
-    double wgt = integrator.GenerateWeight(integrand, point, ichannel[i],
-                                           densities[i], rans[i]);
+    double wgt;
+    if (should_optimise) {
+      wgt = integrator.GenerateWeight(integrand, point, ichannel[i],
+                                      densities[i], rans[i]);
+    }
+    else {
+      wgt = integrator.GenerateWeight(integrand, point, -1);
+    }
     ps_weight[i] = wgt;
     evt.w(i) = wgt;
   }
@@ -302,4 +305,16 @@ void Apes::add_training_data(Event_data& evt)
     integrator.AddTrainData(integrand, ichannel[i], evt.w(i) * evt.me2(i),
                             ps_weight[i], train_data, rans[i], densities[i]);
   }
+}
+
+void Apes::stop_optimisation()
+{
+  should_optimise = false;
+
+  // clear data only required for optimisation
+  train_data.clear();
+  ichannel.clear();
+  ps_weight.clear();
+  rans.clear();
+  densities.clear();
 }

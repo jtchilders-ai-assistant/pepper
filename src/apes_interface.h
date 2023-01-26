@@ -36,8 +36,9 @@ public:
 
   // methods to train the integrator, i.e. optimise vegas grids and channel
   // weights
-  void optimise() override;
   void add_training_data(Event_data&) override;
+  void optimise() override;
+  void stop_optimisation() override;
 
   // methods to handle apes Multichannel
   size_t n_channels() const { return integrator.NChannels(); }
