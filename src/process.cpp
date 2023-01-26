@@ -8,6 +8,10 @@
 Process::Process(const Settings& s, const SM_parameters& sm) :
   _summing_enabled {s.process_summing_enabled}
 {
+  // TODO: extract optimisation data handling (for adapting the selection
+  // weights) from Generator to this class
+  (void)should_optimise;
+
   for (const auto& spec : s.process_specs) {
     procs.emplace_back(spec, sm);
     VERBOSE("-> ", procs.back().uid());
