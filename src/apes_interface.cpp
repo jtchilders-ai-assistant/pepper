@@ -255,13 +255,12 @@ void Apes::update_weights(Event_data& evt) const
       point[p][3] = evt.pz(i, p);
     }
 
-    // TODO: add non-training mode in which case we don't need the training
-    // information
     double wgt;
     if (should_optimise) {
       wgt = integrator.GenerateWeight(integrand, point, ichannel[i],
                                       densities[i], rans[i]);
-    } else {
+    }
+    else {
       wgt = integrator.GenerateWeight(integrand, point, -1);
     }
     ps_weight[i] = wgt;

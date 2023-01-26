@@ -202,7 +202,7 @@ void Generator::setup_unweighting()
   if (!proc_group.summing_enabled() && proc_group.n_procs() > 1) {
     partial_results.resize(proc_group.n_procs());
   }
-  
+
   double mean_weight {0.0};
   double phasespace_efficiency {1.0};
   double unweighting_efficiency {1.0};
