@@ -9,6 +9,7 @@
 #include <mini/ini.h>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 struct Integration_settings {
   int n_iter_find_mean_weight {10};
@@ -33,6 +34,8 @@ struct Settings {
   std::filesystem::path ini_path {"bg2.ini"};
 
   // main settings
+  std::vector<std::string> process_specs {"d u -> d u"};
+  bool process_summing_enabled {false};
   std::string process {"d u -> d u"};
   int batch_size {1};
   int n_batches {1};

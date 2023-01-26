@@ -2,7 +2,9 @@
 
 #if LHAPDF_FOUND
 
-PDF::PDF(const Process& proc, const Settings& s, double scale)
+#include "process.h"
+
+PDF::PDF(const Settings& s, const Process& proc, double scale)
 {
   disabled = (s.pdf_disabled || s.me2_only);
   if (disabled)

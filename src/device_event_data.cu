@@ -1,34 +1,35 @@
 #include "device_event_data.cuh"
 #include "event_data.h"
 #include "helicity_configurations.h"
+#include "process_group.h"
 
 void Device_event_data_deleter::operator()(Device_event_data* d) { delete d; }
 
-Device_event_data::Device_event_data(const Process& proc,
-                                     const Helicity_configurations& hel_conf,
-                                     int _n_perm, int _batch_size)
+Device_event_data::Device_event_data(const Process_group& proc_group,
+                                     const Helicity_settings& hel_settings,
+                                     int _batch_size)
 {
   batch_size = _batch_size;
-  n_active_helicities = hel_conf.n_active_helicities();
-  if (hel_conf.settings().treatment == Helicity_treatment::sampled) {
+  n_active_helicities = proc_group.max_n_active_helicities();
+  if (hel_settings.treatment == Helicity_treatment::sampled) {
     n_helicity_blocks = (_batch_size - 1) / HELICITY_BLOCK_SIZE + 1;
   }
   else {
     n_helicity_blocks = 1;
   }
-  n_ptcl = proc.n_ptcl();
-  n_perm = _n_perm;
+  n_ptcl = proc_group.n_ptcl();
+  n_perm = proc_group.max_n_perm();
 
   detail::configure_internal_state_count(*this);
   n_external_states = n_ptcl;
 
-  detail::configure_helicity_state_counts(*this, hel_conf.settings());
+  detail::configure_helicity_state_counts(*this, hel_settings.treatment);
 
-  detail::configure_matrix_element_counts(*this, hel_conf.settings());
+  detail::configure_matrix_element_counts(*this, hel_settings);
 
-  detail::configure_storage(*this, hel_conf.settings());
+  detail::configure_storage(*this, hel_settings.treatment);
 
-  detail::configure_particle_and_helicity_storage(*this, proc, hel_conf.settings());
+  detail::configure_particle_and_helicity_storage(*this, hel_settings.treatment);
 
   me2.resize(batch_size, 0.0);
 

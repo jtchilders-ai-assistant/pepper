@@ -42,6 +42,7 @@ int main(int argc, char** argv)
   doctest::Context context(argc, argv);
   dt_removed args(argv);
   settings.helicity_settings.treatment = Helicity_treatment::summed;
+  settings.process_summing_enabled = true;
   settings.batch_size = 1;
   settings.n_batches = 1;
   settings.me2_only = true;
@@ -189,11 +190,11 @@ DOCTEST_TEST_CASE("gggg event")
 {
   // Setup a generator for a single g g -> g g event.
   Settings s {settings};
-  s.process = "g g -> g g";
+  s.process_specs = {"g g -> g g"};
   settings.helicity_settings.treatment = Helicity_treatment::summed;
-  Process proc {s, sm};
-  Generator gen {s, sm, proc};
-  gen.ps_generator().set_fixed_momenta(phase_space_points_n4[0]);
+  Generator gen {s, sm};
+  gen.process_group().ps_generator()->set_fixed_momenta(
+      phase_space_points_n4[0]);
   MC_result mc_result = gen.generate_batches(s.n_batches);
 
   Event_data evt {gen.event_data()};
@@ -290,13 +291,15 @@ DOCTEST_TEST_CASE("gggg event")
   DOCTEST_CHECK(evt.c3(0, 3, Helicity::minus).imag() == doctest::Approx(-0.043209906253214421));
 
   gen.helicity_configurations().reset(evt);
-  gen.helicity_configurations().advance(evt);
+  gen.helicity_configurations().advance(evt,
+                                        gen.process_group().helicity_mask());
   evt.push_helicity_configurations_to_device();
-  int n_ptcl {gen.process().n_ptcl()};
-  for (int p {0}; p < gen.permutations().n(); ++p) {
-    const int finally_contracted_index {gen.permutations().get(p, 0)};
+  int n_ptcl {gen.process_group().n_ptcl()};
+  for (int p {0}; p < gen.process_group().permutations().n(); ++p) {
+    const int finally_contracted_index {
+        gen.process_group().permutations().get(p, 0)};
     gen.bg_recursion().prepare(evt, gen.helicity_configurations(),
-                               gen.permutations(), p);
+                               gen.process_group().permutations(), p);
     evt.pull_momenta_from_device();
     // Check momentum conservation after summing internal momenta.
     DOCTEST_CHECK(evt.internal_e(0, n_ptcl * (n_ptcl - 1) / 2 - 1) ==
@@ -304,7 +307,7 @@ DOCTEST_TEST_CASE("gggg event")
   }
 }
 
-constexpr int proc_column_width {23};
+constexpr int proc_column_width {31};
 constexpr int column_spacing {2};
 constexpr int value_column_width {19};
 constexpr int table_width {proc_column_width + 2 * value_column_width +
@@ -336,18 +339,22 @@ void check_points(
   Settings s {settings};
   std::cerr << std::scientific;
   for (const auto& proc_results_pair : comparison_data) {
-    s.process = proc_results_pair.first;
-    Process proc {s, _sm};
-    Generator gen {s, _sm, proc};
+    s.process_specs = split(proc_results_pair.first, ',');
+    Generator gen {s, _sm};
     for (size_t i {0}; i < phase_space_points.size(); i++) {
       if (proc_results_pair.second.size() <= i)
         break;
-      gen.ps_generator().set_fixed_momenta(phase_space_points[i]);
+      gen.process_group().ps_generator()->set_fixed_momenta(phase_space_points[i]);
       const MC_result result = gen.generate_batches(s.n_batches);
       const auto reference = proc_results_pair.second[i];
       const auto old_precision = std::cerr.precision(12);
       std::cerr << std::setw(proc_column_width + column_spacing) << std::left
                 << proc_results_pair.first;
+      if (proc_results_pair.first.size() + 1 >
+          proc_column_width + column_spacing) {
+        std::cerr << '\n';
+        std::cerr << std::string(proc_column_width + column_spacing, ' ');
+      }
       std::cerr << std::setw(value_column_width + column_spacing) << std::left
                 << result.mean();
       std::cerr << std::setw(value_column_width) << std::left
@@ -369,28 +376,35 @@ DOCTEST_TEST_CASE("Single massless QCD-only events")
   print_header("Massless 2->n QCD processes");
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n4 {
-    {"d u  -> d u",  {25.21538433095478, 1.683950232971565}},
+    {"d u  -> d u", {25.21538433095478, 1.683950232971565}},
     {"d d* -> u u*", {0.6142237962480158, 0.641859476396982}},
-    {"d u  -> d u",  {25.21538433095478, 1.683950232971565}},
+    {"d u  -> d u", {25.21538433095478, 1.683950232971565}},
     {"d u* -> d u*", {25.21538433095478, 1.683950232971565}},
-    {"d d  -> d d",  {11.76675747320042, 15.1823994058852}},
+    {"d d  -> d d", {11.76675747320042, 15.1823994058852}},
     {"d d* -> d d*", {27.33023553875784, 2.366232540493232}},
-    {"d d* -> g g",  {2.566638395746051, 3.061797517938494}},
+    {"d d* -> g g", {2.566638395746051, 3.061797517938494}},
     {"g g  -> d d*", {0.7218670488035805, 0.861130551920203}},
-    {"g d  -> g d",  {58.76789594200876, 8.446025714235159}},
-    {"g g  -> g g",  {77.42359737943518, 95.51685246612145}},
+    {"g d  -> g d", {58.76789594200876, 8.446025714235159}},
+    {"g g  -> g g", {77.42359737943518, 95.51685246612145}},
+    // also test if adding two processes works
+    {"d u  -> d u, d d* -> u u*",
+     {25.21538433095478 + 0.6142237962480158,
+      1.683950232971565 + 0.641859476396982}},
   };
   check_points(phase_space_points_n4, me2_results_comix_n4);
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n5 {
     {"d d* -> u u* g", {1.482336902143919e-06}},
     {"d d* -> g u u*", {3.37236387507458e-06}},
-    {"d u  -> d u g",  {1.069967706457995e-05}},
+    {"d u  -> d u g", {1.069967706457995e-05}},
     {"d u* -> d u* g", {1.107036280810463e-05}},
     {"d u* -> g d u*", {0.0009124737590002958}},
-    {"d d  -> d d g",  {9.114764354629857e-06}},
+    {"d d  -> d d g", {9.114764354629857e-06}},
     {"d d* -> d d* g", {1.271175550851087e-05}},
-    {"g g  -> g g g",  {0.001206071978388147}},
+    {"g g  -> g g g", {0.001206071978388147}},
+    // also test if adding two processes works
+    {"d d*  -> u u* g, g g -> g g g",
+     {1.482336902143919e-06 + 0.001206071978388147}},
   };
   check_points(phase_space_points_n5, me2_results_comix_n5);
 

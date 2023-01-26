@@ -1,7 +1,6 @@
 #ifndef BG2_GENERATOR_H
 #define BG2_GENERATOR_H
 
-#include "colour_summer.h"
 #include "config.h"
 #include "cuts.h"
 #include "event_data.h"
@@ -9,10 +8,7 @@
 #include "helicity_configurations.h"
 #include "lhapdf_interface.h"
 #include "math.h"
-#include "permutations.h"
-#include "phase_space.h"
-#include "process.h"
-#include "rambo.h"
+#include "process_group.h"
 #include "recursion.h"
 #include "rng.h"
 #include "unweighter.h"
@@ -23,25 +19,20 @@ struct SM_parameters;
 
 class Generator {
 public:
-  Generator(const Settings&, const SM_parameters&, Process);
+  Generator(const Settings&, const SM_parameters&);
   ~Generator();
   void optimise();
   void setup_unweighting();
   MC_result generate_batches(int);
   const Event_data& event_data() const { return evt; }
-  const Permutations& permutations() const { return perm; }
   const BG_recursion& bg_recursion() const { return bg; }
-  const Process& process() const { return proc; }
+  Process_group& process_group() { return proc_group; }
   Helicity_configurations& helicity_configurations() { return hel_conf; }
-  Phase_space_generator& ps_generator() { return *ps_gen; }
 
 private:
   void perform_colour_sum(Event_data&, Helicity_configurations&);
   double prefactor() const;
-  Process proc;
-  Permutations perm;
-  Colour_summer colour_summer;
-  std::unique_ptr<Phase_space_generator> ps_gen;
+  Process_group proc_group;
   Rng rng;
   Cuts cuts;
   Helicity_configurations hel_conf;

@@ -6,6 +6,8 @@
 #include "sm.h"
 #include <vector>
 
+class Helicity_configurations_mask;
+
 enum class Helicity_treatment {
   sampled,
   summed,
@@ -45,40 +47,28 @@ class Process;
 class Helicity_configurations {
 
 public:
-  Helicity_configurations(const Helicity_settings& m,
-                          const Permutations& perm, int n_ptcl);
+  Helicity_configurations(const Helicity_settings&, int n_ptcl);
   ~Helicity_configurations();
 
   const Helicity_settings& settings() const { return _settings; };
 
-  int enabled(int idx) { return active_helicities[idx]; };
-  void set_enabled(int idx, bool enabled);
-  void set_active_helicities(Event_data&);
-
   void reset(Event_data&);
-  bool advance(Event_data&);
+  bool advance(Event_data&, const Helicity_configurations_mask&);
 
-  void precalculate_all_external_states(Event_data&, const Process&) const;
-  void precalculate_external_states(Event_data&, const Process&) const;
+  void precalculate_all_external_states(Event_data&) const;
+  void precalculate_external_states(Event_data&) const;
 
-  int n_active_helicities() const
-  {
-    return _n_helicities - n_inactive_helicities;
-  }
   int n_helicities() const { return _n_helicities; }
-  double sampling_factor() const;
+  double sampling_factor(int n_active) const;
 
   void debug_current(const Event_data& evt) const;
-  void debug_enabled_helicities(const Event_data& evt) const;
 
 private:
-  void construct_external_state(Event_data&, const Process&,
+  void construct_external_state(Event_data&,
                                 Helicity helicity = Helicity::unset) const;
   Helicity_settings _settings;
   int _n_helicities;
   int fixed_current;
-  std::vector<int> active_helicities;
-  int n_inactive_helicities;
   bool needs_reset;
   mutable double kernel_duration {0};
 };

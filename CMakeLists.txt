@@ -78,6 +78,8 @@ set(BG2_LIB_SOURCES
   src/paths.h
   src/process.h
   src/process.cpp
+  src/process_group.h
+  src/process_group.cpp
   src/cuda_utilities.h
   src/cuda_utilities.cpp
   src/utilities.h
@@ -115,6 +117,8 @@ set(BG2_LIB_SOURCES
   src/helicity_configurations.cpp
   src/helicity_configurations.h
   src/helicity_configurations_kernel.h
+  src/helicity_configurations_mask.cpp
+  src/helicity_configurations_mask.h
   src/external_state_builders.h
   src/vec3.h
   src/vec4.h
@@ -193,6 +197,8 @@ target_link_libraries(bg2_test bg2lib std::filesystem)
 if (CUDA_FOUND)
 
   add_library(bg2cudalib
+    src/device_colour_factors_data.cu
+    src/device_colour_factors_data.cuh
     src/device_event_data.cu
     src/device_event_data.cuh
     src/event_data.cu
@@ -237,11 +243,9 @@ if (NOT MPI_DISABLED)
 endif()
 
 if (APES_FOUND)
-  target_link_libraries(bg2 apes Channel Integrator Tools fmt)
-  target_link_libraries(bg2_test apes Channel Integrator Tools fmt)
+  target_link_libraries(bg2 apes Channel Integrator Tools fmt spdlog)
+  target_link_libraries(bg2_test apes Channel Integrator Tools fmt spdlog)
   target_include_directories(bg2lib PUBLIC ${APES_INCLUDE_DIR})
-#  target_include_directories(bg2 PUBLIC ${APES_INCLUDE_DIR})
-#  target_include_directories(bg2_test PUBLIC ${APES_INCLUDE_DIR})
 endif()
 
 if (LHAPDF_FOUND)

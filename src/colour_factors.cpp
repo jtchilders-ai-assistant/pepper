@@ -1,4 +1,5 @@
 #include "colour_factors.h"
+#include "device_colour_factors_data.cuh"
 #include "settings.h"
 
 #include <fstream>
@@ -19,11 +20,14 @@ Colour_factors::Colour_factors(const std::string& qcd_only_proc_uid, int n_perm,
 
   // Prepare memory
   const int n_entries = (n_perm * (n_perm + 1)) / 2;
+#if CUDA_FOUND
+  d.reset(new Device_colour_factors_data{});
+#endif
   if (!ifstream.is_open() && s.dummy_colour_factors_allowed) {
     // If no file is found, but dummy colour factors are allowed (an option
     // only useful for development), set all factors to 1.0.
 #if CUDA_FOUND
-    d_factors.resize(n_entries, 1.0);
+    d->factors.resize(n_entries, 1.0);
 #else
     factors.resize(n_entries, 1.0);
 #endif
@@ -47,7 +51,15 @@ Colour_factors::Colour_factors(const std::string& qcd_only_proc_uid, int n_perm,
   }
 
 #if CUDA_FOUND
-  d_factors = factors;
+  d->factors = factors;
   factors.clear();
+#endif
+}
+
+const double* Colour_factors::data() const {
+#if CUDA_FOUND
+  return thrust::raw_pointer_cast(&d->factors[0]);
+#else
+  return &factors[0];
 #endif
 }

@@ -2,7 +2,7 @@
 #include "config.h"
 #include "event_data.h"
 #include "mpi.h"
-#include "process.h"
+#include "process_group.h"
 #include "settings.h"
 #include "timing.h"
 
@@ -13,7 +13,7 @@
 using namespace HighFive;
 
 Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
-                         const Process& proc)
+                         const Process_group& proc_group)
 {
 #if MPI_FOUND && H5_HAVE_PARALLEL
   HighFive::FileAccessProps props;
@@ -31,7 +31,7 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
   ptcl_cache.reserve(100);
 #endif
 
-  write_header(s, proc);
+  write_header(s, proc_group);
 }
 
 void Hdf5_writer::set_expected_n_nonzero_per_batch(double n_nonzero)
@@ -64,19 +64,19 @@ Hdf5_writer::~Hdf5_writer()
   Timing::register_duration("Event output (HDF5 close)", timer.elapsed());
 }
 
-void Hdf5_writer::write_header(const Settings& s, const Process& proc)
+void Hdf5_writer::write_header(const Settings& s, const Process_group& proc_group)
 {
   // write version
   file->createDataSet("version", std::array<int, 3>{2, 0, 0});
 
   // write init data
-  constexpr int n_procs {
-      1}; // For now, BlockGen only supports a single process.
+  const int n_procs {proc_group.n_procs()};
   std::vector<std::string> init_data_keys {
       "beamA",     "beamB",   "energyA", "energyB",           "PDFgroupA",
       "PDFgroupB", "PDFsetA", "PDFsetB", "weightingStrategy", "numProcesses"};
-  std::vector<double> init_data {static_cast<double>(proc[0]),
-                                 static_cast<double>(proc[1]),
+  // TODO: only use 2212 if appropriate (not for leptons, not if PDFs disabled)
+  std::vector<double> init_data {static_cast<double>(2212),
+                                 static_cast<double>(2212),
                                  s.e_cms / 2.0,
                                  s.e_cms / 2.0,
                                  0,
@@ -84,7 +84,7 @@ void Hdf5_writer::write_header(const Settings& s, const Process& proc)
                                  -1,
                                  -1,
                                  s.unweighting_disabled ? 1.0 : 3.0,
-                                 n_procs};
+                                 static_cast<double>(n_procs)};
   file->createDataSet("init", init_data)
       .createAttribute("properties", init_data_keys);
 
@@ -95,17 +95,17 @@ void Hdf5_writer::write_header(const Settings& s, const Process& proc)
                                              std::vector<double>(6, 0));
   for (int i {0}; i < n_procs; i++) {
     proc_data[i][0] = i + 1;
-    proc_data[i][1] = proc.n_ptcl();
+    proc_data[i][1] = proc_group.n_ptcl();
     // We do not support NLO processes yet.
     proc_data[i][2] = -1;
     // We do not know the MC XS mean/error/max before event generation.
-    // TODO:  Fill XS, Error and w_max here. This however needs some
+    // TODO: Fill XS, Error and w_max here. This however needs some
     // restructuring, i.e. this function can only be called after the Generator
     // instance has run its optimisation.
     proc_data[i][3] = -1;
     proc_data[i][4] = -1;
     proc_data[i][5] = -1;
-    n_ptcl_max = std::max(n_ptcl_max, proc.n_ptcl());
+    n_ptcl_max = std::max(n_ptcl_max, proc_group.n_ptcl());
   }
   file->createDataSet("procInfo", proc_data)
       .createAttribute("properties", proc_data_keys);
@@ -171,7 +171,7 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
 
     // fill event information
     evt_cache.push_back({
-         1, // pid
+         static_cast<double>(evt.proc_idx + 1),
          static_cast<double>(evt.n_ptcl()),
          // start index of associated particles:
          static_cast<double>((n_written + evt_cache.size()) * n_ptcl_max),

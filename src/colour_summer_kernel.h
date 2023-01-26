@@ -7,8 +7,10 @@
 #include "kernel_macros.h"
 
 CUDA_CALLABLE inline void update_me2_kernel(KERNEL_EVT_DATA_T& evt, int i,
-                                            int n_perm, const double* colour_factors,
-                                            bool cached_summing)
+                                            int n_perm,
+                                            const double* colour_factors,
+                                            bool cached_summing,
+                                            double prefactor)
 {
   if (evt.w(i) == 0.0)
     return;
@@ -38,12 +40,12 @@ CUDA_CALLABLE inline void update_me2_kernel(KERNEL_EVT_DATA_T& evt, int i,
               2.0 * evt.alt_me_imag(i, i1) * evt.alt_me_imag(i, i2) * c;
         }
       }
-      evt.me2(i) += me2;
+      evt.me2(i) += prefactor * me2;
       coulor_counter++;
     }
   }
 }
-DEFINE_CUDA_KERNEL_NARGS_3(update_me2_kernel, int, n_perm, const double*, c,
-                           bool, cached_summing)
+DEFINE_CUDA_KERNEL_NARGS_4(update_me2_kernel, int, n_perm, const double*, c,
+                           bool, cached_summing, double, prefactor)
 
 #endif

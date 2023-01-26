@@ -9,7 +9,6 @@
 #include "cvec4.h"
 #include "helicity.h"
 #include "math.h"
-#include "process.h"
 #include "sm.h"
 #include "vec4.h"
 #include <cuda_runtime.h>
@@ -19,12 +18,13 @@ BG2_SUPPRESS_COMMON_WARNINGS_PUSH
 #include <thrust/device_vector.h>
 BG2_SUPPRESS_COMMON_WARNINGS_POP
 
-class Helicity_configurations;
+class Process_group;
+struct Helicity_settings;
 struct D_device_event_data;
 
 struct Device_event_data {
-  Device_event_data(const Process&, const Helicity_configurations&,
-                    int n_perm, int batch_size = 1);
+  Device_event_data(const Process_group&, const Helicity_settings&,
+                    int batch_size = 1);
   Device_event_data(const Device_event_data&);
   Device_event_data& operator=(const Device_event_data&);
   ~Device_event_data();

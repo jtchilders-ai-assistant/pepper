@@ -12,7 +12,7 @@
 
 // factory to create PS generators
 std::unique_ptr<Phase_space_generator>
-create_phase_space_generator(const Process& proc, const Settings& s)
+create_phase_space_generator(const Settings& s, const Process& proc)
 {
   if (case_insensitive_equal(s.ps_generator, "Rambo")) {
     return std::make_unique<Rambo>(proc, s.e_cms);

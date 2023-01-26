@@ -36,6 +36,6 @@ protected:
 };
 
 std::unique_ptr<Phase_space_generator>
-create_phase_space_generator(const Process&, const Settings&);
+create_phase_space_generator(const Settings&, const Process&);
 
 #endif
