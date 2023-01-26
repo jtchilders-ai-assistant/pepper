@@ -15,7 +15,7 @@ BG2_SUPPRESS_COMMON_WARNINGS_POP
 
 using namespace thrust::placeholders;
 
-void Event_data::initialise_device_data(const Process_group& proc_group,
+void Event_data::initialise_device_data(const Flavour_process_group& proc_group,
                                         const Helicity_settings& hel_settings)
 {
   // We can not use std::make_unique, because we use a custom deleter.

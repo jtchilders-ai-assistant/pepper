@@ -5,7 +5,7 @@
 
 void Device_event_data_deleter::operator()(Device_event_data* d) { delete d; }
 
-Device_event_data::Device_event_data(const Process_group& proc_group,
+Device_event_data::Device_event_data(const Flavour_process_group& proc_group,
                                      const Helicity_settings& hel_settings,
                                      int _batch_size)
 {

@@ -10,10 +10,10 @@
 #include "utilities.h"
 #include <memory>
 
-class Process_group {
+class Flavour_process_group {
 
 public:
-  Process_group(const Settings&, const SM_parameters&);
+  Flavour_process_group(const Settings&, const SM_parameters&);
 
   void update_enabled_helicities(Event_data&) const;
   void update_particles(Event_data&) const;
@@ -95,7 +95,7 @@ public:
   int current() const { return _current; }
   int n_procs() const { return _n_procs; }
 
-  const Process& operator[](int i) { return procs[i]; }
+  const Flavour_process& operator[](int i) { return procs[i]; }
 
 private:
   int _n_procs {0};
@@ -104,7 +104,7 @@ private:
   int _last {-1};
   bool needs_reset {false};
 
-  std::vector<Process> procs;
+  std::vector<Flavour_process> procs;
   std::vector<Permutations> perms;
   std::vector<Colour_summer> colour_summers;
   std::vector<Helicity_configurations_mask> helicities_masks;

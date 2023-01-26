@@ -5,7 +5,7 @@
 #include "settings.h"
 #include <numeric>
 
-Process_group::Process_group(const Settings& s, const SM_parameters& sm) :
+Flavour_process_group::Flavour_process_group(const Settings& s, const SM_parameters& sm) :
   _summing_enabled {s.process_summing_enabled}
 {
   for (const auto& spec : s.process_specs) {
@@ -70,7 +70,7 @@ Process_group::Process_group(const Settings& s, const SM_parameters& sm) :
   }
 }
 
-int Process_group::max_n_perm() const
+int Flavour_process_group::max_n_perm() const
 {
   int max_n {0};
   for (const auto& perm : perms)
@@ -78,7 +78,7 @@ int Process_group::max_n_perm() const
   return max_n;
 }
 
-int Process_group::max_n_active_helicities() const
+int Flavour_process_group::max_n_active_helicities() const
 {
   int max_n {0};
   for (const auto& mask : helicities_masks)
@@ -86,9 +86,9 @@ int Process_group::max_n_active_helicities() const
   return max_n;
 }
 
-void Process_group::update_particles(Event_data& evt) const
+void Flavour_process_group::update_particles(Event_data& evt) const
 {
-  // TODO: We should try to extract `Process_data` and `Batch_data` from
+  // TODO: We should try to extract `Flavour_process_data` and `Batch_data` from
   // `Event_data`, perhaps even put them into shared memory when using
   // CUDA.
   for (int i {0}; i < evt.n_ptcl(); ++i) {
@@ -97,25 +97,25 @@ void Process_group::update_particles(Event_data& evt) const
   evt.push_particles_to_device();
 }
 
-void Process_group::update_enabled_helicities(Event_data& evt) const
+void Flavour_process_group::update_enabled_helicities(Event_data& evt) const
 {
   helicities_masks[_current].update(evt);
 }
 
-void Process_group::full_reset()
+void Flavour_process_group::full_reset()
 {
   _current = -1;
   _last = -1;
   needs_reset = false;
 }
 
-void Process_group::reset()
+void Flavour_process_group::reset()
 {
   _current = -1;
   needs_reset = false;
 }
 
-bool Process_group::advance(Event_data& evt)
+bool Flavour_process_group::advance(Event_data& evt)
 {
   if (needs_reset)
     return false;
@@ -139,7 +139,7 @@ bool Process_group::advance(Event_data& evt)
       // selection weights) or we pull the single random number from the
       // device, or we use host-generated random numbers in this case.
 #if CUDA_FOUND
-      ERROR("Process sampling is not yet supported on CUDA devices.");
+      ERROR("Flavour_process sampling is not yet supported on CUDA devices.");
       std::exit(1);
 #endif
       const double r {evt.r_proc()};
@@ -162,7 +162,7 @@ bool Process_group::advance(Event_data& evt)
   return true;
 }
 
-void Process_group::set_selection_weights_from_means(const std::vector<MC_result>& results)
+void Flavour_process_group::set_selection_weights_from_means(const std::vector<MC_result>& results)
 {
   if (_summing_enabled)
     return;
@@ -177,7 +177,7 @@ void Process_group::set_selection_weights_from_means(const std::vector<MC_result
   }
 }
 
-void Process_group::set_selection_weights_from_variances(const std::vector<MC_result>& results)
+void Flavour_process_group::set_selection_weights_from_variances(const std::vector<MC_result>& results)
 {
   if (_summing_enabled)
     return;
@@ -192,7 +192,7 @@ void Process_group::set_selection_weights_from_variances(const std::vector<MC_re
   }
 }
 
-void Process_group::set_selection_weights_from_stream(std::istream& s)
+void Flavour_process_group::set_selection_weights_from_stream(std::istream& s)
 {
   if (_summing_enabled)
     return;
@@ -201,7 +201,7 @@ void Process_group::set_selection_weights_from_stream(std::istream& s)
   }
 }
 
-void Process_group::write_selection_weights_to_stream(std::ostream& s)
+void Flavour_process_group::write_selection_weights_to_stream(std::ostream& s)
 {
   if (_summing_enabled)
     return;

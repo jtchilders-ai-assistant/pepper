@@ -13,7 +13,7 @@
 using namespace HighFive;
 
 Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
-                         const Process_group& proc_group)
+                         const Flavour_process_group& proc_group)
 {
 #if MPI_FOUND && H5_HAVE_PARALLEL
   HighFive::FileAccessProps props;
@@ -64,7 +64,7 @@ Hdf5_writer::~Hdf5_writer()
   Timing::register_duration("Event output (HDF5 close)", timer.elapsed());
 }
 
-void Hdf5_writer::write_header(const Settings& s, const Process_group& proc_group)
+void Hdf5_writer::write_header(const Settings& s, const Flavour_process_group& proc_group)
 {
   // write version
   file->createDataSet("version", std::array<int, 3>{2, 0, 0});
@@ -73,7 +73,7 @@ void Hdf5_writer::write_header(const Settings& s, const Process_group& proc_grou
   const int n_procs {proc_group.n_procs()};
   std::vector<std::string> init_data_keys {
       "beamA",     "beamB",   "energyA", "energyB",           "PDFgroupA",
-      "PDFgroupB", "PDFsetA", "PDFsetB", "weightingStrategy", "numProcesses"};
+      "PDFgroupB", "PDFsetA", "PDFsetB", "weightingStrategy", "numFlavour_processes"};
   // TODO: only use 2212 if appropriate (not for leptons, not if PDFs disabled)
   std::vector<double> init_data {static_cast<double>(2212),
                                  static_cast<double>(2212),

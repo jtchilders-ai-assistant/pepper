@@ -9,7 +9,7 @@
 #include <vector>
 
 #if 0
-Process::Process(const Settings& s, const SM_parameters& sm)
+Flavour_process::Flavour_process(const Settings& s, const SM_parameters& sm)
     : g_s {sm.qcd.g()}, g_em {sm.ew.g()}
 {
   parse_proc_string(s.process);
@@ -27,13 +27,13 @@ Process::Process(const Settings& s, const SM_parameters& sm)
 }
 #endif
 
-Process::Process(const std::string& proc_str, const SM_parameters& sm)
+Flavour_process::Flavour_process(const std::string& proc_str, const SM_parameters& sm)
     : g_s {sm.qcd.g()}, g_em {sm.ew.g()}
 {
   parse_proc_string(proc_str);
 }
 
-void Process::parse_proc_string(std::string proc_str)
+void Flavour_process::parse_proc_string(std::string proc_str)
 {
   // The user can use double underscores instead of an arrow.
   replace_all(proc_str, "__", " -> ");
@@ -74,7 +74,7 @@ void Process::parse_proc_string(std::string proc_str)
   }
 }
 
-Ptcl_num Process::particle_all_outgoing(int i) const
+Ptcl_num Flavour_process::particle_all_outgoing(int i) const
 {
   if (i < 2)
     return antiparticle(particles[i]);
@@ -82,7 +82,7 @@ Ptcl_num Process::particle_all_outgoing(int i) const
     return particles[i];
 }
 
-std::map<Ptcl_num, int> Process::quark_pair_counts() const
+std::map<Ptcl_num, int> Flavour_process::quark_pair_counts() const
 {
   std::map<int, int> counts;
   for (int i {0}; i < n; ++i) {
@@ -94,7 +94,7 @@ std::map<Ptcl_num, int> Process::quark_pair_counts() const
   return counts;
 }
 
-std::string Process::qcd_only_uid() const
+std::string Flavour_process::qcd_only_uid() const
 {
   std::string id = "2_" + std::to_string(n_qcd() - 2);
   for (int i {0}; i < n; ++i) {
@@ -104,7 +104,7 @@ std::string Process::qcd_only_uid() const
   return id;
 }
 
-std::string Process::uid() const
+std::string Flavour_process::uid() const
 {
   std::string id = "2_" + std::to_string(n - 2);
   for (int i {0}; i < n; ++i) {
@@ -113,7 +113,7 @@ std::string Process::uid() const
   return id;
 }
 
-double Process::averaging_factor(const Helicity_settings& hel_settings) const
+double Flavour_process::averaging_factor(const Helicity_settings& hel_settings) const
 {
   double n_colours {1.0};
   for (int i {0}; i < 2; ++i) {
@@ -137,14 +137,14 @@ double Process::averaging_factor(const Helicity_settings& hel_settings) const
   return colour_factor * helicity_factor;
 }
 
-double Process::coupling_factor() const
+double Flavour_process::coupling_factor() const
 {
   double fac {std::pow(g_s, 2 * (n - 2 * _n_lepton_pairs) - 4)};
   fac *= std::pow(g_em, 4 * _n_lepton_pairs);
   return fac;
 }
 
-double Process::final_state_symmetry_factor() const
+double Flavour_process::final_state_symmetry_factor() const
 {
   std::map<Ptcl_num, int> multiplicities;
   for (int i {2}; i < n; ++i) {

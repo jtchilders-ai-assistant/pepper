@@ -10,7 +10,7 @@
 #include <numeric>
 #include <stack>
 
-Permutations::Permutations(const Process& proc)
+Permutations::Permutations(const Flavour_process& proc)
     : _perm_size {proc.n_ptcl()}
 {
   Melia_dyck_generator dyck_gen {proc};
@@ -97,7 +97,7 @@ Permutations::Permutations(const Process& proc)
 }
 
 void Permutations::append_full_permutations_for_melia_permuation(
-    const Process& proc, const std::vector<int>& melia_perm)
+    const Flavour_process& proc, const std::vector<int>& melia_perm)
 {
   // External photons are not supported yet.
   assert(proc.n_photons() == 0);

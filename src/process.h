@@ -10,13 +10,13 @@
 struct Helicity_settings;
 struct Settings;
 
-class Process {
+class Flavour_process {
 
 public:
 #if 0
-  Process(const Settings&, const SM_parameters&);
+  Flavour_process(const Settings&, const SM_parameters&);
 #endif
-  Process(const std::string& proc_str, const SM_parameters&);
+  Flavour_process(const std::string& proc_str, const SM_parameters&);
   Ptcl_num operator[](int i) const { return particles[i]; }
   Ptcl_num particle_all_outgoing(int i) const;
   int n_ptcl() const { return n; };
@@ -32,7 +32,7 @@ public:
   double coupling_factor() const;
   double final_state_symmetry_factor() const;
 
-  friend std::ostream& operator<<(std::ostream& o, const Process& p)
+  friend std::ostream& operator<<(std::ostream& o, const Flavour_process& p)
   {
     return o << p.uid();
   }

@@ -14,11 +14,11 @@ BG2_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "LHAPDF/LHAPDF.h"
 BG2_SUPPRESS_COMMON_WARNINGS_POP
 
-class Process;
+class Flavour_process;
 
 class PDF {
 public:
-  PDF(const Settings&, const Process&, double scale = 91.8 * 91.8);
+  PDF(const Settings&, const Flavour_process&, double scale = 91.8 * 91.8);
   void set_fixed_scale(double);
 
   void update_weights(Event_data&) const;
@@ -34,7 +34,7 @@ private:
 // Do no break everything on cuda or if no LHAPDF has been found
 class PDF {
 public:
-  PDF(const Settings& s, const Process&, double scale = 91.1876 * 91.1876)
+  PDF(const Settings& s, const Flavour_process&, double scale = 91.1876 * 91.1876)
   {
     (void)scale;
     disabled = (s.pdf_disabled || s.me2_only);
