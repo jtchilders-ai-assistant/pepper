@@ -204,10 +204,9 @@ Apes::Apes(const Process& proc, const Settings& s)
 
   nchannels = integrator.NChannels();
   ndims = integrator.Dimensions();
-  train_data.resize(nchannels);
 
-  // TODO: clear the contents of these, when we are done training
   should_optimise = true;
+  train_data.resize(nchannels);
   ichannel.resize(s.batch_size);
   ps_weight.resize(s.batch_size);
   rans.resize(s.batch_size, std::vector<double>(ndims));
@@ -312,10 +311,10 @@ void Apes::stop_optimisation()
 {
   should_optimise = false;
 
-  // free training memor
-  train_data.resize(0);
-  ichannel.resize(0);
-  ps_weight.resize(0);
-  rans.resize(0);
-  densities.resize(0);
+  // clear data only required for optimisation
+  train_data.clear();
+  ichannel.clear();
+  ps_weight.clear();
+  rans.clear();
+  densities.clear();
 }
