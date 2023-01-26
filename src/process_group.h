@@ -114,6 +114,7 @@ private:
 
   // summing and sampling
   bool _summing_enabled {false};
+  bool should_optimise {true};
   std::vector<double> selection_weights;
 };
 
