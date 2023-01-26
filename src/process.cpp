@@ -1,161 +1,215 @@
 #include "process.h"
-#include "helicity_configurations.h"
-#include "math.h"
-#include "print.h"
+#include "config.h"
+#include "event_data.h"
+#include "rng.h"
 #include "settings.h"
-#include "utilities.h"
-#include <iterator>
-#include <sstream>
-#include <vector>
+#include <numeric>
 
-#if 0
-Process::Process(const Settings& s, const SM_parameters& sm)
-    : g_s {sm.qcd.g()}, g_em {sm.ew.g()}
+Process::Process(const Settings& s, const SM_parameters& sm) :
+  _summing_enabled {s.process_summing_enabled}
 {
-  parse_proc_string(s.process);
+  // TODO: extract optimisation data handling (for adapting the selection
+  // weights) from Generator to this class
+  (void)should_optimise;
 
-  // Validate settings for the constructed process, potentially modifying them
-  // to make sense. This is the reason we pass s as an in-out parameter.
-  if (_n_lepton_pairs > 0 && sm.ew.z_enabled &&
-      (s.helicity_settings.summing_options &
-       Helicity_summing_option::parity_symmetric)) {
-    ERROR("Parity symmetric helicity summation (`-Sp` or "
-          "`--helicity-summing parity_symmetric`) can not be used for "
-          "processes that involve EW interactions such as \"",
-          s.process, "\".");
+  for (const auto& spec : s.process_specs) {
+    procs.emplace_back(spec, sm);
+    VERBOSE("-> ", procs.back().uid());
+    perms.emplace_back(procs.back());
+    colour_summers.emplace_back(procs.back().qcd_only_uid(),
+                                perms.back().n_qcd(), s);
   }
-}
-#endif
+  // FIXME: Until now, we only needed a single RAMBO, since it is neither
+  // optimised nor process-specific.  Now that this gets promoted to a more
+  // generalised and possibly optimised phase-space generator, we possibly need
+  // one such generator per process, which is why we have already put it in a
+  // vector.
+  ps_gens.push_back(create_phase_space_generator(s, procs[0]));
+  n = procs.front().n_ptcl();
+  _n_procs = procs.size();
+  if (_n_procs < 2)
+    _summing_enabled = true;
+  if (!_summing_enabled)
+    selection_weights.resize(_n_procs, 1.0 / double(_n_procs));
 
-Process::Process(const std::string& proc_str, const SM_parameters& sm)
-    : g_s {sm.qcd.g()}, g_em {sm.ew.g()}
-{
-  parse_proc_string(proc_str);
-}
-
-void Process::parse_proc_string(std::string proc_str)
-{
-  // The user can use double underscores instead of an arrow.
-  replace_all(proc_str, "__", " -> ");
-
-  // The user can use underscores or whitespace between tokens.
-  replace_all(proc_str, "_", " ");
-
-  // Extract tokens from the process string.
-  std::istringstream process_iss {proc_str};
-  std::vector<std::string> proc_tokens {
-      std::istream_iterator<std::string> {process_iss},
-      std::istream_iterator<std::string> {}};
-  proc_tokens.erase(std::find(proc_tokens.begin(), proc_tokens.end(), "->"));
-
-  // Translate into particle IDs.
-  std::transform(
-      proc_tokens.begin(), proc_tokens.end(), std::back_inserter(particles),
-      [](const std::string& s) -> Ptcl_num { return particle_from_string(s); });
-
-  // Count bosons and fermion pairs.
-  n = particles.size();
-  for (int i {0}; i < n; ++i) {
-    Ptcl_num ptcl = particle_all_outgoing(i);
-    if (ptcl == GLUON) {
-      _n_gluons++;
-    }
-    else if (ptcl == PHOTON) {
-      _n_photons++;
-    }
-    else if (ptcl > 0) {
-      if (is_quark(ptcl)) {
-        _n_quark_pairs++;
-      }
-      else if (is_lepton(ptcl)) {
-        _n_lepton_pairs++;
+  // set up helicity masking
+  const int n_helicities {
+      Helicity_configurations {s.helicity_settings, n}.n_helicities()};
+  helicities_masks.resize(_n_procs, Helicity_configurations_mask {n_helicities});
+  if (s.helicity_settings.cached_summing()) {
+    for (int p {0}; p < _n_procs; ++p) {
+      const int final_idx {perms[p].get_final()};
+      // Disable all helicities with "-" at this position, because the
+      // corresponding amplitudes are calculated along with the corresponding "+"
+      // configuration at that index for cached summing, by re-using the (n -
+      // 1)-current excluding the 1-current at this position (effectively doing
+      // the final contraction of the BG recursion twice, without re-calculating
+      // the unchanging (n - 1)-current unnecessarily).
+      for (int i {0}; i < n_helicities; ++i) {
+        if (calculate_helicity(i, final_idx) == Helicity::minus)
+          helicities_masks[p].set_enabled(i, false);
       }
     }
   }
-}
-
-Ptcl_num Process::particle_all_outgoing(int i) const
-{
-  if (i < 2)
-    return antiparticle(particles[i]);
-  else
-    return particles[i];
-}
-
-std::map<Ptcl_num, int> Process::quark_pair_counts() const
-{
-  std::map<int, int> counts;
-  for (int i {0}; i < n; ++i) {
-    const int ptcl {particle_all_outgoing(i)};
-    if (is_quark(ptcl) && !is_antiparticle(ptcl)) {
-      counts[ptcl]++;
+  if (s.helicity_settings.parity_symmetric_summing()) {
+    for (int p {0}; p < _n_procs; ++p) {
+      const int final_idx {perms[p].get_final()};
+      int idx {0};
+      // Do not use the same index as for cached summing, such that both
+      // optimisations can be combined.
+      while (idx == final_idx)
+        idx++;
+      // Disable all helicities with "-" at this position, because the
+      // corresponding amplitudes are calculated along with the corresponding "+"
+      // configuration at that index for parity-symmetric summing,
+      // by simply making use of the fact that QCD and QED amplitudes are
+      // symmetric under the parity transformation, i.e. symmetric under flipping
+      // all helicities. Hence, we can calculate one half of the amplitudes, and
+      // then multiply with a factor of 2.0 at the end.
+      for (int i {0}; i < n_helicities; ++i) {
+        if (calculate_helicity(i, idx) == Helicity::minus)
+          helicities_masks[p].set_enabled(i, false);
+      }
     }
   }
-  return counts;
 }
 
-std::string Process::qcd_only_uid() const
+int Process::max_n_perm() const
 {
-  std::string id = "2_" + std::to_string(n_qcd() - 2);
-  for (int i {0}; i < n; ++i) {
-    if (is_colour_charged(particles[i]))
-      id += "__" + particle_name(i);
-  }
-  return id;
+  int max_n {0};
+  for (const auto& perm : perms)
+    max_n = std::max(max_n, perm.n());
+  return max_n;
 }
 
-std::string Process::uid() const
+int Process::max_n_active_helicities() const
 {
-  std::string id = "2_" + std::to_string(n - 2);
-  for (int i {0}; i < n; ++i) {
-    id += "__" + particle_name(i);
-  }
-  return id;
+  int max_n {0};
+  for (const auto& mask : helicities_masks)
+    max_n = std::max(max_n, mask.n_enabled());
+  return max_n;
 }
 
-double Process::averaging_factor(const Helicity_settings& hel_settings) const
+void Process::update_particles(Event_data& evt) const
 {
-  double n_colours {1.0};
-  for (int i {0}; i < 2; ++i) {
-    n_colours *= n_colour_states(particles[i]);
+  // TODO: We should try to extract `Flavour_process_data` and `Batch_data` from
+  // `Event_data`, perhaps even put them into shared memory when using
+  // CUDA.
+  for (int i {0}; i < evt.n_ptcl(); ++i) {
+    evt.ptcl(i) = procs[_current].particle_all_outgoing(i);
   }
-  const double colour_factor {1.0 / n_colours};
+  evt.push_particles_to_device();
+}
 
-  double helicity_factor {1.0};
-  if (hel_settings.treatment != Helicity_treatment::sampled) {
-    double n_helicities {1.0};
-    for (int i {0}; i < 2; ++i) {
-      n_helicities *= 2.0;
+void Process::update_enabled_helicities(Event_data& evt) const
+{
+  helicities_masks[_current].update(evt);
+}
+
+void Process::full_reset()
+{
+  _current = -1;
+  _last = -1;
+  needs_reset = false;
+}
+
+void Process::reset()
+{
+  _current = -1;
+  needs_reset = false;
+}
+
+bool Process::advance(Event_data& evt)
+{
+  if (needs_reset)
+    return false;
+  if (_summing_enabled) {
+    if (_current == _n_procs - 1) {
+      needs_reset = true;
+      return false;
     }
-    helicity_factor = 1.0 / n_helicities;
+    _current++;
   }
   else {
-    for (int i {0}; i < n - 2; ++i)
-      helicity_factor *= 2.0;
+    if (_current >= 0) {
+      needs_reset = true;
+      return false;
+    }
+    else {
+      // TODO: add support for process sampling on CUDA devices
+      // The random number drawn by r_proc will be retrieved from the host
+      // data, but the random numbers are only generated on device. So, either
+      // we add a trivial sampling kernel (but then we need to push the
+      // selection weights) or we pull the single random number from the
+      // device, or we use host-generated random numbers in this case.
+#if CUDA_FOUND
+      ERROR("Flavour_process sampling is not yet supported on CUDA devices.");
+      std::exit(1);
+#endif
+      const double r {evt.r_proc()};
+      double selector {0.0};
+      for (int i{0}; i < _n_procs; ++i) {
+        selector += selection_weights[i];
+        if (selector > r) {
+          _current = i;
+          break;
+        }
+      }
+    }
   }
-
-  return colour_factor * helicity_factor;
+  if (_current != _last) {
+    evt.proc_idx = _current;
+    update_enabled_helicities(evt);
+    update_particles(evt);
+    _last = _current;
+  }
+  return true;
 }
 
-double Process::coupling_factor() const
+void Process::set_selection_weights_from_means(const std::vector<MC_result>& results)
 {
-  double fac {std::pow(g_s, 2 * (n - 2 * _n_lepton_pairs) - 4)};
-  fac *= std::pow(g_em, 4 * _n_lepton_pairs);
-  return fac;
+  if (_summing_enabled)
+    return;
+  for (int i{0}; i < _n_procs; ++i) {
+    selection_weights[i] = results[i].mean();
+  }
+  const double sum {std::accumulate(selection_weights.cbegin(),
+                                    selection_weights.cend(), 0.0)};
+  for (int i{0}; i < _n_procs; ++i) {
+    selection_weights[i] /= sum;
+    //println(i, ": ", selection_weights[i]);
+  }
 }
 
-double Process::final_state_symmetry_factor() const
+void Process::set_selection_weights_from_variances(const std::vector<MC_result>& results)
 {
-  std::map<Ptcl_num, int> multiplicities;
-  for (int i {2}; i < n; ++i) {
-    Ptcl_num p = particles[i];
-    if (!multiplicities.insert(std::make_pair(p, 1)).second)
-      ++multiplicities[p];
+  if (_summing_enabled)
+    return;
+  for (int i{0}; i < _n_procs; ++i) {
+    selection_weights[i] = pow(results[i].stddev(), 2.0);
   }
-  double fac = {1.0};
-  for (auto pair : multiplicities) {
-    assert(pair.second > 0);
-    fac *= factorial(pair.second);
+  const double sum {std::accumulate(selection_weights.cbegin(),
+                                    selection_weights.cend(), 0.0)};
+  for (int i{0}; i < _n_procs; ++i) {
+    selection_weights[i] /= sum;
+    //println(i, ": ", selection_weights[i]);
   }
-  return 1.0 / fac;
+}
+
+void Process::set_selection_weights_from_stream(std::istream& s)
+{
+  if (_summing_enabled)
+    return;
+  for (int i{0}; i < _n_procs; ++i) {
+    s >> selection_weights[i];
+  }
+}
+
+void Process::write_selection_weights_to_stream(std::ostream& s)
+{
+  if (_summing_enabled)
+    return;
+  for (int i{0}; i < _n_procs; ++i) {
+    s << selection_weights[i] << '\n';
+  }
 }

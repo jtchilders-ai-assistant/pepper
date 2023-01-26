@@ -11,7 +11,7 @@
 #include "src/math.h"
 #include "src/mpi.h"
 #include "src/permutations.h"
-#include "src/process.h"
+#include "src/flavour_process.h"
 #include "src/rambo.h"
 #include "src/recursion.h"
 #include "src/settings.h"
@@ -68,7 +68,7 @@ DOCTEST_TEST_CASE("Factorials")
 void check_permutation(const std::string& proc_str,
                        const std::vector<int>& expected)
 {
-  const Process proc {proc_str, sm};
+  const Flavour_process proc {proc_str, sm};
   const Permutations perm {proc};
   DOCTEST_CHECK(perm.get() == expected);
 }

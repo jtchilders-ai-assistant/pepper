@@ -1,56 +1,121 @@
-#ifndef BG2_PROCESS_H
-#define BG2_PROCESS_H
+#ifndef BG2_PROCESS_GROUP_H
+#define BG2_PROCESS_GROUP_H
 
-#include "sm.h"
-
-#include <map>
-#include <string>
-#include <vector>
-
-struct Helicity_settings;
-struct Settings;
+#include "colour_summer.h"
+#include "helicity_configurations.h"
+#include "helicity_configurations_mask.h"
+#include "permutations.h"
+#include "flavour_process.h"
+#include "rambo.h"
+#include "utilities.h"
+#include <memory>
 
 class Process {
 
 public:
-#if 0
   Process(const Settings&, const SM_parameters&);
-#endif
-  Process(const std::string& proc_str, const SM_parameters&);
-  Ptcl_num operator[](int i) const { return particles[i]; }
-  Ptcl_num particle_all_outgoing(int i) const;
-  int n_ptcl() const { return n; };
-  int n_qcd() const { return _n_gluons + 2 * _n_quark_pairs; };
-  int n_gluons() const { return _n_gluons; };
-  int n_photons() const { return _n_photons; };
-  int n_quark_pairs() const { return _n_quark_pairs; };
-  int n_lepton_pairs() const { return _n_lepton_pairs; };
-  std::map<Ptcl_num, int> quark_pair_counts() const;
-  std::string qcd_only_uid() const;
-  std::string uid() const;
-  double averaging_factor(const Helicity_settings&) const;
-  double coupling_factor() const;
-  double final_state_symmetry_factor() const;
 
-  friend std::ostream& operator<<(std::ostream& o, const Process& p)
+  void update_enabled_helicities(Event_data&) const;
+  void update_particles(Event_data&) const;
+
+  // selection weights
+  void set_selection_weights_from_means(const std::vector<MC_result>&);
+  void set_selection_weights_from_variances(const std::vector<MC_result>&);
+  void set_selection_weights_from_stream(std::istream&);
+  void write_selection_weights_to_stream(std::ostream&);
+
+  // FIXME: We probably need phase-space generators for all processes, not just
+  // for the ones of the first process of the process group, this is just a
+  // mock-up to test single-process setups.
+  Phase_space_generator* ps_generator() const { return ps_gens[0].get(); }
+  const Permutations& permutations() const { return perms[_current]; }
+  const Colour_summer& colour_summer() const
   {
-    return o << p.uid();
+    return colour_summers[_current];
   }
+
+  std::string uid() const { return join(procs, ","); }
+  std::string current_uid() const { return procs[_current].uid(); }
+
+  int n_ptcl() const { return n; };
+  int n_lepton_pairs() const { return procs.front().n_lepton_pairs(); };
+  int max_n_perm() const;
+  int max_n_active_helicities() const;
+  const Helicity_configurations_mask& helicity_mask() const
+  {
+    return helicities_masks[_current];
+  }
+  int n_active_helicities() const
+  {
+    return helicities_masks[_current].n_enabled();
+  }
+  void set_helicity_enabled(int idx, bool flag)
+  {
+    helicities_masks[_current].set_enabled(idx, flag);
+  }
+
+  double averaging_factor(const Helicity_settings& s) const
+  {
+    return procs[_current].averaging_factor(s);
+  }
+  double coupling_factor() const
+  {
+    return procs[_current].coupling_factor();
+  }
+  double final_state_symmetry_factor() const
+  {
+    return procs[_current].final_state_symmetry_factor();
+  }
+  double sampling_factor() const
+  {
+    double fac {1.0};
+    if (!_summing_enabled) {
+      fac *= 1.0 / selection_weights[_current];
+    }
+    return fac;
+  }
+
+  void reset_me2(Event_data& evt) const
+  {
+    colour_summers[_current].reset_me2(evt);
+  }
+
+  void full_reset();
+  void reset();
+  bool advance(Event_data&);
+
+  bool summing_enabled() const { return _summing_enabled; }
+  bool set_summing_enabled(bool flag)
+  {
+    const bool old_flag {_summing_enabled};
+    _summing_enabled = flag;
+    return old_flag;
+  }
+
+  int current() const { return _current; }
+  int n_procs() const { return _n_procs; }
+
+  const Flavour_process& operator[](int i) { return procs[i]; }
 
 private:
-  void parse_proc_string(std::string proc_str);
-  std::string particle_name(int i) const
-  {
-    return string_from_particle(particles[i]);
-  }
+  int _n_procs {0};
   int n {0};
-  int _n_gluons {0};
-  int _n_photons {0};
-  int _n_quark_pairs {0};
-  int _n_lepton_pairs {0};
-  std::vector<Ptcl_num> particles;
-  double g_s {0.0};
-  double g_em {0.0};
+  int _current {-1};
+  int _last {-1};
+  bool needs_reset {false};
+
+  std::vector<Flavour_process> procs;
+  std::vector<Permutations> perms;
+  std::vector<Colour_summer> colour_summers;
+  std::vector<Helicity_configurations_mask> helicities_masks;
+  // NOTE: We anticipate using pointers to an abstract phase-space generator
+  // superclass, hence using pointer.
+  std::vector<std::unique_ptr<Phase_space_generator>> ps_gens;
+
+  // summing and sampling
+  bool _summing_enabled {false};
+  bool should_optimise {true};
+  std::vector<double> selection_weights;
 };
 
 #endif

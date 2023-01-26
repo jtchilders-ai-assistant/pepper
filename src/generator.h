@@ -8,7 +8,7 @@
 #include "helicity_configurations.h"
 #include "lhapdf_interface.h"
 #include "math.h"
-#include "process_group.h"
+#include "process.h"
 #include "recursion.h"
 #include "rng.h"
 #include "unweighter.h"
@@ -26,13 +26,13 @@ public:
   MC_result generate_batches(int);
   const Event_data& event_data() const { return evt; }
   const BG_recursion& bg_recursion() const { return bg; }
-  Process_group& process_group() { return proc_group; }
+  Process& process_group() { return proc_group; }
   Helicity_configurations& helicity_configurations() { return hel_conf; }
 
 private:
   void perform_colour_sum(Event_data&, Helicity_configurations&);
   double prefactor() const;
-  Process_group proc_group;
+  Process proc_group;
   Rng rng;
   Cuts cuts;
   Helicity_configurations hel_conf;

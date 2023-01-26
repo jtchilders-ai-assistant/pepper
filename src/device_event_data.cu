@@ -1,11 +1,11 @@
 #include "device_event_data.cuh"
 #include "event_data.h"
 #include "helicity_configurations.h"
-#include "process_group.h"
+#include "process.h"
 
 void Device_event_data_deleter::operator()(Device_event_data* d) { delete d; }
 
-Device_event_data::Device_event_data(const Process_group& proc_group,
+Device_event_data::Device_event_data(const Process& proc_group,
                                      const Helicity_settings& hel_settings,
                                      int _batch_size)
 {

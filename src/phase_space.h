@@ -6,7 +6,7 @@
 #include <vector>
 
 class Event_data;
-class Process;
+class Flavour_process;
 struct Settings;
 
 class Phase_space_generator {
@@ -36,6 +36,6 @@ protected:
 };
 
 std::unique_ptr<Phase_space_generator>
-create_phase_space_generator(const Settings&, const Process&);
+create_phase_space_generator(const Settings&, const Flavour_process&);
 
 #endif

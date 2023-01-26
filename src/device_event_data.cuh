@@ -18,12 +18,12 @@ BG2_SUPPRESS_COMMON_WARNINGS_PUSH
 #include <thrust/device_vector.h>
 BG2_SUPPRESS_COMMON_WARNINGS_POP
 
-class Process_group;
+class Process;
 struct Helicity_settings;
 struct D_device_event_data;
 
 struct Device_event_data {
-  Device_event_data(const Process_group&, const Helicity_settings&,
+  Device_event_data(const Process&, const Helicity_settings&,
                     int batch_size = 1);
   Device_event_data(const Device_event_data&);
   Device_event_data& operator=(const Device_event_data&);

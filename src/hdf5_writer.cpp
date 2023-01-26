@@ -2,7 +2,7 @@
 #include "config.h"
 #include "event_data.h"
 #include "mpi.h"
-#include "process_group.h"
+#include "process.h"
 #include "settings.h"
 #include "timing.h"
 
@@ -13,7 +13,7 @@
 using namespace HighFive;
 
 Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
-                         const Process_group& proc_group)
+                         const Process& proc_group)
 {
 #if MPI_FOUND && H5_HAVE_PARALLEL
   HighFive::FileAccessProps props;
@@ -64,7 +64,7 @@ Hdf5_writer::~Hdf5_writer()
   Timing::register_duration("Event output (HDF5 close)", timer.elapsed());
 }
 
-void Hdf5_writer::write_header(const Settings& s, const Process_group& proc_group)
+void Hdf5_writer::write_header(const Settings& s, const Process& proc_group)
 {
   // write version
   file->createDataSet("version", std::array<int, 3>{2, 0, 0});

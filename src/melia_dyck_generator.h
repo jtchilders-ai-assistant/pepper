@@ -2,13 +2,13 @@
 #define BG2_DYCK_GENERATOR_H
 
 #include "math.h"
-#include "process.h"
+#include "flavour_process.h"
 #include <vector>
 
 class Melia_dyck_generator {
 
 public:
-  Melia_dyck_generator(const Process&);
+  Melia_dyck_generator(const Flavour_process&);
   // Generate all dyck words given the number of quarks and quark pairs in the
   // process.
   std::vector<std::vector<int>> generate();
@@ -29,7 +29,7 @@ public:
 
 private:
   void fill_base_to_proc_perm();
-  Process proc;
+  Flavour_process proc;
   std::vector<int> base_to_proc_perm;
 };
 

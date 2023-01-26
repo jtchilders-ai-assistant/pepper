@@ -20,7 +20,7 @@ void generate_stars_bars_arrangements(int n_stars, int n_bars,
                                       Stars_and_bars_vec&,
                                       Stars_and_bars start = {});
 
-Melia_dyck_generator::Melia_dyck_generator(const Process& _proc) : proc {_proc}
+Melia_dyck_generator::Melia_dyck_generator(const Flavour_process& _proc) : proc {_proc}
 {
   fill_base_to_proc_perm();
 }
