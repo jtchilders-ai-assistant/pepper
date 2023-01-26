@@ -12,7 +12,7 @@
 void run_generator(Settings& s)
 {
   STATUS("Initialise process and event generation ...");
-  INFO("Flavour_process: ", s.process);
+  INFO("Process: ", s.process);
   Timer timer;
 
   // TODO: Can we wrap this somehow into SM_parameters?

@@ -73,7 +73,7 @@ void Hdf5_writer::write_header(const Settings& s, const Flavour_process_group& p
   const int n_procs {proc_group.n_procs()};
   std::vector<std::string> init_data_keys {
       "beamA",     "beamB",   "energyA", "energyB",           "PDFgroupA",
-      "PDFgroupB", "PDFsetA", "PDFsetB", "weightingStrategy", "numFlavour_processes"};
+      "PDFgroupB", "PDFsetA", "PDFsetB", "weightingStrategy", "numProcesses"};
   // TODO: only use 2212 if appropriate (not for leptons, not if PDFs disabled)
   std::vector<double> init_data {static_cast<double>(2212),
                                  static_cast<double>(2212),
