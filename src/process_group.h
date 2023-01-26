@@ -10,10 +10,10 @@
 #include "utilities.h"
 #include <memory>
 
-class Flavour_process_group {
+class Process {
 
 public:
-  Flavour_process_group(const Settings&, const SM_parameters&);
+  Process(const Settings&, const SM_parameters&);
 
   void update_enabled_helicities(Event_data&) const;
   void update_particles(Event_data&) const;

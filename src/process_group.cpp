@@ -5,7 +5,7 @@
 #include "settings.h"
 #include <numeric>
 
-Flavour_process_group::Flavour_process_group(const Settings& s, const SM_parameters& sm) :
+Process::Process(const Settings& s, const SM_parameters& sm) :
   _summing_enabled {s.process_summing_enabled}
 {
   for (const auto& spec : s.process_specs) {
@@ -70,7 +70,7 @@ Flavour_process_group::Flavour_process_group(const Settings& s, const SM_paramet
   }
 }
 
-int Flavour_process_group::max_n_perm() const
+int Process::max_n_perm() const
 {
   int max_n {0};
   for (const auto& perm : perms)
@@ -78,7 +78,7 @@ int Flavour_process_group::max_n_perm() const
   return max_n;
 }
 
-int Flavour_process_group::max_n_active_helicities() const
+int Process::max_n_active_helicities() const
 {
   int max_n {0};
   for (const auto& mask : helicities_masks)
@@ -86,7 +86,7 @@ int Flavour_process_group::max_n_active_helicities() const
   return max_n;
 }
 
-void Flavour_process_group::update_particles(Event_data& evt) const
+void Process::update_particles(Event_data& evt) const
 {
   // TODO: We should try to extract `Flavour_process_data` and `Batch_data` from
   // `Event_data`, perhaps even put them into shared memory when using
@@ -97,25 +97,25 @@ void Flavour_process_group::update_particles(Event_data& evt) const
   evt.push_particles_to_device();
 }
 
-void Flavour_process_group::update_enabled_helicities(Event_data& evt) const
+void Process::update_enabled_helicities(Event_data& evt) const
 {
   helicities_masks[_current].update(evt);
 }
 
-void Flavour_process_group::full_reset()
+void Process::full_reset()
 {
   _current = -1;
   _last = -1;
   needs_reset = false;
 }
 
-void Flavour_process_group::reset()
+void Process::reset()
 {
   _current = -1;
   needs_reset = false;
 }
 
-bool Flavour_process_group::advance(Event_data& evt)
+bool Process::advance(Event_data& evt)
 {
   if (needs_reset)
     return false;
@@ -162,7 +162,7 @@ bool Flavour_process_group::advance(Event_data& evt)
   return true;
 }
 
-void Flavour_process_group::set_selection_weights_from_means(const std::vector<MC_result>& results)
+void Process::set_selection_weights_from_means(const std::vector<MC_result>& results)
 {
   if (_summing_enabled)
     return;
@@ -177,7 +177,7 @@ void Flavour_process_group::set_selection_weights_from_means(const std::vector<M
   }
 }
 
-void Flavour_process_group::set_selection_weights_from_variances(const std::vector<MC_result>& results)
+void Process::set_selection_weights_from_variances(const std::vector<MC_result>& results)
 {
   if (_summing_enabled)
     return;
@@ -192,7 +192,7 @@ void Flavour_process_group::set_selection_weights_from_variances(const std::vect
   }
 }
 
-void Flavour_process_group::set_selection_weights_from_stream(std::istream& s)
+void Process::set_selection_weights_from_stream(std::istream& s)
 {
   if (_summing_enabled)
     return;
@@ -201,7 +201,7 @@ void Flavour_process_group::set_selection_weights_from_stream(std::istream& s)
   }
 }
 
-void Flavour_process_group::write_selection_weights_to_stream(std::ostream& s)
+void Process::write_selection_weights_to_stream(std::ostream& s)
 {
   if (_summing_enabled)
     return;

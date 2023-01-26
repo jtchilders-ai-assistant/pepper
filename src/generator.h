@@ -26,13 +26,13 @@ public:
   MC_result generate_batches(int);
   const Event_data& event_data() const { return evt; }
   const BG_recursion& bg_recursion() const { return bg; }
-  Flavour_process_group& process_group() { return proc_group; }
+  Process& process_group() { return proc_group; }
   Helicity_configurations& helicity_configurations() { return hel_conf; }
 
 private:
   void perform_colour_sum(Event_data&, Helicity_configurations&);
   double prefactor() const;
-  Flavour_process_group proc_group;
+  Process proc_group;
   Rng rng;
   Cuts cuts;
   Helicity_configurations hel_conf;

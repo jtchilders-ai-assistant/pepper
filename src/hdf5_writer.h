@@ -10,7 +10,7 @@
 class Hdf5_writer : public Event_writer {
 
 public:
-  Hdf5_writer(const std::string& filename, const Settings&, const Flavour_process_group&);
+  Hdf5_writer(const std::string& filename, const Settings&, const Process&);
   ~Hdf5_writer();
 
   void write_n(const Event_data&, int n, const MC_result&,
@@ -28,7 +28,7 @@ private:
 
   std::unique_ptr<HighFive::File> file;
   std::unordered_map<std::string, HighFive::DataSet> datasets;
-  void write_header(const Settings&, const Flavour_process_group&);
+  void write_header(const Settings&, const Process&);
   int n_ptcl_max {0};
 
   // Control when the cache is flushed, either after a number of (non-zero)

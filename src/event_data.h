@@ -28,12 +28,12 @@ struct Device_event_data_deleter
 };
 #endif
 
-class Flavour_process_group;
+class Process;
 
 class Event_data {
 
 public:
-  Event_data(const Flavour_process_group&, const Helicity_settings&,
+  Event_data(const Process&, const Helicity_settings&,
              int batch_size = 1);
 
   Event_data(const Event_data&);
@@ -384,9 +384,9 @@ public:
 #endif
 
 private:
-  void initialise_host_data(const Flavour_process_group&, const Helicity_settings&,
+  void initialise_host_data(const Process&, const Helicity_settings&,
                             int _batch_size);
-  void initialise_device_data(const Flavour_process_group&, const Helicity_settings&);
+  void initialise_device_data(const Process&, const Helicity_settings&);
   void copy_device_data(const Event_data&);
 };
 
@@ -446,7 +446,7 @@ void configure_storage(T& data, const Helicity_treatment hel_treatment)
   // Random numbers for sampling momenta
   int n_random_numbers {data.batch_size * (4 * (data.n_ptcl - 2))};
   // TODO: Make the following two dependent on the unweighting_disabled and
-  // Flavour_process_group::summing_enabled settings.
+  // Process::summing_enabled settings.
   // Random numbers for unweighting
   // TODO: Make this dependent on the unweighting_disabled setting.
   n_random_numbers += data.batch_size;

@@ -14,7 +14,7 @@ namespace Paths {
 extern std::string diagnostics;
 extern std::string cache;
 
-inline void create_paths(const Settings& s, const Flavour_process_group& proc_group)
+inline void create_paths(const Settings& s, const Process& proc_group)
 {
   const std::string process_uid {proc_group.uid()};
 
