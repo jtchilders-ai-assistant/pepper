@@ -42,6 +42,7 @@ public:
   // methods to handle apes Multichannel
   size_t n_channels() const { return integrator.NChannels(); }
   size_t n_dimensions() const { return integrator.Dimensions(); }
+  void stop_optimisation() override;
 
 private:
   // mutable int n_errors {0};
