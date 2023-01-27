@@ -25,12 +25,15 @@ cmake --build build
 ```
 To test:
 ```
-cd build
-./bg2_test
+cmake --build build --target test
+```
+To install:
+```
+cmake --build build --target install -DCMAKE_INSTALL_PREFIX=/path/to/install
 ```
 To run:
 ```
-./bg2
+bg2
 ```
 
 # Optional dependencies

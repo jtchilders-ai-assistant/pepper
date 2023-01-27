@@ -8,8 +8,16 @@ option(MPI_DISABLED    "Disables MPI support."    FALSE)
 option(APES_DISABLED   "Disables Apes support."   FALSE)
 option(LHAPDF_DISABLED "Disables LHAPDF support." FALSE)
 
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED True)
+if (CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
+  set(CMAKE_CXX_STANDARD 17)
+  set(CMAKE_CXX_STANDARD_REQUIRED True)
+  set(CMAKE_CXX_EXTENSIONS OFF)
+
+  # Let's nicely support folders in IDEs
+  set_property(GLOBAL PROPERTY USE_FOLDERS ON)
+
+  include(CTest)
+endif()
 
 # Add RPATHs for external libraries in installed targets,
 # cf. https://gitlab.kitware.com/cmake/community/-/wikis/doc/cmake/RPATH-handling
@@ -183,16 +191,13 @@ if (CUDA_FOUND)
     src/rng.cpp
     src/unweighter.cpp
     src/weyl.cpp
-    tests/main.cpp
     PROPERTIES LANGUAGE CUDA)
 endif()
 
 add_executable(bg2 src/main.cpp)
-add_executable(bg2_test tests/main.cpp tests/doctest.h)
 
 find_package(Filesystem REQUIRED)
 target_link_libraries(bg2 bg2lib std::filesystem)
-target_link_libraries(bg2_test bg2lib std::filesystem)
 
 if (CUDA_FOUND)
 
@@ -211,18 +216,15 @@ if (CUDA_FOUND)
   )
 
   target_link_libraries(bg2 bg2cudalib ${CUDA_curand_LIBRARY})
-  target_link_libraries(bg2_test bg2cudalib ${CUDA_curand_LIBRARY})
 
   if (TARGET Thrust)
     # use modern method to add the include directory for Thrust
     target_link_libraries(bg2 Thrust)
-    target_link_libraries(bg2_test Thrust)
   else()
     # fall back to legacy method to add the include directory for Thrust
     target_include_directories(bg2lib PUBLIC ${THRUST_INCLUDE_DIR})
     target_include_directories(bg2cudalib PUBLIC ${THRUST_INCLUDE_DIR})
     target_include_directories(bg2 PUBLIC ${THRUST_INCLUDE_DIR})
-    target_include_directories(bg2_test PUBLIC ${THRUST_INCLUDE_DIR})
   endif()
 
 endif()
@@ -230,7 +232,6 @@ endif()
 if (HepMC3_FOUND)
 
   target_link_libraries(bg2 ${HEPMC3_LIBRARIES})
-  target_link_libraries(bg2_test ${HEPMC3_LIBRARIES})
 
 endif()
 
@@ -244,13 +245,11 @@ endif()
 
 if (APES_FOUND)
   target_link_libraries(bg2 apes Channel Integrator Tools fmt spdlog)
-  target_link_libraries(bg2_test apes Channel Integrator Tools fmt spdlog)
   target_include_directories(bg2lib PUBLIC ${APES_INCLUDE_DIR})
 endif()
 
 if (LHAPDF_FOUND)
   target_link_libraries(bg2 ${LHAPDF_LIBRARIES})
-  target_link_libraries(bg2_test ${LHAPDF_LIBRARIES})
   target_include_directories(bg2lib PUBLIC ${LHAPDF_INCLUDE_DIRS})
 endif()
 
@@ -298,4 +297,8 @@ if (RONN_COMMAND)
     FILES "${CMAKE_CURRENT_BINARY_DIR}/docs/bg2.1"
     DESTINATION share/man/man1
   )
+endif()
+
+if((CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME) AND BUILD_TESTING)
+  add_subdirectory(tests)
 endif()
