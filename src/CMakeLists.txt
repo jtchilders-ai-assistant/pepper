@@ -1,0 +1,186 @@
+set(BG2_LIB_SOURCES
+  compiler_warning_macros.h
+  host_event_data.h
+  event_data.cpp
+  event_data.h
+  event_writer.h
+  event_writer.cpp
+  debug_writer.h
+  debug_writer.cpp
+  settings.h
+  settings.cpp
+  system.h
+  system.cpp
+  generator.cpp
+  generator.h
+  mpi.cpp
+  mpi.h
+  paths.cpp
+  paths.h
+  process.h
+  process.cpp
+  process_group.h
+  process_group.cpp
+  cuda_utilities.h
+  cuda_utilities.cpp
+  utilities.h
+  utilities.cpp
+  math.h
+  math.cpp
+  sm.h
+  sm.cpp
+  colour_summer.cpp
+  colour_summer.h
+  colour_summer_kernel.h
+  colour_factors.cpp
+  colour_factors.h
+  kernel_macros.h
+  print.cpp
+  print.h
+  permutations.cpp
+  permutations.h
+  melia_dyck_permutator.cpp
+  melia_dyck_permutator.h
+  melia_dyck_generator.cpp
+  melia_dyck_generator.h
+  phase_space.cpp
+  phase_space.h
+  rambo.cpp
+  rambo.h
+  massless_rambo_kernel.h
+  mass_dresser_kernel.h
+  lhapdf_interface.cpp
+  lhapdf_interface.h
+  cuts.cpp
+  cuts.h
+  helicity.cpp
+  helicity.h
+  helicity_configurations.cpp
+  helicity_configurations.h
+  helicity_configurations_kernel.h
+  helicity_configurations_mask.cpp
+  helicity_configurations_mask.h
+  external_state_builders.h
+  vec3.h
+  vec4.h
+  cvec4.h
+  cvec4.cpp
+  weyl.h
+  weyl.cpp
+  recursion.h
+  recursion.cpp
+  recursion_kernel.h
+  rng.cpp
+  rng.h
+  timing.h
+  timing.cpp
+  floating_point_comparisons.h
+  unweighter.h
+  unweighter.cpp
+  unweight_kernel.h
+  bitmask/bitmask.h
+)
+
+if (HepMC3_FOUND)
+  set(BG2_LIB_SOURCES ${BG2_LIB_SOURCES}
+    hepmc3_writer.h
+    hepmc3_writer.cpp
+  )
+endif()
+
+if (HDF5_FOUND)
+  set(BG2_LIB_SOURCES ${BG2_LIB_SOURCES}
+    hdf5_writer.cpp
+    hdf5_writer.h
+  )
+endif()
+
+if (APES_FOUND)
+  set(BG2_LIB_SOURCES ${BG2_LIB_SOURCES}
+    apes_interface.cpp
+    apes_interface.h
+  )
+endif()
+
+add_library(bg2lib ${BG2_LIB_SOURCES})
+
+target_link_libraries(bg2lib argparse)
+
+if (HDF5_FOUND)
+  target_link_libraries(bg2lib HighFive)
+endif()
+
+if (CUDA_FOUND)
+  set_source_files_properties(
+    colour_factors.cpp
+    colour_summer.cpp
+    cuda_utilities.cpp
+    cuts.cpp
+    cvec4.cpp
+    helicity_configurations.cpp
+    main.cpp
+    rambo.cpp
+    recursion.cpp
+    rng.cpp
+    unweighter.cpp
+    weyl.cpp
+    PROPERTIES LANGUAGE CUDA)
+endif()
+
+add_executable(bg2 main.cpp)
+
+target_link_libraries(bg2 bg2lib std::filesystem)
+
+if (CUDA_FOUND)
+
+  add_library(bg2cudalib
+    device_colour_factors_data.cu
+    device_colour_factors_data.cuh
+    device_event_data.cu
+    device_event_data.cuh
+    event_data.cu
+    device_permutations.cu
+    device_permutations.cuh
+    permutations.cu
+    rambo.cu
+    rng.cu
+    sm.cu
+  )
+
+  target_link_libraries(bg2 bg2cudalib ${CUDA_curand_LIBRARY})
+
+  if (TARGET Thrust)
+    # use modern method to add the include directory for Thrust
+    target_link_libraries(bg2 Thrust)
+  else()
+    # fall back to legacy method to add the include directory for Thrust
+    target_include_directories(bg2lib PUBLIC ${THRUST_INCLUDE_DIR})
+    target_include_directories(bg2cudalib PUBLIC ${THRUST_INCLUDE_DIR})
+    target_include_directories(bg2 PUBLIC ${THRUST_INCLUDE_DIR})
+  endif()
+
+endif()
+
+if (HepMC3_FOUND)
+  target_link_libraries(bg2 ${HEPMC3_LIBRARIES})
+endif()
+
+if (NOT MPI_DISABLED)
+  find_package(MPI COMPONENTS CXX)
+  target_link_libraries(bg2lib MPI::MPI_CXX)
+  if (CUDA_FOUND)
+    target_link_libraries(bg2cudalib MPI::MPI_CXX)
+  endif()
+endif()
+
+if (APES_FOUND)
+  target_link_libraries(bg2 apes Channel Integrator Tools fmt spdlog)
+  target_include_directories(bg2lib PUBLIC ${APES_INCLUDE_DIR})
+endif()
+
+if (LHAPDF_FOUND)
+  target_link_libraries(bg2 ${LHAPDF_LIBRARIES})
+  target_include_directories(bg2lib PUBLIC ${LHAPDF_INCLUDE_DIRS})
+endif()
+
+install(TARGETS bg2 DESTINATION bin)
