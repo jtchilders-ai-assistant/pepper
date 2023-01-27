@@ -44,7 +44,7 @@ std::string path_with_rank_info(const std::string& filepath)
 }
 
 std::unique_ptr<Event_writer>
-create_event_writer(const Settings& s, const Process_group& proc_group)
+create_event_writer(const Settings& s, const Process& proc_group)
 {
   (void)proc_group;
   if (s.event_output_disabled)

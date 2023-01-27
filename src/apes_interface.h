@@ -3,7 +3,7 @@
 
 #include "event_data.h"
 #include "phase_space.h"
-#include "process.h"
+#include "flavour_process.h"
 
 // Apes includes
 #include "compiler_warning_macros.h"
@@ -22,7 +22,7 @@ struct Cuts_data;
 
 class Apes : public Phase_space_generator {
 public:
-  Apes(const Process&, const Settings&);
+  Apes(const Flavour_process&, const Settings&);
 
   // methods used in the point generation phase
   double flux_factor() const override { return _flux_factor; };

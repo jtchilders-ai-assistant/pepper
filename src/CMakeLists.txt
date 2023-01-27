@@ -17,10 +17,10 @@ set(BG2_LIB_SOURCES
   mpi.h
   paths.cpp
   paths.h
+  flavour_process.h
+  flavour_process.cpp
   process.h
   process.cpp
-  process_group.h
-  process_group.cpp
   cuda_utilities.h
   cuda_utilities.cpp
   utilities.h

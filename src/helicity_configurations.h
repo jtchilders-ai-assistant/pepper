@@ -42,7 +42,7 @@ struct Helicity_settings {
 
 class Event_data;
 class Permutations;
-class Process;
+class Flavour_process;
 
 class Helicity_configurations {
 
@@ -63,6 +63,10 @@ public:
 
   void debug_current(const Event_data& evt) const;
 
+  void add_training_data(Event_data& evt);
+  void optimise();
+  void stop_optimisation() { should_optimise = false; }
+
 private:
   void construct_external_state(Event_data&,
                                 Helicity helicity = Helicity::unset) const;
@@ -70,6 +74,7 @@ private:
   int _n_helicities;
   int fixed_current;
   bool needs_reset;
+  bool should_optimise;
   mutable double kernel_duration {0};
 };
 

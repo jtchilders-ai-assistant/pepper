@@ -4,7 +4,7 @@
 #include "config.h"
 #include <vector>
 
-class Process;
+class Flavour_process;
 class Permutations;
 
 #if CUDA_FOUND
@@ -24,7 +24,7 @@ using Permutations_t = Permutations;
 class Permutations {
 
 public:
-  Permutations(const Process&);
+  Permutations(const Flavour_process&);
   int get(int perm_idx, int inner_idx) const
   {
     return permutations[_perm_size * perm_idx + inner_idx];
@@ -46,7 +46,7 @@ public:
 
 private:
   void append_full_permutations_for_melia_permuation(
-      const Process&, const std::vector<int>& melia_perm);
+      const Flavour_process&, const std::vector<int>& melia_perm);
   void initialise_device_data();
   int n_perm {0};
   int n_qcdperm {0};
@@ -61,7 +61,7 @@ private:
 
 };
 
-std::vector<int> flavour_base_dyck(const Process&,
+std::vector<int> flavour_base_dyck(const Flavour_process&,
                                    const std::vector<int>& perm_from_base_dyck);
 
 #endif

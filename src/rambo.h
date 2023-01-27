@@ -36,7 +36,7 @@ namespace detail {
 class Mass_dresser {
 
 public:
-  Mass_dresser(const Process&, double e_cms);
+  Mass_dresser(const Flavour_process&, double e_cms);
   ~Mass_dresser();
   void transform_momenta(Event_data&) const;
   void update_weights(Event_data&) const;
@@ -56,7 +56,7 @@ private:
 class Rambo : public Phase_space_generator {
 
 public:
-  Rambo(const Process&, double e_cms);
+  Rambo(const Flavour_process&, double e_cms);
   double flux_factor() const override { return _flux_factor; };
 
   // This is only useful for testing purposes.

@@ -5,7 +5,7 @@
 #include <string>
 
 class Event_data;
-class Process_group;
+class Process;
 struct MC_result;
 struct Settings;
 
@@ -29,7 +29,7 @@ public:
 };
 
 std::unique_ptr<Event_writer> create_event_writer(const Settings&,
-                                                  const Process_group&);
+                                                  const Process&);
 
 std::string path_with_rank_info(const std::string&);
 

@@ -2,12 +2,12 @@
 #include "floating_point_comparisons.h"
 #include "helicity_configurations.h"
 #include "print.h"
-#include "process_group.h"
+#include "process.h"
 
 #include <array>
 #include <iomanip>
 
-Event_data::Event_data(const Process_group& proc_group,
+Event_data::Event_data(const Process& proc_group,
                        const Helicity_settings& hel_settings, int _batch_size)
 {
   initialise_host_data(proc_group, hel_settings, _batch_size);
@@ -27,7 +27,7 @@ Event_data& Event_data::operator=(const Event_data& evt)
   return *this;
 }
 
-void Event_data::initialise_host_data(const Process_group& proc_group,
+void Event_data::initialise_host_data(const Process& proc_group,
                                       const Helicity_settings& hel_settings,
                                       int _batch_size)
 {
@@ -77,7 +77,7 @@ void Event_data::push_helicities_to_device() {}
 void Event_data::push_helicity_configurations_to_device() {}
 void Event_data::push_active_helicities_to_device() {}
 
-void Event_data::initialise_device_data(const Process_group&,
+void Event_data::initialise_device_data(const Process&,
                                         const Helicity_settings&) {}
 void Event_data::copy_device_data(const Event_data&) {}
 

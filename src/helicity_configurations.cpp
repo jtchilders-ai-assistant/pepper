@@ -4,7 +4,7 @@
 #include "helicity_configurations_mask.h"
 #include "permutations.h"
 #include "print.h"
-#include "process.h"
+#include "flavour_process.h"
 #include "timing.h"
 #include "weyl.h"
 #include <array>
