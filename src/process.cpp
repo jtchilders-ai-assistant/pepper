@@ -24,7 +24,8 @@ Process::Process(const Settings& s, const SM_parameters& sm) :
   // generalised and possibly optimised phase-space generator, we possibly need
   // one such generator per process, which is why we have already put it in a
   // vector.
-  ps_gens.push_back(create_phase_space_generator(s, procs[0]));
+  for (auto _proc : procs)
+    ps_gens.push_back(create_phase_space_generator(s, _proc));
   n = procs.front().n_ptcl();
   _n_procs = procs.size();
   if (_n_procs < 2)

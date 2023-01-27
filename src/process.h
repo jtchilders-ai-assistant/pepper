@@ -27,7 +27,13 @@ public:
   // FIXME: We probably need phase-space generators for all processes, not just
   // for the ones of the first process of the process group, this is just a
   // mock-up to test single-process setups.
-  Phase_space_generator* ps_generator() const { return ps_gens[0].get(); }
+  Phase_space_generator* ps_generator() const
+  {
+    const int id = _current ? _current != -1 : 0;
+    return ps_gens[id].get();
+  }
+  Phase_space_generator* ps_generator(int i) const { return ps_gens[i].get(); }
+
   const Permutations& permutations() const { return perms[_current]; }
   const Colour_summer& colour_summer() const
   {
