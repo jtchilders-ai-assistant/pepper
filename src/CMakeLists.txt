@@ -127,6 +127,8 @@ if (CUDA_FOUND)
     PROPERTIES LANGUAGE CUDA)
 endif()
 
+target_compile_features(bg2lib PUBLIC cxx_std_17)
+
 add_executable(bg2 main.cpp)
 
 target_link_libraries(bg2 bg2lib std::filesystem)
@@ -159,6 +161,8 @@ if (CUDA_FOUND)
     target_include_directories(bg2 PUBLIC ${THRUST_INCLUDE_DIR})
   endif()
 
+  target_compile_features(bg2cudalib PUBLIC cxx_std_17)
+
 endif()
 
 if (HepMC3_FOUND)
@@ -182,5 +186,7 @@ if (LHAPDF_FOUND)
   target_link_libraries(bg2 ${LHAPDF_LIBRARIES})
   target_include_directories(bg2lib PUBLIC ${LHAPDF_INCLUDE_DIRS})
 endif()
+
+target_compile_features(bg2 PRIVATE cxx_std_17)
 
 install(TARGETS bg2 DESTINATION bin)

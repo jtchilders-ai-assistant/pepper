@@ -9,14 +9,16 @@ option(APES_DISABLED   "Disables Apes support."   FALSE)
 option(LHAPDF_DISABLED "Disables LHAPDF support." FALSE)
 
 if (CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
-  set(CMAKE_CXX_STANDARD 17)
-  set(CMAKE_CXX_STANDARD_REQUIRED True)
+
+  # ensure that -std=c++xx is used instead of -std=g++xx
   set(CMAKE_CXX_EXTENSIONS OFF)
 
-  # Let's nicely support folders in IDEs
+  # support folders in IDEs
   set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
+  # enable testing
   include(CTest)
+
 endif()
 
 # Add RPATHs for external libraries in installed targets,
