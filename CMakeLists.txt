@@ -76,30 +76,8 @@ configure_file (
 include_directories("${PROJECT_BINARY_DIR}")
 
 add_subdirectory(src)
-
-find_program(RONN_COMMAND NAMES ronn)
-if (RONN_COMMAND)
-  message(STATUS "This build will generate man files using ronn.")
-
-  file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/docs")
-
-  add_custom_command(
-    OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/docs/bg2.1"
-    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/docs/bg2.1.ronn"
-    COMMAND "${RONN_COMMAND}"
-    --roff
-    --output-dir="${CMAKE_CURRENT_BINARY_DIR}/docs"
-    --manual="BlockGen v2 Manual"
-    --organization="BlockGen Collaboration"
-    --date="2023-01-21"
-    "${CMAKE_CURRENT_SOURCE_DIR}/docs/bg2.1.ronn"
-  )
-
-  add_custom_target(
-    generate_manfiles ALL
-    DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/docs/bg2.1"
-  )
-endif()
+add_subdirectory(docs)
+add_subdirectory(examples)
 
 # the RPATH to be used when installing, but only if it's not a system directory,
 # cf. https://gitlab.kitware.com/cmake/community/-/wikis/doc/cmake/RPATH-handling
@@ -107,14 +85,6 @@ list(FIND CMAKE_PLATFORM_IMPLICIT_LINK_DIRECTORIES "${CMAKE_INSTALL_PREFIX}/lib"
 if("${isSystemDir}" STREQUAL "-1")
   set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/lib")
 endif("${isSystemDir}" STREQUAL "-1")
-
-install(FILES examples/defaults.ini DESTINATION share/bg2/examples)
-if (RONN_COMMAND)
-  install(
-    FILES "${CMAKE_CURRENT_BINARY_DIR}/docs/bg2.1"
-    DESTINATION share/man/man1
-  )
-endif()
 
 if((CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME) AND BUILD_TESTING)
   add_subdirectory(tests)
