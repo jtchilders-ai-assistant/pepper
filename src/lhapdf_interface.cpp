@@ -9,8 +9,6 @@ PDF::PDF(const Settings& s, const Flavour_process& proc, double scale)
   disabled = (s.pdf_disabled || s.me2_only);
   if (disabled)
     return;
-  id1 = proc[0];
-  id2 = proc[1];
   gridpdf = new LHAPDF::GridPDF(s.pdfset, s.pdfmember);
   fixed_scale = scale;
 }
@@ -30,8 +28,8 @@ void PDF::update_weights(Event_data& evt) const
       // do not add PDFs if both x1 and x2 are exactly one
       if (x1 == 1.0 and x2 == 1.0)
         continue;
-      xfx1 = gridpdf->xfxQ2(id1, x1, fixed_scale);
-      xfx2 = gridpdf->xfxQ2(id2, x2, fixed_scale);
+      xfx1 = gridpdf->xfxQ2(evt.ptcl(0), x1, fixed_scale);
+      xfx2 = gridpdf->xfxQ2(evt.ptcl(1), x2, fixed_scale);
       pdffact = xfx1 * xfx2 / (x1 * x1 * x2 * x2);
       evt.w(i) *= pdffact;
     }

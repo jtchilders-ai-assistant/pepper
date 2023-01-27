@@ -26,7 +26,6 @@ public:
 private:
   bool disabled;
   LHAPDF::GridPDF* gridpdf;
-  int id1, id2;
   double fixed_scale;
 };
 
