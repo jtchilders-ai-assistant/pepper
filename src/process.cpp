@@ -19,11 +19,7 @@ Process::Process(const Settings& s, const SM_parameters& sm) :
     colour_summers.emplace_back(procs.back().qcd_only_uid(),
                                 perms.back().n_qcd(), s);
   }
-  // FIXME: Until now, we only needed a single RAMBO, since it is neither
-  // optimised nor process-specific.  Now that this gets promoted to a more
-  // generalised and possibly optimised phase-space generator, we possibly need
-  // one such generator per process, which is why we have already put it in a
-  // vector.
+
   for (auto _proc : procs)
     ps_gens.push_back(create_phase_space_generator(s, _proc));
   n = procs.front().n_ptcl();

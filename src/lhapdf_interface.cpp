@@ -4,7 +4,7 @@
 
 #include "flavour_process.h"
 
-PDF::PDF(const Settings& s, const Flavour_process& proc, double scale)
+PDF::PDF(const Settings& s, double scale)
 {
   disabled = (s.pdf_disabled || s.me2_only);
   if (disabled)

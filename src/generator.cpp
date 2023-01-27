@@ -21,10 +21,7 @@ Generator::Generator(const Settings& s, const SM_parameters& sm)
       evt {proc, hel_conf.settings(), s.batch_size},
       bg {proc.n_ptcl(), sm}, unweighter {-1.0}, me2_only {s.me2_only},
       diagnostic_output_enabled {s.diagnostic_output_enabled},
-      // FIXME: We need PDFs for all possible initial states, not just for the
-      // ones of the first process of the process group, this is just a mock-up
-      // to test single-process setups.
-      pdf {s, proc[0]}, integration_settings {s.integration}
+      pdf {s}, integration_settings {s.integration}
 {
   Paths::create_paths(s, proc);
 
