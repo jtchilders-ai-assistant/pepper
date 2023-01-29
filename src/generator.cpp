@@ -201,9 +201,9 @@ void Generator::setup_unweighting()
 
   // when we sample processes, we also need partial results for each one
   std::vector<MC_result> partial_results;
-  if (!proc.summing_enabled() && proc.n_procs() > 1) {
-    partial_results.resize(proc.n_procs());
-  }
+  //if (!proc.summing_enabled() && proc.n_procs() > 1) {
+  partial_results.resize(proc.n_procs());
+  //}
 
   double mean_weight {0.0};
   double phasespace_efficiency {1.0};
@@ -215,19 +215,19 @@ void Generator::setup_unweighting()
 
     MC_result iter_result;
 
-    std::vector<MC_result> partial_iter_results;
-    if (!proc.summing_enabled() && proc.n_procs() > 1) {
-      partial_iter_results.resize(proc.n_procs());
-    }
+    std::vector<MC_result> partial_iter_results (proc.n_procs());
+    //if (!proc.summing_enabled() && proc.n_procs() > 1) {
+    //  partial_iter_results.resize(proc.n_procs());
+    //}
 
     while (iter_result.n_nonzero < n_nonzero_min) {
-
+      // need to fill the random numbers for process selection. The remainings random numbers will be diced again below
       rng.fill(evt);
-      proc.reset_me2(evt);
-      int n_passed {0};
-      // There is some uneccessay overhead when advancing the whole proc
-      // since we copy helicities etc even if *all* points have been rejected
       for (proc.reset(); proc.advance(evt);) {
+        rng.fill(evt);
+        proc.reset_me2(evt);
+        int n_passed {0};
+
         proc.ps_generator()->fill_momenta(evt);
         cuts.fill(evt);
         n_passed += evt.n_nonzero();
@@ -251,46 +251,85 @@ void Generator::setup_unweighting()
             perform_colour_sum(evt, hel_conf);
           }
         }
-      }
 
-      // Update current Monte-Carlo result
-      iter_result.n_trials += evt.batch_size();
-      iter_result.n_nonzero_after_cuts += n_passed;
-      iter_result.n_nonzero += n_passed;
 
-      // Update partial Monte-Carlo results
-      if (!proc.summing_enabled() && proc.n_procs() > 1) {
+        // // Update current Monte-Carlo result
+        // iter_result.n_trials += evt.batch_size();
+        // iter_result.n_nonzero_after_cuts += n_passed;
+        // iter_result.n_nonzero += n_passed;
+
+        // Update partial Monte-Carlo results
+        //if (!proc.summing_enabled() && proc.n_procs() > 1) {
+        evt.pull_weights_from_device();
+        evt.pull_me2_from_device();
+
+        // if (proc.n_procs() > 1) {
         partial_iter_results[proc.current()].n_trials += evt.batch_size();
         partial_iter_results[proc.current()].n_nonzero_after_cuts += n_passed;
         partial_iter_results[proc.current()].n_nonzero += n_passed;
-      }
+        iter_result.n_trials += evt.batch_size();
+        iter_result.n_nonzero_after_cuts += n_passed;
+        iter_result.n_nonzero += n_passed;
 
-      evt.pull_weights_from_device();
-      evt.pull_me2_from_device();
+        //iter_result.n_nonzero += n_passed;
+        // }
 
-      // Update running Monte-Carlo sums and fill weight histogram
-      for (int i {0}; i < batch_size; ++i) {
-        const double weight {evt.w(i) * evt.me2(i)};
-        iter_result.sum += weight;
-        iter_result.sum2 += weight * weight;
-        if (!proc.summing_enabled() && proc.n_procs() > 1) {
-          const double partial_weight {weight / proc.sampling_factor()};
-          partial_iter_results[proc.current()].sum += partial_weight;
-          partial_iter_results[proc.current()].sum2 +=
-              partial_weight * partial_weight;
+        // Update running Monte-Carlo sums and fill weight histogram
+        for (int i {0}; i < batch_size; ++i) {
+          const double weight {evt.w(i) * evt.me2(i)};
+          // iter_result.sum += weight;
+          // iter_result.sum2 += weight * weight;
+          // if (!proc.summing_enabled() && proc.n_procs() > 1) {
+          // const double partial_weight {weight / proc.sampling_factor()};
+          partial_iter_results[proc.current()].sum += weight;
+          partial_iter_results[proc.current()].sum2 += weight * weight;
+          const double sweight {proc.n_procs() * weight / proc.sampling_factor()};
+          iter_result.sum += sweight;
+          iter_result.sum2 += sweight*sweight;
         }
-        if (weight != 0.0 && did_find_mean) {
-          h(weight / mean_weight);
-          w_max = std::max(w_max, weight);
-        }
-      }
-      if (!me2_only && !did_find_mean){
-        proc.ps_generator()->add_training_data(evt);
-      }
 
+        // supply each ps generator with its training data
+        if (!me2_only && !did_find_mean){
+          proc.ps_generator()->add_training_data(evt);
+        }
+
+      } // end process loop
+
+    } // end while loop
+
+
+    // Update running Monte-Carlo sums and fill weight histogram
+    // by filling partial monte carlo results into the filled one
+    for (int i {0}; i<proc.n_procs(); ++i){
+      partial_results[i] += partial_iter_results[i];
+      // result.sum += partial_iter_results[i].mean();
+      // result.sum2 +=
+      //     partial_iter_results[i].sum2 / partial_iter_results[i].n_trials;
+      // result.n_trials++;
+      // result.n_nonzero++;
+      // result.n_nonzero_after_cuts++;
     }
 
-    iter_result.mpi_sum();
+    // for (int i {0}; i < batch_size; ++i) {
+    //   const double weight {evt.w(i) * evt.me2(i)};
+    //   iter_result.sum += weight;
+    //   iter_result.sum2 += weight * weight;
+    //   if (!proc.summing_enabled() && proc.n_procs() > 1) {
+    //     const double partial_weight {weight / proc.sampling_factor()};
+    //     partial_iter_results[proc.current()].sum += partial_weight;
+    //     partial_iter_results[proc.current()].sum2 +=
+    //       partial_weight * partial_weight;
+    //   }
+    //   if (weight != 0.0 && did_find_mean) {
+    //     h(weight / mean_weight);
+    //     w_max = std::max(w_max, weight);
+    //   }
+    // }
+
+    // FIXME:
+    // reinstate MPI
+    //iter_result.mpi_sum();
+
     // TODO: implement smart method to skip iterations
     // This could e.g. be useful when the integrator has not been optimised and
     // the initial xs has large uncertainties.
@@ -303,6 +342,9 @@ void Generator::setup_unweighting()
     else
       INFO("Step ", n_iter + 1, "/",
            integration_settings.n_iter_find_max_weight, ": ", result);
+    // for (auto res : partial_iter_results)
+    //   INFO(res);
+    // INFO("\n");
 
     if (!proc.summing_enabled() && proc.n_procs() > 1) {
       for (int i {0}; i < proc.n_procs(); ++i) {
@@ -344,7 +386,7 @@ void Generator::setup_unweighting()
 
     n_nonzero_min *= integration_settings.n_nonzero_min_growth_factor;
 
-  }
+  } // end iter loop
 
   // synchronise histograms from all workers
   for (auto x : indexed(h, coverage::all)) {
