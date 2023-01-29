@@ -255,9 +255,12 @@ void Settings::read(int argc, char** argv)
         else if (key == "helicity_summing" && stob(value)) {
           helicity_settings.treatment = Helicity_treatment::summed;
           if (value != "true") {
-            helicity_settings.summing_options = to_helicity_summing_options(value);
+            helicity_settings.summing_options =
+                to_helicity_summing_options(value);
           }
         }
+        else if (key == "process_summing")
+          process_summing_enabled = stob(value);
       }
 
       else if (section == "events") {
