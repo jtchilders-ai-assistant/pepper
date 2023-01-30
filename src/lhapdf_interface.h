@@ -28,7 +28,7 @@ private:
   bool disabled;
   LHAPDF::GridPDF* gridpdf;
   double fixed_scale;
-  mutable std::vector<double> xfx1, xfx2;
+  mutable std::vector<double> xfx1, xfx2, xfx_products;
 };
 
 #else

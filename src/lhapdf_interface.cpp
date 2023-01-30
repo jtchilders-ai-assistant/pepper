@@ -17,6 +17,9 @@ void PDF::update_weights(Event_data& evt, Flavour_process& flav_proc) const
 {
   if (disabled)
     return;
+  const int n_ptcl {flav_proc.n_ptcl()};
+  const int n_channels {flav_proc.n_channels()};
+  xfx_products.resize(n_channels);
   for (int i {0}; i < evt.batch_size(); ++i) {
     if (evt.w(i) == 0.0)
       continue;
@@ -30,8 +33,14 @@ void PDF::update_weights(Event_data& evt, Flavour_process& flav_proc) const
     update_xfx(flav_proc[0], x1, xfx1);
     update_xfx(flav_proc[1], x2, xfx2);
 
-    evt.w(i) *= (xfx1[pdf_id(flav_proc[0])] * xfx2[pdf_id(flav_proc[1])]) /
-                (x1 * x1 * x2 * x2);
+    double xfx_products_sum {0.0};
+    for (int j {0}; j < n_channels; ++j) {
+      xfx_products[j] = xfx1[pdf_id(flav_proc[j * n_ptcl])] *
+                        xfx2[pdf_id(flav_proc[j * n_ptcl + 1])];
+      xfx_products_sum += xfx_products[j];
+    }
+
+    evt.w(i) *= (xfx_products_sum) / (x1 * x1 * x2 * x2);
   }
 }
 

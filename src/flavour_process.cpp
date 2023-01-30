@@ -90,6 +90,7 @@ void Flavour_process::parse_proc_string(std::string proc_str)
   else {
     WARN("Flavour process channels for `", proc_str, "` unknown.");
   }
+  _n_channels = particles.size() / n;
 }
 
 Ptcl_num Flavour_process::particle_all_outgoing(int i) const
