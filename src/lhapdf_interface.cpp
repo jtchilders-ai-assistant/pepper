@@ -41,6 +41,29 @@ void PDF::update_weights(Event_data& evt, Flavour_process& flav_proc) const
     }
 
     evt.w(i) *= (xfx_products_sum) / (x1 * x1 * x2 * x2);
+
+    // TODO: add support for process sampling on CUDA devices
+    // The random number drawn by r_flav_proc will be retrieved from the host
+    // data, but the random numbers are only generated on device. So, either
+    // we add a trivial sampling kernel (but then we need to push the
+    // selection weights) or we pull the single random number from the
+    // device, or we use host-generated random numbers in this case.
+    // Note that this is only relevant as soon as we have any PDF support on
+    // the device.
+    // Note further that the flav channel data is not yet part of the device
+    // event data, and that we need to pull this information for all unweighted
+    // events before writing events.
+
+    // select flavour process channel according to their PDF weight
+    const double r {evt.r_flav_proc()};
+    double selector {0.0};
+    for (int j {0}; j < n_channels; ++j) {
+      selector += xfx_products[j] / xfx_products_sum;
+      if (selector > r) {
+        evt.set_flav_channel(i, j);
+        break;
+      }
+    }
   }
 }
 

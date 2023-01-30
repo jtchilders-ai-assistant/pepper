@@ -20,6 +20,8 @@ public:
   // event generation's MC_result, the number of non-zero events in the batch,
   // and the number of trials of this batch (potentially including previous
   // all-zero batches).
+  // TODO: Pass a Flavour_process reference, such that we can use
+  // evt.flav_channel(evt) to get the actual flavour content of the event.
   virtual void write_n(const Event_data&, int n, const MC_result&,
                        int n_nonzero, int n_trials) = 0;
 
