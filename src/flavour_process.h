@@ -48,6 +48,9 @@ private:
   int _n_photons {0};
   int _n_quark_pairs {0};
   int _n_lepton_pairs {0};
+  // m x n elements, where m is the number of flavour process channels, and
+  // each successive series of n elements denotes the particles of one mapped
+  // process
   std::vector<Ptcl_num> particles;
   double g_s {0.0};
   double g_em {0.0};
