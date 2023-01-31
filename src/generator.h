@@ -39,7 +39,10 @@ private:
   bool should_precalculate_all_external_states;
   Event_data evt;
   BG_recursion bg;
-  Unweighter unweighter;
+
+  // Todo, either use vector of unweighter or allow the unweighter to have
+  // multiple weight maxima
+  std::vector<Unweighter> unweighter;
   bool me2_only;
   bool diagnostic_output_enabled;
   std::vector<Ptcl_num> active_neutral_gauge_bosons {PHOTON};
