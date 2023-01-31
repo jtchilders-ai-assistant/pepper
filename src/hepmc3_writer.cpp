@@ -1,5 +1,6 @@
 #include "hepmc3_writer.h"
 #include "event_data.h"
+#include "flavour_process.h"
 
 #include "HepMC3/GenParticle.h"
 #include "HepMC3/GenVertex.h"
@@ -26,7 +27,8 @@ Hepmc3_writer::Hepmc3_writer(std::ostream& stream)
 
 void Hepmc3_writer::write_n(const Event_data& evt, int n,
                             const MC_result& mc_result, int n_nonzero,
-                            int n_trials)
+                            int n_trials,
+                            const Flavour_process& flav_proc)
 {
   const int batch_size {evt.batch_size()};
   for (int i {0}, i_nonzero {mc_result.n_nonzero - n_nonzero}; i < n; ++i) {
@@ -49,10 +51,10 @@ void Hepmc3_writer::write_n(const Event_data& evt, int n,
     for (int p {0}; p < evt.n_ptcl(); ++p) {
       FourVector hepmc3_mom {evt.px(i, p), evt.py(i, p), evt.pz(i, p),
                              evt.e(i, p)};
-      Ptcl_num ptcl_num {evt.ptcl(p)};
+
+      Ptcl_num ptcl_num {flav_proc.unmapped_ptcl(evt.flav_channel(i), p)};
       if (evt.e(i, p) < 0.0) {
         hepmc3_mom *= -1.0;
-        ptcl_num *= -1;
       }
       GenParticlePtr ptcl {std::make_shared<GenParticle>(
           hepmc3_mom, ptcl_num,

@@ -32,6 +32,10 @@ public:
   double coupling_factor() const;
   double final_state_symmetry_factor() const;
   int n_channels() const { return _n_channels; };
+  Ptcl_num unmapped_ptcl(int channel, int p) const
+  {
+    return particles[channel * n + p];
+  }
 
   friend std::ostream& operator<<(std::ostream& o, const Flavour_process& p)
   {

@@ -12,11 +12,13 @@ Debug_writer::Debug_writer(const std::string& filepath, const Settings& s)
 
 void Debug_writer::write_n(const Event_data& evt, int n,
                            const MC_result& mc_result, int n_nonzero,
-                           int n_trials)
+                           int n_trials,
+                           const Flavour_process& flav_proc)
 {
   (void)mc_result;
   (void)n_nonzero;
   (void)n_trials;
+  (void)flav_proc;
 
   bool prints_random_numbers {true};
   bool prints_internal_momenta {true};

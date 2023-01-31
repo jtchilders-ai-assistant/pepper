@@ -534,7 +534,8 @@ MC_result Generator::generate_batches(int n_batches)
           n = n_nonzero;
         }
 #endif
-        event_writer->write_n(evt, n, result, n_nonzero, n_trials);
+        event_writer->write_n(evt, n, result, n_nonzero, n_trials,
+                              proc.current_flavour_process());
       }
       else {
         // We could not pass an all-zero-weight event batch to the event
