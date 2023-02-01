@@ -425,8 +425,13 @@ void Generator::setup_unweighting()
   }
 
   // FIXME still need to fix the unweighter
-  for(int i{0}; i<proc.n_procs(); ++i)
+  for(int i{0}; i<proc.n_procs(); ++i) {
     unweighter[i].w_max = w_max[i];
+    unweighter[i].weight_factor = proc.selection_weight(i);
+  }
+
+  // set up unweighting
+  proc.set_selection_weights_from_weight_maxs(w_max);
 
   // compute and print the partial unweighting efficiencies
   for( int i{0}; i<proc.n_procs(); ++i) {
@@ -477,18 +482,21 @@ MC_result Generator::generate_batches(int n_batches)
   for (int b {0}, n_zero_batches_since_last_event_output {0}; b < n_batches;
        ++b) {
     rng.fill(evt);
-    proc.ps_generator()->fill_momenta(evt);
-    cuts.fill(evt);
+    proc.reset_me2(evt);
+
     const int n_passed {evt.n_nonzero()};
     int n_nonzero {n_passed};
-    if (n_passed != 0) {
 
-      if (!me2_only) {
-        proc.ps_generator()->update_weights(evt);
-        pdf.update_weights(evt);
-      }
-      proc.reset_me2(evt);
-      for (proc.reset(); proc.advance(evt);) {
+    for (proc.reset(); proc.advance(evt);) {
+
+      proc.ps_generator()->fill_momenta(evt);
+      cuts.fill(evt);
+      if (n_passed != 0) {
+
+        if (!me2_only) {
+          proc.ps_generator()->update_weights(evt);
+          pdf.update_weights(evt);
+        }
 
         if (should_precalculate_all_external_states) {
           hel_conf.precalculate_all_external_states(evt);
