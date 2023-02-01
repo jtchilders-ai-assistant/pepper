@@ -21,6 +21,7 @@ public:
   // selection weights
   void set_selection_weights_from_means(const std::vector<MC_result>&);
   void set_selection_weights_from_variances(const std::vector<MC_result>&);
+  void set_selection_weights_from_weight_maxs(const std::vector<double>&);
   void set_selection_weights_from_stream(std::istream&);
   void write_selection_weights_to_stream(std::ostream&);
 
@@ -87,6 +88,10 @@ public:
       fac *= 1.0 / selection_weights[i];
     }
     return fac;
+  }
+
+  double selection_weight(int i) const {
+    return selection_weights[i];
   }
 
   void reset_me2(Event_data& evt) const

@@ -145,7 +145,7 @@ bool Process::advance(Event_data& evt)
 #endif
       const double r {evt.r_proc()};
       double selector {0.0};
-      for (int i{0}; i < _n_procs; ++i) {
+      for (int i {0}; i < _n_procs; ++i) {
         selector += selection_weights[i];
         if (selector > r) {
           _current = i;
@@ -163,34 +163,43 @@ bool Process::advance(Event_data& evt)
   return true;
 }
 
-void Process::set_selection_weights_from_means(const std::vector<MC_result>& results)
+void Process::set_selection_weights_from_means(
+    const std::vector<MC_result>& results)
 {
   if (_summing_enabled)
     return;
-  for (int i{0}; i < _n_procs; ++i) {
+  for (int i {0}; i < _n_procs; ++i) {
     selection_weights[i] = results[i].mean();
   }
   const double sum {std::accumulate(selection_weights.cbegin(),
                                     selection_weights.cend(), 0.0)};
-  for (int i{0}; i < _n_procs; ++i) {
+  for (int i {0}; i < _n_procs; ++i) {
     selection_weights[i] /= sum;
-    //println(i, ": ", selection_weights[i]);
   }
 }
 
-void Process::set_selection_weights_from_variances(const std::vector<MC_result>& results)
+void Process::set_selection_weights_from_variances(
+    const std::vector<MC_result>& results)
 {
   if (_summing_enabled)
     return;
-  for (int i{0}; i < _n_procs; ++i) {
+  for (int i {0}; i < _n_procs; ++i) {
     selection_weights[i] = pow(results[i].stddev(), 2.0);
   }
   const double sum {std::accumulate(selection_weights.cbegin(),
                                     selection_weights.cend(), 0.0)};
-  for (int i{0}; i < _n_procs; ++i) {
+  for (int i {0}; i < _n_procs; ++i) {
     selection_weights[i] /= sum;
-    //println(i, ": ", selection_weights[i]);
   }
+}
+
+void Process::set_selection_weights_from_weight_maxs(
+    const std::vector<double>& maxweights)
+{
+  const double sum {
+      std::accumulate(maxweights.cbegin(), maxweights.cend(), 0.0)};
+  for (int i {0}; i < _n_procs; ++i)
+    selection_weights[i] = maxweights[i] / sum;
 }
 
 void Process::set_selection_weights_from_stream(std::istream& s)
