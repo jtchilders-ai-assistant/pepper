@@ -7,5 +7,5 @@ void Unweighter::unweight(Event_data& evt)
   if (w_max <= 0.0)
     return;
 
-  RUN_KERNEL(unweight_kernel, evt, w_max);
+  RUN_KERNEL(unweight_kernel, evt, w_max, weight_factor);
 }
