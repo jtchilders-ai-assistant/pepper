@@ -24,10 +24,9 @@ Process::Process(const Settings& s, const SM_parameters& sm) :
     ps_gens.push_back(create_phase_space_generator(s, _proc));
   n = procs.front().n_ptcl();
   _n_procs = procs.size();
-  if (_n_procs < 2)
-    _summing_enabled = true;
-  if (!_summing_enabled)
-    selection_weights.resize(_n_procs, 1.0 / double(_n_procs));
+  // if (_n_procs < 2)
+  //   _summing_enabled = true;
+  selection_weights.resize(_n_procs, 1.0 / double(_n_procs));
 
   // set up helicity masking
   const int n_helicities {
@@ -196,6 +195,8 @@ void Process::set_selection_weights_from_variances(
 void Process::set_selection_weights_from_weight_maxs(
     const std::vector<double>& w_max)
 {
+  if(w_max.size() != selection_weights.size())
+    ERROR("Size of selection weights and max weights does not match");
   const double sum {
       std::accumulate(w_max.cbegin(), w_max.cend(), 0.0)};
   for (int i {0}; i < _n_procs; ++i)
