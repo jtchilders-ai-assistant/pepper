@@ -233,10 +233,21 @@ void Settings::read(int argc, char** argv)
     ini_structure["dev"]["fixed_helicities"] = *fn;
   };
 
+  // Before iterating over the sections in the runcard, we sort them. The
+  // reason is that we want to handle a subsection a.b after handling its main
+  // section a. That way, settings in the subsection always take precedence,
+  // regardless of the order in the file.
+  std::vector<std::string> sections;
   for (const auto& [section, collection] : ini_structure) {
-    // println("[", section, "]");
+    sections.push_back(section);
+  }
+  std::sort(sections.begin(), sections.end());
 
-    for (auto const& [key, value] : collection) {
+  // now iterate over the sorted runcard sections
+  for (const auto& section : sections) {
+    //println("[", section, "]");
+
+    for (auto const& [key, value] : ini_structure[section]) {
     // println(key, " = ", value);
 
       if (section == "main") {
