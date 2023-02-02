@@ -308,7 +308,7 @@ void Settings::read(int argc, char** argv)
           ps_generator_settings.max_vegas_bins = std::stoi(value);
       }
 
-      else if (section == "phase_space.phase_opt") {
+      else if (section == "phase_space.optimisation") {
         if (key == "n_iter")
           integration.n_iter_phase_opt = std::stoi(value);
         else if (key == "n_nonzero_min_growth_factor")
@@ -319,7 +319,7 @@ void Settings::read(int argc, char** argv)
           integration.process_summing_phase_opt = stob(value);
       }
 
-      else if (section == "phase_space.phase_int") {
+      else if (section == "phase_space.integration") {
         if (key == "n_iter")
           integration.n_iter_phase_int = std::stoi(value);
         else if (key == "n_nonzero_min_growth_factor")
