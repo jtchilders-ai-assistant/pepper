@@ -172,6 +172,9 @@ void Generator::setup_unweighting()
   const int batch_size {evt.batch_size()};
 
   // try to load w_max from the cache
+  // FIXME: do we want to have a single folder per process or do we want one per
+  // Flavor Process Group
+  // FIXME: need to do this once per flavor process group
   fs::path unweighting_path {Paths::cache + "/unweighting"};
   if (fs::exists(unweighting_path) &&
       integration_settings.use_cached_results_if_possible) {
@@ -184,14 +187,15 @@ void Generator::setup_unweighting()
     VERBOSE("-> maximum weight: ", w_max);
     VERBOSE("-> expected overall efficiency: ", eff * 100, " %");
     VERBOSE("Done");
-    // FIXME, this unweighter is meaningless
+    // FIXME: this unweighter is meaningless, needs to be done once per flavor
+    // process group
     unweighter[0].w_max = w_max;
     if (event_writer)
       event_writer->set_expected_n_nonzero_per_batch(eff * batch_size);
     return;
   }
 
-  // Make weight histogram
+  // Make weight histograms
   using namespace boost::histogram;
   axis::regular<double, axis::transform::log> r_log {100, 1.0e-4, 1.0e6};
   auto h = make_histogram(r_log);
@@ -428,6 +432,8 @@ void Generator::setup_unweighting()
 
   if (Mpi::is_main_rank()) {
     std::ofstream file {unweighting_path.string()};
+    // FIXME: this does not work properly at the moment
+    // cf. FIXME at the beginning of method
     file << w_max << '\n';
     file << phasespace_efficiency * unweighting_efficiency << '\n';
     proc.write_selection_weights_to_stream(file);

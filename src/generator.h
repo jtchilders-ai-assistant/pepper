@@ -18,7 +18,12 @@ struct Settings;
 struct SM_parameters;
 
 enum Generation_Phase {
-  initialisation, optimisation, integration, generation
+  // TODO: include these in the generator methods to make the code easier to
+  // read
+  initialisation,
+  optimisation,
+  integration,
+  generation
 };
 
 class Generator {
