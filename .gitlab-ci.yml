@@ -1,0 +1,25 @@
+stages:
+  - build
+  - deploy
+
+jupyter-build:
+  stage: build
+  image: python:slim
+  script:
+    - pip install -U -r docs/manual/requirements.txt
+    - jupyter-book clean docs/manual
+    - jupyter-book build docs/manual
+  artifacts:
+    paths:
+      - docs/manual/_build/
+
+pages:
+  stage: deploy
+  image: busybox:latest
+  script:
+    - mv docs/manual/_build/html public
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

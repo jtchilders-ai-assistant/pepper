@@ -1,0 +1,29 @@
+# Book settings
+# Learn more at https://jupyterbook.org/customize/config.html
+
+title: Pepper Manual
+author: The Pepper Collaboration
+logo: logo.png
+
+# Define the name of the latex output file for PDF builds
+latex:
+  latex_documents:
+    targetname: book.tex
+
+# Add a bibtex file so that we can create citations
+bibtex_bibfiles:
+  - references.bib
+
+# Information about where the book exists on the web
+repository:
+  url: https://pepper.gitlab.io
+  path_to_book: docs/manual
+  branch: main
+
+# Add GitHub buttons to your book
+# See https://jupyterbook.org/customize/config.html#add-a-link-to-your-repository
+html:
+  favicon: fav.ico
+  use_issues_button: true
+  use_repository_button: true
+  use_edit_page_button: true
