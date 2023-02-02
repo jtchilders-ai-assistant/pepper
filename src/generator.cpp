@@ -313,7 +313,7 @@ void Generator::setup_unweighting()
       double rel_unc {1.0};
       if (res.mean() != 0.0)
         rel_unc = res.stddev() / res.mean();
-      if (Msg::Verbosity > info) {
+      if (Msg::verbosity > Msg::Verbosity::info) {
         std::cout << "  -> " << proc[idx].uid() << " " << Msg::green
                   << res.mean() << " +- " << res.stddev() << " pb" << Msg::reset
                   << " (" << rel_unc * 100.0 << " %"
