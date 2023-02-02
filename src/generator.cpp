@@ -409,7 +409,6 @@ void Generator::setup_unweighting()
     // to get the full event weight.
   }
 
-  // FIXME still need to fix the unweighter
   for (int i {0}; i < proc.n_procs(); ++i) {
     unweighter[i].w_max = w_max[i];
     // we need to reapply the selection weights after the unweighting is done
@@ -423,9 +422,7 @@ void Generator::setup_unweighting()
   for (int i {0}; i < proc.n_procs(); ++i) {
     const auto res_i = partial_find_max_result[i];
     const double mean_weight_i = res_i.sum / res_i.n_nonzero;
-    std::cout << "proc #" << i << ", unw eff = " << mean_weight_i / w_max[i]
-              << ", <w> = " << mean_weight_i << ", max(w) = " << w_max[i] 
-              << std::endl;
+    VERBOSE(proc[i].uid() ,", unw eff = ",mean_weight_i / w_max[i]);
   }
 
   // FIXME: this is not a real unweighting efficiency
