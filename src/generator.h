@@ -30,6 +30,7 @@ public:
   Helicity_configurations& helicity_configurations() { return hel_conf; }
 
 private:
+  void evaluate_points(Event_data&);
   void perform_colour_sum(Event_data&, Helicity_configurations&);
   double prefactor() const;
   Process proc;

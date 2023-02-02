@@ -204,7 +204,7 @@ void Generator::setup_unweighting()
   // the overall Monte-Carlo results (for both steps, or only the max-finding
   // step)
   MC_result result;
-  std::vector<MC_result> find_max_result(proc.n_procs());
+  std::vector<MC_result> partial_find_max_result(proc.n_procs());
 
   // TODO: maybe reinstate simpler logic when only a single process is present
   // when we sample processes, we also need partial results for each one
@@ -223,7 +223,8 @@ void Generator::setup_unweighting()
     std::vector<MC_result> partial_iter_results (proc.n_procs());
 
     while (iter_result.n_nonzero < n_nonzero_min) {
-      // need to fill the random numbers for process selection. The remainings random numbers will be diced again below
+      // need to fill the random numbers for process selection. The remainings
+      // random numbers will be diced again below
       rng.fill(evt);
       for (proc.reset(); proc.advance(evt);) {
         rng.fill(evt);
@@ -234,26 +235,8 @@ void Generator::setup_unweighting()
         cuts.fill(evt);
         n_passed += evt.n_nonzero();
         if (n_passed != 0) {
-          if (!me2_only) {
-            proc.ps_generator()->update_weights(evt);
-            pdf.update_weights(evt);
-          }
-
-          if (should_precalculate_all_external_states) {
-            hel_conf.precalculate_all_external_states(evt);
-          }
-
-          for (hel_conf.reset(evt);
-               hel_conf.advance(evt, proc.helicity_mask());) {
-
-            if (!should_precalculate_all_external_states) {
-              hel_conf.precalculate_external_states(evt);
-            }
-
-            perform_colour_sum(evt, hel_conf);
-          }
+          evaluate_points(evt);
         }
-
 
         evt.pull_weights_from_device();
         evt.pull_me2_from_device();
@@ -313,7 +296,7 @@ void Generator::setup_unweighting()
 
     if (did_find_mean) {
       for (int i {0}; i < proc.n_procs(); ++i)
-        find_max_result[i] += partial_iter_results[i];
+        partial_find_max_result[i] += partial_iter_results[i];
     }
     if (!did_find_mean)
       INFO("Step ", n_iter + 1, "/",
@@ -389,13 +372,15 @@ void Generator::setup_unweighting()
 
   // find "maximum" weight (allowing for at most 0.1 % of the cross section to
   // be coming from overweight events)
-  for (int i{0}; i<proc.n_procs(); ++i){
-    const auto res_i = find_max_result[i];
+  double find_max_xs {0};
+  for (auto pr : partial_find_max_result)
+    find_max_xs += pr.mean();
+  const double non_overweight_weight_sum {0.999 * find_max_xs};
+
+  for (int i {0}; i < proc.n_procs(); ++i) {
+    const auto res_i = partial_find_max_result[i];
     const auto h_i = weight_histogramms[i];
     const double mean_weight_i = res_i.sum / res_i.n_nonzero;
-    // FIXME: this cannot be right?
-    const double non_overweight_weight_sum {0.999 * find_max_result[0].sum /
-                                            mean_weight_i};
     double sum {0.0};
     double w_max_from_histo {1.0e6 * mean_weight_i};
     double last_nonzero {w_max_from_histo};
@@ -425,8 +410,9 @@ void Generator::setup_unweighting()
   }
 
   // FIXME still need to fix the unweighter
-  for(int i{0}; i<proc.n_procs(); ++i) {
+  for (int i {0}; i < proc.n_procs(); ++i) {
     unweighter[i].w_max = w_max[i];
+    // we need to reapply the selection weights after the unweighting is done
     unweighter[i].weight_factor = proc.selection_weight(i);
   }
 
@@ -434,11 +420,14 @@ void Generator::setup_unweighting()
   proc.set_selection_weights_from_weight_maxs(w_max);
 
   // compute and print the partial unweighting efficiencies
-  for( int i{0}; i<proc.n_procs(); ++i) {
-    const auto res_i = find_max_result[i];
+  for (int i {0}; i < proc.n_procs(); ++i) {
+    const auto res_i = partial_find_max_result[i];
     const double mean_weight_i = res_i.sum / res_i.n_nonzero;
-    std::cout << "proc #" << i << ", unw eff = " << mean_weight_i / w_max[i] << std::endl;
+    std::cout << "proc #" << i << ", unw eff = " << mean_weight_i / w_max[i]
+              << ", <w> = " << mean_weight_i << ", max(w) = " << w_max[i] 
+              << std::endl;
   }
+
   // FIXME: this is not a real unweighting efficiency
   unweighting_efficiency = mean_weight / w_max[0];
   if (event_writer)
@@ -456,7 +445,7 @@ void Generator::setup_unweighting()
       std::ofstream f {Paths::diagnostics + "/weight_histogram.dat"};
       f << "#mean_weight=" << mean_weight << '\n';
       // FIXME output the correct trials
-      f << "#n_events=" << find_max_result[0].n_trials << '\n';
+      f << "#n_events=" << partial_find_max_result[0].n_trials << '\n';
       f << "Weight (left bin edge),Number of events\n";
       for (auto x : indexed(h, coverage::all)) {
         f << x.bin(0) << ',' << *x << '\n';
@@ -484,33 +473,16 @@ MC_result Generator::generate_batches(int n_batches)
     rng.fill(evt);
     proc.reset_me2(evt);
 
-    const int n_passed {evt.n_nonzero()};
-    int n_nonzero {n_passed};
+    int n_passed, n_nonzero;
 
     for (proc.reset(); proc.advance(evt);) {
 
       proc.ps_generator()->fill_momenta(evt);
       cuts.fill(evt);
+      n_passed = evt.n_nonzero();
+      n_nonzero = n_passed;
       if (n_passed != 0) {
-
-        if (!me2_only) {
-          proc.ps_generator()->update_weights(evt);
-          pdf.update_weights(evt);
-        }
-
-        if (should_precalculate_all_external_states) {
-          hel_conf.precalculate_all_external_states(evt);
-        }
-
-        for (hel_conf.reset(evt);
-             hel_conf.advance(evt, proc.helicity_mask());) {
-
-          if (!should_precalculate_all_external_states) {
-            hel_conf.precalculate_external_states(evt);
-          }
-
-          perform_colour_sum(evt, hel_conf);
-        }
+        evaluate_points(evt);
       }
 
       if (unweighter[proc.current()].enabled()) {
@@ -601,13 +573,34 @@ MC_result Generator::generate_batches(int n_batches)
   return result;
 }
 
+void Generator::evaluate_points(Event_data&){
+  if (!me2_only) {
+    proc.ps_generator()->update_weights(evt);
+    pdf.update_weights(evt);
+  }
+
+  if (should_precalculate_all_external_states) {
+    hel_conf.precalculate_all_external_states(evt);
+  }
+
+  for (hel_conf.reset(evt); hel_conf.advance(evt, proc.helicity_mask());) {
+
+    if (!should_precalculate_all_external_states) {
+      hel_conf.precalculate_external_states(evt);
+    }
+
+    perform_colour_sum(evt, hel_conf);
+  }
+}
+
 void Generator::perform_colour_sum(Event_data& _evt,
                                    Helicity_configurations& _hel_conf)
 {
-  for (int qcd_perm_idx {0}, perm_idx {0}; qcd_perm_idx < proc.permutations().n_qcd();
-       ++qcd_perm_idx) {
+  for (int qcd_perm_idx {0}, perm_idx {0};
+       qcd_perm_idx < proc.permutations().n_qcd(); ++qcd_perm_idx) {
     bg.reset_matrix_elements(_evt, _hel_conf, qcd_perm_idx);
-    for (int qed_perm_idx {0}; qed_perm_idx < proc.permutations().n_qed(qcd_perm_idx);
+    for (int qed_perm_idx {0};
+         qed_perm_idx < proc.permutations().n_qed(qcd_perm_idx);
          ++qed_perm_idx, ++perm_idx) {
       bg.prepare(_evt, _hel_conf, proc.permutations(), perm_idx);
       for (Ptcl_num boson : active_neutral_gauge_bosons) {
@@ -624,8 +617,7 @@ void Generator::perform_colour_sum(Event_data& _evt,
       }
     }
   }
-  proc.colour_summer().update_me2(_evt, _hel_conf.settings(),
-                                        prefactor());
+  proc.colour_summer().update_me2(_evt, _hel_conf.settings(), prefactor());
 }
 
 double Generator::prefactor() const

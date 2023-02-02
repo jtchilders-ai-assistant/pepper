@@ -90,9 +90,7 @@ public:
     return fac;
   }
 
-  double selection_weight(int i) const {
-    return selection_weights[i];
-  }
+  double selection_weight(int i) const { return selection_weights[i]; }
 
   void reset_me2(Event_data& evt) const
   {
