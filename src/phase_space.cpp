@@ -14,10 +14,10 @@
 std::unique_ptr<Phase_space_generator>
 create_phase_space_generator(const Settings& s, const Flavour_process& proc)
 {
-  if (case_insensitive_equal(s.ps_generator, "Rambo")) {
+  if (case_insensitive_equal(s.phase_space_settings.generator, "Rambo")) {
     return std::make_unique<Rambo>(proc, s.e_cms);
   }
-  else if (case_insensitive_equal(s.ps_generator, "Apes")) {
+  else if (case_insensitive_equal(s.phase_space_settings.generator, "Apes")) {
 #if APES_FOUND && CUDA_FOUND
     throw std::invalid_argument {"Can not use Apes as phase space generator "
                                  "when CUDA is enabled, because"
@@ -31,7 +31,8 @@ create_phase_space_generator(const Settings& s, const Flavour_process& proc)
 #endif
   }
   else {
-    throw std::invalid_argument {"Phase Space Generator " + s.ps_generator +
+    throw std::invalid_argument {"Phase Space Generator " +
+                                 s.phase_space_settings.generator +
                                  " could not be found"};
   }
 }

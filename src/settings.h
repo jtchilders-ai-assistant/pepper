@@ -11,22 +11,25 @@
 #include <unordered_map>
 #include <vector>
 
-struct Integration_settings {
-  int n_iter_phase_opt {10};
-  int n_iter_phase_int {3};
-  double n_nonzero_min_growth_factor_phase_opt {1.0};
-  double n_nonzero_min_growth_factor_phase_int {1.0};
-  double n_nonzero_min_phase_opt {10000.0};
-  double n_nonzero_min_phase_int {10000.0};
-  bool use_cached_results_if_possible {true};
-  bool process_summing_phase_opt {true};
-  bool process_summing_phase_int {false};
-};
+struct Phase_space_settings {
+  struct Apes_settings {
+    int n_s_channels {1};
+    int start_vegas_bins {20};
+    int max_vegas_bins {200};
+  };
 
-struct Apes_settings {
-  int n_s_channels {1};
-  int start_vegas_bins {20};
-  int max_vegas_bins {200};
+  struct Warmup_settings {
+    int n_iter {10};
+    double n_nonzero_min {10000.0};
+    double n_nonzero_min_growth_factor {1.0};
+    bool process_summing {true};
+  };
+
+  std::string generator {"Rambo"};
+  Apes_settings generator_settings;
+  bool use_cached_results_if_possible {true};
+  Warmup_settings optimisation {10, 1e4, 1.0, true};
+  Warmup_settings integration {3, 1e4, 1.0, false};
 };
 
 // user options (set to their default values)
@@ -62,9 +65,7 @@ struct Settings {
   bool unweighting_disabled {false};
 
   // phase-space settings
-  Integration_settings integration;
-  std::string ps_generator {"Rambo"};
-  Apes_settings ps_generator_settings;
+  Phase_space_settings phase_space_settings;
 
   // PDF settings
   bool pdf_disabled {false};

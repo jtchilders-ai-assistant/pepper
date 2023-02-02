@@ -285,49 +285,56 @@ void Settings::read(int argc, char** argv)
 
       else if (section == "phase_space") {
         if (key == "integrator")
-          ps_generator = value;
+          phase_space_settings.generator = value;
         else if (key == "n_iter") {
-          integration.n_iter_phase_opt = std::stoi(value);
-          integration.n_iter_phase_int = std::stoi(value);
+          phase_space_settings.optimisation.n_iter = std::stoi(value);
+          phase_space_settings.integration.n_iter = std::stoi(value);
         }
         else if (key == "n_nonzero_min_growth_factor") {
-          integration.n_nonzero_min_growth_factor_phase_opt = std::stod(value);
-          integration.n_nonzero_min_growth_factor_phase_int = std::stod(value);
+          phase_space_settings.optimisation.n_nonzero_min_growth_factor =
+              std::stod(value);
+          phase_space_settings.integration.n_nonzero_min_growth_factor =
+              std::stod(value);
         }
         else if (key == "n_nonzero_min") {
-          integration.n_nonzero_min_phase_opt = std::stoi(value);
-          integration.n_nonzero_min_phase_int = std::stoi(value);
+          phase_space_settings.optimisation.n_nonzero_min = std::stoi(value);
+          phase_space_settings.integration.n_nonzero_min = std::stoi(value);
         }
         else if (key == "use_cached_results")
-          integration.use_cached_results_if_possible = stob(value);
+          phase_space_settings.use_cached_results_if_possible = stob(value);
         else if (key == "apes.n_s_channels")
-          ps_generator_settings.n_s_channels = std::stoi(value);
+          phase_space_settings.generator_settings.n_s_channels =
+              std::stoi(value);
         else if (key == "apes.start_vegas_bins")
-          ps_generator_settings.start_vegas_bins = std::stoi(value);
+          phase_space_settings.generator_settings.start_vegas_bins =
+              std::stoi(value);
         else if (key == "apes.max_vegas_bins")
-          ps_generator_settings.max_vegas_bins = std::stoi(value);
+          phase_space_settings.generator_settings.max_vegas_bins =
+              std::stoi(value);
       }
 
       else if (section == "phase_space.optimisation") {
         if (key == "n_iter")
-          integration.n_iter_phase_opt = std::stoi(value);
+          phase_space_settings.optimisation.n_iter = std::stoi(value);
         else if (key == "n_nonzero_min_growth_factor")
-          integration.n_nonzero_min_growth_factor_phase_opt = std::stod(value);
+          phase_space_settings.optimisation.n_nonzero_min_growth_factor =
+              std::stod(value);
         else if (key == "n_nonzero_min")
-          integration.n_nonzero_min_phase_opt = std::stoi(value);
+          phase_space_settings.optimisation.n_nonzero_min = std::stoi(value);
         else if (key == "process_summing")
-          integration.process_summing_phase_opt = stob(value);
+          phase_space_settings.optimisation.process_summing = stob(value);
       }
 
       else if (section == "phase_space.integration") {
         if (key == "n_iter")
-          integration.n_iter_phase_int = std::stoi(value);
+          phase_space_settings.integration.n_iter = std::stoi(value);
         else if (key == "n_nonzero_min_growth_factor")
-          integration.n_nonzero_min_growth_factor_phase_int = std::stod(value);
+          phase_space_settings.integration.n_nonzero_min_growth_factor =
+              std::stod(value);
         else if (key == "n_nonzero_min")
-          integration.n_nonzero_min_phase_int = std::stoi(value);
+          phase_space_settings.integration.n_nonzero_min = std::stoi(value);
         else if (key == "process_summing")
-          integration.process_summing_phase_int = stob(value);
+          phase_space_settings.integration.process_summing = stob(value);
       }
 
       else if (section == "pdf") {

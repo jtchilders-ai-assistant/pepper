@@ -21,7 +21,7 @@ Generator::Generator(const Settings& s, const SM_parameters& sm)
       evt {proc, hel_conf.settings(), s.batch_size},
       bg {proc.n_ptcl(), sm}, me2_only {s.me2_only},
       diagnostic_output_enabled {s.diagnostic_output_enabled},
-      pdf {s}, integration_settings {s.integration}
+      pdf {s}, ps_settings {s.phase_space_settings}
 {
   Paths::create_paths(s, proc);
 
@@ -170,7 +170,7 @@ void Generator::setup_unweighting()
          "optimise) ...");
 
   const int batch_size {evt.batch_size()};
-  proc.set_summing_enabled(integration_settings.process_summing_phase_opt);
+  proc.set_summing_enabled(ps_settings.optimisation.process_summing);
 
   // try to load w_max from the cache
   // FIXME: do we want to have a single folder per process or do we want one per
@@ -178,7 +178,7 @@ void Generator::setup_unweighting()
   // FIXME: need to do this once per flavor process group
   fs::path unweighting_path {Paths::cache + "/unweighting"};
   if (fs::exists(unweighting_path) &&
-      integration_settings.use_cached_results_if_possible) {
+      ps_settings.use_cached_results_if_possible) {
     std::ifstream file {unweighting_path.string()};
     double w_max, eff;
     file >> w_max;
@@ -205,7 +205,7 @@ void Generator::setup_unweighting()
     weight_histogramms.push_back(make_histogram(r_log));
 
   // TODO: split this up
-  double n_nonzero_min {integration_settings.n_nonzero_min_phase_opt};
+  double n_nonzero_min {ps_settings.optimisation.n_nonzero_min};
 
   // the overall Monte-Carlo results (for both steps, or only the max-finding
   // step)
@@ -309,10 +309,10 @@ void Generator::setup_unweighting()
     }
     if (!did_find_mean)
       INFO("Step ", n_iter + 1, "/",
-           integration_settings.n_iter_phase_opt, ": ", result);
+           ps_settings.optimisation.n_iter, ": ", result);
     else
       INFO("Step ", n_iter + 1, "/",
-           integration_settings.n_iter_phase_int, ": ", result);
+           ps_settings.integration.n_iter, ": ", result);
     int idx = 0;
     for (auto res : partial_results) {
       double rel_unc {1.0};
@@ -342,14 +342,13 @@ void Generator::setup_unweighting()
         proc.ps_generator(i)->optimise();
     }
 
-    if (!did_find_mean &&
-        n_iter + 1 == integration_settings.n_iter_phase_opt) {
+    if (!did_find_mean && n_iter + 1 == ps_settings.optimisation.n_iter) {
       did_find_mean = true;
       for (int i {0}; i < proc.n_procs(); ++i)
         proc.ps_generator()->stop_optimisation();
       mean_weight = result.sum / result.n_nonzero;
       phasespace_efficiency = double(result.n_nonzero) / result.n_trials;
-      proc.set_summing_enabled(integration_settings.process_summing_phase_int);
+      proc.set_summing_enabled(ps_settings.integration.process_summing);
       VERBOSE("-> mean non-zero weight: ", mean_weight);
       VERBOSE("Done");
       n_iter = -1;
@@ -360,7 +359,7 @@ void Generator::setup_unweighting()
     // update selection weights
     if (did_find_mean) {
       proc.set_selection_weights_from_means(partial_results);
-      if (n_iter + 1 == integration_settings.n_iter_phase_int) {
+      if (n_iter + 1 == ps_settings.integration.n_iter) {
         break;
       }
     }
@@ -369,7 +368,7 @@ void Generator::setup_unweighting()
     }
 
     // TODO split this up for optimisation and integration phase
-    n_nonzero_min *= integration_settings.n_nonzero_min_growth_factor_phase_opt;
+    n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
 
   } // end iter loop
 
