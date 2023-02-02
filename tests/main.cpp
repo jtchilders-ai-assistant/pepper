@@ -193,8 +193,7 @@ DOCTEST_TEST_CASE("gggg event")
   s.process_specs = {"g g -> g g"};
   settings.helicity_settings.treatment = Helicity_treatment::summed;
   Generator gen {s, sm};
-  gen.process_group().ps_generator()->set_fixed_momenta(
-      phase_space_points_n4[0]);
+  gen.process_group().set_fixed_momenta(phase_space_points_n4[0]);
   MC_result mc_result = gen.generate_batches(s.n_batches);
 
   Event_data evt {gen.event_data()};
@@ -344,7 +343,7 @@ void check_points(
     for (size_t i {0}; i < phase_space_points.size(); i++) {
       if (proc_results_pair.second.size() <= i)
         break;
-      gen.process_group().ps_generator()->set_fixed_momenta(phase_space_points[i]);
+      gen.process_group().set_fixed_momenta(phase_space_points[i]);
       const MC_result result = gen.generate_batches(s.n_batches);
       const auto reference = proc_results_pair.second[i];
       const auto old_precision = std::cerr.precision(12);

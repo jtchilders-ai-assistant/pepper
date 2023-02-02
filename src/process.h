@@ -114,6 +114,12 @@ public:
 
   const Flavour_process& operator[](int i) { return procs[i]; }
 
+  void set_fixed_momenta(std::vector<Vec4> mom)
+  {
+    for (auto& ps_gen : ps_gens)
+      ps_gen->set_fixed_momenta(mom);
+  }
+
 private:
   int _n_procs {0};
   int n {0};
