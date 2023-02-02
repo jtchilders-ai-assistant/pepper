@@ -194,12 +194,12 @@ void Process::set_selection_weights_from_variances(
 }
 
 void Process::set_selection_weights_from_weight_maxs(
-    const std::vector<double>& maxweights)
+    const std::vector<double>& w_max)
 {
   const double sum {
-      std::accumulate(maxweights.cbegin(), maxweights.cend(), 0.0)};
+      std::accumulate(w_max.cbegin(), w_max.cend(), 0.0)};
   for (int i {0}; i < _n_procs; ++i)
-    selection_weights[i] = maxweights[i] / sum;
+    selection_weights[i] = w_max[i] / sum;
 }
 
 void Process::set_selection_weights_from_stream(std::istream& s)

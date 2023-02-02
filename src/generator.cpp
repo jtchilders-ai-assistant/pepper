@@ -309,10 +309,12 @@ void Generator::setup_unweighting()
       double rel_unc {1.0};
       if (res.mean() != 0.0)
         rel_unc = res.stddev() / res.mean();
-      std::cout << "  -> " << proc[idx].uid() << " " << Msg::green << res.mean()
-                << " +- " << res.stddev() << " pb" << Msg::reset << " ("
-                << rel_unc * 100.0 << " %"
-                << ")\n";
+      if (Msg::Verbosity > info) {
+        std::cout << "  -> " << proc[idx].uid() << " " << Msg::green
+                  << res.mean() << " +- " << res.stddev() << " pb" << Msg::reset
+                  << " (" << rel_unc * 100.0 << " %"
+                  << ")\n";
+      }
       idx++;
     }
 
@@ -418,13 +420,6 @@ void Generator::setup_unweighting()
   // set up unweighting
   proc.set_selection_weights_from_weight_maxs(w_max);
 
-  // compute and print the partial unweighting efficiencies
-  for (int i {0}; i < proc.n_procs(); ++i) {
-    const auto res_i = partial_find_max_result[i];
-    const double mean_weight_i = res_i.sum / res_i.n_nonzero;
-    VERBOSE(proc[i].uid() ,", unw eff = ",mean_weight_i / w_max[i]);
-  }
-
   // FIXME: this is not a real unweighting efficiency
   unweighting_efficiency = mean_weight / w_max[0];
   if (event_writer)
@@ -451,8 +446,21 @@ void Generator::setup_unweighting()
   }
 
   VERBOSE("-> maximum weight: ", w_max);
-  VERBOSE("-> expected unweighting efficiency: ", unweighting_efficiency * 100,
-          " %");
+
+  // compute and print the partial unweighting efficiencies
+  // as well as the expected mean unweighting efficiencies
+  const double sum_of_wmax {std::accumulate(w_max.cbegin(), w_max.cend(), 0.0)};
+  double mean_unw_eff {0};
+  VERBOSE("Expected unweighting efficiencies:");
+  for (int i {0}; i < proc.n_procs(); ++i) {
+    const auto res_i = partial_find_max_result[i];
+    const double mean_weight_i = res_i.sum / res_i.n_nonzero;
+    mean_unw_eff += mean_weight_i / sum_of_wmax;
+    VERBOSE(" -> ", proc[i].uid(),
+            ", unw eff = ", mean_weight_i / w_max[i] * 100, " %");
+  }
+  // compute estimate mean unw. eff
+  VERBOSE(" -> mean : ", mean_unw_eff * 100, " %");
   VERBOSE("Done");
 }
 
@@ -460,6 +468,7 @@ MC_result Generator::generate_batches(int n_batches)
 {
   VERBOSE();
   STATUS("Begin generating ", n_batches, " event batch(es) ...");
+  // TODO also add intermediate outputs
   rng.reset();
 
   // Prepare calculation of running Monte-Carlo sums and results
@@ -561,7 +570,6 @@ MC_result Generator::generate_batches(int n_batches)
     unw_eff = result.n_nonzero / double(result.n_nonzero_after_cuts);
 
   VERBOSE("-> phase-space efficiency: ", ps_eff * 100.0, " %");
-  // FIXME this is meaningless
   if (unweighter[proc.current()].enabled()) {
     VERBOSE("-> unweighting efficiency: ", unw_eff * 100.0, " %");
   }

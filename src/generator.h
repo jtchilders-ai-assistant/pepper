@@ -17,6 +17,10 @@
 struct Settings;
 struct SM_parameters;
 
+enum Generation_Phase {
+  initialisation, optimisation, integration, generation
+};
+
 class Generator {
 public:
   Generator(const Settings&, const SM_parameters&);
