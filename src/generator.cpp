@@ -14,14 +14,17 @@
 namespace fs = std::filesystem;
 
 Generator::Generator(const Settings& s, const SM_parameters& sm)
-    : proc {s, sm}, cuts {s.cuts}, hel_conf {s.helicity_settings,
-                                                   proc.n_ptcl()},
+    : proc {s, sm},
+      cuts {s.cuts},
+      hel_conf {s.helicity_settings, proc.n_ptcl()},
       should_precalculate_all_external_states {hel_conf.settings().treatment ==
                                                Helicity_treatment::summed},
       evt {proc, hel_conf.settings(), s.batch_size},
-      bg {proc.n_ptcl(), sm}, me2_only {s.me2_only},
+      bg {proc.n_ptcl(), sm},
+      me2_only {s.me2_only},
       diagnostic_output_enabled {s.diagnostic_output_enabled},
-      pdf {s}, ps_settings {s.phase_space_settings}
+      pdf {s},
+      ps_settings {s.phase_space_settings}
 {
   Paths::create_paths(s, proc);
 
