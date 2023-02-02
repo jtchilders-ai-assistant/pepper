@@ -300,6 +300,10 @@ void Settings::read(int argc, char** argv)
           phase_space_settings.optimisation.n_nonzero_min = std::stoi(value);
           phase_space_settings.integration.n_nonzero_min = std::stoi(value);
         }
+        else if (key == "process_summing") {
+          phase_space_settings.optimisation.process_summing = stob(value);
+          phase_space_settings.integration.process_summing = stob(value);
+        }
         else if (key == "use_cached_results")
           phase_space_settings.use_cached_results_if_possible = stob(value);
         else if (key == "apes.n_s_channels")
