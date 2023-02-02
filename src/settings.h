@@ -19,6 +19,8 @@ struct Integration_settings {
   double n_nonzero_min_phase_opt {10000.0};
   double n_nonzero_min_phase_int {10000.0};
   bool use_cached_results_if_possible {true};
+  bool process_summing_phase_opt {false};
+  bool process_summing_phase_int {false};
 };
 
 struct Apes_settings {

@@ -170,6 +170,7 @@ void Generator::setup_unweighting()
          "optimise) ...");
 
   const int batch_size {evt.batch_size()};
+  proc.set_summing_enabled(integration_settings.process_summing_phase_opt);
 
   // try to load w_max from the cache
   // FIXME: do we want to have a single folder per process or do we want one per
@@ -348,6 +349,7 @@ void Generator::setup_unweighting()
         proc.ps_generator()->stop_optimisation();
       mean_weight = result.sum / result.n_nonzero;
       phasespace_efficiency = double(result.n_nonzero) / result.n_trials;
+      proc.set_summing_enabled(integration_settings.process_summing_phase_int);
       VERBOSE("-> mean non-zero weight: ", mean_weight);
       VERBOSE("Done");
       n_iter = -1;
@@ -355,9 +357,10 @@ void Generator::setup_unweighting()
       STATUS("Run unweighting optimisation step 2/2 (find maximum weight) ...");
     }
 
+    // update selection weights
     if (did_find_mean) {
       proc.set_selection_weights_from_means(partial_results);
-      if (n_iter + 1 == integration_settings.n_iter_phase_opt) {
+      if (n_iter + 1 == integration_settings.n_iter_phase_int) {
         break;
       }
     }

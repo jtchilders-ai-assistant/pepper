@@ -90,14 +90,7 @@ public:
     return fac;
   }
 
-  double selection_weight(int i) const {
-    if(static_cast<size_t>(i) >= selection_weights.size()){
-      ERROR("Requested selection weight out of bounds");
-      ERROR("Size : ", selection_weights.size(),", requested : ", i);
-      ERROR("N procs : ", _n_procs);
-    }
-    return selection_weights[i];
-  }
+  double selection_weight(int i) const { return selection_weights[i]; }
 
   void reset_me2(Event_data& evt) const
   {

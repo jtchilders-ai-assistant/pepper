@@ -297,28 +297,26 @@ void Settings::read(int argc, char** argv)
           ps_generator_settings.max_vegas_bins = std::stoi(value);
       }
 
-      else if (section == "phase_space.phase_opt"){
-        if (key == "n_iter") {
+      else if (section == "phase_space.phase_opt") {
+        if (key == "n_iter")
           integration.n_iter_phase_opt = std::stoi(value);
-        }
-        else if (key == "n_nonzero_min_growth_factor") {
+        else if (key == "n_nonzero_min_growth_factor")
           integration.n_nonzero_min_growth_factor_phase_opt = std::stod(value);
-        }
-        else if (key == "n_nonzero_min") {
+        else if (key == "n_nonzero_min")
           integration.n_nonzero_min_phase_opt = std::stoi(value);
-        }
+        else if (key == "process_summing")
+          integration.process_summing_phase_opt = stob(value);
       }
 
-      else if (section == "phase_space.phase_int"){
-        if (key == "n_iter") {
+      else if (section == "phase_space.phase_int") {
+        if (key == "n_iter")
           integration.n_iter_phase_int = std::stoi(value);
-        }
-        else if (key == "n_nonzero_min_growth_factor") {
+        else if (key == "n_nonzero_min_growth_factor")
           integration.n_nonzero_min_growth_factor_phase_int = std::stod(value);
-        }
-        else if (key == "n_nonzero_min") {
+        else if (key == "n_nonzero_min")
           integration.n_nonzero_min_phase_int = std::stoi(value);
-        }
+        else if (key == "process_summing")
+          integration.process_summing_phase_int = stob(value);
       }
 
       else if (section == "pdf") {
