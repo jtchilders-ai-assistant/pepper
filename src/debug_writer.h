@@ -1,5 +1,5 @@
-#ifndef BG2_DEBUG_WRITER_H
-#define BG2_DEBUG_WRITER_H
+#ifndef PEPPER_DEBUG_WRITER_H
+#define PEPPER_DEBUG_WRITER_H
 
 #include "event_writer.h"
 #include "helicity_configurations.h"

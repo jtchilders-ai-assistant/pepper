@@ -1,5 +1,5 @@
-#ifndef BG2_SYSTEM_H
-#define BG2_SYSTEM_H
+#ifndef PEPPER_SYSTEM_H
+#define PEPPER_SYSTEM_H
 
 #include <string>
 

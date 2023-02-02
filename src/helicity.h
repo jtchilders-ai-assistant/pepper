@@ -1,5 +1,5 @@
-#ifndef BG2_HELICITY_H
-#define BG2_HELICITY_H
+#ifndef PEPPER_HELICITY_H
+#define PEPPER_HELICITY_H
 
 #include "cuda_utilities.h"
 #include "cvec4.h"

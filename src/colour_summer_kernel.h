@@ -1,5 +1,5 @@
-#ifndef BG2_COLOUR_SUMMER_KERNEL_H
-#define BG2_COLOUR_SUMMER_KERNEL_H
+#ifndef PEPPER_COLOUR_SUMMER_KERNEL_H
+#define PEPPER_COLOUR_SUMMER_KERNEL_H
 
 #include "cuda_utilities.h"
 #include "device_event_data.cuh"

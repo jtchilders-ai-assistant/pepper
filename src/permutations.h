@@ -1,5 +1,5 @@
-#ifndef BG2_PERMUTATION_H
-#define BG2_PERMUTATION_H
+#ifndef PEPPER_PERMUTATION_H
+#define PEPPER_PERMUTATION_H
 
 #include "config.h"
 #include <vector>

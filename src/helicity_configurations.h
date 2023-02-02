@@ -1,5 +1,5 @@
-#ifndef BG2_HELICITY_CONFIGURATIONS_H
-#define BG2_HELICITY_CONFIGURATIONS_H
+#ifndef PEPPER_HELICITY_CONFIGURATIONS_H
+#define PEPPER_HELICITY_CONFIGURATIONS_H
 
 #include "bitmask/bitmask.h"
 #include "helicity.h"

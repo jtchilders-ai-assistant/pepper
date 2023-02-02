@@ -1,5 +1,5 @@
-#ifndef BG2_CUDA_UTILITIES_H
-#define BG2_CUDA_UTILITIES_H
+#ifndef PEPPER_CUDA_UTILITIES_H
+#define PEPPER_CUDA_UTILITIES_H
 
 #include "config.h"
 

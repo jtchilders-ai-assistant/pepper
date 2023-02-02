@@ -1,5 +1,5 @@
-#ifndef BG2_SM_H
-#define BG2_SM_H
+#ifndef PEPPER_SM_H
+#define PEPPER_SM_H
 
 #include <cmath>
 #include <string>

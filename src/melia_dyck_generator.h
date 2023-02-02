@@ -1,5 +1,5 @@
-#ifndef BG2_DYCK_GENERATOR_H
-#define BG2_DYCK_GENERATOR_H
+#ifndef PEPPER_DYCK_GENERATOR_H
+#define PEPPER_DYCK_GENERATOR_H
 
 #include "math.h"
 #include "flavour_process.h"

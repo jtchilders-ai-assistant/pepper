@@ -1,5 +1,5 @@
-#ifndef BG2_PATHS_H
-#define BG2_PATHS_H
+#ifndef PEPPER_PATHS_H
+#define PEPPER_PATHS_H
 
 #include "print.h"
 #include "process.h"

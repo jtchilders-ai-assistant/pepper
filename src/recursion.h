@@ -1,5 +1,5 @@
-#ifndef BG2_RECURSION_H
-#define BG2_RECURSION_H
+#ifndef PEPPER_RECURSION_H
+#define PEPPER_RECURSION_H
 
 #include "math.h"
 #include "print.h"

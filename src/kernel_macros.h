@@ -1,5 +1,5 @@
-#ifndef BG2_KERNEL_MACROS_H
-#define BG2_KERNEL_MACROS_H
+#ifndef PEPPER_KERNEL_MACROS_H
+#define PEPPER_KERNEL_MACROS_H
 
 #include "config.h"
 

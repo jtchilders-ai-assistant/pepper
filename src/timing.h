@@ -1,5 +1,5 @@
-#ifndef BG2_TIMING_H
-#define BG2_TIMING_H
+#ifndef PEPPER_TIMING_H
+#define PEPPER_TIMING_H
 
 #include <chrono>
 #include <map>

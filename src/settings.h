@@ -1,5 +1,5 @@
-#ifndef BG2_SETTINGS_H
-#define BG2_SETTINGS_H
+#ifndef PEPPER_SETTINGS_H
+#define PEPPER_SETTINGS_H
 
 #include "helicity_configurations.h"
 #include "cuts.h"

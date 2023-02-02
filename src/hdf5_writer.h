@@ -1,5 +1,5 @@
-#ifndef BG2_HDF5_WRITER_H
-#define BG2_HDF5_WRITER_H
+#ifndef PEPPER_HDF5_WRITER_H
+#define PEPPER_HDF5_WRITER_H
 
 #include "config.h"
 #include "event_writer.h"

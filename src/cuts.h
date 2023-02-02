@@ -1,5 +1,5 @@
-#ifndef BG2_CUTS_H
-#define BG2_CUTS_H
+#ifndef PEPPER_CUTS_H
+#define PEPPER_CUTS_H
 
 #include "config.h"
 #include <memory>

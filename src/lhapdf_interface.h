@@ -1,5 +1,5 @@
-#ifndef BG2_LHAPDF_INTERFACE_H
-#define BG2_LHAPDF_INTERFACE_H
+#ifndef PEPPER_LHAPDF_INTERFACE_H
+#define PEPPER_LHAPDF_INTERFACE_H
 
 #include "event_data.h"
 #include "print.h"
@@ -9,10 +9,10 @@
 
 // LHAPDF
 #include "compiler_warning_macros.h"
-BG2_SUPPRESS_COMMON_WARNINGS_PUSH
+PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "LHAPDF/GridPDF.h"
 #include "LHAPDF/LHAPDF.h"
-BG2_SUPPRESS_COMMON_WARNINGS_POP
+PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 
 class Flavour_process;
 

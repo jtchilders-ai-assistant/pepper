@@ -1,5 +1,5 @@
-#ifndef BG2_VEC4_H
-#define BG2_VEC4_H
+#ifndef PEPPER_VEC4_H
+#define PEPPER_VEC4_H
 
 #include "cuda_utilities.h"
 #include "vec3.h"
