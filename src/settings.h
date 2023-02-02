@@ -31,7 +31,7 @@ struct Settings {
   Settings();
   void read(int argc, char** argv);
   void write_resolved_settings();
-  std::filesystem::path ini_path {"bg2.ini"};
+  std::filesystem::path ini_path {"pepper.ini"};
 
   // main settings
   std::vector<std::string> process_specs {"d u -> d u"};

@@ -5,24 +5,24 @@ if (RONN_COMMAND)
   file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
 
   add_custom_command(
-    OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/bg2.1"
-    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/bg2.1.ronn"
+    OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/pepper.1"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/pepper.1.ronn"
     COMMAND "${RONN_COMMAND}"
     --roff
     --output-dir="${CMAKE_CURRENT_BINARY_DIR}"
-    --manual="BlockGen v2 Manual"
-    --organization="BlockGen Collaboration"
+    --manual="Pepper v0 Manual"
+    --organization="Pepper Collaboration"
     --date="2023-01-21"
-    "${CMAKE_CURRENT_SOURCE_DIR}/bg2.1.ronn"
+    "${CMAKE_CURRENT_SOURCE_DIR}/pepper.1.ronn"
   )
 
   add_custom_target(
     docs ALL
-    DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/bg2.1"
+    DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/pepper.1"
   )
 
   install(
-    FILES "${CMAKE_CURRENT_BINARY_DIR}/bg2.1"
+    FILES "${CMAKE_CURRENT_BINARY_DIR}/pepper.1"
     DESTINATION share/man/man1
   )
 endif()

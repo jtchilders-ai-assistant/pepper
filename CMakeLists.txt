@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22.1)
-project(BlockGen VERSION 2.0.0)
+project(Pepper VERSION 0.0.0)
 
 option(CUDA_DISABLED   "Disables CUDA support."   FALSE)
 option(HEPMC3_DISABLED "Disables HepMC3 support." FALSE)

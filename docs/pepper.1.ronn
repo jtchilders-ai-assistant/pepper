@@ -1,13 +1,13 @@
-bg2(1) -- efficient parton-level event generator
+pepper(1) -- efficient parton-level event generator
 ================================================
 
 ## SYNOPSIS
 
-`bg2` [<ini-file>]
+`pepper` [<ini-file>]
 
 ## DESCRIPTION
 
-bg2(1) is a program that generates parton-level events at a high-energy physics
+pepper(1) is a program that generates parton-level events at a high-energy physics
 collider such as the LHC.
 
 ## OPTIONS
@@ -17,10 +17,10 @@ collider such as the LHC.
 
 ## ENVIRONMENT
 
-The following environment variables affect the execution of bg2(1):
+The following environment variables affect the execution of pepper(1):
 
-* BG2_DATA_PATH:
-  The search path used by bg2(1) to find colour factor files.
+* PEPPER_DATA_PATH:
+  The search path used by pepper(1) to find colour factor files.
 
 ## AUTHOR
 

@@ -1,10 +1,12 @@
-# BlockGen 2
+# Pepper
 
-BlockGen 2 is an efficent parton-level event generator
+Pepper
+(**P**ortable **E**ngine for the **P**roduction of **P**arton-level **E**vent **R**ealisations)
+is an efficent parton-level event generator
 to simulate high-energy physics at colliders such as the LHC.
 
-Its mascot is a racing honey bee,
-because both BlockGen and a bee hive embrace parallelism and efficiency.
+Pepper's mascot is a racing honey bee,
+because both Pepper and a bee hive embrace parallelism and efficiency.
 
 ````
         \\//
@@ -33,12 +35,13 @@ cmake --build build --target install -DCMAKE_INSTALL_PREFIX=/path/to/install
 ```
 To run:
 ```
-bg2
+pepper
 ```
 
 # Optional dependencies
 
-BlockGen 2 tries to find the following external packages:
+During configuration,
+Pepper tries to find the following external packages:
 
 - `CUDA`
 - `HepMC3`
@@ -47,7 +50,7 @@ BlockGen 2 tries to find the following external packages:
 - `Apes`
 - `LHAPDF`
 
-To prevent BlockGen 2 from finding those packages:
+To prevent Pepper from finding those packages:
 ```
 cmake -D<PACKAGE>_DISABLED=TRUE
 ```

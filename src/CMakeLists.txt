@@ -1,4 +1,4 @@
-set(BG2_LIB_SOURCES
+set(PEPPER_LIB_SOURCES
   compiler_warning_macros.h
   host_event_data.h
   event_data.cpp
@@ -82,32 +82,32 @@ set(BG2_LIB_SOURCES
 )
 
 if (HepMC3_FOUND)
-  set(BG2_LIB_SOURCES ${BG2_LIB_SOURCES}
+  set(PEPPER_LIB_SOURCES ${PEPPER_LIB_SOURCES}
     hepmc3_writer.h
     hepmc3_writer.cpp
   )
 endif()
 
 if (HDF5_FOUND)
-  set(BG2_LIB_SOURCES ${BG2_LIB_SOURCES}
+  set(PEPPER_LIB_SOURCES ${PEPPER_LIB_SOURCES}
     hdf5_writer.cpp
     hdf5_writer.h
   )
 endif()
 
 if (APES_FOUND)
-  set(BG2_LIB_SOURCES ${BG2_LIB_SOURCES}
+  set(PEPPER_LIB_SOURCES ${PEPPER_LIB_SOURCES}
     apes_interface.cpp
     apes_interface.h
   )
 endif()
 
-add_library(bg2lib ${BG2_LIB_SOURCES})
+add_library(pepperlib ${PEPPER_LIB_SOURCES})
 
-target_link_libraries(bg2lib argparse)
+target_link_libraries(pepperlib argparse)
 
 if (HDF5_FOUND)
-  target_link_libraries(bg2lib HighFive)
+  target_link_libraries(pepperlib HighFive)
 endif()
 
 if (CUDA_FOUND)
@@ -127,15 +127,15 @@ if (CUDA_FOUND)
     PROPERTIES LANGUAGE CUDA)
 endif()
 
-target_compile_features(bg2lib PUBLIC cxx_std_17)
+target_compile_features(pepperlib PUBLIC cxx_std_17)
 
-add_executable(bg2 main.cpp)
+add_executable(pepper main.cpp)
 
-target_link_libraries(bg2 bg2lib std::filesystem)
+target_link_libraries(pepper pepperlib std::filesystem)
 
 if (CUDA_FOUND)
 
-  add_library(bg2cudalib
+  add_library(peppercudalib
     device_colour_factors_data.cu
     device_colour_factors_data.cuh
     device_event_data.cu
@@ -149,44 +149,44 @@ if (CUDA_FOUND)
     sm.cu
   )
 
-  target_link_libraries(bg2 bg2cudalib ${CUDA_curand_LIBRARY})
+  target_link_libraries(pepper peppercudalib ${CUDA_curand_LIBRARY})
 
   if (TARGET Thrust)
     # use modern method to add the include directory for Thrust
-    target_link_libraries(bg2 Thrust)
+    target_link_libraries(pepper Thrust)
   else()
     # fall back to legacy method to add the include directory for Thrust
-    target_include_directories(bg2lib PUBLIC ${THRUST_INCLUDE_DIR})
-    target_include_directories(bg2cudalib PUBLIC ${THRUST_INCLUDE_DIR})
-    target_include_directories(bg2 PUBLIC ${THRUST_INCLUDE_DIR})
+    target_include_directories(pepperlib PUBLIC ${THRUST_INCLUDE_DIR})
+    target_include_directories(peppercudalib PUBLIC ${THRUST_INCLUDE_DIR})
+    target_include_directories(pepper PUBLIC ${THRUST_INCLUDE_DIR})
   endif()
 
-  target_compile_features(bg2cudalib PUBLIC cxx_std_17)
+  target_compile_features(peppercudalib PUBLIC cxx_std_17)
 
 endif()
 
 if (HepMC3_FOUND)
-  target_link_libraries(bg2 ${HEPMC3_LIBRARIES})
+  target_link_libraries(pepper ${HEPMC3_LIBRARIES})
 endif()
 
 if (NOT MPI_DISABLED)
   find_package(MPI COMPONENTS CXX)
-  target_link_libraries(bg2lib MPI::MPI_CXX)
+  target_link_libraries(pepperlib MPI::MPI_CXX)
   if (CUDA_FOUND)
-    target_link_libraries(bg2cudalib MPI::MPI_CXX)
+    target_link_libraries(peppercudalib MPI::MPI_CXX)
   endif()
 endif()
 
 if (APES_FOUND)
-  target_link_libraries(bg2 apes Channel Integrator Tools fmt spdlog)
-  target_include_directories(bg2lib PUBLIC ${APES_INCLUDE_DIR})
+  target_link_libraries(pepper apes Channel Integrator Tools fmt spdlog)
+  target_include_directories(pepperlib PUBLIC ${APES_INCLUDE_DIR})
 endif()
 
 if (LHAPDF_FOUND)
-  target_link_libraries(bg2 ${LHAPDF_LIBRARIES})
-  target_include_directories(bg2lib PUBLIC ${LHAPDF_INCLUDE_DIRS})
+  target_link_libraries(pepper ${LHAPDF_LIBRARIES})
+  target_include_directories(pepperlib PUBLIC ${LHAPDF_INCLUDE_DIRS})
 endif()
 
-target_compile_features(bg2 PRIVATE cxx_std_17)
+target_compile_features(pepper PRIVATE cxx_std_17)
 
-install(TARGETS bg2 DESTINATION bin)
+install(TARGETS pepper DESTINATION bin)

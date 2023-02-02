@@ -1,1 +1,1 @@
-install(FILES defaults.ini DESTINATION share/bg2/examples)
+install(FILES defaults.ini DESTINATION share/pepper/examples)
