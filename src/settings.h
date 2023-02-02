@@ -12,10 +12,12 @@
 #include <vector>
 
 struct Integration_settings {
-  int n_iter_find_mean_weight {10};
-  int n_iter_find_max_weight {3};
-  double n_nonzero_min_growth_factor {1.0};
-  double n_nonzero_min {10000.0};
+  int n_iter_phase_opt {10};
+  int n_iter_phase_int {3};
+  double n_nonzero_min_growth_factor_phase_opt {1.0};
+  double n_nonzero_min_growth_factor_phase_int {1.0};
+  double n_nonzero_min_phase_opt {10000.0};
+  double n_nonzero_min_phase_int {10000.0};
   bool use_cached_results_if_possible {true};
 };
 
