@@ -1,16 +1,20 @@
 #include "process.h"
 #include "config.h"
 #include "event_data.h"
+#include "paths.h"
 #include "rng.h"
 #include "settings.h"
+#include <filesystem>
 #include <numeric>
 
+namespace fs = std::filesystem;
+
 Process::Process(const Settings& s, const SM_parameters& sm) :
-  _summing_enabled {s.process_summing_enabled}
+  _summing_enabled {s.process_summing_enabled},
+  should_optimise {true}
 {
-  // TODO: extract optimisation data handling (for adapting the selection
-  // weights) from Generator to this class
-  (void)should_optimise;
+  // TODO: finalise extracting optimisation data handling (for adapting the
+  // selection weights) from Generator to this class
 
   for (const auto& spec : s.process_specs) {
     procs.emplace_back(spec, sm);
@@ -68,6 +72,51 @@ Process::Process(const Settings& s, const SM_parameters& sm) :
           helicities_masks[p].set_enabled(i, false);
       }
     }
+  }
+
+  Paths::create_paths(s, *this);
+
+  // try to load w_max from the cache
+  // TODO: On MPI, we should load this only on the main rank, and then
+  // broadcast.
+  fs::path unweighting_path {Paths::cache + "/unweighting"};
+  if (fs::exists(unweighting_path) &&
+      s.phase_space_settings.use_cached_results_if_possible) {
+    VERBOSE("Will use cached results");
+    std::ifstream file {unweighting_path.string()};
+
+    file >> _expected_efficiency;
+    VERBOSE("-> expected overall efficiency: ", _expected_efficiency * 100, " %");
+
+    std::vector<double> w_max(_n_procs);
+    for (int i {0}; i < _n_procs; ++i) {
+      file >> w_max[i];
+      VERBOSE("-> ", procs[i].uid(), ": w_max = ", w_max[i]);
+      unweighters[i].w_max = w_max[i];
+    }
+
+    set_selection_weights_from_stream(file);
+
+    VERBOSE("Done");
+    should_optimise = false;
+  }
+}
+
+void Process::stop_optimisation(double expected_efficiency)
+{
+  _expected_efficiency = expected_efficiency;
+  should_optimise = false;
+
+  if (Mpi::is_main_rank()) {
+    fs::path unweighting_path {Paths::cache + "/unweighting"};
+    std::ofstream file {unweighting_path.string()};
+
+    file << expected_efficiency << '\n';
+
+    for (int i {0}; i < _n_procs; ++i)
+      file << unweighters[i].w_max << '\n';
+
+    write_selection_weights_to_stream(file);
   }
 }
 

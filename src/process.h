@@ -123,6 +123,12 @@ public:
       ps_gen->set_fixed_momenta(mom);
   }
 
+  void stop_optimisation(double expected_efficiency);
+
+  bool is_optimised() const { return !should_optimise; }
+
+  double expected_efficiency() const { return _expected_efficiency; }
+
 private:
   int _n_procs {0};
   int n {0};
@@ -140,6 +146,7 @@ private:
   // summing and sampling
   bool _summing_enabled {false};
   bool should_optimise {true};
+  double _expected_efficiency {1.0};
   std::vector<double> selection_weights;
 };
 

@@ -7,11 +7,8 @@
 #include "settings.h"
 #include "timing.h"
 #include <boost/histogram.hpp>
-#include <filesystem>
 #include <fstream>
 #include <iomanip>
-
-namespace fs = std::filesystem;
 
 Generator::Generator(const Settings& s, const SM_parameters& sm)
     : proc {s, sm},
@@ -26,8 +23,6 @@ Generator::Generator(const Settings& s, const SM_parameters& sm)
       pdf {s},
       ps_settings {s.phase_space_settings}
 {
-  Paths::create_paths(s, proc);
-
   // Only when an external lepton pair is present, we need to do another
   // recursion pass with the Z as a propagator (instead of the photon).
   if (proc.n_lepton_pairs() > 0 && sm.ew.z_enabled)
@@ -170,31 +165,15 @@ void Generator::setup_unweighting()
          "optimise) ...");
 
   const int batch_size {evt.batch_size()};
-  proc.set_summing_enabled(ps_settings.optimisation.process_summing);
 
-  // try to load w_max from the cache
-  // FIXME: do we want to have a single folder per process or do we want one per
-  // Flavor Process Group
-  // FIXME: need to do this once per flavor process group
-  // FIXME: hence let the cache read-in be handled by the process group
-  fs::path unweighting_path {Paths::cache + "/unweighting"};
-  if (fs::exists(unweighting_path) &&
-      ps_settings.use_cached_results_if_possible) {
-    std::ifstream file {unweighting_path.string()};
-    double w_max, eff;
-    file >> w_max;
-    file >> eff;
-    proc.set_selection_weights_from_stream(file);
-    VERBOSE("Will use cached results");
-    VERBOSE("-> maximum weight: ", w_max);
-    VERBOSE("-> expected overall efficiency: ", eff * 100, " %");
-    VERBOSE("Done");
-    // FIXME: setup unweighter.w_max for all unweighters
-    //proc.unweighter().w_max = w_max;
+  if (proc.is_optimised()) {
     if (event_writer)
-      event_writer->set_expected_n_nonzero_per_batch(eff * batch_size);
+      event_writer->set_expected_n_nonzero_per_batch(
+          proc.expected_efficiency() * batch_size);
     return;
   }
+
+  proc.set_summing_enabled(ps_settings.optimisation.process_summing);
 
   // Make weight histograms
   using namespace boost::histogram;
@@ -431,14 +410,9 @@ void Generator::setup_unweighting()
     event_writer->set_expected_n_nonzero_per_batch(
         phasespace_efficiency * unweighting_efficiency * batch_size);
 
-  if (Mpi::is_main_rank()) {
-    std::ofstream file {unweighting_path.string()};
-    // FIXME: this does not work properly at the moment
-    // cf. FIXME at the beginning of method
-    file << w_max << '\n';
-    file << phasespace_efficiency * unweighting_efficiency << '\n';
-    proc.write_selection_weights_to_stream(file);
+  proc.stop_optimisation(unweighting_efficiency);
 
+  if (Mpi::is_main_rank()) {
     if (diagnostic_output_enabled) {
       // Output weight histogram in CSV format
       std::ofstream f {Paths::diagnostics + "/weight_histogram.dat"};
