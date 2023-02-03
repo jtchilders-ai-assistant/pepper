@@ -118,6 +118,7 @@ public:
       ps_gen->set_fixed_momenta(mom);
   }
 
+  void start_optimisation();
   void stop_optimisation(double expected_efficiency);
 
   bool is_optimised() const { return !should_optimise; }
@@ -137,6 +138,11 @@ private:
   std::vector<Helicity_configurations_mask> helicities_masks;
   std::vector<std::unique_ptr<Phase_space_generator>> ps_gens;
   std::vector<Unweighter> unweighters;
+
+  // optimisation
+  // TODO: migrate vector of weight histograms here to meke
+  // Generator::setup_unweighting more lean
+  // histogram<decltype(a), S>
 
   // summing and sampling
   bool _summing_enabled {false};

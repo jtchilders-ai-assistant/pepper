@@ -171,6 +171,8 @@ void Generator::setup_unweighting()
     return;
   }
 
+  proc.start_optimisation();
+
   VERBOSE("");
   STATUS("Run unweighting optimisation step 1/2 (find mean weight and "
          "optimise) ...");

@@ -100,6 +100,11 @@ Process::Process(const Settings& s, const SM_parameters& sm)
   }
 }
 
+void Process::start_optimisation()
+{
+  assert(should_optimise);
+}
+
 void Process::stop_optimisation(double expected_efficiency)
 {
   _expected_efficiency = expected_efficiency;
