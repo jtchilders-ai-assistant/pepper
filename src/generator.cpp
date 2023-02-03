@@ -28,7 +28,8 @@ Generator::Generator(const Settings& s, const SM_parameters& sm)
   if (proc.n_lepton_pairs() > 0 && sm.ew.z_enabled)
     active_neutral_gauge_bosons.push_back(Z);
 
-  event_writer = create_event_writer(s, proc);
+  if (s.batch_size * s.n_batches > 0)
+    event_writer = create_event_writer(s, proc);
 }
 
 Generator::~Generator()
