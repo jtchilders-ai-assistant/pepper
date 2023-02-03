@@ -86,8 +86,8 @@ void Generator::optimise()
     // You can test this by just commenting out the fill line.
     rng.fill(_evt);
 
-    // If we want to combine flavour processes with different final states
-    // into one process, we should move this in the loop below.
+    // We can use the same phase-space point for all flavour channels of our
+    // process. Hence let's fill it and check cuts once for all of them.
     proc.reset();
     proc.advance(_evt);
     proc.ps_generator()->fill_momenta(_evt);

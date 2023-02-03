@@ -43,7 +43,6 @@ struct Settings {
   // main settings
   std::vector<std::string> process_specs {"d u -> d u"};
   bool process_summing_enabled {false};
-  std::string process {"d u -> d u"};
   int batch_size {1};
   int n_batches {1};
   Helicity_settings helicity_settings;
