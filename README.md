@@ -1,7 +1,7 @@
 # Pepper
 
 Pepper
-(**P**ortable **E**ngine for the **P**roduction of **P**arton-level **E**vent **R**ealisations)
+(**P**ortable **E**ngine for the **P**roduction of **P**arton-level **E**vent **R**ecords)
 is an efficent parton-level event generator
 to simulate high-energy physics at colliders such as the LHC.
 
