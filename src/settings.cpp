@@ -29,7 +29,7 @@ bool stob(const std::string& s)
 
 Settings::Settings()
 {
-  data_path = get_environment_variable("BG2_DATA_PATH", data_path);
+  data_path = get_environment_variable("PEPPER_DATA_PATH", data_path);
 }
 
 void Settings::read(int argc, char** argv)
