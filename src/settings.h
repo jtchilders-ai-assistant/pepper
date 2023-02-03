@@ -22,7 +22,7 @@ struct Phase_space_settings {
     int n_iter {10};
     double n_nonzero_min {10000.0};
     double n_nonzero_min_growth_factor {1.0};
-    bool process_summing {true};
+    bool selection_weights_ignored {true};
   };
 
   std::string generator {"Rambo"};
@@ -42,7 +42,6 @@ struct Settings {
 
   // main settings
   std::vector<std::string> process_specs {"d u -> d u"};
-  bool process_summing_enabled {false};
   int batch_size {1};
   int n_batches {1};
   Helicity_settings helicity_settings;

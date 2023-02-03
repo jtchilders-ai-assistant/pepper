@@ -42,7 +42,6 @@ int main(int argc, char** argv)
   doctest::Context context(argc, argv);
   dt_removed args(argv);
   settings.helicity_settings.treatment = Helicity_treatment::summed;
-  settings.process_summing_enabled = true;
   settings.batch_size = 1;
   settings.n_batches = 1;
   settings.me2_only = true;

@@ -73,7 +73,8 @@ void Generator::optimise()
   Helicity_configurations _hel_conf {hel_settings, proc.n_ptcl()};
   Event_data _evt {proc, hel_settings, 1};
 
-  const bool was_process_summing_enabled {proc.set_summing_enabled(true)};
+  const bool was_process_summing_enabled {proc.summing_enabled()};
+  proc.set_summing_enabled(true);
 
   for (int b {0}; b < 1; ++b) {
     // TODO: Accidentally, we found that setting all momenta to zero
@@ -174,7 +175,10 @@ void Generator::setup_unweighting()
   STATUS("Run unweighting optimisation step 1/2 (find mean weight and "
          "optimise) ...");
 
-  proc.set_summing_enabled(ps_settings.optimisation.process_summing);
+  const bool was_process_summing_enabled {proc.summing_enabled()};
+  if (ps_settings.optimisation.selection_weights_ignored) {
+    proc.set_summing_enabled(true);
+  }
 
   // Make weight histograms
   using namespace boost::histogram;
@@ -328,7 +332,10 @@ void Generator::setup_unweighting()
         proc.ps_generator()->stop_optimisation();
       mean_weight = result.sum / result.n_nonzero;
       phasespace_efficiency = double(result.n_nonzero) / result.n_trials;
-      proc.set_summing_enabled(ps_settings.integration.process_summing);
+      proc.set_summing_enabled(was_process_summing_enabled);
+      if (ps_settings.integration.selection_weights_ignored) {
+        proc.set_summing_enabled(true);
+      }
       VERBOSE("-> mean non-zero weight: ", mean_weight);
       VERBOSE("Done");
       n_iter = -1;
@@ -351,6 +358,8 @@ void Generator::setup_unweighting()
     n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
 
   } // end iter loop
+
+  proc.set_summing_enabled(was_process_summing_enabled);
 
   // synchronise histograms from all workers
 

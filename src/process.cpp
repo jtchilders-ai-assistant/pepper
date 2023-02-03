@@ -9,9 +9,9 @@
 
 namespace fs = std::filesystem;
 
-Process::Process(const Settings& s, const SM_parameters& sm) :
-  _summing_enabled {s.process_summing_enabled},
-  should_optimise {true}
+Process::Process(const Settings& s, const SM_parameters& sm)
+    : _summing_enabled {false},
+      should_optimise {true}
 {
   // TODO: finalise extracting optimisation data handling (for adapting the
   // selection weights) from Generator to this class
@@ -28,8 +28,8 @@ Process::Process(const Settings& s, const SM_parameters& sm) :
     ps_gens.push_back(create_phase_space_generator(s, _proc));
   n = procs.front().n_ptcl();
   _n_procs = procs.size();
-  // if (_n_procs < 2)
-  //   _summing_enabled = true;
+  if (_n_procs < 2)
+    _summing_enabled = true;
   selection_weights.resize(_n_procs, 1.0 / double(_n_procs));
 
   // set up helicity masking
@@ -213,8 +213,6 @@ bool Process::advance(Event_data& evt)
 void Process::set_selection_weights_from_means(
     const std::vector<MC_result>& results)
 {
-  if (_summing_enabled)
-    return;
   for (int i {0}; i < _n_procs; ++i) {
     selection_weights[i] = results[i].mean();
   }
@@ -228,8 +226,6 @@ void Process::set_selection_weights_from_means(
 void Process::set_selection_weights_from_variances(
     const std::vector<MC_result>& results)
 {
-  if (_summing_enabled)
-    return;
   for (int i {0}; i < _n_procs; ++i) {
     selection_weights[i] = pow(results[i].stddev(), 2.0);
   }
@@ -260,8 +256,6 @@ void Process::set_selection_weights_from_weight_maxs(
 
 void Process::set_selection_weights_from_stream(std::istream& s)
 {
-  if (_summing_enabled)
-    return;
   for (int i{0}; i < _n_procs; ++i) {
     s >> selection_weights[i];
   }
@@ -269,8 +263,6 @@ void Process::set_selection_weights_from_stream(std::istream& s)
 
 void Process::write_selection_weights_to_stream(std::ostream& s)
 {
-  if (_summing_enabled)
-    return;
   for (int i{0}; i < _n_procs; ++i) {
     s << selection_weights[i] << '\n';
   }

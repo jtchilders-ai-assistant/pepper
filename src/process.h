@@ -105,12 +105,7 @@ public:
   bool advance(Event_data&);
 
   bool summing_enabled() const { return _summing_enabled; }
-  bool set_summing_enabled(bool flag)
-  {
-    const bool old_flag {_summing_enabled};
-    _summing_enabled = flag;
-    return old_flag;
-  }
+  void set_summing_enabled(bool flag) { _summing_enabled = flag; }
 
   int current() const { return _current; }
   int n_procs() const { return _n_procs; }

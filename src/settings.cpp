@@ -270,8 +270,6 @@ void Settings::read(int argc, char** argv)
                 to_helicity_summing_options(value);
           }
         }
-        else if (key == "process_summing")
-          process_summing_enabled = stob(value);
       }
 
       else if (section == "events") {
@@ -286,33 +284,18 @@ void Settings::read(int argc, char** argv)
       else if (section == "phase_space") {
         if (key == "integrator")
           phase_space_settings.generator = value;
-        else if (key == "n_iter") {
-          phase_space_settings.optimisation.n_iter = std::stoi(value);
-          phase_space_settings.integration.n_iter = std::stoi(value);
-        }
-        else if (key == "n_nonzero_min_growth_factor") {
-          phase_space_settings.optimisation.n_nonzero_min_growth_factor =
-              std::stod(value);
-          phase_space_settings.integration.n_nonzero_min_growth_factor =
-              std::stod(value);
-        }
-        else if (key == "n_nonzero_min") {
-          phase_space_settings.optimisation.n_nonzero_min = std::stoi(value);
-          phase_space_settings.integration.n_nonzero_min = std::stoi(value);
-        }
-        else if (key == "process_summing") {
-          phase_space_settings.optimisation.process_summing = stob(value);
-          phase_space_settings.integration.process_summing = stob(value);
-        }
         else if (key == "use_cached_results")
           phase_space_settings.use_cached_results_if_possible = stob(value);
-        else if (key == "apes.n_s_channels")
+      }
+
+      else if (section == "phase_space.apes") {
+        if (key == "n_s_channels")
           phase_space_settings.generator_settings.n_s_channels =
               std::stoi(value);
-        else if (key == "apes.start_vegas_bins")
+        else if (key == "start_vegas_bins")
           phase_space_settings.generator_settings.start_vegas_bins =
               std::stoi(value);
-        else if (key == "apes.max_vegas_bins")
+        else if (key == "max_vegas_bins")
           phase_space_settings.generator_settings.max_vegas_bins =
               std::stoi(value);
       }
@@ -325,8 +308,9 @@ void Settings::read(int argc, char** argv)
               std::stod(value);
         else if (key == "n_nonzero_min")
           phase_space_settings.optimisation.n_nonzero_min = std::stoi(value);
-        else if (key == "process_summing")
-          phase_space_settings.optimisation.process_summing = stob(value);
+        else if (key == "selection_weights_ignored")
+          phase_space_settings.optimisation.selection_weights_ignored =
+              stob(value);
       }
 
       else if (section == "phase_space.integration") {
@@ -337,8 +321,9 @@ void Settings::read(int argc, char** argv)
               std::stod(value);
         else if (key == "n_nonzero_min")
           phase_space_settings.integration.n_nonzero_min = std::stoi(value);
-        else if (key == "process_summing")
-          phase_space_settings.integration.process_summing = stob(value);
+        else if (key == "selection_weights_ignored")
+          phase_space_settings.integration.selection_weights_ignored =
+              stob(value);
       }
 
       else if (section == "pdf") {
