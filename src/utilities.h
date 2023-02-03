@@ -1,5 +1,5 @@
-#ifndef BG2_UTILITIES_H
-#define BG2_UTILITIES_H
+#ifndef PEPPER_UTILITIES_H
+#define PEPPER_UTILITIES_H
 
 #include <sstream>
 #include <string>

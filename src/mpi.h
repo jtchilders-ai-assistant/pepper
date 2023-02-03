@@ -1,5 +1,5 @@
-#ifndef BG2_MPI_H
-#define BG2_MPI_H
+#ifndef PEPPER_MPI_H
+#define PEPPER_MPI_H
 
 #include "config.h"
 #include <array>

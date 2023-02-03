@@ -1,5 +1,5 @@
-#ifndef BG2_PROCESS_H
-#define BG2_PROCESS_H
+#ifndef PEPPER_PROCESS_H
+#define PEPPER_PROCESS_H
 
 #include "sm.h"
 

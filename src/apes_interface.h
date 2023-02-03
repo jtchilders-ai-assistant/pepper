@@ -1,5 +1,5 @@
-#ifndef BG2_APES_INTERFACE_H
-#define BG2_APES_INTERFACE_H
+#ifndef PEPPER_APES_INTERFACE_H
+#define PEPPER_APES_INTERFACE_H
 
 #include "event_data.h"
 #include "phase_space.h"
@@ -7,14 +7,14 @@
 
 // Apes includes
 #include "compiler_warning_macros.h"
-BG2_SUPPRESS_COMMON_WARNINGS_PUSH
+PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "Channel/Channel.hh"
 #include "Channel/ChannelNode.hh"
 #include "Channel/Integrand.hh"
 #include "Channel/MultiChannel.hh"
 #include "Model/Model.hh"
 #include "Tools/Cuts.hh"
-BG2_SUPPRESS_COMMON_WARNINGS_POP
+PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 
 namespace detail {
 struct Cuts_data;

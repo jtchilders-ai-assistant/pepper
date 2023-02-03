@@ -1,5 +1,5 @@
-#ifndef BG2_PATHS_H
-#define BG2_PATHS_H
+#ifndef PEPPER_PATHS_H
+#define PEPPER_PATHS_H
 
 #include "print.h"
 #include "process.h"
@@ -18,12 +18,12 @@ inline void create_paths(const Settings& s, const Process& proc_group)
 {
   const std::string process_uid {proc_group.uid()};
 
-  cache = "bg2_cache/" + process_uid;
+  cache = "pepper_cache/" + process_uid;
   DEBUG("Create cache directory: " + cache);
   fs::create_directories({cache});
 
   if (s.diagnostic_output_enabled) {
-    diagnostics = "bg2_diagnostics/" + process_uid;
+    diagnostics = "pepper_diagnostics/" + process_uid;
     DEBUG("Create diagnostics directory: " + diagnostics);
     fs::create_directories({diagnostics});
   }

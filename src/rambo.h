@@ -1,5 +1,5 @@
-#ifndef BG2_MASSLESS_RAMBO_H
-#define BG2_MASSLESS_RAMBO_H
+#ifndef PEPPER_MASSLESS_RAMBO_H
+#define PEPPER_MASSLESS_RAMBO_H
 
 #include "phase_space.h"
 #include "timing.h"

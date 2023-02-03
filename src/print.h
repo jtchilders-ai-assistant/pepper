@@ -1,5 +1,5 @@
-#ifndef BG2_PRINT_H
-#define BG2_PRINT_H
+#ifndef PEPPER_PRINT_H
+#define PEPPER_PRINT_H
 
 #include "config.h"
 #include "mpi.h"

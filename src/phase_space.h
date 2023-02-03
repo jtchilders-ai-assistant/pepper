@@ -1,5 +1,5 @@
-#ifndef BG2_PHASE_SPACE_H
-#define BG2_PHASE_SPACE_H
+#ifndef PEPPER_PHASE_SPACE_H
+#define PEPPER_PHASE_SPACE_H
 
 #include "vec4.h"
 #include <memory>

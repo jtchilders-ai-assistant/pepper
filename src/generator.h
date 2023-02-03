@@ -1,5 +1,5 @@
-#ifndef BG2_GENERATOR_H
-#define BG2_GENERATOR_H
+#ifndef PEPPER_GENERATOR_H
+#define PEPPER_GENERATOR_H
 
 #include "config.h"
 #include "cuts.h"

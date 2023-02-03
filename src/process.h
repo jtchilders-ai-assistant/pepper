@@ -1,5 +1,5 @@
-#ifndef BG2_PROCESS_GROUP_H
-#define BG2_PROCESS_GROUP_H
+#ifndef PEPPER_PROCESS_GROUP_H
+#define PEPPER_PROCESS_GROUP_H
 
 #include "colour_summer.h"
 #include "helicity_configurations.h"
