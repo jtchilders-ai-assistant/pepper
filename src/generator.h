@@ -50,7 +50,6 @@ private:
   BG_recursion bg;
 
   bool me2_only;
-  bool diagnostic_output_enabled;
   std::vector<Ptcl_num> active_neutral_gauge_bosons {PHOTON};
   std::unique_ptr<Event_writer> event_writer;
 

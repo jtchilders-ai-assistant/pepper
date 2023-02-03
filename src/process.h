@@ -2,10 +2,11 @@
 #define PEPPER_PROCESS_GROUP_H
 
 #include "colour_summer.h"
+#include "flavour_process.h"
 #include "helicity_configurations.h"
 #include "helicity_configurations_mask.h"
+#include "histogram.h"
 #include "permutations.h"
-#include "flavour_process.h"
 #include "rambo.h"
 #include "unweighter.h"
 #include "utilities.h"
@@ -43,6 +44,17 @@ public:
   }
 
   const Unweighter& unweighter() const { return unweighters[_current]; }
+
+  Weight_histogram& weight_histogram()
+  {
+    return weight_histograms[_current];
+  }
+
+  Weight_histogram& weight_histogram(int i)
+  {
+    return weight_histograms[i];
+  }
+
 
   std::string uid() const { return join(procs, ","); }
   std::string current_uid() const { return procs[_current].uid(); }
@@ -120,7 +132,8 @@ public:
   }
 
   void start_optimisation();
-  void stop_optimisation(double expected_efficiency);
+  void stop_optimisation(double mean_weight, int n_trials,
+                         double expected_efficiency);
 
   bool is_optimised() const { return !should_optimise; }
 
@@ -143,13 +156,15 @@ private:
   // optimisation
   // TODO: migrate vector of weight histograms here to meke
   // Generator::setup_unweighting more lean
-  // histogram<decltype(a), S>
+  std::vector<Weight_histogram> weight_histograms;
 
   // summing and sampling
   bool _summing_enabled {false};
   bool should_optimise {true};
   double _expected_efficiency {1.0};
   std::vector<double> selection_weights;
+
+  bool diagnostic_output_enabled;
 };
 
 #endif

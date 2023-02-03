@@ -11,7 +11,8 @@ namespace fs = std::filesystem;
 
 Process::Process(const Settings& s, const SM_parameters& sm)
     : _summing_enabled {false},
-      should_optimise {true}
+      should_optimise {true},
+      diagnostic_output_enabled {s.diagnostic_output_enabled}
 {
   // TODO: finalise extracting optimisation data handling (for adapting the
   // selection weights) from Generator to this class
@@ -22,6 +23,7 @@ Process::Process(const Settings& s, const SM_parameters& sm)
     colour_summers.emplace_back(procs.back().qcd_only_uid(),
                                 perms.back().n_qcd(), s);
     unweighters.emplace_back(-1);
+    weight_histograms.push_back(make_weight_histogram());
   }
 
   for (auto _proc : procs)
@@ -105,7 +107,8 @@ void Process::start_optimisation()
   assert(should_optimise);
 }
 
-void Process::stop_optimisation(double expected_efficiency)
+void Process::stop_optimisation(double mean_weight, int n_trials,
+                                double expected_efficiency)
 {
   _expected_efficiency = expected_efficiency;
   should_optimise = false;
@@ -120,6 +123,18 @@ void Process::stop_optimisation(double expected_efficiency)
       file << unweighters[i].w_max << '\n';
 
     write_selection_weights_to_stream(file);
+
+    if (diagnostic_output_enabled) {
+      // output weight histogram in CSV format
+      std::ofstream f {Paths::diagnostics + "/weight_histogram.dat"};
+      f << "#mean_weight=" << mean_weight << '\n';
+      f << "#n_events=" << n_trials << '\n';
+      f << "Weight (left bin edge),Number of events\n";
+      // TODO: output *all* weight histograms, not just the first
+      for (auto x : indexed(weight_histograms[0], boost::histogram::coverage::all)) {
+        f << x.bin(0) << ',' << *x << '\n';
+      }
+    }
   }
 }
 

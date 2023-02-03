@@ -19,7 +19,6 @@ Generator::Generator(const Settings& s, const SM_parameters& sm)
       evt {proc, hel_conf.settings(), s.batch_size},
       bg {proc.n_ptcl(), sm},
       me2_only {s.me2_only},
-      diagnostic_output_enabled {s.diagnostic_output_enabled},
       pdf {s},
       ps_settings {s.phase_space_settings}
 {
@@ -182,15 +181,6 @@ void Generator::setup_unweighting()
     proc.set_summing_enabled(true);
   }
 
-  // Make weight histograms
-  using namespace boost::histogram;
-  axis::regular<double, axis::transform::log> r_log {100, 1.0e-4, 1.0e6};
-  auto h = make_histogram(r_log);
-  std::vector weight_histogramms {h};
-  for (int i {1}; i < proc.n_procs(); ++i)
-    weight_histogramms.push_back(make_histogram(r_log));
-
-  // TODO: split this up
   double n_nonzero_min {ps_settings.optimisation.n_nonzero_min};
 
   // the overall Monte-Carlo results (for both steps, or only the max-finding
@@ -257,7 +247,7 @@ void Generator::setup_unweighting()
           partial_iter_results[cp].sum += weight;
           partial_iter_results[cp].sum2 += weight * weight;
           if (weight != 0.0 && did_find_mean) {
-            weight_histogramms[cp](summed_weight / mean_weight);
+            proc.weight_histogram()(summed_weight / mean_weight);
             w_max[cp] = std::max(w_max[cp], summed_weight);
           }
         }
@@ -383,12 +373,12 @@ void Generator::setup_unweighting()
 
   for (int i {0}; i < proc.n_procs(); ++i) {
     const auto res_i = partial_find_max_result[i];
-    const auto h_i = weight_histogramms[i];
+    const auto& h_i = proc.weight_histogram(i);
     const double mean_weight_i = res_i.sum / res_i.n_nonzero;
     double sum {0.0};
     double w_max_from_histo {1.0e6 * mean_weight_i};
     double last_nonzero {w_max_from_histo};
-    for (auto x : indexed(h_i, coverage::all)) {
+    for (auto x : indexed(h_i, boost::histogram::coverage::all)) {
       sum += (*x) * x.bin(0).lower();
       if (sum >= non_overweight_weight_sum) {
         w_max_from_histo = x.bin(0).upper() * mean_weight_i;
@@ -422,21 +412,9 @@ void Generator::setup_unweighting()
     event_writer->set_expected_n_nonzero_per_batch(
         phasespace_efficiency * unweighting_efficiency * batch_size);
 
-  proc.stop_optimisation(unweighting_efficiency);
-
-  if (Mpi::is_main_rank()) {
-    if (diagnostic_output_enabled) {
-      // Output weight histogram in CSV format
-      std::ofstream f {Paths::diagnostics + "/weight_histogram.dat"};
-      f << "#mean_weight=" << mean_weight << '\n';
-      // FIXME output the correct trials
-      f << "#n_events=" << partial_find_max_result[0].n_trials << '\n';
-      f << "Weight (left bin edge),Number of events\n";
-      for (auto x : indexed(h, coverage::all)) {
-        f << x.bin(0) << ',' << *x << '\n';
-      }
-    }
-  }
+  // FIXME: output the correct trials
+  proc.stop_optimisation(mean_weight, partial_find_max_result[0].n_trials,
+                         unweighting_efficiency);
 
   VERBOSE("-> maximum weight: ", w_max);
 
