@@ -161,10 +161,6 @@ void Generator::optimise()
 
 void Generator::setup_unweighting()
 {
-  VERBOSE("");
-  STATUS("Run unweighting optimisation step 1/2 (find mean weight and "
-         "optimise) ...");
-
   const int batch_size {evt.batch_size()};
 
   if (proc.is_optimised()) {
@@ -173,6 +169,10 @@ void Generator::setup_unweighting()
           proc.expected_efficiency() * batch_size);
     return;
   }
+
+  VERBOSE("");
+  STATUS("Run unweighting optimisation step 1/2 (find mean weight and "
+         "optimise) ...");
 
   proc.set_summing_enabled(ps_settings.optimisation.process_summing);
 

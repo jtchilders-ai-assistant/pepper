@@ -18,7 +18,6 @@ Process::Process(const Settings& s, const SM_parameters& sm) :
 
   for (const auto& spec : s.process_specs) {
     procs.emplace_back(spec, sm);
-    VERBOSE("-> ", procs.back().uid());
     perms.emplace_back(procs.back());
     colour_summers.emplace_back(procs.back().qcd_only_uid(),
                                 perms.back().n_qcd(), s);
@@ -82,7 +81,7 @@ Process::Process(const Settings& s, const SM_parameters& sm) :
   fs::path unweighting_path {Paths::cache + "/unweighting"};
   if (fs::exists(unweighting_path) &&
       s.phase_space_settings.use_cached_results_if_possible) {
-    VERBOSE("Will use cached results");
+    VERBOSE("Will use cached results ...");
     std::ifstream file {unweighting_path.string()};
 
     file >> _expected_efficiency;
@@ -97,7 +96,6 @@ Process::Process(const Settings& s, const SM_parameters& sm) :
 
     set_selection_weights_from_stream(file);
 
-    VERBOSE("Done");
     should_optimise = false;
   }
 }
