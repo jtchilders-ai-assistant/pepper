@@ -29,7 +29,7 @@ bool stob(const std::string& s)
 
 Settings::Settings()
 {
-  data_path = get_environment_variable("BG2_DATA_PATH", data_path);
+  data_path = get_environment_variable("PEPPER_DATA_PATH", data_path);
 }
 
 void Settings::read(int argc, char** argv)
@@ -233,10 +233,21 @@ void Settings::read(int argc, char** argv)
     ini_structure["dev"]["fixed_helicities"] = *fn;
   };
 
+  // Before iterating over the sections in the runcard, we sort them. The
+  // reason is that we want to handle a subsection a.b after handling its main
+  // section a. That way, settings in the subsection always take precedence,
+  // regardless of the order in the file.
+  std::vector<std::string> sections;
   for (const auto& [section, collection] : ini_structure) {
-    // println("[", section, "]");
+    sections.push_back(section);
+  }
+  std::sort(sections.begin(), sections.end());
 
-    for (auto const& [key, value] : collection) {
+  // now iterate over the sorted runcard sections
+  for (const auto& section : sections) {
+    //println("[", section, "]");
+
+    for (auto const& [key, value] : ini_structure[section]) {
     // println(key, " = ", value);
 
       if (section == "main") {
@@ -255,7 +266,8 @@ void Settings::read(int argc, char** argv)
         else if (key == "helicity_summing" && stob(value)) {
           helicity_settings.treatment = Helicity_treatment::summed;
           if (value != "true") {
-            helicity_settings.summing_options = to_helicity_summing_options(value);
+            helicity_settings.summing_options =
+                to_helicity_summing_options(value);
           }
         }
       }
@@ -271,23 +283,47 @@ void Settings::read(int argc, char** argv)
 
       else if (section == "phase_space") {
         if (key == "integrator")
-          ps_generator = value;
-        else if (key == "n_iter_mean_weight")
-          integration.n_iter_find_mean_weight = std::stoi(value);
-        else if (key == "n_iter_max_weight")
-          integration.n_iter_find_max_weight = std::stoi(value);
-        else if (key == "n_nonzero_min_growth_factor")
-          integration.n_nonzero_min_growth_factor = std::stod(value);
-        else if (key == "n_nonzero_min")
-          integration.n_nonzero_min = std::stoi(value);
+          phase_space_settings.generator = value;
         else if (key == "use_cached_results")
-          integration.use_cached_results_if_possible = stob(value);
-        else if (key == "apes.n_s_channels")
-          ps_generator_settings.n_s_channels = std::stoi(value);
-        else if (key == "apes.start_vegas_bins")
-          ps_generator_settings.start_vegas_bins = std::stoi(value);
-        else if (key == "apes.max_vegas_bins")
-          ps_generator_settings.max_vegas_bins = std::stoi(value);
+          phase_space_settings.use_cached_results_if_possible = stob(value);
+      }
+
+      else if (section == "phase_space.apes") {
+        if (key == "n_s_channels")
+          phase_space_settings.generator_settings.n_s_channels =
+              std::stoi(value);
+        else if (key == "start_vegas_bins")
+          phase_space_settings.generator_settings.start_vegas_bins =
+              std::stoi(value);
+        else if (key == "max_vegas_bins")
+          phase_space_settings.generator_settings.max_vegas_bins =
+              std::stoi(value);
+      }
+
+      else if (section == "phase_space.optimisation") {
+        if (key == "n_iter")
+          phase_space_settings.optimisation.n_iter = std::stoi(value);
+        else if (key == "n_nonzero_min_growth_factor")
+          phase_space_settings.optimisation.n_nonzero_min_growth_factor =
+              std::stod(value);
+        else if (key == "n_nonzero_min")
+          phase_space_settings.optimisation.n_nonzero_min = std::stoi(value);
+        else if (key == "selection_weights_ignored")
+          phase_space_settings.optimisation.selection_weights_ignored =
+              stob(value);
+      }
+
+      else if (section == "phase_space.integration") {
+        if (key == "n_iter")
+          phase_space_settings.integration.n_iter = std::stoi(value);
+        else if (key == "n_nonzero_min_growth_factor")
+          phase_space_settings.integration.n_nonzero_min_growth_factor =
+              std::stod(value);
+        else if (key == "n_nonzero_min")
+          phase_space_settings.integration.n_nonzero_min = std::stoi(value);
+        else if (key == "selection_weights_ignored")
+          phase_space_settings.integration.selection_weights_ignored =
+              stob(value);
       }
 
       else if (section == "pdf") {

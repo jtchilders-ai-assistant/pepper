@@ -7,14 +7,14 @@
 #include "kernel_macros.h"
 
 CUDA_CALLABLE inline void unweight_kernel(KERNEL_EVT_DATA_T& evt, int i,
-                                          double w_max)
+                                          double w_max, double weight_factor)
 {
   if (evt.w(i) == 0.0) {
     return;
   }
   double rel_w {evt.w(i) * evt.me2(i) / w_max};
   if (evt.r_unweighting(i) < rel_w) {
-    evt.w(i) = std::max(1.0, rel_w) * w_max / evt.me2(i);
+    evt.w(i) = std::max(1.0, rel_w) * w_max / evt.me2(i) / weight_factor;
   }
   else {
     evt.w(i) = 0.0;

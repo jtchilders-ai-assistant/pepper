@@ -2,3 +2,4 @@ BreakBeforeBraces: Stroustrup
 PointerAlignment: Left
 SpaceBeforeCpp11BracedList: true
 IndentWidth: 2
+PackConstructorInitializers: CurrentLine

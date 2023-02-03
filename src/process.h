@@ -7,6 +7,7 @@
 #include "permutations.h"
 #include "flavour_process.h"
 #include "rambo.h"
+#include "unweighter.h"
 #include "utilities.h"
 #include <memory>
 
@@ -21,18 +22,27 @@ public:
   // selection weights
   void set_selection_weights_from_means(const std::vector<MC_result>&);
   void set_selection_weights_from_variances(const std::vector<MC_result>&);
+  void set_selection_weights_from_weight_maxs(const std::vector<double>&);
   void set_selection_weights_from_stream(std::istream&);
   void write_selection_weights_to_stream(std::ostream&);
 
   // FIXME: We probably need phase-space generators for all processes, not just
   // for the ones of the first process of the process group, this is just a
   // mock-up to test single-process setups.
-  Phase_space_generator* ps_generator() const { return ps_gens[0].get(); }
+  Phase_space_generator* ps_generator() const
+  {
+    const int id = _current ? _current != -1 : 0;
+    return ps_gens[id].get();
+  }
+  Phase_space_generator* ps_generator(int i) const { return ps_gens[i].get(); }
+
   const Permutations& permutations() const { return perms[_current]; }
   const Colour_summer& colour_summer() const
   {
     return colour_summers[_current];
   }
+
+  const Unweighter& unweighter() const { return unweighters[_current]; }
 
   std::string uid() const { return join(procs, ","); }
   std::string current_uid() const { return procs[_current].uid(); }
@@ -74,6 +84,16 @@ public:
     }
     return fac;
   }
+  double sampling_factor(int i) const
+  {
+    double fac {1.0};
+    if (!_summing_enabled) {
+      fac *= 1.0 / selection_weights[i];
+    }
+    return fac;
+  }
+
+  double selection_weight(int i) const { return selection_weights[i]; }
 
   void reset_me2(Event_data& evt) const
   {
@@ -85,17 +105,25 @@ public:
   bool advance(Event_data&);
 
   bool summing_enabled() const { return _summing_enabled; }
-  bool set_summing_enabled(bool flag)
-  {
-    const bool old_flag {_summing_enabled};
-    _summing_enabled = flag;
-    return old_flag;
-  }
+  void set_summing_enabled(bool flag) { _summing_enabled = flag; }
 
   int current() const { return _current; }
   int n_procs() const { return _n_procs; }
 
   const Flavour_process& operator[](int i) { return procs[i]; }
+
+  void set_fixed_momenta(std::vector<Vec4> mom)
+  {
+    for (auto& ps_gen : ps_gens)
+      ps_gen->set_fixed_momenta(mom);
+  }
+
+  void start_optimisation();
+  void stop_optimisation(double expected_efficiency);
+
+  bool is_optimised() const { return !should_optimise; }
+
+  double expected_efficiency() const { return _expected_efficiency; }
 
 private:
   int _n_procs {0};
@@ -108,13 +136,18 @@ private:
   std::vector<Permutations> perms;
   std::vector<Colour_summer> colour_summers;
   std::vector<Helicity_configurations_mask> helicities_masks;
-  // NOTE: We anticipate using pointers to an abstract phase-space generator
-  // superclass, hence using pointer.
   std::vector<std::unique_ptr<Phase_space_generator>> ps_gens;
+  std::vector<Unweighter> unweighters;
+
+  // optimisation
+  // TODO: migrate vector of weight histograms here to meke
+  // Generator::setup_unweighting more lean
+  // histogram<decltype(a), S>
 
   // summing and sampling
   bool _summing_enabled {false};
   bool should_optimise {true};
+  double _expected_efficiency {1.0};
   std::vector<double> selection_weights;
 };
 

@@ -11,18 +11,25 @@
 #include <unordered_map>
 #include <vector>
 
-struct Integration_settings {
-  int n_iter_find_mean_weight {10};
-  int n_iter_find_max_weight {3};
-  double n_nonzero_min_growth_factor {1.0};
-  double n_nonzero_min {10000.0};
-  bool use_cached_results_if_possible {true};
-};
+struct Phase_space_settings {
+  struct Apes_settings {
+    int n_s_channels {1};
+    int start_vegas_bins {20};
+    int max_vegas_bins {200};
+  };
 
-struct Apes_settings {
-  int n_s_channels {1};
-  int start_vegas_bins {20};
-  int max_vegas_bins {200};
+  struct Warmup_settings {
+    int n_iter {10};
+    double n_nonzero_min {10000.0};
+    double n_nonzero_min_growth_factor {1.0};
+    bool selection_weights_ignored {true};
+  };
+
+  std::string generator {"Rambo"};
+  Apes_settings generator_settings;
+  bool use_cached_results_if_possible {true};
+  Warmup_settings optimisation {10, 1e4, 1.0, true};
+  Warmup_settings integration {3, 1e4, 1.0, false};
 };
 
 // user options (set to their default values)
@@ -35,8 +42,6 @@ struct Settings {
 
   // main settings
   std::vector<std::string> process_specs {"d u -> d u"};
-  bool process_summing_enabled {false};
-  std::string process {"d u -> d u"};
   int batch_size {1};
   int n_batches {1};
   Helicity_settings helicity_settings;
@@ -58,9 +63,7 @@ struct Settings {
   bool unweighting_disabled {false};
 
   // phase-space settings
-  Integration_settings integration;
-  std::string ps_generator {"Rambo"};
-  Apes_settings ps_generator_settings;
+  Phase_space_settings phase_space_settings;
 
   // PDF settings
   bool pdf_disabled {false};

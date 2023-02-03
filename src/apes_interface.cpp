@@ -173,7 +173,7 @@ Apes::Apes(const Flavour_process& proc, const Settings& s)
   auto Apes_cuts = init_cuts(s.cuts, particles, model);
 
   // init Apes settings
-  auto settings = s.ps_generator_settings;
+  auto settings = s.phase_space_settings.generator_settings;
 
   // construct channels, last number is the number of s-channels
   auto mappings = apes::ConstructChannels(s.e_cms, particles, model, Apes_cuts,

@@ -1,36 +1,36 @@
 #include "process.h"
 #include "config.h"
 #include "event_data.h"
+#include "paths.h"
 #include "rng.h"
 #include "settings.h"
+#include <filesystem>
 #include <numeric>
 
-Process::Process(const Settings& s, const SM_parameters& sm) :
-  _summing_enabled {s.process_summing_enabled}
+namespace fs = std::filesystem;
+
+Process::Process(const Settings& s, const SM_parameters& sm)
+    : _summing_enabled {false},
+      should_optimise {true}
 {
-  // TODO: extract optimisation data handling (for adapting the selection
-  // weights) from Generator to this class
-  (void)should_optimise;
+  // TODO: finalise extracting optimisation data handling (for adapting the
+  // selection weights) from Generator to this class
 
   for (const auto& spec : s.process_specs) {
     procs.emplace_back(spec, sm);
-    VERBOSE("-> ", procs.back().uid());
     perms.emplace_back(procs.back());
     colour_summers.emplace_back(procs.back().qcd_only_uid(),
                                 perms.back().n_qcd(), s);
+    unweighters.emplace_back(-1);
   }
-  // FIXME: Until now, we only needed a single RAMBO, since it is neither
-  // optimised nor process-specific.  Now that this gets promoted to a more
-  // generalised and possibly optimised phase-space generator, we possibly need
-  // one such generator per process, which is why we have already put it in a
-  // vector.
-  ps_gens.push_back(create_phase_space_generator(s, procs[0]));
+
+  for (auto _proc : procs)
+    ps_gens.push_back(create_phase_space_generator(s, _proc));
   n = procs.front().n_ptcl();
   _n_procs = procs.size();
   if (_n_procs < 2)
     _summing_enabled = true;
-  if (!_summing_enabled)
-    selection_weights.resize(_n_procs, 1.0 / double(_n_procs));
+  selection_weights.resize(_n_procs, 1.0 / double(_n_procs));
 
   // set up helicity masking
   const int n_helicities {
@@ -71,6 +71,55 @@ Process::Process(const Settings& s, const SM_parameters& sm) :
           helicities_masks[p].set_enabled(i, false);
       }
     }
+  }
+
+  Paths::create_paths(s, *this);
+
+  // try to load w_max from the cache
+  // TODO: On MPI, we should load this only on the main rank, and then
+  // broadcast.
+  fs::path unweighting_path {Paths::cache + "/unweighting"};
+  if (fs::exists(unweighting_path) &&
+      s.phase_space_settings.use_cached_results_if_possible) {
+    VERBOSE("Will use cached results ...");
+    std::ifstream file {unweighting_path.string()};
+
+    file >> _expected_efficiency;
+    VERBOSE("-> expected overall efficiency: ", _expected_efficiency * 100, " %");
+
+    std::vector<double> w_max(_n_procs);
+    for (int i {0}; i < _n_procs; ++i) {
+      file >> w_max[i];
+      VERBOSE("-> ", procs[i].uid(), ": w_max = ", w_max[i]);
+      unweighters[i].w_max = w_max[i];
+    }
+
+    set_selection_weights_from_stream(file);
+
+    should_optimise = false;
+  }
+}
+
+void Process::start_optimisation()
+{
+  assert(should_optimise);
+}
+
+void Process::stop_optimisation(double expected_efficiency)
+{
+  _expected_efficiency = expected_efficiency;
+  should_optimise = false;
+
+  if (Mpi::is_main_rank()) {
+    fs::path unweighting_path {Paths::cache + "/unweighting"};
+    std::ofstream file {unweighting_path.string()};
+
+    file << expected_efficiency << '\n';
+
+    for (int i {0}; i < _n_procs; ++i)
+      file << unweighters[i].w_max << '\n';
+
+    write_selection_weights_to_stream(file);
   }
 }
 
@@ -148,7 +197,7 @@ bool Process::advance(Event_data& evt)
 #endif
       const double r {evt.r_proc()};
       double selector {0.0};
-      for (int i{0}; i < _n_procs; ++i) {
+      for (int i {0}; i < _n_procs; ++i) {
         selector += selection_weights[i];
         if (selector > r) {
           _current = i;
@@ -166,40 +215,52 @@ bool Process::advance(Event_data& evt)
   return true;
 }
 
-void Process::set_selection_weights_from_means(const std::vector<MC_result>& results)
+void Process::set_selection_weights_from_means(
+    const std::vector<MC_result>& results)
 {
-  if (_summing_enabled)
-    return;
-  for (int i{0}; i < _n_procs; ++i) {
+  for (int i {0}; i < _n_procs; ++i) {
     selection_weights[i] = results[i].mean();
   }
   const double sum {std::accumulate(selection_weights.cbegin(),
                                     selection_weights.cend(), 0.0)};
-  for (int i{0}; i < _n_procs; ++i) {
+  for (int i {0}; i < _n_procs; ++i) {
     selection_weights[i] /= sum;
-    //println(i, ": ", selection_weights[i]);
   }
 }
 
-void Process::set_selection_weights_from_variances(const std::vector<MC_result>& results)
+void Process::set_selection_weights_from_variances(
+    const std::vector<MC_result>& results)
 {
-  if (_summing_enabled)
-    return;
-  for (int i{0}; i < _n_procs; ++i) {
+  for (int i {0}; i < _n_procs; ++i) {
     selection_weights[i] = pow(results[i].stddev(), 2.0);
   }
   const double sum {std::accumulate(selection_weights.cbegin(),
                                     selection_weights.cend(), 0.0)};
-  for (int i{0}; i < _n_procs; ++i) {
+  for (int i {0}; i < _n_procs; ++i) {
     selection_weights[i] /= sum;
-    //println(i, ": ", selection_weights[i]);
+  }
+}
+
+void Process::set_selection_weights_from_weight_maxs(
+    const std::vector<double>& w_max)
+{
+  if(w_max.size() != selection_weights.size())
+    ERROR("Sizes of selection weights and max weights do not match.");
+  const double sum {
+      std::accumulate(w_max.cbegin(), w_max.cend(), 0.0)};
+  for (int i {0}; i < _n_procs; ++i)
+    selection_weights[i] = w_max[i] / sum;
+
+  // TODO: Rename this function to reflect that it also updates the unweighting.
+  for (int i {0}; i < _n_procs; ++i) {
+    unweighters[i].w_max = w_max[i];
+    // we need to reapply the selection weights after the unweighting is done
+    unweighters[i].weight_factor = selection_weights[i];
   }
 }
 
 void Process::set_selection_weights_from_stream(std::istream& s)
 {
-  if (_summing_enabled)
-    return;
   for (int i{0}; i < _n_procs; ++i) {
     s >> selection_weights[i];
   }
@@ -207,8 +268,6 @@ void Process::set_selection_weights_from_stream(std::istream& s)
 
 void Process::write_selection_weights_to_stream(std::ostream& s)
 {
-  if (_summing_enabled)
-    return;
   for (int i{0}; i < _n_procs; ++i) {
     s << selection_weights[i] << '\n';
   }

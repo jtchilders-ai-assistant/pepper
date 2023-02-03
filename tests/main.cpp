@@ -42,7 +42,6 @@ int main(int argc, char** argv)
   doctest::Context context(argc, argv);
   dt_removed args(argv);
   settings.helicity_settings.treatment = Helicity_treatment::summed;
-  settings.process_summing_enabled = true;
   settings.batch_size = 1;
   settings.n_batches = 1;
   settings.me2_only = true;
@@ -193,8 +192,7 @@ DOCTEST_TEST_CASE("gggg event")
   s.process_specs = {"g g -> g g"};
   settings.helicity_settings.treatment = Helicity_treatment::summed;
   Generator gen {s, sm};
-  gen.process_group().ps_generator()->set_fixed_momenta(
-      phase_space_points_n4[0]);
+  gen.process_group().set_fixed_momenta(phase_space_points_n4[0]);
   MC_result mc_result = gen.generate_batches(s.n_batches);
 
   Event_data evt {gen.event_data()};
@@ -344,7 +342,7 @@ void check_points(
     for (size_t i {0}; i < phase_space_points.size(); i++) {
       if (proc_results_pair.second.size() <= i)
         break;
-      gen.process_group().ps_generator()->set_fixed_momenta(phase_space_points[i]);
+      gen.process_group().set_fixed_momenta(phase_space_points[i]);
       const MC_result result = gen.generate_batches(s.n_batches);
       const auto reference = proc_results_pair.second[i];
       const auto old_precision = std::cerr.precision(12);
@@ -386,10 +384,6 @@ DOCTEST_TEST_CASE("Single massless QCD-only events")
     {"g g  -> d d*", {0.7218670488035805, 0.861130551920203}},
     {"g d  -> g d", {58.76789594200876, 8.446025714235159}},
     {"g g  -> g g", {77.42359737943518, 95.51685246612145}},
-    // also test if adding two processes works
-    {"d u  -> d u, d d* -> u u*",
-     {25.21538433095478 + 0.6142237962480158,
-      1.683950232971565 + 0.641859476396982}},
   };
   check_points(phase_space_points_n4, me2_results_comix_n4);
 
@@ -402,9 +396,6 @@ DOCTEST_TEST_CASE("Single massless QCD-only events")
     {"d d  -> d d g", {9.114764354629857e-06}},
     {"d d* -> d d* g", {1.271175550851087e-05}},
     {"g g  -> g g g", {0.001206071978388147}},
-    // also test if adding two processes works
-    {"d d*  -> u u* g, g g -> g g g",
-     {1.482336902143919e-06 + 0.001206071978388147}},
   };
   check_points(phase_space_points_n5, me2_results_comix_n5);
 
