@@ -28,9 +28,6 @@ Generator::Generator(const Settings& s, const SM_parameters& sm)
 {
   Paths::create_paths(s, proc);
 
-  for(int i{0}; i<proc.n_procs(); ++i)
-    unweighter.push_back({-1});
-
   // Only when an external lepton pair is present, we need to do another
   // recursion pass with the Z as a propagator (instead of the photon).
   if (proc.n_lepton_pairs() > 0 && sm.ew.z_enabled)
@@ -179,6 +176,7 @@ void Generator::setup_unweighting()
   // FIXME: do we want to have a single folder per process or do we want one per
   // Flavor Process Group
   // FIXME: need to do this once per flavor process group
+  // FIXME: hence let the cache read-in be handled by the process group
   fs::path unweighting_path {Paths::cache + "/unweighting"};
   if (fs::exists(unweighting_path) &&
       ps_settings.use_cached_results_if_possible) {
@@ -191,9 +189,8 @@ void Generator::setup_unweighting()
     VERBOSE("-> maximum weight: ", w_max);
     VERBOSE("-> expected overall efficiency: ", eff * 100, " %");
     VERBOSE("Done");
-    // FIXME: this unweighter is meaningless, needs to be done once per flavor
-    // process group
-    unweighter[0].w_max = w_max;
+    // FIXME: setup unweighter.w_max for all unweighters
+    //proc.unweighter().w_max = w_max;
     if (event_writer)
       event_writer->set_expected_n_nonzero_per_batch(eff * batch_size);
     return;
@@ -428,12 +425,6 @@ void Generator::setup_unweighting()
   // set up unweighting
   proc.set_selection_weights_from_weight_maxs(w_max);
 
-  for (int i {0}; i < proc.n_procs(); ++i) {
-    unweighter[i].w_max = w_max[i];
-    // we need to reapply the selection weights after the unweighting is done
-    unweighter[i].weight_factor = proc.selection_weight(i);
-  }
-
   // FIXME: this is not a real unweighting efficiency
   unweighting_efficiency = mean_weight / w_max[0];
   if (event_writer)
@@ -507,8 +498,8 @@ MC_result Generator::generate_batches(int n_batches)
         evaluate_points(evt);
       }
 
-      if (unweighter[proc.current()].enabled()) {
-        unweighter[proc.current()].unweight(evt);
+      if (proc.unweighter().enabled()) {
+        proc.unweighter().unweight(evt);
         n_nonzero = evt.n_nonzero();
       }
 
@@ -586,7 +577,7 @@ MC_result Generator::generate_batches(int n_batches)
     unw_eff = result.n_nonzero / double(result.n_nonzero_after_cuts);
 
   VERBOSE("-> phase-space efficiency: ", ps_eff * 100.0, " %");
-  if (unweighter[proc.current()].enabled()) {
+  if (proc.unweighter().enabled()) {
     VERBOSE("-> unweighting efficiency: ", unw_eff * 100.0, " %");
   }
   VERBOSE("Done");

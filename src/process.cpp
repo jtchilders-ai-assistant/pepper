@@ -18,6 +18,7 @@ Process::Process(const Settings& s, const SM_parameters& sm) :
     perms.emplace_back(procs.back());
     colour_summers.emplace_back(procs.back().qcd_only_uid(),
                                 perms.back().n_qcd(), s);
+    unweighters.emplace_back(-1);
   }
 
   for (auto _proc : procs)
@@ -196,11 +197,18 @@ void Process::set_selection_weights_from_weight_maxs(
     const std::vector<double>& w_max)
 {
   if(w_max.size() != selection_weights.size())
-    ERROR("Size of selection weights and max weights does not match");
+    ERROR("Sizes of selection weights and max weights do not match.");
   const double sum {
       std::accumulate(w_max.cbegin(), w_max.cend(), 0.0)};
   for (int i {0}; i < _n_procs; ++i)
     selection_weights[i] = w_max[i] / sum;
+
+  // TODO: Rename this function to reflect that it also updates the unweighting.
+  for (int i {0}; i < _n_procs; ++i) {
+    unweighters[i].w_max = w_max[i];
+    // we need to reapply the selection weights after the unweighting is done
+    unweighters[i].weight_factor = selection_weights[i];
+  }
 }
 
 void Process::set_selection_weights_from_stream(std::istream& s)

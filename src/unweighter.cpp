@@ -2,7 +2,7 @@
 #include "event_data.h"
 #include "unweight_kernel.h"
 
-void Unweighter::unweight(Event_data& evt)
+void Unweighter::unweight(Event_data& evt) const
 {
   if (w_max <= 0.0)
     return;

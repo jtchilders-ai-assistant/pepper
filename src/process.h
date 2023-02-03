@@ -7,6 +7,7 @@
 #include "permutations.h"
 #include "flavour_process.h"
 #include "rambo.h"
+#include "unweighter.h"
 #include "utilities.h"
 #include <memory>
 
@@ -40,6 +41,8 @@ public:
   {
     return colour_summers[_current];
   }
+
+  const Unweighter& unweighter() const { return unweighters[_current]; }
 
   std::string uid() const { return join(procs, ","); }
   std::string current_uid() const { return procs[_current].uid(); }
@@ -131,9 +134,8 @@ private:
   std::vector<Permutations> perms;
   std::vector<Colour_summer> colour_summers;
   std::vector<Helicity_configurations_mask> helicities_masks;
-  // NOTE: We anticipate using pointers to an abstract phase-space generator
-  // superclass, hence using pointer.
   std::vector<std::unique_ptr<Phase_space_generator>> ps_gens;
+  std::vector<Unweighter> unweighters;
 
   // summing and sampling
   bool _summing_enabled {false};

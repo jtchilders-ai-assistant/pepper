@@ -11,7 +11,6 @@
 #include "process.h"
 #include "recursion.h"
 #include "rng.h"
-#include "unweighter.h"
 #include <memory>
 
 struct Settings;
@@ -50,9 +49,6 @@ private:
   Event_data evt;
   BG_recursion bg;
 
-  // Todo, either use vector of unweighter or allow the unweighter to have
-  // multiple weight maxima
-  std::vector<Unweighter> unweighter;
   bool me2_only;
   bool diagnostic_output_enabled;
   std::vector<Ptcl_num> active_neutral_gauge_bosons {PHOTON};
