@@ -47,6 +47,15 @@ Ptcl_num antiparticle(Ptcl_num p) noexcept
   return -p;
 }
 
+int pdf_id(Ptcl_num p) noexcept
+{
+  if (is_quark(p))
+    return p + 6;
+  if (p == GLUON)
+    return 6;
+  return -1;
+}
+
 bool is_antiparticle(Ptcl_num p) noexcept
 {
   if (is_boson(p))

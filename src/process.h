@@ -108,6 +108,7 @@ public:
   void set_summing_enabled(bool flag) { _summing_enabled = flag; }
 
   int current() const { return _current; }
+  Flavour_process& current_flavour_process() { return procs[_current]; }
   int n_procs() const { return _n_procs; }
 
   const Flavour_process& operator[](int i) { return procs[i]; }

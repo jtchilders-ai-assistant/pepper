@@ -21,12 +21,14 @@ public:
   PDF(const Settings&, double scale = 91.8 * 91.8);
   void set_fixed_scale(double);
 
-  void update_weights(Event_data&) const;
+  void update_weights(Event_data&, Flavour_process&) const;
 
 private:
+  void update_xfx(Ptcl_num, double x, std::vector<double>& xfx) const;
   bool disabled;
   LHAPDF::GridPDF* gridpdf;
   double fixed_scale;
+  mutable std::vector<double> xfx1, xfx2;
 };
 
 #else
@@ -49,7 +51,7 @@ public:
   }
   void set_fixed_scale(double) {}
 
-  void update_weights(Event_data&) const {};
+  void update_weights(Event_data&, Flavour_process&) const {};
 
 private:
   bool disabled;
