@@ -26,4 +26,7 @@ html:
   favicon: fav.ico
   use_repository_button: true
   use_issues_button: true
-  use_edit_page_button: true
+  # The new issues button does not yet work when using GitLab:
+  # https://github.com/executablebooks/sphinx-book-theme/issues/418
+  # https://github.com/executablebooks/jupyter-book/issues/925#issuecomment-790946913
+  use_edit_page_button: false
