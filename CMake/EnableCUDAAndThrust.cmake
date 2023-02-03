@@ -1,6 +1,6 @@
 if (NOT CUDA_DISABLED)
 
-  find_package(CUDAToolkit)
+  find_package(CUDAToolkit QUIET)
   set(CUDA_FOUND ${CUDAToolkit_FOUND})
 
   if (CUDA_FOUND)
@@ -13,7 +13,7 @@ if (NOT CUDA_DISABLED)
     enable_language(CUDA)
 
     # Now enable Thrust, first check if a config file is available ...
-    find_package(Thrust CONFIG)
+    find_package(Thrust QUIET CONFIG)
     if (Thrust_FOUND)
       message(STATUS "Found the Thrust package via config mode.")
       thrust_create_target(Thrust)

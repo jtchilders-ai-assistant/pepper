@@ -1,6 +1,6 @@
 if (NOT APES_DISABLED)
 
-  find_package(APES)
+  find_package(APES QUIET)
 
   if (APES_FOUND)
 
