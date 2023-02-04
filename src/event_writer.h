@@ -5,6 +5,7 @@
 #include <string>
 
 class Event_data;
+class Flavour_process;
 class Process;
 struct MC_result;
 struct Settings;
@@ -21,7 +22,7 @@ public:
   // and the number of trials of this batch (potentially including previous
   // all-zero batches).
   virtual void write_n(const Event_data&, int n, const MC_result&,
-                       int n_nonzero, int n_trials) = 0;
+                       int n_nonzero, int n_trials, const Flavour_process&) = 0;
 
   virtual bool prints_zero_events() = 0;
 

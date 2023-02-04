@@ -72,6 +72,25 @@ void Flavour_process::parse_proc_string(std::string proc_str)
       }
     }
   }
+
+  if (particles == std::vector<Ptcl_num>{DOWN_QUARK, UP_QUARK, DOWN_QUARK, UP_QUARK}) {
+    particles = std::vector<Ptcl_num>{
+      DOWN_QUARK,    UP_QUARK,      DOWN_QUARK,    UP_QUARK,
+      DOWN_QUARK,    STRANGE_QUARK, DOWN_QUARK,    STRANGE_QUARK,
+      DOWN_QUARK,    CHARM_QUARK,   DOWN_QUARK,    CHARM_QUARK,
+      DOWN_QUARK,    BOTTOM_QUARK,  DOWN_QUARK,    BOTTOM_QUARK,
+      UP_QUARK,      STRANGE_QUARK, UP_QUARK,      STRANGE_QUARK,
+      UP_QUARK,      CHARM_QUARK,   UP_QUARK,      CHARM_QUARK,
+      UP_QUARK,      BOTTOM_QUARK,  UP_QUARK,      BOTTOM_QUARK,
+      STRANGE_QUARK, CHARM_QUARK,   STRANGE_QUARK, CHARM_QUARK,
+      STRANGE_QUARK, BOTTOM_QUARK,  STRANGE_QUARK, BOTTOM_QUARK,
+      CHARM_QUARK,   BOTTOM_QUARK,  CHARM_QUARK,   BOTTOM_QUARK
+    };
+  }
+  else {
+    WARN("Flavour process channels for `", proc_str, "` unknown.");
+  }
+  _n_channels = particles.size() / n;
 }
 
 Ptcl_num Flavour_process::particle_all_outgoing(int i) const

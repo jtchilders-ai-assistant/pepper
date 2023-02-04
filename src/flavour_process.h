@@ -31,6 +31,11 @@ public:
   double averaging_factor(const Helicity_settings&) const;
   double coupling_factor() const;
   double final_state_symmetry_factor() const;
+  int n_channels() const { return _n_channels; };
+  Ptcl_num unmapped_ptcl(int channel, int p) const
+  {
+    return particles[channel * n + p];
+  }
 
   friend std::ostream& operator<<(std::ostream& o, const Flavour_process& p)
   {
@@ -48,6 +53,10 @@ private:
   int _n_photons {0};
   int _n_quark_pairs {0};
   int _n_lepton_pairs {0};
+  int _n_channels {1};
+  // _n_channels x n elements, where m is the number of flavour process
+  // channels, and each successive series of n elements denotes the particles
+  // of one mapped process
   std::vector<Ptcl_num> particles;
   double g_s {0.0};
   double g_em {0.0};

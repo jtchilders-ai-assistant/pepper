@@ -13,8 +13,8 @@ public:
   Hdf5_writer(const std::string& filename, const Settings&, const Process&);
   ~Hdf5_writer();
 
-  void write_n(const Event_data&, int n, const MC_result&,
-               int n_nonzero, int n_trials) override;
+  void write_n(const Event_data&, int n, const MC_result&, int n_nonzero,
+               int n_trials, const Flavour_process&) override;
 
   bool prints_zero_events() override { return true; }
 

@@ -57,6 +57,9 @@ struct Host_event_data {
   std::vector<double> me_real;
   std::vector<double> me_imag;
   std::vector<double> me2;
+
+  // Flavour channels
+  std::vector<int> flav_channels;
 };
 
 #endif

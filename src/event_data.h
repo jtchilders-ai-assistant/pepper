@@ -60,7 +60,8 @@ public:
   // Convenience methods to pick the appropriate random number for each purpose.
   double r_mom(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
   double r_proc() const { return r(0, (h.n_ptcl - 2) * 4 + 1); }
-  double r_hel(int block) const { return r(block + 1, (h.n_ptcl - 2) * 4 + 1); }
+  double r_flav_proc() const { return r(1, (h.n_ptcl - 2) * 4 + 1); }
+  double r_hel(int block) const { return r(block + 2, (h.n_ptcl - 2) * 4 + 1); }
   double r_unweighting(int evt) const { return r(evt, (h.n_ptcl - 2) * 4); }
 
   Vec4 p(int evt, int ptcl) const
@@ -304,6 +305,9 @@ public:
 
   void set_n_active_helicities(int n) { h.n_active_helicities = n; }
 
+  int flav_channel(int evt) const { return h.flav_channels[evt]; }
+  void set_flav_channel(int evt, int i) { h.flav_channels[evt] = i; }
+
   void reset_me(int perm);
   void reset_alt_me(int perm);
 
@@ -450,7 +454,9 @@ void configure_storage(T& data, const Helicity_treatment hel_treatment)
   // Random numbers for unweighting
   // TODO: Make this dependent on the unweighting_disabled setting.
   n_random_numbers += data.batch_size;
-  // Random number for process selction
+  // Random number for process selection
+  n_random_numbers += 1;
+  // Random number for flavour process channel selection
   n_random_numbers += 1;
   // Optionally add one random number for helicity sampling
   if (hel_treatment == Helicity_treatment::sampled)
@@ -490,6 +496,7 @@ void configure_particle_and_helicity_storage(
     data.active_hel_conf_idx.resize(1, 0);
     data.ptcl.resize(data.n_external_states + data.n_internal_states);
   }
+  data.flav_channels.resize(data.batch_size, 0);
 }
 
 template <typename T> void configure_internal_state_count(T& data)

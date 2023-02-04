@@ -146,7 +146,8 @@ void Hdf5_writer::write_header(const Settings& s, const Process& proc_group)
 
 void Hdf5_writer::write_n(const Event_data& evt, int n,
                           const MC_result& mc_result, int n_nonzero,
-                          int n_trials)
+                          int n_trials,
+                          const Flavour_process& flav_proc)
 {
   Timer timer;
 
@@ -185,12 +186,11 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
          });
 
     for (int p {0}; p < evt.n_ptcl(); ++p) {
-      Ptcl_num ptcl_num {evt.ptcl(p)};
+      Ptcl_num ptcl_num {flav_proc.unmapped_ptcl(evt.flav_channel(i), p)};
       int mother_p1 {0};
       int mother_p2 {0};
       Vec4 mom {evt.p(i, p)};
       if (mom[0] < 0.0) {
-        ptcl_num = antiparticle(ptcl_num);
         mom *= -1;
       }
       else {

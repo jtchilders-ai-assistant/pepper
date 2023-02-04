@@ -534,7 +534,8 @@ MC_result Generator::generate_batches(int n_batches)
           n = n_nonzero;
         }
 #endif
-        event_writer->write_n(evt, n, result, n_nonzero, n_trials);
+        event_writer->write_n(evt, n, result, n_nonzero, n_trials,
+                              proc.current_flavour_process());
       }
       else {
         // We could not pass an all-zero-weight event batch to the event
@@ -574,7 +575,7 @@ MC_result Generator::generate_batches(int n_batches)
 void Generator::evaluate_points(Event_data&){
   if (!me2_only) {
     proc.ps_generator()->update_weights(evt);
-    pdf.update_weights(evt);
+    pdf.update_weights(evt, proc.current_flavour_process());
   }
 
   if (should_precalculate_all_external_states) {
