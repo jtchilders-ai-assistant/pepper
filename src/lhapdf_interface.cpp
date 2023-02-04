@@ -9,6 +9,7 @@ PDF::PDF(const Settings& s, double scale) : xfx1(13), xfx2(13)
   disabled = (s.pdf_disabled || s.me2_only);
   if (disabled)
     return;
+  LHAPDF::setVerbosity(0);
   gridpdf = new LHAPDF::GridPDF(s.pdfset, s.pdfmember);
   fixed_scale = scale;
 }
