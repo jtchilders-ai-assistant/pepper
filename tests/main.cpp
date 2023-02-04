@@ -7,11 +7,11 @@
 #include "src/cuda_utilities.h"
 #include "src/cuts.h"
 #include "src/event_data.h"
+#include "src/flavour_process.h"
 #include "src/generator.h"
 #include "src/math.h"
 #include "src/mpi.h"
 #include "src/permutations.h"
-#include "src/flavour_process.h"
 #include "src/rambo.h"
 #include "src/recursion.h"
 #include "src/settings.h"
@@ -47,6 +47,7 @@ int main(int argc, char** argv)
   settings.me2_only = true;
   settings.msg_verbosity = Msg::Verbosity::warn;
   settings.event_output_disabled = true;
+  settings.phase_space_settings.use_cached_results_if_possible = false;
   settings.read(args.argc(), args.argv());
   Msg::configure(settings);
   cuda_set_device(settings.device_id);
