@@ -8,6 +8,7 @@
 #include <sstream>
 #include <vector>
 
+// TODO: remove or re-integrate this dead code
 #if 0
 Flavour_process::Flavour_process(const Settings& s, const SM_parameters& sm)
     : g_s {sm.qcd.g()}, g_em {sm.ew.g()}
@@ -73,6 +74,7 @@ void Flavour_process::parse_proc_string(std::string proc_str)
     }
   }
 
+  // TODO: generalise this hard-coded process mapping
   if (particles == std::vector<Ptcl_num>{DOWN_QUARK, UP_QUARK, DOWN_QUARK, UP_QUARK}) {
     particles = std::vector<Ptcl_num>{
       DOWN_QUARK,    UP_QUARK,      DOWN_QUARK,    UP_QUARK,
@@ -87,9 +89,7 @@ void Flavour_process::parse_proc_string(std::string proc_str)
       CHARM_QUARK,   BOTTOM_QUARK,  CHARM_QUARK,   BOTTOM_QUARK
     };
   }
-  else {
-    WARN("Flavour process channels for `", proc_str, "` unknown.");
-  }
+
   _n_channels = particles.size() / n;
 }
 
