@@ -4,7 +4,19 @@ if (CUDA_FOUND)
     PROPERTIES LANGUAGE CUDA)
 endif()
 
-add_executable(pepper_test main.cpp doctest.h)
+add_executable(pepper_test
+  # infrastructure
+  main.cpp
+  tests.cpp
+  tests.h
+  doctest.h
+  # implementation files containing tests
+  math.cpp
+  permutations.cpp
+  matrix_elements.cpp
+  # helpers
+  phase_space_points.h
+)
 target_link_libraries(pepper_test pepperlib std::filesystem)
 
 if (CUDA_FOUND)
