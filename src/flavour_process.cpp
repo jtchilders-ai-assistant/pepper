@@ -185,5 +185,10 @@ double Flavour_process::final_state_symmetry_factor() const
     assert(pair.second > 0);
     fac *= factorial(pair.second);
   }
+
+  // TODO: Hack incomig; need to clear up how to do this properly
+  // addint the initial state symm-factor
+  if(particles[0] != particles[1])
+    fac /= 2;
   return 1.0 / fac;
 }
