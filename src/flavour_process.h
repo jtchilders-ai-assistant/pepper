@@ -17,6 +17,7 @@ public:
   Flavour_process(const Settings&, const SM_parameters&);
 #endif
   Flavour_process(const std::string& proc_str, const SM_parameters&);
+  void add_flavor_channel(std::string);
   Ptcl_num operator[](int i) const { return particles[i]; }
   Ptcl_num particle_all_outgoing(int i) const;
   int n_ptcl() const { return n; };

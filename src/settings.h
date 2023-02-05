@@ -42,6 +42,7 @@ struct Settings {
 
   // main settings
   std::vector<std::string> process_specs {"d u -> d u"};
+  std::string procs_from_file = "";
   int batch_size {1};
   int n_batches {1};
   Helicity_settings helicity_settings;

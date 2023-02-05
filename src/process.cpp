@@ -16,16 +16,55 @@ Process::Process(const Settings& s, const SM_parameters& sm)
   // TODO: finalise extracting optimisation data handling (for adapting the
   // selection weights) from Generator to this class
 
-  for (const auto& spec : s.process_specs) {
-    procs.emplace_back(spec, sm);
-    perms.emplace_back(procs.back());
-    colour_summers.emplace_back(procs.back().qcd_only_uid(),
-                                perms.back().n_qcd(), s);
-    unweighters.emplace_back(-1);
+  // TODO: replace the from file read in with native mapping construction
+  if(s.procs_from_file != "") {
+    std::ifstream process_file(s.procs_from_file);
+    std::string line;
+    int current_flavor_process_index {-1};
+    while (std::getline(process_file, line)) {
+      if(line[0] == '#')
+        continue;
+      size_t delim_pos = line.find(",");
+      int flavor_process_index = std::stoi(line.substr(0,delim_pos));
+      auto spec = line.substr(delim_pos+1);
+      if(flavor_process_index != current_flavor_process_index) {
+        // add new flavor process
+        procs.emplace_back(spec, sm);
+        perms.emplace_back(procs.back());
+        colour_summers.emplace_back(procs.back().qcd_only_uid(),
+                                    perms.back().n_qcd(), s);
+        unweighters.emplace_back(-1);
+        ps_gens.emplace_back(create_phase_space_generator(s, procs.back()));
+
+        current_flavor_process_index = flavor_process_index;
+        DEBUG("Adding Flavor Process ",spec);
+      }
+      else {
+        // add mapping
+        procs.back().add_flavor_channel(spec);
+        DEBUG(" -> Adding flavor channel ",spec);
+      }
+    }
+    process_file.close();
+  }
+  else {
+
+    for (const auto& spec : s.process_specs) {
+      procs.emplace_back(spec, sm);
+      perms.emplace_back(procs.back());
+      colour_summers.emplace_back(procs.back().qcd_only_uid(),
+                                  perms.back().n_qcd(), s);
+      unweighters.emplace_back(-1);
+      ps_gens.emplace_back(create_phase_space_generator(s, procs.back()));
+    }
   }
 
-  for (auto _proc : procs)
-    ps_gens.push_back(create_phase_space_generator(s, _proc));
+  // make sure at least one process has been initialised
+  if(procs.size() == 0){
+    ERROR("No process has been found. Abort.");
+    abort();
+  }
+
   n = procs.front().n_ptcl();
   _n_procs = procs.size();
   if (_n_procs < 2)
