@@ -286,6 +286,8 @@ void Settings::read(int argc, char** argv)
           phase_space_settings.generator = value;
         else if (key == "use_cached_results")
           phase_space_settings.use_cached_results_if_possible = stob(value);
+        else if (key == "cross_section_output_enabled")
+          phase_space_settings.cross_section_output_enabled = stob(value);
       }
 
       else if (section == "phase_space.apes") {
