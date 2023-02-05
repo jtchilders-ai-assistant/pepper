@@ -88,4 +88,10 @@ endif("${isSystemDir}" STREQUAL "-1")
 
 if((CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME) AND BUILD_TESTING)
   add_subdirectory(tests)
+
+  # add benchmarks as tests (so `ctest` will include them), but exclude from
+  # standard tests target (so `cmake --target tests` or `make tests` will not
+  # include them)
+  add_subdirectory(benchmarks)
+  set(CMAKE_CTEST_ARGUMENTS -LE benchmark)
 endif()
