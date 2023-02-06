@@ -299,6 +299,9 @@ void Generator::setup_unweighting()
     else
       INFO("Step ", n_iter + 1, "/",
            ps_settings.integration.n_iter, ": ", result);
+    if (ps_settings.cross_section_output_enabled) {
+      std::cout << result.mean() << " pb +- " << result.stddev() << " pb\n";
+    }
     int idx = 0;
     for (auto res : partial_results) {
       double rel_unc {1.0};

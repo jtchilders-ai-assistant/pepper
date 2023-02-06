@@ -1,0 +1,21 @@
+# define pepper binary and runcards paths
+pepper=@PROJECT_BINARY_DIR@/src/pepper
+runcard=@PROJECT_SOURCE_DIR@/benchmarks/$1/pepper.ini
+
+# run pepper and get last line; this is a cross section, because the runcard is
+# required to use cross_section_output_enabled=true and not to output any
+# events
+final_xs_line=$("$pepper" "$runcard" | tail -1)
+
+# parse cross section line
+a=( $final_xs_line )
+mean=${a[0]}
+stddev=${a[3]}
+
+# check deviation; this will return "1" (= error), if the deviation is larger
+# than 4 sigma
+python \
+	"@PROJECT_SOURCE_DIR@/benchmarks/check_deviation.py" \
+	4 \
+	$mean $stddev \
+	$2 $3
