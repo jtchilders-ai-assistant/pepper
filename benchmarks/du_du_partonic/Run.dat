@@ -1,0 +1,26 @@
+(run){
+  PDF_LIBRARY None
+  BEAM_1 1 7000; BEAM_2 2 7000;
+  SCALES VAR{sqr(91.1876)}; ALPHAS(MZ) 0.118;
+  EVENTS 0;
+}(run);
+
+(processes){
+  Process 1 2 -> 1 2;
+  Order (2,0);
+  ME_Generator Comix;
+  #Integrator Rambo;
+  End process;
+}(processes);
+
+(selector){
+  PT 1 30 E_CMS;
+  PT 2 30 E_CMS;
+
+  Y 1 -5 5;
+  Y 2 -5 5;
+
+  DR 1 1 0.4 1e20;
+  DR 2 2 0.4 1e20;
+  DR 1 2 0.4 1e20;
+}(selector);
