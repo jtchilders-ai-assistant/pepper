@@ -323,7 +323,7 @@ void Generator::setup_unweighting()
     if (!did_find_mean && n_iter + 1 == ps_settings.optimisation.n_iter) {
       did_find_mean = true;
       for (int i {0}; i < proc.n_procs(); ++i)
-        proc.ps_generator()->stop_optimisation();
+        proc.ps_generator(i)->stop_optimisation();
       mean_weight = result.sum / result.n_nonzero;
       phasespace_efficiency = double(result.n_nonzero) / result.n_trials;
       VERBOSE("-> mean non-zero weight: ", mean_weight);
