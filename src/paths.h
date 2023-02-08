@@ -14,9 +14,9 @@ namespace Paths {
 extern std::string diagnostics;
 extern std::string cache;
 
-inline void create_paths(const Settings& s, const Process& proc_group)
+inline void create_paths(const Settings& s, const Process& proc)
 {
-  const std::string process_uid {proc_group.uid()};
+  const std::string process_uid {proc.uid()};
 
   cache = "pepper_cache/" + process_uid;
   DEBUG("Create cache directory: " + cache);
