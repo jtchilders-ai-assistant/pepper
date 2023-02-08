@@ -176,11 +176,6 @@ void Generator::setup_unweighting()
   STATUS("Run unweighting optimisation step 1/2 (find mean weight and "
          "optimise) ...");
 
-  const bool was_process_summing_enabled {proc.summing_enabled()};
-  if (ps_settings.optimisation.selection_weights_ignored) {
-    proc.set_summing_enabled(true);
-  }
-
   double n_nonzero_min {ps_settings.optimisation.n_nonzero_min};
 
   // the overall Monte-Carlo results (for both steps, or only the max-finding
@@ -206,15 +201,13 @@ void Generator::setup_unweighting()
     std::vector<MC_result> partial_iter_results (proc.n_procs());
 
     while (iter_result.n_nonzero < n_nonzero_min) {
-      // need to fill the random numbers for process selection. The remainings
-      // random numbers will be diced again below
       rng.fill(evt);
+      proc.reset_me2(evt);
+
       for (proc.reset(); proc.advance(evt);) {
-        rng.fill(evt);
-        proc.reset_me2(evt);
+
         proc.ps_generator()->fill_momenta(evt);
         cuts.fill(evt);
-
         int n_passed = evt.n_nonzero();
         if (n_passed != 0) {
           evaluate_points(evt);
@@ -223,16 +216,15 @@ void Generator::setup_unweighting()
         evt.pull_weights_from_device();
         evt.pull_me2_from_device();
 
-        partial_iter_results[proc.current()].n_trials += evt.batch_size();
-        partial_iter_results[proc.current()].n_nonzero_after_cuts += n_passed;
-        partial_iter_results[proc.current()].n_nonzero += n_passed;
+        const auto cp = proc.current();
 
-        if(!proc.summing_enabled() || proc.current() == 0) {
-          // we only update the iter_result once if process summing
-          iter_result.n_trials += evt.batch_size();
-          iter_result.n_nonzero_after_cuts += n_passed;
-          iter_result.n_nonzero += n_passed;
-        }
+        partial_iter_results[cp].n_trials += evt.batch_size();
+        partial_iter_results[cp].n_nonzero_after_cuts += n_passed;
+        partial_iter_results[cp].n_nonzero += n_passed;
+
+        iter_result.n_trials += evt.batch_size();
+        iter_result.n_nonzero_after_cuts += n_passed;
+        iter_result.n_nonzero += n_passed;
 
         // Update running Monte-Carlo sums and fill weight histogram
         for (int i {0}; i < batch_size; ++i) {
@@ -244,10 +236,10 @@ void Generator::setup_unweighting()
           iter_result.sum2 += summed_weight * summed_weight;
 
           // Fill flavour-process dependent results / histogramms
-          const auto cp = proc.current();
           partial_iter_results[cp].sum += weight;
           partial_iter_results[cp].sum2 += weight * weight;
           if (weight != 0.0 && did_find_mean) {
+            // FIXME: do not divide by mean_weight here, but by partial's mean_weight!
             proc.weight_histogram()(summed_weight / mean_weight);
             w_max[cp] = std::max(w_max[cp], summed_weight);
           }
@@ -274,28 +266,31 @@ void Generator::setup_unweighting()
     // reinstate MPI
     iter_result.mpi_sum();
 #endif
-
-    // TODO: implement smart method to skip iterations
-    // This could e.g. be useful when the integrator has not been optimised and
-    // the initial xs has large uncertainties.
     result += iter_result;
 
-    if (did_find_mean) {
-      for (int i {0}; i < proc.n_procs(); ++i)
-        partial_find_max_result[i] += partial_iter_results[i];
-    }
     if (!did_find_mean)
       INFO("Step ", n_iter + 1, "/",
            ps_settings.optimisation.n_iter, ": ", result);
     else
       INFO("Step ", n_iter + 1, "/",
            ps_settings.integration.n_iter, ": ", result);
+
+    // TODO: implement smart method to skip iterations
+    // This could e.g. be useful when the integrator has not been optimised and
+    // the initial xs has large uncertainties.
+
+    if (did_find_mean) {
+      for (int i {0}; i < proc.n_procs(); ++i)
+        partial_find_max_result[i] += partial_iter_results[i];
+    }
+
     if (ps_settings.cross_section_output_enabled) {
       std::cout << result.mean() << " pb +- " << result.stddev()
                 << " pb, time elapsed: " << timer.elapsed()
                 << " s, npoints: " << iter_result.n_nonzero << " / "
                 << iter_result.n_trials << "\n";
     }
+
     int idx = 0;
     for (auto res : partial_results) {
       double rel_unc {1.0};
@@ -331,10 +326,6 @@ void Generator::setup_unweighting()
         proc.ps_generator()->stop_optimisation();
       mean_weight = result.sum / result.n_nonzero;
       phasespace_efficiency = double(result.n_nonzero) / result.n_trials;
-      proc.set_summing_enabled(was_process_summing_enabled);
-      if (ps_settings.integration.selection_weights_ignored) {
-        proc.set_summing_enabled(true);
-      }
       VERBOSE("-> mean non-zero weight: ", mean_weight);
       VERBOSE("Done");
       n_iter = -1;
@@ -344,21 +335,21 @@ void Generator::setup_unweighting()
 
     // update selection weights
     if (did_find_mean) {
-      proc.set_selection_weights_from_means(partial_results);
+      if (!ps_settings.integration.selection_weights_ignored)
+        proc.set_selection_weights_from_means(partial_results);
       if (n_iter + 1 == ps_settings.integration.n_iter) {
         break;
       }
     }
     else {
-      proc.set_selection_weights_from_variances(partial_results);
+      if (!ps_settings.optimisation.selection_weights_ignored)
+        proc.set_selection_weights_from_variances(partial_results);
     }
 
-    // TODO split this up for optimisation and integration phase
+    // TODO: split this up for optimisation and integration phase
     n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
 
   } // end iter loop
-
-  proc.set_summing_enabled(was_process_summing_enabled);
 
   // synchronise histograms from all workers
 
@@ -371,15 +362,9 @@ void Generator::setup_unweighting()
   }
 # endif
 
-  // find "maximum" weight (allowing for at most 0.1 % of the cross section to
-  // be coming from overweight events)
-  double find_max_xs {0};
-  for (auto pr : partial_find_max_result)
-    find_max_xs += pr.mean();
-  const double non_overweight_weight_sum {0.999 * find_max_xs};
-
   for (int i {0}; i < proc.n_procs(); ++i) {
     const auto res_i = partial_find_max_result[i];
+    const double non_overweight_weight_sum {0.999 * res_i.mean()};
     const auto& h_i = proc.weight_histogram(i);
     const double mean_weight_i = res_i.sum / res_i.n_nonzero;
     double sum {0.0};
@@ -411,19 +396,18 @@ void Generator::setup_unweighting()
   }
 
   // set up unweighting
+  // TODO: really sample according to weight maxima?
   proc.set_selection_weights_from_weight_maxs(w_max);
 
-  // FIXME: this is not a real unweighting efficiency
-  unweighting_efficiency = mean_weight / w_max[0];
+  const double overall_w_max {*std::max_element(w_max.cbegin(), w_max.cend())};
+  unweighting_efficiency = mean_weight / overall_w_max;
   if (event_writer)
     event_writer->set_expected_n_nonzero_per_batch(
         phasespace_efficiency * unweighting_efficiency * batch_size);
 
-  // FIXME: output the correct trials
-  proc.stop_optimisation(mean_weight, partial_find_max_result[0].n_trials,
-                         unweighting_efficiency);
+  proc.stop_optimisation(mean_weight, result.n_trials, unweighting_efficiency);
 
-  VERBOSE("-> maximum weight: ", w_max);
+  VERBOSE("-> maximum weights: ", w_max);
 
   // compute and print the partial unweighting efficiencies
   // as well as the expected mean unweighting efficiencies
