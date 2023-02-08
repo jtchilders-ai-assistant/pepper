@@ -55,10 +55,11 @@ Process::Process(const Settings& s, const SM_parameters& sm)
       else {
         // add mapping
         procs.back().add_flavour_channel(spec);
-        DEBUG(" -> Adding flavour channel ", spec);
+        DEBUG("-> Adding flavour channel ", spec);
       }
     }
     process_file.close();
+    _uid = fs::path{s.process_file}.stem();
   }
   else {
     for (const auto& spec : s.process_specs) {
@@ -69,6 +70,7 @@ Process::Process(const Settings& s, const SM_parameters& sm)
       unweighters.emplace_back(-1);
       ps_gens.emplace_back(create_phase_space_generator(s, procs.back()));
     }
+    _uid = join(procs, ",");
   }
 
   // make sure at least one process has been initialised

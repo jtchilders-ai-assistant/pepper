@@ -44,7 +44,7 @@ public:
 
   const Unweighter& unweighter() const { return unweighters[_current]; }
 
-  std::string uid() const { return join(procs, ","); }
+  std::string uid() const { return _uid; }
   std::string current_uid() const { return procs[_current].uid(); }
 
   int n_ptcl() const { return n; };
@@ -131,6 +131,7 @@ public:
   double expected_efficiency() const { return _expected_efficiency; }
 
 private:
+  std::string _uid;
   int _n_procs {0};
   int n {0};
   int _current {-1};
