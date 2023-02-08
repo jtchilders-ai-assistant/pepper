@@ -55,7 +55,7 @@ private:
   int _n_photons {0};
   int _n_quark_pairs {0};
   int _n_lepton_pairs {0};
-  int _n_channels {1};
+  int _n_channels {0};
   // _n_channels x n elements, where m is the number of flavour process
   // channels, and each successive series of n elements denotes the particles
   // of one mapped process

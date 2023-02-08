@@ -55,12 +55,12 @@ void Flavour_process::add_flavor_channel(std::string proc_str)
   std::transform(
       proc_tokens.begin(), proc_tokens.end(), std::back_inserter(particles),
       [](const std::string& s) -> Ptcl_num { return particle_from_string(s); });
+
   _n_channels += 1;
 }
 
 void Flavour_process::parse_proc_string(std::string proc_str)
 {
-  _n_channels = 0;
   add_flavor_channel(proc_str);
 
   // Count bosons and fermion pairs.
