@@ -158,8 +158,6 @@ private:
   std::vector<Unweighter> unweighters;
 
   // optimisation
-  // TODO: migrate vector of weight histograms here to meke
-  // Generator::setup_unweighting more lean
   std::vector<Weight_histogram> weight_histograms;
 
   // summing and sampling
