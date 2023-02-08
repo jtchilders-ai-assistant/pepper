@@ -254,7 +254,7 @@ void Settings::read(int argc, char** argv)
         if (key == "process")
           process_specs = split(value, ',');
         else if (key == "process_file")
-          procs_from_file = value;
+          process_file = value;
         else if (key == "batch_size")
           batch_size = std::stoi(value);
         else if (key == "n_batches")

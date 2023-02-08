@@ -36,7 +36,7 @@ Flavour_process::Flavour_process(const std::string& proc_str,
   parse_proc_string(proc_str);
 }
 
-void Flavour_process::add_flavor_channel(std::string proc_str)
+void Flavour_process::add_flavour_channel(std::string proc_str)
 {
   // The user can use double underscores instead of an arrow.
   replace_all(proc_str, "__", " -> ");
@@ -61,7 +61,7 @@ void Flavour_process::add_flavor_channel(std::string proc_str)
 
 void Flavour_process::parse_proc_string(std::string proc_str)
 {
-  add_flavor_channel(proc_str);
+  add_flavour_channel(proc_str);
 
   // Count bosons and fermion pairs.
   n = particles.size();

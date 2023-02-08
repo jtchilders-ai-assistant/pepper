@@ -17,7 +17,7 @@ public:
   Flavour_process(const Settings&, const SM_parameters&);
 #endif
   Flavour_process(const std::string& proc_str, const SM_parameters&);
-  void add_flavor_channel(std::string);
+  void add_flavour_channel(std::string);
   Ptcl_num operator[](int i) const { return particles[i]; }
   Ptcl_num particle_all_outgoing(int i) const;
   int n_ptcl() const { return n; };
@@ -55,7 +55,7 @@ private:
   int _n_photons {0};
   int _n_quark_pairs {0};
   int _n_lepton_pairs {0};
-  int _n_channels {0};
+  int _n_channels {1};
   // _n_channels x n elements, where m is the number of flavour process
   // channels, and each successive series of n elements denotes the particles
   // of one mapped process
