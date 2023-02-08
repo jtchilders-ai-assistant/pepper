@@ -31,6 +31,7 @@ public:
   std::string uid() const;
   double averaging_factor(const Helicity_settings&) const;
   double coupling_factor() const;
+  double initial_state_symmetry_factor() const;
   double final_state_symmetry_factor() const;
   int n_channels() const { return _n_channels; };
   Ptcl_num unmapped_ptcl(int channel, int p) const

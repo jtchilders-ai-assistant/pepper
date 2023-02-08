@@ -154,6 +154,14 @@ double Flavour_process::coupling_factor() const
   return fac;
 }
 
+double Flavour_process::initial_state_symmetry_factor() const
+{
+  if (particles[0] == particles[1])
+    return 1.0;
+  else
+    return 0.5;
+}
+
 double Flavour_process::final_state_symmetry_factor() const
 {
   std::map<Ptcl_num, int> multiplicities;
@@ -167,10 +175,5 @@ double Flavour_process::final_state_symmetry_factor() const
     assert(pair.second > 0);
     fac *= factorial(pair.second);
   }
-
-  // TODO: Hack incomig; need to clear up how to do this properly
-  // adding the initial state symmetry-factor
-  if(particles[0] != particles[1])
-    fac /= 2;
   return 1.0 / fac;
 }
