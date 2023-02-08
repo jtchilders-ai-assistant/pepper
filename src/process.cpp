@@ -16,16 +16,69 @@ Process::Process(const Settings& s, const SM_parameters& sm)
   // TODO: finalise extracting optimisation data handling (for adapting the
   // selection weights) from Generator to this class
 
-  for (const auto& spec : s.process_specs) {
-    procs.emplace_back(spec, sm);
-    perms.emplace_back(procs.back());
-    colour_summers.emplace_back(procs.back().qcd_only_uid(),
-                                perms.back().n_qcd(), s);
-    unweighters.emplace_back(-1);
+  // TODO: replace the file read-in with a native mapping construction
+  if (s.process_file != "") {
+
+    // search for the file, first locally, then in the data_path
+    std::ifstream process_file;
+    if (fs::exists(s.process_file)) {
+      process_file.open(s.process_file);
+    }
+    else if (fs::exists(s.data_path + "/" + s.process_file)) {
+      process_file.open(s.data_path + "/" + s.process_file);
+    }
+    else {
+      ERROR("Process file `" + s.process_file + "` not found. Abort.");
+      abort();
+    }
+
+    std::string line;
+    int current_flavour_process_index {-1};
+    while (std::getline(process_file, line)) {
+      if (line[0] == '#')
+        continue;
+      size_t delim_pos = line.find(",");
+      int flavour_process_index = std::stoi(line.substr(0, delim_pos));
+      auto spec = line.substr(delim_pos + 1);
+      if (flavour_process_index != current_flavour_process_index) {
+        // add new flavour process
+        procs.emplace_back(spec, sm);
+        perms.emplace_back(procs.back());
+        colour_summers.emplace_back(procs.back().qcd_only_uid(),
+                                    perms.back().n_qcd(), s);
+        unweighters.emplace_back(-1);
+        ps_gens.emplace_back(create_phase_space_generator(s, procs.back()));
+
+        current_flavour_process_index = flavour_process_index;
+        DEBUG("Adding flavour process ", spec);
+      }
+      else {
+        // add mapping
+        procs.back().add_flavour_channel(spec);
+        DEBUG("-> Adding flavour channel ", spec);
+      }
+    }
+    process_file.close();
+    _uid = fs::path{s.process_file}.stem();
+  }
+  else {
+    for (const auto& spec : s.process_specs) {
+      procs.emplace_back(spec, sm);
+      perms.emplace_back(procs.back());
+      colour_summers.emplace_back(procs.back().qcd_only_uid(),
+                                  perms.back().n_qcd(), s);
+      unweighters.emplace_back(-1);
+      ps_gens.emplace_back(create_phase_space_generator(s, procs.back()));
+    }
+    _uid = join(procs, ",");
   }
 
-  for (auto _proc : procs)
-    ps_gens.push_back(create_phase_space_generator(s, _proc));
+  // make sure at least one process has been initialised
+  if (procs.empty()) {
+    ERROR("No process has been found. Abort.");
+    abort();
+  }
+
   n = procs.front().n_ptcl();
   _n_procs = procs.size();
   if (_n_procs < 2)

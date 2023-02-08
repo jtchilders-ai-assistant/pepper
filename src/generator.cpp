@@ -208,6 +208,7 @@ void Generator::setup_unweighting()
   bool did_find_mean {false};
   std::vector<double> w_max (proc.n_procs(), std::numeric_limits<double>::lowest());
 
+  Timer timer;
   for (int n_iter {0};; n_iter++) {
 
     MC_result iter_result;
@@ -300,7 +301,10 @@ void Generator::setup_unweighting()
       INFO("Step ", n_iter + 1, "/",
            ps_settings.integration.n_iter, ": ", result);
     if (ps_settings.cross_section_output_enabled) {
-      std::cout << result.mean() << " pb +- " << result.stddev() << " pb\n";
+      std::cout << result.mean() << " pb +- " << result.stddev()
+                << " pb, time elapsed: " << timer.elapsed()
+                << " s, npoints: " << iter_result.n_nonzero << " / "
+                << iter_result.n_trials << "\n";
     }
     int idx = 0;
     for (auto res : partial_results) {
@@ -308,7 +312,7 @@ void Generator::setup_unweighting()
       if (res.mean() != 0.0)
         rel_unc = res.stddev() / res.mean();
       if (Msg::verbosity > Msg::Verbosity::info) {
-        std::cout << "  -> " << proc[idx].uid() << " " << Msg::green
+        std::cerr << "  -> " << proc[idx].uid() << " " << Msg::green
                   << res.mean() << " +- " << res.stddev() << " pb" << Msg::reset
                   << " (" << rel_unc * 100.0 << " %"
                   << ")\n";
@@ -630,6 +634,7 @@ double Generator::prefactor() const
   prefac *= proc.final_state_symmetry_factor();
   prefac *= hel_conf.sampling_factor(proc.n_active_helicities());
   if (!me2_only) {
+    prefac *= proc.initial_state_symmetry_factor();
     prefac *= proc.ps_generator()->flux_factor();
     prefac *= 3.89379656e8; // conversion from natural units to GeV
   }

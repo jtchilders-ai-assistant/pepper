@@ -1,5 +1,6 @@
 #include "colour_factors.h"
 #include "device_colour_factors_data.cuh"
+#include "print.h"
 #include "settings.h"
 
 #include <fstream>
@@ -13,7 +14,7 @@ Colour_factors::Colour_factors(const std::string& qcd_only_proc_uid, int n_perm,
   std::ifstream ifstream {filename};
   if (!ifstream.is_open()) {
     if (!s.dummy_colour_factors_allowed) {
-      std::cerr << "ERROR: Could not open \"" + filename + "\". Abort.\n";
+      ERROR("Could not open \"" + filename + "\". Abort.");
       abort();
     }
   }

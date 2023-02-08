@@ -28,13 +28,15 @@ Flavour_process::Flavour_process(const Settings& s, const SM_parameters& sm)
 }
 #endif
 
-Flavour_process::Flavour_process(const std::string& proc_str, const SM_parameters& sm)
-    : g_s {sm.qcd.g()}, g_em {sm.ew.g()}
+Flavour_process::Flavour_process(const std::string& proc_str,
+                                 const SM_parameters& sm)
+    : g_s {sm.qcd.g()},
+      g_em {sm.ew.g()}
 {
   parse_proc_string(proc_str);
 }
 
-void Flavour_process::parse_proc_string(std::string proc_str)
+void Flavour_process::add_flavour_channel(std::string proc_str)
 {
   // The user can use double underscores instead of an arrow.
   replace_all(proc_str, "__", " -> ");
@@ -53,6 +55,13 @@ void Flavour_process::parse_proc_string(std::string proc_str)
   std::transform(
       proc_tokens.begin(), proc_tokens.end(), std::back_inserter(particles),
       [](const std::string& s) -> Ptcl_num { return particle_from_string(s); });
+
+  _n_channels += 1;
+}
+
+void Flavour_process::parse_proc_string(std::string proc_str)
+{
+  add_flavour_channel(proc_str);
 
   // Count bosons and fermion pairs.
   n = particles.size();
@@ -73,24 +82,6 @@ void Flavour_process::parse_proc_string(std::string proc_str)
       }
     }
   }
-
-  // TODO: generalise this hard-coded process mapping
-  if (particles == std::vector<Ptcl_num>{DOWN_QUARK, UP_QUARK, DOWN_QUARK, UP_QUARK}) {
-    particles = std::vector<Ptcl_num>{
-      DOWN_QUARK,    UP_QUARK,      DOWN_QUARK,    UP_QUARK,
-      DOWN_QUARK,    STRANGE_QUARK, DOWN_QUARK,    STRANGE_QUARK,
-      DOWN_QUARK,    CHARM_QUARK,   DOWN_QUARK,    CHARM_QUARK,
-      DOWN_QUARK,    BOTTOM_QUARK,  DOWN_QUARK,    BOTTOM_QUARK,
-      UP_QUARK,      STRANGE_QUARK, UP_QUARK,      STRANGE_QUARK,
-      UP_QUARK,      CHARM_QUARK,   UP_QUARK,      CHARM_QUARK,
-      UP_QUARK,      BOTTOM_QUARK,  UP_QUARK,      BOTTOM_QUARK,
-      STRANGE_QUARK, CHARM_QUARK,   STRANGE_QUARK, CHARM_QUARK,
-      STRANGE_QUARK, BOTTOM_QUARK,  STRANGE_QUARK, BOTTOM_QUARK,
-      CHARM_QUARK,   BOTTOM_QUARK,  CHARM_QUARK,   BOTTOM_QUARK
-    };
-  }
-
-  _n_channels = particles.size() / n;
 }
 
 Ptcl_num Flavour_process::particle_all_outgoing(int i) const
@@ -161,6 +152,14 @@ double Flavour_process::coupling_factor() const
   double fac {std::pow(g_s, 2 * (n - 2 * _n_lepton_pairs) - 4)};
   fac *= std::pow(g_em, 4 * _n_lepton_pairs);
   return fac;
+}
+
+double Flavour_process::initial_state_symmetry_factor() const
+{
+  if (particles[0] == particles[1])
+    return 1.0;
+  else
+    return 0.5;
 }
 
 double Flavour_process::final_state_symmetry_factor() const
