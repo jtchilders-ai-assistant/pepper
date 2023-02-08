@@ -274,7 +274,7 @@ void Generator::setup_unweighting()
 
           // Add helicity
           int block = i / HELICITY_BLOCK_SIZE;
-          proc.get(cp).add_helicity_training_data(block,weight);
+          proc.get(cp).add_helicity_training_data(hels[block],weight);
         }
 
         // supply each ps generator with its training data
