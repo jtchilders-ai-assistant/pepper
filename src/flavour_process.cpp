@@ -36,7 +36,7 @@ Flavour_process::Flavour_process(const std::string& proc_str,
   parse_proc_string(proc_str);
 }
 
-void Flavour_process::add_flavor_channel(std::string proc_str)
+void Flavour_process::add_flavour_channel(std::string proc_str)
 {
   // The user can use double underscores instead of an arrow.
   replace_all(proc_str, "__", " -> ");
@@ -55,13 +55,13 @@ void Flavour_process::add_flavor_channel(std::string proc_str)
   std::transform(
       proc_tokens.begin(), proc_tokens.end(), std::back_inserter(particles),
       [](const std::string& s) -> Ptcl_num { return particle_from_string(s); });
+
   _n_channels += 1;
 }
 
 void Flavour_process::parse_proc_string(std::string proc_str)
 {
-  _n_channels = 0;
-  add_flavor_channel(proc_str);
+  add_flavour_channel(proc_str);
 
   // Count bosons and fermion pairs.
   n = particles.size();
@@ -154,6 +154,14 @@ double Flavour_process::coupling_factor() const
   return fac;
 }
 
+double Flavour_process::initial_state_symmetry_factor() const
+{
+  if (particles[0] == particles[1])
+    return 1.0;
+  else
+    return 0.5;
+}
+
 double Flavour_process::final_state_symmetry_factor() const
 {
   std::map<Ptcl_num, int> multiplicities;
@@ -167,10 +175,5 @@ double Flavour_process::final_state_symmetry_factor() const
     assert(pair.second > 0);
     fac *= factorial(pair.second);
   }
-
-  // TODO: Hack incomig; need to clear up how to do this properly
-  // adding the initial state symmetry-factor
-  if(particles[0] != particles[1])
-    fac /= 2;
   return 1.0 / fac;
 }

@@ -44,7 +44,7 @@ public:
 
   const Unweighter& unweighter() const { return unweighters[_current]; }
 
-  std::string uid() const { return join(procs, ","); }
+  std::string uid() const { return _uid; }
   std::string current_uid() const { return procs[_current].uid(); }
 
   int n_ptcl() const { return n; };
@@ -71,6 +71,10 @@ public:
   double coupling_factor() const
   {
     return procs[_current].coupling_factor();
+  }
+  double initial_state_symmetry_factor() const
+  {
+    return procs[_current].initial_state_symmetry_factor();
   }
   double final_state_symmetry_factor() const
   {
@@ -128,6 +132,7 @@ public:
   double expected_efficiency() const { return _expected_efficiency; }
 
 private:
+  std::string _uid;
   int _n_procs {0};
   int n {0};
   int _current {-1};

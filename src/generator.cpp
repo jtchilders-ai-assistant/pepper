@@ -648,6 +648,7 @@ double Generator::prefactor() const
   prefac *= proc.final_state_symmetry_factor();
   prefac *= hel_conf.sampling_factor(proc.n_active_helicities());
   if (!me2_only) {
+    prefac *= proc.initial_state_symmetry_factor();
     prefac *= proc.ps_generator()->flux_factor();
     prefac *= 3.89379656e8; // conversion from natural units to GeV
   }

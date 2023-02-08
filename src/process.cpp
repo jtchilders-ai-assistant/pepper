@@ -16,19 +16,32 @@ Process::Process(const Settings& s, const SM_parameters& sm)
   // TODO: finalise extracting optimisation data handling (for adapting the
   // selection weights) from Generator to this class
 
-  // TODO: replace the from file read in with native mapping construction
-  if(s.procs_from_file != "") {
-    std::ifstream process_file(s.procs_from_file);
+  // TODO: replace the file read-in with a native mapping construction
+  if (s.process_file != "") {
+
+    // search for the file, first locally, then in the data_path
+    std::ifstream process_file;
+    if (fs::exists(s.process_file)) {
+      process_file.open(s.process_file);
+    }
+    else if (fs::exists(s.data_path + "/" + s.process_file)) {
+      process_file.open(s.data_path + "/" + s.process_file);
+    }
+    else {
+      ERROR("Process file `" + s.process_file + "` not found. Abort.");
+      abort();
+    }
+
     std::string line;
-    int current_flavor_process_index {-1};
+    int current_flavour_process_index {-1};
     while (std::getline(process_file, line)) {
-      if(line[0] == '#')
+      if (line[0] == '#')
         continue;
       size_t delim_pos = line.find(",");
-      int flavor_process_index = std::stoi(line.substr(0,delim_pos));
-      auto spec = line.substr(delim_pos+1);
-      if(flavor_process_index != current_flavor_process_index) {
-        // add new flavor process
+      int flavour_process_index = std::stoi(line.substr(0, delim_pos));
+      auto spec = line.substr(delim_pos + 1);
+      if (flavour_process_index != current_flavour_process_index) {
+        // add new flavour process
         procs.emplace_back(spec, sm);
         perms.emplace_back(procs.back());
         colour_summers.emplace_back(procs.back().qcd_only_uid(),
@@ -36,19 +49,19 @@ Process::Process(const Settings& s, const SM_parameters& sm)
         unweighters.emplace_back(-1);
         ps_gens.emplace_back(create_phase_space_generator(s, procs.back()));
 
-        current_flavor_process_index = flavor_process_index;
-        DEBUG("Adding Flavor Process ",spec);
+        current_flavour_process_index = flavour_process_index;
+        DEBUG("Adding flavour process ", spec);
       }
       else {
         // add mapping
-        procs.back().add_flavor_channel(spec);
-        DEBUG(" -> Adding flavor channel ",spec);
+        procs.back().add_flavour_channel(spec);
+        DEBUG("-> Adding flavour channel ", spec);
       }
     }
     process_file.close();
+    _uid = fs::path{s.process_file}.stem();
   }
   else {
-
     for (const auto& spec : s.process_specs) {
       procs.emplace_back(spec, sm);
       perms.emplace_back(procs.back());
@@ -57,10 +70,11 @@ Process::Process(const Settings& s, const SM_parameters& sm)
       unweighters.emplace_back(-1);
       ps_gens.emplace_back(create_phase_space_generator(s, procs.back()));
     }
+    _uid = join(procs, ",");
   }
 
   // make sure at least one process has been initialised
-  if(procs.size() == 0){
+  if (procs.empty()) {
     ERROR("No process has been found. Abort.");
     abort();
   }

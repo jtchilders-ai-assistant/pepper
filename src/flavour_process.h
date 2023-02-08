@@ -17,7 +17,7 @@ public:
   Flavour_process(const Settings&, const SM_parameters&);
 #endif
   Flavour_process(const std::string& proc_str, const SM_parameters&);
-  void add_flavor_channel(std::string);
+  void add_flavour_channel(std::string);
   Ptcl_num operator[](int i) const { return particles[i]; }
   Ptcl_num particle_all_outgoing(int i) const;
   int n_ptcl() const { return n; };
@@ -31,6 +31,7 @@ public:
   std::string uid() const;
   double averaging_factor(const Helicity_settings&) const;
   double coupling_factor() const;
+  double initial_state_symmetry_factor() const;
   double final_state_symmetry_factor() const;
   int n_channels() const { return _n_channels; };
   Ptcl_num unmapped_ptcl(int channel, int p) const
