@@ -1,6 +1,6 @@
 if (NOT LHAPDF_DISABLED)
 
-  find_package(PkgConfig)
+  find_package(PkgConfig QUIET)
 
   if (PkgConfig_FOUND)
 

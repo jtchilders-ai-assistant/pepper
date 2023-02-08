@@ -9,6 +9,7 @@ PDF::PDF(const Settings& s, double scale) : xfx1(13), xfx2(13)
   disabled = (s.pdf_disabled || s.me2_only);
   if (disabled)
     return;
+  LHAPDF::setVerbosity(0);
   gridpdf = new LHAPDF::GridPDF(s.pdfset, s.pdfmember);
   fixed_scale = scale;
 }
@@ -73,7 +74,7 @@ void PDF::update_xfx(Ptcl_num p, double x, std::vector<double>& xfx) const
   /// i.e. quark PDF values will be at vector index pid+6 and the gluon at
   /// index 6.
   if (p == GLUON) {
-    xfx[6] = gridpdf->xfxQ2(x, fixed_scale, GLUON);
+    xfx[6] = gridpdf->xfxQ2(GLUON, x, fixed_scale);
   }
   else {
     gridpdf->xfxQ2(x, fixed_scale, xfx);

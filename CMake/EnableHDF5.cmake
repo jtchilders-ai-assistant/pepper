@@ -1,6 +1,6 @@
 if (NOT HDF5_DISABLED)
 
-  find_package(HDF5 COMPONENTS CXX)
+  find_package(HDF5 QUIET COMPONENTS CXX)
 
   if (HDF5_FOUND)
 

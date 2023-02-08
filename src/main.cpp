@@ -12,7 +12,10 @@
 void run_generator(Settings& s)
 {
   STATUS("Initialise processes and event generation ...");
-  INFO("Processes: ", s.process_specs);
+  if (s.process_file != "")
+    INFO("Process file: ", s.process_file);
+  else
+    INFO("Process: ", s.process_specs);
   Timer timer;
 
   // TODO: Can we wrap this somehow into SM_parameters?

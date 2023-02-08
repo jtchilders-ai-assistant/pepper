@@ -28,6 +28,7 @@ struct Phase_space_settings {
   std::string generator {"Rambo"};
   Apes_settings generator_settings;
   bool use_cached_results_if_possible {true};
+  bool cross_section_output_enabled {false};
   Warmup_settings optimisation {10, 1e4, 1.0, true};
   Warmup_settings integration {3, 1e4, 1.0, false};
 };
@@ -42,6 +43,7 @@ struct Settings {
 
   // main settings
   std::vector<std::string> process_specs {"d u -> d u"};
+  std::string process_file;
   int batch_size {1};
   int n_batches {1};
   Helicity_settings helicity_settings;
