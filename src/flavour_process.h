@@ -9,7 +9,7 @@
 
 struct Helicity_settings;
 struct Settings;
-
+struct MC_result;
 class Flavour_process {
 
 public:
@@ -43,6 +43,21 @@ public:
     return o << p.uid();
   }
 
+  void resize_helicity_training(int size) { per_helicity_results.resize(size); }
+
+  void add_helicity_training_data(int i, double weight)
+  {
+    per_helicity_results[i].sum += weight;
+    per_helicity_results[i].sum2 += weight * weight;
+    per_helicity_results[i].n_trials += 1;
+    if (weight != 0) {
+      per_helicity_results[i].n_nonzero_after_cuts += 1;
+      per_helicity_results[i].n_nonzero += 1;
+    }
+  }
+
+  std::vector<MC_result>& helicity_mc_results() { return per_helicity_results; }
+
 private:
   void parse_proc_string(std::string proc_str);
   std::string particle_name(int i) const
@@ -59,6 +74,7 @@ private:
   // channels, and each successive series of n elements denotes the particles
   // of one mapped process
   std::vector<Ptcl_num> particles;
+  std::vector<MC_result> per_helicity_results;
   double g_s {0.0};
   double g_em {0.0};
 };

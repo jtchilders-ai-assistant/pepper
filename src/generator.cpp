@@ -153,6 +153,13 @@ void Generator::optimise()
     }
   }
 
+  // resize the helicity integrator trainings vectors
+  for (proc.reset(); proc.advance(_evt);) {
+    const auto cp = proc.current();
+    auto& hel_mc_results = proc.get(cp).helicity_mc_results();
+    hel_mc_results.resize(proc.n_active_helicities());
+  }
+
   // reset everything
   proc.set_summing_enabled(was_process_summing_enabled);
   proc.full_reset();
@@ -244,6 +251,9 @@ void Generator::setup_unweighting()
           iter_result.n_nonzero += n_passed;
         }
 
+        // get helicities
+        auto hels = evt.active_hel_conf_idx();
+
         // Update running Monte-Carlo sums and fill weight histogram
         for (int i {0}; i < batch_size; ++i) {
           const double weight {evt.w(i) * evt.me2(i)};
@@ -261,6 +271,10 @@ void Generator::setup_unweighting()
             weight_histogramms[cp](summed_weight / mean_weight);
             w_max[cp] = std::max(w_max[cp], summed_weight);
           }
+
+          // Add helicity
+          int block = i / HELICITY_BLOCK_SIZE;
+          proc.get(cp).add_helicity_training_data(block,weight);
         }
 
         // supply each ps generator with its training data
