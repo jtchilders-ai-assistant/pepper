@@ -18,7 +18,20 @@ Process::Process(const Settings& s, const SM_parameters& sm)
 
   // TODO: replace the file read-in with a native mapping construction
   if (s.process_file != "") {
-    std::ifstream process_file(s.procs_from_file);
+
+    // search for the file, first locally, then in the data_path
+    std::ifstream process_file;
+    if (fs::exists(s.process_file)) {
+      process_file.open(s.process_file);
+    }
+    else if (fs::exists(s.data_path + "/" + s.process_file)) {
+      process_file.open(s.data_path + "/" + s.process_file);
+    }
+    else {
+      ERROR("Process file `" + s.process_file + "` not found. Abort.");
+      abort();
+    }
+
     std::string line;
     int current_flavour_process_index {-1};
     while (std::getline(process_file, line)) {
