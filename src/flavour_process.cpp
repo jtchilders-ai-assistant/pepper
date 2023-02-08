@@ -82,24 +82,6 @@ void Flavour_process::parse_proc_string(std::string proc_str)
       }
     }
   }
-
-  // // TODO: generalise this hard-coded process mapping
-  // if (particles == std::vector<Ptcl_num>{DOWN_QUARK, UP_QUARK, DOWN_QUARK, UP_QUARK}) {
-  //   particles = std::vector<Ptcl_num>{
-  //     DOWN_QUARK,    UP_QUARK,      DOWN_QUARK,    UP_QUARK,
-  //     DOWN_QUARK,    STRANGE_QUARK, DOWN_QUARK,    STRANGE_QUARK,
-  //     DOWN_QUARK,    CHARM_QUARK,   DOWN_QUARK,    CHARM_QUARK,
-  //     DOWN_QUARK,    BOTTOM_QUARK,  DOWN_QUARK,    BOTTOM_QUARK,
-  //     UP_QUARK,      STRANGE_QUARK, UP_QUARK,      STRANGE_QUARK,
-  //     UP_QUARK,      CHARM_QUARK,   UP_QUARK,      CHARM_QUARK,
-  //     UP_QUARK,      BOTTOM_QUARK,  UP_QUARK,      BOTTOM_QUARK,
-  //     STRANGE_QUARK, CHARM_QUARK,   STRANGE_QUARK, CHARM_QUARK,
-  //     STRANGE_QUARK, BOTTOM_QUARK,  STRANGE_QUARK, BOTTOM_QUARK,
-  //     CHARM_QUARK,   BOTTOM_QUARK,  CHARM_QUARK,   BOTTOM_QUARK
-  //   };
-  // }
-
-  // _n_channels = particles.size() / n;
 }
 
 Ptcl_num Flavour_process::particle_all_outgoing(int i) const
@@ -187,7 +169,7 @@ double Flavour_process::final_state_symmetry_factor() const
   }
 
   // TODO: Hack incomig; need to clear up how to do this properly
-  // addint the initial state symm-factor
+  // adding the initial state symmetry-factor
   if(particles[0] != particles[1])
     fac /= 2;
   return 1.0 / fac;
