@@ -21,9 +21,9 @@ public:
   void update_particles(Event_data&) const;
 
   // selection weights
-  void set_selection_weights_from_means(const std::vector<MC_result>&);
-  void set_selection_weights_from_variances(const std::vector<MC_result>&);
-  void set_selection_weights_from_weight_maxs(const std::vector<double>&);
+  void set_selection_weights_from_means();
+  void set_selection_weights_from_variances();
+  void set_selection_weights_from_weight_maxima();
   void set_selection_weights_from_stream(std::istream&);
   void write_selection_weights_to_stream(std::ostream&);
 
@@ -134,13 +134,23 @@ public:
       ps_gen->set_fixed_momenta(mom);
   }
 
-  void start_optimisation();
-  void stop_optimisation(double mean_weight, int n_trials,
-                         double expected_efficiency);
-
   bool is_optimised() const { return !should_optimise; }
+  void start_optimisation();
+  void stop_optimisation();
+  void start_integration();
+  void stop_integration();
+  void start_iteration();
+  void stop_iteration();
+  void update_iter_stats(int n_trials, int n_passed);
+  void update_iter_weights(double weight);
 
   double expected_efficiency() const { return _expected_efficiency; }
+
+  // optimisation
+  MC_result result;
+  MC_result iter_result;
+  bool optimising {false};
+  bool integrating {false};
 
 private:
   std::string _uid;
@@ -158,11 +168,17 @@ private:
   std::vector<Unweighter> unweighters;
 
   // optimisation
+  bool should_optimise {true};
   std::vector<Weight_histogram> weight_histograms;
+  std::vector<MC_result> partial_results;
+  std::vector<MC_result> partial_find_max_results;
+  std::vector<MC_result> partial_iter_results;
+  std::vector<double> partial_mean_weights;
+  std::vector<double> partial_max_weights;
+  double phasespace_efficiency {1.0};
 
   // summing and sampling
   bool _summing_enabled {false};
-  bool should_optimise {true};
   double _expected_efficiency {1.0};
   std::vector<double> selection_weights;
 

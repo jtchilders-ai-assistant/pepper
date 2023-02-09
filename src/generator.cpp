@@ -6,7 +6,6 @@
 #include "print.h"
 #include "settings.h"
 #include "timing.h"
-#include <boost/histogram.hpp>
 #include <fstream>
 #include <iomanip>
 
@@ -178,29 +177,12 @@ void Generator::setup_unweighting()
 
   double n_nonzero_min {ps_settings.optimisation.n_nonzero_min};
 
-  // the overall Monte-Carlo results (for both steps, or only the max-finding
-  // step)
-  MC_result result;
-  std::vector<MC_result> partial_find_max_result(proc.n_procs());
-
-  // TODO: maybe reinstate simpler logic when only a single process is present
-  // when we sample processes, we also need partial results for each one
-  std::vector<MC_result> partial_results(proc.n_procs());
-
-  double mean_weight {0.0};
-  double phasespace_efficiency {1.0};
-  double unweighting_efficiency {1.0};
-  bool did_find_mean {false};
-  std::vector<double> w_max (proc.n_procs(), std::numeric_limits<double>::lowest());
-
   Timer timer;
   for (int n_iter {0};; n_iter++) {
 
-    MC_result iter_result;
+    proc.start_iteration();
 
-    std::vector<MC_result> partial_iter_results (proc.n_procs());
-
-    while (iter_result.n_nonzero < n_nonzero_min) {
+    while (proc.iter_result.n_nonzero < n_nonzero_min) {
       rng.fill(evt);
       proc.reset_me2(evt);
 
@@ -212,218 +194,74 @@ void Generator::setup_unweighting()
         if (n_passed != 0) {
           evaluate_points(evt);
         }
+        proc.update_iter_stats(batch_size, n_passed);
 
         evt.pull_weights_from_device();
         evt.pull_me2_from_device();
-
-        const auto cp = proc.current();
-
-        partial_iter_results[cp].n_trials += evt.batch_size();
-        partial_iter_results[cp].n_nonzero_after_cuts += n_passed;
-        partial_iter_results[cp].n_nonzero += n_passed;
-
-        iter_result.n_trials += evt.batch_size();
-        iter_result.n_nonzero_after_cuts += n_passed;
-        iter_result.n_nonzero += n_passed;
-
-        // Update running Monte-Carlo sums and fill weight histogram
         for (int i {0}; i < batch_size; ++i) {
-          const double weight {evt.w(i) * evt.me2(i)};
-
-          // fill summed Monte Carlo result
-          const double summed_weight {proc.sampling_factor() * weight};
-          iter_result.sum += summed_weight;
-          iter_result.sum2 += summed_weight * summed_weight;
-
-          // Fill flavour-process dependent results / histogramms
-          partial_iter_results[cp].sum += weight;
-          partial_iter_results[cp].sum2 += weight * weight;
-          if (weight != 0.0 && did_find_mean) {
-            // FIXME: do not divide by mean_weight here, but by partial's mean_weight!
-            proc.weight_histogram()(summed_weight / mean_weight);
-            w_max[cp] = std::max(w_max[cp], summed_weight);
-          }
+          proc.update_iter_weights(evt.w(i) * evt.me2(i));
         }
 
         // supply each ps generator with its training data
-        if (!me2_only && !did_find_mean){
+        if (!me2_only && proc.optimising){
           proc.ps_generator()->add_training_data(evt);
         }
 
-      } // end process loop
+      }
 
-    } // end while loop
-
-
-    // Update running Monte-Carlo sums and fill weight histogram
-    // by filling partial monte carlo results into the filled one
-    for (int i {0}; i<proc.n_procs(); ++i){
-      partial_results[i] += partial_iter_results[i];
     }
 
-#if 0
-    // FIXME:
-    // reinstate MPI
-    iter_result.mpi_sum();
-#endif
-    result += iter_result;
+    proc.stop_iteration();
 
-    if (!did_find_mean)
-      INFO("Step ", n_iter + 1, "/",
-           ps_settings.optimisation.n_iter, ": ", result);
+    if (proc.optimising)
+      INFO("Step ", n_iter + 1, "/", ps_settings.optimisation.n_iter, ": ",
+           proc.result);
     else
-      INFO("Step ", n_iter + 1, "/",
-           ps_settings.integration.n_iter, ": ", result);
+      INFO("Step ", n_iter + 1, "/", ps_settings.integration.n_iter, ": ",
+           proc.result);
+
+    if (ps_settings.cross_section_output_enabled) {
+      std::cout << proc.result.mean() << " pb +- " << proc.result.stddev()
+                << " pb, time elapsed: " << timer.elapsed()
+                << " s, npoints: " << proc.iter_result.n_nonzero << " / "
+                << proc.iter_result.n_trials << "\n";
+    }
+
+    // update selection weights
+    if (proc.integrating) {
+      if (!ps_settings.integration.selection_weights_ignored)
+        proc.set_selection_weights_from_means();
+    }
+    else {
+      if (!ps_settings.optimisation.selection_weights_ignored)
+        proc.set_selection_weights_from_variances();
+    }
 
     // TODO: implement smart method to skip iterations
     // This could e.g. be useful when the integrator has not been optimised and
     // the initial xs has large uncertainties.
 
-    if (did_find_mean) {
-      for (int i {0}; i < proc.n_procs(); ++i)
-        partial_find_max_result[i] += partial_iter_results[i];
-    }
-
-    if (ps_settings.cross_section_output_enabled) {
-      std::cout << result.mean() << " pb +- " << result.stddev()
-                << " pb, time elapsed: " << timer.elapsed()
-                << " s, npoints: " << iter_result.n_nonzero << " / "
-                << iter_result.n_trials << "\n";
-    }
-
-    int idx = 0;
-    for (auto res : partial_results) {
-      double rel_unc {1.0};
-      if (res.mean() != 0.0)
-        rel_unc = res.stddev() / res.mean();
-      if (Msg::verbosity > Msg::Verbosity::info) {
-        std::cerr << "  -> " << proc[idx].uid() << " " << Msg::green
-                  << res.mean() << " +- " << res.stddev() << " pb" << Msg::reset
-                  << " (" << rel_unc * 100.0 << " %"
-                  << ")\n";
-      }
-      idx++;
-    }
-
-# if 0
-    if (!proc.summing_enabled() && proc.n_procs() > 1) {
-      for (int i {0}; i < proc.n_procs(); ++i) {
-        partial_iter_results[i].mpi_sum();
-        partial_results[i] += partial_iter_results[i];
-      }
-    }
-# endif
-
-    // adapt phase space generator
-    if (!me2_only && !did_find_mean){
-      for(int i{0}; i<proc.n_procs(); ++i)
-        proc.ps_generator(i)->optimise();
-    }
-
-    if (!did_find_mean && n_iter + 1 == ps_settings.optimisation.n_iter) {
-      did_find_mean = true;
-      for (int i {0}; i < proc.n_procs(); ++i)
-        proc.ps_generator(i)->stop_optimisation();
-      mean_weight = result.sum / result.n_nonzero;
-      phasespace_efficiency = double(result.n_nonzero) / result.n_trials;
-      VERBOSE("-> mean non-zero weight: ", mean_weight);
+    if (proc.optimising && n_iter + 1 == ps_settings.optimisation.n_iter) {
+      proc.stop_optimisation();
       VERBOSE("Done");
-      n_iter = -1;
       VERBOSE("");
       STATUS("Run unweighting optimisation step 2/2 (find maximum weight) ...");
+      proc.start_integration();
+      n_iter = -1;
+    }
+    else if (proc.integrating && n_iter + 1 == ps_settings.integration.n_iter) {
+      proc.stop_integration();
+      VERBOSE("Done");
+      break;
     }
 
-    // update selection weights
-    if (did_find_mean) {
-      if (!ps_settings.integration.selection_weights_ignored)
-        proc.set_selection_weights_from_means(partial_results);
-      if (n_iter + 1 == ps_settings.integration.n_iter) {
-        break;
-      }
-    }
-    else {
-      if (!ps_settings.optimisation.selection_weights_ignored)
-        proc.set_selection_weights_from_variances(partial_results);
-    }
-
-    // TODO: split this up for optimisation and integration phase
     n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
 
   } // end iter loop
 
-  // synchronise histograms from all workers
-
-#if 0
-  for (auto x : indexed(h, coverage::all)) {
-    double n_entries {*x};
-    Mpi::sum_d(n_entries);
-    if (Mpi::is_main_rank())
-      h.at(x.index()) = n_entries;
-  }
-# endif
-
-  for (int i {0}; i < proc.n_procs(); ++i) {
-    const auto res_i = partial_find_max_result[i];
-    const double non_overweight_weight_sum {0.999 * res_i.mean()};
-    const auto& h_i = proc.weight_histogram(i);
-    const double mean_weight_i = res_i.sum / res_i.n_nonzero;
-    double sum {0.0};
-    double w_max_from_histo {1.0e6 * mean_weight_i};
-    double last_nonzero {w_max_from_histo};
-    for (auto x : indexed(h_i, boost::histogram::coverage::all)) {
-      sum += (*x) * x.bin(0).lower();
-      if (sum >= non_overweight_weight_sum) {
-        w_max_from_histo = x.bin(0).upper() * mean_weight_i;
-        break;
-      }
-      if ((*x) > 0)
-        last_nonzero = x.bin(0).upper() * mean_weight_i;
-    }
-    w_max_from_histo = std::min(w_max_from_histo, last_nonzero);
-    // If we select the last filled bin to determine w_max_from_histo and then
-    // take the right bin edge, we have w_max_from_histo > w_max. In that case,
-    // we just use w_max.
-#if 0
-    Mpi::max_d(w_max);
-#endif
-    w_max[i] = std::min(w_max[i], w_max_from_histo);
-#if 0
-    Mpi::cast_d(w_max);
-#endif
-    // TODO: Use w (= phase space weight * me2) instead of w (= phase space
-    // weight), such that we do not need to multiply w and me2 whenever we want
-    // to get the full event weight.
-  }
-
-  // set up unweighting
-  // TODO: really sample according to weight maxima?
-  proc.set_selection_weights_from_weight_maxs(w_max);
-
-  const double overall_w_max {*std::max_element(w_max.cbegin(), w_max.cend())};
-  unweighting_efficiency = mean_weight / overall_w_max;
   if (event_writer)
-    event_writer->set_expected_n_nonzero_per_batch(
-        phasespace_efficiency * unweighting_efficiency * batch_size);
-
-  proc.stop_optimisation(mean_weight, result.n_trials, unweighting_efficiency);
-
-  VERBOSE("-> maximum weights: ", w_max);
-
-  // compute and print the partial unweighting efficiencies
-  // as well as the expected mean unweighting efficiencies
-  const double sum_of_wmax {std::accumulate(w_max.cbegin(), w_max.cend(), 0.0)};
-  double mean_unw_eff {0};
-  VERBOSE("Expected unweighting efficiencies:");
-  for (int i {0}; i < proc.n_procs(); ++i) {
-    const auto res_i = partial_find_max_result[i];
-    const double mean_weight_i = res_i.sum / res_i.n_nonzero;
-    mean_unw_eff += mean_weight_i / sum_of_wmax;
-    VERBOSE(" -> ", proc[i].uid(),
-            ", unw eff = ", mean_weight_i / w_max[i] * 100, " %");
-  }
-  // compute estimate mean unw. eff
-  VERBOSE(" -> mean : ", mean_unw_eff * 100, " %");
-  VERBOSE("Done");
+    event_writer->set_expected_n_nonzero_per_batch(proc.expected_efficiency() *
+                                                   batch_size);
 }
 
 MC_result Generator::generate_batches(int n_batches)
