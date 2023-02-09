@@ -17,7 +17,11 @@ add_executable(pepper_test
   # helpers
   phase_space_points.h
 )
-target_link_libraries(pepper_test pepperlib std::filesystem)
+target_link_libraries(pepper_test pepperlib)
+
+if (Filesystem_FOUND)
+  target_link_libraries(pepper_test std::filesystem)
+endif()
 
 if (CUDA_FOUND)
   target_link_libraries(pepper_test peppercudalib ${CUDA_curand_LIBRARY})

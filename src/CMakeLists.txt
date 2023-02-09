@@ -132,7 +132,11 @@ target_compile_features(pepperlib PUBLIC cxx_std_17)
 
 add_executable(pepper main.cpp)
 
-target_link_libraries(pepper pepperlib std::filesystem)
+target_link_libraries(pepper pepperlib)
+
+if (Filesystem_FOUND)
+  target_link_libraries(pepper std::filesystem)
+endif()
 
 if (CUDA_FOUND)
 
