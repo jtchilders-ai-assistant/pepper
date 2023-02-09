@@ -45,7 +45,6 @@ public:
   size_t n_dimensions() const { return integrator.Dimensions(); }
 
 private:
-  // mutable int n_errors {0};
   double _flux_factor;
   apes::MultiChannel integrator;
   // TODO: Can we use our Vec4 class instead?
