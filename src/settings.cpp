@@ -99,8 +99,10 @@ void Settings::read(int argc, char** argv)
   parser.add_argument("-D", "--device")
       .help("select GPU device ID");
   parser.add_argument("-S", "--helicity-summing")
-      .help("enable/configure helicity summing")
-      .implicit_value(std::string{"true"});
+      .help("enable helicity summing")
+      .implicit_value(true);
+  parser.add_argument("-O", "--helicity-summing-options")
+      .help("configure helicity summing");
 
   // declare events options
   parser.add_argument("-Q", "--output-disabled")
@@ -199,8 +201,11 @@ void Settings::read(int argc, char** argv)
   if (auto fn = parser.present("--device")) {
     ini_structure["main"]["device"] = *fn;
   }
-  if (auto fn = parser.present("--helicity-summing")) {
-    ini_structure["main"]["helicity_summing"] = *fn;
+  if (parser.is_used("--helicity-summing")) {
+    ini_structure["main"]["helicity_summing"] = "true";
+  }
+  if (auto fn = parser.present("--helicity-summing-options")) {
+    ini_structure["main"]["helicity_summing_options"] = *fn;
   }
 
   // write events options to ini structure
@@ -265,12 +270,11 @@ void Settings::read(int argc, char** argv)
           msg_colourfulness = Msg::to_colourfulness(value);
         else if (key == "device")
           device_id = std::stoi(value);
-        else if (key == "helicity_summing" && stob(value)) {
+        else if (key == "helicity_summing")
           helicity_settings.treatment = Helicity_treatment::summed;
-          if (value != "true") {
-            helicity_settings.summing_options =
-                to_helicity_summing_options(value);
-          }
+        else if (key == "helicity_summing_options") {
+          helicity_settings.summing_options =
+              to_helicity_summing_options(value);
         }
       }
 
