@@ -177,3 +177,12 @@ double Flavour_process::final_state_symmetry_factor() const
   }
   return 1.0 / fac;
 }
+
+void Flavour_process::optimise_helicity_integrator()
+{
+  for (auto res : per_helicity_results)
+    std::cout << "hel-results : " << res.mean() << "+/-" << res.stddev()
+	      << std::endl;
+  
+}
+

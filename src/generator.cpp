@@ -122,7 +122,8 @@ void Generator::find_active_helicity_configurations()
           }
           print(") = ", std::setw(12), std::left, me2[i], std::right);
         }
-        if (almost_zero(me2[i], 1e-18 * me2_max)) {
+	if (almost_zero(me2[i], 0 * me2_max)) {
+        //if (almost_zero(me2[i], 1e-18 * me2_max)) {
           // Configure the *proper* helicity configurations object to ignore
           // this helicity configuration since the corresponding colour-summed
           // ME evaluates to zero.
@@ -157,6 +158,7 @@ void Generator::find_active_helicity_configurations()
     }
   }
 
+  // FIXME move this into proc method
   // resize the helicity integrator trainings vectors
   for (proc.reset(); proc.advance(_evt);) {
     const auto cp = proc.current();

@@ -59,6 +59,8 @@ public:
 
   std::vector<MC_result>& helicity_mc_results() { return per_helicity_results; }
 
+  void optimise_helicity_integrator();
+  
 private:
   void parse_proc_string(std::string proc_str);
   std::string particle_name(int i) const

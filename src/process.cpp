@@ -357,6 +357,11 @@ void Process::stop_iteration()
   if (optimising)
     for (int i {0}; i < _n_procs; ++i)
       ps_generator(i)->optimise();
+
+  // adapt helicity integrator selection weights
+  if (optimising)
+    for (int i {0}; i < _n_procs; ++i)
+      get(i).optimise_helicity_integrator();
 }
 
 void Process::update_iter_stats(int n_trials, int n_passed)
