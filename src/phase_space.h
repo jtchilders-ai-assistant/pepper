@@ -12,8 +12,14 @@ struct Settings;
 class Phase_space_generator {
 
 public:
-  Phase_space_generator(double _e_cms) : e_cms {_e_cms} {}
+  Phase_space_generator(double _e_cms)
+      : e_cms {_e_cms},
+        _flux_factor {1.0 / (2 * e_cms * e_cms)}
+  {
+  }
   virtual ~Phase_space_generator() = default;
+
+  double flux_factor() const { return _flux_factor; }
 
   // TODO: Should this be pure virtual functions, because they must be
   // implemented? Then we could also get rid of the run-time warnings
@@ -24,7 +30,6 @@ public:
   virtual void fill_momenta(Event_data&) const;
   virtual void update_weights(Event_data&) const;
   virtual void update_weights_and_train(Event_data&);
-  virtual double flux_factor() const;
   virtual void set_fixed_momenta(std::vector<Vec4> mom);
   virtual void add_training_data(Event_data& evt);
   virtual void optimise();
@@ -33,6 +38,9 @@ public:
 protected:
   double e_cms;
   double should_optimise {false};
+
+private:
+  double _flux_factor;
 };
 
 std::unique_ptr<Phase_space_generator>

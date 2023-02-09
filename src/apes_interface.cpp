@@ -143,7 +143,7 @@ apes::Cuts Apes::init_cuts(const detail::Cuts_data& cuts,
 }
 
 Apes::Apes(const Flavour_process& proc, const Settings& s)
-    : Phase_space_generator {s.e_cms}, _flux_factor {1.0 / (2 * e_cms * e_cms)}
+    : Phase_space_generator {s.e_cms}
 {
   // init Apes model
   apes::Model model(combine);

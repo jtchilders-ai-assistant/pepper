@@ -61,12 +61,6 @@ void Phase_space_generator::set_fixed_momenta(std::vector<Vec4> mom)
   ERROR("Setting fixed momenta has not been implemented for this PS Generater");
 }
 
-double Phase_space_generator::flux_factor() const
-{
-  // TODO: this should be independent of the phase-space generator
-  return 0;
-}
-
 void Phase_space_generator::optimise() { return; }
 
 void Phase_space_generator::add_training_data(Event_data& evt)

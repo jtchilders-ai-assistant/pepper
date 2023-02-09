@@ -57,7 +57,6 @@ class Rambo : public Phase_space_generator {
 
 public:
   Rambo(const Flavour_process&, double e_cms);
-  double flux_factor() const override { return _flux_factor; };
 
   // This is only useful for testing purposes.
   void set_fixed_momenta(std::vector<Vec4> mom) override
@@ -73,7 +72,6 @@ private:
   Massless_rambo massless_rambo;
   Mass_dresser mass_dresser;
   bool is_massive_case;
-  double _flux_factor;
   std::vector<Vec4> fixed_momenta;
 };
 

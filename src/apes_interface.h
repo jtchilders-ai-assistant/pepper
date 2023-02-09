@@ -25,7 +25,6 @@ public:
   Apes(const Flavour_process&, const Settings&);
 
   // methods used in the point generation phase
-  double flux_factor() const override { return _flux_factor; };
   void fill_momenta(Event_data&) const override;
   void update_weights(Event_data&) const override;
 
@@ -45,7 +44,6 @@ public:
   size_t n_dimensions() const { return integrator.Dimensions(); }
 
 private:
-  double _flux_factor;
   apes::MultiChannel integrator;
   // TODO: Can we use our Vec4 class instead?
   apes::Integrand<apes::FourVector> integrand;
