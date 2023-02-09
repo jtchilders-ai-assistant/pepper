@@ -37,28 +37,9 @@ create_phase_space_generator(const Settings& s, const Flavour_process& proc)
   }
 }
 
-// default methods in case these are not implemented by derived classes
-void Phase_space_generator::fill_momenta(Event_data& evt) const
-{
-  (void)evt;
-  ERROR("Setting fill momenta has not been implemented for this PS Generater");
-}
-
-void Phase_space_generator::update_weights(Event_data& evt) const
-{
-  (void)evt;
-  ERROR("Setting fill momenta has not been implemented for this PS Generater");
-}
-
 void Phase_space_generator::update_weights_and_train(Event_data& evt)
 {
   update_weights(evt);
-}
-
-void Phase_space_generator::set_fixed_momenta(std::vector<Vec4> mom)
-{
-  (void)mom;
-  ERROR("Setting fixed momenta has not been implemented for this PS Generater");
 }
 
 void Phase_space_generator::optimise() { return; }
@@ -69,3 +50,10 @@ void Phase_space_generator::add_training_data(Event_data& evt)
 }
 
 void Phase_space_generator::stop_optimisation() { should_optimise = false; }
+
+void Phase_space_generator::set_fixed_momenta(std::vector<Vec4>)
+{
+  ERROR("Fixed momenta are not supported by this phase-space generator "
+        "interface. Abort.");
+  abort();
+}

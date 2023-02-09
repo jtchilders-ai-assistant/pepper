@@ -58,14 +58,14 @@ class Rambo : public Phase_space_generator {
 public:
   Rambo(const Flavour_process&, double e_cms);
 
+  void fill_momenta (Event_data &) const override;
+  void update_weights (Event_data &) const override;
+
   // This is only useful for testing purposes.
   void set_fixed_momenta(std::vector<Vec4> mom) override
   {
     fixed_momenta = std::move(mom);
   }
-
-  void fill_momenta (Event_data &) const override;
-  void update_weights (Event_data &) const override;
 
 private:
   void fill_fixed_momenta(Event_data&) const;

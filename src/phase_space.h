@@ -21,19 +21,22 @@ public:
 
   double flux_factor() const { return _flux_factor; }
 
-  // TODO: Should this be pure virtual functions, because they must be
-  // implemented? Then we could also get rid of the run-time warnings
-  // implemented in phase_space.cpp, when those are not implemented by a
-  // subclass.
+  // functions that must be overridden by derived classes
+  virtual void fill_momenta(Event_data&) const = 0;
+  virtual void update_weights(Event_data&) const = 0;
+
+  // Optional optimisation function that can be overridden by derived classes.
+  // The default implementation does nothing.
   // TODO: We use both optimise and train to indicate the same thing, do we not?
   // Let's unify that nomenclature.
-  virtual void fill_momenta(Event_data&) const;
-  virtual void update_weights(Event_data&) const;
   virtual void update_weights_and_train(Event_data&);
-  virtual void set_fixed_momenta(std::vector<Vec4> mom);
   virtual void add_training_data(Event_data& evt);
   virtual void optimise();
   virtual void stop_optimisation();
+
+  // Optional optimisation function that can be overridden by derived classes.
+  // The default implementation prints an error and aborts execution.
+  virtual void set_fixed_momenta(std::vector<Vec4>);
 
 protected:
   double e_cms;

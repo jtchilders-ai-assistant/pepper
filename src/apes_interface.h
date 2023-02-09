@@ -24,14 +24,8 @@ class Apes : public Phase_space_generator {
 public:
   Apes(const Flavour_process&, const Settings&);
 
-  // methods used in the point generation phase
   void fill_momenta(Event_data&) const override;
   void update_weights(Event_data&) const override;
-
-  // helper functions to create necessary apes objects
-  void set_model_masses(apes::Model&);
-  apes::Cuts init_cuts(const detail::Cuts_data&, const std::vector<int>&,
-                       const apes::Model&);
 
   // methods to train the integrator, i.e. optimise vegas grids and channel
   // weights
@@ -39,11 +33,17 @@ public:
   void optimise() override;
   void stop_optimisation() override;
 
+private:
+
+  // helper functions to create necessary apes objects
+  void set_model_masses(apes::Model&);
+  apes::Cuts init_cuts(const detail::Cuts_data&, const std::vector<int>&,
+                       const apes::Model&);
+
   // methods to handle apes Multichannel
   size_t n_channels() const { return integrator.NChannels(); }
   size_t n_dimensions() const { return integrator.Dimensions(); }
 
-private:
   apes::MultiChannel integrator;
   // TODO: Can we use our Vec4 class instead?
   apes::Integrand<apes::FourVector> integrand;
