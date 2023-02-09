@@ -6,8 +6,8 @@
 
 PDF::PDF(const Settings& s, double scale) : xfx1(13), xfx2(13)
 {
-  disabled = (s.pdf_disabled || s.me2_only);
-  if (disabled)
+  _enabled = (!s.pdf_disabled && !s.me2_only);
+  if (!_enabled)
     return;
   LHAPDF::setVerbosity(0);
   gridpdf = new LHAPDF::GridPDF(s.pdfset, s.pdfmember);
@@ -16,7 +16,7 @@ PDF::PDF(const Settings& s, double scale) : xfx1(13), xfx2(13)
 
 void PDF::update_weights(Event_data& evt, Flavour_process& flav_proc) const
 {
-  if (disabled)
+  if (!_enabled)
     return;
   const int n_ptcl {flav_proc.n_ptcl()};
   const int n_channels {flav_proc.n_channels()};

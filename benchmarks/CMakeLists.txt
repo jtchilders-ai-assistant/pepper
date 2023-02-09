@@ -16,6 +16,15 @@ add_test(
 # label tests as a benchmark to exclude them from the tests target
 set_tests_properties(du_du_partonic PROPERTIES LABELS benchmark)
 
+# same as above, but for benchmarks requiring Apes
+if (APES_FOUND)
+  add_test(
+    pp_jj
+    /bin/sh ${DRIVER}
+    pp_jj 1.17672e+08 75031.4)
+  set_tests_properties(pp_jj PROPERTIES LABELS benchmark)
+endif()
+
 # define custom benchmarks target
 add_custom_target(benchmarks
   COMMAND ${CMAKE_CTEST_COMMAND} -L benchmark
