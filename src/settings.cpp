@@ -118,7 +118,7 @@ void Settings::read(int argc, char** argv)
       .implicit_value(true);
 
   // declare phase space options
-  parser.add_argument("--psi")
+  parser.add_argument("-P", "--psi")
       .help("select phase space integrator");
 
   // declare dev options
