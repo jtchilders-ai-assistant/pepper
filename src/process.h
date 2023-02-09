@@ -134,7 +134,14 @@ public:
       ps_gen->set_fixed_momenta(mom);
   }
 
-  bool is_optimised() const { return !should_optimise; }
+  bool is_optimised_for_event_generation() const
+  {
+    return !should_optimise_event_generation;
+  }
+  bool is_optimised_for_event_unweighting() const
+  {
+    return !should_optimise_event_unweighting;
+  }
   void start_optimisation();
   void stop_optimisation();
   void start_integration();
@@ -168,7 +175,8 @@ private:
   std::vector<Unweighter> unweighters;
 
   // optimisation
-  bool should_optimise {true};
+  bool should_optimise_event_generation {true};
+  bool should_optimise_event_unweighting {true};
   std::vector<Weight_histogram> weight_histograms;
   std::vector<MC_result> partial_results;
   std::vector<MC_result> partial_find_max_results;

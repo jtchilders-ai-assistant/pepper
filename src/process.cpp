@@ -10,9 +10,7 @@
 namespace fs = std::filesystem;
 
 Process::Process(const Settings& s, const SM_parameters& sm)
-    : should_optimise {true},
-      _summing_enabled {false},
-      diagnostic_output_enabled {s.diagnostic_output_enabled}
+    : diagnostic_output_enabled {s.diagnostic_output_enabled}
 {
   // TODO: finalise extracting optimisation data handling (for adapting the
   // selection weights) from Generator to this class
@@ -131,28 +129,53 @@ Process::Process(const Settings& s, const SM_parameters& sm)
 
   Paths::create_paths(s, *this);
 
-  // try to load w_max from the cache
-  // TODO: On MPI, we should load this only on the main rank, and then
-  // broadcast.
-  fs::path unweighting_path {Paths::cache + "/unweighting"};
-  if (fs::exists(unweighting_path) &&
-      s.phase_space_settings.use_cached_results_if_possible) {
-    VERBOSE("Will use cached results ...");
-    std::ifstream file {unweighting_path.string()};
+  // TODO: On MPI, we should load the data below only on the main rank, and
+  // then broadcast, to reduce file I/O.
+  if (s.phase_space_settings.use_cached_results_if_possible) {
 
-    file >> _expected_efficiency;
-    VERBOSE("-> expected overall efficiency: ", _expected_efficiency * 100, " %");
+    // try to load event generation data from the cache
+    fs::path evtgen_path {Paths::cache + "/event_generation"};
+    if (fs::exists(evtgen_path)) {
+      VERBOSE("Will use cached event generation optimisation results ...");
+      std::ifstream file {evtgen_path.string()};
 
-    partial_max_weights.resize(_n_procs);
-    for (int i {0}; i < _n_procs; ++i) {
-      file >> partial_max_weights[i];
-      VERBOSE("-> ", procs[i].uid(), ": w_max = ", partial_max_weights[i]);
-      unweighters[i].w_max = partial_max_weights[i];
+      file >> _expected_efficiency;
+      VERBOSE("-> expected overall efficiency: ", _expected_efficiency * 100, " %");
+
+      partial_mean_weights.resize(_n_procs);
+      for (int i {0}; i < _n_procs; ++i) {
+        file >> partial_mean_weights[i];
+        VERBOSE("-> ", procs[i].uid(), ": w_mean = ", partial_mean_weights[i]);
+      }
+
+      set_selection_weights_from_stream(file);
+
+      should_optimise_event_generation = false;
     }
 
-    set_selection_weights_from_stream(file);
+    // try to load unweighting data from the cache, if needed
+    if (s.unweighting_disabled) {
+      fs::path unweighting_path {Paths::cache + "/event_unweighting"};
+      if (fs::exists(unweighting_path)) {
+        VERBOSE("Will use cached event unweighting optimisation results ...");
+        std::ifstream file {unweighting_path.string()};
 
-    should_optimise = false;
+        file >> _expected_efficiency;
+        VERBOSE("-> expected overall efficiency: ", _expected_efficiency * 100, " %");
+
+        partial_max_weights.resize(_n_procs);
+        for (int i {0}; i < _n_procs; ++i) {
+          file >> partial_max_weights[i];
+          VERBOSE("-> ", procs[i].uid(), ": w_max = ", partial_max_weights[i]);
+          unweighters[i].w_max = partial_max_weights[i];
+        }
+
+        set_selection_weights_from_stream(file);
+
+        should_optimise_event_unweighting = false;
+      }
+    }
+
   }
 }
 
@@ -167,7 +190,7 @@ void Process::start_optimisation()
 void Process::stop_optimisation()
 {
   optimising = false;
-  should_optimise = false;
+  should_optimise_event_generation = false;
   for (int i {0}; i < _n_procs; ++i) {
     partial_mean_weights[i] =
         partial_results[i].sum / partial_results[i].n_nonzero;
@@ -175,6 +198,19 @@ void Process::stop_optimisation()
   }
   partial_results.clear();
   phasespace_efficiency = double(result.n_nonzero) / result.n_trials;
+  _expected_efficiency = phasespace_efficiency;
+
+  if (Mpi::is_main_rank()) {
+    fs::path evtgen_path {Paths::cache + "/event_generation"};
+    std::ofstream file {evtgen_path.string()};
+
+    file << _expected_efficiency << '\n';
+
+    for (int i {0}; i < _n_procs; ++i)
+      file << partial_mean_weights[i] << '\n';
+
+    write_selection_weights_to_stream(file);
+  }
 }
 
 void Process::start_integration()
@@ -235,7 +271,7 @@ void Process::stop_integration()
   _expected_efficiency = phasespace_efficiency * unweighting_efficiency;
 
   if (Mpi::is_main_rank()) {
-    fs::path unweighting_path {Paths::cache + "/unweighting"};
+    fs::path unweighting_path {Paths::cache + "/event_unweighting"};
     std::ofstream file {unweighting_path.string()};
 
     file << _expected_efficiency << '\n';
@@ -278,6 +314,7 @@ void Process::stop_integration()
   VERBOSE(" -> mean : ", mean_unw_eff * 100, " %");
 
   integrating = false;
+  should_optimise_event_unweighting = false;
   partial_find_max_results.clear();
   partial_mean_weights.clear();
 }

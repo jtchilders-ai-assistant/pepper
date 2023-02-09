@@ -38,6 +38,12 @@ Generator::~Generator()
 
 void Generator::optimise()
 {
+  find_active_helicity_configurations();
+  optimise_event_generation();
+}
+
+void Generator::find_active_helicity_configurations()
+{
   VERBOSE("");
   STATUS("Run helicity configuration optimisation ...");
 
@@ -158,27 +164,26 @@ void Generator::optimise()
   VERBOSE("Done ");
 }
 
-void Generator::setup_unweighting()
+void Generator::optimise_event_generation()
 {
   const int batch_size {evt.batch_size()};
 
-  if (proc.is_optimised()) {
+  if (proc.is_optimised_for_event_generation()) {
     if (event_writer)
       event_writer->set_expected_n_nonzero_per_batch(
           proc.expected_efficiency() * batch_size);
     return;
   }
 
-  proc.start_optimisation();
-
   VERBOSE("");
-  STATUS("Run unweighting optimisation step 1/2 (find mean weight and "
-         "optimise) ...");
+  STATUS("Optimise event generation ...");
+
+  proc.start_optimisation();
 
   double n_nonzero_min {ps_settings.optimisation.n_nonzero_min};
 
   Timer timer;
-  for (int n_iter {0};; n_iter++) {
+  for (int n_iter {0}; n_iter < ps_settings.optimisation.n_iter; n_iter++) {
 
     proc.start_iteration();
 
@@ -187,7 +192,6 @@ void Generator::setup_unweighting()
       proc.reset_me2(evt);
 
       for (proc.reset(); proc.advance(evt);) {
-
         proc.ps_generator()->fill_momenta(evt);
         cuts.fill(evt);
         int n_passed = evt.n_nonzero();
@@ -203,65 +207,106 @@ void Generator::setup_unweighting()
         }
 
         // supply each ps generator with its training data
-        if (!me2_only && proc.optimising){
+        if (!me2_only) {
           proc.ps_generator()->add_training_data(evt);
         }
-
       }
-
     }
 
     proc.stop_iteration();
 
-    if (proc.optimising)
-      INFO("Step ", n_iter + 1, "/", ps_settings.optimisation.n_iter, ": ",
-           proc.result);
-    else
-      INFO("Step ", n_iter + 1, "/", ps_settings.integration.n_iter, ": ",
-           proc.result);
+    INFO("Step ", n_iter + 1, "/", ps_settings.optimisation.n_iter, ": ",
+         proc.result);
 
-    if (ps_settings.cross_section_output_enabled) {
-      std::cout << proc.result.mean() << " pb +- " << proc.result.stddev()
-                << " pb, time elapsed: " << timer.elapsed()
-                << " s, npoints: " << proc.iter_result.n_nonzero << " / "
-                << proc.iter_result.n_trials << "\n";
-    }
+    output_integration_info(timer);
 
-    // update selection weights
-    if (proc.integrating) {
-      if (!ps_settings.integration.selection_weights_ignored)
-        proc.set_selection_weights_from_means();
-    }
-    else {
-      if (!ps_settings.optimisation.selection_weights_ignored)
-        proc.set_selection_weights_from_variances();
-    }
-
-    // TODO: implement smart method to skip iterations
-    // This could e.g. be useful when the integrator has not been optimised and
-    // the initial xs has large uncertainties.
-
-    if (proc.optimising && n_iter + 1 == ps_settings.optimisation.n_iter) {
-      proc.stop_optimisation();
-      VERBOSE("Done");
-      VERBOSE("");
-      STATUS("Run unweighting optimisation step 2/2 (find maximum weight) ...");
-      proc.start_integration();
-      n_iter = -1;
-    }
-    else if (proc.integrating && n_iter + 1 == ps_settings.integration.n_iter) {
-      proc.stop_integration();
-      VERBOSE("Done");
-      break;
-    }
+    if (!ps_settings.optimisation.selection_weights_ignored)
+      proc.set_selection_weights_from_variances();
 
     n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
 
   } // end iter loop
 
+  proc.stop_optimisation();
+
+  VERBOSE("Done");
+}
+
+void Generator::setup_and_optimise_event_unweighting()
+{
+  const int batch_size {evt.batch_size()};
+
+  if (proc.is_optimised_for_event_unweighting()) {
+    if (event_writer)
+      event_writer->set_expected_n_nonzero_per_batch(
+          proc.expected_efficiency() * batch_size);
+    return;
+  }
+
+  VERBOSE("");
+  STATUS("Optimise event unweighting ...");
+
+  proc.start_integration();
+
+  double n_nonzero_min {ps_settings.integration.n_nonzero_min};
+
+  Timer timer;
+  for (int n_iter {0}; n_iter < ps_settings.integration.n_iter; n_iter++) {
+
+    proc.start_iteration();
+
+    while (proc.iter_result.n_nonzero < n_nonzero_min) {
+      rng.fill(evt);
+      proc.reset_me2(evt);
+
+      for (proc.reset(); proc.advance(evt);) {
+        proc.ps_generator()->fill_momenta(evt);
+        cuts.fill(evt);
+        int n_passed = evt.n_nonzero();
+        if (n_passed != 0) {
+          evaluate_points(evt);
+        }
+        proc.update_iter_stats(batch_size, n_passed);
+
+        evt.pull_weights_from_device();
+        evt.pull_me2_from_device();
+        for (int i {0}; i < batch_size; ++i) {
+          proc.update_iter_weights(evt.w(i) * evt.me2(i));
+        }
+      }
+    }
+
+    proc.stop_iteration();
+
+    INFO("Step ", n_iter + 1, "/", ps_settings.integration.n_iter, ": ",
+         proc.result);
+
+    output_integration_info(timer);
+
+    if (!ps_settings.integration.selection_weights_ignored)
+      proc.set_selection_weights_from_means();
+
+    n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
+
+  } // end iter loop
+
+  proc.stop_integration();
+
+  VERBOSE("Done");
+
   if (event_writer)
     event_writer->set_expected_n_nonzero_per_batch(proc.expected_efficiency() *
                                                    batch_size);
+}
+
+void Generator::output_integration_info(const Timer& timer) const
+{
+  if (ps_settings.cross_section_output_enabled) {
+    std::cout << proc.result.mean() << " pb +- " << proc.result.stddev()
+              << " pb, time elapsed: " << timer.elapsed()
+              << " s, npoints: " << proc.iter_result.n_nonzero << " / "
+              << proc.iter_result.n_trials << "\n";
+  }
 }
 
 MC_result Generator::generate_batches(int n_batches)
