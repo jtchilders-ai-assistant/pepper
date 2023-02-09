@@ -60,8 +60,6 @@ struct Settings {
   std::string event_output_path {""};
   bool event_output_disabled {false};
   bool zero_weight_event_output_enabled {false};
-  // TODO: I have accidentally removed the `-w' switch, it seems. Re-add this
-  // and also add a corresponding ini file switch.
   bool unweighting_disabled {false};
 
   // phase-space settings

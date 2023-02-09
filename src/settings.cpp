@@ -113,6 +113,9 @@ void Settings::read(int argc, char** argv)
   parser.add_argument("-z", "--zero-weight-output-disabled")
       .help("disable zero-weight event output")
       .implicit_value(true);
+  parser.add_argument("-w", "--unweighting-disabled")
+      .help("disable event unweighting")
+      .implicit_value(true);
 
   // declare phase space options
   parser.add_argument("--psi")
@@ -215,6 +218,9 @@ void Settings::read(int argc, char** argv)
   if (parser.is_used("--zero-weight-output-disabled")) {
     ini_structure["events"]["zero_weight_output_disabled"] = "true";
   }
+  if (parser.is_used("--unweighting-disabled")) {
+    ini_structure["events"]["unweighting_disabled"] = "true";
+  }
   if (parser.is_used("--output-disabled")) {
     ini_structure["events"]["output_disabled"] = "true";
   }
@@ -285,6 +291,8 @@ void Settings::read(int argc, char** argv)
           event_output_path = value;
         else if (key == "zero_weight_output_disabled")
           zero_weight_event_output_enabled = !stob(value);
+        else if (key == "unweighting_disabled")
+          unweighting_disabled = stob(value);
       }
 
       else if (section == "phase_space") {
