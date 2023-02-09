@@ -68,6 +68,9 @@ include_directories(BEFORE SYSTEM src/boost)
 include_directories(BEFORE SYSTEM extern/mINI/src)
 
 find_package(Filesystem REQUIRED)
+if (NOT MPI_DISABLED)
+  find_package(MPI COMPONENTS CXX)
+endif()
 
 configure_file (
   "${PROJECT_SOURCE_DIR}/config.h.in"
