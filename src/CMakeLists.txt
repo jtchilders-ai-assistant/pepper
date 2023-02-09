@@ -19,6 +19,7 @@ set(PEPPER_LIB_SOURCES
   paths.h
   flavour_process.h
   flavour_process.cpp
+  histogram.h
   process.h
   process.cpp
   cuda_utilities.h

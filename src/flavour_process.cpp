@@ -159,7 +159,7 @@ double Flavour_process::initial_state_symmetry_factor() const
   if (particles[0] == particles[1])
     return 1.0;
   else
-    return 0.5;
+    return 2.0;
 }
 
 double Flavour_process::final_state_symmetry_factor() const

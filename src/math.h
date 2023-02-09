@@ -49,6 +49,14 @@ struct MC_result {
     return lhs += rhs;
   }
 
+  void clear() {
+    sum = 0.0;
+    sum2 = 0.0;
+    n_trials = 0;
+    n_nonzero_after_cuts = 0;
+    n_nonzero = 0;
+  }
+
   friend std::ostream& operator<<(std::ostream& os, const MC_result&);
 };
 

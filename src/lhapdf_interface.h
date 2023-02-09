@@ -19,13 +19,13 @@ class Flavour_process;
 class PDF {
 public:
   PDF(const Settings&, double scale = 91.8 * 91.8);
+  bool enabled() const { return _enabled; }
   void set_fixed_scale(double);
-
   void update_weights(Event_data&, Flavour_process&) const;
 
 private:
   void update_xfx(Ptcl_num, double x, std::vector<double>& xfx) const;
-  bool disabled;
+  bool _enabled;
   LHAPDF::GridPDF* gridpdf;
   double fixed_scale;
   mutable std::vector<double> xfx1, xfx2, xfx_products;
@@ -38,8 +38,8 @@ public:
   PDF(const Settings& s, double scale = 91.1876 * 91.1876)
   {
     (void)scale;
-    disabled = (s.pdf_disabled || s.me2_only);
-    if (disabled)
+    _enabled = (!s.pdf_disabled && !s.me2_only);
+    if (!_enabled)
       // No need to emit warnings below if PDFs are anyway explicitly disabled.
       return;
 #if !LHAPDF_FOUND
@@ -54,7 +54,7 @@ public:
   void update_weights(Event_data&, Flavour_process&) const {};
 
 private:
-  bool disabled;
+  bool _enabled;
 };
 #endif
 
