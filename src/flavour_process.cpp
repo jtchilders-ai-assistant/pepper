@@ -8,26 +8,6 @@
 #include <sstream>
 #include <vector>
 
-// TODO: remove or re-integrate this dead code
-#if 0
-Flavour_process::Flavour_process(const Settings& s, const SM_parameters& sm)
-    : g_s {sm.qcd.g()}, g_em {sm.ew.g()}
-{
-  parse_proc_string(s.process);
-
-  // Validate settings for the constructed process, potentially modifying them
-  // to make sense. This is the reason we pass s as an in-out parameter.
-  if (_n_lepton_pairs > 0 && sm.ew.z_enabled &&
-      (s.helicity_settings.summing_options &
-       Helicity_summing_option::parity_symmetric)) {
-    ERROR("Parity symmetric helicity summation (`-Sp` or "
-          "`--helicity-summing parity_symmetric`) can not be used for "
-          "processes that involve EW interactions such as \"",
-          s.process, "\".");
-  }
-}
-#endif
-
 Flavour_process::Flavour_process(const std::string& proc_str,
                                  const SM_parameters& sm)
     : g_s {sm.qcd.g()},

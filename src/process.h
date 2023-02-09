@@ -15,7 +15,7 @@
 class Process {
 
 public:
-  Process(const Settings&, const SM_parameters&);
+  Process(Settings&, const SM_parameters&);
 
   void update_enabled_helicities(Event_data&) const;
   void update_particles(Event_data&) const;

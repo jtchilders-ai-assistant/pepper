@@ -71,6 +71,17 @@ void print_right_facing_bee();
     println(Msg::red, "ERROR: ", Msg::reset, __VA_ARGS__);                     \
   } while (false)
 
+#define WARN_ONCE(...)                                                         \
+  do {                                                                         \
+    static bool did_warn {false};                                              \
+    if (did_warn)                                                              \
+      break;                                                                   \
+    else                                                                       \
+      did_warn = true;                                                         \
+    if (Msg::verbosity >= Msg::Verbosity::warn)                                \
+      println(Msg::yellow, "WARNING: ", Msg::reset, __VA_ARGS__);              \
+  } while (false)
+
 #define WARN(...)                                                              \
   do {                                                                         \
     if (Msg::verbosity >= Msg::Verbosity::warn)                                \

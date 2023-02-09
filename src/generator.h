@@ -27,7 +27,7 @@ enum Generation_Phase {
 
 class Generator {
 public:
-  Generator(const Settings&, const SM_parameters&);
+  Generator(Settings&, const SM_parameters&);
   ~Generator();
   void optimise();
   void setup_and_optimise_event_unweighting();

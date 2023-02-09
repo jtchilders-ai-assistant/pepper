@@ -9,7 +9,7 @@
 
 namespace fs = std::filesystem;
 
-Process::Process(const Settings& s, const SM_parameters& sm)
+Process::Process(Settings& s, const SM_parameters& sm)
     : diagnostic_output_enabled {s.diagnostic_output_enabled}
 {
   // TODO: finalise extracting optimisation data handling (for adapting the
@@ -78,6 +78,19 @@ Process::Process(const Settings& s, const SM_parameters& sm)
   if (procs.empty()) {
     ERROR("No process has been found. Abort.");
     abort();
+  }
+
+  // validate (and potentially adjust) settings for the constructed process
+  if (procs[0].n_lepton_pairs() > 0 && sm.ew.z_enabled &&
+      (s.helicity_settings.summing_options &
+       Helicity_summing_option::parity_symmetric)) {
+    WARN_ONCE(
+        "Parity symmetric helicity summation (`-O p` or "
+        "`--helicity-summing-options parity_symmetric`) can not be used for "
+        "processes that involve EW interactions such as \"", procs[0], "\", "
+        "and will thus be ignored.");
+    s.helicity_settings.summing_options ^=
+        Helicity_summing_option::parity_symmetric;
   }
 
   n = procs.front().n_ptcl();

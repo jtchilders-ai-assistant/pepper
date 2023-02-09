@@ -173,9 +173,9 @@ void check_points(
     const std::map<std::string, std::vector<double>>& comparison_data,
     const SM_parameters& _sm = sm)
 {
-  Settings s {me_settings()};
   std::cerr << std::scientific;
   for (const auto& proc_results_pair : comparison_data) {
+    Settings s {me_settings()};
     s.process_specs = split(proc_results_pair.first, ',');
     Generator gen {s, _sm};
     for (size_t i {0}; i < phase_space_points.size(); i++) {

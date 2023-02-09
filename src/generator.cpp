@@ -9,7 +9,7 @@
 #include <fstream>
 #include <iomanip>
 
-Generator::Generator(const Settings& s, const SM_parameters& sm)
+Generator::Generator(Settings& s, const SM_parameters& sm)
     : proc {s, sm},
       cuts {s.cuts},
       hel_conf {s.helicity_settings, proc.n_ptcl()},
