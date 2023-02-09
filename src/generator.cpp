@@ -216,8 +216,12 @@ void Generator::optimise_event_generation()
         // Update running Monte-Carlo sums and fill weight histogram
         for (int i {0}; i < batch_size; ++i) {
           const double weight {evt.w(i) * evt.me2(i)};
-        for (int i {0}; i < batch_size; ++i) {
-          proc.update_iter_weights(evt.w(i) * evt.me2(i));
+
+          // Add helicity
+          int block = i / HELICITY_BLOCK_SIZE;
+          auto cp = proc.current();
+          proc.get(cp).add_helicity_training_data(hels[block],weight);
+          proc.update_iter_weights(weight);
         }
 
         // supply each ps generator with its training data
