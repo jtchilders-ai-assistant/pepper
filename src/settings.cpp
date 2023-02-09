@@ -295,6 +295,30 @@ void Settings::read(int argc, char** argv)
           unweighting_disabled = stob(value);
       }
 
+      else if (section == "pdf") {
+        if (key == "set") {
+          if (!stob(value))
+            pdf_disabled = true;
+          else
+            pdfset = value;
+        }
+        if (key == "member")
+          pdfmember = std::stoi(value);
+      }
+
+      else if (section == "cuts") {
+        if (key == "jets.pt_min" || key == "jets.pT_min")
+          cuts.pT_min = std::stod(value);
+        else if (key == "jets.nu_max")
+          cuts.nu_max = std::stod(value);
+        else if (key == "jets.dR_min" || key == "jets.dr_min")
+          cuts.dR_min = std::stod(value);
+        else if (key == "ll.m_min")
+          cuts.ll_m_min = std::stod(value);
+        else if (key == "ll.m_max")
+          cuts.ll_m_max = std::stod(value);
+      }
+
       else if (section == "phase_space") {
         if (key == "integrator")
           phase_space_settings.generator = value;
@@ -340,30 +364,6 @@ void Settings::read(int argc, char** argv)
         else if (key == "selection_weights_ignored")
           phase_space_settings.integration.selection_weights_ignored =
               stob(value);
-      }
-
-      else if (section == "pdf") {
-        if (key == "set") {
-          if (!stob(value))
-            pdf_disabled = true;
-          else
-            pdfset = value;
-        }
-        if (key == "member")
-          pdfmember = std::stoi(value);
-      }
-
-      else if (section == "cuts") {
-        if (key == "jets.pt_min" || key == "jets.pT_min")
-          cuts.pT_min = std::stod(value);
-        else if (key == "jets.nu_max")
-          cuts.nu_max = std::stod(value);
-        else if (key == "jets.dR_min" || key == "jets.dr_min")
-          cuts.dR_min = std::stod(value);
-        else if (key == "ll.m_min")
-          cuts.ll_m_min = std::stod(value);
-        else if (key == "ll.m_max")
-          cuts.ll_m_max = std::stod(value);
       }
 
       else if (section == "dev") {
