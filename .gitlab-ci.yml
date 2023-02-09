@@ -12,6 +12,7 @@ jupyter-build:
   artifacts:
     paths:
       - docs/manual/_build/
+    expire_in: 1 week
 
 pages:
   stage: deploy
