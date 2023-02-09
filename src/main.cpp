@@ -55,6 +55,18 @@ int main(int argc, char* argv[])
   if (Mpi::is_main_rank())
     Msg::print_banner();
 
+#if MPI_FOUND || CUDA_FOUND
+  STATUS("Prepare parallel execution ...");
+#if MPI_FOUND
+  if (Mpi::n_ranks() > 1)
+    INFO(Mpi::n_ranks(), " MPI ranks join the swarm");
+#endif
+#if CUDA_FOUND
+  INFO("CUDA device #", s.device_id, " joins the swarm");
+#endif
+  VERBOSE("Done");
+#endif
+
   run_generator(s);
 
   if (Mpi::is_main_rank() && s.diagnostic_output_enabled) {
