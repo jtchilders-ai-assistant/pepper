@@ -17,6 +17,11 @@ Settings me_settings()
   // Adapt common test settings for matrix element tests
   Settings s {settings};
   s.helicity_settings.treatment = Helicity_treatment::summed;
+  if (s.helicity_settings.summing_options == Helicity_summing_option::simple) {
+    s.helicity_settings.summing_options |=
+        (Helicity_summing_option::cached |
+         Helicity_summing_option::parity_symmetric);
+  }
   s.batch_size = 1;
   s.n_batches = 1;
   s.me2_only = true;
