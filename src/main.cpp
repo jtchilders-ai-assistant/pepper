@@ -32,7 +32,7 @@ void run_generator(Settings& s)
   timer.register_elapsed("Optimisation");
   timer.reset();
   if (!s.unweighting_disabled)
-    gen.setup_unweighting();
+    gen.setup_and_optimise_event_unweighting();
   timer.register_elapsed("Unweighting setup");
 
   timer.reset();

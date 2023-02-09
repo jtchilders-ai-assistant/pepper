@@ -10,8 +10,7 @@
 namespace fs = std::filesystem;
 
 Process::Process(const Settings& s, const SM_parameters& sm)
-    : _summing_enabled {false},
-      should_optimise {true}
+    : diagnostic_output_enabled {s.diagnostic_output_enabled}
 {
   // TODO: finalise extracting optimisation data handling (for adapting the
   // selection weights) from Generator to this class
@@ -48,6 +47,7 @@ Process::Process(const Settings& s, const SM_parameters& sm)
                                     perms.back().n_qcd(), s);
         unweighters.emplace_back(-1);
         ps_gens.emplace_back(create_phase_space_generator(s, procs.back()));
+        weight_histograms.push_back(make_weight_histogram());
 
         current_flavour_process_index = flavour_process_index;
         DEBUG("Adding flavour process ", spec);
@@ -69,6 +69,7 @@ Process::Process(const Settings& s, const SM_parameters& sm)
                                   perms.back().n_qcd(), s);
       unweighters.emplace_back(-1);
       ps_gens.emplace_back(create_phase_space_generator(s, procs.back()));
+      weight_histograms.push_back(make_weight_histogram());
     }
     _uid = join(procs, ",");
   }
@@ -128,51 +129,261 @@ Process::Process(const Settings& s, const SM_parameters& sm)
 
   Paths::create_paths(s, *this);
 
-  // try to load w_max from the cache
-  // TODO: On MPI, we should load this only on the main rank, and then
-  // broadcast.
-  fs::path unweighting_path {Paths::cache + "/unweighting"};
-  if (fs::exists(unweighting_path) &&
-      s.phase_space_settings.use_cached_results_if_possible) {
-    VERBOSE("Will use cached results ...");
-    std::ifstream file {unweighting_path.string()};
+  // TODO: On MPI, we should load the data below only on the main rank, and
+  // then broadcast, to reduce file I/O.
+  if (s.phase_space_settings.use_cached_results_if_possible) {
 
-    file >> _expected_efficiency;
-    VERBOSE("-> expected overall efficiency: ", _expected_efficiency * 100, " %");
+    // try to load event generation data from the cache
+    fs::path evtgen_path {Paths::cache + "/event_generation"};
+    if (fs::exists(evtgen_path)) {
+      VERBOSE("Will use cached event generation optimisation results ...");
+      std::ifstream file {evtgen_path.string()};
 
-    std::vector<double> w_max(_n_procs);
-    for (int i {0}; i < _n_procs; ++i) {
-      file >> w_max[i];
-      VERBOSE("-> ", procs[i].uid(), ": w_max = ", w_max[i]);
-      unweighters[i].w_max = w_max[i];
+      file >> _expected_efficiency;
+      VERBOSE("-> expected overall efficiency: ", _expected_efficiency * 100, " %");
+
+      partial_mean_weights.resize(_n_procs);
+      for (int i {0}; i < _n_procs; ++i) {
+        file >> partial_mean_weights[i];
+        VERBOSE("-> ", procs[i].uid(), ": w_mean = ", partial_mean_weights[i]);
+      }
+
+      set_selection_weights_from_stream(file);
+
+      should_optimise_event_generation = false;
     }
 
-    set_selection_weights_from_stream(file);
+    // try to load unweighting data from the cache, if needed
+    if (s.unweighting_disabled) {
+      fs::path unweighting_path {Paths::cache + "/event_unweighting"};
+      if (fs::exists(unweighting_path)) {
+        VERBOSE("Will use cached event unweighting optimisation results ...");
+        std::ifstream file {unweighting_path.string()};
 
-    should_optimise = false;
+        file >> _expected_efficiency;
+        VERBOSE("-> expected overall efficiency: ", _expected_efficiency * 100, " %");
+
+        partial_max_weights.resize(_n_procs);
+        for (int i {0}; i < _n_procs; ++i) {
+          file >> partial_max_weights[i];
+          VERBOSE("-> ", procs[i].uid(), ": w_max = ", partial_max_weights[i]);
+          unweighters[i].w_max = partial_max_weights[i];
+        }
+
+        set_selection_weights_from_stream(file);
+
+        should_optimise_event_unweighting = false;
+      }
+    }
+
   }
 }
 
 void Process::start_optimisation()
 {
-  assert(should_optimise);
+  optimising = true;
+  result.clear();
+  partial_results.resize(_n_procs);
+  partial_mean_weights.resize(_n_procs, 0.0);
 }
 
-void Process::stop_optimisation(double expected_efficiency)
+void Process::stop_optimisation()
 {
-  _expected_efficiency = expected_efficiency;
-  should_optimise = false;
+  optimising = false;
+  should_optimise_event_generation = false;
+  for (int i {0}; i < _n_procs; ++i) {
+    partial_mean_weights[i] =
+        partial_results[i].sum / partial_results[i].n_nonzero;
+    ps_generator(i)->stop_optimisation();
+  }
+  partial_results.clear();
+  phasespace_efficiency = double(result.n_nonzero) / result.n_trials;
+  _expected_efficiency = phasespace_efficiency;
 
   if (Mpi::is_main_rank()) {
-    fs::path unweighting_path {Paths::cache + "/unweighting"};
+    fs::path evtgen_path {Paths::cache + "/event_generation"};
+    std::ofstream file {evtgen_path.string()};
+
+    file << _expected_efficiency << '\n';
+
+    for (int i {0}; i < _n_procs; ++i)
+      file << partial_mean_weights[i] << '\n';
+
+    write_selection_weights_to_stream(file);
+  }
+}
+
+void Process::start_integration()
+{
+  integrating = true;
+  partial_find_max_results.resize(_n_procs);
+  partial_max_weights.resize(_n_procs, std::numeric_limits<double>::lowest());
+}
+
+void Process::stop_integration()
+{
+  // synchronise histograms from all workers
+  for (int i {0}; i < _n_procs; ++i) {
+    for (auto x : indexed(weight_histograms[i], boost::histogram::coverage::all)) {
+      double n_entries {*x};
+      Mpi::sum_d(n_entries);
+      if (Mpi::is_main_rank())
+        weight_histograms[i].at(x.index()) = n_entries;
+    }
+  }
+
+  for (int i {0}; i < _n_procs; ++i) {
+    const auto res_i = partial_find_max_results[i];
+    const double non_overweight_weight_sum {0.999 * res_i.mean()};
+    const auto& h_i = weight_histogram(i);
+    const double mean_weight_i = res_i.sum / res_i.n_nonzero;
+    double sum {0.0};
+    double w_max_from_histo {1.0e6 * mean_weight_i};
+    double last_nonzero {w_max_from_histo};
+    for (auto x : indexed(h_i, boost::histogram::coverage::all)) {
+      sum += (*x) * x.bin(0).lower();
+      if (sum >= non_overweight_weight_sum) {
+        w_max_from_histo = x.bin(0).upper() * mean_weight_i;
+        break;
+      }
+      if ((*x) > 0)
+        last_nonzero = x.bin(0).upper() * mean_weight_i;
+    }
+    w_max_from_histo = std::min(w_max_from_histo, last_nonzero);
+    // If we select the last filled bin to determine w_max_from_histo and then
+    // take the right bin edge, we have w_max_from_histo > w_max. In that case,
+    // we just use w_max.
+    Mpi::max_d(partial_max_weights[i]);
+    partial_max_weights[i] = std::min(partial_max_weights[i], w_max_from_histo);
+    Mpi::cast_d(partial_max_weights[i]);
+    // TODO: Use w (= phase space weight * me2) instead of w (= phase space
+    // weight), such that we do not need to multiply w and me2 whenever we want
+    // to get the full event weight.
+  }
+
+  // set up unweighting
+  set_selection_weights_from_weight_maxima();
+
+  const double mean_weight {result.sum / result.n_nonzero};
+  const double overall_w_max {*std::max_element(partial_max_weights.cbegin(),
+                                                partial_max_weights.cend())};
+  const double unweighting_efficiency = mean_weight / overall_w_max;
+  _expected_efficiency = phasespace_efficiency * unweighting_efficiency;
+
+  if (Mpi::is_main_rank()) {
+    fs::path unweighting_path {Paths::cache + "/event_unweighting"};
     std::ofstream file {unweighting_path.string()};
 
-    file << expected_efficiency << '\n';
+    file << _expected_efficiency << '\n';
 
     for (int i {0}; i < _n_procs; ++i)
       file << unweighters[i].w_max << '\n';
 
     write_selection_weights_to_stream(file);
+
+    if (diagnostic_output_enabled) {
+      for (int i {0}; i < _n_procs; ++i) {
+        // output weight histogram in CSV format
+        std::ofstream f {Paths::diagnostics + "/weight_histogram_" +
+                         procs[i].uid() + ".csv"};
+        f << "#mean_weight=" << partial_mean_weights[i] << '\n';
+        f << "#n_events=" << partial_results[i].n_trials << '\n';
+        f << "Weight (left bin edge),Number of events\n";
+        for (auto x :
+             indexed(weight_histograms[i], boost::histogram::coverage::all)) {
+          f << x.bin(0) << ',' << *x << '\n';
+        }
+      }
+    }
+  }
+  VERBOSE("-> maximum weights: ", partial_max_weights);
+  // compute and print the partial unweighting efficiencies
+  // as well as the expected mean unweighting efficiencies
+  const double sum_of_wmax {std::accumulate(partial_max_weights.cbegin(),
+                                            partial_max_weights.cend(), 0.0)};
+  double mean_unw_eff {0};
+  VERBOSE("Expected unweighting efficiencies:");
+  for (int i {0}; i < _n_procs; ++i) {
+    const auto res_i = partial_find_max_results[i];
+    const double mean_weight_i = res_i.sum / res_i.n_nonzero;
+    mean_unw_eff += mean_weight_i / sum_of_wmax;
+    VERBOSE(" -> ", procs[i].uid(),
+            ", unw eff = ", mean_weight_i / partial_max_weights[i] * 100, " %");
+  }
+  // compute estimate mean unw. eff
+  VERBOSE(" -> mean : ", mean_unw_eff * 100, " %");
+
+  integrating = false;
+  should_optimise_event_unweighting = false;
+  partial_find_max_results.clear();
+  partial_mean_weights.clear();
+}
+
+void Process::start_iteration()
+{
+  partial_results.clear();
+  partial_iter_results.resize(_n_procs);
+}
+
+void Process::stop_iteration()
+{
+  for (int i {0}; i < _n_procs; ++i) {
+    partial_iter_results[i].mpi_sum();
+    partial_results[i] += partial_iter_results[i];
+    if (integrating)
+      partial_find_max_results[i] += partial_iter_results[i];
+  }
+  partial_iter_results.clear();
+
+  iter_result.mpi_sum();
+  result += iter_result;
+  iter_result.clear();
+
+  int idx = 0;
+  for (auto res : partial_results) {
+    double rel_unc {1.0};
+    if (res.mean() != 0.0)
+      rel_unc = res.stddev() / res.mean();
+    if (Msg::verbosity > Msg::Verbosity::info) {
+      std::cerr << "  -> " << procs[idx].uid() << " " << Msg::green
+                << res.mean() << " +- " << res.stddev() << " pb" << Msg::reset
+                << " (" << rel_unc * 100.0 << " %"
+                << ")\n";
+    }
+    idx++;
+  }
+
+  // adapt phase space generator
+  if (optimising)
+    for (int i {0}; i < _n_procs; ++i)
+      ps_generator(i)->optimise();
+}
+
+void Process::update_iter_stats(int n_trials, int n_passed)
+{
+  partial_iter_results[_current].n_trials += n_trials;
+  partial_iter_results[_current].n_nonzero_after_cuts += n_passed;
+  partial_iter_results[_current].n_nonzero += n_passed;
+
+  iter_result.n_trials += n_trials;
+  iter_result.n_nonzero_after_cuts += n_passed;
+  iter_result.n_nonzero += n_passed;
+}
+
+void Process::update_iter_weights(double weight)
+{
+  partial_iter_results[_current].sum += weight;
+  partial_iter_results[_current].sum2 += weight * weight;
+
+  const double summed_weight {sampling_factor() * weight};
+  iter_result.sum += summed_weight;
+  iter_result.sum2 += summed_weight * summed_weight;
+
+  // Fill flavour-process dependent results / histogramms
+  if (weight != 0.0 && integrating) {
+    weight_histogram()(summed_weight / partial_mean_weights[_current]);
+    partial_max_weights[_current] =
+        std::max(partial_max_weights[_current], summed_weight);
   }
 }
 
@@ -268,11 +479,10 @@ bool Process::advance(Event_data& evt)
   return true;
 }
 
-void Process::set_selection_weights_from_means(
-    const std::vector<MC_result>& results)
+void Process::set_selection_weights_from_means()
 {
   for (int i {0}; i < _n_procs; ++i) {
-    selection_weights[i] = results[i].mean();
+    selection_weights[i] = partial_results[i].mean();
   }
   const double sum {std::accumulate(selection_weights.cbegin(),
                                     selection_weights.cend(), 0.0)};
@@ -281,11 +491,10 @@ void Process::set_selection_weights_from_means(
   }
 }
 
-void Process::set_selection_weights_from_variances(
-    const std::vector<MC_result>& results)
+void Process::set_selection_weights_from_variances()
 {
   for (int i {0}; i < _n_procs; ++i) {
-    selection_weights[i] = pow(results[i].stddev(), 2.0);
+    selection_weights[i] = pow(partial_results[i].stddev(), 2.0);
   }
   const double sum {std::accumulate(selection_weights.cbegin(),
                                     selection_weights.cend(), 0.0)};
@@ -294,19 +503,18 @@ void Process::set_selection_weights_from_variances(
   }
 }
 
-void Process::set_selection_weights_from_weight_maxs(
-    const std::vector<double>& w_max)
+void Process::set_selection_weights_from_weight_maxima()
 {
-  if(w_max.size() != selection_weights.size())
+  if(partial_max_weights.size() != selection_weights.size())
     ERROR("Sizes of selection weights and max weights do not match.");
-  const double sum {
-      std::accumulate(w_max.cbegin(), w_max.cend(), 0.0)};
+  const double sum {std::accumulate(partial_max_weights.cbegin(),
+                                    partial_max_weights.cend(), 0.0)};
   for (int i {0}; i < _n_procs; ++i)
-    selection_weights[i] = w_max[i] / sum;
+    selection_weights[i] = partial_max_weights[i] / sum;
 
   // TODO: Rename this function to reflect that it also updates the unweighting.
   for (int i {0}; i < _n_procs; ++i) {
-    unweighters[i].w_max = w_max[i];
+    unweighters[i].w_max = partial_max_weights[i];
     // we need to reapply the selection weights after the unweighting is done
     unweighters[i].weight_factor = selection_weights[i];
   }

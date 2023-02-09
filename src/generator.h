@@ -30,7 +30,7 @@ public:
   Generator(const Settings&, const SM_parameters&);
   ~Generator();
   void optimise();
-  void setup_unweighting();
+  void setup_and_optimise_event_unweighting();
   MC_result generate_batches(int);
   const Event_data& event_data() const { return evt; }
   const BG_recursion& bg_recursion() const { return bg; }
@@ -38,9 +38,16 @@ public:
   Helicity_configurations& helicity_configurations() { return hel_conf; }
 
 private:
+  // warm-up phase
+  void find_active_helicity_configurations();
+  void optimise_event_generation();
+  void output_integration_info(const Timer&) const;
+
+  // event-generation helpers
   void evaluate_points(Event_data&);
   void perform_colour_sum(Event_data&, Helicity_configurations&);
   double prefactor() const;
+
   Process proc;
   Rng rng;
   Cuts cuts;
@@ -50,13 +57,12 @@ private:
   BG_recursion bg;
 
   bool me2_only;
-  bool diagnostic_output_enabled;
   std::vector<Ptcl_num> active_neutral_gauge_bosons {PHOTON};
   std::unique_ptr<Event_writer> event_writer;
 
   PDF pdf;
   Phase_space_settings ps_settings;
-  mutable double write_events_duration {0};
+  mutable double write_events_duration {0.0};
 };
 
 #endif
