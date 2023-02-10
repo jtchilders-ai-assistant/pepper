@@ -240,8 +240,13 @@ void Generator::optimise_event_generation()
 
     output_integration_info(timer);
 
-    if (!ps_settings.optimisation.selection_weights_ignored)
+    if (!ps_settings.optimisation.selection_weights_ignored) {
       proc.set_selection_weights_from_variances();
+      // TODO move this to process method
+      for (int i {0}; i < proc.n_procs(); ++i) {
+        proc.get(i).set_selection_weights_from_variances();
+      }
+    }
 
     n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
 
@@ -303,8 +308,13 @@ void Generator::setup_and_optimise_event_unweighting()
 
     output_integration_info(timer);
 
-    if (!ps_settings.integration.selection_weights_ignored)
+    if (!ps_settings.integration.selection_weights_ignored) {
       proc.set_selection_weights_from_means();
+      // TODO move this to process method
+      for (int i {0}; i < proc.n_procs(); ++i) {
+        proc.get(i).set_selection_weights_from_means();
+      }
+    }
 
     n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
 

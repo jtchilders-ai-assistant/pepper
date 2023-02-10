@@ -34,6 +34,7 @@ Flavour_process::Flavour_process(const std::string& proc_str,
       g_em {sm.ew.g()}
 {
   parse_proc_string(proc_str);
+  init_default_selection_weights();
 }
 
 void Flavour_process::add_flavour_channel(std::string proc_str)
@@ -186,6 +187,14 @@ void Flavour_process::optimise_helicity_integrator()
 	      << std::endl;
 }
 
+void Flavour_process::init_default_selection_weights()
+{
+  const int n_hels = pow(n,2);
+  _helicity_selection_weights.resize(n_hels);
+  for (int i {0}; i < n_hels; ++i)
+    _helicity_selection_weights[i] = 1. / n_hels;
+}
+
 void Flavour_process::set_selection_weights_from_means()
 {
   double sum_of_means {0};
@@ -195,9 +204,9 @@ void Flavour_process::set_selection_weights_from_means()
   for (auto res : per_helicity_results)
     sum_of_means += res.mean();
 
-  helicity_selection_weights.resize(n_active_hels);
+  _helicity_selection_weights.resize(n_active_hels);
   for (int i {0}; i < n_active_hels; ++i)
-    helicity_selection_weights[i] =
+    _helicity_selection_weights[i] =
         per_helicity_results[i].mean() / sum_of_means;
 }
 
@@ -207,9 +216,9 @@ void Flavour_process::set_selection_weights_from_variances()
   const int n_active_hels = per_helicity_results.size();
   for (auto res : per_helicity_results)
     sum_of_vars += res.stddev() * res.stddev();
-  helicity_selection_weights.resize(n_active_hels);
+  _helicity_selection_weights.resize(n_active_hels);
   for (int i {0}; i < n_active_hels; ++i)
-    helicity_selection_weights[i] = per_helicity_results[i].stddev() *
+    _helicity_selection_weights[i] = per_helicity_results[i].stddev() *
                                     per_helicity_results[i].stddev() /
                                     sum_of_vars;
 }
