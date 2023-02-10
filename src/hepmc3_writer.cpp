@@ -15,14 +15,30 @@ enum class Hepmc3_particle_status {
 
 using namespace HepMC3;
 
-Hepmc3_writer::Hepmc3_writer(const std::string& filepath)
+Hepmc3_writer::Hepmc3_writer(const std::string& _filepath)
 {
-  initialise_writer(path_with_rank_info(filepath));
+  filepath = path_with_rank_info(_filepath);
 }
 
-Hepmc3_writer::Hepmc3_writer(std::ostream& stream)
+Hepmc3_writer::Hepmc3_writer(std::ostream& _stream)
 {
-  initialise_writer(stream);
+  stream = &_stream;
+}
+
+void Hepmc3_writer::initialise(const Process&)
+{
+  if (stream != nullptr)
+    initialise_ascii_writer(*stream);
+  else if (filepath != "")
+    initialise_ascii_writer(filepath);
+  initialised = true;
+  assert(false);
+}
+
+void Hepmc3_writer::finalise()
+{
+  ascii_writer.reset();
+  gen_run_info.reset();
 }
 
 void Hepmc3_writer::write_n(const Event_data& evt, int n,
@@ -30,6 +46,7 @@ void Hepmc3_writer::write_n(const Event_data& evt, int n,
                             int n_trials,
                             const Flavour_process& flav_proc)
 {
+  assert(initialised);
   const int batch_size {evt.batch_size()};
   for (int i {0}, i_nonzero {mc_result.n_nonzero - n_nonzero}; i < n; ++i) {
 

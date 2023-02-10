@@ -154,8 +154,11 @@ public:
   double expected_efficiency() const { return _expected_efficiency; }
 
   // optimisation
+  // TODO: These member variables should not be exposed.
   MC_result result;
   MC_result iter_result;
+  std::vector<MC_result> partial_results;
+  std::vector<double> partial_max_weights;
   bool optimising {false};
   bool integrating {false};
 
@@ -178,11 +181,9 @@ private:
   bool should_optimise_event_generation {true};
   bool should_optimise_event_unweighting {true};
   std::vector<Weight_histogram> weight_histograms;
-  std::vector<MC_result> partial_results;
   std::vector<MC_result> partial_find_max_results;
   std::vector<MC_result> partial_iter_results;
   std::vector<double> partial_mean_weights;
-  std::vector<double> partial_max_weights;
   double phasespace_efficiency {1.0};
 
   // summing and sampling
