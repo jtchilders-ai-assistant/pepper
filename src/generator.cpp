@@ -40,6 +40,7 @@ void Generator::optimise()
 {
   find_active_helicity_configurations();
   optimise_event_generation();
+  setup_and_optimise_event_unweighting();
 }
 
 void Generator::find_active_helicity_configurations()
@@ -160,11 +161,14 @@ void Generator::find_active_helicity_configurations()
 
   // FIXME move this into proc method
   // resize the helicity integrator trainings vectors
-  for (proc.reset(); proc.advance(_evt);) {
-    const auto cp = proc.current();
-    auto& hel_mc_results = proc.get(cp).helicity_mc_results();
-    hel_mc_results.resize(proc.n_active_helicities());
-    proc.get(cp).init_default_selection_weights(proc.n_active_helicities());
+  if(hel_conf.settings().treatment == Helicity_treatment::sampled) {
+
+    for (proc.reset(); proc.advance(_evt);) {
+      const auto cp = proc.current();
+      auto& hel_mc_results = proc.get(cp).helicity_mc_results();
+      hel_mc_results.resize(proc.n_active_helicities());
+      proc.get(cp).init_default_selection_weights(proc.n_active_helicities());
+    }
   }
 
   // reset everything
@@ -216,9 +220,12 @@ void Generator::optimise_event_generation()
           const double weight {evt.w(i) * evt.me2(i)};
 
           // Add helicity
-          int block = i / HELICITY_BLOCK_SIZE;
-          auto cp = proc.current();
-          proc.get(cp).add_helicity_training_data(hels[block],weight);
+          if(hel_conf.settings().treatment == Helicity_treatment::sampled) {
+
+            int block = i / HELICITY_BLOCK_SIZE;
+            auto cp = proc.current();
+            proc.get(cp).add_helicity_training_data(hels[block],weight);
+          }
           proc.update_iter_weights(weight);
         }
 
@@ -296,10 +303,12 @@ void Generator::setup_and_optimise_event_unweighting()
         for (int i {0}; i < batch_size; ++i) {
           const double weight {evt.w(i) * evt.me2(i)};
 
-          // Add helicity
-          int block = i / HELICITY_BLOCK_SIZE;
-          auto cp = proc.current();
-          proc.get(cp).add_helicity_training_data(hels[block],weight);
+          if(hel_conf.settings().treatment == Helicity_treatment::sampled) {
+            // Add helicity
+            int block = i / HELICITY_BLOCK_SIZE;
+            auto cp = proc.current();
+            proc.get(cp).add_helicity_training_data(hels[block],weight);
+          }
           proc.update_iter_weights(weight);
         }
 
@@ -486,7 +495,7 @@ void Generator::evaluate_points(Event_data&){
 
     perform_colour_sum(evt, hel_conf);
   }
-  if (!me2_only) {
+  if (!me2_only && (hel_conf.settings().treatment == Helicity_treatment::sampled)) {
     proc.update_helicity_weights(evt);
   }
 

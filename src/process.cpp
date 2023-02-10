@@ -511,7 +511,9 @@ bool Process::advance(Event_data& evt)
       }
     }
   }
+  // if(hel_conf.settings().treatment == Helicity_treatment::sampled) {
   update_helicity_selection_weights(evt);
+  // }
 
   if (_current != _last) {
     evt.proc_idx = _current;

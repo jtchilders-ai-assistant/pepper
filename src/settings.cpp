@@ -276,8 +276,12 @@ void Settings::read(int argc, char** argv)
           msg_colourfulness = Msg::to_colourfulness(value);
         else if (key == "device")
           device_id = std::stoi(value);
-        else if (key == "helicity_summing")
-          helicity_settings.treatment = Helicity_treatment::summed;
+        else if (key == "helicity_summing"){
+          if(stob(value))
+            helicity_settings.treatment = Helicity_treatment::summed;
+          else
+            helicity_settings.treatment = Helicity_treatment::sampled;
+        }
         else if (key == "helicity_summing_options") {
           helicity_settings.summing_options =
               to_helicity_summing_options(value);
