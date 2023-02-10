@@ -167,7 +167,7 @@ Process::Process(Settings& s, const SM_parameters& sm)
     }
 
     // try to load unweighting data from the cache, if needed
-    if (s.unweighting_disabled) {
+    if (!s.unweighting_disabled) {
       fs::path unweighting_path {Paths::cache + "/event_unweighting"};
       if (fs::exists(unweighting_path)) {
         VERBOSE("Will use cached event unweighting optimisation results ...");
