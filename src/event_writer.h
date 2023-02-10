@@ -20,7 +20,7 @@ public:
   // This is called right before and after event generation (i.e. any calls to
   // write_n are guaranteed to happen between these calls), and can be
   // optionally overridden by derived classes.
-  virtual void initialise() {};
+  virtual void initialise(const Process&) {};
   virtual void finalise() {};
 
   // Write the first n events from Event_data, taking into account the full
@@ -35,8 +35,7 @@ public:
   virtual void set_expected_n_nonzero_per_batch(double) {};
 };
 
-std::unique_ptr<Event_writer> create_event_writer(const Settings&,
-                                                  const Process&);
+std::unique_ptr<Event_writer> create_event_writer(const Settings&);
 
 std::string path_with_rank_info(const std::string&);
 

@@ -27,7 +27,7 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
     active_neutral_gauge_bosons.push_back(Z);
 
   if (s.batch_size * s.n_batches > 0)
-    event_writer = create_event_writer(s, proc);
+    event_writer = create_event_writer(s);
 }
 
 Generator::~Generator()
@@ -307,7 +307,7 @@ MC_result Generator::generate_batches(int n_batches)
   STATUS("Begin generating ", n_batches, " event batch(es) ...");
 
   if (event_writer) {
-    event_writer->initialise();
+    event_writer->initialise(proc);
     event_writer->set_expected_n_nonzero_per_batch(proc.expected_efficiency() *
                                                    batch_size);
   }

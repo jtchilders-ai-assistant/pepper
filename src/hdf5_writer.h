@@ -10,8 +10,10 @@
 class Hdf5_writer : public Event_writer {
 
 public:
-  Hdf5_writer(const std::string& filename, const Settings&, const Process&);
+  Hdf5_writer(const std::string& filename, const Settings&);
   ~Hdf5_writer();
+
+  void initialise(const Process& proc) override;
 
   void write_n(const Event_data&, int n, const MC_result&, int n_nonzero,
                int n_trials, const Flavour_process&) override;
@@ -26,9 +28,17 @@ private:
   void clear_cache();
   void append_n_trials_dummy_to_cache_if_needed();
 
+  bool initialised {false};
+
+  // Storage for relevant settings
+  int batch_size;
+  int n_batches;
+  bool unweighting_disabled;
+  double e_cms;
+
   std::unique_ptr<HighFive::File> file;
   std::unordered_map<std::string, HighFive::DataSet> datasets;
-  void write_header(const Settings&, const Process&);
+  void write_header(const Process&);
   int n_ptcl_max {0};
 
   // Control when the cache is flushed, either after a number of (non-zero)

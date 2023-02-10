@@ -25,7 +25,7 @@ Hepmc3_writer::Hepmc3_writer(std::ostream& _stream)
   stream = &_stream;
 }
 
-void Hepmc3_writer::initialise()
+void Hepmc3_writer::initialise(const Process&)
 {
   if (stream != nullptr)
     initialise_ascii_writer(*stream);
