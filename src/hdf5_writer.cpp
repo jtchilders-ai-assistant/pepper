@@ -13,7 +13,7 @@
 using namespace HighFive;
 
 Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
-                         const Process& proc_group)
+                         const Process& proc)
 {
 #if MPI_FOUND && H5_HAVE_PARALLEL
   HighFive::FileAccessProps props;
@@ -31,7 +31,7 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
   ptcl_cache.reserve(100);
 #endif
 
-  write_header(s, proc_group);
+  write_header(s, proc);
 }
 
 void Hdf5_writer::set_expected_n_nonzero_per_batch(double n_nonzero)
@@ -64,13 +64,13 @@ Hdf5_writer::~Hdf5_writer()
   Timing::register_duration("Event output (HDF5 close)", timer.elapsed());
 }
 
-void Hdf5_writer::write_header(const Settings& s, const Process& proc_group)
+void Hdf5_writer::write_header(const Settings& s, const Process& proc)
 {
   // write version
   file->createDataSet("version", std::array<int, 3>{2, 0, 0});
 
   // write init data
-  const int n_procs {proc_group.n_procs()};
+  const int n_procs {proc.n_procs()};
   std::vector<std::string> init_data_keys {
       "beamA",     "beamB",   "energyA", "energyB",           "PDFgroupA",
       "PDFgroupB", "PDFsetA", "PDFsetB", "weightingStrategy", "numProcesses"};
@@ -95,7 +95,7 @@ void Hdf5_writer::write_header(const Settings& s, const Process& proc_group)
                                              std::vector<double>(6, 0));
   for (int i {0}; i < n_procs; i++) {
     proc_data[i][0] = i + 1;
-    proc_data[i][1] = proc_group.n_ptcl();
+    proc_data[i][1] = proc.n_ptcl();
     // We do not support NLO processes yet.
     proc_data[i][2] = -1;
     // We do not know the MC XS mean/error/max before event generation.
@@ -105,7 +105,7 @@ void Hdf5_writer::write_header(const Settings& s, const Process& proc_group)
     proc_data[i][3] = -1;
     proc_data[i][4] = -1;
     proc_data[i][5] = -1;
-    n_ptcl_max = std::max(n_ptcl_max, proc_group.n_ptcl());
+    n_ptcl_max = std::max(n_ptcl_max, proc.n_ptcl());
   }
   file->createDataSet("procInfo", proc_data)
       .createAttribute("properties", proc_data_keys);
