@@ -49,6 +49,7 @@ public:
          " GPU support yet.");
 #endif
   }
+  bool enabled() const { return _enabled; }  
   void set_fixed_scale(double) {}
 
   void update_weights(Event_data&, Flavour_process&) const {};

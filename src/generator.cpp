@@ -9,7 +9,7 @@
 #include <fstream>
 #include <iomanip>
 
-Generator::Generator(const Settings& s, const SM_parameters& sm)
+Generator::Generator(Settings& s, const SM_parameters& sm)
     : proc {s, sm},
       cuts {s.cuts},
       hel_conf {s.helicity_settings, proc.n_ptcl()},
@@ -27,7 +27,7 @@ Generator::Generator(const Settings& s, const SM_parameters& sm)
     active_neutral_gauge_bosons.push_back(Z);
 
   if (s.batch_size * s.n_batches > 0)
-    event_writer = create_event_writer(s, proc);
+    event_writer = create_event_writer(s);
 }
 
 Generator::~Generator()
@@ -176,20 +176,15 @@ void Generator::find_active_helicity_configurations()
 
 void Generator::optimise_event_generation()
 {
-  const int batch_size {evt.batch_size()};
-
-  if (proc.is_optimised_for_event_generation()) {
-    if (event_writer)
-      event_writer->set_expected_n_nonzero_per_batch(
-          proc.expected_efficiency() * batch_size);
+  if (proc.is_optimised_for_event_generation())
     return;
-  }
 
   VERBOSE("");
   STATUS("Optimise event generation ...");
 
   proc.start_optimisation();
 
+  const int batch_size {evt.batch_size()};
   double n_nonzero_min {ps_settings.optimisation.n_nonzero_min};
 
   Timer timer;
@@ -262,20 +257,15 @@ void Generator::optimise_event_generation()
 
 void Generator::setup_and_optimise_event_unweighting()
 {
-  const int batch_size {evt.batch_size()};
-
-  if (proc.is_optimised_for_event_unweighting()) {
-    if (event_writer)
-      event_writer->set_expected_n_nonzero_per_batch(
-          proc.expected_efficiency() * batch_size);
+  if (proc.is_optimised_for_event_unweighting())
     return;
-  }
 
   VERBOSE("");
   STATUS("Optimise event unweighting ...");
 
   proc.start_integration();
 
+  const int batch_size {evt.batch_size()};
   double n_nonzero_min {ps_settings.integration.n_nonzero_min};
 
   Timer timer;
@@ -341,15 +331,11 @@ void Generator::setup_and_optimise_event_unweighting()
   proc.stop_integration();
 
   VERBOSE("Done");
-
-  if (event_writer)
-    event_writer->set_expected_n_nonzero_per_batch(proc.expected_efficiency() *
-                                                   batch_size);
 }
 
 void Generator::output_integration_info(const Timer& timer) const
 {
-  if (ps_settings.cross_section_output_enabled) {
+  if (Mpi::is_main_rank() && ps_settings.cross_section_output_enabled) {
     std::cout << proc.result.mean() << " pb +- " << proc.result.stddev()
               << " pb, time elapsed: " << timer.elapsed()
               << " s, npoints: " << proc.iter_result.n_nonzero << " / "
@@ -359,13 +345,20 @@ void Generator::output_integration_info(const Timer& timer) const
 
 MC_result Generator::generate_batches(int n_batches)
 {
+  const int batch_size {evt.batch_size()};
+  MC_result result;
+
+  if (batch_size * n_batches == 0)
+    return result;
+
   VERBOSE();
   STATUS("Begin generating ", n_batches, " event batch(es) ...");
-  // TODO also add intermediate outputs
-  rng.reset();
 
-  // Prepare calculation of running Monte-Carlo sums and results
-  MC_result result;
+  if (event_writer)
+    event_writer->initialise(proc);
+
+  // TODO: add intermediate outputs
+  rng.reset();
 
   for (int b {0}, n_zero_batches_since_last_event_output {0}; b < n_batches;
        ++b) {
@@ -395,7 +388,7 @@ MC_result Generator::generate_batches(int n_batches)
     }
 
     // Update current Monte-Carlo result
-    result.n_trials += evt.batch_size();
+    result.n_trials += batch_size;
     result.n_nonzero_after_cuts += n_passed;
     result.n_nonzero += n_nonzero;
 
@@ -417,12 +410,12 @@ MC_result Generator::generate_batches(int n_batches)
         // n_zero_batches_since_last_event_output * batch_size to calculate
         // n_batch.
         const int n_trials {(1 + n_zero_batches_since_last_event_output) *
-                            evt.batch_size()};
+                            batch_size};
         n_zero_batches_since_last_event_output = 0;
 
         // Now the weights are correct and we can pass the event batch data to
         // the write.
-        int n {evt.batch_size()};
+        int n {batch_size};
 #if CUDA_FOUND
         if (event_writer->prints_zero_events()) {
           evt.pull_weights_from_device();
@@ -451,6 +444,9 @@ MC_result Generator::generate_batches(int n_batches)
       write_events_duration += timer.elapsed();
     }
   }
+
+  if (event_writer)
+    event_writer->finalise();
 
   result.mpi_sum();
   INFO(result);

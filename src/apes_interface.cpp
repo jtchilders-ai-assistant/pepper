@@ -3,20 +3,6 @@
 #include "settings.h"
 #include "sm.h"
 
-// TODO: replace these with functions from sm.h
-bool isjet(int pid)
-{
-  if ((-5 <= pid && pid <= 5) || pid == 21)
-    return true;
-  return false;
-}
-bool isLepton(int pid)
-{
-  if (pid == 11 || pid == -11)
-    return true;
-  return false;
-}
-
 std::vector<int> combine(int i, int j)
 {
   // TODO: Can we easily extract this from our recursion?
@@ -127,7 +113,7 @@ apes::Cuts Apes::init_cuts(const detail::Cuts_data& cuts,
   int i2 = -1;
   for (size_t i = 0; i < particles.size(); ++i) {
     int idx = 1 << i;
-    if (isLepton(particles[i])) {
+    if (is_lepton(particles[i])) {
       if (i1 == -1)
         i1 = idx;
       else
@@ -157,7 +143,7 @@ apes::Cuts Apes::init_cuts(const detail::Cuts_data& cuts,
 }
 
 Apes::Apes(const Flavour_process& proc, const Settings& s)
-    : Phase_space_generator {s.e_cms}, _flux_factor {1.0 / (2 * e_cms * e_cms)}
+    : Phase_space_generator {s.e_cms}
 {
   // init Apes model
   apes::Model model(combine);

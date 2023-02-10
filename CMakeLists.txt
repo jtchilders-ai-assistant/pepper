@@ -67,7 +67,18 @@ include_directories(.)
 include_directories(BEFORE SYSTEM src/boost)
 include_directories(BEFORE SYSTEM extern/mINI/src)
 
-find_package(Filesystem REQUIRED)
+find_package(Filesystem QUIET)
+if (NOT Filesystem_FOUND)
+  # The FindFilesystem.cmake we have does not always work. However, often it is
+  # not even needed, because std::filesystem is anyway compiled into the
+  # standard library. So let's print a status message and go on.
+  message(STATUS "The heuristics to set up an explicit std::filesystem dependency failed.")
+  message(STATUS "Falling back to implicitly linking with std::filesystem.")
+endif()
+
+if (NOT MPI_DISABLED)
+  find_package(MPI COMPONENTS CXX)
+endif()
 
 configure_file (
   "${PROJECT_SOURCE_DIR}/config.h.in"

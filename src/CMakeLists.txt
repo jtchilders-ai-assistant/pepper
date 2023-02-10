@@ -132,7 +132,11 @@ target_compile_features(pepperlib PUBLIC cxx_std_17)
 
 add_executable(pepper main.cpp)
 
-target_link_libraries(pepper pepperlib std::filesystem)
+target_link_libraries(pepper pepperlib)
+
+if (Filesystem_FOUND)
+  target_link_libraries(pepper std::filesystem)
+endif()
 
 if (CUDA_FOUND)
 
@@ -171,7 +175,6 @@ if (HepMC3_FOUND)
 endif()
 
 if (NOT MPI_DISABLED)
-  find_package(MPI COMPONENTS CXX)
   target_link_libraries(pepperlib MPI::MPI_CXX)
   if (CUDA_FOUND)
     target_link_libraries(peppercudalib MPI::MPI_CXX)

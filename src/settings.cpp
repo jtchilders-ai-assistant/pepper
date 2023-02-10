@@ -99,8 +99,10 @@ void Settings::read(int argc, char** argv)
   parser.add_argument("-D", "--device")
       .help("select GPU device ID");
   parser.add_argument("-S", "--helicity-summing")
-      .help("enable/configure helicity summing")
-      .implicit_value(std::string{"true"});
+      .help("enable helicity summing")
+      .implicit_value(true);
+  parser.add_argument("-O", "--helicity-summing-options")
+      .help("configure helicity summing");
 
   // declare events options
   parser.add_argument("-Q", "--output-disabled")
@@ -111,9 +113,12 @@ void Settings::read(int argc, char** argv)
   parser.add_argument("-z", "--zero-weight-output-disabled")
       .help("disable zero-weight event output")
       .implicit_value(true);
+  parser.add_argument("-w", "--unweighting-disabled")
+      .help("disable event unweighting")
+      .implicit_value(true);
 
   // declare phase space options
-  parser.add_argument("--psi")
+  parser.add_argument("-P", "--psi")
       .help("select phase space integrator");
 
   // declare dev options
@@ -199,8 +204,11 @@ void Settings::read(int argc, char** argv)
   if (auto fn = parser.present("--device")) {
     ini_structure["main"]["device"] = *fn;
   }
-  if (auto fn = parser.present("--helicity-summing")) {
-    ini_structure["main"]["helicity_summing"] = *fn;
+  if (parser.is_used("--helicity-summing")) {
+    ini_structure["main"]["helicity_summing"] = "true";
+  }
+  if (auto fn = parser.present("--helicity-summing-options")) {
+    ini_structure["main"]["helicity_summing_options"] = *fn;
   }
 
   // write events options to ini structure
@@ -209,6 +217,9 @@ void Settings::read(int argc, char** argv)
   }
   if (parser.is_used("--zero-weight-output-disabled")) {
     ini_structure["events"]["zero_weight_output_disabled"] = "true";
+  }
+  if (parser.is_used("--unweighting-disabled")) {
+    ini_structure["events"]["unweighting_disabled"] = "true";
   }
   if (parser.is_used("--output-disabled")) {
     ini_structure["events"]["output_disabled"] = "true";
@@ -265,12 +276,11 @@ void Settings::read(int argc, char** argv)
           msg_colourfulness = Msg::to_colourfulness(value);
         else if (key == "device")
           device_id = std::stoi(value);
-        else if (key == "helicity_summing" && stob(value)) {
+        else if (key == "helicity_summing")
           helicity_settings.treatment = Helicity_treatment::summed;
-          if (value != "true") {
-            helicity_settings.summing_options =
-                to_helicity_summing_options(value);
-          }
+        else if (key == "helicity_summing_options") {
+          helicity_settings.summing_options =
+              to_helicity_summing_options(value);
         }
       }
 
@@ -281,6 +291,32 @@ void Settings::read(int argc, char** argv)
           event_output_path = value;
         else if (key == "zero_weight_output_disabled")
           zero_weight_event_output_enabled = !stob(value);
+        else if (key == "unweighting_disabled")
+          unweighting_disabled = stob(value);
+      }
+
+      else if (section == "pdf") {
+        if (key == "set") {
+          if (!stob(value))
+            pdf_disabled = true;
+          else
+            pdfset = value;
+        }
+        if (key == "member")
+          pdfmember = std::stoi(value);
+      }
+
+      else if (section == "cuts") {
+        if (key == "jets.pt_min" || key == "jets.pT_min")
+          cuts.pT_min = std::stod(value);
+        else if (key == "jets.nu_max")
+          cuts.nu_max = std::stod(value);
+        else if (key == "jets.dR_min" || key == "jets.dr_min")
+          cuts.dR_min = std::stod(value);
+        else if (key == "ll.m_min")
+          cuts.ll_m_min = std::stod(value);
+        else if (key == "ll.m_max")
+          cuts.ll_m_max = std::stod(value);
       }
 
       else if (section == "phase_space") {
@@ -328,30 +364,6 @@ void Settings::read(int argc, char** argv)
         else if (key == "selection_weights_ignored")
           phase_space_settings.integration.selection_weights_ignored =
               stob(value);
-      }
-
-      else if (section == "pdf") {
-        if (key == "set") {
-          if (!stob(value))
-            pdf_disabled = true;
-          else
-            pdfset = value;
-        }
-        if (key == "member")
-          pdfmember = std::stoi(value);
-      }
-
-      else if (section == "cuts") {
-        if (key == "jets.pt_min" || key == "jets.pT_min")
-          cuts.pT_min = std::stod(value);
-        else if (key == "jets.nu_max")
-          cuts.nu_max = std::stod(value);
-        else if (key == "jets.dR_min" || key == "jets.dr_min")
-          cuts.dR_min = std::stod(value);
-        else if (key == "ll.m_min")
-          cuts.ll_m_min = std::stod(value);
-        else if (key == "ll.m_max")
-          cuts.ll_m_max = std::stod(value);
       }
 
       else if (section == "dev") {

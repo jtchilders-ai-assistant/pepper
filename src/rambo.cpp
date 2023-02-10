@@ -19,7 +19,6 @@ Rambo::Rambo(const Flavour_process& proc, double _e_cms)
       break;
     }
   }
-  _flux_factor = 1.0 / (2 * e_cms * e_cms);
 }
 
 void Rambo::fill_momenta(Event_data& evt) const
