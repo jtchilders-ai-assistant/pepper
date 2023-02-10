@@ -60,7 +60,9 @@ public:
   std::vector<MC_result>& helicity_mc_results() { return per_helicity_results; }
 
   void optimise_helicity_integrator();
-  
+  void set_selection_weights_from_means();
+  void set_selection_weights_from_variances();
+
 private:
   void parse_proc_string(std::string proc_str);
   std::string particle_name(int i) const
@@ -78,6 +80,7 @@ private:
   // of one mapped process
   std::vector<Ptcl_num> particles;
   std::vector<MC_result> per_helicity_results;
+  std::vector<double> helicity_selection_weights;
   double g_s {0.0};
   double g_em {0.0};
 };

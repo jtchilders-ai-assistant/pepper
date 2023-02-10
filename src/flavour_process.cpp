@@ -182,7 +182,34 @@ void Flavour_process::optimise_helicity_integrator()
 {
   for (auto res : per_helicity_results)
     std::cout << "hel-results : " << res.mean() << "+/-" << res.stddev()
+              << ", npoints = " << res.n_trials
 	      << std::endl;
-  
 }
 
+void Flavour_process::set_selection_weights_from_means()
+{
+  double sum_of_means {0};
+  // TODO: the flavor process should know this
+  // potentially move the helicity mask to the respecive flavour process
+  const int n_active_hels = per_helicity_results.size();
+  for (auto res : per_helicity_results)
+    sum_of_means += res.mean();
+
+  helicity_selection_weights.resize(n_active_hels);
+  for (int i {0}; i < n_active_hels; ++i)
+    helicity_selection_weights[i] =
+        per_helicity_results[i].mean() / sum_of_means;
+}
+
+void Flavour_process::set_selection_weights_from_variances()
+{
+  double sum_of_vars {0};
+  const int n_active_hels = per_helicity_results.size();
+  for (auto res : per_helicity_results)
+    sum_of_vars += res.stddev() * res.stddev();
+  helicity_selection_weights.resize(n_active_hels);
+  for (int i {0}; i < n_active_hels; ++i)
+    helicity_selection_weights[i] = per_helicity_results[i].stddev() *
+                                    per_helicity_results[i].stddev() /
+                                    sum_of_vars;
+}
