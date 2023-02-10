@@ -161,7 +161,7 @@ void Generator::find_active_helicity_configurations()
   proc.set_summing_enabled(was_process_summing_enabled);
   proc.full_reset();
 
-  VERBOSE("Done ");
+  VERBOSE("Done");
 }
 
 void Generator::optimise_event_generation()
