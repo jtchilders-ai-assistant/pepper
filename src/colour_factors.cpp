@@ -1,21 +1,65 @@
 #include "colour_factors.h"
+#include "colour_factor_form_file_generator.h"
 #include "device_colour_factors_data.cuh"
+#include "flavour_process.h"
+#include "paths.h"
 #include "print.h"
 #include "settings.h"
 
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 
-Colour_factors::Colour_factors(const std::string& qcd_only_proc_uid, int n_perm,
+namespace fs = std::filesystem;
+
+Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
                                const Settings& s)
 {
-  std::string filename {s.data_path + "/colorfactor_" + qcd_only_proc_uid +
-                        ".dat"};
-  std::ifstream ifstream {filename};
+  // construct colour factor file path
+  const std::string stem {"colorfactor_" + flav_proc.qcd_only_uid()};
+  const fs::path data_path {s.data_path};
+  const fs::path file_name {stem + ".dat"};
+  const fs::path file_path {data_path / file_name};
+
+  // try to read colour factor file
+  std::ifstream ifstream {file_path};
   if (!ifstream.is_open()) {
+
+    // the colour factor file does not exist; perhaps it is okay to fall back on
+    // dummy factors ...
     if (!s.dummy_colour_factors_allowed) {
-      ERROR("Could not open \"" + filename + "\". Abort.");
-      abort();
+
+      // ... it is not, so let's generate the colour factor file using FORM
+      VERBOSE("");
+      STATUS("Generate colour matrix file for " + flav_proc.uid() +
+             " using FORM ...");
+
+      // cd to our temporary directory, remember where we were
+      const auto cwd {fs::current_path()};
+      fs::current_path(Paths::temp);
+
+      // generate the FORM script
+      Colour_factor_form_file_generator gen {flav_proc};
+
+      // run FORM; using "-F" ensures that all output is piped to a log file
+      std::system(("form -F " + stem + ".frm").c_str());
+
+      // cd to the previous directory
+      fs::current_path(cwd);
+
+      // move generated colour factor file and FORM log files into respective
+      // target directories
+      const fs::path temp_dir {Paths::temp};
+      const fs::path logs_dir {Paths::logs};
+      const fs::path log_file_name {stem + ".log"};
+      fs::rename(temp_dir / file_name, file_path);
+      fs::rename(temp_dir / log_file_name, logs_dir / log_file_name);
+
+      // not try to read colour factor file again
+      ifstream.open(file_path);
+      assert(ifstream.is_open());
+
+      VERBOSE("Done");
     }
   }
 

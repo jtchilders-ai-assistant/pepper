@@ -35,6 +35,11 @@ set(PEPPER_LIB_SOURCES
   colour_summer_kernel.h
   colour_factors.cpp
   colour_factors.h
+  colour_factor_form_file_generator.cpp
+  colour_factor_form_file_generator.h
+  blockgen_legacy/color.cpp
+  blockgen_legacy/color.h
+  blockgen_legacy/form_string.h
   kernel_macros.h
   print.cpp
   print.h
