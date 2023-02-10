@@ -15,13 +15,16 @@ public:
   Hepmc3_writer(const std::string& filepath);
   Hepmc3_writer(std::ostream&);
 
+  void initialise() override;
+  void finalise() override;
+
   void write_n(const Event_data&, int n, const MC_result&, int n_nonzero,
                int n_trials, const Flavour_process&) override;
 
   bool prints_zero_events() override { return false; }
 
 private:
-  template <class T> void initialise_writer(T&& out)
+  template <class T> void initialise_ascii_writer(T&& out)
   {
     gen_run_info = std::make_shared<HepMC3::GenRunInfo>();
     HepMC3::GenRunInfo::ToolInfo gen_tool_info {PROJECT_NAME, PROJECT_VERSION, ""};
@@ -32,6 +35,9 @@ private:
   std::shared_ptr<HepMC3::GenRunInfo> gen_run_info;
   std::unique_ptr<HepMC3::WriterAscii> ascii_writer;
   size_t n_written {0};
+  bool initialised {false};
+  std::string filepath;
+  std::ostream* stream {nullptr};
 };
 
 #endif

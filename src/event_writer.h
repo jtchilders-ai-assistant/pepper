@@ -17,6 +17,12 @@ class Event_writer {
 public:
   virtual ~Event_writer() = default;
 
+  // This is called right before and after event generation (i.e. any calls to
+  // write_n are guaranteed to happen between these calls), and can be
+  // optionally overridden by derived classes.
+  virtual void initialise() {};
+  virtual void finalise() {};
+
   // Write the first n events from Event_data, taking into account the full
   // event generation's MC_result, the number of non-zero events in the batch,
   // and the number of trials of this batch (potentially including previous
