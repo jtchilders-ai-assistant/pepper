@@ -181,22 +181,33 @@ double Flavour_process::final_state_symmetry_factor() const
 
 void Flavour_process::optimise_helicity_integrator()
 {
-  for (auto res : per_helicity_results)
+  for (size_t i {0}; i < per_helicity_results.size(); i++) {
+    auto& res = per_helicity_results[i];
     std::cout << "hel-results : " << res.mean() << "+/-" << res.stddev()
               << ", npoints = " << res.n_trials
-	      << std::endl;
+              << ", selection_weight = " << _helicity_selection_weights[i]
+              << std::endl;
+  }
 }
 
 void Flavour_process::init_default_selection_weights()
 {
   const int n_hels = pow(n,2);
+  init_default_selection_weights(n_hels);
+}
+
+void Flavour_process::init_default_selection_weights(int n_hels)
+{
   _helicity_selection_weights.resize(n_hels);
   for (int i {0}; i < n_hels; ++i)
     _helicity_selection_weights[i] = 1. / n_hels;
 }
 
+
 void Flavour_process::set_selection_weights_from_means()
 {
+  //return;
+  std::cout << "update helicity selection weights" << std::endl;
   double sum_of_means {0};
   // TODO: the flavor process should know this
   // potentially move the helicity mask to the respecive flavour process
@@ -212,6 +223,8 @@ void Flavour_process::set_selection_weights_from_means()
 
 void Flavour_process::set_selection_weights_from_variances()
 {
+  //return;
+  std::cout << "update helicity selection weights" << std::endl;
   double sum_of_vars {0};
   const int n_active_hels = per_helicity_results.size();
   for (auto res : per_helicity_results)

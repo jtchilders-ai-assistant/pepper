@@ -359,9 +359,9 @@ void Process::stop_iteration()
       ps_generator(i)->optimise();
 
   // adapt helicity integrator selection weights
-  if (optimising)
-    for (int i {0}; i < _n_procs; ++i)
-      get(i).optimise_helicity_integrator();
+  //if (optimising)
+  for (int i {0}; i < _n_procs; ++i)
+    get(i).optimise_helicity_integrator();
 }
 
 void Process::update_iter_stats(int n_trials, int n_passed)
@@ -389,6 +389,19 @@ void Process::update_iter_weights(double weight)
     weight_histogram()(summed_weight / partial_mean_weights[_current]);
     partial_max_weights[_current] =
         std::max(partial_max_weights[_current], summed_weight);
+  }
+}
+
+void Process::update_helicity_weights(Event_data& evt) const
+{
+  auto hels = evt.active_hel_conf_idx();
+  for (int i {0}; i < evt.batch_size(); ++i) {
+    if (evt.w(i) == 0.0)
+      continue;
+    int block = i / HELICITY_BLOCK_SIZE;
+    const int hel = hels[block];
+    auto sel_wgt = procs[_current].helicity_selection_weights(hel);
+    evt.w(i) *= 1. / sel_wgt / n_active_helicities();
   }
 }
 
@@ -485,10 +498,11 @@ bool Process::advance(Event_data& evt)
       }
     }
   }
+  update_helicity_selection_weights(evt);
+
   if (_current != _last) {
     evt.proc_idx = _current;
     update_enabled_helicities(evt);
-    update_helicity_selection_weights(evt);
     update_particles(evt);
     _last = _current;
   }

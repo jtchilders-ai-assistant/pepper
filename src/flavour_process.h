@@ -64,6 +64,7 @@ public:
   }
   void optimise_helicity_integrator();
   void init_default_selection_weights();
+  void init_default_selection_weights(int);
   void set_selection_weights_from_means();
   void set_selection_weights_from_variances();
 

@@ -20,6 +20,7 @@ public:
   void update_enabled_helicities(Event_data&) const;
   void update_helicity_selection_weights(Event_data&) const;
   void update_particles(Event_data&) const;
+  void update_helicity_weights(Event_data&) const;
 
   // selection weights
   void set_selection_weights_from_means();

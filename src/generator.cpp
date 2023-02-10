@@ -122,8 +122,8 @@ void Generator::find_active_helicity_configurations()
           }
           print(") = ", std::setw(12), std::left, me2[i], std::right);
         }
-	if (almost_zero(me2[i], 0 * me2_max)) {
-        //if (almost_zero(me2[i], 1e-18 * me2_max)) {
+	//if (almost_zero(me2[i], 0 * me2_max)) {
+        if (almost_zero(me2[i], 1e-18 * me2_max)) {
           // Configure the *proper* helicity configurations object to ignore
           // this helicity configuration since the corresponding colour-summed
           // ME evaluates to zero.
@@ -164,6 +164,7 @@ void Generator::find_active_helicity_configurations()
     const auto cp = proc.current();
     auto& hel_mc_results = proc.get(cp).helicity_mc_results();
     hel_mc_results.resize(proc.n_active_helicities());
+    proc.get(cp).init_default_selection_weights(proc.n_active_helicities());
   }
 
   // reset everything
@@ -242,11 +243,13 @@ void Generator::optimise_event_generation()
 
     if (!ps_settings.optimisation.selection_weights_ignored) {
       proc.set_selection_weights_from_variances();
-      // TODO move this to process method
-      for (int i {0}; i < proc.n_procs(); ++i) {
-        proc.get(i).set_selection_weights_from_variances();
-      }
     }
+    // TODO move this to process method
+    // should this also be ignorable?
+    for (int i {0}; i < proc.n_procs(); ++i) {
+      proc.get(i).set_selection_weights_from_variances();
+    }
+
 
     n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
 
@@ -295,9 +298,24 @@ void Generator::setup_and_optimise_event_unweighting()
 
         evt.pull_weights_from_device();
         evt.pull_me2_from_device();
+        // get helicities
+        auto hels = evt.active_hel_conf_idx();
+
+        // Update running Monte-Carlo sums and fill weight histogram
+        // TODO write convenience function in proc
         for (int i {0}; i < batch_size; ++i) {
-          proc.update_iter_weights(evt.w(i) * evt.me2(i));
+          const double weight {evt.w(i) * evt.me2(i)};
+
+          // Add helicity
+          int block = i / HELICITY_BLOCK_SIZE;
+          auto cp = proc.current();
+          proc.get(cp).add_helicity_training_data(hels[block],weight);
+          proc.update_iter_weights(weight);
         }
+
+        // for (int i {0}; i < batch_size; ++i) {
+        //   proc.update_iter_weights(evt.w(i) * evt.me2(i));
+        // }
       }
     }
 
@@ -472,6 +490,10 @@ void Generator::evaluate_points(Event_data&){
 
     perform_colour_sum(evt, hel_conf);
   }
+  if (!me2_only) {
+    proc.update_helicity_weights(evt);
+  }
+
 }
 
 void Generator::perform_colour_sum(Event_data& _evt,
