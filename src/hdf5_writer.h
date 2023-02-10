@@ -20,9 +20,10 @@ public:
 
   bool prints_zero_events() override { return true; }
 
-  void set_expected_n_nonzero_per_batch(double) override;
 
 private:
+  void write_header(const Process&);
+  void set_expected_n_nonzero_per_batch(double);
   void flush_cache();
   void write_cache();
   void clear_cache();
@@ -30,7 +31,7 @@ private:
 
   bool initialised {false};
 
-  // Storage for relevant settings
+  // storage for relevant settings
   int batch_size;
   int n_batches;
   bool unweighting_disabled;
@@ -38,7 +39,6 @@ private:
 
   std::unique_ptr<HighFive::File> file;
   std::unordered_map<std::string, HighFive::DataSet> datasets;
-  void write_header(const Process&);
   int n_ptcl_max {0};
 
   // Control when the cache is flushed, either after a number of (non-zero)

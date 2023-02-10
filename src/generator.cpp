@@ -306,11 +306,8 @@ MC_result Generator::generate_batches(int n_batches)
   VERBOSE();
   STATUS("Begin generating ", n_batches, " event batch(es) ...");
 
-  if (event_writer) {
+  if (event_writer)
     event_writer->initialise(proc);
-    event_writer->set_expected_n_nonzero_per_batch(proc.expected_efficiency() *
-                                                   batch_size);
-  }
 
   // TODO: add intermediate outputs
   rng.reset();

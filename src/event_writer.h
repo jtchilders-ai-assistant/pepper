@@ -31,8 +31,6 @@ public:
                        int n_nonzero, int n_trials, const Flavour_process&) = 0;
 
   virtual bool prints_zero_events() = 0;
-
-  virtual void set_expected_n_nonzero_per_batch(double) {};
 };
 
 std::unique_ptr<Event_writer> create_event_writer(const Settings&);
