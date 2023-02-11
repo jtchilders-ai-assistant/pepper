@@ -55,16 +55,6 @@ namespace Color{
                                     const int k_quarks, const int n);
   string FormString(ColorFactor& cf1, ColorFactor& cf2, bool gluon_only);
 
-  class ColorMatrix{
-  public:
-    double *cm;
-    int n_entries;
-    bool found_file = false;
-    ColorMatrix(int n_perms, const std::string filename);
-    double operator[](int i) const {return cm[i];}
-    ~ColorMatrix();
-  };
-
 }
 
 #endif

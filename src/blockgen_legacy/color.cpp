@@ -2,42 +2,10 @@
 #include "../flavour_process.h"
 #include "../print.h"
 
+#include <stack>
+#include <algorithm>
+
 namespace Color {
-
-  ColorMatrix::ColorMatrix(int n_perms, const std::string filename){
-    std::string line;
-    std::ifstream datafile (filename);
-
-    // allocate space for color matrix
-    n_entries = (n_perms * (n_perms+1))/2;
-    cm = (double* )malloc(sizeof(double)*n_entries);
-
-    // read in matrix
-    if(datafile.is_open()){
-      for(int i = 0; i<n_entries; i++){
-	getline (datafile, line);
-	line.erase(std::remove(line.begin(), line.end(), ' '), line.end());
-	size_t found = 0;
-	found = line.find('/');
-	if (found != string::npos){ // case fraction
-	  cm[i] = stod(line.substr(0,found)) / stod(line.substr(found+1, line.length()));
-	} else { // case integer
-	  cm[i] = stod(line);
-	}
-      }
-      datafile.close();
-      found_file = true;
-    }
-    else{
-      ERROR("Could not find ColorMatrix datafile");
-      // This produces completely wrong matrix elements, but is suitable to check
-      // the memory requirements if the matrix would be known.
-      for(int i = 0; i<n_entries; i++){
-	cm[i] = 1.;
-      }
-    }
-  }
-  ColorMatrix::~ColorMatrix(){}
 
   void printColorTerm(const ColorTerm& term){
     if (term.sign < 0)
