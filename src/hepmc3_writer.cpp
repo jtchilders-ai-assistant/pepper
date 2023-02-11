@@ -27,12 +27,12 @@ Hepmc3_writer::Hepmc3_writer(std::ostream& _stream)
 
 void Hepmc3_writer::initialise(const Process&)
 {
+  assert(stream || filepath != "");
   if (stream != nullptr)
     initialise_ascii_writer(*stream);
   else if (filepath != "")
     initialise_ascii_writer(filepath);
   initialised = true;
-  assert(false);
 }
 
 void Hepmc3_writer::finalise()

@@ -13,6 +13,8 @@ namespace Paths {
 
 extern std::string diagnostics;
 extern std::string cache;
+extern std::string temp;
+extern std::string logs;
 
 inline void create_paths(const Settings& s, const Process& proc)
 {
@@ -27,6 +29,12 @@ inline void create_paths(const Settings& s, const Process& proc)
     DEBUG("Create diagnostics directory: " + diagnostics);
     fs::create_directories({diagnostics});
   }
+
+  temp = cache + "/temp";
+  fs::create_directories({temp});
+
+  logs = "pepper_logs/" + process_uid; 
+  fs::create_directories({logs});
 }
 } // namespace Paths
 

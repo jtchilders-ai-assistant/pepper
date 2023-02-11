@@ -43,8 +43,6 @@ Process::Process(Settings& s, const SM_parameters& sm)
         // add new flavour process
         procs.emplace_back(spec, sm);
         perms.emplace_back(procs.back());
-        colour_summers.emplace_back(procs.back().qcd_only_uid(),
-                                    perms.back().n_qcd(), s);
         unweighters.emplace_back(-1);
         ps_gens.emplace_back(create_phase_space_generator(s, procs.back()));
         weight_histograms.push_back(make_weight_histogram());
@@ -65,8 +63,6 @@ Process::Process(Settings& s, const SM_parameters& sm)
     for (const auto& spec : s.process_specs) {
       procs.emplace_back(spec, sm);
       perms.emplace_back(procs.back());
-      colour_summers.emplace_back(procs.back().qcd_only_uid(),
-                                  perms.back().n_qcd(), s);
       unweighters.emplace_back(-1);
       ps_gens.emplace_back(create_phase_space_generator(s, procs.back()));
       weight_histograms.push_back(make_weight_histogram());
@@ -79,6 +75,14 @@ Process::Process(Settings& s, const SM_parameters& sm)
     ERROR("No process has been found. Abort.");
     abort();
   }
+
+  n = procs.front().n_ptcl();
+  _n_procs = procs.size();
+
+  Paths::create_paths(s, *this);
+
+  for (int i{0}; i < _n_procs; ++i)
+    colour_summers.emplace_back(procs[i], perms[i].n_qcd(), s);
 
   // validate (and potentially adjust) settings for the constructed process
   if (procs[0].n_lepton_pairs() > 0 && sm.ew.z_enabled &&
@@ -93,8 +97,6 @@ Process::Process(Settings& s, const SM_parameters& sm)
         Helicity_summing_option::parity_symmetric;
   }
 
-  n = procs.front().n_ptcl();
-  _n_procs = procs.size();
   if (_n_procs < 2)
     _summing_enabled = true;
   selection_weights.resize(_n_procs, 1.0 / double(_n_procs));
@@ -140,8 +142,6 @@ Process::Process(Settings& s, const SM_parameters& sm)
     }
   }
 
-  Paths::create_paths(s, *this);
-
   // TODO: On MPI, we should load the data below only on the main rank, and
   // then broadcast, to reduce file I/O.
   if (s.phase_space_settings.use_cached_results_if_possible) {
@@ -167,7 +167,7 @@ Process::Process(Settings& s, const SM_parameters& sm)
     }
 
     // try to load unweighting data from the cache, if needed
-    if (s.unweighting_disabled) {
+    if (!s.unweighting_disabled) {
       fs::path unweighting_path {Paths::cache + "/event_unweighting"};
       if (fs::exists(unweighting_path)) {
         VERBOSE("Will use cached event unweighting optimisation results ...");

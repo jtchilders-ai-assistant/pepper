@@ -1,5 +1,5 @@
-#ifndef BG_COLOUR_FACTORS_H
-#define BG_COLOUR_FACTORS_H
+#ifndef PEPPER_COLOUR_FACTORS_H
+#define PEPPER_COLOUR_FACTORS_H
 
 #include "cuda_utilities.h"
 #include <memory>
@@ -16,13 +16,13 @@ struct Device_colour_factors_data_deleter
 };
 #endif
 
+class Flavour_process;
 struct Settings;
 
 class Colour_factors {
 
 public:
-  Colour_factors(const std::string& qcd_only_proc_uid, int n_perm,
-                 const Settings&);
+  Colour_factors(const Flavour_process&, int n_perm, const Settings&);
   const double* data() const;
 
 private:

@@ -29,6 +29,10 @@ public:
   std::map<Ptcl_num, int> quark_pair_counts() const;
   std::string qcd_only_uid() const;
   std::string uid() const;
+  std::string particle_name(int i) const
+  {
+    return string_from_particle(particles[i]);
+  }
   double averaging_factor(const Helicity_settings&) const;
   double coupling_factor() const;
   double initial_state_symmetry_factor() const;
@@ -46,10 +50,6 @@ public:
 
 private:
   void parse_proc_string(std::string proc_str);
-  std::string particle_name(int i) const
-  {
-    return string_from_particle(particles[i]);
-  }
   int n {0};
   int _n_gluons {0};
   int _n_photons {0};
