@@ -95,6 +95,7 @@ void Msg::configure(const Settings& s)
     blue = "";
     magenta = "";
     cyan = "";
+    reset = "";
     colourfulness = Colourfulness::never;
   }
   else {

@@ -39,7 +39,7 @@ inline std::string yellow {"\033[33m"};
 inline std::string blue {"\033[34m"};
 inline std::string magenta {"\033[35m"};
 inline std::string cyan {"\033[36m"};
-constexpr inline auto reset {"\033[0m"};
+inline std::string reset {"\033[0m"};
 
 void configure(const Settings&);
 
