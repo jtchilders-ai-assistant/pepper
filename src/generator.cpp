@@ -317,7 +317,7 @@ MC_result Generator::generate_batches(int n_batches)
     rng.fill(evt);
     proc.reset_me2(evt);
 
-    int n_passed, n_nonzero;
+    int n_passed {0}, n_nonzero {0};
 
     for (proc.reset(); proc.advance(evt);) {
 
