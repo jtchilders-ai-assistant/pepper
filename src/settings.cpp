@@ -282,6 +282,11 @@ void Settings::read(int argc, char** argv)
           else
             helicity_settings.treatment = Helicity_treatment::sampled;
         }
+        else if (key == "helicity_integrator") {
+          // TODO should probably move this to helicity settingsn
+          std::cout << "helicity integrator " << stob(value) << std::endl;
+          phase_space_settings.helicity_integrator_enabled = stob(value);
+        }
         else if (key == "helicity_summing_options") {
           helicity_settings.summing_options =
               to_helicity_summing_options(value);

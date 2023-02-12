@@ -40,7 +40,6 @@ void Generator::optimise()
 {
   find_active_helicity_configurations();
   optimise_event_generation();
-  setup_and_optimise_event_unweighting();
 }
 
 void Generator::find_active_helicity_configurations()
@@ -247,11 +246,11 @@ void Generator::optimise_event_generation()
       proc.set_selection_weights_from_variances();
     }
     // TODO move this to process method
-    // should this also be ignorable?
-    for (int i {0}; i < proc.n_procs(); ++i) {
-      proc.get(i).set_selection_weights_from_variances();
+    if (ps_settings.helicity_integrator_enabled) {
+      for (int i {0}; i < proc.n_procs(); ++i) {
+        proc.get(i).set_selection_weights_from_variances();
+      }
     }
-
 
     n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
 
@@ -328,8 +327,10 @@ void Generator::setup_and_optimise_event_unweighting()
     if (!ps_settings.integration.selection_weights_ignored) {
       proc.set_selection_weights_from_means();
       // TODO move this to process method
-      for (int i {0}; i < proc.n_procs(); ++i) {
-        proc.get(i).set_selection_weights_from_means();
+      if (ps_settings.helicity_integrator_enabled) {
+        for (int i {0}; i < proc.n_procs(); ++i) {
+          proc.get(i).set_selection_weights_from_means();
+        }
       }
     }
 
@@ -347,8 +348,8 @@ void Generator::output_integration_info(const Timer& timer) const
   if (Mpi::is_main_rank() && ps_settings.cross_section_output_enabled) {
     std::cout << proc.result.mean() << " pb +- " << proc.result.stddev()
               << " pb, time elapsed: " << timer.elapsed()
-              << " s, npoints: " << proc.iter_result.n_nonzero << " / "
-              << proc.iter_result.n_trials << "\n";
+              << " s, npoints: " << proc.result.n_nonzero << " / "
+              << proc.result.n_trials << "\n";
   }
 }
 
