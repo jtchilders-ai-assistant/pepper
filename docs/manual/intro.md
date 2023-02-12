@@ -1,7 +1,18 @@
-# Pepper -- An efficient parton-level event generator
+# Introduction
 
-Pepper is a program that generates parton-level events at a high-energy
-physics collider such as the LHC.
+Pepper
+(**P**ortable **E**ngine for the **P**roduction of **P**arton-level **E**vent **R**ecords)
+is an efficent parton-level event generator
+to simulate high-energy physics at colliders such as the LHC.
+
+Pepper's mascot is a racing honey bee,
+because both Pepper and a bee hive embrace parallelism and efficiency.
+
+````
+        \\//
+ (((  -<(((°)
+        ´´´
+````
 
 ```{tableofcontents}
 ```

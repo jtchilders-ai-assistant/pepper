@@ -3,4 +3,16 @@
 
 format: jb-book
 root: intro
-#chapters: []
+parts:
+  - caption: Tutorials
+    chapters:
+      - file: tutorials/create_your_first_event_sample
+  - caption: Topic Guides
+    chapters:
+      - file: guides/using_cuda
+  - caption: Reference
+    chapters:
+      - file: reference/cmd_line_interface
+  - caption: About Pepper
+    chapters:
+      - file: about/citing_pepper
