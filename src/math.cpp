@@ -23,6 +23,8 @@ double MC_result::stddev() const
   }
 }
 
+double MC_result::kish_sample_size() const { return sum * sum / sum2; }
+
 void MC_result::mpi_sum()
 {
 #if MPI_FOUND
@@ -63,7 +65,7 @@ std::ostream& operator<<(std::ostream& os, const MC_result& res)
      << Msg::reset << " (" << rel_unc * 100.0 << " %"
      << ")\n";
   os << res.n_nonzero << " of " << res.n_trials << " events are non-zero ("
-     << 100.0 * rel_nonzero << " %)";
+     << 100.0 * rel_nonzero << " %)\n";
   return os;
 }
 

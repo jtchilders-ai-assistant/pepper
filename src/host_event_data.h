@@ -20,6 +20,8 @@ struct Host_event_data {
 
   // Weights
   std::vector<double> w;
+  int n_overweight {0};
+  double max_overweight {1.0};
 
   // Random numbers
   std::vector<double> r;

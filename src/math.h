@@ -41,6 +41,7 @@ struct MC_result {
 
   double mean() const;
   double stddev() const;
+  double kish_sample_size() const;
   void mpi_sum();
 
   MC_result& operator+=(const MC_result&);

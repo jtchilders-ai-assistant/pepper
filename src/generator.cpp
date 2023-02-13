@@ -403,19 +403,26 @@ MC_result Generator::generate_batches(int n_batches)
   result.mpi_sum();
   INFO(result);
 
-  double ps_eff {1.0};
-  if (result.n_trials > 0)
-    ps_eff = result.n_nonzero_after_cuts / double(result.n_trials);
+  if (Msg::verbosity >= Msg::Verbosity::verbose) {
+    double ps_eff {1.0};
+    if (result.n_trials > 0)
+      ps_eff = result.n_nonzero_after_cuts / double(result.n_trials);
 
-  double unw_eff {1.0};
-  if (result.n_nonzero_after_cuts > 0)
-    unw_eff = result.n_nonzero / double(result.n_nonzero_after_cuts);
+    double unw_eff {1.0};
+    if (result.n_nonzero_after_cuts > 0)
+      unw_eff = result.n_nonzero / double(result.n_nonzero_after_cuts);
 
-  VERBOSE("-> phase-space efficiency: ", ps_eff * 100.0, " %");
-  if (proc.unweighter().enabled()) {
-    VERBOSE("-> unweighting efficiency: ", unw_eff * 100.0, " %");
+    VERBOSE("-> phase-space efficiency: ", ps_eff * 100.0, " %");
+    if (proc.unweighter().enabled()) {
+      VERBOSE("-> unweighting efficiency: ", unw_eff * 100.0, " %");
+      VERBOSE("-> no. of overweight events: ", evt.n_overweight());
+      VERBOSE("-> max. overweight: ", evt.max_overweight());
+    }
+    double kish {result.kish_sample_size()};
+    VERBOSE("-> Kish sample size: ", kish, " (",
+            kish / result.n_nonzero * 100.0, " %)");
+    VERBOSE("Done");
   }
-  VERBOSE("Done");
 
   return result;
 }

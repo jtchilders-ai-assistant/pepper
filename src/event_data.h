@@ -55,6 +55,15 @@ public:
   double w(int evt) const { return h.w[evt]; }
   void apply_weight_prefactor(double);
 
+  // TODO: Port these statistics to CUDA
+  int n_overweight() const { return h.n_overweight; }
+  double max_overweight() const { return h.max_overweight; }
+  void record_overweight(double rel_w)
+  {
+    h.n_overweight++;
+    h.max_overweight = std::max(h.max_overweight, rel_w);
+  }
+
   double r(int evt, int i) const { return h.r[i * h.batch_size + evt]; }
 
   // Convenience methods to pick the appropriate random number for each purpose.

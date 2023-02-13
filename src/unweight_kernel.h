@@ -13,7 +13,13 @@ CUDA_CALLABLE inline void unweight_kernel(KERNEL_EVT_DATA_T& evt, int i,
     return;
   }
   double rel_w {evt.w(i) * evt.me2(i) / w_max};
-  if (evt.r_unweighting(i) < rel_w) {
+  if (rel_w > 1.0) {
+    // TODO: It would be nice to also keep track of the cross section of the
+    // overweight events, but right now I am confused about the weight_factor
+    // division below and need to check in with Max.
+    evt.record_overweight(rel_w);
+  }
+  if (rel_w > 1.0 || evt.r_unweighting(i) < rel_w) {
     evt.w(i) = std::max(1.0, rel_w) * w_max / evt.me2(i) / weight_factor;
   }
   else {
