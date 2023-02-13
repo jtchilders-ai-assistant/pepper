@@ -99,15 +99,8 @@ public:
     }
     return fac;
   }
-  double sampling_factor(int i) const
-  {
-    double fac {1.0};
-    if (!_summing_enabled) {
-      fac *= 1.0 / selection_weights[i];
-    }
-    return fac;
-  }
 
+  double selection_weight() const { return selection_weights[_current]; }
   double selection_weight(int i) const { return selection_weights[i]; }
 
   void reset_me2(Event_data& evt) const

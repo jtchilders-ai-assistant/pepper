@@ -43,7 +43,7 @@ Process::Process(Settings& s, const SM_parameters& sm)
         // add new flavour process
         procs.emplace_back(spec, sm);
         perms.emplace_back(procs.back());
-        unweighters.emplace_back(-1);
+        unweighters.emplace_back();
         ps_gens.emplace_back(create_phase_space_generator(s, procs.back()));
         weight_histograms.push_back(make_weight_histogram());
 
@@ -63,7 +63,7 @@ Process::Process(Settings& s, const SM_parameters& sm)
     for (const auto& spec : s.process_specs) {
       procs.emplace_back(spec, sm);
       perms.emplace_back(procs.back());
-      unweighters.emplace_back(-1);
+      unweighters.emplace_back();
       ps_gens.emplace_back(create_phase_space_generator(s, procs.back()));
       weight_histograms.push_back(make_weight_histogram());
     }
@@ -180,13 +180,13 @@ Process::Process(Settings& s, const SM_parameters& sm)
         for (int i {0}; i < _n_procs; ++i) {
           file >> partial_max_weights[i];
           VERBOSE("-> ", procs[i].uid(), ": w_max = ", partial_max_weights[i]);
-          unweighters[i].w_max = partial_max_weights[i];
         }
 
         set_selection_weights_from_stream(file);
 
-        for (int i {0}; i < _n_procs; ++i)
-          unweighters[i].weight_factor = selection_weights[i];
+        for (int i {0}; i < _n_procs; ++i) {
+          unweighters[i].w_max = partial_max_weights[i] / selection_weights[i];
+        }
 
         should_optimise_event_unweighting = false;
       }
@@ -293,7 +293,7 @@ void Process::stop_integration()
     file << _expected_efficiency << '\n';
 
     for (int i {0}; i < _n_procs; ++i)
-      file << unweighters[i].w_max << '\n';
+      file << unweighters[i].w_max * selection_weights[i] << '\n';
 
     write_selection_weights_to_stream(file);
 
@@ -386,12 +386,13 @@ void Process::update_iter_stats(int n_trials, int n_passed)
   iter_result.n_nonzero += n_passed;
 }
 
-void Process::update_iter_weights(double weight)
+void Process::update_iter_weights(double summed_weight)
 {
+  const double weight {summed_weight / sampling_factor()};
+
   partial_iter_results[_current].sum += weight;
   partial_iter_results[_current].sum2 += weight * weight;
 
-  const double summed_weight {sampling_factor() * weight};
   iter_result.sum += summed_weight;
   iter_result.sum2 += summed_weight * summed_weight;
 
@@ -530,9 +531,7 @@ void Process::set_selection_weights_from_weight_maxima()
 
   // TODO: Rename this function to reflect that it also updates the unweighting.
   for (int i {0}; i < _n_procs; ++i) {
-    unweighters[i].w_max = partial_max_weights[i];
-    // we need to reapply the selection weights after the unweighting is done
-    unweighters[i].weight_factor = selection_weights[i];
+    unweighters[i].w_max = partial_max_weights[i] / selection_weights[i];
   }
 }
 
