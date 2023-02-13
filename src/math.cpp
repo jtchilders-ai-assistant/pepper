@@ -65,7 +65,7 @@ std::ostream& operator<<(std::ostream& os, const MC_result& res)
      << Msg::reset << " (" << rel_unc * 100.0 << " %"
      << ")\n";
   os << res.n_nonzero << " of " << res.n_trials << " events are non-zero ("
-     << 100.0 * rel_nonzero << " %)\n";
+     << 100.0 * rel_nonzero << " %)";
   return os;
 }
 
