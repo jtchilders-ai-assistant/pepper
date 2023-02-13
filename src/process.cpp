@@ -185,6 +185,9 @@ Process::Process(Settings& s, const SM_parameters& sm)
 
         set_selection_weights_from_stream(file);
 
+        for (int i {0}; i < _n_procs; ++i)
+          unweighters[i].weight_factor = selection_weights[i];
+
         should_optimise_event_unweighting = false;
       }
     }
