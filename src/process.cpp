@@ -338,8 +338,11 @@ void Process::stop_integration()
 
 void Process::start_iteration()
 {
-  partial_results.clear();
-  partial_iter_results.resize(_n_procs);
+  if (partial_iter_results.empty())
+    partial_iter_results.resize(_n_procs);
+  else
+    for (auto& res : partial_iter_results)
+      res.clear();
 }
 
 void Process::stop_iteration()
@@ -350,7 +353,6 @@ void Process::stop_iteration()
     if (integrating)
       partial_find_max_results[i] += partial_iter_results[i];
   }
-  partial_iter_results.clear();
 
   iter_result.mpi_sum();
   result += iter_result;
