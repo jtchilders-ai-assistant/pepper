@@ -13,6 +13,9 @@ jupyter-build:
     paths:
       - docs/manual/_build/
     expire_in: 1 week
+  rules:
+    - changes:
+      - docs/manual/**/*
 
 pages:
   stage: deploy
@@ -24,3 +27,5 @@ pages:
       - public
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes:
+      - docs/manual/**/*
