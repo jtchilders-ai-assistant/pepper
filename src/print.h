@@ -39,7 +39,7 @@ inline std::string yellow {"\033[33m"};
 inline std::string blue {"\033[34m"};
 inline std::string magenta {"\033[35m"};
 inline std::string cyan {"\033[36m"};
-constexpr inline auto reset {"\033[0m"};
+inline std::string reset {"\033[0m"};
 
 void configure(const Settings&);
 
@@ -68,11 +68,15 @@ void print_right_facing_bee();
 
 #define ERROR(...)                                                             \
   do {                                                                         \
+    if (!Mpi::is_main_rank())                                                  \
+      break;                                                                   \
     println(Msg::red, "ERROR: ", Msg::reset, __VA_ARGS__);                     \
   } while (false)
 
 #define WARN_ONCE(...)                                                         \
   do {                                                                         \
+    if (!Mpi::is_main_rank())                                                  \
+      break;                                                                   \
     static bool did_warn {false};                                              \
     if (did_warn)                                                              \
       break;                                                                   \
@@ -84,13 +88,17 @@ void print_right_facing_bee();
 
 #define WARN(...)                                                              \
   do {                                                                         \
+    if (!Mpi::is_main_rank())                                                  \
+      break;                                                                   \
     if (Msg::verbosity >= Msg::Verbosity::warn)                                \
       println(Msg::yellow, "WARNING: ", Msg::reset, __VA_ARGS__);              \
   } while (false)
 
 #define INFO(...)                                                              \
   do {                                                                         \
-    if (Msg::verbosity >= Msg::Verbosity::info && Mpi::is_main_rank())         \
+    if (!Mpi::is_main_rank())                                                  \
+      break;                                                                   \
+    if (Msg::verbosity >= Msg::Verbosity::info)                                \
       println(__VA_ARGS__);                                                    \
   } while (false)
 
@@ -98,13 +106,17 @@ void print_right_facing_bee();
 // the program execution.
 #define STATUS(...)                                                            \
   do {                                                                         \
-    if (Msg::verbosity >= Msg::Verbosity::info && Mpi::is_main_rank())         \
+    if (!Mpi::is_main_rank())                                                  \
+      break;                                                                   \
+    if (Msg::verbosity >= Msg::Verbosity::info)                                \
       println(Msg::magenta, Msg::bold, __VA_ARGS__, Msg::reset);               \
   } while (false)
 
 #define VERBOSE(...)                                                           \
   do {                                                                         \
-    if (Msg::verbosity >= Msg::Verbosity::verbose && Mpi::is_main_rank())      \
+    if (!Mpi::is_main_rank())                                                  \
+      break;                                                                   \
+    if (Msg::verbosity >= Msg::Verbosity::verbose)                             \
       println(__VA_ARGS__);                                                    \
   } while (false)
 

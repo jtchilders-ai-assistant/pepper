@@ -174,7 +174,7 @@ void Generator::find_active_helicity_configurations()
   proc.set_summing_enabled(was_process_summing_enabled);
   proc.full_reset();
 
-  VERBOSE("Done ");
+  VERBOSE("Done");
 }
 
 void Generator::optimise_event_generation()
@@ -375,7 +375,7 @@ MC_result Generator::generate_batches(int n_batches)
     rng.fill(evt);
     proc.reset_me2(evt);
 
-    int n_passed, n_nonzero;
+    int n_passed {0}, n_nonzero {0};
 
     for (proc.reset(); proc.advance(evt);) {
 

@@ -29,6 +29,10 @@ public:
   std::map<Ptcl_num, int> quark_pair_counts() const;
   std::string qcd_only_uid() const;
   std::string uid() const;
+  std::string particle_name(int i) const
+  {
+    return string_from_particle(particles[i]);
+  }
   double averaging_factor(const Helicity_settings&) const;
   double coupling_factor() const;
   double initial_state_symmetry_factor() const;
@@ -70,16 +74,12 @@ public:
 
 private:
   void parse_proc_string(std::string proc_str);
-  std::string particle_name(int i) const
-  {
-    return string_from_particle(particles[i]);
-  }
   int n {0};
   int _n_gluons {0};
   int _n_photons {0};
   int _n_quark_pairs {0};
   int _n_lepton_pairs {0};
-  int _n_channels {1};
+  int _n_channels {0};
   // _n_channels x n elements, where m is the number of flavour process
   // channels, and each successive series of n elements denotes the particles
   // of one mapped process
