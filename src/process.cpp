@@ -234,6 +234,7 @@ void Process::start_integration()
   integrating = true;
   partial_find_max_results.resize(_n_procs);
   partial_max_weights.resize(_n_procs, std::numeric_limits<double>::lowest());
+  partial_results.resize(_n_procs);
 }
 
 void Process::stop_integration()
