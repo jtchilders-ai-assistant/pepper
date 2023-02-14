@@ -185,7 +185,7 @@ Process::Process(Settings& s, const SM_parameters& sm)
         set_selection_weights_from_stream(file);
 
         for (int i {0}; i < _n_procs; ++i) {
-          unweighters[i].w_max = partial_max_weights[i] / selection_weights[i];
+          unweighters[i].w_max = partial_max_weights[i] * sampling_factor(i);
         }
 
         should_optimise_event_unweighting = false;
@@ -293,7 +293,7 @@ void Process::stop_integration()
     file << _expected_efficiency << '\n';
 
     for (int i {0}; i < _n_procs; ++i)
-      file << unweighters[i].w_max * selection_weights[i] << '\n';
+      file << unweighters[i].w_max / sampling_factor(i) << '\n';
 
     write_selection_weights_to_stream(file);
 
@@ -531,7 +531,7 @@ void Process::set_selection_weights_from_weight_maxima()
 
   // TODO: Rename this function to reflect that it also updates the unweighting.
   for (int i {0}; i < _n_procs; ++i) {
-    unweighters[i].w_max = partial_max_weights[i] / selection_weights[i];
+    unweighters[i].w_max = partial_max_weights[i] * sampling_factor(i);
   }
 }
 
