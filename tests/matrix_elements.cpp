@@ -27,6 +27,8 @@ Settings me_settings()
   s.me2_only = true;
   s.event_output_disabled = true;
   s.phase_space_settings.use_cached_results_if_possible = false;
+  s.cuts.ll_m_min = 0;
+  s.cuts.ll_m_max = 1e10;
   return s;
 }
 
