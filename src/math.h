@@ -61,6 +61,9 @@ struct MC_result {
 };
 
 CUDA_CALLABLE
+template <typename T> T square(T x) { return x * x; }
+
+CUDA_CALLABLE
 inline int factorial(int n) noexcept
 {
   assert(n >= 0);
