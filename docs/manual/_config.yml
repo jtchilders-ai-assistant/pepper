@@ -16,7 +16,7 @@ bibtex_bibfiles:
 
 # Information about where the book exists on the web
 repository:
-  url: https://gitlab.com/ebothmann/blockgen
+  url: https://gitlab.com/spice-mc/pepper
   path_to_book: docs/manual
   branch: main
 

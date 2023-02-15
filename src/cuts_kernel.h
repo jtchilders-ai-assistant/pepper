@@ -31,48 +31,50 @@ inline void cuts_kernel(KERNEL_EVT_DATA_T& evt, int i,
     return;
   }
 
+  const int n_ptcl {evt.n_ptcl()};
+
   // check (pseudo-)rapidity, which are the same in the massless case we
   // consider here
-  for (int ptcl {2}; ptcl < evt.n_ptcl(); ptcl++) {
+  for (int p {2}; p < n_ptcl; p++) {
     // Do not require this for non-jet particles. Note that this means that we
     // never calculate y (and phi below) for non-jet particles, so we need to
     // amend here (and below) as soon as we add additional lepton cuts beyond
     // the invariant mass cut below.
-    if (!is_jet(evt.ptcl(ptcl)))
+    if (!is_jet(evt.ptcl(p)))
       continue;
-    evt.y(i, ptcl) = 0.5 * std::log((evt.e(i, ptcl) + evt.pz(i, ptcl)) /
-                                 (evt.e(i, ptcl) - evt.pz(i, ptcl)));
-    if (std::abs(evt.y(i, ptcl)) > cuts.nu_max) {
+    evt.y(i, p) = 0.5 * std::log((evt.e(i, p) + evt.pz(i, p)) /
+                                 (evt.e(i, p) - evt.pz(i, p)));
+    if (std::abs(evt.y(i, p)) > cuts.nu_max) {
       evt.w(i) = 0.0;
       return;
     }
   }
 
-  for (int ptcl {2}; ptcl < evt.n_ptcl(); ptcl++) {
+  for (int p {2}; p < n_ptcl; p++) {
     // do not require this for non-jet particles
-    if (!is_jet(evt.ptcl(ptcl)))
+    if (!is_jet(evt.ptcl(p)))
       continue;
-    const double pT = std::sqrt(evt.px(i, ptcl) * evt.px(i, ptcl) +
-                                evt.py(i, ptcl) * evt.py(i, ptcl));
+    const double pT = std::sqrt(evt.px(i, p) * evt.px(i, p) +
+                                evt.py(i, p) * evt.py(i, p));
     // check transverse momentum
     if (pT < cuts.pT_min) {
       evt.w(i) = 0.0;
       return;
     }
-    evt.phi(i, ptcl) = std::atan2(evt.py(i, ptcl), evt.px(i, ptcl));
-    if (evt.phi(i, ptcl) < 0.0) {
-      evt.phi(i, ptcl) += 2.0 * M_PI;
+    evt.phi(i, p) = std::atan2(evt.py(i, p), evt.px(i, p));
+    if (evt.phi(i, p) < 0.0) {
+      evt.phi(i, p) += 2.0 * M_PI;
     }
   }
 
   // check dR cuts between massless qcd particles
-  for (int ptcl {2}; ptcl < evt.n_ptcl(); ptcl++) {
-    for (int other_ptcl {ptcl + 1}; other_ptcl < evt.n_ptcl(); other_ptcl++) {
+  for (int p {2}; p < n_ptcl; p++) {
+    for (int other_p {p + 1}; other_p < n_ptcl; other_p++) {
       // only check dR between jets
-      if (!(is_jet(evt.ptcl(ptcl)) && is_jet(evt.ptcl(other_ptcl))))
+      if (!(is_jet(evt.ptcl(p)) && is_jet(evt.ptcl(other_p))))
         continue;
-      const double dy = evt.y(i, ptcl) - evt.y(i, other_ptcl);
-      const double dphi = evt.phi(i, ptcl) - evt.phi(i, other_ptcl);
+      const double dy = evt.y(i, p) - evt.y(i, other_p);
+      const double dphi = evt.phi(i, p) - evt.phi(i, other_p);
       const double dR = std::sqrt(dy * dy + dphi * dphi);
       if (dR < cuts.dR_min) {
         evt.w(i) = 0.0;
@@ -82,21 +84,23 @@ inline void cuts_kernel(KERNEL_EVT_DATA_T& evt, int i,
   }
 
   // if necessary, check invariant mass of ew-gauge boson
-  int i1 {-1};
-  int i2 {-1};
-  for (int ptcl {2}; ptcl < evt.n_ptcl(); ptcl++) {
-    if (!is_lepton(ptcl))
+  int p1 {-1};
+  int p2 {-1};
+  for (int p {2}; p < n_ptcl; p++) {
+    if (!is_lepton(evt.ptcl(p)))
       continue;
-    if (i1 == -1)
-      i1 = ptcl;
+    if (p1 == -1)
+      p1 = p;
     else
-      i2 = ptcl;
+      p2 = p;
   }
-  if (i1 != -1 && i2 != -1) {
-    double llm2 = evt.e(i, i1) * evt.e(i, i2) - evt.px(i, i1) * evt.px(i, i2) -
-                 evt.py(i, i1) * evt.py(i, i2) - evt.pz(i, i1) * evt.pz(i, i2);
-    double llm = sqrt(llm2);
-    if (llm < cuts.ll_m_min || cuts.ll_m_max < llm) {
+
+  if (p1 != -1 && p2 != -1) {
+    const double ll_m2 {square(evt.e(i, p1) + evt.e(i, p2)) -
+                 square(evt.px(i, p1) + evt.px(i, p2)) -
+                 square(evt.py(i, p1) + evt.py(i, p2)) -
+                 square(evt.pz(i, p1) + evt.pz(i, p2))};
+    if (ll_m2 < cuts.ll_m2_min || cuts.ll_m2_max < ll_m2) {
       evt.w(i) = 0.0;
       return;
     }

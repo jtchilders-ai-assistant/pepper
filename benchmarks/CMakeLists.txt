@@ -22,7 +22,11 @@ if (APES_FOUND)
     pp_jj
     /bin/sh ${DRIVER}
     pp_jj 1.17672e+08 75031.4)
-  set_tests_properties(pp_jj PROPERTIES LABELS benchmark)
+  add_test(
+    ddbar_ee
+    /bin/sh ${DRIVER}
+    ddbar_ee 605.143 0.205978)
+  set_tests_properties(pp_jj ddbar_ee PROPERTIES LABELS benchmark)
 endif()
 
 # define custom benchmarks target
