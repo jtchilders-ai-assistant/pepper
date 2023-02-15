@@ -166,7 +166,7 @@ Apes::Apes(const Flavour_process& proc, const Settings& s)
                                           settings.n_s_channels);
 
   // TODO: synchronize random number generation
-  apes::Random::Instance().Seed(4);
+  apes::Random::Instance().Seed(4UL + Mpi::rank());
 
   // Setup integrator
   for (auto& mapping : mappings) {
