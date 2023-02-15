@@ -7,14 +7,22 @@
 #include "kernel_macros.h"
 
 CUDA_CALLABLE inline void unweight_kernel(KERNEL_EVT_DATA_T& evt, int i,
-                                          double w_max, double weight_factor)
+                                          double w_max)
 {
   if (evt.w(i) == 0.0) {
     return;
   }
   double rel_w {evt.w(i) * evt.me2(i) / w_max};
   if (evt.r_unweighting(i) < rel_w) {
-    evt.w(i) = std::max(1.0, rel_w) * w_max / evt.me2(i) / weight_factor;
+    // TODO: Because w_max and me2 include the selection weight factor from the
+    // process selection, we can not set w = w_max / me2, because this factor
+    // would cancel out then. However, we can set me2 = w_max / w. Note that
+    // this is a pathology of our somewhat awkward w vs. me2 handling. As noted
+    // in at least one other todo item, we should probably make sure that w is
+    // the full event weight, and me2 only the colour-summed matrix element
+    // (helicity sampled/summed), but nothing else. When cleaning it up like
+    // this, we should revisit this particular issue.
+    evt.me2(i) = std::max(1.0, rel_w) * w_max / evt.w(i);
   }
   else {
     evt.w(i) = 0.0;
