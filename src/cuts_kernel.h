@@ -100,8 +100,7 @@ inline void cuts_kernel(KERNEL_EVT_DATA_T& evt, int i,
                  square(evt.px(i, p1) + evt.px(i, p2)) -
                  square(evt.py(i, p1) + evt.py(i, p2)) -
                  square(evt.pz(i, p1) + evt.pz(i, p2))};
-    const double ll_m {sqrt(ll_m2)};
-    if (ll_m < cuts.ll_m_min || cuts.ll_m_max < ll_m) {
+    if (ll_m2 < cuts.ll_m2_min || cuts.ll_m2_max < ll_m2) {
       evt.w(i) = 0.0;
       return;
     }

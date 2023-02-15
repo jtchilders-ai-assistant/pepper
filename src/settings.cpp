@@ -314,9 +314,9 @@ void Settings::read(int argc, char** argv)
         else if (key == "jets.dR_min" || key == "jets.dr_min")
           cuts.dR_min = std::stod(value);
         else if (key == "ll.m_min")
-          cuts.ll_m_min = std::stod(value);
+          cuts.ll_m2_min = square(std::stod(value));
         else if (key == "ll.m_max")
-          cuts.ll_m_max = std::stod(value);
+          cuts.ll_m2_max = square(std::stod(value));
       }
 
       else if (section == "phase_space") {

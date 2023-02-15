@@ -2,6 +2,7 @@
 #define PEPPER_CUTS_H
 
 #include "config.h"
+#include "math.h"
 #include <memory>
 
 class Event_data;
@@ -13,8 +14,8 @@ struct Cuts_data {
   double dR_min {0.4};
   double e_cms {14000};
   // invariant mass of lepton pairs
-  double ll_m_min {66.0};
-  double ll_m_max {116.0};
+  double ll_m2_min {square(66.0)};
+  double ll_m2_max {square(116.0)};
 };
 } // namespace detail
 
