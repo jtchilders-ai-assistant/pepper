@@ -85,8 +85,7 @@ inline void cuts_kernel(KERNEL_EVT_DATA_T& evt, int i,
   int i1 {-1};
   int i2 {-1};
   for (int ptcl {2}; ptcl < evt.n_ptcl(); ptcl++) {
-    const auto _ptcl = evt.ptcl(ptcl);
-    if (!is_lepton(_ptcl))
+    if (!is_lepton(evt.ptcl(ptcl)))
       continue;
     if (i1 == -1)
       i1 = ptcl;
@@ -95,13 +94,12 @@ inline void cuts_kernel(KERNEL_EVT_DATA_T& evt, int i,
   }
 
   if (i1 != -1 && i2 != -1) {
-    double llm2 {0};
-    llm2 += pow(evt.e (i, i1) + evt.e (i, i2),2);
-    llm2 -= pow(evt.px(i, i1) + evt.px(i, i2),2);
-    llm2 -= pow(evt.py(i, i1) + evt.py(i, i2),2);
-    llm2 -= pow(evt.pz(i, i1) + evt.pz(i, i2),2);
-    double llm = sqrt(llm2);
-    if (llm < cuts.ll_m_min || cuts.ll_m_max < llm) {
+    const double ll_m2 {square(evt.e(i, i1) + evt.e(i, i2)) -
+                 square(evt.px(i, i1) + evt.px(i, i2)) -
+                 square(evt.py(i, i1) + evt.py(i, i2)) -
+                 square(evt.pz(i, i1) + evt.pz(i, i2))};
+    const double ll_m {sqrt(ll_m2)};
+    if (ll_m < cuts.ll_m_min || cuts.ll_m_max < ll_m) {
       evt.w(i) = 0.0;
       return;
     }
