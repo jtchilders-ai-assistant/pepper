@@ -264,14 +264,15 @@ public:
 
   // The following internal_ptcl functions should only be used when not
   // sampling helicities or when accessing particles on the diagonal of the
-  // Berends-Giele recursion matrix.
+  // Berends-Giele recursion matrix. In these cases, the helicity block does
+  // not matter and we can just the first one.
   Ptcl_num& internal_ptcl(int p)
   {
-    return h.ptcl[h.n_external_states + p];
+    return internal_ptcl(0, p);
   }
   Ptcl_num internal_ptcl(int p) const
   {
-    return h.ptcl[h.n_external_states + p];
+    return internal_ptcl(0, p);
   }
 
   Helicity helicity(int block, int p) const
