@@ -63,6 +63,8 @@ private:
   PDF pdf;
   Phase_space_settings ps_settings;
   mutable double write_events_duration {0.0};
+
+  bool diagnostic_output_enabled;
 };
 
 #endif

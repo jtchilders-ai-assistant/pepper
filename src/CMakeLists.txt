@@ -22,6 +22,8 @@ set(PEPPER_LIB_SOURCES
   histogram.h
   process.h
   process.cpp
+  process_integrator.h
+  process_integrator.cpp
   cuda_utilities.h
   cuda_utilities.cpp
   utilities.h
