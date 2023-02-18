@@ -4,6 +4,7 @@
 #include "mpi.h"
 #include "paths.h"
 #include "print.h"
+#include "process_integrator.h"
 #include "settings.h"
 #include "timing.h"
 #include <fstream>
@@ -19,7 +20,8 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
       bg {proc.n_ptcl(), sm},
       me2_only {s.me2_only},
       pdf {s},
-      ps_settings {s.phase_space_settings}
+      ps_settings {s.phase_space_settings},
+      diagnostic_output_enabled {s.diagnostic_output_enabled}
 {
   // Only when an external lepton pair is present, we need to do another
   // recursion pass with the Z as a propagator (instead of the photon).
@@ -235,7 +237,8 @@ void Generator::setup_and_optimise_event_unweighting()
   VERBOSE("");
   STATUS("Optimise event unweighting ...");
 
-  proc.start_integration();
+  Process_integrator integrator{proc, diagnostic_output_enabled};
+  integrator.start();
 
   const int batch_size {evt.batch_size()};
   double n_nonzero_min {ps_settings.integration.n_nonzero_min};
@@ -261,7 +264,10 @@ void Generator::setup_and_optimise_event_unweighting()
         evt.pull_weights_from_device();
         evt.pull_me2_from_device();
         for (int i {0}; i < batch_size; ++i) {
-          proc.update_iter_weights(evt.w(i) * evt.me2(i));
+          // TODO: Use w (= phase space weight * me2) instead of w (= phase
+          // space weight), such that we do not need to multiply w and me2
+          // whenever we want to get the full event weight.
+          integrator.add_weight(evt.w(i) * evt.me2(i));
         }
       }
     }
@@ -280,7 +286,7 @@ void Generator::setup_and_optimise_event_unweighting()
 
   } // end iter loop
 
-  proc.stop_integration();
+  integrator.stop();
 
   VERBOSE("Done");
 }
