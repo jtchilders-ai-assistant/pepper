@@ -3,6 +3,8 @@
 #include "paths.h"
 #include "process.h"
 
+#include <fstream>
+
 Process_integrator::Process_integrator(Process& _proc,
                                        bool _diagnostic_output_enabled)
     : proc {_proc},
