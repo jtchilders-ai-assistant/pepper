@@ -252,7 +252,7 @@ void Process::stop_integration()
   for (int i {0}; i < _n_procs; ++i) {
     const auto res_i = partial_find_max_results[i];
     const double non_overweight_weight_sum {0.999 * res_i.mean()};
-    const auto& h_i = weight_histogram(i);
+    const auto& h_i = weight_histograms[i];
     const double mean_weight_i = res_i.sum / res_i.n_nonzero;
     double sum {0.0};
     double w_max_from_histo {1.0e6 * mean_weight_i};
@@ -401,7 +401,7 @@ void Process::update_iter_weights(double summed_weight)
 
   // Fill flavour-process dependent results / histogramms
   if (weight != 0.0 && integrating) {
-    weight_histogram()(summed_weight / partial_mean_weights[_current]);
+    weight_histograms[_current](summed_weight / partial_mean_weights[_current]);
     partial_max_weights[_current] =
         std::max(partial_max_weights[_current], summed_weight);
   }
