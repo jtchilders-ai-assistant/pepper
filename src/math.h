@@ -60,8 +60,7 @@ struct MC_result {
   friend std::ostream& operator<<(std::ostream& os, const MC_result&);
 };
 
-CUDA_CALLABLE
-template <typename T> T square(T x) { return x * x; }
+template <typename T> CUDA_CALLABLE T square(T x) { return x * x; }
 
 CUDA_CALLABLE
 inline int factorial(int n) noexcept
