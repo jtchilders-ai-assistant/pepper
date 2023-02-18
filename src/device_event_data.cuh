@@ -14,9 +14,9 @@
 #include <cuda_runtime.h>
 
 #include "compiler_warning_macros.h"
-BG2_SUPPRESS_COMMON_WARNINGS_PUSH
+PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include <thrust/device_vector.h>
-BG2_SUPPRESS_COMMON_WARNINGS_POP
+PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 
 class Process;
 struct Helicity_settings;

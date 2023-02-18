@@ -3,10 +3,10 @@
 #include "rambo.h"
 
 #include "compiler_warning_macros.h"
-BG2_SUPPRESS_COMMON_WARNINGS_PUSH
+PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include <thrust/device_vector.h>
 #include <thrust/host_vector.h>
-BG2_SUPPRESS_COMMON_WARNINGS_POP
+PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 
 void Rambo::fill_fixed_momenta(Event_data& evt) const
 {
