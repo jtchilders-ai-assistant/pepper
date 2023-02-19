@@ -283,7 +283,7 @@ void Settings::read(int argc, char** argv)
             helicity_settings.treatment = Helicity_treatment::sampled;
         }
         else if (key == "helicity_integrator") {
-          // TODO should probably move this to helicity settings
+          // TODO: should probably move this to helicity settings
           phase_space_settings.helicity_integrator_enabled = stob(value);
         }
         else if (key == "helicity_summing_options") {

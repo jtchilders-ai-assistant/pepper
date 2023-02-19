@@ -192,7 +192,7 @@ void Flavour_process::set_selection_weights_from_means()
 
 void Flavour_process::set_selection_weights_from_variances()
 {
-  // TODO make this adjustable?
+  // TODO: make this adjustable?
   double beta {0.25};
   double sum {0};
   const int n_active_hels = per_helicity_results.size();

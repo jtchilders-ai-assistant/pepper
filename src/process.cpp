@@ -481,7 +481,7 @@ void Process::update_enabled_helicities(Event_data& evt) const
 
 void Process::update_helicity_selection_weights(Event_data& evt) const
 {
-  // TODO don't resize every time. Can probably only init once to the maximal
+  // TODO: don't resize every time. Can probably only init once to the maximal
   // lenght (that is 2^n) and only fill the relevant entries afterwards
   evt.h.helicity_selection_weights.resize(n_active_helicities());
   for (int i {0}; i < n_active_helicities(); ++i)

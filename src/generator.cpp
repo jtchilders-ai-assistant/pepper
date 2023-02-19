@@ -280,7 +280,7 @@ void Generator::setup_and_optimise_event_unweighting()
         auto hels = evt.active_hel_conf_idx();
 
         // Update running Monte-Carlo sums and fill weight histogram
-        // TODO write convenience function in proc
+        // TODO: write convenience function in proc
         for (int i {0}; i < batch_size; ++i) {
           const double weight {evt.w(i) * evt.me2(i)};
           proc.update_iter_weights(weight);

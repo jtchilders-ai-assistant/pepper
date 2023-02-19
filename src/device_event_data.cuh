@@ -51,7 +51,7 @@ struct Device_event_data {
   thrust::device_vector<int> hel_conf_idx;
   thrust::device_vector<int> active_hel_conf_idx;
   thrust::device_vector<int> active_hels;
-  // FIXME need to actually use these
+  // FIXME: need to actually use these
   thrust::device_vector<double> helicity_selection_weights;
   thrust::device_vector<double> me_real, me_imag;
   thrust::device_vector<double> me2;
