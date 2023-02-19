@@ -122,7 +122,7 @@ apes::Cuts Apes::init_cuts(const detail::Cuts_data& cuts,
   }
 
   if (i1 != -1 && i2 != -1)
-    internal_cuts.smin[i1 | i2] = pow(cuts.ll_m_min,2);
+    internal_cuts.smin[i1 | i2] = cuts.ll_m2_min;
 
   // internal pT_min cut
   for (size_t i = 0; i < particles.size(); ++i) {
@@ -166,7 +166,7 @@ Apes::Apes(const Flavour_process& proc, const Settings& s)
                                           settings.n_s_channels);
 
   // TODO: synchronize random number generation
-  apes::Random::Instance().Seed(4);
+  apes::Random::Instance().Seed(4UL + Mpi::rank());
 
   // Setup integrator
   for (auto& mapping : mappings) {

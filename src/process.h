@@ -45,16 +45,6 @@ public:
 
   const Unweighter& unweighter() const { return unweighters[_current]; }
 
-  Weight_histogram& weight_histogram()
-  {
-    return weight_histograms[_current];
-  }
-
-  Weight_histogram& weight_histogram(int i)
-  {
-    return weight_histograms[i];
-  }
-
   std::string uid() const { return _uid; }
   std::string current_uid() const { return procs[_current].uid(); }
 
@@ -107,8 +97,6 @@ public:
     }
     return fac;
   }
-
-  double selection_weight(int i) const { return selection_weights[i]; }
 
   void reset_me2(Event_data& evt) const
   {

@@ -19,7 +19,7 @@ Running:
 ```
 /path/to/Sherpa
 # or, parallelising using MPI:
-mpiexec -n8 --use-hwthread-cpus -- /path/to/Sherpa
+mpiexec -n 8 --use-hwthread-cpus -- /path/to/Sherpa
 ```
 The `--use-hwthread-cpus` might be OpenMPI-specific.
 It allows to use hardware threads as independent CPUs,
