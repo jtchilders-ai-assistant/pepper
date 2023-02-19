@@ -378,9 +378,9 @@ void Process::stop_iteration()
       ps_generator(i)->optimise();
 
   // adapt helicity integrator selection weights
-  //if (optimising)
-  for (int i {0}; i < _n_procs; ++i)
-    get(i).optimise_helicity_integrator();
+  if (optimising)
+    for (int i {0}; i < _n_procs; ++i)
+      get(i).optimise_helicity_integrator();
 }
 
 void Process::update_iter_stats(int n_trials, int n_passed)
@@ -425,10 +425,7 @@ void Process::update_helicity_weights(Event_data& evt) const
   }
 }
 
-void Process::update_helicity_selection_weights() {
-  // TODO: There are two functions with this name (but different arguments)
-  // doing quite different things.
-  // Should Probably come up with a better name for one of them.
+void Process::optimise_helicity_selection_weights() {
   for (auto& flavor_proc : procs)
     flavor_proc.set_selection_weights_from_variances();
 }

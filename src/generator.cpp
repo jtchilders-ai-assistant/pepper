@@ -245,7 +245,7 @@ void Generator::optimise_event_generation()
     }
 
     if (ps_settings.helicity_integrator_enabled) {
-      proc.update_helicity_selection_weights();
+      proc.optimise_helicity_selection_weights();
     }
 
     n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
@@ -320,10 +320,10 @@ void Generator::setup_and_optimise_event_unweighting()
       proc.set_selection_weights_from_means();
     }
 
-    // TODO Should we really still optimise in the integration phase?
-    // move to process::stop_iteration()
+    // TODO: Should we really still optimise in the integration phase?
+    // TODO: move to process::stop_iteration()
     if (ps_settings.helicity_integrator_enabled) {
-      proc.update_helicity_selection_weights();
+      proc.optimise_helicity_selection_weights();
     }
 
     n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
@@ -470,7 +470,8 @@ MC_result Generator::generate_batches(int n_batches)
   return result;
 }
 
-void Generator::evaluate_points(Event_data&){
+void Generator::evaluate_points(Event_data&)
+{
   if (!me2_only) {
     proc.ps_generator()->update_weights(evt);
     pdf.update_weights(evt, proc.current_flavour_process());
@@ -488,10 +489,10 @@ void Generator::evaluate_points(Event_data&){
 
     perform_colour_sum(evt, hel_conf);
   }
-  if (!me2_only && (hel_conf.settings().treatment == Helicity_treatment::sampled)) {
+  if (!me2_only &&
+      (hel_conf.settings().treatment == Helicity_treatment::sampled)) {
     proc.update_helicity_weights(evt);
   }
-
 }
 
 void Generator::perform_colour_sum(Event_data& _evt,
