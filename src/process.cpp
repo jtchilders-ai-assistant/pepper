@@ -425,6 +425,14 @@ void Process::update_helicity_weights(Event_data& evt) const
   }
 }
 
+void Process::update_helicity_selection_weights() {
+  // TODO: There are two functions with this name (but different arguments)
+  // doing quite different things.
+  // Should Probably come up with a better name for one of them.
+  for (auto& flavor_proc : procs)
+    flavor_proc.set_selection_weights_from_variances();
+}
+
 int Process::max_n_perm() const
 {
   int max_n {0};

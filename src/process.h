@@ -29,6 +29,8 @@ public:
   void set_selection_weights_from_stream(std::istream&);
   void write_selection_weights_to_stream(std::ostream&);
 
+  void update_helicity_selection_weights();
+
   // FIXME: We probably need phase-space generators for all processes, not just
   // for the ones of the first process of the process group, this is just a
   // mock-up to test single-process setups.

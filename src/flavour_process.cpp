@@ -183,10 +183,11 @@ void Flavour_process::init_default_selection_weights(int n_hels)
     _helicity_selection_weights[i] = 1. / n_hels;
 }
 
-
 void Flavour_process::set_selection_weights_from_means()
 {
-  //return;
+
+  // TODO: this method of setting the helicity selection weights is currently
+  // unused. We should converge to one methods and remove the other.
   double sum_of_means {0};
   // TODO: the flavor process should know this
   // potentially move the helicity mask to the respecive flavour process
@@ -202,14 +203,19 @@ void Flavour_process::set_selection_weights_from_means()
 
 void Flavour_process::set_selection_weights_from_variances()
 {
-  //return;
-  double sum_of_vars {0};
+  // TODO make this adjustable?
+  double beta {0.25};
+  double sum {0};
   const int n_active_hels = per_helicity_results.size();
-  for (auto res : per_helicity_results)
-    sum_of_vars += res.stddev() * res.stddev();
   _helicity_selection_weights.resize(n_active_hels);
+
+  for (int i {0}; i < n_active_hels; ++i) {
+    double var = square(per_helicity_results[i].stddev());
+    per_helicity_results[i].clear();
+    _helicity_selection_weights[i] *= pow(var, beta);
+    sum += _helicity_selection_weights[i];
+  }
+
   for (int i {0}; i < n_active_hels; ++i)
-    _helicity_selection_weights[i] = per_helicity_results[i].stddev() *
-                                    per_helicity_results[i].stddev() /
-                                    sum_of_vars;
+    _helicity_selection_weights[i] /= sum;
 }

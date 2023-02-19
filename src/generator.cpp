@@ -122,7 +122,6 @@ void Generator::find_active_helicity_configurations()
           }
           print(") = ", std::setw(12), std::left, me2[i], std::right);
         }
-	//if (almost_zero(me2[i], 0 * me2_max)) {
         if (almost_zero(me2[i], 1e-18 * me2_max)) {
           // Configure the *proper* helicity configurations object to ignore
           // this helicity configuration since the corresponding colour-summed
@@ -161,7 +160,6 @@ void Generator::find_active_helicity_configurations()
   // FIXME move this into proc method
   // resize the helicity integrator trainings vectors
   if(hel_conf.settings().treatment == Helicity_treatment::sampled) {
-
     for (proc.reset(); proc.advance(_evt);) {
       const auto cp = proc.current();
       auto& hel_mc_results = proc.get(cp).helicity_mc_results();
@@ -245,11 +243,9 @@ void Generator::optimise_event_generation()
     if (!ps_settings.optimisation.selection_weights_ignored) {
       proc.set_selection_weights_from_variances();
     }
-    // TODO move this to process method
+
     if (ps_settings.helicity_integrator_enabled) {
-      for (int i {0}; i < proc.n_procs(); ++i) {
-        proc.get(i).set_selection_weights_from_variances();
-      }
+      proc.update_helicity_selection_weights();
     }
 
     n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
@@ -310,10 +306,6 @@ void Generator::setup_and_optimise_event_unweighting()
           }
           proc.update_iter_weights(weight);
         }
-
-        // for (int i {0}; i < batch_size; ++i) {
-        //   proc.update_iter_weights(evt.w(i) * evt.me2(i));
-        // }
       }
     }
 
@@ -326,12 +318,12 @@ void Generator::setup_and_optimise_event_unweighting()
 
     if (!ps_settings.integration.selection_weights_ignored) {
       proc.set_selection_weights_from_means();
-      // TODO move this to process method
-      if (ps_settings.helicity_integrator_enabled) {
-        for (int i {0}; i < proc.n_procs(); ++i) {
-          proc.get(i).set_selection_weights_from_means();
-        }
-      }
+    }
+
+    // TODO Should we really still optimise in the integration phase?
+    // move to process::stop_iteration()
+    if (ps_settings.helicity_integrator_enabled) {
+      proc.update_helicity_selection_weights();
     }
 
     n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
