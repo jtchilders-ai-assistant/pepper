@@ -6,12 +6,12 @@
 #include "math.h"
 
 #include "compiler_warning_macros.h"
-BG2_SUPPRESS_COMMON_WARNINGS_PUSH
+PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include <thrust/inner_product.h>
 #include <thrust/functional.h>
 #include <thrust/transform.h>
 #include <thrust/copy.h>
-BG2_SUPPRESS_COMMON_WARNINGS_POP
+PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 
 using namespace thrust::placeholders;
 

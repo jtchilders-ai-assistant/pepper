@@ -8,9 +8,9 @@
 #include "cuda_utilities.h"
 
 #include "compiler_warning_macros.h"
-BG2_SUPPRESS_COMMON_WARNINGS_PUSH
+PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include <thrust/device_vector.h>
-BG2_SUPPRESS_COMMON_WARNINGS_POP
+PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 
 class Permutations;
 struct D_device_permutations;
