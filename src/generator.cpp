@@ -346,7 +346,7 @@ void Generator::setup_and_optimise_event_unweighting()
 void Generator::output_integration_info(const Timer& timer) const
 {
   if (Mpi::is_main_rank() && ps_settings.cross_section_output_enabled) {
-    std::cout << proc.result.mean() << " pb +- " << proc.result.stddev()
+    std::cout << proc.result.sum << " pb +- " << proc.result.sum2
               << " pb, time elapsed: " << timer.elapsed()
               << " s, npoints: " << proc.result.n_nonzero << " / "
               << proc.result.n_trials << "\n";
