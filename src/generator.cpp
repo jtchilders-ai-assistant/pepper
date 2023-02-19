@@ -157,7 +157,7 @@ void Generator::find_active_helicity_configurations()
     }
   }
 
-  // FIXME move this into proc method
+  // TODO: move this into proc method
   // resize the helicity integrator trainings vectors
   if(hel_conf.settings().treatment == Helicity_treatment::sampled) {
     for (proc.reset(); proc.advance(_evt);) {
@@ -240,13 +240,11 @@ void Generator::optimise_event_generation()
 
     output_integration_info(timer);
 
-    if (!ps_settings.optimisation.selection_weights_ignored) {
+    if (!ps_settings.optimisation.selection_weights_ignored)
       proc.set_selection_weights_from_variances();
-    }
 
-    if (ps_settings.helicity_integrator_enabled) {
+    if (ps_settings.helicity_integrator_enabled)
       proc.optimise_helicity_selection_weights();
-    }
 
     n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
 
@@ -316,15 +314,14 @@ void Generator::setup_and_optimise_event_unweighting()
 
     output_integration_info(timer);
 
-    if (!ps_settings.integration.selection_weights_ignored) {
-      proc.set_selection_weights_from_means();
-    }
-
     // TODO: Should we really still optimise in the integration phase?
-    // TODO: move to process::stop_iteration()
-    if (ps_settings.helicity_integrator_enabled) {
+    if (!ps_settings.integration.selection_weights_ignored)
+      proc.set_selection_weights_from_means();
+
+    // TODO: move to process::stop_iteration(), currently the process does not
+    // know about the ps_settings though
+    if (ps_settings.helicity_integrator_enabled)
       proc.optimise_helicity_selection_weights();
-    }
 
     n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
 
@@ -519,6 +516,7 @@ void Generator::perform_colour_sum(Event_data& _evt,
       }
     }
   }
+
   proc.colour_summer().update_me2(_evt, _hel_conf.settings(), prefactor());
 }
 

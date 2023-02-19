@@ -376,11 +376,6 @@ void Process::stop_iteration()
   if (optimising)
     for (int i {0}; i < _n_procs; ++i)
       ps_generator(i)->optimise();
-
-  // adapt helicity integrator selection weights
-  if (optimising)
-    for (int i {0}; i < _n_procs; ++i)
-      get(i).optimise_helicity_integrator();
 }
 
 void Process::update_iter_stats(int n_trials, int n_passed)
@@ -523,9 +518,9 @@ bool Process::advance(Event_data& evt)
       }
     }
   }
-  // if(hel_conf.settings().treatment == Helicity_treatment::sampled) {
+
+  // TODO: Is this really the righe place here?
   update_helicity_selection_weights(evt);
-  // }
 
   if (_current != _last) {
     evt.proc_idx = _current;
