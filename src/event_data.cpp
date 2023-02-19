@@ -55,13 +55,23 @@ void Event_data::initialise_host_data(const Process& proc_group,
 
   detail::configure_particle_and_helicity_storage(h, hel_settings.treatment);
 
+  // TODO: do we really need to allocate that storage on the host/device
+  // explicitly?  Shouldn't this live in configure_storage, such that *only*
+  // the host or *only* the device do that allocation?
   h.me2.resize(_batch_size, 0.0);
+
+  // For now, flavour channels are only sampled on the host. Therefore we
+  // allocate the storage here, unconditionally. Note that this will change
+  // later, when we begin supporting a version of LHAPDF that runs on the
+  // device.
+  h.flav_channels.resize(_batch_size, 0);
 }
 
 #if !CUDA_FOUND
 void Event_data::pull_nonzero_events_from_device() {}
 void Event_data::pull_random_numbers_from_device() {}
 void Event_data::pull_weights_from_device() {}
+void Event_data::pull_x12_from_device() {}
 void Event_data::pull_momenta_from_device() {}
 void Event_data::pull_internal_momenta_from_device() {}
 void Event_data::pull_current_from_device(int) {}
@@ -70,6 +80,7 @@ void Event_data::pull_me2_from_device() {}
 void Event_data::pull_internal_particles_from_device() {}
 void Event_data::pull_helicities_from_device() {}
 
+void Event_data::push_weights_to_device() {}
 void Event_data::push_currents_to_device() {}
 void Event_data::push_particles_to_device() {}
 void Event_data::push_internal_particles_to_device() {}

@@ -366,6 +366,7 @@ public:
   void pull_nonzero_events_from_device();
   void pull_random_numbers_from_device();
   void pull_weights_from_device();
+  void pull_x12_from_device();
   void pull_momenta_from_device();
   void pull_internal_momenta_from_device();
   void pull_current_from_device(int c);
@@ -374,6 +375,7 @@ public:
   void pull_internal_particles_from_device();
   void pull_helicities_from_device();
 
+  void push_weights_to_device();
   void push_currents_to_device();
   void push_particles_to_device();
   void push_internal_particles_to_device();
@@ -497,7 +499,6 @@ void configure_particle_and_helicity_storage(
     data.active_hel_conf_idx.resize(1, 0);
     data.ptcl.resize(data.n_external_states + data.n_internal_states);
   }
-  data.flav_channels.resize(data.batch_size, 0);
 }
 
 template <typename T> void configure_internal_state_count(T& data)
