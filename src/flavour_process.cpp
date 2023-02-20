@@ -199,6 +199,7 @@ void Flavour_process::set_selection_weights_from_variances()
   _helicity_selection_weights.resize(n_active_hels);
 
   for (int i {0}; i < n_active_hels; ++i) {
+    if(per_helicity_results[i].n_nonzero == 0) continue;
     double var = square(per_helicity_results[i].stddev());
     per_helicity_results[i].clear();
     _helicity_selection_weights[i] *= pow(var, beta);
