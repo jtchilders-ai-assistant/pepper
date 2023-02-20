@@ -409,16 +409,6 @@ bool Process::advance(Event_data& evt)
       return false;
     }
     else {
-      // TODO: add support for process sampling on CUDA devices
-      // The random number drawn by r_proc will be retrieved from the host
-      // data, but the random numbers are only generated on device. So, either
-      // we add a trivial sampling kernel (but then we need to push the
-      // selection weights) or we pull the single random number from the
-      // device, or we use host-generated random numbers in this case.
-#if CUDA_FOUND
-      ERROR("Flavour_process sampling is not yet supported on CUDA devices.");
-      std::exit(1);
-#endif
       const double r {evt.r_proc()};
       double selector {0.0};
       for (int i {0}; i < _n_procs; ++i) {
@@ -430,6 +420,8 @@ bool Process::advance(Event_data& evt)
       }
     }
   }
+  // TODO: make the sure the following actually works properly when generating
+  // events on the device
   if (_current != _last) {
     evt.proc_idx = _current;
     update_enabled_helicities(evt);

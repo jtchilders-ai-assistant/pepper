@@ -47,6 +47,7 @@ private:
   void evaluate_points(Event_data&);
   void perform_colour_sum(Event_data&, Helicity_configurations&);
   double prefactor() const;
+  void fill_rng(Event_data&);
 
   Process proc;
   Rng rng;

@@ -21,18 +21,15 @@ void PDF::update_weights(Event_data& evt, Flavour_process& flav_proc) const
   const int n_ptcl {flav_proc.n_ptcl()};
   const int n_channels {flav_proc.n_channels()};
   xfx_products.resize(n_channels);
-  // For now, both PDF weights and flavour process sampling are host-only.
-  // This will change as soon as we begin supporting a CUDA/KOKKOS-enabled
-  // LHAPDF version.
+  // NOTE: For now, both PDF weights and flavour process sampling are
+  // host-only. This will change as soon as we begin supporting a
+  // CUDA/KOKKOS-enabled LHAPDF version.
   // As an intermediary workaround, that is very inefficient, but should give
-  // correct results, we pull all the data required (and below push back the
-  // modified weights).
-  // Pulling all random numbers is overkill, since we only need the one
-  // accessed by Event_data::r_flav_proc() below. However, for now we are
-  // only interested in getting correct results.
+  // correct results, as long as we pull all the data required (and below push
+  // back the modified weights).
+  // Note that the random numbers should already have been pulled by Generator.
   evt.pull_x12_from_device();
   evt.pull_weights_from_device();
-  evt.pull_random_numbers_from_device();
   for (int i {0}; i < evt.batch_size(); ++i) {
     if (evt.w(i) == 0.0)
       continue;

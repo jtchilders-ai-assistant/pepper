@@ -166,6 +166,25 @@ void Generator::find_active_helicity_configurations()
   VERBOSE("Done");
 }
 
+void Generator::fill_rng(Event_data& _evt)
+{
+  rng.fill(_evt);
+  // FIXME: This is a temporary workaround, until we properly implemented
+  // flavour process group and flavour process channel sampling to happen on
+  // the device (or otherwise, but definitely without pulling all random
+  // numbers, which is a huge waste of memory bandwidth).
+  // When this is done Generator::fill_rng can be deleted and the calls to it
+  // replaced with a direct `rng.fill(evt)`.
+  // Of course, pulling all random numbers is overkill, since we only need the
+  // one accessed by Event_data::r_proc() and Event_data::r_flav_proc().
+  // However, for now we are only interested in getting correct results.
+  if (proc.n_procs() > 1 || pdf.enabled()) {
+    WARN_ONCE("Pulling random numbers from device due to missing device "
+              "implementation.");
+    evt.pull_random_numbers_from_device();
+  }
+}
+
 void Generator::optimise_event_generation()
 {
   if (proc.is_optimised_for_event_generation())
@@ -185,7 +204,7 @@ void Generator::optimise_event_generation()
     proc.start_iteration();
 
     while (proc.iter_result.n_nonzero < n_nonzero_min) {
-      rng.fill(evt);
+      fill_rng(evt);
       proc.reset_me2(evt);
 
       for (proc.reset(); proc.advance(evt);) {
@@ -249,7 +268,7 @@ void Generator::setup_and_optimise_event_unweighting()
     proc.start_iteration();
 
     while (proc.iter_result.n_nonzero < n_nonzero_min) {
-      rng.fill(evt);
+      fill_rng(evt);
       proc.reset_me2(evt);
 
       for (proc.reset(); proc.advance(evt);) {
@@ -320,7 +339,7 @@ MC_result Generator::generate_batches(int n_batches)
 
   for (int b {0}, n_zero_batches_since_last_event_output {0}; b < n_batches;
        ++b) {
-    rng.fill(evt);
+    fill_rng(evt);
     proc.reset_me2(evt);
 
     int n_passed {0}, n_nonzero {0};
