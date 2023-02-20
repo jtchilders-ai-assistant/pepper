@@ -159,17 +159,6 @@ double Flavour_process::final_state_symmetry_factor() const
   return 1.0 / fac;
 }
 
-void Flavour_process::optimise_helicity_integrator()
-{
-  for (size_t i {0}; i < per_helicity_results.size(); i++) {
-    auto& res = per_helicity_results[i];
-    std::cout << "hel-results : " << res.mean() << "+/-" << res.stddev()
-              << ", npoints = " << res.n_trials
-              << ", selection_weight = " << _helicity_selection_weights[i]
-              << std::endl;
-  }
-}
-
 void Flavour_process::init_default_selection_weights()
 {
   const int n_hels = pow(2,n);

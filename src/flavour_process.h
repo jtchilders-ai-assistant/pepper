@@ -48,8 +48,6 @@ public:
     return o << p.uid();
   }
 
-  void resize_helicity_training(int size) { per_helicity_results.resize(size); }
-
   void add_helicity_training_data(int i, double weight)
   {
     per_helicity_results[i].sum += weight;
@@ -66,7 +64,6 @@ public:
   {
     return _helicity_selection_weights[i];
   }
-  void optimise_helicity_integrator();
   void init_default_selection_weights();
   void init_default_selection_weights(int);
   void set_selection_weights_from_means();
