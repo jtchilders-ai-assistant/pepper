@@ -217,11 +217,11 @@ void Generator::optimise_event_generation()
           const double weight {evt.w(i) * evt.me2(i)};
 
           // Add helicity
-          if(hel_conf.settings().treatment == Helicity_treatment::sampled) {
-
+          if (hel_conf.settings().treatment == Helicity_treatment::sampled &&
+              n_passed != 0) {
             int block = i / HELICITY_BLOCK_SIZE;
             auto cp = proc.current();
-            proc.get(cp).add_helicity_training_data(hels[block],weight);
+            proc.get(cp).add_helicity_training_data(hels[block], weight);
           }
           proc.update_iter_weights(weight);
         }
@@ -296,11 +296,12 @@ void Generator::setup_and_optimise_event_unweighting()
         for (int i {0}; i < batch_size; ++i) {
           const double weight {evt.w(i) * evt.me2(i)};
 
-          if(hel_conf.settings().treatment == Helicity_treatment::sampled) {
+          if (hel_conf.settings().treatment == Helicity_treatment::sampled &&
+              n_passed != 0) {
             // Add helicity
             int block = i / HELICITY_BLOCK_SIZE;
             auto cp = proc.current();
-            proc.get(cp).add_helicity_training_data(hels[block],weight);
+            proc.get(cp).add_helicity_training_data(hels[block], weight);
           }
           proc.update_iter_weights(weight);
         }
