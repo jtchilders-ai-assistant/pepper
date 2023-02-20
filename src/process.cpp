@@ -420,8 +420,6 @@ bool Process::advance(Event_data& evt)
       }
     }
   }
-  // TODO: make the sure the following actually works properly when generating
-  // events on the device
   if (_current != _last) {
     evt.proc_idx = _current;
     update_enabled_helicities(evt);
