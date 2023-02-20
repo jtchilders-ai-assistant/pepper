@@ -172,7 +172,7 @@ void Flavour_process::optimise_helicity_integrator()
 
 void Flavour_process::init_default_selection_weights()
 {
-  const int n_hels = pow(n,2);
+  const int n_hels = pow(2,n);
   init_default_selection_weights(n_hels);
 }
 
