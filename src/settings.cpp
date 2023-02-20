@@ -1,4 +1,5 @@
 #include "settings.h"
+#include "config.h"
 #include "mpi.h"
 #include "paths.h"
 #include "print.h"
@@ -167,6 +168,8 @@ void Settings::read(int argc, char** argv)
   }
   if (auto fn = parser.present("--batch-size")) {
     ini_structure["main"]["batch_size"] = *fn;
+    ini_structure["main.cpu"].remove("batch_size");
+    ini_structure["main.gpu"].remove("batch_size");
   }
   if (auto fn = parser.present("--n-batches")) {
     ini_structure["main"]["n_batches"] = *fn;
@@ -283,6 +286,18 @@ void Settings::read(int argc, char** argv)
               to_helicity_summing_options(value);
         }
       }
+
+#if CUDA_FOUND
+      if (section == "main.gpu") {
+        if (key == "batch_size")
+          batch_size = std::stoi(value);
+      }
+#else
+      if (section == "main.cpu") {
+        if (key == "batch_size")
+          batch_size = std::stoi(value);
+      }
+#endif
 
       else if (section == "events") {
         if (key == "output_disabled")
