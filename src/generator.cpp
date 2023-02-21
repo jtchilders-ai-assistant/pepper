@@ -299,7 +299,7 @@ void Generator::setup_and_optimise_event_unweighting()
     if (!ps_settings.integration.selection_weights_ignored)
       proc.set_selection_weights_from_means();
 
-    n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
+    n_nonzero_min *= ps_settings.integration.n_nonzero_min_growth_factor;
 
   } // end iter loop
 
