@@ -206,7 +206,7 @@ void Process::stop_optimisation()
   for (int i {0}; i < _n_procs; ++i) {
     partial_mean_weights[i] =
         partial_results[i].sum / partial_results[i].n_nonzero;
-    ps_generator(i)->stop_optimisation();
+    ps_generator(i).stop_optimisation();
   }
   partial_results.clear();
   phasespace_efficiency = double(result.n_nonzero) / result.n_trials;
@@ -317,7 +317,7 @@ void Process::stop_iteration()
   // adapt phase space generator
   if (optimising)
     for (int i {0}; i < _n_procs; ++i)
-      ps_generator(i)->optimise();
+      ps_generator(i).optimise();
 }
 
 void Process::update_iter_stats(int n_trials, int n_passed)

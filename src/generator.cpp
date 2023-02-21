@@ -17,7 +17,7 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
       should_precalculate_all_external_states {hel_conf.settings().treatment ==
                                                Helicity_treatment::summed},
       evt {proc, hel_conf.settings(), s.batch_size,
-           proc.ps_generator()->n_random_numbers()},
+           proc.ps_generator().n_random_numbers()},
       bg {proc.n_ptcl(), sm},
       me2_only {s.me2_only},
       pdf {s},
@@ -79,7 +79,7 @@ void Generator::find_active_helicity_configurations()
   // that are zero anyway.
   Helicity_configurations _hel_conf {hel_settings, proc.n_ptcl()};
   Event_data _evt {proc, hel_settings, 1,
-                   proc.ps_generator()->n_random_numbers()};
+                   proc.ps_generator().n_random_numbers()};
 
   const bool was_process_summing_enabled {proc.summing_enabled()};
   proc.set_summing_enabled(true);
@@ -95,7 +95,7 @@ void Generator::find_active_helicity_configurations()
     // process. Hence let's fill it and check cuts once for all of them.
     proc.reset();
     proc.advance(_evt);
-    proc.ps_generator()->fill_momenta(_evt);
+    proc.ps_generator().fill_momenta(_evt);
     cuts.fill(_evt);
     const int n_passed = _evt.n_nonzero();
     if (!n_passed) {
@@ -210,7 +210,7 @@ void Generator::optimise_event_generation()
       proc.reset_me2(evt);
 
       for (proc.reset(); proc.advance(evt);) {
-        proc.ps_generator()->fill_momenta(evt);
+        proc.ps_generator().fill_momenta(evt);
         cuts.fill(evt);
         int n_passed = evt.n_nonzero();
         if (n_passed != 0) {
@@ -226,7 +226,7 @@ void Generator::optimise_event_generation()
 
         // supply each ps generator with its training data
         if (!me2_only) {
-          proc.ps_generator()->add_training_data(evt);
+          proc.ps_generator().add_training_data(evt);
         }
       }
     }
@@ -274,7 +274,7 @@ void Generator::setup_and_optimise_event_unweighting()
       proc.reset_me2(evt);
 
       for (proc.reset(); proc.advance(evt);) {
-        proc.ps_generator()->fill_momenta(evt);
+        proc.ps_generator().fill_momenta(evt);
         cuts.fill(evt);
         int n_passed = evt.n_nonzero();
         if (n_passed != 0) {
@@ -348,7 +348,7 @@ MC_result Generator::generate_batches(int n_batches)
 
     for (proc.reset(); proc.advance(evt);) {
 
-      proc.ps_generator()->fill_momenta(evt);
+      proc.ps_generator().fill_momenta(evt);
       cuts.fill(evt);
       n_passed = evt.n_nonzero();
       n_nonzero = n_passed;
@@ -449,7 +449,7 @@ MC_result Generator::generate_batches(int n_batches)
 
 void Generator::evaluate_points(Event_data&){
   if (!me2_only) {
-    proc.ps_generator()->update_weights(evt);
+    proc.ps_generator().update_weights(evt);
     pdf.update_weights(evt, proc.current_flavour_process());
   }
 
@@ -503,7 +503,7 @@ double Generator::prefactor() const
   prefac *= proc.sampling_factor();
   prefac *= hel_conf.sampling_factor(proc.n_active_helicities());
   if (!me2_only) {
-    prefac *= proc.ps_generator()->flux_factor();
+    prefac *= proc.ps_generator().flux_factor();
     prefac *= 3.89379656e8; // conversion from natural units to GeV
   }
   if (hel_conf.settings().parity_symmetric_summing())
