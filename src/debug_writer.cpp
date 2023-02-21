@@ -64,7 +64,7 @@ void Debug_writer::write_n(const Event_data& evt, int n,
       out << "Random numbers (phase space)";
       for (int p {2}; p < evt.n_ptcl(); ++p) {
         for (int c {0}; c < 4; ++c) {
-          out << ' ' << evt.r_mom(i, p, c);
+          out << ' ' << evt.r_rambo(i, p, c);
         }
       }
       out << '\n';

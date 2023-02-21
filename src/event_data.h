@@ -58,7 +58,7 @@ public:
   double r(int evt, int i) const { return h.r[i * h.batch_size + evt]; }
 
   // Convenience methods to pick the appropriate random number for each purpose.
-  double r_mom(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
+  double r_rambo(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
   double r_proc() const { return r(0, (h.n_ptcl - 2) * 4 + 1); }
   double r_flav_proc() const { return r(1, (h.n_ptcl - 2) * 4 + 1); }
   double r_hel(int block) const { return r(block + 2, (h.n_ptcl - 2) * 4 + 1); }

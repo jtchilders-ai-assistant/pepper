@@ -99,7 +99,7 @@ struct D_device_event_data {
   CUDA_CALLABLE double r(int evt, int i) const { return _r[i * batch_size + evt]; }
 
   // Convenience methods to pick the appropriate random number for each purpose.
-  CUDA_CALLABLE double r_mom(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
+  CUDA_CALLABLE double r_rambo(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
   CUDA_CALLABLE double r_hel(int block) const { return r(block, (_n_ptcl - 2) * 4 + 1); }
   CUDA_CALLABLE double r_unweighting(int evt) const { return r(evt, (_n_ptcl - 2) * 4); }
 

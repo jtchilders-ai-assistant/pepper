@@ -161,10 +161,10 @@ void Event_data::debug_r(int evt)
 #else
   DEBUG("Random numbers for evt ", evt + 1, "/", h.batch_size, ':');
   for (int ptcl {2}; ptcl < h.n_ptcl; ++ptcl) {
-    DEBUG("p #", ptcl, " = ", r_mom(evt, ptcl, 0));
-    DEBUG("p #", ptcl, " = ", r_mom(evt, ptcl, 1));
-    DEBUG("p #", ptcl, " = ", r_mom(evt, ptcl, 2));
-    DEBUG("p #", ptcl, " = ", r_mom(evt, ptcl, 3));
+    DEBUG("p #", ptcl, " = ", r_rambo(evt, ptcl, 0));
+    DEBUG("p #", ptcl, " = ", r_rambo(evt, ptcl, 1));
+    DEBUG("p #", ptcl, " = ", r_rambo(evt, ptcl, 2));
+    DEBUG("p #", ptcl, " = ", r_rambo(evt, ptcl, 3));
   }
   for (int i {0}; i < h.n_helicity_blocks; ++i) {
     DEBUG("h #", i, " = ", r_hel(i));
