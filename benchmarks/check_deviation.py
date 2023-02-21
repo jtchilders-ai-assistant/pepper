@@ -6,13 +6,16 @@ import sys
 allowed_max_deviation = float(sys.argv[1])
 
 # get cross section to test
-mean = float(sys.argv[2])
-stddev = float(sys.argv[3])
+sums = float(sys.argv[2])
+sum2s = float(sys.argv[3])
+npts = float(sys.argv[4])
+mean = sums / npts
+stddev = sqrt( (sum2s / npts - mean * mean ) / (npts -1 ))
 xs = [mean, stddev]
 
 # get reference cross section
-ref_mean = float(sys.argv[4])
-ref_stddev = float(sys.argv[5])
+ref_mean = float(sys.argv[5])
+ref_stddev = float(sys.argv[6])
 ref_xs = [ref_mean, ref_stddev]
 
 def calculate_deviation(xs1, xs2):
