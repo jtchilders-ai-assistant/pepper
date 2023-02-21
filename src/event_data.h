@@ -33,8 +33,8 @@ class Process;
 class Event_data {
 
 public:
-  Event_data(const Process&, const Helicity_settings&,
-             int batch_size = 1);
+  Event_data(const Process&, const Helicity_settings&, int batch_size,
+             int n_phase_space_random_numbers);
 
   Event_data(const Event_data&);
   Event_data& operator=(const Event_data&);
@@ -59,10 +59,10 @@ public:
 
   // Convenience methods to pick the appropriate random number for each purpose.
   double r_rambo(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
-  double r_proc() const { return r(0, (h.n_ptcl - 2) * 4 + 1); }
-  double r_flav_proc() const { return r(1, (h.n_ptcl - 2) * 4 + 1); }
-  double r_hel(int block) const { return r(block + 2, (h.n_ptcl - 2) * 4 + 1); }
-  double r_unweighting(int evt) const { return r(evt, (h.n_ptcl - 2) * 4); }
+  double r_proc() const { return r(0, h.n_phase_space_random_numbers + 1); }
+  double r_flav_proc() const { return r(1, h.n_phase_space_random_numbers + 1); }
+  double r_hel(int block) const { return r(block + 2, h.n_phase_space_random_numbers + 1); }
+  double r_unweighting(int evt) const { return r(evt, h.n_phase_space_random_numbers); }
 
   Vec4 p(int evt, int ptcl) const
   {
@@ -392,7 +392,7 @@ public:
 
 private:
   void initialise_host_data(const Process&, const Helicity_settings&,
-                            int _batch_size);
+                            int _batch_size, int n_phase_space_random_numbers);
   void initialise_device_data(const Process&, const Helicity_settings&);
   void copy_device_data(const Event_data&);
 };
@@ -451,7 +451,7 @@ void configure_storage(T& data, const Helicity_treatment hel_treatment)
   configure_weight_storage(data);
 
   // Random numbers for sampling momenta
-  int n_random_numbers {data.batch_size * (4 * (data.n_ptcl - 2))};
+  int n_random_numbers {data.batch_size * data.n_phase_space_random_numbers};
   // TODO: Make the following two dependent on the unweighting_disabled and
   // Process::summing_enabled settings.
   // Random numbers for unweighting

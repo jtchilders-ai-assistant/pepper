@@ -24,13 +24,14 @@ struct D_device_event_data;
 
 struct Device_event_data {
   Device_event_data(const Process&, const Helicity_settings&,
-                    int batch_size = 1);
+                    int batch_size, int n_phase_space_random_numbers);
   Device_event_data(const Device_event_data&);
   Device_event_data& operator=(const Device_event_data&);
   ~Device_event_data();
   void update_device_data();
 
   int batch_size;
+  int n_phase_space_random_numbers;
   int n_helicity_blocks;
   int n_active_helicities;
   int n_ptcl;
@@ -59,6 +60,7 @@ struct Device_event_data {
 
 struct D_device_event_data {
   int batch_size;
+  int n_phase_space_random_numbers;
   int _n_helicity_blocks;
   int _n_active_helicities;
   int _n_ptcl;

@@ -16,7 +16,8 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
       hel_conf {s.helicity_settings, proc.n_ptcl()},
       should_precalculate_all_external_states {hel_conf.settings().treatment ==
                                                Helicity_treatment::summed},
-      evt {proc, hel_conf.settings(), s.batch_size},
+      evt {proc, hel_conf.settings(), s.batch_size,
+           proc.ps_generator()->n_random_numbers()},
       bg {proc.n_ptcl(), sm},
       me2_only {s.me2_only},
       pdf {s},
@@ -77,7 +78,8 @@ void Generator::find_active_helicity_configurations()
   // consisting of a single event only, to find all helicities
   // that are zero anyway.
   Helicity_configurations _hel_conf {hel_settings, proc.n_ptcl()};
-  Event_data _evt {proc, hel_settings, 1};
+  Event_data _evt {proc, hel_settings, 1,
+                   proc.ps_generator()->n_random_numbers()};
 
   const bool was_process_summing_enabled {proc.summing_enabled()};
   proc.set_summing_enabled(true);

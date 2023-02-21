@@ -8,9 +8,11 @@
 #include <iomanip>
 
 Event_data::Event_data(const Process& proc_group,
-                       const Helicity_settings& hel_settings, int _batch_size)
+                       const Helicity_settings& hel_settings, int _batch_size,
+                       int n_phase_space_random_numbers)
 {
-  initialise_host_data(proc_group, hel_settings, _batch_size);
+  initialise_host_data(proc_group, hel_settings, _batch_size,
+                       n_phase_space_random_numbers);
   initialise_device_data(proc_group, hel_settings);
 }
 
@@ -29,9 +31,11 @@ Event_data& Event_data::operator=(const Event_data& evt)
 
 void Event_data::initialise_host_data(const Process& proc_group,
                                       const Helicity_settings& hel_settings,
-                                      int _batch_size)
+                                      int _batch_size,
+                                      int n_phase_space_random_numbers)
 {
   h.batch_size = _batch_size;
+  h.n_phase_space_random_numbers = n_phase_space_random_numbers;
   h.n_active_helicities = proc_group.max_n_active_helicities();
   if (hel_settings.treatment == Helicity_treatment::sampled) {
     h.n_helicity_blocks = (_batch_size - 1) / HELICITY_BLOCK_SIZE + 1;

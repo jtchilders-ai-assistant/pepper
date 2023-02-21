@@ -19,7 +19,8 @@ void Event_data::initialise_device_data(const Process& proc_group,
                                         const Helicity_settings& hel_settings)
 {
   // We can not use std::make_unique, because we use a custom deleter.
-  d.reset(new Device_event_data {proc_group, hel_settings, h.batch_size});
+  d.reset(new Device_event_data {proc_group, hel_settings, h.batch_size,
+                                 h.n_phase_space_random_numbers});
 }
 
 void Event_data::copy_device_data(const Event_data& evt)
