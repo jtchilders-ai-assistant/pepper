@@ -9,14 +9,14 @@ final_xs_line=$("$pepper" "$runcard" | tail -1)
 
 # parse cross section line
 a=( $final_xs_line )
-sum=${a[0]}
-sum2=${a[3]}
-npts=${a[12]}
+wsum=${a[0]}
+wsum2=${a[3]}
+n_trials=${a[12]}
 
 # check deviation; this will return "1" (= error), if the deviation is larger
 # than 4 sigma
 python \
 	"@PROJECT_SOURCE_DIR@/benchmarks/check_deviation.py" \
 	4 \
-	$sum $sum2 $npts \
+	$wsum $wsum2 $n_trials \
 	$2 $3
