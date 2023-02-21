@@ -206,7 +206,6 @@ void Process::start_optimisation()
   // TODO: this should only happen in case we are helicity sampling
   // but currently the process does not know about that..
   for (int i {0}; i < _n_procs; ++i) {
-    auto& flavor_proc = procs[i];
     const size_t active_hels = helicities_masks[i].n_enabled();
     procs[i].helicity_mc_results().resize(active_hels);
     procs[i].init_default_selection_weights(active_hels);
@@ -435,6 +434,12 @@ void Process::update_helicity_weights(Event_data& evt) const
     auto sel_wgt = procs[_current].helicity_selection_weights(hel);
     evt.w(i) *= 1. / sel_wgt / n_active_helicities();
   }
+}
+
+void Process::add_helicity_trainings_data_to_flavour_procss(int helicity,
+                                                            double weight)
+{
+  procs[_current].add_helicity_training_data(helicity, weight);
 }
 
 void Process::optimise_helicity_selection_weights() {

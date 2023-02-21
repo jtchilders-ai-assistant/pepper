@@ -203,16 +203,15 @@ void Generator::optimise_event_generation()
 
         // Update running Monte-Carlo sums and fill weight histogram
         for (int i {0}; i < batch_size; ++i) {
-          const double weight {evt.w(i) * evt.me2(i)};
+          const double wgt {evt.w(i) * evt.me2(i)};
 
           // Add helicity
           if (hel_conf.settings().treatment == Helicity_treatment::sampled &&
               n_passed != 0) {
-            int block = i / HELICITY_BLOCK_SIZE;
-            auto cp = proc.current();
-            proc.get(cp).add_helicity_training_data(hels[block], weight);
+            int b = i / HELICITY_BLOCK_SIZE;
+            proc.add_helicity_trainings_data_to_flavour_procss(hels[b], wgt);
           }
-          proc.update_iter_weights(weight);
+          proc.update_iter_weights(wgt);
         }
 
         // supply each ps generator with its training data

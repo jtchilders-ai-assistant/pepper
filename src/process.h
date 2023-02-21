@@ -118,7 +118,6 @@ public:
   Flavour_process& current_flavour_process() { return procs[_current]; }
   int n_procs() const { return _n_procs; }
 
-  Flavour_process& get(int i) { return procs[i]; }
   const Flavour_process& operator[](int i) { return procs[i]; }
 
   void set_fixed_momenta(std::vector<Vec4> mom)
@@ -143,6 +142,7 @@ public:
   void stop_iteration();
   void update_iter_stats(int n_trials, int n_passed);
   void update_iter_weights(double weight);
+  void add_helicity_trainings_data_to_flavour_procss(int,double);
 
   double expected_efficiency() const { return _expected_efficiency; }
 
