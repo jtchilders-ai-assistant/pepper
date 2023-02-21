@@ -157,17 +157,6 @@ void Generator::find_active_helicity_configurations()
     }
   }
 
-  // TODO: move this into proc method
-  // resize the helicity integrator trainings vectors
-  if(hel_conf.settings().treatment == Helicity_treatment::sampled) {
-    for (proc.reset(); proc.advance(_evt);) {
-      const auto cp = proc.current();
-      auto& hel_mc_results = proc.get(cp).helicity_mc_results();
-      hel_mc_results.resize(proc.n_active_helicities());
-      proc.get(cp).init_default_selection_weights(proc.n_active_helicities());
-    }
-  }
-
   // reset everything
   proc.set_summing_enabled(was_process_summing_enabled);
   proc.full_reset();
@@ -295,14 +284,6 @@ void Generator::setup_and_optimise_event_unweighting()
         // TODO write convenience function in proc
         for (int i {0}; i < batch_size; ++i) {
           const double weight {evt.w(i) * evt.me2(i)};
-
-          if (hel_conf.settings().treatment == Helicity_treatment::sampled &&
-              n_passed != 0) {
-            // Add helicity
-            int block = i / HELICITY_BLOCK_SIZE;
-            auto cp = proc.current();
-            proc.get(cp).add_helicity_training_data(hels[block], weight);
-          }
           proc.update_iter_weights(weight);
         }
       }
@@ -318,11 +299,6 @@ void Generator::setup_and_optimise_event_unweighting()
     // TODO: Should we really still optimise in the integration phase?
     if (!ps_settings.integration.selection_weights_ignored)
       proc.set_selection_weights_from_means();
-
-    // TODO: move to process::stop_iteration(), currently the process does not
-    // know about the ps_settings though
-    if (ps_settings.helicity_integrator_enabled)
-      proc.optimise_helicity_selection_weights();
 
     n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
 
