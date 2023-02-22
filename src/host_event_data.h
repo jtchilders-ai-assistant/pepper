@@ -52,6 +52,7 @@ struct Host_event_data {
   std::vector<int> hel_conf_idx;
   std::vector<int> active_hel_conf_idx;
   std::vector<int> active_hels;
+  std::vector<double> helicity_selection_weights;
 
   // Matrix elements
   std::vector<double> me_real;

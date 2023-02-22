@@ -12,6 +12,17 @@ double MC_result::mean() const
     return sum / n_trials;
 }
 
+double MC_result::variance() const
+{
+  const double _mean {mean()};
+  if (n_trials < 2) {
+    return _mean * _mean;
+  }
+  else {
+    return (sum2 / n_trials - _mean * _mean) / (n_trials - 1);
+  }
+}
+
 double MC_result::stddev() const
 {
   const double _mean {mean()};

@@ -276,8 +276,16 @@ void Settings::read(int argc, char** argv)
           msg_colourfulness = Msg::to_colourfulness(value);
         else if (key == "device")
           device_id = std::stoi(value);
-        else if (key == "helicity_summing")
-          helicity_settings.treatment = Helicity_treatment::summed;
+        else if (key == "helicity_summing"){
+          if(stob(value))
+            helicity_settings.treatment = Helicity_treatment::summed;
+          else
+            helicity_settings.treatment = Helicity_treatment::sampled;
+        }
+        else if (key == "helicity_integrator") {
+          // TODO: should probably move this to helicity settings
+          phase_space_settings.helicity_integrator_enabled = stob(value);
+        }
         else if (key == "helicity_summing_options") {
           helicity_settings.summing_options =
               to_helicity_summing_options(value);
@@ -324,8 +332,8 @@ void Settings::read(int argc, char** argv)
           phase_space_settings.generator = value;
         else if (key == "use_cached_results")
           phase_space_settings.use_cached_results_if_possible = stob(value);
-        else if (key == "cross_section_output_enabled")
-          phase_space_settings.cross_section_output_enabled = stob(value);
+        else if (key == "integration_info_output_enabled")
+          phase_space_settings.integration_info_output_enabled = stob(value);
       }
 
       else if (section == "phase_space.apes") {

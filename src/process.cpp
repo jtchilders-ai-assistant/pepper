@@ -201,12 +201,23 @@ void Process::start_optimisation()
   result.clear();
   partial_results.resize(_n_procs);
   partial_mean_weights.resize(_n_procs, 0.0);
+
+  // init helicity optimisation
+  // TODO: this should only happen in case we are helicity sampling, but
+  // currently the process does not know about that ...
+  for (int i {0}; i < _n_procs; ++i) {
+    const size_t active_hels = helicities_masks[i].n_enabled();
+    procs[i].helicity_mc_results().resize(active_hels);
+    procs[i].init_default_selection_weights(active_hels);
+  }
+
 }
 
 void Process::stop_optimisation()
 {
   optimising = false;
   should_optimise_event_generation = false;
+  should_optimise_helicity_integrator = false;
   for (int i {0}; i < _n_procs; ++i) {
     partial_mean_weights[i] =
         partial_results[i].sum / partial_results[i].n_nonzero;
@@ -216,6 +227,11 @@ void Process::stop_optimisation()
   phasespace_efficiency = double(result.n_nonzero) / result.n_trials;
   _expected_efficiency = phasespace_efficiency;
 
+  for (int i {0}; i < _n_procs; ++i) {
+    procs[i].helicity_mc_results().clear();
+  }
+
+  // TODO: also write helicity selection weights to file
   if (Mpi::is_main_rank()) {
     fs::path evtgen_path {Paths::cache + "/event_generation"};
     std::ofstream file {evtgen_path.string()};
@@ -407,6 +423,30 @@ void Process::update_iter_weights(double summed_weight)
   }
 }
 
+void Process::update_helicity_weights(Event_data& evt) const
+{
+  auto hels = evt.active_hel_conf_idx();
+  for (int i {0}; i < evt.batch_size(); ++i) {
+    if (evt.w(i) == 0.0)
+      continue;
+    int block = i / HELICITY_BLOCK_SIZE;
+    const int hel = hels[block];
+    auto sel_wgt = procs[_current].helicity_selection_weights(hel);
+    evt.w(i) *= 1.0 / (sel_wgt * n_active_helicities());
+  }
+}
+
+void Process::add_helicity_training_data_to_flavour_process(int helicity,
+                                                            double weight)
+{
+  procs[_current].add_helicity_training_data(helicity, weight);
+}
+
+void Process::optimise_helicity_selection_weights() {
+  for (auto& flavor_proc : procs)
+    flavor_proc.set_selection_weights_from_variances();
+}
+
 int Process::max_n_perm() const
 {
   int max_n {0};
@@ -437,6 +477,17 @@ void Process::update_particles(Event_data& evt) const
 void Process::update_enabled_helicities(Event_data& evt) const
 {
   helicities_masks[_current].update(evt);
+}
+
+void Process::update_helicity_selection_weights(Event_data& evt) const
+{
+  // TODO: Don't resize every time. We can probably only init once to the
+  // maximal lenght (that is 2^n) and only fill the relevant entries
+  // afterwards.
+  evt.h.helicity_selection_weights.resize(n_active_helicities());
+  for (int i {0}; i < n_active_helicities(); ++i)
+    evt.h.helicity_selection_weights[i] =
+        procs[_current].helicity_selection_weights(i);
 }
 
 void Process::full_reset()
@@ -490,6 +541,10 @@ bool Process::advance(Event_data& evt)
       }
     }
   }
+
+  // TODO: Is this really the right place here?
+  update_helicity_selection_weights(evt);
+
   if (_current != _last) {
     evt.proc_idx = _current;
     update_enabled_helicities(evt);

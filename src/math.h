@@ -40,6 +40,7 @@ struct MC_result {
   int n_nonzero {0};
 
   double mean() const;
+  double variance() const;
   double stddev() const;
   void mpi_sum();
 
