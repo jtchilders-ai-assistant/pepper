@@ -91,6 +91,7 @@ void Event_data::push_internal_particles_to_device() {}
 void Event_data::push_helicities_to_device() {}
 void Event_data::push_helicity_configurations_to_device() {}
 void Event_data::push_active_helicities_to_device() {}
+void Event_data::push_helicity_selection_weights_to_device() {}
 
 void Event_data::initialise_device_data(const Process&,
                                         const Helicity_settings&) {}

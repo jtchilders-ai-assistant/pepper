@@ -2,6 +2,7 @@
 #include "config.h"
 #include "event_data.h"
 #include "paths.h"
+#include "process_kernel.h"
 #include "rng.h"
 #include "settings.h"
 #include <filesystem>
@@ -365,15 +366,7 @@ void Process::update_iter_weights(double summed_weight)
 
 void Process::update_helicity_weights(Event_data& evt) const
 {
-  auto hels = evt.active_hel_conf_idx();
-  for (int i {0}; i < evt.batch_size(); ++i) {
-    if (evt.w(i) == 0.0)
-      continue;
-    int block = i / HELICITY_BLOCK_SIZE;
-    const int hel = hels[block];
-    auto sel_wgt = procs[_current].helicity_selection_weights(hel);
-    evt.w(i) *= 1.0 / (sel_wgt * n_active_helicities());
-  }
+  RUN_KERNEL(update_helicity_weights_kernel, evt);
 }
 
 void Process::add_helicity_training_data_to_flavour_process(int helicity,
@@ -421,13 +414,11 @@ void Process::update_enabled_helicities(Event_data& evt) const
 
 void Process::update_helicity_selection_weights(Event_data& evt) const
 {
-  // TODO: Don't resize every time. We can probably only init once to the
-  // maximal lenght (that is 2^n) and only fill the relevant entries
-  // afterwards.
-  evt.h.helicity_selection_weights.resize(n_active_helicities());
-  for (int i {0}; i < n_active_helicities(); ++i)
-    evt.h.helicity_selection_weights[i] =
-        procs[_current].helicity_selection_weights(i);
+  for (int i {0}; i < n_active_helicities(); ++i) {
+    evt.helicity_selection_weight(i) =
+        procs[_current].helicity_selection_weight(i);
+  }
+  evt.push_helicity_selection_weights_to_device();
 }
 
 void Process::full_reset()

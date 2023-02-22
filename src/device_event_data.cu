@@ -55,6 +55,7 @@ Device_event_data::Device_event_data(const Device_event_data& other)
       ptcl {other.ptcl}, hels {other.hels},
       hel_conf_idx {other.hel_conf_idx},
       active_hels {other.active_hels},
+      hel_selection_weights {other.hel_selection_weights},
       active_hel_conf_idx {other.active_hel_conf_idx},
       me_real {other.me_real}, me_imag {other.me_imag}, me2 {other.me2}
 {
@@ -91,6 +92,7 @@ Device_event_data& Device_event_data::operator=(const Device_event_data& other)
   hels = other.hels;
   hel_conf_idx = other.hel_conf_idx;
   active_hels = other.active_hels;
+  hel_selection_weights = other.hel_selection_weights;
   active_hel_conf_idx = other.active_hel_conf_idx;
   me_real = other.me_real;
   me_imag = other.me_imag;
@@ -131,6 +133,7 @@ void Device_event_data::update_device_data()
   data._hels = thrust::raw_pointer_cast(&hels[0]);
   data._hel_conf_idx = thrust::raw_pointer_cast(&hel_conf_idx[0]);
   data._active_hels = thrust::raw_pointer_cast(&active_hels[0]);
+  data._hel_selection_weights = thrust::raw_pointer_cast(&hel_selection_weights[0]);
   data._active_hel_conf_idx = thrust::raw_pointer_cast(&active_hel_conf_idx[0]);
   data._me_real = thrust::raw_pointer_cast(&me_real[0]);
   data._me_imag = thrust::raw_pointer_cast(&me_imag[0]);

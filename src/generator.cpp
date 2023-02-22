@@ -222,7 +222,7 @@ void Generator::optimise_event_generation()
         evt.pull_me2_from_device();
 
         // get helicities
-        auto hels = evt.active_hel_conf_idx();
+        auto hels = evt.active_hel_conf_indexes();
 
         // update running Monte-Carlo sums
         for (int i {0}; i < batch_size; ++i) {
@@ -302,7 +302,7 @@ void Generator::setup_and_optimise_event_unweighting()
         evt.pull_me2_from_device();
 
         // get helicities
-        auto hels = evt.active_hel_conf_idx();
+        auto hels = evt.active_hel_conf_indexes();
 
         // update running Monte-Carlo sums and fill weight histogram
         for (int i {0}; i < batch_size; ++i) {

@@ -227,6 +227,13 @@ void Event_data::push_active_helicities_to_device()
   d->update_device_data();
 }
 
+void Event_data::push_helicity_selection_weights_to_device()
+{
+  thrust::copy(h.hel_selection_weights.begin(),
+               h.hel_selection_weights.end(),
+               d->hel_selection_weights.begin());
+}
+
 int Event_data::n_nonzero() const
 {
   return thrust::count_if(d->w.begin(), d->w.end(), is_nonzero());

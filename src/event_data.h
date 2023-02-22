@@ -296,8 +296,9 @@ public:
   const std::vector<int>& hel_conf_idx() const { return h.hel_conf_idx; }
   void set_hel_conf_idx(int block, int idx) { h.hel_conf_idx[block] = idx; }
 
-  std::vector<int>& active_hel_conf_idx() { return h.active_hel_conf_idx; }
-  const std::vector<int>& active_hel_conf_idx() const { return h.active_hel_conf_idx; }
+  std::vector<int>& active_hel_conf_indexes() { return h.active_hel_conf_idx; }
+  const std::vector<int>& active_hel_conf_indexes() const { return h.active_hel_conf_idx; }
+  int active_hel_conf_idx(int block) { return h.active_hel_conf_idx[block]; }
   void set_active_hel_conf_idx(int block, int idx) { h.active_hel_conf_idx[block] = idx; }
 
   std::vector<int>& active_hels() { return h.active_hels; }
@@ -305,6 +306,15 @@ public:
   int active_hel(int idx) { return h.active_hels[idx]; }
 
   void set_n_active_helicities(int n) { h.n_active_helicities = n; }
+
+  double& helicity_selection_weight(int idx)
+  {
+    return h.hel_selection_weights[idx];
+  }
+  double helicity_selection_weight(int idx) const
+  {
+    return h.hel_selection_weights[idx];
+  }
 
   int flav_channel(int evt) const { return h.flav_channels[evt]; }
   void set_flav_channel(int evt, int i) { h.flav_channels[evt] = i; }
@@ -382,6 +392,7 @@ public:
   void push_helicities_to_device();
   void push_helicity_configurations_to_device();
   void push_active_helicities_to_device();
+  void push_helicity_selection_weights_to_device();
 
   int proc_idx {0};
 
@@ -488,17 +499,28 @@ void configure_particle_and_helicity_storage(
     T& data, const Helicity_treatment hel_treatment)
 {
   if (hel_treatment == Helicity_treatment::sampled) {
+    // note that in the current context, n_active_helicities is set to the
+    // maximum number of active helicities, see
+    // Event_data::initialise_host_data(), hence we reserve enough storage to
+    // hold the required data for any of the flavour process groups
     data.hels.resize(data.n_internal_states * data.n_active_helicities);
     data.hel_conf_idx.resize(data.n_helicity_blocks, -1);
     data.active_hel_conf_idx.resize(data.n_helicity_blocks, 0);
     data.ptcl.resize(data.n_external_states +
                      data.n_internal_states * data.n_active_helicities);
+    data.hel_selection_weights.resize(data.n_active_helicities,
+                                      1.0 / data.n_active_helicities);
   }
   else {
     data.hels.resize(data.n_internal_states);
     data.hel_conf_idx.resize(1, -1);
     data.active_hel_conf_idx.resize(1, 0);
     data.ptcl.resize(data.n_external_states + data.n_internal_states);
+
+    // TODO: delete this after making sure that the helicity selection weights
+    // are never accessed during summed event generation
+    data.hel_selection_weights.resize(data.n_active_helicities,
+                                      1.0 / data.n_active_helicities);
   }
 }
 

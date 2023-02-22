@@ -52,8 +52,7 @@ struct Device_event_data {
   thrust::device_vector<int> hel_conf_idx;
   thrust::device_vector<int> active_hel_conf_idx;
   thrust::device_vector<int> active_hels;
-  // FIXME: need to actually use these
-  thrust::device_vector<double> helicity_selection_weights;
+  thrust::device_vector<double> hel_selection_weights;
   thrust::device_vector<double> me_real, me_imag;
   thrust::device_vector<double> me2;
 
@@ -89,6 +88,7 @@ struct D_device_event_data {
   int* _hel_conf_idx;
   int* _active_hel_conf_idx;
   int* _active_hels;
+  double* _hel_selection_weights;
   double* _me_real;
   double* _me_imag;
   double* _me2;
@@ -347,12 +347,21 @@ struct D_device_event_data {
   {
     _hel_conf_idx[block] = idx;
   }
+  CUDA_CALLABLE int active_hel_conf_idx(int block)
+  {
+    return _active_hel_conf_idx[block];
+  }
   CUDA_CALLABLE void set_active_hel_conf_idx(int block, int idx)
   {
     _active_hel_conf_idx[block] = idx;
   }
 
   CUDA_CALLABLE int active_hel(int idx) { return _active_hels[idx]; }
+
+  CUDA_CALLABLE double helicity_selection_weight(int idx) const
+  {
+    return _hel_selection_weights[idx];
+  }
 
   CUDA_CALLABLE double& me_real(int evt, int perm)
   {
