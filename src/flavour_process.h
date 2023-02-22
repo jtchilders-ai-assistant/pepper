@@ -8,14 +8,12 @@
 #include <vector>
 
 struct Helicity_settings;
-struct Settings;
 struct MC_result;
+struct Settings;
+
 class Flavour_process {
 
 public:
-#if 0
-  Flavour_process(const Settings&, const SM_parameters&);
-#endif
   Flavour_process(const std::string& proc_str, const SM_parameters&);
   void add_flavour_channel(std::string);
   Ptcl_num operator[](int i) const { return particles[i]; }
@@ -53,7 +51,7 @@ public:
     per_helicity_results[i].sum += weight;
     per_helicity_results[i].sum2 += weight * weight;
     per_helicity_results[i].n_trials += 1;
-    if (weight != 0) {
+    if (weight != 0.0) {
       per_helicity_results[i].n_nonzero_after_cuts += 1;
       per_helicity_results[i].n_nonzero += 1;
     }

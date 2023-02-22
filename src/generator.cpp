@@ -201,15 +201,15 @@ void Generator::optimise_event_generation()
         // get helicities
         auto hels = evt.active_hel_conf_idx();
 
-        // Update running Monte-Carlo sums and fill weight histogram
+        // update running Monte-Carlo sums
         for (int i {0}; i < batch_size; ++i) {
           const double wgt {evt.w(i) * evt.me2(i)};
 
-          // Add helicity
+          // add helicity
           if (hel_conf.settings().treatment == Helicity_treatment::sampled &&
               n_passed != 0) {
             int b = i / HELICITY_BLOCK_SIZE;
-            proc.add_helicity_trainings_data_to_flavour_procss(hels[b], wgt);
+            proc.add_helicity_training_data_to_flavour_process(hels[b], wgt);
           }
           proc.update_iter_weights(wgt);
         }
@@ -276,11 +276,11 @@ void Generator::setup_and_optimise_event_unweighting()
 
         evt.pull_weights_from_device();
         evt.pull_me2_from_device();
+
         // get helicities
         auto hels = evt.active_hel_conf_idx();
 
-        // Update running Monte-Carlo sums and fill weight histogram
-        // TODO: write convenience function in proc
+        // update running Monte-Carlo sums and fill weight histogram
         for (int i {0}; i < batch_size; ++i) {
           const double weight {evt.w(i) * evt.me2(i)};
           proc.update_iter_weights(weight);
@@ -493,7 +493,6 @@ void Generator::perform_colour_sum(Event_data& _evt,
       }
     }
   }
-
   proc.colour_summer().update_me2(_evt, _hel_conf.settings(), prefactor());
 }
 

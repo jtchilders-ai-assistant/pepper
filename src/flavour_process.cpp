@@ -161,52 +161,56 @@ double Flavour_process::final_state_symmetry_factor() const
 
 void Flavour_process::init_default_selection_weights()
 {
-  const int n_hels = pow(2,n);
+  int n_hels {1};
+  for (int i {0}; i < n; i++) {
+    n_hels *= 2;
+  }
   init_default_selection_weights(n_hels);
 }
 
 void Flavour_process::init_default_selection_weights(int n_hels)
 {
   _helicity_selection_weights.resize(n_hels);
-  for (int i {0}; i < n_hels; ++i)
-    _helicity_selection_weights[i] = 1. / n_hels;
+  std::fill(_helicity_selection_weights.begin(),
+            _helicity_selection_weights.end(), 1.0 / n_hels);
 }
 
 void Flavour_process::set_selection_weights_from_means()
 {
+  // TODO: This method of setting the helicity selection weights is currently
+  // unused. We should converge to one methods and remove the other, or make
+  // it switchable if there are cases for both methods.
 
-  // TODO: this method of setting the helicity selection weights is currently
-  // unused. We should converge to one methods and remove the other.
   double sum_of_means {0};
-  // TODO: the flavor process should know this
-  // potentially move the helicity mask to the respecive flavour process
-  const int n_active_hels = per_helicity_results.size();
+  // TODO: the flavor process should know this; potentially move the helicity
+  // mask to the respective flavour process
   for (auto res : per_helicity_results)
     sum_of_means += res.mean();
 
+  const size_t n_active_hels {per_helicity_results.size()};
   _helicity_selection_weights.resize(n_active_hels);
-  for (int i {0}; i < n_active_hels; ++i)
+  for (size_t i {0}; i < n_active_hels; ++i)
     _helicity_selection_weights[i] =
         per_helicity_results[i].mean() / sum_of_means;
 }
 
 void Flavour_process::set_selection_weights_from_variances()
 {
-  // TODO: make this adjustable?
-  double beta {0.25};
-  double sum {0};
-  const int n_active_hels = per_helicity_results.size();
-  _helicity_selection_weights.resize(n_active_hels);
+  // TODO: make this parameter adjustable?
+  constexpr const double beta {0.25};
 
-  for (int i {0}; i < n_active_hels; ++i) {
+  double sum {0};
+  const size_t n_active_hels {per_helicity_results.size()};
+  _helicity_selection_weights.resize(n_active_hels);
+  for (size_t i {0}; i < n_active_hels; ++i) {
     if (per_helicity_results[i].n_nonzero != 0) {
-      double var = square(per_helicity_results[i].stddev());
-      _helicity_selection_weights[i] *= pow(var, beta);
+      double var = per_helicity_results[i].variance();
+      _helicity_selection_weights[i] *= std::pow(var, beta);
     }
     per_helicity_results[i].clear();
     sum += _helicity_selection_weights[i];
   }
 
-  for (int i {0}; i < n_active_hels; ++i)
+  for (size_t i {0}; i < n_active_hels; ++i)
     _helicity_selection_weights[i] /= sum;
 }

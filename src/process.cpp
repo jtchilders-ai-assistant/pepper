@@ -203,8 +203,8 @@ void Process::start_optimisation()
   partial_mean_weights.resize(_n_procs, 0.0);
 
   // init helicity optimisation
-  // TODO: this should only happen in case we are helicity sampling
-  // but currently the process does not know about that..
+  // TODO: this should only happen in case we are helicity sampling, but
+  // currently the process does not know about that ...
   for (int i {0}; i < _n_procs; ++i) {
     const size_t active_hels = helicities_masks[i].n_enabled();
     procs[i].helicity_mc_results().resize(active_hels);
@@ -432,11 +432,11 @@ void Process::update_helicity_weights(Event_data& evt) const
     int block = i / HELICITY_BLOCK_SIZE;
     const int hel = hels[block];
     auto sel_wgt = procs[_current].helicity_selection_weights(hel);
-    evt.w(i) *= 1. / sel_wgt / n_active_helicities();
+    evt.w(i) *= 1.0 / (sel_wgt * n_active_helicities());
   }
 }
 
-void Process::add_helicity_trainings_data_to_flavour_procss(int helicity,
+void Process::add_helicity_training_data_to_flavour_process(int helicity,
                                                             double weight)
 {
   procs[_current].add_helicity_training_data(helicity, weight);
@@ -481,8 +481,9 @@ void Process::update_enabled_helicities(Event_data& evt) const
 
 void Process::update_helicity_selection_weights(Event_data& evt) const
 {
-  // TODO: don't resize every time. Can probably only init once to the maximal
-  // lenght (that is 2^n) and only fill the relevant entries afterwards
+  // TODO: Don't resize every time. We can probably only init once to the
+  // maximal lenght (that is 2^n) and only fill the relevant entries
+  // afterwards.
   evt.h.helicity_selection_weights.resize(n_active_helicities());
   for (int i {0}; i < n_active_helicities(); ++i)
     evt.h.helicity_selection_weights[i] =
@@ -541,7 +542,7 @@ bool Process::advance(Event_data& evt)
     }
   }
 
-  // TODO: Is this really the righe place here?
+  // TODO: Is this really the right place here?
   update_helicity_selection_weights(evt);
 
   if (_current != _last) {

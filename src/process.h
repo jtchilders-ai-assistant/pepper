@@ -142,7 +142,7 @@ public:
   void stop_iteration();
   void update_iter_stats(int n_trials, int n_passed);
   void update_iter_weights(double weight);
-  void add_helicity_trainings_data_to_flavour_procss(int,double);
+  void add_helicity_training_data_to_flavour_process(int,double);
 
   double expected_efficiency() const { return _expected_efficiency; }
 
