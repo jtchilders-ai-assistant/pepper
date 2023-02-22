@@ -17,7 +17,9 @@ public:
   Process(Settings&, const SM_parameters&);
 
   void update_enabled_helicities(Event_data&) const;
+  void update_helicity_selection_weights(Event_data&) const;
   void update_particles(Event_data&) const;
+  void update_helicity_weights(Event_data&) const;
 
   // selection weights
   void set_selection_weights_from_means();
@@ -25,6 +27,8 @@ public:
   void set_selection_weights_from_weight_maxima();
   void set_selection_weights_from_stream(std::istream&);
   void write_selection_weights_to_stream(std::ostream&);
+
+  void optimise_helicity_selection_weights();
 
   Phase_space_generator& ps_generator() const
   {
@@ -134,6 +138,7 @@ public:
   void stop_iteration();
   void update_iter_stats(int n_trials, int n_passed);
   void update_iter_weights(double weight);
+  void add_helicity_training_data_to_flavour_process(int,double);
 
   double expected_efficiency() const { return _expected_efficiency; }
 
@@ -168,6 +173,7 @@ private:
   // optimisation
   bool should_optimise_event_generation {true};
   bool should_optimise_event_unweighting {true};
+  bool should_optimise_helicity_integrator {true};
   double phasespace_efficiency {1.0};
 
   // summing and sampling

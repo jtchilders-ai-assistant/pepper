@@ -28,7 +28,8 @@ struct Phase_space_settings {
   std::string generator {"Rambo"};
   Apes_settings generator_settings;
   bool use_cached_results_if_possible {true};
-  bool cross_section_output_enabled {false};
+  bool integration_info_output_enabled {false};
+  bool helicity_integrator_enabled {true};
   Warmup_settings optimisation {10, 1e4, 1.0, true};
   Warmup_settings integration {3, 1e4, 1.0, false};
 };

@@ -14,8 +14,17 @@
 CUDA_CALLABLE inline void
 set_random_helicities_kernel(KERNEL_EVT_DATA_T& evt, int b)
 {
-  const int active_hel_conf_idx {
-      ri(evt.r_hel(b), 0, evt.n_active_helicities() - 1)};
+  // FIXME: this currently does not work on device code
+  int active_hel_conf_idx = -1;
+  double sum = 0;
+  for (int i {0}; i < evt.n_active_helicities(); ++i) {
+    sum += evt.h.helicity_selection_weights[i];
+    if(evt.r_hel(b) < sum){
+      active_hel_conf_idx = i;
+      break;
+    }
+  }
+
   evt.set_hel_conf_idx(b, evt.active_hel(active_hel_conf_idx));
   evt.set_active_hel_conf_idx(b, active_hel_conf_idx);
 }
