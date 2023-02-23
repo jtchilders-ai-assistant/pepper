@@ -1,8 +1,38 @@
 #include "paths.h"
 
+#include "print.h"
+#include "process.h"
+#include "settings.h"
+#include <filesystem>
+
+namespace fs = std::filesystem;
+
 namespace Paths {
+
 std::string diagnostics;
 std::string cache;
 std::string temp;
 std::string logs;
+
+void create_paths(const Settings& s, const Process& proc)
+{
+  const std::string process_uid {proc.uid()};
+
+  cache = "pepper_cache/" + process_uid;
+  DEBUG("Create cache directory: " + cache);
+  fs::create_directories({cache});
+
+  if (s.diagnostic_output_enabled) {
+    diagnostics = "pepper_diagnostics/" + process_uid;
+    DEBUG("Create diagnostics directory: " + diagnostics);
+    fs::create_directories({diagnostics});
+  }
+
+  temp = cache + "/temp";
+  fs::create_directories({temp});
+
+  logs = "pepper_logs/" + process_uid;
+  fs::create_directories({logs});
+}
+
 } // namespace Paths

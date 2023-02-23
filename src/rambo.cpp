@@ -9,7 +9,9 @@
 #include <array>
 
 Rambo::Rambo(const Flavour_process& proc, double _e_cms)
-    : Phase_space_generator {_e_cms}, massless_rambo {_e_cms}, mass_dresser {proc, _e_cms}
+    : Phase_space_generator {_e_cms},
+      massless_rambo {proc, _e_cms},
+      mass_dresser {proc, _e_cms}
 {
   is_massive_case = false;
   for (int p {2}; p < proc.n_ptcl(); ++p) {
@@ -56,6 +58,12 @@ void Rambo::fill_fixed_momenta(Event_data& evt) const
 }
 
 #endif
+
+Massless_rambo::Massless_rambo(const Flavour_process& proc, double _e_cms)
+    : Phase_space_generator {_e_cms},
+      _n_ptcl {proc.n_ptcl()}
+{
+}
 
 void Massless_rambo::fill_momenta(Event_data& evt) const
 {

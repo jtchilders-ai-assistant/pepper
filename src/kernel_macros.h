@@ -50,17 +50,21 @@
 // iterate over all events in a for loop, if there is no device available.
 // But when CUDA is enabled, we instead take the kernel and parallelise its
 // execution on the device.
+// NOTE: Using ## between a comma and __VA_ARGS__ in the following macros is a
+// non-standard compiler extension, which removes the comma if __VA_ARGS__ is
+// empty and thus allows us to pass zero extra arguments to this macro.
+// cf. https://en.cppreference.com/w/cpp/preprocessor/replace
 #if CUDA_FOUND
 #define RUN_KERNEL(KERNEL, EVT, ...)                                           \
   {                                                                            \
     if (EVT.batch_size() >= 256) {                                             \
       PREPEND_D(KERNEL)<<<EVT.batch_size() / 256, 256>>>(*EVT.d->d, 0,         \
-                                                         __VA_ARGS__);         \
+                                                         ##__VA_ARGS__);       \
     }                                                                          \
     if (EVT.batch_size() % 256 != 0) {                                         \
       const int offset {256 * (EVT.batch_size() / 256)};                       \
       PREPEND_D(KERNEL)<<<1, EVT.batch_size() % 256>>>(*EVT.d->d, offset,      \
-                                                       __VA_ARGS__);           \
+                                                       ##__VA_ARGS__);         \
     }                                                                          \
   }
 #else
@@ -68,7 +72,7 @@
   {                                                                            \
     const int batch_size {EVT.batch_size()};                                   \
     for (int i {0}; i < batch_size; ++i) {                                     \
-      KERNEL(EVT, i, __VA_ARGS__);                                             \
+      KERNEL(EVT, i, ##__VA_ARGS__);                                           \
     }                                                                          \
   }
 #endif

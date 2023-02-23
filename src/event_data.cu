@@ -19,7 +19,8 @@ void Event_data::initialise_device_data(const Process& proc_group,
                                         const Helicity_settings& hel_settings)
 {
   // We can not use std::make_unique, because we use a custom deleter.
-  d.reset(new Device_event_data {proc_group, hel_settings, h.batch_size});
+  d.reset(new Device_event_data {proc_group, hel_settings, h.batch_size,
+                                 h.n_phase_space_random_numbers});
 }
 
 void Event_data::copy_device_data(const Event_data& evt)
@@ -105,6 +106,14 @@ void Event_data::pull_weights_from_device()
   thrust::copy(d->w.begin(), d->w.end(), &w(0));
 }
 
+void Event_data::pull_x12_from_device()
+{
+  h.x1.resize(h.batch_size);
+  thrust::copy(d->x1.begin(), d->x1.end(), &x1(0));
+  h.x2.resize(h.batch_size);
+  thrust::copy(d->x2.begin(), d->x2.end(), &x2(0));
+}
+
 void Event_data::pull_momenta_from_device()
 {
   detail::configure_momentum_storage(h);
@@ -174,6 +183,11 @@ void Event_data::pull_helicities_from_device()
   thrust::copy(d->hels.begin(), d->hels.end(), h.hels.begin());
 }
 
+void Event_data::push_weights_to_device()
+{
+  thrust::copy(h.w.begin(), h.w.end(), d->w.begin());
+}
+
 void Event_data::push_currents_to_device()
 {
   thrust::copy(h.c0.begin(), h.c0.end(), d->c0.begin());
@@ -211,6 +225,13 @@ void Event_data::push_active_helicities_to_device()
   d->active_hels = h.active_hels;
   d->n_active_helicities = h.n_active_helicities;
   d->update_device_data();
+}
+
+void Event_data::push_helicity_selection_weights_to_device()
+{
+  thrust::copy(h.hel_selection_weights.begin(),
+               h.hel_selection_weights.end(),
+               d->hel_selection_weights.begin());
 }
 
 int Event_data::n_nonzero() const

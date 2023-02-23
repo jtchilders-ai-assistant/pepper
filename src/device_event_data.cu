@@ -7,9 +7,11 @@ void Device_event_data_deleter::operator()(Device_event_data* d) { delete d; }
 
 Device_event_data::Device_event_data(const Process& proc_group,
                                      const Helicity_settings& hel_settings,
-                                     int _batch_size)
+                                     int _batch_size,
+                                     int _n_phase_space_random_numbers)
 {
   batch_size = _batch_size;
+  n_phase_space_random_numbers = _n_phase_space_random_numbers;
   n_active_helicities = proc_group.max_n_active_helicities();
   if (hel_settings.treatment == Helicity_treatment::sampled) {
     n_helicity_blocks = (_batch_size - 1) / HELICITY_BLOCK_SIZE + 1;
@@ -38,6 +40,7 @@ Device_event_data::Device_event_data(const Process& proc_group,
 
 Device_event_data::Device_event_data(const Device_event_data& other)
     : batch_size {other.batch_size},
+      n_phase_space_random_numbers {other.n_phase_space_random_numbers},
       n_helicity_blocks {other.n_helicity_blocks},
       n_active_helicities {other.n_active_helicities},
       n_ptcl {other.n_ptcl},
@@ -52,6 +55,7 @@ Device_event_data::Device_event_data(const Device_event_data& other)
       ptcl {other.ptcl}, hels {other.hels},
       hel_conf_idx {other.hel_conf_idx},
       active_hels {other.active_hels},
+      hel_selection_weights {other.hel_selection_weights},
       active_hel_conf_idx {other.active_hel_conf_idx},
       me_real {other.me_real}, me_imag {other.me_imag}, me2 {other.me2}
 {
@@ -61,6 +65,7 @@ Device_event_data::Device_event_data(const Device_event_data& other)
 Device_event_data& Device_event_data::operator=(const Device_event_data& other)
 {
   batch_size = other.batch_size;
+  n_phase_space_random_numbers = other.n_phase_space_random_numbers;
   n_helicity_blocks = other.n_helicity_blocks;
   n_active_helicities = other.n_active_helicities;
   n_ptcl = other.n_ptcl;
@@ -87,6 +92,7 @@ Device_event_data& Device_event_data::operator=(const Device_event_data& other)
   hels = other.hels;
   hel_conf_idx = other.hel_conf_idx;
   active_hels = other.active_hels;
+  hel_selection_weights = other.hel_selection_weights;
   active_hel_conf_idx = other.active_hel_conf_idx;
   me_real = other.me_real;
   me_imag = other.me_imag;
@@ -101,6 +107,7 @@ void Device_event_data::update_device_data()
 {
   D_device_event_data data;
   data.batch_size = batch_size;
+  data.n_phase_space_random_numbers = n_phase_space_random_numbers;
   data._n_helicity_blocks = n_helicity_blocks;
   data._n_active_helicities = n_active_helicities;
   data._n_ptcl = n_ptcl;
@@ -126,6 +133,7 @@ void Device_event_data::update_device_data()
   data._hels = thrust::raw_pointer_cast(&hels[0]);
   data._hel_conf_idx = thrust::raw_pointer_cast(&hel_conf_idx[0]);
   data._active_hels = thrust::raw_pointer_cast(&active_hels[0]);
+  data._hel_selection_weights = thrust::raw_pointer_cast(&hel_selection_weights[0]);
   data._active_hel_conf_idx = thrust::raw_pointer_cast(&active_hel_conf_idx[0]);
   data._me_real = thrust::raw_pointer_cast(&me_real[0]);
   data._me_imag = thrust::raw_pointer_cast(&me_imag[0]);

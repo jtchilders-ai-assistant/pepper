@@ -24,13 +24,14 @@ struct D_device_event_data;
 
 struct Device_event_data {
   Device_event_data(const Process&, const Helicity_settings&,
-                    int batch_size = 1);
+                    int batch_size, int n_phase_space_random_numbers);
   Device_event_data(const Device_event_data&);
   Device_event_data& operator=(const Device_event_data&);
   ~Device_event_data();
   void update_device_data();
 
   int batch_size;
+  int n_phase_space_random_numbers;
   int n_helicity_blocks;
   int n_active_helicities;
   int n_ptcl;
@@ -51,8 +52,7 @@ struct Device_event_data {
   thrust::device_vector<int> hel_conf_idx;
   thrust::device_vector<int> active_hel_conf_idx;
   thrust::device_vector<int> active_hels;
-  // FIXME: need to actually use these
-  thrust::device_vector<double> helicity_selection_weights;
+  thrust::device_vector<double> hel_selection_weights;
   thrust::device_vector<double> me_real, me_imag;
   thrust::device_vector<double> me2;
 
@@ -61,6 +61,7 @@ struct Device_event_data {
 
 struct D_device_event_data {
   int batch_size;
+  int n_phase_space_random_numbers;
   int _n_helicity_blocks;
   int _n_active_helicities;
   int _n_ptcl;
@@ -87,6 +88,7 @@ struct D_device_event_data {
   int* _hel_conf_idx;
   int* _active_hel_conf_idx;
   int* _active_hels;
+  double* _hel_selection_weights;
   double* _me_real;
   double* _me_imag;
   double* _me2;
@@ -101,7 +103,7 @@ struct D_device_event_data {
   CUDA_CALLABLE double r(int evt, int i) const { return _r[i * batch_size + evt]; }
 
   // Convenience methods to pick the appropriate random number for each purpose.
-  CUDA_CALLABLE double r_mom(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
+  CUDA_CALLABLE double r_rambo(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
   CUDA_CALLABLE double r_hel(int block) const { return r(block, (_n_ptcl - 2) * 4 + 1); }
   CUDA_CALLABLE double r_unweighting(int evt) const { return r(evt, (_n_ptcl - 2) * 4); }
 
@@ -345,12 +347,21 @@ struct D_device_event_data {
   {
     _hel_conf_idx[block] = idx;
   }
+  CUDA_CALLABLE int active_hel_conf_idx(int block)
+  {
+    return _active_hel_conf_idx[block];
+  }
   CUDA_CALLABLE void set_active_hel_conf_idx(int block, int idx)
   {
     _active_hel_conf_idx[block] = idx;
   }
 
   CUDA_CALLABLE int active_hel(int idx) { return _active_hels[idx]; }
+
+  CUDA_CALLABLE double helicity_selection_weight(int idx) const
+  {
+    return _hel_selection_weights[idx];
+  }
 
   CUDA_CALLABLE double& me_real(int evt, int perm)
   {

@@ -1,9 +1,9 @@
+#include "rng.h"
 #include "config.h"
 
 #if CUDA_FOUND && !FORCE_HOST_RNG
 
 #include "mpi.h"
-#include "rng.h"
 #include <stdio.h>
 #include <stdlib.h>
 

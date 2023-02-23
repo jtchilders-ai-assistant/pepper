@@ -38,8 +38,8 @@ public:
   PDF(const Settings& s, double scale = 91.1876 * 91.1876)
   {
     (void)scale;
-    _enabled = (!s.pdf_disabled && !s.me2_only);
-    if (!_enabled)
+    const bool explicitly_disabled {s.pdf_disabled || s.me2_only};
+    if (explicitly_disabled)
       // No need to emit warnings below if PDFs are anyway explicitly disabled.
       return;
 #if !LHAPDF_FOUND
@@ -49,13 +49,10 @@ public:
          " GPU support yet.");
 #endif
   }
-  bool enabled() const { return _enabled; }  
+  bool enabled() const { return false; }  
   void set_fixed_scale(double) {}
 
   void update_weights(Event_data&, Flavour_process&) const {};
-
-private:
-  bool _enabled;
 };
 #endif
 

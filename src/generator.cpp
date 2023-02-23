@@ -4,6 +4,7 @@
 #include "mpi.h"
 #include "paths.h"
 #include "print.h"
+#include "process_integrator.h"
 #include "settings.h"
 #include "timing.h"
 #include <fstream>
@@ -15,11 +16,13 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
       hel_conf {s.helicity_settings, proc.n_ptcl()},
       should_precalculate_all_external_states {hel_conf.settings().treatment ==
                                                Helicity_treatment::summed},
-      evt {proc, hel_conf.settings(), s.batch_size},
+      evt {proc, hel_conf.settings(), s.batch_size,
+           proc.ps_generator().n_random_numbers()},
       bg {proc.n_ptcl(), sm},
       me2_only {s.me2_only},
       pdf {s},
-      ps_settings {s.phase_space_settings}
+      ps_settings {s.phase_space_settings},
+      diagnostic_output_enabled {s.diagnostic_output_enabled}
 {
   // Only when an external lepton pair is present, we need to do another
   // recursion pass with the Z as a propagator (instead of the photon).
@@ -75,7 +78,8 @@ void Generator::find_active_helicity_configurations()
   // consisting of a single event only, to find all helicities
   // that are zero anyway.
   Helicity_configurations _hel_conf {hel_settings, proc.n_ptcl()};
-  Event_data _evt {proc, hel_settings, 1};
+  Event_data _evt {proc, hel_settings, 1,
+                   proc.ps_generator().n_random_numbers()};
 
   const bool was_process_summing_enabled {proc.summing_enabled()};
   proc.set_summing_enabled(true);
@@ -91,7 +95,7 @@ void Generator::find_active_helicity_configurations()
     // process. Hence let's fill it and check cuts once for all of them.
     proc.reset();
     proc.advance(_evt);
-    proc.ps_generator()->fill_momenta(_evt);
+    proc.ps_generator().fill_momenta(_evt);
     cuts.fill(_evt);
     const int n_passed = _evt.n_nonzero();
     if (!n_passed) {
@@ -164,6 +168,25 @@ void Generator::find_active_helicity_configurations()
   VERBOSE("Done");
 }
 
+void Generator::fill_rng(Event_data& _evt)
+{
+  rng.fill(_evt);
+  // FIXME: This is a temporary workaround, until we properly implemented
+  // flavour process group and flavour process channel sampling to happen on
+  // the device (or otherwise, but definitely without pulling all random
+  // numbers, which is a huge waste of memory bandwidth).
+  // When this is done Generator::fill_rng can be deleted and the calls to it
+  // replaced with a direct `rng.fill(evt)`.
+  // Of course, pulling all random numbers is overkill, since we only need the
+  // one accessed by Event_data::r_proc() and Event_data::r_flav_proc().
+  // However, for now we are only interested in getting correct results.
+  if (proc.n_procs() > 1 || pdf.enabled()) {
+    WARN_ONCE("Pulling random numbers from device due to missing device "
+              "implementation.");
+    evt.pull_random_numbers_from_device();
+  }
+}
+
 void Generator::optimise_event_generation()
 {
   if (proc.is_optimised_for_event_generation())
@@ -183,11 +206,11 @@ void Generator::optimise_event_generation()
     proc.start_iteration();
 
     while (proc.iter_result.n_nonzero < n_nonzero_min) {
-      rng.fill(evt);
+      fill_rng(evt);
       proc.reset_me2(evt);
 
       for (proc.reset(); proc.advance(evt);) {
-        proc.ps_generator()->fill_momenta(evt);
+        proc.ps_generator().fill_momenta(evt);
         cuts.fill(evt);
         int n_passed = evt.n_nonzero();
         if (n_passed != 0) {
@@ -199,7 +222,7 @@ void Generator::optimise_event_generation()
         evt.pull_me2_from_device();
 
         // get helicities
-        auto hels = evt.active_hel_conf_idx();
+        auto hels = evt.active_hel_conf_indexes();
 
         // update running Monte-Carlo sums
         for (int i {0}; i < batch_size; ++i) {
@@ -216,7 +239,7 @@ void Generator::optimise_event_generation()
 
         // supply each ps generator with its training data
         if (!me2_only) {
-          proc.ps_generator()->add_training_data(evt);
+          proc.ps_generator().add_training_data(evt);
         }
       }
     }
@@ -251,7 +274,8 @@ void Generator::setup_and_optimise_event_unweighting()
   VERBOSE("");
   STATUS("Optimise event unweighting ...");
 
-  proc.start_integration();
+  Process_integrator integrator{proc, diagnostic_output_enabled};
+  integrator.start();
 
   const int batch_size {evt.batch_size()};
   double n_nonzero_min {ps_settings.integration.n_nonzero_min};
@@ -262,11 +286,11 @@ void Generator::setup_and_optimise_event_unweighting()
     proc.start_iteration();
 
     while (proc.iter_result.n_nonzero < n_nonzero_min) {
-      rng.fill(evt);
+      fill_rng(evt);
       proc.reset_me2(evt);
 
       for (proc.reset(); proc.advance(evt);) {
-        proc.ps_generator()->fill_momenta(evt);
+        proc.ps_generator().fill_momenta(evt);
         cuts.fill(evt);
         int n_passed = evt.n_nonzero();
         if (n_passed != 0) {
@@ -278,12 +302,14 @@ void Generator::setup_and_optimise_event_unweighting()
         evt.pull_me2_from_device();
 
         // get helicities
-        auto hels = evt.active_hel_conf_idx();
+        auto hels = evt.active_hel_conf_indexes();
 
         // update running Monte-Carlo sums and fill weight histogram
         for (int i {0}; i < batch_size; ++i) {
-          const double weight {evt.w(i) * evt.me2(i)};
-          proc.update_iter_weights(weight);
+          // TODO: Use w (= phase space weight * me2) instead of w (= phase
+          // space weight), such that we do not need to multiply w and me2
+          // whenever we want to get the full event weight.
+          integrator.add_weight(evt.w(i) * evt.me2(i));
         }
       }
     }
@@ -303,7 +329,7 @@ void Generator::setup_and_optimise_event_unweighting()
 
   } // end iter loop
 
-  proc.stop_integration();
+  integrator.stop();
 
   VERBOSE("Done");
 }
@@ -338,14 +364,14 @@ MC_result Generator::generate_batches(int n_batches)
 
   for (int b {0}, n_zero_batches_since_last_event_output {0}; b < n_batches;
        ++b) {
-    rng.fill(evt);
+    fill_rng(evt);
     proc.reset_me2(evt);
 
     int n_passed {0}, n_nonzero {0};
 
     for (proc.reset(); proc.advance(evt);) {
 
-      proc.ps_generator()->fill_momenta(evt);
+      proc.ps_generator().fill_momenta(evt);
       cuts.fill(evt);
       n_passed = evt.n_nonzero();
       n_nonzero = n_passed;
@@ -447,7 +473,7 @@ MC_result Generator::generate_batches(int n_batches)
 void Generator::evaluate_points(Event_data&)
 {
   if (!me2_only) {
-    proc.ps_generator()->update_weights(evt);
+    proc.ps_generator().update_weights(evt);
     pdf.update_weights(evt, proc.current_flavour_process());
   }
 
@@ -505,7 +531,7 @@ double Generator::prefactor() const
   prefac *= proc.sampling_factor();
   prefac *= hel_conf.sampling_factor(proc.n_active_helicities());
   if (!me2_only) {
-    prefac *= proc.ps_generator()->flux_factor();
+    prefac *= proc.ps_generator().flux_factor();
     prefac *= 3.89379656e8; // conversion from natural units to GeV
   }
   if (hel_conf.settings().parity_symmetric_summing())

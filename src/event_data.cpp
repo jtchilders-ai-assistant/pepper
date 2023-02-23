@@ -8,9 +8,11 @@
 #include <iomanip>
 
 Event_data::Event_data(const Process& proc_group,
-                       const Helicity_settings& hel_settings, int _batch_size)
+                       const Helicity_settings& hel_settings, int _batch_size,
+                       int n_phase_space_random_numbers)
 {
-  initialise_host_data(proc_group, hel_settings, _batch_size);
+  initialise_host_data(proc_group, hel_settings, _batch_size,
+                       n_phase_space_random_numbers);
   initialise_device_data(proc_group, hel_settings);
 }
 
@@ -29,9 +31,11 @@ Event_data& Event_data::operator=(const Event_data& evt)
 
 void Event_data::initialise_host_data(const Process& proc_group,
                                       const Helicity_settings& hel_settings,
-                                      int _batch_size)
+                                      int _batch_size,
+                                      int n_phase_space_random_numbers)
 {
   h.batch_size = _batch_size;
+  h.n_phase_space_random_numbers = n_phase_space_random_numbers;
   h.n_active_helicities = proc_group.max_n_active_helicities();
   if (hel_settings.treatment == Helicity_treatment::sampled) {
     h.n_helicity_blocks = (_batch_size - 1) / HELICITY_BLOCK_SIZE + 1;
@@ -55,13 +59,23 @@ void Event_data::initialise_host_data(const Process& proc_group,
 
   detail::configure_particle_and_helicity_storage(h, hel_settings.treatment);
 
+  // TODO: do we really need to allocate that storage on the host/device
+  // explicitly?  Shouldn't this live in configure_storage, such that *only*
+  // the host or *only* the device do that allocation?
   h.me2.resize(_batch_size, 0.0);
+
+  // For now, flavour channels are only sampled on the host. Therefore we
+  // allocate the storage here, unconditionally. Note that this will change
+  // later, when we begin supporting a version of LHAPDF that runs on the
+  // device.
+  h.flav_channels.resize(_batch_size, 0);
 }
 
 #if !CUDA_FOUND
 void Event_data::pull_nonzero_events_from_device() {}
 void Event_data::pull_random_numbers_from_device() {}
 void Event_data::pull_weights_from_device() {}
+void Event_data::pull_x12_from_device() {}
 void Event_data::pull_momenta_from_device() {}
 void Event_data::pull_internal_momenta_from_device() {}
 void Event_data::pull_current_from_device(int) {}
@@ -70,12 +84,14 @@ void Event_data::pull_me2_from_device() {}
 void Event_data::pull_internal_particles_from_device() {}
 void Event_data::pull_helicities_from_device() {}
 
+void Event_data::push_weights_to_device() {}
 void Event_data::push_currents_to_device() {}
 void Event_data::push_particles_to_device() {}
 void Event_data::push_internal_particles_to_device() {}
 void Event_data::push_helicities_to_device() {}
 void Event_data::push_helicity_configurations_to_device() {}
 void Event_data::push_active_helicities_to_device() {}
+void Event_data::push_helicity_selection_weights_to_device() {}
 
 void Event_data::initialise_device_data(const Process&,
                                         const Helicity_settings&) {}
@@ -150,10 +166,10 @@ void Event_data::debug_r(int evt)
 #else
   DEBUG("Random numbers for evt ", evt + 1, "/", h.batch_size, ':');
   for (int ptcl {2}; ptcl < h.n_ptcl; ++ptcl) {
-    DEBUG("p #", ptcl, " = ", r_mom(evt, ptcl, 0));
-    DEBUG("p #", ptcl, " = ", r_mom(evt, ptcl, 1));
-    DEBUG("p #", ptcl, " = ", r_mom(evt, ptcl, 2));
-    DEBUG("p #", ptcl, " = ", r_mom(evt, ptcl, 3));
+    DEBUG("p #", ptcl, " = ", r_rambo(evt, ptcl, 0));
+    DEBUG("p #", ptcl, " = ", r_rambo(evt, ptcl, 1));
+    DEBUG("p #", ptcl, " = ", r_rambo(evt, ptcl, 2));
+    DEBUG("p #", ptcl, " = ", r_rambo(evt, ptcl, 3));
   }
   for (int i {0}; i < h.n_helicity_blocks; ++i) {
     DEBUG("h #", i, " = ", r_hel(i));

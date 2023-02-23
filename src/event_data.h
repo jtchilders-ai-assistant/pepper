@@ -33,8 +33,8 @@ class Process;
 class Event_data {
 
 public:
-  Event_data(const Process&, const Helicity_settings&,
-             int batch_size = 1);
+  Event_data(const Process&, const Helicity_settings&, int batch_size,
+             int n_phase_space_random_numbers);
 
   Event_data(const Event_data&);
   Event_data& operator=(const Event_data&);
@@ -58,11 +58,11 @@ public:
   double r(int evt, int i) const { return h.r[i * h.batch_size + evt]; }
 
   // Convenience methods to pick the appropriate random number for each purpose.
-  double r_mom(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
-  double r_proc() const { return r(0, (h.n_ptcl - 2) * 4 + 1); }
-  double r_flav_proc() const { return r(1, (h.n_ptcl - 2) * 4 + 1); }
-  double r_hel(int block) const { return r(block + 2, (h.n_ptcl - 2) * 4 + 1); }
-  double r_unweighting(int evt) const { return r(evt, (h.n_ptcl - 2) * 4); }
+  double r_rambo(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
+  double r_proc() const { return r(0, h.n_phase_space_random_numbers + 1); }
+  double r_flav_proc() const { return r(1, h.n_phase_space_random_numbers + 1); }
+  double r_hel(int block) const { return r(block + 2, h.n_phase_space_random_numbers + 1); }
+  double r_unweighting(int evt) const { return r(evt, h.n_phase_space_random_numbers); }
 
   Vec4 p(int evt, int ptcl) const
   {
@@ -296,8 +296,9 @@ public:
   const std::vector<int>& hel_conf_idx() const { return h.hel_conf_idx; }
   void set_hel_conf_idx(int block, int idx) { h.hel_conf_idx[block] = idx; }
 
-  std::vector<int>& active_hel_conf_idx() { return h.active_hel_conf_idx; }
-  const std::vector<int>& active_hel_conf_idx() const { return h.active_hel_conf_idx; }
+  std::vector<int>& active_hel_conf_indexes() { return h.active_hel_conf_idx; }
+  const std::vector<int>& active_hel_conf_indexes() const { return h.active_hel_conf_idx; }
+  int active_hel_conf_idx(int block) { return h.active_hel_conf_idx[block]; }
   void set_active_hel_conf_idx(int block, int idx) { h.active_hel_conf_idx[block] = idx; }
 
   std::vector<int>& active_hels() { return h.active_hels; }
@@ -305,6 +306,15 @@ public:
   int active_hel(int idx) { return h.active_hels[idx]; }
 
   void set_n_active_helicities(int n) { h.n_active_helicities = n; }
+
+  double& helicity_selection_weight(int idx)
+  {
+    return h.hel_selection_weights[idx];
+  }
+  double helicity_selection_weight(int idx) const
+  {
+    return h.hel_selection_weights[idx];
+  }
 
   int flav_channel(int evt) const { return h.flav_channels[evt]; }
   void set_flav_channel(int evt, int i) { h.flav_channels[evt] = i; }
@@ -366,6 +376,7 @@ public:
   void pull_nonzero_events_from_device();
   void pull_random_numbers_from_device();
   void pull_weights_from_device();
+  void pull_x12_from_device();
   void pull_momenta_from_device();
   void pull_internal_momenta_from_device();
   void pull_current_from_device(int c);
@@ -374,12 +385,14 @@ public:
   void pull_internal_particles_from_device();
   void pull_helicities_from_device();
 
+  void push_weights_to_device();
   void push_currents_to_device();
   void push_particles_to_device();
   void push_internal_particles_to_device();
   void push_helicities_to_device();
   void push_helicity_configurations_to_device();
   void push_active_helicities_to_device();
+  void push_helicity_selection_weights_to_device();
 
   int proc_idx {0};
 
@@ -390,7 +403,7 @@ public:
 
 private:
   void initialise_host_data(const Process&, const Helicity_settings&,
-                            int _batch_size);
+                            int _batch_size, int n_phase_space_random_numbers);
   void initialise_device_data(const Process&, const Helicity_settings&);
   void copy_device_data(const Event_data&);
 };
@@ -449,7 +462,7 @@ void configure_storage(T& data, const Helicity_treatment hel_treatment)
   configure_weight_storage(data);
 
   // Random numbers for sampling momenta
-  int n_random_numbers {data.batch_size * (4 * (data.n_ptcl - 2))};
+  int n_random_numbers {data.batch_size * data.n_phase_space_random_numbers};
   // TODO: Make the following two dependent on the unweighting_disabled and
   // Process::summing_enabled settings.
   // Random numbers for unweighting
@@ -486,19 +499,29 @@ void configure_particle_and_helicity_storage(
     T& data, const Helicity_treatment hel_treatment)
 {
   if (hel_treatment == Helicity_treatment::sampled) {
+    // note that in the current context, n_active_helicities is set to the
+    // maximum number of active helicities, see
+    // Event_data::initialise_host_data(), hence we reserve enough storage to
+    // hold the required data for any of the flavour process groups
     data.hels.resize(data.n_internal_states * data.n_active_helicities);
     data.hel_conf_idx.resize(data.n_helicity_blocks, -1);
     data.active_hel_conf_idx.resize(data.n_helicity_blocks, 0);
     data.ptcl.resize(data.n_external_states +
                      data.n_internal_states * data.n_active_helicities);
+    data.hel_selection_weights.resize(data.n_active_helicities,
+                                      1.0 / data.n_active_helicities);
   }
   else {
     data.hels.resize(data.n_internal_states);
     data.hel_conf_idx.resize(1, -1);
     data.active_hel_conf_idx.resize(1, 0);
     data.ptcl.resize(data.n_external_states + data.n_internal_states);
+
+    // TODO: delete this after making sure that the helicity selection weights
+    // are never accessed during summed event generation
+    data.hel_selection_weights.resize(data.n_active_helicities,
+                                      1.0 / data.n_active_helicities);
   }
-  data.flav_channels.resize(data.batch_size, 0);
 }
 
 template <typename T> void configure_internal_state_count(T& data)

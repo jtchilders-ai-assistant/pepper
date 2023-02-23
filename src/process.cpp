@@ -2,6 +2,7 @@
 #include "config.h"
 #include "event_data.h"
 #include "paths.h"
+#include "process_kernel.h"
 #include "rng.h"
 #include "settings.h"
 #include <filesystem>
@@ -10,7 +11,6 @@
 namespace fs = std::filesystem;
 
 Process::Process(Settings& s, const SM_parameters& sm)
-    : diagnostic_output_enabled {s.diagnostic_output_enabled}
 {
   // TODO: finalise extracting optimisation data handling (for adapting the
   // selection weights) from Generator to this class
@@ -45,8 +45,6 @@ Process::Process(Settings& s, const SM_parameters& sm)
         perms.emplace_back(procs.back());
         unweighters.emplace_back();
         ps_gens.emplace_back(create_phase_space_generator(s, procs.back()));
-        weight_histograms.push_back(make_weight_histogram());
-
         current_flavour_process_index = flavour_process_index;
         DEBUG("Adding flavour process ", spec);
       }
@@ -65,7 +63,6 @@ Process::Process(Settings& s, const SM_parameters& sm)
       perms.emplace_back(procs.back());
       unweighters.emplace_back();
       ps_gens.emplace_back(create_phase_space_generator(s, procs.back()));
-      weight_histograms.push_back(make_weight_histogram());
     }
     _uid = join(procs, ",");
   }
@@ -221,7 +218,7 @@ void Process::stop_optimisation()
   for (int i {0}; i < _n_procs; ++i) {
     partial_mean_weights[i] =
         partial_results[i].sum / partial_results[i].n_nonzero;
-    ps_generator(i)->stop_optimisation();
+    ps_generator(i).stop_optimisation();
   }
   partial_results.clear();
   phasespace_efficiency = double(result.n_nonzero) / result.n_trials;
@@ -255,45 +252,6 @@ void Process::start_integration()
 
 void Process::stop_integration()
 {
-  // synchronise histograms from all workers
-  for (int i {0}; i < _n_procs; ++i) {
-    for (auto x : indexed(weight_histograms[i], boost::histogram::coverage::all)) {
-      double n_entries {*x};
-      Mpi::sum_d(n_entries);
-      if (Mpi::is_main_rank())
-        weight_histograms[i].at(x.index()) = n_entries;
-    }
-  }
-
-  for (int i {0}; i < _n_procs; ++i) {
-    const auto res_i = partial_find_max_results[i];
-    const double non_overweight_weight_sum {0.999 * res_i.mean()};
-    const auto& h_i = weight_histograms[i];
-    const double mean_weight_i = res_i.sum / res_i.n_nonzero;
-    double sum {0.0};
-    double w_max_from_histo {1.0e6 * mean_weight_i};
-    double last_nonzero {w_max_from_histo};
-    for (auto x : indexed(h_i, boost::histogram::coverage::all)) {
-      sum += (*x) * x.bin(0).lower();
-      if (sum >= non_overweight_weight_sum) {
-        w_max_from_histo = x.bin(0).upper() * mean_weight_i;
-        break;
-      }
-      if ((*x) > 0)
-        last_nonzero = x.bin(0).upper() * mean_weight_i;
-    }
-    w_max_from_histo = std::min(w_max_from_histo, last_nonzero);
-    // If we select the last filled bin to determine w_max_from_histo and then
-    // take the right bin edge, we have w_max_from_histo > w_max. In that case,
-    // we just use w_max.
-    Mpi::max_d(partial_max_weights[i]);
-    partial_max_weights[i] = std::min(partial_max_weights[i], w_max_from_histo);
-    Mpi::cast_d(partial_max_weights[i]);
-    // TODO: Use w (= phase space weight * me2) instead of w (= phase space
-    // weight), such that we do not need to multiply w and me2 whenever we want
-    // to get the full event weight.
-  }
-
   // set up unweighting
   set_selection_weights_from_weight_maxima();
 
@@ -313,21 +271,6 @@ void Process::stop_integration()
       file << unweighters[i].w_max / sampling_factor(i) << '\n';
 
     write_selection_weights_to_stream(file);
-
-    if (diagnostic_output_enabled) {
-      for (int i {0}; i < _n_procs; ++i) {
-        // output weight histogram in CSV format
-        std::ofstream f {Paths::diagnostics + "/weight_histogram_" +
-                         procs[i].uid() + ".csv"};
-        f << "#mean_weight=" << partial_mean_weights[i] << '\n';
-        f << "#n_events=" << partial_results[i].n_trials << '\n';
-        f << "Weight (left bin edge),Number of events\n";
-        for (auto x :
-             indexed(weight_histograms[i], boost::histogram::coverage::all)) {
-          f << x.bin(0) << ',' << *x << '\n';
-        }
-      }
-    }
   }
   VERBOSE("-> maximum weights: ", partial_max_weights);
   // compute and print the partial unweighting efficiencies
@@ -391,7 +334,7 @@ void Process::stop_iteration()
   // adapt phase space generator
   if (optimising)
     for (int i {0}; i < _n_procs; ++i)
-      ps_generator(i)->optimise();
+      ps_generator(i).optimise();
 }
 
 void Process::update_iter_stats(int n_trials, int n_passed)
@@ -415,9 +358,7 @@ void Process::update_iter_weights(double summed_weight)
   iter_result.sum += summed_weight;
   iter_result.sum2 += summed_weight * summed_weight;
 
-  // Fill flavour-process dependent results / histogramms
   if (weight != 0.0 && integrating) {
-    weight_histograms[_current](summed_weight / partial_mean_weights[_current]);
     partial_max_weights[_current] =
         std::max(partial_max_weights[_current], summed_weight);
   }
@@ -425,15 +366,7 @@ void Process::update_iter_weights(double summed_weight)
 
 void Process::update_helicity_weights(Event_data& evt) const
 {
-  auto hels = evt.active_hel_conf_idx();
-  for (int i {0}; i < evt.batch_size(); ++i) {
-    if (evt.w(i) == 0.0)
-      continue;
-    int block = i / HELICITY_BLOCK_SIZE;
-    const int hel = hels[block];
-    auto sel_wgt = procs[_current].helicity_selection_weights(hel);
-    evt.w(i) *= 1.0 / (sel_wgt * n_active_helicities());
-  }
+  RUN_KERNEL(update_helicity_weights_kernel, evt);
 }
 
 void Process::add_helicity_training_data_to_flavour_process(int helicity,
@@ -481,13 +414,11 @@ void Process::update_enabled_helicities(Event_data& evt) const
 
 void Process::update_helicity_selection_weights(Event_data& evt) const
 {
-  // TODO: Don't resize every time. We can probably only init once to the
-  // maximal lenght (that is 2^n) and only fill the relevant entries
-  // afterwards.
-  evt.h.helicity_selection_weights.resize(n_active_helicities());
-  for (int i {0}; i < n_active_helicities(); ++i)
-    evt.h.helicity_selection_weights[i] =
-        procs[_current].helicity_selection_weights(i);
+  for (int i {0}; i < n_active_helicities(); ++i) {
+    evt.helicity_selection_weight(i) =
+        procs[_current].helicity_selection_weight(i);
+  }
+  evt.push_helicity_selection_weights_to_device();
 }
 
 void Process::full_reset()
@@ -520,16 +451,6 @@ bool Process::advance(Event_data& evt)
       return false;
     }
     else {
-      // TODO: add support for process sampling on CUDA devices
-      // The random number drawn by r_proc will be retrieved from the host
-      // data, but the random numbers are only generated on device. So, either
-      // we add a trivial sampling kernel (but then we need to push the
-      // selection weights) or we pull the single random number from the
-      // device, or we use host-generated random numbers in this case.
-#if CUDA_FOUND
-      ERROR("Flavour_process sampling is not yet supported on CUDA devices.");
-      std::exit(1);
-#endif
       const double r {evt.r_proc()};
       double selector {0.0};
       for (int i {0}; i < _n_procs; ++i) {

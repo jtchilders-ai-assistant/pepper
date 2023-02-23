@@ -7,7 +7,7 @@
 class Massless_rambo : public Phase_space_generator {
 
 public:
-  Massless_rambo(double _e_cms) : Phase_space_generator {_e_cms} {}
+  Massless_rambo(const Flavour_process&, double e_cms);
   ~Massless_rambo()
   {
     Timing::register_duration("Rambo massless momenta contruction",
@@ -17,9 +17,10 @@ public:
   }
   void fill_momenta (Event_data &) const override;
   void update_weights (Event_data &) const override;
-
+  int n_random_numbers() const override { return 4 * (_n_ptcl - 2); }
 
 private:
+  int _n_ptcl;
   mutable double fill_momenta_duration {0};
   mutable double update_weights_duration {0};
 };
@@ -65,6 +66,11 @@ public:
   void set_fixed_momenta(std::vector<Vec4> mom) override
   {
     fixed_momenta = std::move(mom);
+  }
+
+  int n_random_numbers() const override
+  {
+    return massless_rambo.n_random_numbers();
   }
 
 private:

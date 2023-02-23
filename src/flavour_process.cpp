@@ -170,9 +170,9 @@ void Flavour_process::init_default_selection_weights()
 
 void Flavour_process::init_default_selection_weights(int n_hels)
 {
-  _helicity_selection_weights.resize(n_hels);
-  std::fill(_helicity_selection_weights.begin(),
-            _helicity_selection_weights.end(), 1.0 / n_hels);
+  _hel_selection_weights.resize(n_hels);
+  std::fill(_hel_selection_weights.begin(),
+            _hel_selection_weights.end(), 1.0 / n_hels);
 }
 
 void Flavour_process::set_selection_weights_from_means()
@@ -188,9 +188,9 @@ void Flavour_process::set_selection_weights_from_means()
     sum_of_means += res.mean();
 
   const size_t n_active_hels {per_helicity_results.size()};
-  _helicity_selection_weights.resize(n_active_hels);
+  _hel_selection_weights.resize(n_active_hels);
   for (size_t i {0}; i < n_active_hels; ++i)
-    _helicity_selection_weights[i] =
+    _hel_selection_weights[i] =
         per_helicity_results[i].mean() / sum_of_means;
 }
 
@@ -201,16 +201,16 @@ void Flavour_process::set_selection_weights_from_variances()
 
   double sum {0};
   const size_t n_active_hels {per_helicity_results.size()};
-  _helicity_selection_weights.resize(n_active_hels);
+  _hel_selection_weights.resize(n_active_hels);
   for (size_t i {0}; i < n_active_hels; ++i) {
     if (per_helicity_results[i].n_nonzero != 0) {
       double var = per_helicity_results[i].variance();
-      _helicity_selection_weights[i] *= std::pow(var, beta);
+      _hel_selection_weights[i] *= std::pow(var, beta);
     }
     per_helicity_results[i].clear();
-    sum += _helicity_selection_weights[i];
+    sum += _hel_selection_weights[i];
   }
 
   for (size_t i {0}; i < n_active_hels; ++i)
-    _helicity_selection_weights[i] /= sum;
+    _hel_selection_weights[i] /= sum;
 }

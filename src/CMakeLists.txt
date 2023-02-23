@@ -22,6 +22,9 @@ set(PEPPER_LIB_SOURCES
   histogram.h
   process.h
   process.cpp
+  process_kernel.h
+  process_integrator.h
+  process_integrator.cpp
   cuda_utilities.h
   cuda_utilities.cpp
   utilities.h
@@ -125,6 +128,7 @@ if (CUDA_FOUND)
     cvec4.cpp
     helicity_configurations.cpp
     main.cpp
+    process.cpp
     rambo.cpp
     recursion.cpp
     rng.cpp

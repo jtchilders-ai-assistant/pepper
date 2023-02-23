@@ -38,6 +38,9 @@ public:
   // The default implementation prints an error and aborts execution.
   virtual void set_fixed_momenta(std::vector<Vec4>);
 
+  // Optionally reserve n random numbers to be generated for each event.
+  virtual int n_random_numbers() const { return 0; }
+
 protected:
   double e_cms;
   double should_optimise {false};
