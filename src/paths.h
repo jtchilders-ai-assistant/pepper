@@ -15,6 +15,8 @@ extern std::string logs;
 
 void create_paths(const Settings&, const Process&);
 
+void erase_cache();
+
 } // namespace Paths
 
 #endif

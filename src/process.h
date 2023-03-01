@@ -173,7 +173,6 @@ private:
   // optimisation
   bool should_optimise_event_generation {true};
   bool should_optimise_event_unweighting {true};
-  bool should_optimise_helicity_integrator {true};
   double phasespace_efficiency {1.0};
 
   // summing and sampling

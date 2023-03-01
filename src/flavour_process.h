@@ -62,6 +62,10 @@ public:
   {
     return _hel_selection_weights[i];
   }
+  double& helicity_selection_weight(int i)
+  {
+    return _hel_selection_weights[i];
+  }
   void init_default_selection_weights();
   void init_default_selection_weights(int);
   void set_selection_weights_from_means();

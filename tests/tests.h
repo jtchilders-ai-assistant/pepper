@@ -2,8 +2,10 @@
 #include "doctest.h"
 
 #include "src/settings.h"
+#include "src/sm.h"
 
 // this global Settings instance can be used by all tests after including
-// common_settings.h; this e.g. allows to set the verbosity from the command
+// tests.h; this e.g. allows to set the verbosity from the command
 // line and ensure that this is applied throughout all tests
 extern Settings settings;
+extern SM_parameters sm;

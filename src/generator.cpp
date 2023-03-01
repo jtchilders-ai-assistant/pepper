@@ -180,11 +180,13 @@ void Generator::fill_rng(Event_data& _evt)
   // Of course, pulling all random numbers is overkill, since we only need the
   // one accessed by Event_data::r_proc() and Event_data::r_flav_proc().
   // However, for now we are only interested in getting correct results.
+#if CUDA_FOUND
   if (proc.n_procs() > 1 || pdf.enabled()) {
     WARN_ONCE("Pulling random numbers from device due to missing device "
               "implementation.");
     evt.pull_random_numbers_from_device();
   }
+#endif
 }
 
 void Generator::optimise_event_generation()
@@ -301,9 +303,6 @@ void Generator::setup_and_optimise_event_unweighting()
         evt.pull_weights_from_device();
         evt.pull_me2_from_device();
 
-        // get helicities
-        auto hels = evt.active_hel_conf_indexes();
-
         // update running Monte-Carlo sums and fill weight histogram
         for (int i {0}; i < batch_size; ++i) {
           // TODO: Use w (= phase space weight * me2) instead of w (= phase
@@ -359,11 +358,11 @@ MC_result Generator::generate_batches(int n_batches)
   if (event_writer)
     event_writer->initialise(proc);
 
-  // TODO: add intermediate outputs
   rng.reset();
 
-  for (int b {0}, n_zero_batches_since_last_event_output {0}; b < n_batches;
-       ++b) {
+  for (int b {0}, n_zero_batches_since_last_event_output {0},
+       print_interval {1};
+       b < n_batches; ++b) {
     fill_rng(evt);
     proc.reset_me2(evt);
 
@@ -445,13 +444,21 @@ MC_result Generator::generate_batches(int n_batches)
       }
       write_events_duration += timer.elapsed();
     }
+    if ((b + 1) % print_interval == 0) {
+      INFO(result);
+      if (b + 1 == 10 * print_interval)
+        print_interval *= 10;
+    }
   }
 
   if (event_writer)
     event_writer->finalise();
 
   result.mpi_sum();
-  INFO(result);
+  if (Mpi::n_ranks() > 1 && Mpi::is_main_rank()) {
+    INFO("Combined cross section for all nodes:");
+    INFO(result);
+  }
 
   double ps_eff {1.0};
   if (result.n_trials > 0)

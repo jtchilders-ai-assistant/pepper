@@ -1,6 +1,7 @@
 if (CUDA_FOUND)
   set_source_files_properties(
     main.cpp
+    cache.cpp
     matrix_elements.cpp
     PROPERTIES LANGUAGE CUDA)
 endif()
@@ -12,6 +13,7 @@ add_executable(pepper_test
   tests.h
   doctest.h
   # implementation files containing tests
+  cache.cpp
   math.cpp
   permutations.cpp
   matrix_elements.cpp

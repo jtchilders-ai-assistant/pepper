@@ -44,6 +44,19 @@ struct MC_result {
   double stddev() const;
   void mpi_sum();
 
+  friend bool operator==(const MC_result& lhs, const MC_result& rhs)
+  {
+    return (lhs.sum == rhs.sum &&
+            lhs.sum2 == rhs.sum2 &&
+            lhs.n_trials == rhs.n_trials &&
+            lhs.n_nonzero_after_cuts == rhs.n_nonzero_after_cuts &&
+            lhs.n_nonzero == rhs.n_nonzero);
+  }
+  friend bool operator!=(const MC_result& lhs, const MC_result& rhs)
+  {
+    return !(lhs == rhs);
+  }
+
   MC_result& operator+=(const MC_result&);
   friend MC_result operator+(MC_result lhs, const MC_result& rhs)
   {
