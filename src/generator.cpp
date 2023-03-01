@@ -358,11 +358,11 @@ MC_result Generator::generate_batches(int n_batches)
   if (event_writer)
     event_writer->initialise(proc);
 
-  // TODO: add intermediate outputs
   rng.reset();
 
-  for (int b {0}, n_zero_batches_since_last_event_output {0}; b < n_batches;
-       ++b) {
+  for (int b {0}, n_zero_batches_since_last_event_output {0},
+       print_interval {1};
+       b < n_batches; ++b) {
     fill_rng(evt);
     proc.reset_me2(evt);
 
@@ -444,13 +444,21 @@ MC_result Generator::generate_batches(int n_batches)
       }
       write_events_duration += timer.elapsed();
     }
+    if ((b + 1) % print_interval == 0) {
+      INFO(result);
+      if (b + 1 == 10 * print_interval)
+        print_interval *= 10;
+    }
   }
 
   if (event_writer)
     event_writer->finalise();
 
   result.mpi_sum();
-  INFO(result);
+  if (Mpi::n_ranks() > 1 && Mpi::is_main_rank()) {
+    INFO("Combined cross section for all nodes:");
+    INFO(result);
+  }
 
   double ps_eff {1.0};
   if (result.n_trials > 0)
