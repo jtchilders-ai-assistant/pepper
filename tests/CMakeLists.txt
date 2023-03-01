@@ -1,6 +1,7 @@
 if (CUDA_FOUND)
   set_source_files_properties(
     main.cpp
+    cache.cpp
     matrix_elements.cpp
     PROPERTIES LANGUAGE CUDA)
 endif()
