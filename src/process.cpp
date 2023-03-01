@@ -217,7 +217,6 @@ void Process::stop_optimisation()
 {
   optimising = false;
   should_optimise_event_generation = false;
-  should_optimise_helicity_integrator = false;
   for (int i {0}; i < _n_procs; ++i) {
     partial_mean_weights[i] =
         partial_results[i].sum / partial_results[i].n_nonzero;
