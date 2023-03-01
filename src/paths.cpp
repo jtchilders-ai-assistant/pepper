@@ -35,4 +35,9 @@ void create_paths(const Settings& s, const Process& proc)
   fs::create_directories({logs});
 }
 
+void erase_cache()
+{
+  fs::remove_all("pepper_cache");
+}
+
 } // namespace Paths

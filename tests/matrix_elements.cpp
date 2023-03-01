@@ -11,8 +11,6 @@
 
 #include "phase_space_points.h"
 
-static SM_parameters sm;
-
 Settings me_settings()
 {
   // Adapt common test settings for matrix element tests

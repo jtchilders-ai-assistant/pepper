@@ -12,6 +12,7 @@ add_executable(pepper_test
   tests.h
   doctest.h
   # implementation files containing tests
+  cache.cpp
   math.cpp
   permutations.cpp
   matrix_elements.cpp
