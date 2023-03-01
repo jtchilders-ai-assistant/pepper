@@ -160,6 +160,12 @@ Process::Process(Settings& s, const SM_parameters& sm)
 
       set_selection_weights_from_stream(file);
 
+      for (int i {0}; i < _n_procs; ++i) {
+        const int n_hel_enabled {helicities_masks[i].n_enabled()};
+        for (int j {0}; j < n_hel_enabled; ++j)
+          file >> procs[i].helicity_selection_weight(j);
+      }
+
       should_optimise_event_generation = false;
     }
 
@@ -228,7 +234,6 @@ void Process::stop_optimisation()
     procs[i].helicity_mc_results().clear();
   }
 
-  // TODO: also write helicity selection weights to file
   if (Mpi::is_main_rank()) {
     fs::path evtgen_path {Paths::cache + "/event_generation"};
     std::ofstream file {evtgen_path.string()};
@@ -239,6 +244,12 @@ void Process::stop_optimisation()
       file << partial_mean_weights[i] << '\n';
 
     write_selection_weights_to_stream(file);
+
+    for (int i {0}; i < _n_procs; ++i) {
+      const int n_hel_enabled {helicities_masks[i].n_enabled()};
+      for (int j {0}; j < n_hel_enabled; ++j)
+        file << procs[i].helicity_selection_weight(j) << '\n';
+    }
   }
 }
 
