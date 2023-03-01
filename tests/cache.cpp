@@ -21,8 +21,11 @@ DOCTEST_TEST_CASE("cache test")
   // the event generation
   s.event_output_disabled = true;
   // make sure there are some non-zero events
-  s.n_batches = 10;
-  s.batch_size = 100;
+  s.n_batches = 250;
+  s.batch_size = 96;
+  // make the test as fast, but not entirely trivial
+  s.phase_space_settings.optimisation.n_iter = 3;
+  s.phase_space_settings.integration.n_iter = 3;
 
   // run making sure that there is no cache to be read in
   Paths::erase_cache();
@@ -30,6 +33,11 @@ DOCTEST_TEST_CASE("cache test")
 
   // run again, this will now use the cache produced previously
   const MC_result result_with_cache {generate_result(s)};
+
+  // make sure there are enough nonzero events available for a meaningful test
+  if (result_with_cache.n_nonzero < 10)
+    DOCTEST_FAIL("There are not enough non-zero events to test. Increase "
+                 "n_batches or batch_size for this test case.");
 
   DOCTEST_CHECK(result_without_cache.sum ==
                 doctest::Approx(result_with_cache.sum));
