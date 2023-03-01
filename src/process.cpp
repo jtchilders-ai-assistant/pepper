@@ -12,9 +12,6 @@ namespace fs = std::filesystem;
 
 Process::Process(Settings& s, const SM_parameters& sm)
 {
-  // TODO: finalise extracting optimisation data handling (for adapting the
-  // selection weights) from Generator to this class
-
   // TODO: replace the file read-in with a native mapping construction
   if (s.process_file != "") {
 
