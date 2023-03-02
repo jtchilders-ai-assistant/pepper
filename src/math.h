@@ -71,7 +71,22 @@ struct MC_result {
     n_nonzero = 0;
   }
 
+  // (nicely formatted) stream operation, use the proxy returned by raw()
+  // instead to print the data on one line, without any formatting
   friend std::ostream& operator<<(std::ostream& os, const MC_result&);
+
+  // a raw printing wrapper; this is never instantiated explicitly, but only
+  // used via the public raw() member function defined below
+  struct Raw_printer {
+    Raw_printer(MC_result& d) : data {d} {}
+    friend std::ostream& operator<<(std::ostream& os, const Raw_printer&);
+    friend std::istream& operator>>(std::istream& os, Raw_printer);
+    MC_result& data;
+  };
+
+  // define raw data printing without any formatting, use it like this:
+  // println(mc_result.raw());
+  Raw_printer raw() { return Raw_printer {*this}; }
 };
 
 template <typename T> CUDA_CALLABLE T square(T x) { return x * x; }

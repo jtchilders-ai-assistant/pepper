@@ -78,6 +78,19 @@ std::ostream& operator<<(std::ostream& os, const MC_result& res)
   return os;
 }
 
+std::ostream& operator<<(std::ostream& os, const MC_result::Raw_printer& raw)
+{
+  return os << raw.data.sum << ' ' << raw.data.sum2 << ' ' << raw.data.n_trials
+            << ' ' << raw.data.n_nonzero_after_cuts << ' '
+            << raw.data.n_nonzero;
+}
+
+std::istream& operator>>(std::istream& os, MC_result::Raw_printer raw)
+{
+  return os >> raw.data.sum >> raw.data.sum2 >> raw.data.n_trials >>
+         raw.data.n_nonzero_after_cuts >> raw.data.n_nonzero;
+}
+
 std::vector<int> revert_perm(const std::vector<int>& perm)
 {
   const size_t n {perm.size()};
