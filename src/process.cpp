@@ -149,9 +149,13 @@ Process::Process(Settings& s, const SM_parameters& sm)
       file >> _expected_efficiency;
       VERBOSE("-> expected overall efficiency: ", _expected_efficiency * 100, " %");
 
+      // read partial results and set partial mean weights accordingly
+      partial_results.resize(_n_procs);
       partial_mean_weights.resize(_n_procs);
       for (int i {0}; i < _n_procs; ++i) {
-        file >> partial_mean_weights[i];
+        file >> partial_results[i].raw();
+        partial_mean_weights[i] =
+            partial_results[i].sum / partial_results[i].n_nonzero;
         VERBOSE("-> ", procs[i].uid(), ": w_mean = ", partial_mean_weights[i]);
       }
 
@@ -176,6 +180,13 @@ Process::Process(Settings& s, const SM_parameters& sm)
         file >> _expected_efficiency;
         VERBOSE("-> expected overall efficiency: ", _expected_efficiency * 100, " %");
 
+        // read partial results
+        partial_results.resize(_n_procs);
+        for (int i {0}; i < _n_procs; ++i) {
+          file >> partial_results[i].raw();
+        }
+
+        // read partial max weights
         partial_max_weights.resize(_n_procs);
         for (int i {0}; i < _n_procs; ++i) {
           file >> partial_max_weights[i];
@@ -222,7 +233,6 @@ void Process::stop_optimisation()
         partial_results[i].sum / partial_results[i].n_nonzero;
     ps_generator(i).stop_optimisation();
   }
-  partial_results.clear();
   phasespace_efficiency = double(result.n_nonzero) / result.n_trials;
   _expected_efficiency = phasespace_efficiency;
 
@@ -237,7 +247,7 @@ void Process::stop_optimisation()
     file << _expected_efficiency << '\n';
 
     for (int i {0}; i < _n_procs; ++i)
-      file << partial_mean_weights[i] << '\n';
+      file << partial_results[i].raw() << '\n';
 
     write_selection_weights_to_stream(file);
 
@@ -254,6 +264,7 @@ void Process::start_integration()
   integrating = true;
   partial_find_max_results.resize(_n_procs);
   partial_max_weights.resize(_n_procs, std::numeric_limits<double>::lowest());
+  partial_results.clear();
   partial_results.resize(_n_procs);
 }
 
@@ -274,6 +285,11 @@ void Process::stop_integration()
 
     file << _expected_efficiency << '\n';
 
+    // write partial results
+    for (int i {0}; i < _n_procs; ++i)
+      file << partial_results[i].raw() << '\n';
+
+    // write partial max weights 
     for (int i {0}; i < _n_procs; ++i)
       file << unweighters[i].w_max / sampling_factor(i) << '\n';
 
@@ -325,7 +341,7 @@ void Process::stop_iteration()
   iter_result.clear();
 
   int idx = 0;
-  for (auto res : partial_results) {
+  for (const auto& res : partial_results) {
     double rel_unc {1.0};
     if (res.mean() != 0.0)
       rel_unc = res.stddev() / res.mean();
