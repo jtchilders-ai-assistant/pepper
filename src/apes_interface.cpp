@@ -11,7 +11,7 @@ std::vector<int> combine(int i, int j)
   if (i == 21 && j == 21)
     return {21};
   if ((i == 11 && j == -11) || (i == -11 && j == 11))
-    return {23};
+    return {22,23};
   if (i == -j) {
     return {21};
   }
@@ -43,6 +43,10 @@ void Apes::set_model_masses(apes::Model& model)
   // Bosons
   model.Mass(21) = 0;
   model.Width(21) = 0;
+
+  model.Mass(22) = 0;
+  model.Width(22) = 0;
+
   model.Mass(23) = 91;
   model.Width(23) = 2.5;
 
@@ -186,6 +190,7 @@ Apes::Apes(const Flavour_process& proc, const Settings& s)
   // set some of the remaining multi-channel parameters
   auto& params = integrator.Parameters();
   params.max_bins = settings.max_vegas_bins;
+  params.beta = 1.0;
   params.should_optimize = true;
 
   nchannels = integrator.NChannels();
