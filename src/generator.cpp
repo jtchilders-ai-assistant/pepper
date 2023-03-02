@@ -30,7 +30,7 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
     active_neutral_gauge_bosons.push_back(Z);
 
   if (s.batch_size * s.n_batches > 0)
-    event_writer = create_event_writer(s);
+    event_writer = create_event_writer(s, sm);
 }
 
 Generator::~Generator()
