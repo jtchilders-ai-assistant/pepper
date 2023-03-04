@@ -1,9 +1,11 @@
 #include "process_integrator.h"
 #include "mpi.h"
 #include "paths.h"
+#include "print.h"
 #include "process.h"
 
 #include <fstream>
+#include <limits>
 
 Process_integrator::Process_integrator(Process& _proc,
                                        bool _diagnostic_output_enabled)
@@ -34,25 +36,37 @@ void Process_integrator::stop()
 
   // find maximum weight for each flavour process group, applying the condition
   // that only one permille of the cross section is allowed to come from events
-  // with a weight larger than that maximum weight (epsilon prescription)
+  // with a weight larger than that maximum weight (epsilon prescription);
+  // working with the histogram, this means that we reverse-iterate over bins,
+  // calculating the cumulative area, until it is larger than 0.001 times the
+  // sum of weights in the histogram; at that point, the respective upper bin
+  // edge is our reduced weight maximum
   for (int i {0}; i < n_procs; ++i) {
-    const auto& res_i = proc.partial_find_max_results[i];
-    const double non_overweight_weight_sum {0.999 * res_i.mean()};
+
+    const double mean_weight_i = proc.partial_mean_weights[i];
+
+    const double allowed_overweight_weight_sum {
+        0.001 * proc.partial_find_max_results[i].sum};
+
     const auto& h_i = weight_histograms[i];
-    const double mean_weight_i = res_i.sum / res_i.n_nonzero;
-    double sum {0.0};
-    double w_max_from_histo {1.0e6 * mean_weight_i};
-    double last_nonzero {w_max_from_histo};
-    for (auto x : indexed(h_i, boost::histogram::coverage::all)) {
-      sum += (*x) * x.bin(0).lower();
-      if (sum >= non_overweight_weight_sum) {
-        w_max_from_histo = x.bin(0).upper() * mean_weight_i;
+
+    // Find maximum weight from the histogram using the algorithm described
+    // above, starting from the overflow bin ...
+    double w_max_from_histo {std::numeric_limits<double>::max()};
+    double sum {h_i.axis(0).bin(h_i.size() - 2).lower() * h_i[h_i.size() - 2] *
+                mean_weight_i};
+    if (sum > 0.0) {
+      WARN("A weight histogram overflow is not empty. We will assume the "
+           "weight of the events within it to be 1e6 times the mean weight.");
+    }
+    // ... and then working our way in reverse order through the other bins.
+    for (int b {static_cast<int>(h_i.size() - 3)}; b >= 0; b--) {
+      sum += h_i.axis(0).bin(b).center() * h_i[b] * mean_weight_i;
+      if (sum > allowed_overweight_weight_sum) {
+        w_max_from_histo = h_i.axis(0).bin(b).center() * mean_weight_i;
         break;
       }
-      if ((*x) > 0)
-        last_nonzero = x.bin(0).upper() * mean_weight_i;
     }
-    w_max_from_histo = std::min(w_max_from_histo, last_nonzero);
     // If we select the last filled bin to determine w_max_from_histo and then
     // take the right bin edge, we have w_max_from_histo > w_max. In that case,
     // we just use w_max.
