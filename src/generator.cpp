@@ -456,9 +456,12 @@ MC_result Generator::generate_batches(int n_batches)
 
   result.mpi_sum();
   if (Mpi::n_ranks() > 1 && Mpi::is_main_rank()) {
-    INFO("Combined cross section for all nodes:");
-    INFO(result);
+    INFO("Final cross section for all nodes:");
   }
+  else {
+    INFO("Final cross section:");
+  }
+  INFO(result);
 
   double ps_eff {1.0};
   if (result.n_trials > 0)
