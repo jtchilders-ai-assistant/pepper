@@ -383,7 +383,7 @@ void Process::update_iter_weights(double summed_weight)
 
   if (weight != 0.0 && integrating) {
     partial_max_weights[_current] =
-        std::max(partial_max_weights[_current], summed_weight);
+        std::max(partial_max_weights[_current], std::abs(summed_weight));
   }
 }
 

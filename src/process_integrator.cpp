@@ -86,7 +86,7 @@ void Process_integrator::add_weight(double weight)
 {
   if (weight != 0.0) {
     const int idx {proc.current()};
-    weight_histograms[idx](weight / proc.partial_mean_weights[idx]);
+    weight_histograms[idx](std::abs(weight / proc.partial_mean_weights[idx]));
   }
 
   proc.update_iter_weights(weight);
