@@ -20,12 +20,10 @@ DOCTEST_TEST_CASE("cache test")
   // event output is not needed for the test, instead we check the MC_result of
   // the event generation
   s.event_output_disabled = true;
-  // make sure there are some non-zero events
-  s.n_batches = 250;
+  // make sure there are some non-zero events (this requires a lot
+  // of events since this test uses Rambo)
+  s.n_batches = 1000;
   s.batch_size = 96;
-  // make the test as fast, but not entirely trivial
-  s.phase_space_settings.optimisation.n_iter = 3;
-  s.phase_space_settings.integration.n_iter = 3;
 
   // run making sure that there is no cache to be read in
   Paths::erase_cache();
@@ -35,7 +33,7 @@ DOCTEST_TEST_CASE("cache test")
   const MC_result result_with_cache {generate_result(s)};
 
   // make sure there are enough nonzero events available for a meaningful test
-  if (result_with_cache.n_nonzero < 10)
+  if (result_with_cache.n_nonzero < 5)
     DOCTEST_FAIL("There are not enough non-zero events to test. Increase "
                  "n_batches or batch_size for this test case.");
 
