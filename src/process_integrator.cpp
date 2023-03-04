@@ -69,7 +69,7 @@ void Process_integrator::stop()
         std::ofstream f {Paths::diagnostics + "/weight_histogram_" +
                          proc[i].uid() + ".csv"};
         f << "#mean_weight=" << proc.partial_mean_weights[i] << '\n';
-        f << "#n_events=" << proc.partial_results[i].n_trials << '\n';
+        f << "#n_events=" << proc.partial_find_max_results[i].n_nonzero << '\n';
         f << "Weight (left bin edge),Number of events\n";
         for (auto x :
              indexed(weight_histograms[i], boost::histogram::coverage::all)) {
