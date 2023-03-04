@@ -82,8 +82,10 @@ void Process_integrator::stop()
         // output weight histogram in CSV format
         std::ofstream f {Paths::diagnostics + "/weight_histogram_" +
                          proc[i].uid() + ".csv"};
-        f << "#mean_weight=" << proc.partial_mean_weights[i] << '\n';
+        f << "#w_mean=" << proc.partial_mean_weights[i] << '\n';
         f << "#n_events=" << proc.partial_find_max_results[i].n_nonzero << '\n';
+        f << "#w_max=" << proc.partial_max_weights[i] << '\n';
+        f << "#generator=Pepper\n";
         f << "Weight (left bin edge),Number of events\n";
         for (auto x :
              indexed(weight_histograms[i], boost::histogram::coverage::all)) {
