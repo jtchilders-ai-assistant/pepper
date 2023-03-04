@@ -90,8 +90,7 @@ Colour_factor_form_file_generator::Colour_factor_form_file_generator(
   file.open("colorfactor_" + process_str + ".frm");
   size_t ncfs = cfs.size();
   file << Form::form_start << std::endl;
-  int norm = pow(2, proc.n_quark_pairs()) * pow(3, 2 * proc.n_gluons());
-  norm = 1;
+  int norm = 1;
   if (melia_perm_size % 2 == 1 && proc.n_quark_pairs() != 0)
     norm = -1;
   for (size_t i(0); i < ncfs; ++i)
