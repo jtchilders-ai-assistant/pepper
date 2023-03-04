@@ -178,7 +178,7 @@ Process::Process(Settings& s, const SM_parameters& sm)
         std::ifstream file {unweighting_path.string()};
 
         file >> _expected_efficiency;
-        VERBOSE("-> expected overall efficiency: ", _expected_efficiency * 100, " %");
+        VERBOSE("-> expected overall efficiency = ", _expected_efficiency * 100, " %");
 
         // read partial results
         partial_results.resize(_n_procs);
@@ -295,22 +295,23 @@ void Process::stop_integration()
 
     write_selection_weights_to_stream(file);
   }
-  VERBOSE("-> maximum weights: ", partial_max_weights);
-  // compute and print the partial unweighting efficiencies
-  // as well as the expected mean unweighting efficiencies
-  const double sum_of_wmax {std::accumulate(partial_max_weights.cbegin(),
-                                            partial_max_weights.cend(), 0.0)};
-  double mean_unw_eff {0};
-  VERBOSE("Expected unweighting efficiencies:");
-  for (int i {0}; i < _n_procs; ++i) {
-    const auto res_i = partial_find_max_results[i];
-    const double mean_weight_i = res_i.sum / res_i.n_nonzero;
-    mean_unw_eff += mean_weight_i / sum_of_wmax;
-    VERBOSE(" -> ", procs[i].uid(),
-            ", unw eff = ", mean_weight_i / partial_max_weights[i] * 100, " %");
+
+  // print verbose info about weight maxima und expected unweighting
+  // efficiencies
+  if (Msg::verbosity >= Msg::Verbosity::verbose) {
+    VERBOSE("Expected unweighting efficiencies per process:");
+    for (int i {0}; i < _n_procs; ++i) {
+      const auto res_i = partial_find_max_results[i];
+      // TODO: It would be more precise to also keep track of the sum of
+      // absolute weights, and use that here, i.e. calculating eff = <|w|> /
+      // w_max. We could also use that information for the scaling of the weight
+      // histograms.
+      const double mean_weight_i = res_i.sum / res_i.n_nonzero;
+      VERBOSE(" -> ", procs[i].uid(),
+              ": expected unweighting efficiency = ", mean_weight_i / partial_max_weights[i] * 100,
+              " %, w_max = ", partial_max_weights[i]);
+    }
   }
-  // compute estimate mean unw. eff
-  VERBOSE(" -> mean : ", mean_unw_eff * 100, " %");
 
   integrating = false;
   should_optimise_event_unweighting = false;
@@ -383,7 +384,7 @@ void Process::update_iter_weights(double summed_weight)
 
   if (weight != 0.0 && integrating) {
     partial_max_weights[_current] =
-        std::max(partial_max_weights[_current], summed_weight);
+        std::max(partial_max_weights[_current], std::abs(summed_weight));
   }
 }
 

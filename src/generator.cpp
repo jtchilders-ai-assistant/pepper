@@ -439,7 +439,7 @@ MC_result Generator::generate_batches(int n_batches)
           // We do not want to end with an all-zero batch, as this would break
           // the normalisation of our event writeout. So, try again.
           VERBOSE("Last batch was zero. Continue to end on a batch with at least one non-zero event");
-          b--;
+          n_batches++;
         }
       }
       write_events_duration += timer.elapsed();
@@ -456,9 +456,12 @@ MC_result Generator::generate_batches(int n_batches)
 
   result.mpi_sum();
   if (Mpi::n_ranks() > 1 && Mpi::is_main_rank()) {
-    INFO("Combined cross section for all nodes:");
-    INFO(result);
+    INFO("Final cross section for all nodes:");
   }
+  else {
+    INFO("Final cross section:");
+  }
+  INFO(result);
 
   double ps_eff {1.0};
   if (result.n_trials > 0)
