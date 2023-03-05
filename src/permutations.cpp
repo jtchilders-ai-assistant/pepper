@@ -1,10 +1,10 @@
 #include "permutations.h"
 #include "config.h"
-#include "math.h"
-#include "melia_dyck_generator.h"
-#include "melia_dyck_permutator.h"
-#include "print.h"
 #include "flavour_process.h"
+#include "math.h"
+#include "melia_dyck_permutator.h"
+#include "melia_dyck_words.h"
+#include "print.h"
 #include "sm.h"
 #include <cassert>
 #include <numeric>
@@ -13,14 +13,16 @@
 Permutations::Permutations(const Flavour_process& proc)
     : _perm_size {proc.n_ptcl()}
 {
-  Melia_dyck_generator dyck_gen {proc};
-  std::vector<std::vector<int>> dyck_arrays = dyck_gen.generate();
+  Melia_dyck_words dyck_words {proc};
+
+  // number of elements for a given Melia permutation (= number of QCD
+  // particles)
+  const int melia_perm_size {proc.n_qcd()};
 
   // Calculate the number of Melia QCD permutations.
   int symm_fac = 1;
-  for (auto kv : proc.quark_pair_counts())
-    symm_fac *= factorial(kv.second);
-  const int melia_perm_size {proc.n_qcd()};
+  for (const auto& [key, value] : proc.quark_pair_counts())
+    symm_fac *= factorial(value);
   n_qcdperm =
       factorial(melia_perm_size - 2) / factorial(proc.n_quark_pairs()) * symm_fac;
 
@@ -28,25 +30,22 @@ Permutations::Permutations(const Flavour_process& proc)
   // did not come up with a formula that also takes into account the QED
   // insertions correctly). But let's at least reserve enough space to store
   // all QCD permutations, since that gives us a lower limit.
-  permutations.reserve(n_qcdperm * dyck_arrays[0].size());
+  permutations.reserve(n_qcdperm * dyck_words()[0].size());
 
   // There are exactly n_qcdperm non-trivial signs (see below), so we can use
   // resize().
   signs.resize(n_qcdperm);
 
-  auto base_dyck = dyck_gen.base();
-  auto flavoured_base_dyck = dyck_gen.flavoured_base();
-  auto proc_to_base_perm = dyck_gen.proc_to_base_perm();
-
   int melia_perm_idx {0};
   // Iterate dyck words, as a first step to find all permutations required by
   // the Melia basis.
-  for (const auto& dyck_array : dyck_arrays) {
-    auto base_to_current_dyck_perm = dyck_gen.from_base_perm(dyck_array);
+  for (const auto& dyck_array : dyck_words()) {
+    auto base_to_current_dyck_perm = dyck_words.from_base_perm(dyck_array);
     // Permute flavoured dyck word accordingly
     std::vector<Ptcl_num> flavour_dyck_array(melia_perm_size, -1);
     for (int i {0}; i < melia_perm_size; ++i) {
-      flavour_dyck_array[base_to_current_dyck_perm[i]] = flavoured_base_dyck[i];
+      flavour_dyck_array[base_to_current_dyck_perm[i]] =
+          dyck_words.flavoured_base()[i];
     }
     // Now iterate over permutations within each dyck word. With that, all QCD
     // permutations required by the Melia basis will be processed.
@@ -55,8 +54,8 @@ Permutations::Permutations(const Flavour_process& proc)
     do {
       const auto quark_pair_and_gluon_perm = dyck_permutator.current();
       const auto melia_perm =
-          concat_perms(proc_to_base_perm, base_to_current_dyck_perm,
-                       quark_pair_and_gluon_perm);
+          concat_perms(dyck_words.proc_to_base_perm(),
+                       base_to_current_dyck_perm, quark_pair_and_gluon_perm);
 
       // Now, given the Melia QCD permutation, append the permutations of all
       // particles corresponding to it, including non-coloured particles.
@@ -79,8 +78,8 @@ Permutations::Permutations(const Flavour_process& proc)
           if (combined[id] > combined[id + 1]) {
             std::swap(combined[id], combined[id + 1]);
             tswaps++;
-            if (base_dyck[combined[id]] != GLUON &&
-                base_dyck[combined[id + 1]] != GLUON)
+            if (dyck_words.base()[combined[id]] != GLUON &&
+                dyck_words.base()[combined[id + 1]] != GLUON)
               rswaps++; // only add sign for spinor swap
           }
         }

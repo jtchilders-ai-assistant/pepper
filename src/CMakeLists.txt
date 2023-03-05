@@ -50,8 +50,8 @@ set(PEPPER_LIB_SOURCES
   permutations.h
   melia_dyck_permutator.cpp
   melia_dyck_permutator.h
-  melia_dyck_generator.cpp
-  melia_dyck_generator.h
+  melia_dyck_words.cpp
+  melia_dyck_words.h
   phase_space.cpp
   phase_space.h
   rambo.cpp
