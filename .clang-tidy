@@ -1,0 +1,2 @@
+---
+Checks: 'clang-diagnostic-*,clang-analyzer-*,bugprone-*,cppcoreguidelines-*,mpi-*,performance-*,portability-*,readability-*'
