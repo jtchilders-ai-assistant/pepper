@@ -11,7 +11,6 @@
 #include "permutations.h"
 #include "recursion.h"
 #include "sm.h"
-#include "vcl_vec4.h"
 
 CUDA_CALLABLE inline void
 prepare_momenta_kernel(KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
