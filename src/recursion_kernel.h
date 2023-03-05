@@ -541,14 +541,8 @@ inline void evaluate_massless_quark_propagator_kernel(KERNEL_EVT_DATA_T& evt,
       lower = -s0 * p_perp - s1 * p_minus;
     }
   }
-  if (h == Helicity::plus) {
-    evt.internal_c0(i, i1) = prefac * upper;
-    evt.internal_c1(i, i1) = prefac * lower;
-  }
-  else {
-    evt.internal_c0(i, i1) = prefac * upper;
-    evt.internal_c1(i, i1) = prefac * lower;
-  }
+  evt.internal_c0(i, i1) = prefac * upper;
+  evt.internal_c1(i, i1) = prefac * lower;
   evt.internal_c2(i, i1) = 0.0;
   evt.internal_c3(i, i1) = 0.0;
 }
@@ -817,10 +811,8 @@ inline void evaluate_3_vertex(KERNEL_EVT_DATA_T& evt, int i, int i1, int i2,
   if (p1 == GLUON && p2 == GLUON) {
     evaluate_ggg_vertex_kernel(evt, i, i1, i2, i3);
   }
-  else if ((p1 == GLUON && is_quark(p2)) || (p2 == GLUON && is_quark(p1))) {
-    evaluate_fvf_vertex(evt, i, i1, i2, i3, p1, p2, d);
-  }
-  else if ((is_neutral_gauge_boson(p1) && is_fermion(p2)) ||
+  else if ((p1 == GLUON && is_quark(p2)) || (p2 == GLUON && is_quark(p1)) ||
+           (is_neutral_gauge_boson(p1) && is_fermion(p2)) ||
            (is_neutral_gauge_boson(p2) && is_fermion(p1))) {
     evaluate_fvf_vertex(evt, i, i1, i2, i3, p1, p2, d);
   }
