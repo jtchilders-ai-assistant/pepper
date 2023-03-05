@@ -47,11 +47,21 @@ Pepper tries to find the following external packages:
 - `HepMC3`
 - `HDF5`
 - `MPI`
-- `Chili`
+- `CHILI`
 - `LHAPDF`
 
-To prevent Pepper from finding those packages:
+Use the following option to manually specify
+the location of a package,
+e.g. if it is not in a standard location:
+```
+cmake -D<PACKAGE>_ROOT=/path/to/package/prefix
+```
+
+You can prevent Pepper from trying to find these packages:
 ```
 cmake -D<PACKAGE>_DISABLED=TRUE
 ```
-where `<PACKAGE>` is one of the above package names in all-caps.
+
+For both `<PACKAGE>_ROOT` and `<PACKAGE>_DISABLED` options,
+`<PACKAGE>` is one of the above listed packages,
+and must be given case-sensitively.
