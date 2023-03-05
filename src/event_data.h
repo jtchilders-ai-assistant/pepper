@@ -425,9 +425,10 @@ void configure_helicity_state_counts(T& data,
 }
 
 template <typename T>
-void configure_weight_storage(T& data)
+void configure_weight_and_me2_storage(T& data)
 {
   data.w.resize(data.batch_size, 1.0);
+  data.me2.resize(data.batch_size, 1.0);
 }
 
 template <typename T>
@@ -459,8 +460,6 @@ void configure_current_storage(T& data)
 template <typename T>
 void configure_storage(T& data, const Helicity_treatment hel_treatment)
 {
-  configure_weight_storage(data);
-
   // Random numbers for sampling momenta
   int n_random_numbers {data.batch_size * data.n_phase_space_random_numbers};
   // TODO: Make the following two dependent on the unweighting_disabled and

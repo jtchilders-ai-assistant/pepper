@@ -51,7 +51,6 @@ struct has_zero_product
 
 void Event_data::pull_nonzero_events_from_device()
 {
-  detail::configure_weight_storage(h);
   detail::configure_momentum_storage(h);
 
   // Remove events that have a zero weight and Copy over events with a non-zero
@@ -102,7 +101,6 @@ void Event_data::pull_random_numbers_from_device()
 
 void Event_data::pull_weights_from_device()
 {
-  detail::configure_weight_storage(h);
   thrust::copy(d->w.begin(), d->w.end(), &w(0));
 }
 

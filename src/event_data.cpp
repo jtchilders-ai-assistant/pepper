@@ -56,13 +56,8 @@ void Event_data::initialise_host_data(const Process& proc_group,
 #if !CUDA_FOUND
   detail::configure_storage(h, hel_settings.treatment);
 #endif
-
   detail::configure_particle_and_helicity_storage(h, hel_settings.treatment);
-
-  // TODO: do we really need to allocate that storage on the host/device
-  // explicitly?  Shouldn't this live in configure_storage, such that *only*
-  // the host or *only* the device do that allocation?
-  h.me2.resize(_batch_size, 0.0);
+  detail::configure_weight_and_me2_storage(h);
 
   // For now, flavour channels are only sampled on the host. Therefore we
   // allocate the storage here, unconditionally. Note that this will change
