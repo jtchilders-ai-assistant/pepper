@@ -1,6 +1,6 @@
 if (NOT CHILI_DISABLED)
 
-  find_package(CHILI)
+  find_package(CHILI QUIET)
 
   if (CHILI_FOUND)
 
