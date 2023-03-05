@@ -20,6 +20,12 @@ public:
 
   Vec3 vec3() const { return {(*this)[1], (*this)[2], (*this)[3]}; }
 
+  double signed_abs() const
+  {
+    const double _abs2 {abs2()};
+    return (_abs2 < 0.0 ? -1.0 : 1.0) * std::sqrt(std::abs(_abs2));
+  };
+
   double abs() const { return std::sqrt(abs2()); };
 
   double abs2() const { return (*this) * (*this); };
