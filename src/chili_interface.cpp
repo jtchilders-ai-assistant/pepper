@@ -1,4 +1,4 @@
-#include "apes_interface.h"
+#include "chili_interface.h"
 #include "cuts.h"
 #include "settings.h"
 #include "sm.h"
@@ -26,9 +26,9 @@ std::vector<int> combine(int i, int j)
   return {};
 }
 
-void Apes::set_model_masses(apes::Model& model)
+void Chili::set_model_masses(chili::Model& model)
 {
-  // We need to tell Apes, which particles are combinable, as well as their
+  // We need to tell Chili, which particles are combinable, as well as their
   // respective masses and widths.
   // TODO: either take this from sm, or use the same model throughout
 
@@ -59,13 +59,13 @@ void Apes::set_model_masses(apes::Model& model)
   model.Width(-6) = 5;
 }
 
-apes::Cuts Apes::init_cuts(const detail::Cuts_data& cuts,
+chili::Cuts Chili::init_cuts(const detail::Cuts_data& cuts,
                            const std::vector<int>& particles,
-                           const apes::Model& model)
+                           const chili::Model& model)
 {
-  // Initialise the internal cuts of the PS generator. Apes has internal dR
+  // Initialise the internal cuts of the PS generator. Chili has internal dR
   // cuts, internal pt cuts and smin cuts for the internal propagators.
-  apes::Cuts internal_cuts;
+  chili::Cuts internal_cuts;
 
   // internal s_external cuts
   for (size_t i {2}; i < particles.size(); ++i)
@@ -142,46 +142,46 @@ apes::Cuts Apes::init_cuts(const detail::Cuts_data& cuts,
   return internal_cuts;
 }
 
-Apes::Apes(const Flavour_process& proc, const Settings& s)
+Chili::Chili(const Flavour_process& proc, const Settings& s)
     : Phase_space_generator {s.e_cms}
 {
-  // init Apes model
-  apes::Model model(combine);
+  // init Chili model
+  chili::Model model(combine);
   set_model_masses(model);
 
-  // create vector of particles we need for the Apes init
+  // create vector of particles we need for the Chili init
   // TODO: we can probably use a reference to the proc particle container
   std::vector<int> particles;
   for (int i {0}; i < proc.n_ptcl(); ++i)
     particles.push_back(proc.particle_all_outgoing(i));
 
-  // // init Apes internal generation cuts
-  auto Apes_cuts = init_cuts(s.cuts, particles, model);
+  // // init Chili internal generation cuts
+  auto Chili_cuts = init_cuts(s.cuts, particles, model);
 
-  // init Apes settings
+  // init Chili settings
   auto settings = s.phase_space_settings.generator_settings;
 
   // construct channels, last number is the number of s-channels
-  auto mappings = apes::ConstructChannels(s.e_cms, particles, model, Apes_cuts,
+  auto mappings = chili::ConstructChannels(s.e_cms, particles, model, Chili_cuts,
                                           settings.n_s_channels);
 
   // TODO: synchronize random number generation
-  apes::Random::Instance().Seed(4UL + Mpi::rank());
+  chili::Random::Instance().Seed(4UL + Mpi::rank());
 
   // Setup integrator
   for (auto& mapping : mappings) {
-    apes::Channel<apes::FourVector> channel;
+    chili::Channel<chili::FourVector> channel;
     channel.mapping = std::move(mapping);
     // The constructor takes the number of integration dimensions and the
     // number of bins for vegas to start with.
-    apes::AdaptiveMap map(channel.mapping->NDims(), settings.start_vegas_bins);
+    chili::AdaptiveMap map(channel.mapping->NDims(), settings.start_vegas_bins);
     // The constructor takes the adaptive map and settings (found in the
     // VegasParams struct).
-    channel.integrator = apes::Vegas(map, apes::VegasParams {});
+    channel.integrator = chili::Vegas(map, chili::VegasParams {});
     integrand.AddChannel(std::move(channel));
   }
 
-  integrator = apes::MultiChannel(integrand.NDims(), integrand.NChannels(), {});
+  integrator = chili::MultiChannel(integrand.NDims(), integrand.NChannels(), {});
 
   // set some of the remaining multi-channel parameters
   auto& params = integrator.Parameters();
@@ -199,15 +199,15 @@ Apes::Apes(const Flavour_process& proc, const Settings& s)
   densities.resize(s.batch_size, std::vector<double>(nchannels));
 }
 
-void Apes::fill_momenta(Event_data& evt) const
+void Chili::fill_momenta(Event_data& evt) const
 {
   // construct container to store points
   // TODO: maybe promote these to class members to save init time
   const size_t n = evt.n_ptcl();
-  std::vector<apes::FourVector> point(n);
+  std::vector<chili::FourVector> point(n);
 
   for (int i {0}; i < evt.batch_size(); ++i) {
-    // generate Apes point and remember which channel produced this point
+    // generate Chili point and remember which channel produced this point
     // TODO: when not in training, we do not need the channel information
     ichannel[i] = integrator.GeneratePoint(integrand, point);
 
@@ -223,10 +223,10 @@ void Apes::fill_momenta(Event_data& evt) const
   }
 }
 
-void Apes::update_weights(Event_data& evt) const
+void Chili::update_weights(Event_data& evt) const
 {
   const size_t n = evt.n_ptcl();
-  std::vector<apes::FourVector> point(n);
+  std::vector<chili::FourVector> point(n);
 
   for (int i {0}; i < evt.batch_size(); ++i) {
     if (evt.w(i) == 0)
@@ -253,7 +253,7 @@ void Apes::update_weights(Event_data& evt) const
   }
 }
 
-void Apes::optimise()
+void Chili::optimise()
 {
   // this should only be called when the integrator has not been frozen
   if (!should_optimise) {
@@ -269,7 +269,7 @@ void Apes::optimise()
   need_init = true;
 }
 
-void Apes::add_training_data(Event_data& evt)
+void Chili::add_training_data(Event_data& evt)
 {
   // this should only be called when the integrator has not been frozen
   if (!should_optimise) {
@@ -293,7 +293,7 @@ void Apes::add_training_data(Event_data& evt)
   }
 }
 
-void Apes::stop_optimisation()
+void Chili::stop_optimisation()
 {
   should_optimise = false;
 

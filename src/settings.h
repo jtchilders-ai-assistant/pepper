@@ -12,7 +12,7 @@
 #include <vector>
 
 struct Phase_space_settings {
-  struct Apes_settings {
+  struct Chili_settings {
     int n_s_channels {1};
     int start_vegas_bins {20};
     int max_vegas_bins {200};
@@ -26,7 +26,7 @@ struct Phase_space_settings {
   };
 
   std::string generator {"Rambo"};
-  Apes_settings generator_settings;
+  Chili_settings generator_settings;
   bool use_cached_results_if_possible {true};
   bool integration_info_output_enabled {false};
   bool helicity_integrator_enabled {true};

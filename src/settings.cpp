@@ -351,7 +351,7 @@ void Settings::read(int argc, char** argv)
           phase_space_settings.integration_info_output_enabled = stob(value);
       }
 
-      else if (section == "phase_space.apes") {
+      else if (section == "phase_space.chili") {
         if (key == "n_s_channels")
           phase_space_settings.generator_settings.n_s_channels =
               std::stoi(value);
