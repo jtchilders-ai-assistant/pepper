@@ -47,7 +47,7 @@ Pepper tries to find the following external packages:
 - `HepMC3`
 - `HDF5`
 - `MPI`
-- `Apes`
+- `Chili`
 - `LHAPDF`
 
 To prevent Pepper from finding those packages:

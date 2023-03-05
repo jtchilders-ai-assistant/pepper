@@ -16,8 +16,8 @@ add_test(
 # label tests as a benchmark to exclude them from the tests target
 set_tests_properties(du_du_partonic PROPERTIES LABELS benchmark)
 
-# same as above, but for benchmarks requiring Apes
-if (APES_FOUND)
+# same as above, but for benchmarks requiring Chili
+if (CHILI_FOUND)
   add_test(
     pp_jj
     /bin/bash ${DRIVER}
