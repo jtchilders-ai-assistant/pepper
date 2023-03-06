@@ -257,10 +257,7 @@ void Generator::optimise_event_generation()
 
   } // end iter loop
 
-  // TODO: This settings doesn't really make sense anymore
-  //if (!ps_settings.optimisation.selection_weights_ignored)
   proc.set_selection_weights_from_variances();
-
   if (ps_settings.helicity_integrator_enabled)
     proc.optimise_helicity_selection_weights();
 
