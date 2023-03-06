@@ -330,12 +330,13 @@ void Generator::setup_and_optimise_event_unweighting()
 void Generator::output_integration_info(const Timer& timer) const
 {
   if (Mpi::is_main_rank() && ps_settings.integration_info_output_enabled) {
-    std::cout << std::setprecision (15)
-              << "sum_w: " << proc.result.sum
+    const auto oldprecision = std::cout.precision(15);
+    std::cout << "sum_w: " << proc.result.sum
               << ", sum_w2: " << proc.result.sum2
               << ", time elapsed: " << timer.elapsed() << " s"
               << ", n_nonzero: " << proc.result.n_nonzero
               << " of " << proc.result.n_trials << "\n";
+    std::cout.precision(oldprecision);
   }
 }
 
