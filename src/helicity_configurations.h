@@ -51,10 +51,6 @@ public:
   ~Helicity_configurations();
 
   const Helicity_settings& settings() const { return _settings; };
-  void set_helicity_treatment(Helicity_treatment treatment)
-  {
-    _settings.treatment = treatment;
-  };
 
   void reset(Event_data&);
   bool advance(Event_data&, const Helicity_configurations_mask&);
