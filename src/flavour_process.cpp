@@ -206,10 +206,11 @@ void Flavour_process::set_selection_weights_from_variances()
       _hel_selection_weights[i] *= std::pow(var, 2.0 / 3.0);
     }
     else {
-      // We only adjust these once, if there's a active helicity that is not
-      // filled the results will be unpredicatble
-      WARN("There is a unfilled helicity results");
-      WARN("Results of the helicity selection weights are unpredicatble");
+      // We only adjust these once, if there's an active helicity that is not
+      // filled the results will be unpredicatble.
+      WARN("There is a helicity configuration not generated during "
+           "optimisation,\nresults for the helicity selection weights are "
+           "unpredictable.");
     }
     per_helicity_results[i].clear();
     sum += _hel_selection_weights[i];
