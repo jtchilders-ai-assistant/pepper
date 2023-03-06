@@ -13,6 +13,8 @@ CUDA_CALLABLE inline void unweight_kernel(KERNEL_EVT_DATA_T& evt, int i,
     return;
   }
   double rel_w {evt.w(i) * evt.me2(i) / w_max};
+  double sign {rel_w < 0.0 ? -1.0 : 1.0};
+  rel_w = std::abs(rel_w);
   if (evt.r_unweighting(i) < rel_w) {
     // TODO: Because w_max and me2 include the selection weight factor from the
     // process selection, we can not set w = w_max / me2, because this factor
@@ -22,7 +24,7 @@ CUDA_CALLABLE inline void unweight_kernel(KERNEL_EVT_DATA_T& evt, int i,
     // the full event weight, and me2 only the colour-summed matrix element
     // (helicity sampled/summed), but nothing else. When cleaning it up like
     // this, we should revisit this particular issue.
-    evt.me2(i) = std::max(1.0, rel_w) * w_max / evt.w(i);
+    evt.me2(i) = sign * std::max(1.0, rel_w) * w_max / evt.w(i);
   }
   else {
     evt.w(i) = 0.0;

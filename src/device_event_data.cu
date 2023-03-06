@@ -30,10 +30,8 @@ Device_event_data::Device_event_data(const Process& proc_group,
   detail::configure_matrix_element_counts(*this, hel_settings);
 
   detail::configure_storage(*this, hel_settings.treatment);
-
   detail::configure_particle_and_helicity_storage(*this, hel_settings.treatment);
-
-  me2.resize(batch_size, 0.0);
+  detail::configure_weight_and_me2_storage(*this);
 
   update_device_data();
 }

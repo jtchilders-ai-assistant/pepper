@@ -4,6 +4,7 @@
 #include "mpi.h"
 #include "process.h"
 #include "settings.h"
+#include "sm.h"
 #include "timing.h"
 
 #if MPI_FOUND && H5_HAVE_PARALLEL
@@ -12,11 +13,14 @@
 
 using namespace HighFive;
 
-Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s)
+Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
+                         const SM_parameters& sm)
     : batch_size {s.batch_size},
       n_batches {s.n_batches},
       unweighting_disabled {s.unweighting_disabled},
-      e_cms {s.e_cms}
+      e_cms {s.e_cms},
+      ew_alpha {sm.ew.alpha()},
+      qcd_alpha_s_mz {sm.qcd.alpha_s_mz()}
 {
 #if MPI_FOUND && H5_HAVE_PARALLEL
   HighFive::FileAccessProps props;
@@ -181,11 +185,11 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
          // start index of associated particles:
          static_cast<double>((n_written + evt_cache.size()) * n_ptcl_max),
          static_cast<double>(n_evt_trials),
-         0,  // muq2
-         0,  // muf2
-         0,  // mur2
-         -1, // aqed
-         -1, // aqcd
+         mass(Z), // muq
+         mass(Z), // muf
+         mass(Z), // mur
+         ew_alpha,
+         qcd_alpha_s_mz,
          evt.w(i) * evt.me2(i)
          });
 
@@ -207,8 +211,8 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
          1,
          static_cast<double>(mother_p1),
          static_cast<double>(mother_p2),
-         -1,
-         -1,
+         0,
+         0,
          mom[1],
          mom[2],
          mom[3],

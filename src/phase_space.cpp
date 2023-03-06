@@ -6,8 +6,8 @@
 #include "utilities.h"
 #include <stdexcept>
 
-#if APES_FOUND
-#include "apes_interface.h"
+#if CHILI_FOUND
+#include "chili_interface.h"
 #endif
 
 // factory to create PS generators
@@ -17,17 +17,17 @@ create_phase_space_generator(const Settings& s, const Flavour_process& proc)
   if (case_insensitive_equal(s.phase_space_settings.generator, "Rambo")) {
     return std::make_unique<Rambo>(proc, s.e_cms);
   }
-  else if (case_insensitive_equal(s.phase_space_settings.generator, "Apes")) {
-#if APES_FOUND && CUDA_FOUND
-    throw std::invalid_argument {"Can not use Apes as phase space generator "
+  else if (case_insensitive_equal(s.phase_space_settings.generator, "Chili")) {
+#if CHILI_FOUND && CUDA_FOUND
+    throw std::invalid_argument {"Can not use Chili as phase space generator "
                                  "when CUDA is enabled, because"
-                                 " Apes itself does not yet support CUDA."};
-#elif !APES_FOUND
-    throw std::invalid_argument {"Can not use Apes as phase space generator "
+                                 " Chili itself does not yet support CUDA."};
+#elif !CHILI_FOUND
+    throw std::invalid_argument {"Can not use Chili as phase space generator "
                                  "because it has not been found"
                                  " at configuration."};
 #else
-    return std::make_unique<Apes>(proc, s);
+    return std::make_unique<Chili>(proc, s);
 #endif
   }
   else {
