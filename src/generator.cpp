@@ -197,12 +197,6 @@ void Generator::optimise_event_generation()
   VERBOSE("");
   STATUS("Optimise event generation ...");
 
-  // enable helicity summing for the optimisation of helicity selection weights
-  // TODO: enable this via runcard
-  const Helicity_treatment previous_helicity_treatment {
-      hel_conf.settings().treatment};
-  //hel_conf.set_helicity_treatment(Helicity_treatment::summed);
-
   proc.start_optimisation();
 
   const int batch_size {evt.batch_size()};
@@ -271,7 +265,6 @@ void Generator::optimise_event_generation()
     proc.optimise_helicity_selection_weights();
 
   proc.stop_optimisation();
-  hel_conf.set_helicity_treatment(previous_helicity_treatment);
 
   VERBOSE("Done");
 }
