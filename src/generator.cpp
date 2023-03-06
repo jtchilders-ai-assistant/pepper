@@ -215,6 +215,7 @@ void Generator::optimise_event_generation()
         proc.ps_generator().fill_momenta(evt);
         cuts.fill(evt);
         int n_passed = evt.n_nonzero();
+        // TODO: Add shortcut in case there are zero events that passed the cuts.
         if (n_passed != 0) {
           evaluate_points(evt);
         }
@@ -231,8 +232,7 @@ void Generator::optimise_event_generation()
           const double wgt {evt.w(i) * evt.me2(i)};
 
           // add helicity
-          if (hel_conf.settings().treatment == Helicity_treatment::sampled &&
-              n_passed != 0) {
+          if (n_passed != 0) {
             int b = i / HELICITY_BLOCK_SIZE;
             proc.add_helicity_training_data_to_flavour_process(hels[b], wgt);
           }
@@ -253,15 +253,13 @@ void Generator::optimise_event_generation()
 
     output_integration_info(timer);
 
-    if (!ps_settings.optimisation.selection_weights_ignored)
-      proc.set_selection_weights_from_variances();
-
-    if (ps_settings.helicity_integrator_enabled)
-      proc.optimise_helicity_selection_weights();
-
     n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
 
   } // end iter loop
+
+  proc.set_selection_weights_from_variances();
+  if (ps_settings.helicity_integrator_enabled)
+    proc.optimise_helicity_selection_weights();
 
   proc.stop_optimisation();
 
@@ -320,10 +318,6 @@ void Generator::setup_and_optimise_event_unweighting()
 
     output_integration_info(timer);
 
-    // TODO: Should we really still optimise in the integration phase?
-    if (!ps_settings.integration.selection_weights_ignored)
-      proc.set_selection_weights_from_means();
-
     n_nonzero_min *= ps_settings.integration.n_nonzero_min_growth_factor;
 
   } // end iter loop
@@ -336,11 +330,13 @@ void Generator::setup_and_optimise_event_unweighting()
 void Generator::output_integration_info(const Timer& timer) const
 {
   if (Mpi::is_main_rank() && ps_settings.integration_info_output_enabled) {
+    const auto oldprecision = std::cout.precision(15);
     std::cout << "sum_w: " << proc.result.sum
               << ", sum_w2: " << proc.result.sum2
               << ", time elapsed: " << timer.elapsed() << " s"
               << ", n_nonzero: " << proc.result.n_nonzero
               << " of " << proc.result.n_trials << "\n";
+    std::cout.precision(oldprecision);
   }
 }
 

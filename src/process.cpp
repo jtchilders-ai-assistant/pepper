@@ -264,6 +264,7 @@ void Process::start_integration()
   integrating = true;
   partial_find_max_results.resize(_n_procs);
   partial_max_weights.resize(_n_procs, std::numeric_limits<double>::lowest());
+  result.clear();
   partial_results.clear();
   partial_results.resize(_n_procs);
 }
@@ -514,7 +515,7 @@ void Process::set_selection_weights_from_means()
 void Process::set_selection_weights_from_variances()
 {
   for (int i {0}; i < _n_procs; ++i) {
-    selection_weights[i] = pow(partial_results[i].stddev(), 2.0);
+    selection_weights[i] = pow(partial_results[i].variance(), 2.0 / 3.0);
   }
   const double sum {std::accumulate(selection_weights.cbegin(),
                                     selection_weights.cend(), 0.0)};

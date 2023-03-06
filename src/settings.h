@@ -22,6 +22,8 @@ struct Phase_space_settings {
     int n_iter {10};
     double n_nonzero_min {10000.0};
     double n_nonzero_min_growth_factor {1.0};
+    // NOTE: the following setting is currently only used during integration,
+    // but ignored during optimisation
     bool selection_weights_ignored {true};
   };
 
