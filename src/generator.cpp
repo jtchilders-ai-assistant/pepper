@@ -259,19 +259,16 @@ void Generator::optimise_event_generation()
 
     output_integration_info(timer);
 
-
     n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
 
   } // end iter loop
 
-  // once the optimisation phase is done, we update the weights once
-  // FIXME: update the methods
-  // if (!ps_settings.optimisation.selection_weights_ignored)
+  // TODO: This settings doesn't really make sense anymore
+  //if (!ps_settings.optimisation.selection_weights_ignored)
   proc.set_selection_weights_from_variances();
 
   if (ps_settings.helicity_integrator_enabled)
     proc.optimise_helicity_selection_weights();
-
 
   proc.stop_optimisation();
   hel_conf.set_helicity_treatment(previous_helicity_treatment);
