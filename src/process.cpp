@@ -257,9 +257,6 @@ void Process::stop_optimisation()
         file << procs[i].helicity_selection_weight(j) << '\n';
     }
   }
-  for (int i {0}; i < _n_procs; ++i) {
-    partial_results[i].clear();
-  }
 }
 
 void Process::start_integration()
