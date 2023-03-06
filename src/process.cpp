@@ -518,11 +518,10 @@ void Process::set_selection_weights_from_means()
 void Process::set_selection_weights_from_variances()
 {
   for (int i {0}; i < _n_procs; ++i) {
-    selection_weights[i] = pow(partial_results[i].variance(),2./3.);
+    selection_weights[i] = pow(partial_results[i].variance(), 2.0 / 3.0);
   }
   const double sum {std::accumulate(selection_weights.cbegin(),
                                     selection_weights.cend(), 0.0)};
-
   for (int i {0}; i < _n_procs; ++i) {
     selection_weights[i] /= sum;
   }

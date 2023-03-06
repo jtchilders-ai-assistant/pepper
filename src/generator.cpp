@@ -215,7 +215,7 @@ void Generator::optimise_event_generation()
         proc.ps_generator().fill_momenta(evt);
         cuts.fill(evt);
         int n_passed = evt.n_nonzero();
-        // TODO: Add shortcut in case there are zero events that passed the cuts
+        // TODO: Add shortcut in case there are zero events that passed the cuts.
         if (n_passed != 0) {
           evaluate_points(evt);
         }

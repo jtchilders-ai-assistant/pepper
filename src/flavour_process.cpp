@@ -203,7 +203,7 @@ void Flavour_process::set_selection_weights_from_variances()
   for (size_t i {0}; i < n_active_hels; ++i) {
     if (per_helicity_results[i].n_nonzero != 0) {
       double var = per_helicity_results[i].variance();
-      _hel_selection_weights[i] *= std::pow(var, 2. / 3.);
+      _hel_selection_weights[i] *= std::pow(var, 2.0 / 3.0);
     }
     else {
       // We only adjust these once, if there's a active helicity that is not

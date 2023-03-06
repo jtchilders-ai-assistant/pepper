@@ -11,7 +11,7 @@ std::vector<int> combine(int i, int j)
   if (i == 21 && j == 21)
     return {21};
   if ((i == 11 && j == -11) || (i == -11 && j == 11))
-    return {22,23};
+    return {22, 23};
   if (i == -j) {
     return {21};
   }
