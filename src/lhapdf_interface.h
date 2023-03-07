@@ -5,7 +5,7 @@
 #include "print.h"
 #include "settings.h"
 
-#if LHAPDF_FOUND && !CUDA_FOUND
+#if LHAPDF_FOUND
 
 // LHAPDF
 #include "compiler_warning_macros.h"
@@ -31,29 +31,6 @@ private:
   mutable std::vector<double> xfx1, xfx2, xfx_products;
 };
 
-#else
-// Do no break everything on cuda or if no LHAPDF has been found
-class PDF {
-public:
-  PDF(const Settings& s, double scale = 91.1876 * 91.1876)
-  {
-    (void)scale;
-    const bool explicitly_disabled {s.pdf_disabled || s.me2_only};
-    if (explicitly_disabled)
-      // No need to emit warnings below if PDFs are anyway explicitly disabled.
-      return;
-#if !LHAPDF_FOUND
-    WARN("Disabling PDFs, because LHAPDF is not available.");
-#elif CUDA_FOUND
-    WARN("Disabling PDFs, because CUDA is enabled and we can not use LHAPDF's"
-         " GPU support yet.");
-#endif
-  }
-  bool enabled() const { return false; }  
-  void set_fixed_scale(double) {}
-
-  void update_weights(Event_data&, Flavour_process&) const {};
-};
 #endif
 
 #endif

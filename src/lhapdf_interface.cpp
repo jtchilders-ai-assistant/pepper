@@ -1,7 +1,5 @@
 #include "lhapdf_interface.h"
 
-#if LHAPDF_FOUND
-
 #include "flavour_process.h"
 
 PDF::PDF(const Settings& s, double scale) : xfx1(13), xfx2(13)
@@ -87,5 +85,3 @@ void PDF::update_xfx(Ptcl_num p, double x, std::vector<double>& xfx) const
 }
 
 void PDF::set_fixed_scale(double scale) { fixed_scale = scale; }
-
-#endif
