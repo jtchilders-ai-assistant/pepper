@@ -225,6 +225,7 @@ void Generator::optimise_event_generation()
         evt.pull_me2_from_device();
 
         // get helicities
+        evt.pull_active_helicity_configuration_indexes_from_device();
         auto hels = evt.active_hel_conf_indexes();
 
         // update running Monte-Carlo sums
