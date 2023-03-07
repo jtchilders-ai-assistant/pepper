@@ -233,7 +233,8 @@ void Generator::optimise_event_generation()
           const double wgt {evt.w(i) * evt.me2(i)};
 
           // add helicity
-          if (n_passed != 0) {
+          if (n_passed != 0 &&
+              hel_conf.settings().treatment == Helicity_treatment::sampled) {
             int b = i / HELICITY_BLOCK_SIZE;
             proc.add_helicity_training_data_to_flavour_process(hels[b], wgt);
           }
@@ -259,7 +260,8 @@ void Generator::optimise_event_generation()
   } // end iter loop
 
   proc.set_selection_weights_from_variances();
-  if (ps_settings.helicity_integrator_enabled)
+  if (ps_settings.helicity_integrator_enabled &&
+      hel_conf.settings().treatment == Helicity_treatment::sampled)
     proc.optimise_helicity_selection_weights();
 
   proc.stop_optimisation();
