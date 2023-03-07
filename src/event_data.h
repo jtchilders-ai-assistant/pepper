@@ -384,6 +384,7 @@ public:
   void pull_me2_from_device();
   void pull_internal_particles_from_device();
   void pull_helicities_from_device();
+  void pull_active_helicity_configuration_indexes_from_device();
 
   void push_weights_to_device();
   void push_currents_to_device();

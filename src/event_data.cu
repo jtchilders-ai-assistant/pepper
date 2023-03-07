@@ -181,6 +181,13 @@ void Event_data::pull_helicities_from_device()
   thrust::copy(d->hels.begin(), d->hels.end(), h.hels.begin());
 }
 
+void Event_data::pull_active_helicity_configuration_indexes_from_device()
+{
+  thrust::copy(d->active_hel_conf_idx.begin(),
+               d->active_hel_conf_idx.end(),
+               h.active_hel_conf_idx.begin());
+}
+
 void Event_data::push_weights_to_device()
 {
   thrust::copy(h.w.begin(), h.w.end(), d->w.begin());
