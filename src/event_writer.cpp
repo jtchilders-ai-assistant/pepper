@@ -32,13 +32,17 @@ std::string path_with_rank_info(const std::string& filepath)
 {
   if (!Mpi::has_workers())
     return filepath;
-  const size_t pos {filepath.rfind('.')};
-  if (pos == std::string::npos) {
-    throw std::invalid_argument {
-        "`" + filepath +
-        "' has no event output extension."
-        " Use `.hepmc3[.gz]` or `.hdf5` (or `.debug` for debugging purposes)."};
-  }
+
+  // find first "." from the right
+  size_t pos {filepath.rfind('.')};
+  assert(pos != std::string::npos);
+
+  // if the extension is ".gz", we want to go further, to the second "."
+  if (filepath.substr(pos) == ".gz")
+    pos = filepath.rfind('.', pos - 1);
+  assert(pos != std::string::npos);
+
+  // insert ".<rank>" before the extension(s) and return
   std::string ret {filepath};
   ret.insert(pos, "." + std::to_string(Mpi::rank()));
   return ret;
