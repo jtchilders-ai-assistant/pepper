@@ -17,14 +17,15 @@ Event_output_format detect_event_output_format(const std::string& filepath)
 {
   if (case_insensitive_ends_with(filepath, ".debug"))
     return Event_output_format::debug;
-  if (case_insensitive_ends_with(filepath, ".hepmc3"))
+  if (case_insensitive_ends_with(filepath, ".hepmc3") ||
+      case_insensitive_ends_with(filepath, ".hepmc3.gz"))
     return Event_output_format::hepmc3;
   if (case_insensitive_ends_with(filepath, ".hdf5"))
     return Event_output_format::hdf5;
   throw std::invalid_argument {
       "`" + filepath +
       "' has no known event output extension."
-      " Use `.hepmc3` or `.hdf5` (or `.debug` for debugging purposes)."};
+      " Use `.hepmc3[.gz]` or `.hdf5` (or `.debug` for debugging purposes)."};
 }
 
 std::string path_with_rank_info(const std::string& filepath)
@@ -36,7 +37,7 @@ std::string path_with_rank_info(const std::string& filepath)
     throw std::invalid_argument {
         "`" + filepath +
         "' has no event output extension."
-        " Use `.hepmc3` or `.hdf5` (or `.debug` for debugging purposes)."};
+        " Use `.hepmc3[.gz]` or `.hdf5` (or `.debug` for debugging purposes)."};
   }
   std::string ret {filepath};
   ret.insert(pos, "." + std::to_string(Mpi::rank()));

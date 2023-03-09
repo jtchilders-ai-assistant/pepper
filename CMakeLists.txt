@@ -36,6 +36,10 @@ include(CMake/EnableLHAPDF.cmake)
 
 add_subdirectory(extern/argparse)
 
+if (HepMC3_FOUND)
+  add_subdirectory(extern/zstr)
+endif()
+
 if (NOT GENERATOR_IS_MULTI_CONFIG)
   message(STATUS "This is a ${CMAKE_BUILD_TYPE} build.")
 endif()
