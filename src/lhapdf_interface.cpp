@@ -2,18 +2,39 @@
 
 #include "flavour_process.h"
 
-PDF::PDF(const Settings& s, double scale) : xfx1(13), xfx2(13)
+PDF::PDF(const Settings& s, double scale)
+    : _enabled(!s.pdf_disabled && !s.me2_only)
+#if LHAPDF_FOUND
+      ,
+      fixed_scale {scale},
+      xfx1(13),
+      xfx2(13)
+#endif
 {
-  _enabled = (!s.pdf_disabled && !s.me2_only);
   if (!_enabled)
     return;
+#if LHAPDF_FOUND
   LHAPDF::setVerbosity(0);
-  gridpdf = new LHAPDF::GridPDF(s.pdfset, s.pdfmember);
+  gridpdf = std::make_unique<LHAPDF::GridPDF>(s.pdfset, s.pdfmember);
+#else
+  (void)scale;
+  WARN("Disabling PDFs, because LHAPDF is not available.");
+  _enabled = false;
+#endif
+}
+
+void PDF::set_fixed_scale(double scale)
+{
+#if LHAPDF_FOUND
   fixed_scale = scale;
+#else
+  (void)scale;
+#endif
 }
 
 void PDF::update_weights(Event_data& evt, Flavour_process& flav_proc) const
 {
+#if LHAPDF_FOUND
   if (!_enabled)
     return;
   const int n_ptcl {flav_proc.n_ptcl()};
@@ -69,8 +90,13 @@ void PDF::update_weights(Event_data& evt, Flavour_process& flav_proc) const
   // read on the host at this point, specifically by the event writers, that
   // need to know which initial-state flavours to write out.
   evt.push_weights_to_device();
+#else
+  (void)evt;
+  (void)flav_proc;
+#endif
 }
 
+#if LHAPDF_FOUND
 void PDF::update_xfx(Ptcl_num p, double x, std::vector<double>& xfx) const
 {
   /// fill xfx vectors in the PDF ID order [-6, -5, ..., -1, 21, 1, ... 5, 6],
@@ -83,5 +109,4 @@ void PDF::update_xfx(Ptcl_num p, double x, std::vector<double>& xfx) const
     gridpdf->xfxQ2(x, fixed_scale, xfx);
   }
 }
-
-void PDF::set_fixed_scale(double scale) { fixed_scale = scale; }
+#endif
