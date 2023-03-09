@@ -11,6 +11,8 @@
 #include "sm.h"
 #include "weyl.h"
 
+#include <cassert>
+
 CUDA_CALLABLE inline void
 set_random_helicities_kernel(KERNEL_EVT_DATA_T& evt, int b)
 {
@@ -23,6 +25,7 @@ set_random_helicities_kernel(KERNEL_EVT_DATA_T& evt, int b)
       break;
     }
   }
+  assert(active_hel_conf_idx >= 0);
 
   evt.set_hel_conf_idx(b, evt.active_hel(active_hel_conf_idx));
   evt.set_active_hel_conf_idx(b, active_hel_conf_idx);

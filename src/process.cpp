@@ -162,7 +162,8 @@ Process::Process(Settings& s, const SM_parameters& sm)
       set_selection_weights_from_stream(file);
 
       for (int i {0}; i < _n_procs; ++i) {
-        const int n_hel_enabled {helicities_masks[i].n_enabled()};
+        int n_hel_enabled {0};
+        file >> n_hel_enabled;
         for (int j {0}; j < n_hel_enabled; ++j)
           file >> procs[i].helicity_selection_weight(j);
       }
@@ -253,6 +254,7 @@ void Process::stop_optimisation()
 
     for (int i {0}; i < _n_procs; ++i) {
       const int n_hel_enabled {helicities_masks[i].n_enabled()};
+      file << n_hel_enabled << '\n';
       for (int j {0}; j < n_hel_enabled; ++j)
         file << procs[i].helicity_selection_weight(j) << '\n';
     }
