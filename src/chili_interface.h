@@ -1,11 +1,11 @@
-#ifndef PEPPER_APES_INTERFACE_H
-#define PEPPER_APES_INTERFACE_H
+#ifndef PEPPER_CHILI_INTERFACE_H
+#define PEPPER_CHILI_INTERFACE_H
 
 #include "event_data.h"
 #include "phase_space.h"
 #include "flavour_process.h"
 
-// Apes includes
+// Chili includes
 #include "compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "Channel/Channel.hh"
@@ -20,9 +20,9 @@ namespace detail {
 struct Cuts_data;
 }
 
-class Apes : public Phase_space_generator {
+class Chili : public Phase_space_generator {
 public:
-  Apes(const Flavour_process&, const Settings&);
+  Chili(const Flavour_process&, const Settings&);
 
   void fill_momenta(Event_data&) const override;
   void update_weights(Event_data&) const override;
@@ -35,20 +35,20 @@ public:
 
 private:
 
-  // helper functions to create necessary apes objects
-  void set_model_masses(apes::Model&);
-  apes::Cuts init_cuts(const detail::Cuts_data&, const std::vector<int>&,
-                       const apes::Model&);
+  // helper functions to create necessary chili objects
+  void set_model_masses(chili::Model&);
+  chili::Cuts init_cuts(const detail::Cuts_data&, const std::vector<int>&,
+                       const chili::Model&);
 
-  // methods to handle apes Multichannel
+  // methods to handle chili Multichannel
   size_t n_channels() const { return integrator.NChannels(); }
   size_t n_dimensions() const { return integrator.Dimensions(); }
 
-  apes::MultiChannel integrator;
+  chili::MultiChannel integrator;
   // TODO: Can we use our Vec4 class instead?
-  apes::Integrand<apes::FourVector> integrand;
+  chili::Integrand<chili::FourVector> integrand;
 
-  // Apes-internal variables necessary for the training; some of these are
+  // Chili-internal variables necessary for the training; some of these are
   // probably not necessary as member variables, but for now this is convenient
   int nchannels;
   int ndims;

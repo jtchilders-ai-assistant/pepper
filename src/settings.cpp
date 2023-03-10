@@ -1,4 +1,5 @@
 #include "settings.h"
+#include "config.h"
 #include "mpi.h"
 #include "paths.h"
 #include "print.h"
@@ -167,6 +168,8 @@ void Settings::read(int argc, char** argv)
   }
   if (auto fn = parser.present("--batch-size")) {
     ini_structure["main"]["batch_size"] = *fn;
+    ini_structure["main.cpu"].remove("batch_size");
+    ini_structure["main.gpu"].remove("batch_size");
   }
   if (auto fn = parser.present("--n-batches")) {
     ini_structure["main"]["n_batches"] = *fn;
@@ -276,13 +279,33 @@ void Settings::read(int argc, char** argv)
           msg_colourfulness = Msg::to_colourfulness(value);
         else if (key == "device")
           device_id = std::stoi(value);
-        else if (key == "helicity_summing")
-          helicity_settings.treatment = Helicity_treatment::summed;
+        else if (key == "helicity_summing"){
+          if(stob(value))
+            helicity_settings.treatment = Helicity_treatment::summed;
+          else
+            helicity_settings.treatment = Helicity_treatment::sampled;
+        }
+        else if (key == "helicity_integrator") {
+          // TODO: should probably move this to helicity settings
+          phase_space_settings.helicity_integrator_enabled = stob(value);
+        }
         else if (key == "helicity_summing_options") {
           helicity_settings.summing_options =
               to_helicity_summing_options(value);
         }
       }
+
+#if CUDA_FOUND
+      if (section == "main.gpu") {
+        if (key == "batch_size")
+          batch_size = std::stoi(value);
+      }
+#else
+      if (section == "main.cpu") {
+        if (key == "batch_size")
+          batch_size = std::stoi(value);
+      }
+#endif
 
       else if (section == "events") {
         if (key == "output_disabled")
@@ -324,11 +347,11 @@ void Settings::read(int argc, char** argv)
           phase_space_settings.generator = value;
         else if (key == "use_cached_results")
           phase_space_settings.use_cached_results_if_possible = stob(value);
-        else if (key == "cross_section_output_enabled")
-          phase_space_settings.cross_section_output_enabled = stob(value);
+        else if (key == "integration_info_output_enabled")
+          phase_space_settings.integration_info_output_enabled = stob(value);
       }
 
-      else if (section == "phase_space.apes") {
+      else if (section == "phase_space.chili") {
         if (key == "n_s_channels")
           phase_space_settings.generator_settings.n_s_channels =
               std::stoi(value);
@@ -348,9 +371,6 @@ void Settings::read(int argc, char** argv)
               std::stod(value);
         else if (key == "n_nonzero_min")
           phase_space_settings.optimisation.n_nonzero_min = std::stoi(value);
-        else if (key == "selection_weights_ignored")
-          phase_space_settings.optimisation.selection_weights_ignored =
-              stob(value);
       }
 
       else if (section == "phase_space.integration") {

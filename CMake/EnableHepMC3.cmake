@@ -1,4 +1,4 @@
-if (NOT HEPMC3_DISABLED)
+if (NOT HepMC3_DISABLED)
 
   find_package(HepMC3 3.02.04 QUIET)
 

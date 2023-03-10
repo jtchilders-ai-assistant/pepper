@@ -5,7 +5,6 @@
 #include "flavour_process.h"
 #include "helicity_configurations.h"
 #include "helicity_configurations_mask.h"
-#include "histogram.h"
 #include "permutations.h"
 #include "rambo.h"
 #include "unweighter.h"
@@ -18,7 +17,9 @@ public:
   Process(Settings&, const SM_parameters&);
 
   void update_enabled_helicities(Event_data&) const;
+  void update_helicity_selection_weights(Event_data&) const;
   void update_particles(Event_data&) const;
+  void update_helicity_weights(Event_data&) const;
 
   // selection weights
   void set_selection_weights_from_means();
@@ -27,15 +28,14 @@ public:
   void set_selection_weights_from_stream(std::istream&);
   void write_selection_weights_to_stream(std::ostream&);
 
-  // FIXME: We probably need phase-space generators for all processes, not just
-  // for the ones of the first process of the process group, this is just a
-  // mock-up to test single-process setups.
-  Phase_space_generator* ps_generator() const
+  void optimise_helicity_selection_weights();
+
+  Phase_space_generator& ps_generator() const
   {
     const int id = _current ? _current != -1 : 0;
-    return ps_gens[id].get();
+    return *ps_gens[id];
   }
-  Phase_space_generator* ps_generator(int i) const { return ps_gens[i].get(); }
+  Phase_space_generator& ps_generator(int i) const { return *ps_gens[i]; }
 
   const Permutations& permutations() const { return perms[_current]; }
   const Colour_summer& colour_summer() const
@@ -138,14 +138,19 @@ public:
   void stop_iteration();
   void update_iter_stats(int n_trials, int n_passed);
   void update_iter_weights(double weight);
+  void add_helicity_training_data_to_flavour_process(int,double);
 
   double expected_efficiency() const { return _expected_efficiency; }
 
   // optimisation
-  // TODO: These member variables should not be exposed.
+  // TODO: These member variables should not be exposed. Finish porting
+  // integration-specific data to Process_integrator to resolve this.
   MC_result result;
   MC_result iter_result;
   std::vector<MC_result> partial_results;
+  std::vector<MC_result> partial_find_max_results;
+  std::vector<MC_result> partial_iter_results;
+  std::vector<double> partial_mean_weights;
   std::vector<double> partial_max_weights;
   bool optimising {false};
   bool integrating {false};
@@ -168,18 +173,12 @@ private:
   // optimisation
   bool should_optimise_event_generation {true};
   bool should_optimise_event_unweighting {true};
-  std::vector<Weight_histogram> weight_histograms;
-  std::vector<MC_result> partial_find_max_results;
-  std::vector<MC_result> partial_iter_results;
-  std::vector<double> partial_mean_weights;
   double phasespace_efficiency {1.0};
 
   // summing and sampling
   bool _summing_enabled {false};
   double _expected_efficiency {1.0};
   std::vector<double> selection_weights;
-
-  bool diagnostic_output_enabled;
 };
 
 #endif

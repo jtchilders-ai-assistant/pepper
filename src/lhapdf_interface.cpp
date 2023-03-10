@@ -1,26 +1,54 @@
 #include "lhapdf_interface.h"
 
-#if LHAPDF_FOUND
-
 #include "flavour_process.h"
 
-PDF::PDF(const Settings& s, double scale) : xfx1(13), xfx2(13)
+PDF::PDF(const Settings& s, double scale)
+    : _enabled(!s.pdf_disabled && !s.me2_only)
+#if LHAPDF_FOUND
+      ,
+      fixed_scale {scale},
+      xfx1(13),
+      xfx2(13)
+#endif
 {
-  _enabled = (!s.pdf_disabled && !s.me2_only);
   if (!_enabled)
     return;
+#if LHAPDF_FOUND
   LHAPDF::setVerbosity(0);
-  gridpdf = new LHAPDF::GridPDF(s.pdfset, s.pdfmember);
+  gridpdf = std::make_unique<LHAPDF::GridPDF>(s.pdfset, s.pdfmember);
+#else
+  (void)scale;
+  WARN("Disabling PDFs, because LHAPDF is not available.");
+  _enabled = false;
+#endif
+}
+
+void PDF::set_fixed_scale(double scale)
+{
+#if LHAPDF_FOUND
   fixed_scale = scale;
+#else
+  (void)scale;
+#endif
 }
 
 void PDF::update_weights(Event_data& evt, Flavour_process& flav_proc) const
 {
+#if LHAPDF_FOUND
   if (!_enabled)
     return;
   const int n_ptcl {flav_proc.n_ptcl()};
   const int n_channels {flav_proc.n_channels()};
   xfx_products.resize(n_channels);
+  // NOTE: For now, both PDF weights and flavour process sampling are
+  // host-only. This will change as soon as we begin supporting a
+  // CUDA/KOKKOS-enabled LHAPDF version.
+  // As an intermediary workaround, that is very inefficient, but should give
+  // correct results, as long as we pull all the data required (and below push
+  // back the modified weights).
+  // Note that the random numbers should already have been pulled by Generator.
+  evt.pull_x12_from_device();
+  evt.pull_weights_from_device();
   for (int i {0}; i < evt.batch_size(); ++i) {
     if (evt.w(i) == 0.0)
       continue;
@@ -43,18 +71,6 @@ void PDF::update_weights(Event_data& evt, Flavour_process& flav_proc) const
 
     evt.w(i) *= (xfx_products_sum) / (x1 * x1 * x2 * x2);
 
-    // TODO: add support for process sampling on CUDA devices
-    // The random number drawn by r_flav_proc will be retrieved from the host
-    // data, but the random numbers are only generated on device. So, either
-    // we add a trivial sampling kernel (but then we need to push the
-    // selection weights) or we pull the single random number from the
-    // device, or we use host-generated random numbers in this case.
-    // Note that this is only relevant as soon as we have any PDF support on
-    // the device.
-    // Note further that the flav channel data is not yet part of the device
-    // event data, and that we need to pull this information for all unweighted
-    // events before writing events.
-
     // select flavour process channel according to their PDF weight
     const double r {evt.r_flav_proc()};
     double selector {0.0};
@@ -66,8 +82,21 @@ void PDF::update_weights(Event_data& evt, Flavour_process& flav_proc) const
       }
     }
   }
+  // Since we do not yet support device-side PDF sampling, and since
+  // PDF::update_weights() happens between other weight updates on the device,
+  // we need to push our result back. This of course is very inefficient, but
+  // should give correct results for now.
+  // Note that we do not push the flav_channel data, because it anyway is only
+  // read on the host at this point, specifically by the event writers, that
+  // need to know which initial-state flavours to write out.
+  evt.push_weights_to_device();
+#else
+  (void)evt;
+  (void)flav_proc;
+#endif
 }
 
+#if LHAPDF_FOUND
 void PDF::update_xfx(Ptcl_num p, double x, std::vector<double>& xfx) const
 {
   /// fill xfx vectors in the PDF ID order [-6, -5, ..., -1, 21, 1, ... 5, 6],
@@ -80,7 +109,4 @@ void PDF::update_xfx(Ptcl_num p, double x, std::vector<double>& xfx) const
     gridpdf->xfxQ2(x, fixed_scale, xfx);
   }
 }
-
-void PDF::set_fixed_scale(double scale) { fixed_scale = scale; }
-
 #endif

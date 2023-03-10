@@ -12,7 +12,7 @@
 #include <vector>
 
 struct Phase_space_settings {
-  struct Apes_settings {
+  struct Chili_settings {
     int n_s_channels {1};
     int start_vegas_bins {20};
     int max_vegas_bins {200};
@@ -22,13 +22,16 @@ struct Phase_space_settings {
     int n_iter {10};
     double n_nonzero_min {10000.0};
     double n_nonzero_min_growth_factor {1.0};
+    // NOTE: the following setting is currently only used during integration,
+    // but ignored during optimisation
     bool selection_weights_ignored {true};
   };
 
   std::string generator {"Rambo"};
-  Apes_settings generator_settings;
+  Chili_settings generator_settings;
   bool use_cached_results_if_possible {true};
-  bool cross_section_output_enabled {false};
+  bool integration_info_output_enabled {false};
+  bool helicity_integrator_enabled {true};
   Warmup_settings optimisation {10, 1e4, 1.0, true};
   Warmup_settings integration {3, 1e4, 1.0, false};
 };

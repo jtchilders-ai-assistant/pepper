@@ -4,6 +4,7 @@
 #include "mpi.h"
 #include "paths.h"
 #include "print.h"
+#include "process_integrator.h"
 #include "settings.h"
 #include "timing.h"
 #include <fstream>
@@ -15,11 +16,13 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
       hel_conf {s.helicity_settings, proc.n_ptcl()},
       should_precalculate_all_external_states {hel_conf.settings().treatment ==
                                                Helicity_treatment::summed},
-      evt {proc, hel_conf.settings(), s.batch_size},
+      evt {proc, hel_conf.settings(), s.batch_size,
+           proc.ps_generator().n_random_numbers()},
       bg {proc.n_ptcl(), sm},
       me2_only {s.me2_only},
-      pdf {s},
-      ps_settings {s.phase_space_settings}
+      pdf {s, square(mass(Z))},
+      ps_settings {s.phase_space_settings},
+      diagnostic_output_enabled {s.diagnostic_output_enabled}
 {
   // Only when an external lepton pair is present, we need to do another
   // recursion pass with the Z as a propagator (instead of the photon).
@@ -27,7 +30,7 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
     active_neutral_gauge_bosons.push_back(Z);
 
   if (s.batch_size * s.n_batches > 0)
-    event_writer = create_event_writer(s);
+    event_writer = create_event_writer(s, sm);
 }
 
 Generator::~Generator()
@@ -75,7 +78,8 @@ void Generator::find_active_helicity_configurations()
   // consisting of a single event only, to find all helicities
   // that are zero anyway.
   Helicity_configurations _hel_conf {hel_settings, proc.n_ptcl()};
-  Event_data _evt {proc, hel_settings, 1};
+  Event_data _evt {proc, hel_settings, 1,
+                   proc.ps_generator().n_random_numbers()};
 
   const bool was_process_summing_enabled {proc.summing_enabled()};
   proc.set_summing_enabled(true);
@@ -91,7 +95,7 @@ void Generator::find_active_helicity_configurations()
     // process. Hence let's fill it and check cuts once for all of them.
     proc.reset();
     proc.advance(_evt);
-    proc.ps_generator()->fill_momenta(_evt);
+    proc.ps_generator().fill_momenta(_evt);
     cuts.fill(_evt);
     const int n_passed = _evt.n_nonzero();
     if (!n_passed) {
@@ -164,6 +168,27 @@ void Generator::find_active_helicity_configurations()
   VERBOSE("Done");
 }
 
+void Generator::fill_rng(Event_data& _evt)
+{
+  rng.fill(_evt);
+  // FIXME: This is a temporary workaround, until we properly implemented
+  // flavour process group and flavour process channel sampling to happen on
+  // the device (or otherwise, but definitely without pulling all random
+  // numbers, which is a huge waste of memory bandwidth).
+  // When this is done Generator::fill_rng can be deleted and the calls to it
+  // replaced with a direct `rng.fill(evt)`.
+  // Of course, pulling all random numbers is overkill, since we only need the
+  // one accessed by Event_data::r_proc() and Event_data::r_flav_proc().
+  // However, for now we are only interested in getting correct results.
+#if CUDA_FOUND
+  if (proc.n_procs() > 1 || pdf.enabled()) {
+    WARN_ONCE("Pulling random numbers from device due to missing device "
+              "implementation.");
+    evt.pull_random_numbers_from_device();
+  }
+#endif
+}
+
 void Generator::optimise_event_generation()
 {
   if (proc.is_optimised_for_event_generation())
@@ -183,13 +208,14 @@ void Generator::optimise_event_generation()
     proc.start_iteration();
 
     while (proc.iter_result.n_nonzero < n_nonzero_min) {
-      rng.fill(evt);
+      fill_rng(evt);
       proc.reset_me2(evt);
 
       for (proc.reset(); proc.advance(evt);) {
-        proc.ps_generator()->fill_momenta(evt);
+        proc.ps_generator().fill_momenta(evt);
         cuts.fill(evt);
         int n_passed = evt.n_nonzero();
+        // TODO: Add shortcut in case there are zero events that passed the cuts.
         if (n_passed != 0) {
           evaluate_points(evt);
         }
@@ -197,13 +223,27 @@ void Generator::optimise_event_generation()
 
         evt.pull_weights_from_device();
         evt.pull_me2_from_device();
+
+        // get helicities
+        evt.pull_active_helicity_configuration_indexes_from_device();
+        auto hels = evt.active_hel_conf_indexes();
+
+        // update running Monte-Carlo sums
         for (int i {0}; i < batch_size; ++i) {
-          proc.update_iter_weights(evt.w(i) * evt.me2(i));
+          const double wgt {evt.w(i) * evt.me2(i)};
+
+          // add helicity
+          if (n_passed != 0 &&
+              hel_conf.settings().treatment == Helicity_treatment::sampled) {
+            int b = i / HELICITY_BLOCK_SIZE;
+            proc.add_helicity_training_data_to_flavour_process(hels[b], wgt);
+          }
+          proc.update_iter_weights(wgt);
         }
 
         // supply each ps generator with its training data
         if (!me2_only) {
-          proc.ps_generator()->add_training_data(evt);
+          proc.ps_generator().add_training_data(evt);
         }
       }
     }
@@ -215,12 +255,14 @@ void Generator::optimise_event_generation()
 
     output_integration_info(timer);
 
-    if (!ps_settings.optimisation.selection_weights_ignored)
-      proc.set_selection_weights_from_variances();
-
     n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
 
   } // end iter loop
+
+  proc.set_selection_weights_from_variances();
+  if (ps_settings.helicity_integrator_enabled &&
+      hel_conf.settings().treatment == Helicity_treatment::sampled)
+    proc.optimise_helicity_selection_weights();
 
   proc.stop_optimisation();
 
@@ -235,7 +277,8 @@ void Generator::setup_and_optimise_event_unweighting()
   VERBOSE("");
   STATUS("Optimise event unweighting ...");
 
-  proc.start_integration();
+  Process_integrator integrator{proc, diagnostic_output_enabled};
+  integrator.start();
 
   const int batch_size {evt.batch_size()};
   double n_nonzero_min {ps_settings.integration.n_nonzero_min};
@@ -246,11 +289,11 @@ void Generator::setup_and_optimise_event_unweighting()
     proc.start_iteration();
 
     while (proc.iter_result.n_nonzero < n_nonzero_min) {
-      rng.fill(evt);
+      fill_rng(evt);
       proc.reset_me2(evt);
 
       for (proc.reset(); proc.advance(evt);) {
-        proc.ps_generator()->fill_momenta(evt);
+        proc.ps_generator().fill_momenta(evt);
         cuts.fill(evt);
         int n_passed = evt.n_nonzero();
         if (n_passed != 0) {
@@ -260,8 +303,13 @@ void Generator::setup_and_optimise_event_unweighting()
 
         evt.pull_weights_from_device();
         evt.pull_me2_from_device();
+
+        // update running Monte-Carlo sums and fill weight histogram
         for (int i {0}; i < batch_size; ++i) {
-          proc.update_iter_weights(evt.w(i) * evt.me2(i));
+          // TODO: Use w (= phase space weight * me2) instead of w (= phase
+          // space weight), such that we do not need to multiply w and me2
+          // whenever we want to get the full event weight.
+          integrator.add_weight(evt.w(i) * evt.me2(i));
         }
       }
     }
@@ -273,25 +321,25 @@ void Generator::setup_and_optimise_event_unweighting()
 
     output_integration_info(timer);
 
-    if (!ps_settings.integration.selection_weights_ignored)
-      proc.set_selection_weights_from_means();
-
-    n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
+    n_nonzero_min *= ps_settings.integration.n_nonzero_min_growth_factor;
 
   } // end iter loop
 
-  proc.stop_integration();
+  integrator.stop();
 
   VERBOSE("Done");
 }
 
 void Generator::output_integration_info(const Timer& timer) const
 {
-  if (Mpi::is_main_rank() && ps_settings.cross_section_output_enabled) {
-    std::cout << proc.result.mean() << " pb +- " << proc.result.stddev()
-              << " pb, time elapsed: " << timer.elapsed()
-              << " s, npoints: " << proc.iter_result.n_nonzero << " / "
-              << proc.iter_result.n_trials << "\n";
+  if (Mpi::is_main_rank() && ps_settings.integration_info_output_enabled) {
+    const auto oldprecision = std::cout.precision(15);
+    std::cout << "sum_w: " << proc.result.sum
+              << ", sum_w2: " << proc.result.sum2
+              << ", time elapsed: " << timer.elapsed() << " s"
+              << ", n_nonzero: " << proc.result.n_nonzero
+              << " of " << proc.result.n_trials << "\n";
+    std::cout.precision(oldprecision);
   }
 }
 
@@ -309,19 +357,19 @@ MC_result Generator::generate_batches(int n_batches)
   if (event_writer)
     event_writer->initialise(proc);
 
-  // TODO: add intermediate outputs
   rng.reset();
 
-  for (int b {0}, n_zero_batches_since_last_event_output {0}; b < n_batches;
-       ++b) {
-    rng.fill(evt);
+  for (int b {0}, n_zero_batches_since_last_event_output {0},
+       print_interval {1};
+       b < n_batches; ++b) {
+    fill_rng(evt);
     proc.reset_me2(evt);
 
     int n_passed {0}, n_nonzero {0};
 
     for (proc.reset(); proc.advance(evt);) {
 
-      proc.ps_generator()->fill_momenta(evt);
+      proc.ps_generator().fill_momenta(evt);
       cuts.fill(evt);
       n_passed = evt.n_nonzero();
       n_nonzero = n_passed;
@@ -390,10 +438,15 @@ MC_result Generator::generate_batches(int n_batches)
           // We do not want to end with an all-zero batch, as this would break
           // the normalisation of our event writeout. So, try again.
           VERBOSE("Last batch was zero. Continue to end on a batch with at least one non-zero event");
-          b--;
+          n_batches++;
         }
       }
       write_events_duration += timer.elapsed();
+    }
+    if ((b + 1) % print_interval == 0) {
+      INFO(result);
+      if (b + 1 == 10 * print_interval)
+        print_interval *= 10;
     }
   }
 
@@ -401,6 +454,12 @@ MC_result Generator::generate_batches(int n_batches)
     event_writer->finalise();
 
   result.mpi_sum();
+  if (Mpi::n_ranks() > 1 && Mpi::is_main_rank()) {
+    INFO("Final cross section for all nodes:");
+  }
+  else {
+    INFO("Final cross section:");
+  }
   INFO(result);
 
   if (Msg::verbosity >= Msg::Verbosity::verbose) {
@@ -427,9 +486,10 @@ MC_result Generator::generate_batches(int n_batches)
   return result;
 }
 
-void Generator::evaluate_points(Event_data&){
+void Generator::evaluate_points(Event_data&)
+{
   if (!me2_only) {
-    proc.ps_generator()->update_weights(evt);
+    proc.ps_generator().update_weights(evt);
     pdf.update_weights(evt, proc.current_flavour_process());
   }
 
@@ -444,6 +504,10 @@ void Generator::evaluate_points(Event_data&){
     }
 
     perform_colour_sum(evt, hel_conf);
+  }
+  if (!me2_only &&
+      (hel_conf.settings().treatment == Helicity_treatment::sampled)) {
+    proc.update_helicity_weights(evt);
   }
 }
 
@@ -483,7 +547,7 @@ double Generator::prefactor() const
   prefac *= proc.sampling_factor();
   prefac *= hel_conf.sampling_factor(proc.n_active_helicities());
   if (!me2_only) {
-    prefac *= proc.ps_generator()->flux_factor();
+    prefac *= proc.ps_generator().flux_factor();
     prefac *= 3.89379656e8; // conversion from natural units to GeV
   }
   if (hel_conf.settings().parity_symmetric_summing())

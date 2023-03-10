@@ -8,14 +8,12 @@
 #include <vector>
 
 struct Helicity_settings;
+struct MC_result;
 struct Settings;
 
 class Flavour_process {
 
 public:
-#if 0
-  Flavour_process(const Settings&, const SM_parameters&);
-#endif
   Flavour_process(const std::string& proc_str, const SM_parameters&);
   void add_flavour_channel(std::string);
   Ptcl_num operator[](int i) const { return particles[i]; }
@@ -48,6 +46,31 @@ public:
     return o << p.uid();
   }
 
+  void add_helicity_training_data(int i, double weight)
+  {
+    per_helicity_results[i].sum += weight;
+    per_helicity_results[i].sum2 += weight * weight;
+    per_helicity_results[i].n_trials += 1;
+    if (weight != 0.0) {
+      per_helicity_results[i].n_nonzero_after_cuts += 1;
+      per_helicity_results[i].n_nonzero += 1;
+    }
+  }
+
+  std::vector<MC_result>& helicity_mc_results() { return per_helicity_results; }
+  double helicity_selection_weight(int i) const
+  {
+    return _hel_selection_weights[i];
+  }
+  double& helicity_selection_weight(int i)
+  {
+    return _hel_selection_weights[i];
+  }
+  void init_default_selection_weights();
+  void init_default_selection_weights(int);
+  void set_selection_weights_from_means();
+  void set_selection_weights_from_variances();
+
 private:
   void parse_proc_string(std::string proc_str);
   int n {0};
@@ -60,6 +83,8 @@ private:
   // channels, and each successive series of n elements denotes the particles
   // of one mapped process
   std::vector<Ptcl_num> particles;
+  std::vector<MC_result> per_helicity_results;
+  std::vector<double> _hel_selection_weights;
   double g_s {0.0};
   double g_em {0.0};
 };

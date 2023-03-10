@@ -47,6 +47,7 @@ private:
   void evaluate_points(Event_data&);
   void perform_colour_sum(Event_data&, Helicity_configurations&);
   double prefactor() const;
+  void fill_rng(Event_data&);
 
   Process proc;
   Rng rng;
@@ -63,6 +64,8 @@ private:
   PDF pdf;
   Phase_space_settings ps_settings;
   mutable double write_events_duration {0.0};
+
+  bool diagnostic_output_enabled;
 };
 
 #endif

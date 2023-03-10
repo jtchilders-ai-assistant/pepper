@@ -1,6 +1,8 @@
 if (CUDA_FOUND)
   set_source_files_properties(
     main.cpp
+    cache.cpp
+    matrix_elements.cpp
     PROPERTIES LANGUAGE CUDA)
 endif()
 
@@ -11,6 +13,7 @@ add_executable(pepper_test
   tests.h
   doctest.h
   # implementation files containing tests
+  cache.cpp
   math.cpp
   permutations.cpp
   matrix_elements.cpp
@@ -36,8 +39,8 @@ if (HepMC3_FOUND)
   target_link_libraries(pepper_test ${HEPMC3_LIBRARIES})
 endif()
 
-if (APES_FOUND)
-  target_link_libraries(pepper_test apes Channel Integrator Tools fmt spdlog)
+if (CHILI_FOUND)
+  target_link_libraries(pepper_test chili Channel Integrator Tools fmt spdlog)
 endif()
 
 if (LHAPDF_FOUND)

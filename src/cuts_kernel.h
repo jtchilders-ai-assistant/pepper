@@ -16,7 +16,7 @@ inline void cuts_kernel(KERNEL_EVT_DATA_T& evt, int i,
   evt.w(i) = 1.0;
 
   // check if momentum is valid
-  // TODO: We must check with the Apes authors, if we should discard such
+  // TODO: We must check with the Chili authors, if we should discard such
   // points, or count them as zeros (as we do here).
   if (std::isnan(evt.e(i, 0))) {
     evt.w(i) = 0.0;

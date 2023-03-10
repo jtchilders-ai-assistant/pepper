@@ -9,6 +9,7 @@ class Flavour_process;
 class Process;
 struct MC_result;
 struct Settings;
+struct SM_parameters;
 
 enum class Event_output_format { none, debug, hepmc3, hdf5 };
 
@@ -33,7 +34,8 @@ public:
   virtual bool prints_zero_events() = 0;
 };
 
-std::unique_ptr<Event_writer> create_event_writer(const Settings&);
+std::unique_ptr<Event_writer> create_event_writer(const Settings&,
+                                                  const SM_parameters&);
 
 std::string path_with_rank_info(const std::string&);
 

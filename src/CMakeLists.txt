@@ -22,6 +22,9 @@ set(PEPPER_LIB_SOURCES
   histogram.h
   process.h
   process.cpp
+  process_kernel.h
+  process_integrator.h
+  process_integrator.cpp
   cuda_utilities.h
   cuda_utilities.cpp
   utilities.h
@@ -47,8 +50,8 @@ set(PEPPER_LIB_SOURCES
   permutations.h
   melia_dyck_permutator.cpp
   melia_dyck_permutator.h
-  melia_dyck_generator.cpp
-  melia_dyck_generator.h
+  melia_dyck_words.cpp
+  melia_dyck_words.h
   phase_space.cpp
   phase_space.h
   rambo.cpp
@@ -101,10 +104,10 @@ if (HDF5_FOUND)
   )
 endif()
 
-if (APES_FOUND)
+if (CHILI_FOUND)
   set(PEPPER_LIB_SOURCES ${PEPPER_LIB_SOURCES}
-    apes_interface.cpp
-    apes_interface.h
+    chili_interface.cpp
+    chili_interface.h
   )
 endif()
 
@@ -125,6 +128,7 @@ if (CUDA_FOUND)
     cvec4.cpp
     helicity_configurations.cpp
     main.cpp
+    process.cpp
     rambo.cpp
     recursion.cpp
     rng.cpp
@@ -186,9 +190,9 @@ if (NOT MPI_DISABLED)
   endif()
 endif()
 
-if (APES_FOUND)
-  target_link_libraries(pepper apes Channel Integrator Tools fmt spdlog)
-  target_include_directories(pepperlib PUBLIC ${APES_INCLUDE_DIR})
+if (CHILI_FOUND)
+  target_link_libraries(pepper chili Channel Integrator Tools fmt spdlog)
+  target_include_directories(pepperlib PUBLIC ${CHILI_INCLUDE_DIR})
 endif()
 
 if (LHAPDF_FOUND)

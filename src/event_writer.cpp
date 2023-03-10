@@ -43,9 +43,10 @@ std::string path_with_rank_info(const std::string& filepath)
   return ret;
 }
 
-std::unique_ptr<Event_writer>
-create_event_writer(const Settings& s)
+std::unique_ptr<Event_writer> create_event_writer(const Settings& s,
+                                                  const SM_parameters& sm)
 {
+  (void)sm;
   if (s.event_output_disabled)
     return nullptr;
   if (s.event_output_path != "") {
@@ -56,7 +57,7 @@ create_event_writer(const Settings& s)
     }
     if (format == Event_output_format::hdf5) {
 #if HDF5_FOUND
-      return std::make_unique<Hdf5_writer>(s.event_output_path, s);
+      return std::make_unique<Hdf5_writer>(s.event_output_path, s, sm);
 #else
       throw std::invalid_argument {
         "Can not write to `" + s.event_output_path +

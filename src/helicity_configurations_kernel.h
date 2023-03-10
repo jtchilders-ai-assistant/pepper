@@ -11,11 +11,22 @@
 #include "sm.h"
 #include "weyl.h"
 
+#include <cassert>
+
 CUDA_CALLABLE inline void
 set_random_helicities_kernel(KERNEL_EVT_DATA_T& evt, int b)
 {
-  const int active_hel_conf_idx {
-      ri(evt.r_hel(b), 0, evt.n_active_helicities() - 1)};
+  int active_hel_conf_idx = -1;
+  double sum = 0;
+  for (int i {0}; i < evt.n_active_helicities(); ++i) {
+    sum += evt.helicity_selection_weight(i);
+    if(evt.r_hel(b) < sum){
+      active_hel_conf_idx = i;
+      break;
+    }
+  }
+  assert(active_hel_conf_idx >= 0);
+
   evt.set_hel_conf_idx(b, evt.active_hel(active_hel_conf_idx));
   evt.set_active_hel_conf_idx(b, active_hel_conf_idx);
 }

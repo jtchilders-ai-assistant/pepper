@@ -13,6 +13,8 @@ CUDA_CALLABLE inline void unweight_kernel(KERNEL_EVT_DATA_T& evt, int i,
     return;
   }
   double rel_w {evt.w(i) * evt.me2(i) / w_max};
+  double sign {rel_w < 0.0 ? -1.0 : 1.0};
+  rel_w = std::abs(rel_w);
   if (rel_w > 1.0) {
     // TODO: It would be nice to also keep track of the cross section of the
     // overweight events, but right now I am confused about the weight_factor
@@ -28,7 +30,7 @@ CUDA_CALLABLE inline void unweight_kernel(KERNEL_EVT_DATA_T& evt, int i,
     // the full event weight, and me2 only the colour-summed matrix element
     // (helicity sampled/summed), but nothing else. When cleaning it up like
     // this, we should revisit this particular issue.
-    evt.me2(i) = std::max(1.0, rel_w) * w_max / evt.w(i);
+    evt.me2(i) = sign * std::max(1.0, rel_w) * w_max / evt.w(i);
   }
   else {
     evt.w(i) = 0.0;

@@ -7,11 +7,10 @@
 #include "src/generator.h"
 #include "src/rambo.h"
 #include "src/recursion.h"
+#include <iomanip>
 #include <limits>
 
 #include "phase_space_points.h"
-
-static SM_parameters sm;
 
 Settings me_settings()
 {

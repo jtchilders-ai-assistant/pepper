@@ -12,6 +12,17 @@ double MC_result::mean() const
     return sum / n_trials;
 }
 
+double MC_result::variance() const
+{
+  const double _mean {mean()};
+  if (n_trials < 2) {
+    return _mean * _mean;
+  }
+  else {
+    return (sum2 / n_trials - _mean * _mean) / (n_trials - 1);
+  }
+}
+
 double MC_result::stddev() const
 {
   const double _mean {mean()};
@@ -67,6 +78,19 @@ std::ostream& operator<<(std::ostream& os, const MC_result& res)
   os << res.n_nonzero << " of " << res.n_trials << " events are non-zero ("
      << 100.0 * rel_nonzero << " %)";
   return os;
+}
+
+std::ostream& operator<<(std::ostream& os, const MC_result::Raw_printer& raw)
+{
+  return os << raw.data.sum << ' ' << raw.data.sum2 << ' ' << raw.data.n_trials
+            << ' ' << raw.data.n_nonzero_after_cuts << ' '
+            << raw.data.n_nonzero;
+}
+
+std::istream& operator>>(std::istream& os, MC_result::Raw_printer raw)
+{
+  return os >> raw.data.sum >> raw.data.sum2 >> raw.data.n_trials >>
+         raw.data.n_nonzero_after_cuts >> raw.data.n_nonzero;
 }
 
 std::vector<int> revert_perm(const std::vector<int>& perm)

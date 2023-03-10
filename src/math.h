@@ -40,9 +40,23 @@ struct MC_result {
   int n_nonzero {0};
 
   double mean() const;
+  double variance() const;
   double stddev() const;
   double kish_sample_size() const;
   void mpi_sum();
+
+  friend bool operator==(const MC_result& lhs, const MC_result& rhs)
+  {
+    return (lhs.sum == rhs.sum &&
+            lhs.sum2 == rhs.sum2 &&
+            lhs.n_trials == rhs.n_trials &&
+            lhs.n_nonzero_after_cuts == rhs.n_nonzero_after_cuts &&
+            lhs.n_nonzero == rhs.n_nonzero);
+  }
+  friend bool operator!=(const MC_result& lhs, const MC_result& rhs)
+  {
+    return !(lhs == rhs);
+  }
 
   MC_result& operator+=(const MC_result&);
   friend MC_result operator+(MC_result lhs, const MC_result& rhs)
@@ -58,11 +72,25 @@ struct MC_result {
     n_nonzero = 0;
   }
 
+  // (nicely formatted) stream operation, use the proxy returned by raw()
+  // instead to print the data on one line, without any formatting
   friend std::ostream& operator<<(std::ostream& os, const MC_result&);
+
+  // a raw printing wrapper; this is never instantiated explicitly, but only
+  // used via the public raw() member function defined below
+  struct Raw_printer {
+    Raw_printer(MC_result& d) : data {d} {}
+    friend std::ostream& operator<<(std::ostream& os, const Raw_printer&);
+    friend std::istream& operator>>(std::istream& os, Raw_printer);
+    MC_result& data;
+  };
+
+  // define raw data printing without any formatting, use it like this:
+  // println(mc_result.raw());
+  Raw_printer raw() { return Raw_printer {*this}; }
 };
 
-CUDA_CALLABLE
-template <typename T> T square(T x) { return x * x; }
+template <typename T> CUDA_CALLABLE T square(T x) { return x * x; }
 
 CUDA_CALLABLE
 inline int factorial(int n) noexcept

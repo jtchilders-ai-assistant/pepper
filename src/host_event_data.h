@@ -9,6 +9,7 @@
 struct Host_event_data {
 
   int batch_size;
+  int n_phase_space_random_numbers;
   int n_helicity_blocks;
   int n_active_helicities;
   int n_ptcl;
@@ -54,6 +55,7 @@ struct Host_event_data {
   std::vector<int> hel_conf_idx;
   std::vector<int> active_hel_conf_idx;
   std::vector<int> active_hels;
+  std::vector<double> hel_selection_weights;
 
   // Matrix elements
   std::vector<double> me_real;

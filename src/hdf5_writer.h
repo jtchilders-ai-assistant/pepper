@@ -10,7 +10,8 @@
 class Hdf5_writer : public Event_writer {
 
 public:
-  Hdf5_writer(const std::string& filename, const Settings&);
+  Hdf5_writer(const std::string& filename, const Settings&,
+              const SM_parameters&);
   ~Hdf5_writer();
 
   void initialise(const Process& proc) override;
@@ -36,6 +37,8 @@ private:
   int n_batches;
   bool unweighting_disabled;
   double e_cms;
+  double ew_alpha;
+  double qcd_alpha_s_mz;
 
   std::unique_ptr<HighFive::File> file;
   std::unordered_map<std::string, HighFive::DataSet> datasets;

@@ -10,25 +10,25 @@ configure_file (
 # define tests, including reference cross section results
 add_test(
   du_du_partonic
-  /bin/sh ${DRIVER}
+  /bin/bash ${DRIVER}
   du_du_partonic 1700.57 1.17144)
 
 # label tests as a benchmark to exclude them from the tests target
 set_tests_properties(du_du_partonic PROPERTIES LABELS benchmark)
 
-# same as above, but for benchmarks requiring Apes
-if (APES_FOUND)
+# same as above, but for benchmarks requiring Chili
+if (CHILI_FOUND)
   add_test(
     pp_jj
-    /bin/sh ${DRIVER}
+    /bin/bash ${DRIVER}
     pp_jj 1.17672e+08 75031.4)
   add_test(
     ddbar_ee
-    /bin/sh ${DRIVER}
+    /bin/bash ${DRIVER}
     ddbar_ee 605.143 0.205978)
   add_test(
     ddbar_eeg
-    /bin/sh ${DRIVER}
+    /bin/bash ${DRIVER}
     ddbar_eeg 22.6554 0.0166994)
   set_tests_properties(pp_jj ddbar_ee ddbar_eeg PROPERTIES LABELS benchmark)
 endif()

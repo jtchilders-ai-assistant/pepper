@@ -1,4 +1,4 @@
-#include "melia_dyck_generator.h"
+#include "melia_dyck_words.h"
 #include "sm.h"
 #include <algorithm>
 #include <cassert>
@@ -20,13 +20,19 @@ void generate_stars_bars_arrangements(int n_stars, int n_bars,
                                       Stars_and_bars_vec&,
                                       Stars_and_bars start = {});
 
-Melia_dyck_generator::Melia_dyck_generator(const Flavour_process& _proc) : proc {_proc}
+Melia_dyck_words::Melia_dyck_words(const Flavour_process& _proc) : proc {_proc}
 {
   fill_base_to_proc_perm();
+  generate_words();
+  generate_base();
+  generate_flavoured_base();
+  fill_proc_to_base_perm();
 }
 
-std::vector<std::vector<int>> Melia_dyck_generator::generate()
+void Melia_dyck_words::generate_words()
 {
+  words.clear();
+
   // Generate quark dyck words (if any)
   std::vector<std::vector<int>> quark_dyck_arrays;
   if (proc.n_quark_pairs() < 2) {
@@ -82,25 +88,24 @@ std::vector<std::vector<int>> Melia_dyck_generator::generate()
     generate_stars_bars_arrangements(proc.n_qcd() - 2 * proc.n_quark_pairs(),
                                      2 * proc.n_quark_pairs() - 2, orderings);
   }
-  std::vector<std::vector<int>> dyck_arrays;
   for (const auto& quark_dyck_array : quark_dyck_arrays) {
     for (const auto& ordering : orderings) {
-      dyck_arrays.emplace_back();
+      words.emplace_back();
       for (int i {0}, j {0}; i < proc.n_qcd() - 2; ++i) {
-        dyck_arrays.back().resize(proc.n_qcd() - 2);
+        words.back().resize(proc.n_qcd() - 2);
         if (ordering[i] == Star_or_bar::Bar) {
-          dyck_arrays.back()[i] = quark_dyck_array[j];
+          words.back()[i] = quark_dyck_array[j];
           j++;
         }
         else {
-          dyck_arrays.back()[i] = GLUON;
+          words.back()[i] = GLUON;
         }
       }
     }
   }
 
   // Lastly, add outer fermion or gluon pair.
-  for (auto& array : dyck_arrays) {
+  for (auto& array : words) {
     if (proc.n_quark_pairs() > 0) {
       array.insert(array.begin(), 1);
       array.insert(array.begin() + 1, -1);
@@ -110,11 +115,9 @@ std::vector<std::vector<int>> Melia_dyck_generator::generate()
       array.push_back(GLUON);
     }
   }
-
-  return dyck_arrays;
 }
 
-void Melia_dyck_generator::fill_base_to_proc_perm()
+void Melia_dyck_words::fill_base_to_proc_perm()
 {
   // Determine base to process permutation.
   std::map<Ptcl_num, int> quark_pair_counts = proc.quark_pair_counts();
@@ -161,54 +164,52 @@ void Melia_dyck_generator::fill_base_to_proc_perm()
   }
 }
 
-std::vector<int> Melia_dyck_generator::base() const
+void Melia_dyck_words::generate_base()
 {
-  std::vector<int> dyck;
+  _base.clear();
   std::stack<int> quark_labels;
   const int n {proc.n_qcd()};
   for (int i {0}, quark_label {0}; i < n; ++i) {
     int ptcl {proc.particle_all_outgoing(base_to_proc_perm[i])};
     if (ptcl == GLUON) {
-      dyck.push_back(GLUON);
+      _base.push_back(GLUON);
     }
     else if (ptcl > 0) {
       quark_label++;
       quark_labels.push(quark_label);
-      dyck.push_back(quark_label);
+      _base.push_back(quark_label);
     }
     else {
-      dyck.push_back(-quark_labels.top());
+      _base.push_back(-quark_labels.top());
       quark_labels.pop();
     }
   }
-  return dyck;
 }
 
-std::vector<Ptcl_num> Melia_dyck_generator::flavoured_base() const
+void Melia_dyck_words::generate_flavoured_base()
 {
-  std::vector<Ptcl_num> dyck;
+  _flavoured_base.clear();
   const int n {proc.n_qcd()};
   for (int i {0}; i < n; ++i) {
-    dyck.push_back(proc.particle_all_outgoing(base_to_proc_perm[i]));
+    _flavoured_base.push_back(proc.particle_all_outgoing(base_to_proc_perm[i]));
   }
-  return dyck;
 }
 
-std::vector<int> Melia_dyck_generator::proc_to_base_perm() const
+void Melia_dyck_words::fill_proc_to_base_perm()
 {
+  _proc_to_base_perm.clear();
   const int n {proc.n_ptcl()};
-  std::vector<int> perm(n, -1);
+  _proc_to_base_perm.resize(n, -1);
   for (int i {0}; i < n; ++i) {
     auto it =
         std::find(base_to_proc_perm.cbegin(), base_to_proc_perm.cend(), i);
     if (it != base_to_proc_perm.cend()) {
-      perm[i] = std::distance(base_to_proc_perm.cbegin(), it);
+      _proc_to_base_perm[i] = std::distance(base_to_proc_perm.cbegin(), it);
     }
   }
-  return perm;
 }
 
-std::vector<int> Melia_dyck_generator::from_base_perm(std::vector<int> to)
+std::vector<int> Melia_dyck_words::from_base_perm(std::vector<int> to)
 {
   std::vector<int> perm;
   auto gluon_it {to.cbegin()};
