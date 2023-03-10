@@ -34,6 +34,8 @@ double MC_result::stddev() const
   }
 }
 
+double MC_result::kish_sample_size() const { return sum * sum / sum2; }
+
 void MC_result::mpi_sum()
 {
 #if MPI_FOUND

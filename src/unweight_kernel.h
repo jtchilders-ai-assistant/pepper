@@ -1,6 +1,7 @@
 #ifndef GENERATOR_KERNEL_H
 #define GENERATOR_KERNEL_H
 
+#include "config.h"
 #include "cuda_utilities.h"
 #include "device_event_data.cuh"
 #include "event_data.h"
@@ -15,6 +16,10 @@ CUDA_CALLABLE inline void unweight_kernel(KERNEL_EVT_DATA_T& evt, int i,
   double rel_w {evt.w(i) * evt.me2(i) / w_max};
   double sign {rel_w < 0.0 ? -1.0 : 1.0};
   rel_w = std::abs(rel_w);
+#if !CUDA_FOUND
+  if (rel_w > 1.0)
+    evt.record_overweight(rel_w);
+#endif
   if (evt.r_unweighting(i) < rel_w) {
     // TODO: Because w_max and me2 include the selection weight factor from the
     // process selection, we can not set w = w_max / me2, because this factor

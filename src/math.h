@@ -42,6 +42,7 @@ struct MC_result {
   double mean() const;
   double variance() const;
   double stddev() const;
+  double kish_sample_size() const;
   void mpi_sum();
 
   friend bool operator==(const MC_result& lhs, const MC_result& rhs)
