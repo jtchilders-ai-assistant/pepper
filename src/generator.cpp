@@ -474,8 +474,10 @@ MC_result Generator::generate_batches(int n_batches)
     VERBOSE("-> phase-space efficiency: ", ps_eff * 100.0, " %");
     if (proc.unweighter().enabled()) {
       VERBOSE("-> unweighting efficiency: ", unw_eff * 100.0, " %");
+#if !CUDA_FOUND
       VERBOSE("-> no. of overweight events: ", evt.n_overweight());
       VERBOSE("-> max. overweight: ", evt.max_overweight());
+#endif
     }
     double kish {result.kish_sample_size()};
     VERBOSE("-> Kish sample size: ", kish, " (",

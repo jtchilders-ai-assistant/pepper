@@ -55,14 +55,16 @@ public:
   double w(int evt) const { return h.w[evt]; }
   void apply_weight_prefactor(double);
 
-  // TODO: Port these statistics to CUDA
+  // overweight events statistics (non-CUDA only for now)
+#if !CUDA_FOUND
   int n_overweight() const { return h.n_overweight; }
   double max_overweight() const { return h.max_overweight; }
-  void record_overweight(double rel_w)
+  void record_overweight(double abs_rel_w)
   {
     h.n_overweight++;
-    h.max_overweight = std::max(h.max_overweight, rel_w);
+    h.max_overweight = std::max(h.max_overweight, abs_rel_w);
   }
+#endif
 
   double r(int evt, int i) const { return h.r[i * h.batch_size + evt]; }
 
