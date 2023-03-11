@@ -31,6 +31,7 @@ set(PEPPER_LIB_SOURCES
   utilities.cpp
   math.h
   math.cpp
+  shuffle_z_direction.h
   sm.h
   sm.cpp
   colour_summer.cpp

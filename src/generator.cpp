@@ -6,6 +6,7 @@
 #include "print.h"
 #include "process_integrator.h"
 #include "settings.h"
+#include "shuffle_z_direction.h"
 #include "timing.h"
 #include <fstream>
 #include <iomanip>
@@ -427,6 +428,9 @@ MC_result Generator::generate_batches(int n_batches)
           n = n_nonzero;
         }
 #endif
+        // symmetrise the initial states if necessary
+        if (evt.ptcl(0) != evt.ptcl(1))
+          shuffle_z_direction_n(evt, rng, n);
         event_writer->write_n(evt, n, result, n_nonzero, n_trials,
                               proc.current_flavour_process());
       }
