@@ -9,21 +9,24 @@
 
 Rng::Rng()
 {
-  CURAND_CALL(curandCreateGenerator(&gen, CURAND_RNG_PSEUDO_DEFAULT));
+  CURAND_CALL(curandCreateGenerator(&curand_gen, CURAND_RNG_PSEUDO_DEFAULT));
   reset();
 }
 
 void Rng::reset()
 {
-  // It should be sufficient to use subsequent seeds, cf.
-  // http://dx.doi.org/10.5194/ars-12-75-2014
-  CURAND_CALL(curandSetPseudoRandomGeneratorSeed(gen, 1234ULL + Mpi::rank()));
-  CURAND_CALL(curandSetGeneratorOffset(gen, 0ULL));
+  // first reset the host rng
+  gen.seed(5489ULL + Mpi::rank());
+
+  // now reset the device rng
+  CURAND_CALL(curandSetPseudoRandomGeneratorSeed(curand_gen,
+                                                 1234ULL + Mpi::rank()));
+  CURAND_CALL(curandSetGeneratorOffset(curand_gen, 0ULL));
 }
 
 Rng::~Rng()
 {
-  CURAND_CALL(curandDestroyGenerator(gen));
+  CURAND_CALL(curandDestroyGenerator(curand_gen));
   Timing::register_duration("Random number generation", fill_d_duration);
 }
 

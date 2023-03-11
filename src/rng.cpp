@@ -30,6 +30,6 @@ Rng::~Rng()
 // http://dx.doi.org/10.5194/ars-12-75-2014
 void Rng::reset() { gen.seed(5489ULL + Mpi::rank()); }
 
-double Rng::d() { return dis(gen); }
-
 #endif
+
+double Rng::d() { return dis(gen); }
