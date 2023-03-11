@@ -9,6 +9,8 @@
 #include "HepMC3/GenRunInfo.h"
 #include "HepMC3/WriterAscii.h"
 
+#include "zstr.hpp"
+
 class Hepmc3_writer : public Event_writer {
 
 public:
@@ -38,6 +40,7 @@ private:
   bool initialised {false};
   std::string filepath;
   std::ostream* stream {nullptr};
+  std::unique_ptr<std::ostream> zstream;
 };
 
 #endif

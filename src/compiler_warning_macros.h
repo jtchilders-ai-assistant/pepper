@@ -99,20 +99,31 @@
 // == COMPILER WARNINGS ========================================================
 // =============================================================================
 
+// define suppressed common warnings for GCC 9
+#if PEPPER_GCC >= PEPPER_COMPILER(9, 0, 0)
+#define PEPPER_GCC_9_SUPPRESS_COMMON_WARNINGS                                     \
+  PEPPER_GCC_SUPPRESS_WARNING("-Wdeprecated-copy")
+#else
+#define PEPPER_GCC_9_SUPPRESS_COMMON_WARNINGS
+#endif
+// combined suppressed common warnings for all GCC versions
+#define PEPPER_GCC_SUPPRESS_COMMON_WARNINGS                                       \
+  PEPPER_GCC_9_SUPPRESS_COMMON_WARNINGS                                           \
+  PEPPER_GCC_SUPPRESS_WARNING("-Wshadow")
+
 // both the header and the implementation suppress all of these,
 // so it only makes sense to aggregrate them like so
 #define PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH                                      \
   PEPPER_CLANG_SUPPRESS_WARNING_PUSH                                              \
   PEPPER_CLANG_SUPPRESS_WARNING("-Wshadow")                                       \
   PEPPER_CLANG_SUPPRESS_WARNING("-Wdeprecated-copy")                              \
-                                                                               \
+                                                                                  \
   PEPPER_GCC_SUPPRESS_WARNING_PUSH                                                \
-  PEPPER_GCC_SUPPRESS_WARNING("-Wshadow")                                         \
-  PEPPER_GCC_SUPPRESS_WARNING("-Wdeprecated-copy")                                \
-                                                                               \
+  PEPPER_GCC_SUPPRESS_COMMON_WARNINGS                                             \
+                                                                                  \
   PEPPER_MSVC_SUPPRESS_WARNING_PUSH                                               \
-  /* local declaration of <variable> hides previous declaration at <line> of   \
-   * <file> */                                                                 \
+  /* local declaration of <variable> hides previous declaration at <line> of      \
+   * <file> */                                                                    \
   PEPPER_MSVC_SUPPRESS_WARNING(6244)
 
 #define PEPPER_SUPPRESS_COMMON_WARNINGS_POP                                       \

@@ -1,6 +1,7 @@
 #include "hepmc3_writer.h"
 #include "event_data.h"
 #include "flavour_process.h"
+#include "utilities.h"
 
 #include "HepMC3/GenParticle.h"
 #include "HepMC3/GenVertex.h"
@@ -27,11 +28,19 @@ Hepmc3_writer::Hepmc3_writer(std::ostream& _stream)
 
 void Hepmc3_writer::initialise(const Process&)
 {
-  assert(stream || filepath != "");
-  if (stream != nullptr)
+  assert(stream != nullptr || !filepath.empty());
+  if (stream != nullptr) {
     initialise_ascii_writer(*stream);
-  else if (filepath != "")
-    initialise_ascii_writer(filepath);
+  }
+  else if (!filepath.empty()) {
+    if (case_insensitive_ends_with(filepath, ".gz")) {
+      zstream = std::unique_ptr<std::ostream>(new zstr::ofstream(filepath));
+      initialise_ascii_writer(*zstream);
+    }
+    else {
+      initialise_ascii_writer(filepath);
+    }
+  }
   initialised = true;
 }
 

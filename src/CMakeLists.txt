@@ -116,6 +116,10 @@ add_library(pepperlib ${PEPPER_LIB_SOURCES})
 
 target_link_libraries(pepperlib argparse)
 
+if (HepMC3_FOUND)
+  target_link_libraries(pepperlib zstr::zstr)
+endif()
+
 if (HDF5_FOUND)
   target_link_libraries(pepperlib HighFive)
 endif()
