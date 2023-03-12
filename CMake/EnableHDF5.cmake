@@ -1,15 +1,15 @@
 if (NOT HDF5_DISABLED)
 
   find_package(HDF5 QUIET COMPONENTS CXX)
-  find_package(Boost QUIET COMPONENTS)
 
   if (HDF5_FOUND)
 
-    if(NOT Boost_FOUND)
-
-        set(HIGHFIVE_USE_BOOST Off)
-
-    endif()
+    # turn off everything we can
+    set(HIGHFIVE_UNIT_TESTS Off CACHE STRING "Enable unit tests (requires Catch2 to be present)")
+    mark_as_advanced(HIGHFIVE_UNIT_TESTS)
+    set(HIGHFIVE_EXAMPLES Off)
+    set(HIGHFIVE_BUILD_DOCS Off)
+    set(HIGHFIVE_USE_BOOST Off)
 
     add_subdirectory(extern/HighFive)
 
