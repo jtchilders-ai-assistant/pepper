@@ -293,6 +293,13 @@ void Settings::read(int argc, char** argv)
           helicity_settings.summing_options =
               to_helicity_summing_options(value);
         }
+        else if (key == "random_seed") {
+          // We currently have two separate RNG's, we might want to have a
+          // single one, or be able to set the seeds separately
+          random_seed = std::stoi(value);
+          phase_space_settings.generator_settings.random_seed =
+              std::stoi(value);
+        }
       }
 
 #if CUDA_FOUND

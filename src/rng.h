@@ -37,11 +37,11 @@ public:
 
   void reset();
 
+  void set_seed(int seed) { seed_offset = seed; };
 private:
 
   // helper function for fill()
-  template <typename T>
-  void fill_d(T& v)
+  template <typename T> void fill_d(T& v)
   {
     Timer timer;
 #if CUDA_FOUND && !FORCE_HOST_RNG
@@ -60,6 +60,8 @@ private:
 
   std::mt19937_64 gen;
   std::uniform_real_distribution<double> dis {0.0, 1.0};
+
+  int seed_offset = 0;
 
 #if CUDA_FOUND && !FORCE_HOST_RNG
   curandGenerator_t curand_gen;

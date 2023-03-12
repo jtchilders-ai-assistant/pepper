@@ -170,7 +170,8 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
                                           settings.n_s_channels);
 
   // TODO: synchronize random number generation
-  chili::Random::Instance().Seed(4UL + Mpi::rank());
+  chili::Random::Instance().Seed(4UL + Mpi::rank() +
+                                 settings.random_seed);
 
   // Setup integrator
   for (auto& mapping : mappings) {

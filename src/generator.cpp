@@ -32,6 +32,11 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
 
   if (s.batch_size * s.n_batches > 0)
     event_writer = create_event_writer(s, sm);
+
+  // init RNG's and set seed's
+  rng.set_seed(s.random_seed);
+  rng.reset();
+
 }
 
 Generator::~Generator()
@@ -73,7 +78,6 @@ void Generator::find_active_helicity_configurations()
   // if their *sum* gives zero, only then can we safely disable the
   // configuration.
 
-  rng.reset();
 
   // Use custom objects configured for helicity summing and with batches
   // consisting of a single event only, to find all helicities

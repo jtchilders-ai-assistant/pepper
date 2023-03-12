@@ -16,6 +16,8 @@ struct Phase_space_settings {
     int n_s_channels {1};
     int start_vegas_bins {20};
     int max_vegas_bins {200};
+    // Chili currently comes with its own RNG, and thus also has its own seed
+    int random_seed {0};
   };
 
   struct Warmup_settings {
@@ -67,6 +69,7 @@ struct Settings {
 
   // phase-space settings
   Phase_space_settings phase_space_settings;
+  int random_seed {0};
 
   // PDF settings
   bool pdf_disabled {false};

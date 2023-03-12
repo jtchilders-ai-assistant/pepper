@@ -28,7 +28,7 @@ Rng::~Rng()
 
 // It should be sufficient to use subsequent seeds, cf.
 // http://dx.doi.org/10.5194/ars-12-75-2014
-void Rng::reset() { gen.seed(5489ULL + Mpi::rank()); }
+void Rng::reset() { gen.seed(5489ULL + seed_offset + Mpi::rank()); }
 
 #endif
 
