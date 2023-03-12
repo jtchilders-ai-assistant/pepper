@@ -35,6 +35,7 @@ include(CMake/EnableChili.cmake)
 include(CMake/EnableLHAPDF.cmake)
 
 add_subdirectory(extern/argparse)
+add_subdirectory(extern/HighFive)
 
 if (HepMC3_FOUND)
   add_subdirectory(extern/zstr)

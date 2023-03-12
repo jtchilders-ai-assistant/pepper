@@ -2,10 +2,11 @@ if (NOT HDF5_DISABLED)
 
   find_package(HDF5 QUIET COMPONENTS CXX)
 
+  # TODO: make this optional
+  set(HIGHFIVE_USE_BOOST Off)
   if (HDF5_FOUND)
 
     message(STATUS "This build will use HDF5 support.")
-    add_subdirectory(HighFive EXCLUDE_FROM_ALL)
 
   else()
 
