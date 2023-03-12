@@ -16,15 +16,6 @@
 struct Settings;
 struct SM_parameters;
 
-enum Generation_Phase {
-  // TODO: include these in the generator methods to make the code easier to
-  // read
-  initialisation,
-  optimisation,
-  integration,
-  generation
-};
-
 class Generator {
 public:
   Generator(Settings&, const SM_parameters&);
@@ -40,7 +31,9 @@ public:
 private:
   // warm-up phase
   void find_active_helicity_configurations();
-  void optimise_event_generation();
+  void optimise_phase_space_generator();
+  void optimise_helicity_integrator();
+
   void output_integration_info(const Timer&) const;
 
   // event-generation helpers

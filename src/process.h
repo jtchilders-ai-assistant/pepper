@@ -130,14 +130,18 @@ public:
   {
     return !should_optimise_event_unweighting;
   }
-  void start_optimisation();
-  void stop_optimisation();
+  void start_phase_space_optimisation();
+  void stop_phase_space_optimisation();
+  void start_helicity_optimisation();
+  void stop_helicity_optimisation();
+
   void start_integration();
   void stop_integration();
   void start_iteration();
   void stop_iteration();
   void update_iter_stats(int n_trials, int n_passed);
-  void update_iter_weights(double weight);
+  void update_iter_weights(double summed_weight);
+  void update_iter_weights(Event_data& evt);
   void add_helicity_training_data_to_flavour_process(int,double);
 
   double expected_efficiency() const { return _expected_efficiency; }
