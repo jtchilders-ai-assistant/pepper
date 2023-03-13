@@ -48,8 +48,7 @@ Generator::~Generator()
 void Generator::optimise()
 {
   find_active_helicity_configurations();
-  optimise_phase_space_generator();
-  optimise_helicity_integrator();
+  optimise_event_generation();
 }
 
 void Generator::find_active_helicity_configurations()
@@ -195,75 +194,15 @@ void Generator::fill_rng(Event_data& _evt)
 #endif
 }
 
-void Generator::optimise_phase_space_generator()
+void Generator::optimise_event_generation()
 {
   if (proc.is_optimised_for_event_generation())
     return;
 
   VERBOSE("");
-  STATUS("Optimise phase space generation ...");
+  STATUS("Optimise event generation ...");
 
-  proc.start_phase_space_optimisation();
-
-  const int batch_size {evt.batch_size()};
-  double n_nonzero_min {ps_settings.optimisation.n_nonzero_min};
-
-  Timer timer;
-  for (int n_iter {0}; n_iter < ps_settings.optimisation.n_iter; n_iter++) {
-
-    proc.start_iteration();
-    
-    while (proc.iter_result.n_nonzero < n_nonzero_min) {
-      fill_rng(evt);
-      proc.reset_me2(evt);
-
-      for (proc.reset(); proc.advance(evt);) {
-        proc.ps_generator().fill_momenta(evt);
-        cuts.fill(evt);
-        int n_passed = evt.n_nonzero();
-        // TODO: Add shortcut in case there are zero events that passed the cuts.
-        if (n_passed != 0) {
-          evaluate_points(evt);
-        }
-        proc.update_iter_stats(batch_size, n_passed);
-
-        evt.pull_weights_from_device();
-        evt.pull_me2_from_device();
-
-        // update running Monte-Carlo sums
-	proc.update_iter_weights(evt);
-
-        // supply each ps generator with its training data
-        if (!me2_only) {
-          proc.ps_generator().add_training_data(evt);
-        }
-      }
-    }
-
-    proc.stop_iteration();
-
-    INFO("Step ", n_iter + 1, "/", ps_settings.optimisation.n_iter, ": ",
-         proc.result);
-
-    output_integration_info(timer);
-
-    n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
-
-  } // end iter loop
-
-  proc.set_selection_weights_from_variances();
-
-  proc.stop_phase_space_optimisation();
-
-  VERBOSE("Done");
-}
-
-void Generator::optimise_helicity_integrator()
-{
-  VERBOSE("");
-  STATUS("Optimise helicity selection ...");
-
-  proc.start_phase_space_optimisation();
+  proc.start_optimisation();
 
   const int batch_size {evt.batch_size()};
   double n_nonzero_min {ps_settings.optimisation.n_nonzero_min};
@@ -294,21 +233,19 @@ void Generator::optimise_helicity_integrator()
         evt.pull_active_helicity_configuration_indexes_from_device();
         auto hels = evt.active_hel_conf_indexes();
 
-	// TODO: reinsert
-        // // update running Monte-Carlo sums
-        // for (int i {0}; i < batch_size; ++i) {
-        //   const double wgt {evt.w(i) * evt.me2(i)};
+        // update running Monte-Carlo sums
+        for (int i {0}; i < batch_size; ++i) {
+          const double wgt {evt.w(i) * evt.me2(i)};
 
-        //   // // add helicity
-        //   // if (n_passed != 0 &&
-        //   //     hel_conf.settings().treatment == Helicity_treatment::sampled) {
-        //   //   int b = i / HELICITY_BLOCK_SIZE;
-        //   //   proc.add_helicity_training_data_to_flavour_process(hels[b], wgt);
-        //   // }
-        // }
-	
-	proc.update_iter_weights(evt);
-	
+          // add helicity
+          if (n_passed != 0 &&
+              hel_conf.settings().treatment == Helicity_treatment::sampled) {
+            int b = i / HELICITY_BLOCK_SIZE;
+            proc.add_helicity_training_data_to_flavour_process(hels[b], wgt);
+          }
+          proc.update_iter_weights(wgt);
+        }
+
         // supply each ps generator with its training data
         if (!me2_only) {
           proc.ps_generator().add_training_data(evt);
@@ -328,15 +265,14 @@ void Generator::optimise_helicity_integrator()
   } // end iter loop
 
   proc.set_selection_weights_from_variances();
-  // if (ps_settings.helicity_integrator_enabled &&
-  //     hel_conf.settings().treatment == Helicity_treatment::sampled)
-  //   proc.optimise_helicity_selection_weights();
+  if (ps_settings.helicity_integrator_enabled &&
+      hel_conf.settings().treatment == Helicity_treatment::sampled)
+    proc.optimise_helicity_selection_weights();
 
-  proc.stop_phase_space_optimisation();
+  proc.stop_optimisation();
 
   VERBOSE("Done");
 }
-
 
 void Generator::setup_and_optimise_event_unweighting()
 {
