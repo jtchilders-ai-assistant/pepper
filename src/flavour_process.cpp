@@ -177,8 +177,6 @@ void Flavour_process::init_default_selection_weights(int n_hels)
 
 void Flavour_process::set_selection_weights_from_variances()
 {
-  double sum {0};
-
   // ensure that helicity weights are of approriate size
   const size_t n_active_hels {per_helicity_results.size()};
   if (_hel_selection_weights.size() != n_active_hels) {
@@ -199,20 +197,28 @@ void Flavour_process::set_selection_weights_from_variances()
   }
 
   // compute the udpates
-  const double beta {0.5};
+  double sum {0};
+  const double exp {2.0 / 3.0};
   for (size_t i {0}; i < n_active_hels; ++i) {
     const double var = std::sqrt(per_helicity_results[i].variance());
-    double new_weight = std::pow(var, 2.0 / 3.0);
-
-    // smoothen up the optimisation
-    new_weight = pow(new_weight / std::abs(std::log(1./new_weight)) , beta);
+    double new_weight = std::pow(var, exp);
     _hel_selection_weights[i] = new_weight;
     per_helicity_results[i].clear();
-    sum += _hel_selection_weights[i];
+    sum += new_weight;
+  }
+
+  double sum_v2 = 0;
+  const double beta {0.5};
+  for (size_t i {0}; i < n_active_hels; ++i) {
+    // smoothen up the optimisation
+    double new_weight = _hel_selection_weights[i] / sum;
+    new_weight = pow((1-new_weight) / std::log(1./new_weight), beta);
+    _hel_selection_weights[i] = new_weight;
+    sum_v2 += _hel_selection_weights[i];
   }
 
   // normalize again
   for (size_t i {0}; i < n_active_hels; ++i) {
-    _hel_selection_weights[i] /= sum;
+    _hel_selection_weights[i] /= sum_v2;
   }
 }
