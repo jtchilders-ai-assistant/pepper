@@ -140,6 +140,16 @@ if (CUDA_FOUND)
     unweighter.cpp
     weyl.cpp
     PROPERTIES LANGUAGE CUDA)
+  # The following is a workaround. Currently, we need to compile generator.cpp
+  # with the host compiler. But since it includes Thrust headers (via rng.h),
+  # which include pragmas unknown to the host compiler, an unknown pragma
+  # warning is issued (at least by GCC). Usually, we would anyway suppress
+  # common warnings from Thrust headers, but suppressing the "unknown-pragmas"
+  # warnings does not work on some compilers (namely, GCC v12 or below). So, we
+  # disable it via command line instead, for this source file only.
+  set_source_files_properties(
+    generator.cpp
+    PROPERTIES COMPILE_FLAGS "-Wno-unknown-pragmas")
 endif()
 
 target_compile_features(pepperlib PUBLIC cxx_std_17)
@@ -172,6 +182,8 @@ if (CUDA_FOUND)
 
   if (TARGET Thrust)
     # use modern method to add the include directory for Thrust
+    target_link_libraries(pepperlib Thrust)
+    target_link_libraries(peppercudalib Thrust)
     target_link_libraries(pepper Thrust)
   else()
     # fall back to legacy method to add the include directory for Thrust

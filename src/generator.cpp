@@ -13,6 +13,7 @@
 
 Generator::Generator(Settings& s, const SM_parameters& sm)
     : proc {s, sm},
+      rng {s.seed_offset},
       cuts {s.cuts},
       hel_conf {s.helicity_settings, proc.n_ptcl()},
       should_precalculate_all_external_states {hel_conf.settings().treatment ==
@@ -33,8 +34,6 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
   if (s.batch_size * s.n_batches > 0)
     event_writer = create_event_writer(s, sm);
 
-  // init RNG's and set seed's
-  rng.set_seed(s.random_seed);
   rng.reset();
 
 }

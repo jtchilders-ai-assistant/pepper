@@ -26,7 +26,7 @@ CUDA_CALLABLE int ri(double r, int min, int max);
 
 struct Rng {
 public:
-  Rng();
+  Rng(int _seed_offset);
   ~Rng();
 
   // fill random number storage on the host or device
@@ -61,12 +61,11 @@ private:
   std::mt19937_64 gen;
   std::uniform_real_distribution<double> dis {0.0, 1.0};
 
-  int seed_offset = 0;
-
 #if CUDA_FOUND && !FORCE_HOST_RNG
   curandGenerator_t curand_gen;
 #endif
 
+  int seed_offset {0};
   mutable double fill_d_duration {0.0};
 };
 

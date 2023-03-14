@@ -19,7 +19,7 @@ void Rng::fill(Event_data& evt)
 
 #if !CUDA_FOUND || FORCE_HOST_RNG
 
-Rng::Rng() { reset(); }
+Rng::Rng(int _seed_offset) : seed_offset {_seed_offset} { reset(); }
 
 Rng::~Rng()
 {

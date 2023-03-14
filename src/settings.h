@@ -17,7 +17,6 @@ struct Phase_space_settings {
     int start_vegas_bins {20};
     int max_vegas_bins {200};
     // Chili currently comes with its own RNG, and thus also has its own seed
-    int random_seed {0};
   };
 
   struct Warmup_settings {
@@ -55,6 +54,7 @@ struct Settings {
   Msg::Colourfulness msg_colourfulness {Msg::colourfulness};
   Msg::Verbosity msg_verbosity {Msg::verbosity};
   int device_id {0};
+  int seed_offset {0};
 
   // dev settings
   bool me2_only {false};
@@ -69,7 +69,6 @@ struct Settings {
 
   // phase-space settings
   Phase_space_settings phase_space_settings;
-  int random_seed {0};
 
   // PDF settings
   bool pdf_disabled {false};
