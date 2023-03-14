@@ -7,7 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-Rng::Rng()
+Rng::Rng(int _seed_offset) : seed_offset {_seed_offset}
 {
   CURAND_CALL(curandCreateGenerator(&curand_gen, CURAND_RNG_PSEUDO_DEFAULT));
   reset();
@@ -16,11 +16,11 @@ Rng::Rng()
 void Rng::reset()
 {
   // first reset the host rng
-  gen.seed(5489ULL + Mpi::rank());
+  gen.seed(5489ULL + seed_offset + Mpi::rank());
 
   // now reset the device rng
-  CURAND_CALL(curandSetPseudoRandomGeneratorSeed(curand_gen,
-                                                 1234ULL + Mpi::rank()));
+  CURAND_CALL(curandSetPseudoRandomGeneratorSeed(
+        curand_gen, 1234ULL + seed_offset + Mpi::rank()));
   CURAND_CALL(curandSetGeneratorOffset(curand_gen, 0ULL));
 }
 

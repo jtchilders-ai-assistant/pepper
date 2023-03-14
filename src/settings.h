@@ -53,6 +53,7 @@ struct Settings {
   Msg::Colourfulness msg_colourfulness {Msg::colourfulness};
   Msg::Verbosity msg_verbosity {Msg::verbosity};
   int device_id {0};
+  int seed_offset {0};
 
   // dev settings
   bool me2_only {false};

@@ -99,6 +99,8 @@ void Settings::read(int argc, char** argv)
       .implicit_value(true);
   parser.add_argument("-D", "--device")
       .help("select GPU device ID");
+  parser.add_argument("-s", "--seed")
+      .help("select random generator seed (offset)");
   parser.add_argument("-S", "--helicity-summing")
       .help("enable helicity summing")
       .implicit_value(true);
@@ -207,6 +209,9 @@ void Settings::read(int argc, char** argv)
   if (auto fn = parser.present("--device")) {
     ini_structure["main"]["device"] = *fn;
   }
+  if (auto fn = parser.present("--seed")) {
+    ini_structure["main"]["seed"] = *fn;
+  }
   if (parser.is_used("--helicity-summing")) {
     ini_structure["main"]["helicity_summing"] = "true";
   }
@@ -279,6 +284,8 @@ void Settings::read(int argc, char** argv)
           msg_colourfulness = Msg::to_colourfulness(value);
         else if (key == "device")
           device_id = std::stoi(value);
+        else if (key == "seed")
+          seed_offset = std::stoi(value);
         else if (key == "helicity_summing"){
           if(stob(value))
             helicity_settings.treatment = Helicity_treatment::summed;
