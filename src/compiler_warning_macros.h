@@ -107,9 +107,12 @@
 #define PEPPER_GCC_9_SUPPRESS_COMMON_WARNINGS
 #endif
 // combined suppressed common warnings for all GCC versions
+// NOTE: "-Wunknown-pragmas" only works for GCC 13 or newer, see
+// https://gcc.gnu.org/bugzilla/show_bug.cgi?id=53431
 #define PEPPER_GCC_SUPPRESS_COMMON_WARNINGS                                       \
   PEPPER_GCC_9_SUPPRESS_COMMON_WARNINGS                                           \
-  PEPPER_GCC_SUPPRESS_WARNING("-Wshadow")
+  PEPPER_GCC_SUPPRESS_WARNING("-Wshadow")                                         \
+  PEPPER_GCC_SUPPRESS_WARNING("-Wunknown-pragmas")
 
 // both the header and the implementation suppress all of these,
 // so it only makes sense to aggregrate them like so
