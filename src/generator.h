@@ -16,15 +16,6 @@
 struct Settings;
 struct SM_parameters;
 
-enum Generation_Phase {
-  // TODO: include these in the generator methods to make the code easier to
-  // read
-  initialisation,
-  optimisation,
-  integration,
-  generation
-};
-
 class Generator {
 public:
   Generator(Settings&, const SM_parameters&);
