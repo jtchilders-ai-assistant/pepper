@@ -175,47 +175,38 @@ void Flavour_process::init_default_selection_weights(int n_hels)
             _hel_selection_weights.end(), 1.0 / n_hels);
 }
 
-void Flavour_process::set_selection_weights_from_means()
-{
-  // TODO: This method of setting the helicity selection weights is currently
-  // unused. We should converge to one methods and remove the other, or make
-  // it switchable if there are cases for both methods.
-
-  double sum_of_means {0};
-  // TODO: the flavor process should know this; potentially move the helicity
-  // mask to the respective flavour process
-  for (auto res : per_helicity_results)
-    sum_of_means += res.mean();
-
-  const size_t n_active_hels {per_helicity_results.size()};
-  _hel_selection_weights.resize(n_active_hels);
-  for (size_t i {0}; i < n_active_hels; ++i)
-    _hel_selection_weights[i] =
-        per_helicity_results[i].mean() / sum_of_means;
-}
-
 void Flavour_process::set_selection_weights_from_variances()
 {
-
   double sum {0};
+  
+  // ensure that helicity weights are of approriate size
   const size_t n_active_hels {per_helicity_results.size()};
-  _hel_selection_weights.resize(n_active_hels);
+  if(_hel_selection_weights.size() != n_active_hels) {
+    DEBUG("Helicity selection weight container was not of approriate size!\n"
+	  "This migh indicate an error in the workflow (Optimisation called"
+	  "before initialization");
+    _hel_selection_weights.resize(n_active_hels);
+  }
+  
+  // Check if every helicity weight has been reached
+  // if not, skip the optimisation and wait for more points
   for (size_t i {0}; i < n_active_hels; ++i) {
-    if (per_helicity_results[i].n_nonzero != 0) {
-      double var = per_helicity_results[i].variance();
-      _hel_selection_weights[i] *= std::pow(var, 2.0 / 3.0);
-    }
-    else {
-      // We only adjust these once, if there's an active helicity that is not
-      // filled the results will be unpredicatble.
+    if (per_helicity_results[i].n_nonzero == 0) {
       WARN("There is a helicity configuration not generated during "
-           "optimisation,\nresults for the helicity selection weights are "
-           "unpredictable.");
+           "optimisation,\nSkipping this optimisation phase.");
+      return;
     }
+  }
+
+  // compute the udpates
+  for (size_t i {0}; i < n_active_hels; ++i) {
+    double var = per_helicity_results[i].variance();
+    _hel_selection_weights[i] *= std::pow(var, 2.0 / 3.0);
     per_helicity_results[i].clear();
     sum += _hel_selection_weights[i];
   }
 
+  // normalize again
   for (size_t i {0}; i < n_active_hels; ++i)
     _hel_selection_weights[i] /= sum;
 }
