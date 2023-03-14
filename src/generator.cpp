@@ -261,13 +261,13 @@ void Generator::optimise_event_generation()
     output_integration_info(timer);
 
     n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
+    if (ps_settings.helicity_integrator_enabled &&
+	hel_conf.settings().treatment == Helicity_treatment::sampled)
+      proc.optimise_helicity_selection_weights();
 
   } // end iter loop
 
   proc.set_selection_weights_from_variances();
-  if (ps_settings.helicity_integrator_enabled &&
-      hel_conf.settings().treatment == Helicity_treatment::sampled)
-    proc.optimise_helicity_selection_weights();
 
   proc.stop_optimisation();
 

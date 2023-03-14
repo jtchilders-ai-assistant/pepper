@@ -178,16 +178,16 @@ void Flavour_process::init_default_selection_weights(int n_hels)
 void Flavour_process::set_selection_weights_from_variances()
 {
   double sum {0};
-  
+
   // ensure that helicity weights are of approriate size
   const size_t n_active_hels {per_helicity_results.size()};
-  if(_hel_selection_weights.size() != n_active_hels) {
+  if (_hel_selection_weights.size() != n_active_hels) {
     DEBUG("Helicity selection weight container was not of approriate size!\n"
-	  "This migh indicate an error in the workflow (Optimisation called"
-	  "before initialization");
+          "This migh indicate an error in the workflow (Optimisation called"
+          "before initialization");
     _hel_selection_weights.resize(n_active_hels);
   }
-  
+
   // Check if every helicity weight has been reached
   // if not, skip the optimisation and wait for more points
   for (size_t i {0}; i < n_active_hels; ++i) {
@@ -199,14 +199,20 @@ void Flavour_process::set_selection_weights_from_variances()
   }
 
   // compute the udpates
+  const double beta {0.5};
   for (size_t i {0}; i < n_active_hels; ++i) {
-    double var = per_helicity_results[i].variance();
-    _hel_selection_weights[i] *= std::pow(var, 2.0 / 3.0);
+    const double var = std::sqrt(per_helicity_results[i].variance());
+    double new_weight = std::pow(var, 2.0 / 3.0);
+
+    // smoothen up the optimisation
+    new_weight = pow(new_weight / std::abs(std::log(1./new_weight)) , beta);
+    _hel_selection_weights[i] = new_weight;
     per_helicity_results[i].clear();
     sum += _hel_selection_weights[i];
   }
 
   // normalize again
-  for (size_t i {0}; i < n_active_hels; ++i)
+  for (size_t i {0}; i < n_active_hels; ++i) {
     _hel_selection_weights[i] /= sum;
+  }
 }
