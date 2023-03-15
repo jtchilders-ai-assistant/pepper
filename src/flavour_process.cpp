@@ -200,25 +200,31 @@ void Flavour_process::set_selection_weights_from_variances()
   double sum {0};
   const double exp {2.0 / 3.0};
   for (size_t i {0}; i < n_active_hels; ++i) {
-    const double var = std::sqrt(per_helicity_results[i].variance());
-    double new_weight = std::pow(var, exp);
+    const auto& res = per_helicity_results[i];
+    const double obj  = std::sqrt(res.variance() * (res.n_trials + 1));
+    double new_weight = std::pow(obj, exp);
     _hel_selection_weights[i] = new_weight;
     per_helicity_results[i].clear();
     sum += new_weight;
   }
 
   double sum_v2 = 0;
-  const double beta {0.5};
+  const double beta {1.0};
   for (size_t i {0}; i < n_active_hels; ++i) {
+
     // smoothen up the optimisation
     double new_weight = _hel_selection_weights[i] / sum;
-    new_weight = pow((1-new_weight) / std::log(1./new_weight), beta);
+
+    // Proposed method to smooth up the weight updates
+    // if we find singificant spikes in the integration, we might
+    // want to reinsert
+    // new_weight = pow((1-new_weight) / std::log(1./new_weight), beta);
     _hel_selection_weights[i] = new_weight;
     sum_v2 += _hel_selection_weights[i];
   }
 
   // normalize again
-  for (size_t i {0}; i < n_active_hels; ++i) {
+  for (size_t i {0}; i < n_active_hels; ++i)
     _hel_selection_weights[i] /= sum_v2;
-  }
+
 }
