@@ -37,7 +37,6 @@ public:
 
   void reset();
 
-  void set_seed(int seed) { seed_offset = seed; };
 private:
 
   // helper function for fill()

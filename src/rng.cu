@@ -21,7 +21,6 @@ void Rng::reset()
   // now reset the device rng
   CURAND_CALL(curandSetPseudoRandomGeneratorSeed(
         curand_gen, 1234ULL + seed_offset + Mpi::rank()));
-
   CURAND_CALL(curandSetGeneratorOffset(curand_gen, 0ULL));
 }
 
