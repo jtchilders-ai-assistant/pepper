@@ -177,11 +177,11 @@ void Flavour_process::init_default_selection_weights(int n_hels)
 
 void Flavour_process::set_selection_weights_from_variances()
 {
-  // ensure that helicity weights are of approriate size
+  // ensure that helicity weights are of appropriate size
   const size_t n_active_hels {per_helicity_results.size()};
   if (_hel_selection_weights.size() != n_active_hels) {
-    DEBUG("Helicity selection weight container was not of approriate size!\n"
-          "This migh indicate an error in the workflow (Optimisation called"
+    DEBUG("Helicity selection weight container was not of appropriate size!\n"
+          "This might indicate an error in the workflow (Optimisation called"
           "before initialization");
     _hel_selection_weights.resize(n_active_hels);
   }
@@ -196,7 +196,7 @@ void Flavour_process::set_selection_weights_from_variances()
     }
   }
 
-  // compute the udpates
+  // compute the updates
   double sum {0};
   const double exp {2.0 / 3.0};
   for (size_t i {0}; i < n_active_hels; ++i) {
@@ -209,16 +209,17 @@ void Flavour_process::set_selection_weights_from_variances()
   }
 
   double sum_v2 = 0;
-  const double beta {1.0};
   for (size_t i {0}; i < n_active_hels; ++i) {
 
     // smoothen up the optimisation
     double new_weight = _hel_selection_weights[i] / sum;
 
-    // Proposed method to smooth up the weight updates
-    // if we find singificant spikes in the integration, we might
-    // want to reinsert
-    // new_weight = pow((1-new_weight) / std::log(1./new_weight), beta);
+    // Proposed method to smooth up the weight updates; if we find significant
+    // spikes in the integration, we might want to reinsert the following:
+    //   new_weight = pow((1-new_weight) / std::log(1./new_weight), beta);
+    // Here, beta is a tunable parameter, e.g. beta = 1. Otherwise, we can use
+    // the simple method below.
+
     _hel_selection_weights[i] = new_weight;
     sum_v2 += _hel_selection_weights[i];
   }
