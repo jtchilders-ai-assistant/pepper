@@ -181,17 +181,17 @@ void Flavour_process::set_selection_weights_from_variances()
   const size_t n_active_hels {per_helicity_results.size()};
   if (_hel_selection_weights.size() != n_active_hels) {
     DEBUG("Helicity selection weight container was not of appropriate size!\n"
-          "This might indicate an error in the workflow (Optimisation called"
-          "before initialization");
+          "This might indicate an error in the workflow (optimisation called "
+          "before initialization).");
     _hel_selection_weights.resize(n_active_hels);
   }
 
-  // Check if every helicity weight has been reached
-  // if not, skip the optimisation and wait for more points
+  // Check if every helicity weight has been reached; if not, skip the
+  // optimisation and wait for more points.
   for (size_t i {0}; i < n_active_hels; ++i) {
     if (per_helicity_results[i].n_nonzero == 0) {
       WARN("There is a helicity configuration not generated during "
-           "optimisation,\nSkipping this optimisation phase.");
+           "optimisation,\nskipping this optimisation phase.");
       return;
     }
   }
@@ -208,15 +208,17 @@ void Flavour_process::set_selection_weights_from_variances()
     sum += new_weight;
   }
 
-  double sum_v2 = 0;
+  // make another pass to stabilise the optimisation
+  double sum_v2 {0};
   for (size_t i {0}; i < n_active_hels; ++i) {
+    const double new_weight {_hel_selection_weights[i] / sum};
 
-    // smoothen up the optimisation
-    double new_weight = _hel_selection_weights[i] / sum;
-
-    // Proposed method to smooth up the weight updates; if we find significant
-    // spikes in the integration, we might want to reinsert the following:
+    // Proposed method to stabilise weight updates even further; if we find
+    // significant spikes in the integration, we might want to reinsert the
+    // following:
+    //
     //   new_weight = pow((1-new_weight) / std::log(1./new_weight), beta);
+    //
     // Here, beta is a tunable parameter, e.g. beta = 1. Otherwise, we can use
     // the simple method below.
 
@@ -224,7 +226,7 @@ void Flavour_process::set_selection_weights_from_variances()
     sum_v2 += _hel_selection_weights[i];
   }
 
-  // normalize again
+  // normalise again
   for (size_t i {0}; i < n_active_hels; ++i)
     _hel_selection_weights[i] /= sum_v2;
 }
