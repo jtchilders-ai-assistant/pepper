@@ -198,11 +198,9 @@ void Flavour_process::set_selection_weights_from_variances()
 
   // compute the updates
   double sum {0};
-  const double exp {2.0 / 3.0};
   for (size_t i {0}; i < n_active_hels; ++i) {
-    const auto& res = per_helicity_results[i];
-    const double obj = std::sqrt(res.variance() * (res.n_trials + 1));
-    double new_weight = std::pow(obj, exp);
+    const auto& res {per_helicity_results[i]};
+    const double new_weight {std::pow(res.integrand_stddev(), 2.0 / 3.0)};
     _hel_selection_weights[i] = new_weight;
     per_helicity_results[i].clear();
     sum += new_weight;
