@@ -175,47 +175,56 @@ void Flavour_process::init_default_selection_weights(int n_hels)
             _hel_selection_weights.end(), 1.0 / n_hels);
 }
 
-void Flavour_process::set_selection_weights_from_means()
-{
-  // TODO: This method of setting the helicity selection weights is currently
-  // unused. We should converge to one methods and remove the other, or make
-  // it switchable if there are cases for both methods.
-
-  double sum_of_means {0};
-  // TODO: the flavor process should know this; potentially move the helicity
-  // mask to the respective flavour process
-  for (auto res : per_helicity_results)
-    sum_of_means += res.mean();
-
-  const size_t n_active_hels {per_helicity_results.size()};
-  _hel_selection_weights.resize(n_active_hels);
-  for (size_t i {0}; i < n_active_hels; ++i)
-    _hel_selection_weights[i] =
-        per_helicity_results[i].mean() / sum_of_means;
-}
-
 void Flavour_process::set_selection_weights_from_variances()
 {
-
-  double sum {0};
+  // ensure that helicity weights are of appropriate size
   const size_t n_active_hels {per_helicity_results.size()};
-  _hel_selection_weights.resize(n_active_hels);
-  for (size_t i {0}; i < n_active_hels; ++i) {
-    if (per_helicity_results[i].n_nonzero != 0) {
-      double var = per_helicity_results[i].variance();
-      _hel_selection_weights[i] *= std::pow(var, 2.0 / 3.0);
-    }
-    else {
-      // We only adjust these once, if there's an active helicity that is not
-      // filled the results will be unpredicatble.
-      WARN("There is a helicity configuration not generated during "
-           "optimisation,\nresults for the helicity selection weights are "
-           "unpredictable.");
-    }
-    per_helicity_results[i].clear();
-    sum += _hel_selection_weights[i];
+  if (_hel_selection_weights.size() != n_active_hels) {
+    DEBUG("Helicity selection weight container was not of appropriate size!\n"
+          "This might indicate an error in the workflow (optimisation called "
+          "before initialization).");
+    _hel_selection_weights.resize(n_active_hels);
   }
 
+  // Check if every helicity weight has been reached; if not, skip the
+  // optimisation and wait for more points.
+  for (size_t i {0}; i < n_active_hels; ++i) {
+    if (per_helicity_results[i].n_nonzero == 0) {
+      WARN("There is a helicity configuration not generated during "
+           "optimisation,\nskipping this optimisation phase.");
+      return;
+    }
+  }
+
+  // compute the updates
+  double sum {0};
+  for (size_t i {0}; i < n_active_hels; ++i) {
+    const auto& res {per_helicity_results[i]};
+    const double new_weight {std::pow(res.integrand_stddev(), 2.0 / 3.0)};
+    _hel_selection_weights[i] = new_weight;
+    per_helicity_results[i].clear();
+    sum += new_weight;
+  }
+
+  // make another pass to stabilise the optimisation
+  double sum_v2 {0};
+  for (size_t i {0}; i < n_active_hels; ++i) {
+    const double new_weight {_hel_selection_weights[i] / sum};
+
+    // Proposed method to stabilise weight updates even further; if we find
+    // significant spikes in the integration, we might want to reinsert the
+    // following:
+    //
+    //   new_weight = pow((1-new_weight) / std::log(1./new_weight), beta);
+    //
+    // Here, beta is a tunable parameter, e.g. beta = 1. Otherwise, we can use
+    // the simple method below.
+
+    _hel_selection_weights[i] = new_weight;
+    sum_v2 += _hel_selection_weights[i];
+  }
+
+  // normalise again
   for (size_t i {0}; i < n_active_hels; ++i)
-    _hel_selection_weights[i] /= sum;
+    _hel_selection_weights[i] /= sum_v2;
 }

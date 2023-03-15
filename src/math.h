@@ -40,9 +40,17 @@ struct MC_result {
   int n_nonzero {0};
 
   double mean() const;
+  double kish_sample_size() const;
+
+  // MC estimators for the variance/standard deviation of the estimated mean
   double variance() const;
   double stddev() const;
-  double kish_sample_size() const;
+
+  // MC estimator for the variance/standard deviation of the function being
+  // integrated
+  double integrand_variance() const;
+  double integrand_stddev() const;
+
   void mpi_sum();
 
   friend bool operator==(const MC_result& lhs, const MC_result& rhs)

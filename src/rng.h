@@ -40,8 +40,7 @@ public:
 private:
 
   // helper function for fill()
-  template <typename T>
-  void fill_d(T& v)
+  template <typename T> void fill_d(T& v)
   {
     Timer timer;
 #if CUDA_FOUND && !FORCE_HOST_RNG

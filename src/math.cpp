@@ -8,30 +8,39 @@ double MC_result::mean() const
 {
   if (n_trials == 0)
     return 0.0;
-  else
-    return sum / n_trials;
+  return sum / n_trials;
 }
 
 double MC_result::variance() const
 {
-  const double _mean {mean()};
-  if (n_trials < 2) {
-    return _mean * _mean;
-  }
-  else {
-    return (sum2 / n_trials - _mean * _mean) / (n_trials - 1);
-  }
+  const double integ_var {integrand_variance()};
+  if (n_trials < 2)
+    return integ_var;
+  return integ_var / (n_trials - 1);
 }
 
 double MC_result::stddev() const
 {
   const double _mean {mean()};
-  if (n_trials < 2) {
+  if (n_trials < 2)
     return _mean;
-  }
-  else {
-    return std::sqrt((sum2 / n_trials - _mean * _mean) / (n_trials - 1));
-  }
+  return std::sqrt((sum2 / n_trials - _mean * _mean) / (n_trials - 1));
+}
+
+double MC_result::integrand_variance() const
+{
+  const double _mean {mean()};
+  if (n_trials < 1)
+    return _mean * _mean;
+  return sum2 / n_trials - _mean * _mean;
+}
+
+double MC_result::integrand_stddev() const
+{
+  const double _mean {mean()};
+  if (n_trials < 1)
+    return _mean;
+  return std::sqrt(sum2 / n_trials - _mean * _mean);
 }
 
 double MC_result::kish_sample_size() const { return sum * sum / sum2; }
