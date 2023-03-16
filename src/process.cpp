@@ -344,20 +344,6 @@ void Process::stop_iteration()
   result += iter_result;
   iter_result.clear();
 
-  int idx = 0;
-  for (const auto& res : partial_results) {
-    double rel_unc {1.0};
-    if (res.mean() != 0.0)
-      rel_unc = res.stddev() / res.mean();
-    if (Msg::verbosity > Msg::Verbosity::info) {
-      std::cerr << "  -> " << procs[idx].uid() << " " << Msg::green
-                << res.mean() << " +- " << res.stddev() << " pb" << Msg::reset
-                << " (" << rel_unc * 100.0 << " %"
-                << ")\n";
-    }
-    idx++;
-  }
-
   // adapt phase space generator
   if (optimising)
     for (int i {0}; i < _n_procs; ++i)

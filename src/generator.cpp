@@ -334,6 +334,22 @@ void Generator::setup_and_optimise_event_unweighting()
 
 void Generator::output_integration_info(const Timer& timer) const
 {
+  if (Mpi::is_main_rank()) {
+    int idx = 0;
+    for (const auto& res : proc.partial_results) {
+      double rel_unc {1.0};
+      if (res.mean() != 0.0)
+	rel_unc = res.stddev() / res.mean();
+      if (Msg::verbosity > Msg::Verbosity::info) {
+	std::cerr << "  -> " << proc[idx].uid() << " " << Msg::green
+		  << res.mean() << " +- " << res.stddev() << " pb" << Msg::reset
+		  << " (" << rel_unc * 100.0 << " %"
+		  << ")\n";
+      }
+      idx++;
+    }
+  }
+
   if (Mpi::is_main_rank() && ps_settings.integration_info_output_enabled) {
     const auto oldprecision = std::cout.precision(15);
     std::cout << "sum_w: " << proc.result.sum
