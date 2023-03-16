@@ -115,6 +115,7 @@ public:
   int n_procs() const { return _n_procs; }
 
   const Flavour_process& operator[](int i) { return procs[i]; }
+  const Flavour_process& operator[](int i) const { return procs[i]; }
 
   void set_fixed_momenta(std::vector<Vec4> mom)
   {
