@@ -152,13 +152,14 @@ Process::Process(Settings& s, const SM_parameters& sm)
       // read partial results and set partial mean weights accordingly
       partial_results.resize(_n_procs);
       partial_abs_results.resize(_n_procs);
-      partial_mean_weights.resize(_n_procs);
+      partial_mean_abs_weights.resize(_n_procs);
       for (int i {0}; i < _n_procs; ++i) {
         file >> partial_results[i].raw();
         file >> partial_abs_results[i].raw();
-        partial_mean_weights[i] =
+        partial_mean_abs_weights[i] =
             partial_abs_results[i].sum / partial_abs_results[i].n_nonzero;
-        VERBOSE("-> ", procs[i].uid(), ": w_mean = ", partial_mean_weights[i]);
+        VERBOSE("-> ", procs[i].uid(),
+                ": w_mean = ", partial_mean_abs_weights[i]);
       }
 
       set_selection_weights_from_stream(file);
@@ -215,7 +216,7 @@ void Process::start_optimisation()
   result.clear();
   partial_results.resize(_n_procs);
   partial_abs_results.resize(_n_procs);
-  partial_mean_weights.resize(_n_procs, 0.0);
+  partial_mean_abs_weights.resize(_n_procs, 0.0);
 
   // init helicity optimisation
   // TODO: this should only happen in case we are helicity sampling, but
@@ -233,7 +234,7 @@ void Process::stop_optimisation()
   optimising = false;
   should_optimise_event_generation = false;
   for (int i {0}; i < _n_procs; ++i) {
-    partial_mean_weights[i] =
+    partial_mean_abs_weights[i] =
         partial_abs_results[i].sum / partial_abs_results[i].n_nonzero;
     ps_generator(i).stop_optimisation();
   }
@@ -320,7 +321,7 @@ void Process::stop_integration()
   integrating = false;
   should_optimise_event_unweighting = false;
   partial_abs_results.clear();
-  partial_mean_weights.clear();
+  partial_mean_abs_weights.clear();
 }
 
 void Process::start_iteration()
