@@ -8,7 +8,7 @@ import sys
 filenames = sys.argv[1:]
 
 for filename in filenames:
-    generator = "Pepper"
+    generator = "Unknown"
     with open(filename) as f:
         for line in f:
             if line[0] != "#":
@@ -22,17 +22,18 @@ for filename in filenames:
             if "generator" in line:
                 generator = line.split("=")[-1][:-1]
 
-    text = r"$\mathrm{generator} = \mathrm{" + generator + "}$"
-    text += "\n"
-    text += r"$\langle w \rangle = " + w_mean + "$"
-    text += "\n"
-    text += r"$w_\mathrm{max} = " + w_max + "$"
-    text += "\n"
-    text += r"$n_\mathrm{events} = " + n_events + "$"
+    if generator != "Unknown":
+        text = r"$\mathrm{generator} = \mathrm{" + generator + "}$"
+        text += "\n"
+        text += r"$\langle w \rangle = " + w_mean + "$"
+        text += "\n"
+        text += r"$w_\mathrm{max} = " + w_max + "$"
+        text += "\n"
+        text += r"$n_\mathrm{events} = " + n_events + "$"
 
-    w_mean = float(w_mean)
-    w_max = float(w_max)
-    n_events = int(n_events)
+        w_mean = float(w_mean)
+        w_max = float(w_max)
+        n_events = int(n_events)
 
     df = pd.read_csv(filename, comment="#")
     x_left = np.array(df["Weight (left bin edge)"][1:-1])
