@@ -29,6 +29,7 @@ struct Phase_space_settings {
 
   std::string generator {"Rambo"};
   Chili_settings generator_settings;
+  bool write_cached_results {true};
   bool use_cached_results_if_possible {true};
   bool integration_info_output_enabled {false};
   bool helicity_integrator_enabled {true};

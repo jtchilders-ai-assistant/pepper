@@ -11,6 +11,7 @@
 namespace fs = std::filesystem;
 
 Process::Process(Settings& s, const SM_parameters& sm)
+    : should_write_cached_results {s.phase_space_settings.write_cached_results}
 {
   // TODO: replace the file read-in with a native mapping construction
   if (s.process_file != "") {
@@ -245,7 +246,7 @@ void Process::stop_optimisation()
     procs[i].helicity_mc_results().clear();
   }
 
-  if (Mpi::is_main_rank()) {
+  if (should_write_cached_results && Mpi::is_main_rank()) {
     fs::path evtgen_path {Paths::cache + "/event_generation"};
     std::ofstream file {evtgen_path.string()};
 
@@ -288,7 +289,7 @@ void Process::stop_integration()
   const double unweighting_efficiency = mean_weight / overall_w_max;
   _expected_efficiency = phasespace_efficiency * unweighting_efficiency;
 
-  if (Mpi::is_main_rank()) {
+  if (should_write_cached_results && Mpi::is_main_rank()) {
     fs::path unweighting_path {Paths::cache + "/event_unweighting"};
     std::ofstream file {unweighting_path.string()};
 

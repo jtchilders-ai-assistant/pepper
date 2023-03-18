@@ -163,6 +163,7 @@ private:
   int _current {-1};
   int _last {-1};
   bool needs_reset {false};
+  bool should_write_cached_results {true};
 
   std::vector<Flavour_process> procs;
   std::vector<Permutations> perms;
