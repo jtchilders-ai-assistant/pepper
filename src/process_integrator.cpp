@@ -46,7 +46,7 @@ void Process_integrator::stop()
     const double mean_weight_i = proc.partial_mean_weights[i];
 
     const double allowed_overweight_weight_sum {
-        0.001 * proc.partial_find_max_results[i].sum};
+        0.001 * proc.partial_abs_results[i].sum};
 
     const auto& h_i = weight_histograms[i];
 
@@ -83,7 +83,7 @@ void Process_integrator::stop()
         std::ofstream f {Paths::diagnostics + "/weight_histogram_" +
                          proc[i].uid() + ".csv"};
         f << "#w_mean=" << proc.partial_mean_weights[i] << '\n';
-        f << "#n_events=" << proc.partial_find_max_results[i].n_nonzero << '\n';
+        f << "#n_events=" << proc.partial_abs_results[i].n_nonzero << '\n';
         f << "#w_max=" << proc.partial_max_weights[i] << '\n';
         f << "#generator=Pepper\n";
         f << "Weight (left bin edge),Number of events\n";
@@ -102,7 +102,8 @@ void Process_integrator::add_weight(double weight)
 {
   if (weight != 0.0) {
     const int idx {proc.current()};
-    weight_histograms[idx](std::abs(weight / proc.partial_mean_weights[idx]));
+    weight_histograms[idx](std::abs(weight / proc.sampling_factor() /
+                                    proc.partial_mean_weights[idx]));
   }
 
   proc.update_iter_weights(weight);

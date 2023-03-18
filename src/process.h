@@ -149,7 +149,7 @@ public:
   MC_result result;
   MC_result iter_result;
   std::vector<MC_result> partial_results;
-  std::vector<MC_result> partial_find_max_results;
+  std::vector<MC_result> partial_abs_results;
   std::vector<MC_result> partial_iter_results;
   std::vector<double> partial_mean_weights;
   std::vector<double> partial_max_weights;
