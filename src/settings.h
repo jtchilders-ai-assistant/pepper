@@ -13,9 +13,9 @@
 
 struct Phase_space_settings {
   struct Chili_settings {
-    int n_s_channels {1};
-    int start_vegas_bins {20};
-    int max_vegas_bins {200};
+    int n_s_channels {99};
+    int start_vegas_bins {100};
+    int max_vegas_bins {100};
   };
 
   struct Warmup_settings {
