@@ -17,12 +17,12 @@ if (RONN_COMMAND)
   )
 
   add_custom_target(
-    docs ALL
+    manpages ALL
     DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/pepper.1"
   )
 
   install(
     FILES "${CMAKE_CURRENT_BINARY_DIR}/pepper.1"
-    DESTINATION share/man/man1
+    DESTINATION ${CMAKE_INSTALL_MANDIR}/man1
   )
 endif()

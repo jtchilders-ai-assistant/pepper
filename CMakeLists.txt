@@ -8,6 +8,13 @@ option(MPI_DISABLED    "Disables MPI support."    FALSE)
 option(CHILI_DISABLED  "Disables Chili support."  FALSE)
 option(LHAPDF_DISABLED "Disables LHAPDF support." FALSE)
 
+option(DOCUMENTATION_DISABLED "Disables all documentation."      FALSE)
+option(MANPAGES_DISABLED      "Disables building man pages."     FALSE)
+option(MANUAL_DISABLED        "Disables building the manual."    TRUE)
+option(DOXYGEN_DISABLED       "Disables building doxygen pages." TRUE)
+
+include(GNUInstallDirs)
+
 if (CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
 
   # ensure that -std=c++xx is used instead of -std=g++xx
@@ -91,7 +98,9 @@ configure_file (
 include_directories("${PROJECT_BINARY_DIR}")
 
 add_subdirectory(src)
-add_subdirectory(docs)
+if(NOT DOCUMENTATION_DISABLED)
+  add_subdirectory(docs)
+endif()
 add_subdirectory(examples)
 
 # the RPATH to be used when installing, but only if it's not a system directory,

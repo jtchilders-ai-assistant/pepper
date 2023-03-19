@@ -1,1 +1,6 @@
-add_subdirectory(manpages)
+if(NOT MANPAGES_DISABLED)
+  add_subdirectory(manpages)
+endif()
+if(NOT MANUAL_DISABLED)
+  add_subdirectory(manual)
+endif()
