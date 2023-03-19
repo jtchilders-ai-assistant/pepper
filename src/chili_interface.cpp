@@ -2,6 +2,8 @@
 #include "cuts.h"
 #include "settings.h"
 #include "sm.h"
+#include "paths.h"
+#include <filesystem>
 
 std::vector<int> combine(int i, int j)
 {
@@ -302,10 +304,34 @@ void Chili::stop_optimisation()
 {
   should_optimise = false;
 
+  save("Chili");
   // clear data only required for optimisation
   train_data.clear();
   ichannel.clear();
   ps_weight.clear();
   rans.clear();
   densities.clear();
+}
+
+void Chili::save(std::string dirname)
+{
+  namespace fs = std::filesystem;
+
+  size_t idx {0};
+  std::cout << "Writing out Chili grids" << std::endl;
+  fs::path out_path {Paths::cache + "/Chili"};
+  fs::create_directories({out_path});
+  for(const auto &channel : integrand.Channels()) {
+    std::string filename = out_path.string() + "/channel_" + std::to_string(idx++) + ".bin";
+    std::cout << "filename = " << filename << std::endl;
+    std::ofstream output;
+    output.open(filename, std::ios::binary | std::ios::out);
+    channel.Serialize(output);
+    output.close();
+  }
+  std::ofstream output;
+  output.open(out_path.string() + "/multichannel", std::ios::binary | std::ios::out);
+  integrator.Serialize(output);
+  output.close();
+  
 }

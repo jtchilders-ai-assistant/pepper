@@ -33,6 +33,8 @@ public:
   void optimise() override;
   void stop_optimisation() override;
 
+  void save(std::string filename) override;
+
 private:
 
   // helper functions to create necessary chili objects

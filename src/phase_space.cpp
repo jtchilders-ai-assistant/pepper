@@ -49,7 +49,9 @@ void Phase_space_generator::add_training_data(Event_data& evt)
   (void)evt;
 }
 
-void Phase_space_generator::stop_optimisation() { should_optimise = false; }
+void Phase_space_generator::stop_optimisation() {
+  should_optimise = false;
+}
 
 void Phase_space_generator::set_fixed_momenta(std::vector<Vec4>)
 {
@@ -57,3 +59,5 @@ void Phase_space_generator::set_fixed_momenta(std::vector<Vec4>)
         "interface. Abort.");
   abort();
 }
+
+void Phase_space_generator::save(std::string filename) { (void)filename; }
