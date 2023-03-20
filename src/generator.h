@@ -16,6 +16,12 @@
 struct Settings;
 struct SM_parameters;
 
+/** \brief Monte-Carlo event generator class.
+ *
+ *  This class has the high-level control over the generation of Monte-Carlo events.
+ *  This includes all warm-up phases necessary for optimising the event generation
+ *  (and unweighting), and the write-out of the events.
+ */
 class Generator {
 public:
   Generator(Settings&, const SM_parameters&);

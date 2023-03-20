@@ -13,6 +13,7 @@ parts:
   - caption: Reference
     chapters:
       - file: reference/cmd_line_interface
+      - file: reference/api
   - caption: About Pepper
     chapters:
       - file: about/citing_pepper
