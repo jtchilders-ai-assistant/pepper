@@ -34,6 +34,7 @@ public:
   void stop_optimisation() override;
 
   void save(std::string filename) override;
+  void load(std::string filename) override;
 
 private:
 

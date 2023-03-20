@@ -41,7 +41,10 @@ public:
   // Optionally reserve n random numbers to be generated for each event.
   virtual int n_random_numbers() const { return 0; }
 
+  // read/write
   virtual void save(std::string filename);
+  virtual void load(std::string filename);
+
 protected:
   double e_cms;
   double should_optimise {false};
