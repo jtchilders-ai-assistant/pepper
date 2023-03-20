@@ -62,9 +62,6 @@ inline void cuts_kernel(KERNEL_EVT_DATA_T& evt, int i,
       return;
     }
     evt.phi(i, p) = std::atan2(evt.py(i, p), evt.px(i, p));
-    if (evt.phi(i, p) < 0.0) {
-      evt.phi(i, p) += 2.0 * M_PI;
-    }
   }
 
   // check dR cuts between massless qcd particles
@@ -74,7 +71,15 @@ inline void cuts_kernel(KERNEL_EVT_DATA_T& evt, int i,
       if (!(is_jet(evt.ptcl(p)) && is_jet(evt.ptcl(other_p))))
         continue;
       const double dy = evt.y(i, p) - evt.y(i, other_p);
-      const double dphi = evt.phi(i, p) - evt.phi(i, other_p);
+      // calculate dphi (wrapping around the circle, i.e. the absolute
+      // difference never exceeds Pi; the following logic requires that phi is
+      // within the interval [-Pi, Pi], which is guaranteed by the above
+      // std::atan2 call used to calculate it)
+      double dphi = evt.phi(i, p) - evt.phi(i, other_p);
+      if (dphi < -M_PI)
+        dphi += 2.0 * M_PI;
+      else if (dphi > M_PI)
+        dphi -= 2.0 * M_PI;
       const double dR = std::sqrt(dy * dy + dphi * dphi);
       if (dR < cuts.dR_min) {
         evt.w(i) = 0.0;
