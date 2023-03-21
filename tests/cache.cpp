@@ -1,3 +1,4 @@
+#include "config.h"
 #include "tests.h"
 
 #include "src/generator.h"
@@ -54,9 +55,11 @@ DOCTEST_TEST_CASE("cache test (Rambo)")
   run_cache_test("Rambo");
 }
 
+#if CHILI_FOUND
 // make sure that the event generation result are the same, regardless of
 // whether there are cached results available or not (using Chili)
 DOCTEST_TEST_CASE("cache test (Chili)")
 {
   run_cache_test("Chili");
 }
+#endif
