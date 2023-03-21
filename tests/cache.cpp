@@ -12,11 +12,11 @@ MC_result generate_result(Settings& s)
   return gen.generate_batches(s.n_batches);
 }
 
-// make sure that the event generation result are the same, regardless of
-// whether there are cached results available or not
-DOCTEST_TEST_CASE("cache test")
+void run_cache_test(const std::string& psi)
 {
   Settings s {settings};
+  s.phase_space_settings.generator = psi;
+
   // event output is not needed for the test, instead we check the MC_result of
   // the event generation
   s.event_output_disabled = true;
@@ -45,4 +45,18 @@ DOCTEST_TEST_CASE("cache test")
   DOCTEST_CHECK_EQ(result_without_cache.n_nonzero_after_cuts,
                    result_with_cache.n_nonzero_after_cuts);
   DOCTEST_CHECK_EQ(result_without_cache.n_nonzero, result_with_cache.n_nonzero);
+}
+
+// make sure that the event generation result are the same, regardless of
+// whether there are cached results available or not (using Rambo)
+DOCTEST_TEST_CASE("cache test (Rambo)")
+{
+  run_cache_test("Rambo");
+}
+
+// make sure that the event generation result are the same, regardless of
+// whether there are cached results available or not (using Chili)
+DOCTEST_TEST_CASE("cache test (Chili)")
+{
+  run_cache_test("Chili");
 }
