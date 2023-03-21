@@ -75,6 +75,7 @@ void Generator::find_active_helicity_configurations()
   // configuration.
 
   rng.reset();
+  proc.ps_generator().reset_rng();
 
   // Use custom objects configured for helicity summing and with batches
   // consisting of a single event only, to find all helicities
@@ -376,6 +377,7 @@ MC_result Generator::generate_batches(int n_batches)
     event_writer->initialise(proc);
 
   rng.reset();
+  proc.ps_generator().reset_rng();
 
   for (int b {0}, n_zero_batches_since_last_event_output {0},
        print_interval {1};

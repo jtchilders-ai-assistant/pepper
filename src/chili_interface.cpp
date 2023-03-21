@@ -151,7 +151,8 @@ chili::Cuts Chili::init_cuts(const detail::Cuts_data& cuts,
 }
 
 Chili::Chili(const Flavour_process& proc, const Settings& s)
-    : Phase_space_generator {s.e_cms}
+    : Phase_space_generator {s.e_cms},
+      seed_offset {s.seed_offset}
 {
   // init Chili model
   chili::Model model(combine);
@@ -172,9 +173,6 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
   // construct channels, last number is the number of s-channels
   auto mappings = chili::ConstructChannels(s.e_cms, particles, model, Chili_cuts,
                                           settings.n_s_channels);
-
-  // TODO: synchronize random number generation
-  chili::Random::Instance().Seed(4UL + s.seed_offset + Mpi::rank());
 
   // Setup integrator
   for (auto& mapping : mappings) {
@@ -312,6 +310,11 @@ void Chili::stop_optimisation()
   ps_weight.clear();
   rans.clear();
   densities.clear();
+}
+
+void Chili::reset_rng()
+{
+  chili::Random::Instance().Seed(4UL + seed_offset + Mpi::rank());
 }
 
 void Chili::save(std::string procname)

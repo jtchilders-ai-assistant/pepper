@@ -33,6 +33,8 @@ public:
   void optimise() override;
   void stop_optimisation() override;
 
+  void reset_rng() override;
+
   void save(std::string filename) override;
   void load(std::string filename) override;
 
@@ -56,6 +58,8 @@ private:
   int nchannels;
   int ndims;
   bool need_init {true};
+
+  int seed_offset;
 
   // 'working' vector
   mutable std::vector<double> train_data;
