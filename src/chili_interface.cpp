@@ -1,8 +1,8 @@
 #include "chili_interface.h"
 #include "cuts.h"
+#include "paths.h"
 #include "settings.h"
 #include "sm.h"
-#include "paths.h"
 #include <filesystem>
 
 namespace fs = std::filesystem;  
@@ -317,14 +317,14 @@ void Chili::reset_rng()
   chili::Random::Instance().Seed(4UL + seed_offset + Mpi::rank());
 }
 
-void Chili::save(std::string procname)
+void Chili::write_to_cache(const std::string& procname)
 {
   fs::path out_path {Paths::cache + "/Chili/"};
   fs::create_directories({out_path});
   integrator.SaveAs(integrand, out_path.string() + procname + ".chili");
 }
 
-void Chili::load(std::string procname)
+void Chili::read_from_cache(const std::string& procname)
 {
   fs::path out_path {Paths::cache + "/Chili/"};
   fs::create_directories({out_path});

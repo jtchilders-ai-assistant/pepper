@@ -46,9 +46,10 @@ public:
   // The default implementation does nothing.
   virtual void reset_rng() {}
 
-  // read/write
-  virtual void save(std::string filename);
-  virtual void load(std::string filename);
+  // Optionally write to/read from cache.
+  // The default implementations do nothing.
+  virtual void write_to_cache(const std::string& procname);
+  virtual void read_from_cache(const std::string& procname);
 
 protected:
   double e_cms;

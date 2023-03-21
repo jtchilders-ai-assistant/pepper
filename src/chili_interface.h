@@ -35,8 +35,8 @@ public:
 
   void reset_rng() override;
 
-  void save(std::string filename) override;
-  void load(std::string filename) override;
+  void write_to_cache(const std::string& procname) override;
+  void read_from_cache(const std::string& procname) override;
 
 private:
 

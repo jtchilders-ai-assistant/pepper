@@ -172,9 +172,9 @@ Process::Process(Settings& s, const SM_parameters& sm)
           file >> procs[i].helicity_selection_weight(j);
       }
 
-      // read in phase space generators
-      for(int i{0}; i<_n_procs; ++i){
-	ps_generator(i).load(procs[i].uid());
+      // let the phasespace generator read in its cache (if any)
+      for (int i {0}; i < _n_procs; ++i) {
+        ps_generator(i).read_from_cache(procs[i].uid());
       }
 
       should_optimise_event_generation = false;
@@ -272,11 +272,10 @@ void Process::stop_optimisation()
         file << procs[i].helicity_selection_weight(j) << '\n';
     }
 
-    // write out phase space generators
-    for(int i{0}; i<_n_procs; ++i){
-      ps_generator(i).save(procs[i].uid());
+    // let the phasespace generator write to its cache (if any)
+    for (int i {0}; i < _n_procs; ++i) {
+      ps_generator(i).write_to_cache(procs[i].uid());
     }
-
   }
 }
 
