@@ -5,6 +5,8 @@
 #include "paths.h"
 #include <filesystem>
 
+namespace fs = std::filesystem;  
+
 std::vector<int> combine(int i, int j)
 {
   // TODO: Can we easily extract this from our recursion?
@@ -304,7 +306,6 @@ void Chili::stop_optimisation()
 {
   should_optimise = false;
 
-  save("Chili");
   // clear data only required for optimisation
   train_data.clear();
   ichannel.clear();
@@ -315,7 +316,6 @@ void Chili::stop_optimisation()
 
 void Chili::save(std::string procname)
 {
-  namespace fs = std::filesystem;  
   fs::path out_path {Paths::cache + "/Chili/"};
   fs::create_directories({out_path});
   integrator.SaveAs(integrand, out_path.string() + procname + ".chili");
@@ -323,7 +323,6 @@ void Chili::save(std::string procname)
 
 void Chili::load(std::string procname)
 {
-  namespace fs = std::filesystem;  
   fs::path out_path {Paths::cache + "/Chili/"};
   fs::create_directories({out_path});
   integrator.LoadFrom(integrand, out_path.string() + procname + ".chili");
