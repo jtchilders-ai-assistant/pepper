@@ -33,6 +33,11 @@ public:
   void optimise() override;
   void stop_optimisation() override;
 
+  void reset_rng() override;
+
+  void write_to_cache(const std::string& procname) override;
+  void read_from_cache(const std::string& procname) override;
+
 private:
 
   // helper functions to create necessary chili objects
@@ -53,6 +58,8 @@ private:
   int nchannels;
   int ndims;
   bool need_init {true};
+
+  int seed_offset;
 
   // 'working' vector
   mutable std::vector<double> train_data;

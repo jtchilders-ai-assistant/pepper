@@ -172,6 +172,11 @@ Process::Process(Settings& s, const SM_parameters& sm)
           file >> procs[i].helicity_selection_weight(j);
       }
 
+      // let the phasespace generator read in its cache (if any)
+      for (int i {0}; i < _n_procs; ++i) {
+        ps_generator(i).read_from_cache(procs[i].uid());
+      }
+
       should_optimise_event_generation = false;
     }
 
@@ -183,7 +188,8 @@ Process::Process(Settings& s, const SM_parameters& sm)
         std::ifstream file {unweighting_path.string()};
 
         file >> _expected_efficiency;
-        VERBOSE("-> expected overall efficiency = ", _expected_efficiency * 100, " %");
+        VERBOSE("-> expected overall efficiency = ", _expected_efficiency * 100,
+                " %");
 
         // read partial results
         partial_results.resize(_n_procs);
@@ -264,6 +270,11 @@ void Process::stop_optimisation()
       file << n_hel_enabled << '\n';
       for (int j {0}; j < n_hel_enabled; ++j)
         file << procs[i].helicity_selection_weight(j) << '\n';
+    }
+
+    // let the phasespace generator write to its cache (if any)
+    for (int i {0}; i < _n_procs; ++i) {
+      ps_generator(i).write_to_cache(procs[i].uid());
     }
   }
 }
