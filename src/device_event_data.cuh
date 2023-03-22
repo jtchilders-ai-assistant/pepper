@@ -3,7 +3,7 @@
 
 #include "config.h"
 
-#if CUDA_FOUND
+#if PEPPER_CUDA_FOUND
 
 #include "cuda_utilities.h"
 #include "cvec4.h"

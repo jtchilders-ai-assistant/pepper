@@ -218,7 +218,7 @@ public:
 
     operator value_type() const noexcept { return get(); }
 
-  private:
+  public:
     accessor(iterator& i) noexcept : iter_(i) {}
 
     accessor(const accessor&) = default; // only callable by indexed_range::iterator

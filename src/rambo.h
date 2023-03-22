@@ -44,7 +44,7 @@ public:
 
 private:
 
-#if CUDA_FOUND
+#if PEPPER_CUDA_FOUND
   detail::Mass_dresser_data* data;
 #else
   std::unique_ptr<detail::Mass_dresser_data> data;

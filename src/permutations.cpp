@@ -10,8 +10,8 @@
 #include <numeric>
 #include <stack>
 
-Permutations::Permutations(const Flavour_process& proc)
-    : _perm_size {proc.n_ptcl()}
+Permutations::Permutations(const Flavour_process& proc): _perm_size {proc.n_ptcl()},
+    d_permutations(Kokkos::ViewAllocateWithoutInitializing("d_permutations"),0)
 {
   Melia_dyck_words dyck_words {proc};
 
@@ -92,8 +92,11 @@ Permutations::Permutations(const Flavour_process& proc)
     } while (dyck_permutator.advance());
   } // end permutation loop
 
-  initialise_device_data();
-}
+  
+  Kokkos::resize(d_permutations,permutations.size());
+  Kokkos::View<int*,Kokkos::HostSpace> h_p(&permutations[0],permutations.size());
+  Kokkos::deep_copy(d_permutations,h_p);
+};
 
 void Permutations::append_full_permutations_for_melia_permuation(
     const Flavour_process& proc, const std::vector<int>& melia_perm)
@@ -160,7 +163,7 @@ void Permutations::append_full_permutations_for_melia_permuation(
   qed_permutation_counts.push_back(insertion_points.size());
 }
 
-#if !CUDA_FOUND
-const Permutations_t* Permutations::h_or_d() const { return this; }
-void Permutations::initialise_device_data() {}
-#endif
+// #if !PEPPER_CUDA_FOUND
+// const Permutations_t* Permutations::h_or_d() const { return this; }
+// void Permutations::initialise_device_data() {}
+// #endif

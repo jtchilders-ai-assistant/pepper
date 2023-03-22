@@ -85,7 +85,7 @@ public:
     std::fill(begin(), end(), value);
   }
 
-  void swap(sub_array& other) noexcept(swap_element_is_noexcept()) {
+  void swap(sub_array& other)  {
     using std::swap;
     for (auto i = begin(), j = other.begin(); i != end(); ++i, ++j) swap(*i, *j);
   }

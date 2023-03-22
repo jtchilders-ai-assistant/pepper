@@ -12,7 +12,7 @@
 
 #define HELICITY_BLOCK_SIZE 32
 
-#if CUDA_FOUND
+#if PEPPER_CUDA_FOUND
 // We are trying to get away with a unique_ptr to a forward declaration Device_event_data,
 // because it requires a CUDA compiler to compile,
 // and we prefer to compile as much with the host compiler as possible.
@@ -56,7 +56,7 @@ public:
   void apply_weight_prefactor(double);
 
   // overweight events statistics (non-CUDA only for now)
-#if !CUDA_FOUND
+#if !PEPPER_CUDA_FOUND
   int n_overweight() const { return h.n_overweight; }
   double max_overweight() const { return h.max_overweight; }
   void record_overweight(double abs_rel_w)
@@ -100,7 +100,7 @@ public:
   double& x1(int evt) { return h.x1[evt]; }
   double x1(int evt) const { return h.x1[evt]; }
 
-#if !CUDA_FOUND
+#if !PEPPER_CUDA_FOUND
   double& y(int evt, int ptcl) { return h.y[(ptcl - 2) * h.batch_size + evt]; }
   double y(int evt, int ptcl) const { return h.y[(ptcl - 2) * h.batch_size + evt]; }
 
@@ -409,7 +409,7 @@ public:
   int proc_idx {0};
 
   Host_event_data h;
-#if CUDA_FOUND
+#if PEPPER_CUDA_FOUND
   std::unique_ptr<Device_event_data, Device_event_data_deleter> d;
 #endif
 

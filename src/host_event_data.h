@@ -22,7 +22,7 @@ struct Host_event_data {
 
   // Weights
   std::vector<double> w;
-#if !CUDA_FOUND
+#if !PEPPER_CUDA_FOUND
   int n_overweight {0};
   double max_overweight {1.0};
 #endif
@@ -40,7 +40,7 @@ struct Host_event_data {
   std::vector<double> x1;
   std::vector<double> x2;
 
-#if !CUDA_FOUND
+#if !PEPPER_CUDA_FOUND
   // Rapidities and azimuthal angles of final-state particles
   std::vector<double> y;
   std::vector<double> phi;

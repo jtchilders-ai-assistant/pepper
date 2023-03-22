@@ -8,7 +8,7 @@
 #include <random>
 #include <vector>
 
-#if CUDA_FOUND && !FORCE_HOST_RNG
+#if PEPPER_CUDA_FOUND && !FORCE_HOST_RNG
 #include "cuda_utilities.h"
 #include <cuda.h>
 #include <curand.h>
@@ -44,7 +44,7 @@ private:
   void fill_d(T& v)
   {
     Timer timer;
-#if CUDA_FOUND && !FORCE_HOST_RNG
+#if PEPPER_CUDA_FOUND && !FORCE_HOST_RNG
     const size_t n = v.size();
     double* devData = thrust::raw_pointer_cast(&v[0]);
     CURAND_CALL(curandGenerateUniformDouble(curand_gen, devData, n));
@@ -61,7 +61,7 @@ private:
   std::mt19937_64 gen;
   std::uniform_real_distribution<double> dis {0.0, 1.0};
 
-#if CUDA_FOUND && !FORCE_HOST_RNG
+#if PEPPER_CUDA_FOUND && !FORCE_HOST_RNG
   curandGenerator_t curand_gen;
 #endif
 

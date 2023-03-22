@@ -6,6 +6,7 @@
 #include "settings.h"
 #include "sm.h"
 #include "timing.h"
+#include "Kokkos_Core.hpp"
 #include <cstdlib>
 #include <fstream>
 
@@ -45,37 +46,41 @@ void run_generator(Settings& s)
 
 int main(int argc, char* argv[])
 {
-  Mpi::initialise();
+  Kokkos::initialize();
+  {
+    Mpi::initialise();
 
-  Settings s;
-  s.read(argc, argv);
-  Msg::configure(s);
-  cuda_set_device(s.device_id);
+    Settings s;
+    s.read(argc, argv);
+    Msg::configure(s);
+    cuda_set_device(s.device_id);
 
-  if (Mpi::is_main_rank())
-    Msg::print_banner();
+    if (Mpi::is_main_rank())
+      Msg::print_banner();
 
-#if MPI_FOUND || CUDA_FOUND
-  STATUS("Prepare parallel execution ...");
+#if MPI_FOUND || PEPPER_CUDA_FOUND
+    STATUS("Prepare parallel execution ...");
 #if MPI_FOUND
-  if (Mpi::n_ranks() > 1)
-    INFO(Mpi::n_ranks(), " MPI ranks join the swarm");
+    if (Mpi::n_ranks() > 1)
+      INFO(Mpi::n_ranks(), " MPI ranks join the swarm");
 #endif
-#if CUDA_FOUND
-  INFO("CUDA device #", s.device_id, " joins the swarm");
+#if PEPPER_CUDA_FOUND
+    INFO("CUDA device #", s.device_id, " joins the swarm");
 #endif
-  VERBOSE("Done");
+    VERBOSE("Done");
 #endif
 
-  run_generator(s);
+    run_generator(s);
 
-  if (Mpi::is_main_rank() && s.diagnostic_output_enabled) {
-    s.write_resolved_settings();
-    std::ofstream file {Paths::diagnostics + "/timers.csv"};
-    Timing::print_durations(file);
+    if (Mpi::is_main_rank() && s.diagnostic_output_enabled) {
+      s.write_resolved_settings();
+      std::ofstream file {Paths::diagnostics + "/timers.csv"};
+      Timing::print_durations(file);
+    }
+
+    Mpi::finalise();
   }
-
-  Mpi::finalise();
+  Kokkos::finalize();
 
   return EXIT_SUCCESS;
 }

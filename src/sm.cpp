@@ -36,7 +36,7 @@ std::vector<double> detail::make_charges()
   return charges;
 }
 
-#if !CUDA_FOUND
+#if !PEPPER_CUDA_FOUND
 void push_particle_properties_to_device() {};
 #endif
 

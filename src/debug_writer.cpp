@@ -23,7 +23,7 @@ void Debug_writer::write_n(const Event_data& evt, int n,
   bool prints_random_numbers {true};
   bool prints_internal_momenta {true};
   bool prints_currents {true};
-#if CUDA_FOUND
+#if PEPPER_CUDA_FOUND
   if (!zero_weight_event_output_enabled) {
     prints_random_numbers = false;
     prints_internal_momenta = false;

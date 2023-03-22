@@ -42,7 +42,7 @@ void Rambo::update_weights(Event_data& evt) const
     mass_dresser.update_weights(evt);
 }
 
-#if !CUDA_FOUND
+#if !PEPPER_CUDA_FOUND
 
 void Rambo::fill_fixed_momenta(Event_data& evt) const
 {
@@ -89,7 +89,7 @@ Mass_dresser::Mass_dresser(const Flavour_process& proc, double e_cms)
   _data.e_cms = e_cms;
   _data.chi_start = std::sqrt(1.0 - (m_total / e_cms) * (m_total / e_cms));
   _data.accuracy = 1e-14 * e_cms;
-#if CUDA_FOUND
+#if PEPPER_CUDA_FOUND
   CUDA_CALL(cudaMalloc((void**)&data, sizeof(detail::Mass_dresser_data)));
   CUDA_CALL(cudaMemcpy(data, &_data, sizeof(detail::Mass_dresser_data),
                        cudaMemcpyHostToDevice));

@@ -295,7 +295,7 @@ void Settings::read(int argc, char** argv)
         }
       }
 
-#if CUDA_FOUND
+#if PEPPER_CUDA_FOUND
       if (section == "main.gpu") {
         if (key == "batch_size")
           batch_size = std::stoi(value);

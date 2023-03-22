@@ -8,7 +8,7 @@ CUDA_CALLABLE int ri(double r, int min, int max)
   return (int)((diff + 1.0) * r) + min;
 }
 
-#if !CUDA_FOUND
+#if !PEPPER_CUDA_FOUND
 
 void Rng::fill(Event_data& evt)
 {
@@ -17,7 +17,7 @@ void Rng::fill(Event_data& evt)
 
 #endif
 
-#if !CUDA_FOUND || FORCE_HOST_RNG
+#if !PEPPER_CUDA_FOUND || FORCE_HOST_RNG
 
 Rng::Rng() { reset(); }
 

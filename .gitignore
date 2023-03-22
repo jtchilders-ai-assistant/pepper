@@ -1,0 +1,7 @@
+build*
+install*
+*.cobaltlog
+*.error
+*.output
+.vscode*
+pepper_cache

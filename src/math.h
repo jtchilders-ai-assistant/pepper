@@ -6,7 +6,7 @@
 #include <cassert>
 #include <vector>
 
-#if CUDA_FOUND
+#if PEPPER_CUDA_FOUND
 #include "compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include <thrust/complex.h>

@@ -3,23 +3,9 @@
 
 #include "config.h"
 #include <vector>
+#include "Kokkos_Core.hpp"
 
 class Flavour_process;
-class Permutations;
-
-#if CUDA_FOUND
-#include <memory>
-// Cf. notes on Device_event_data in event_data.h.
-class Device_permutations;
-struct Device_permutations_deleter
-{
-  void operator()(Device_permutations*);
-};
-class D_device_permutations;
-using Permutations_t = D_device_permutations;
-#else
-using Permutations_t = Permutations;
-#endif
 
 class Permutations {
 
@@ -42,12 +28,12 @@ public:
   int n_qed(int qcd_idx) const { return qed_permutation_counts[qcd_idx]; }
   int perm_size() const { return _perm_size; }
 
-  const Permutations_t* h_or_d() const;
+  const Kokkos::View<int*>& h_or_d() const { return d_permutations; };
 
 private:
   void append_full_permutations_for_melia_permuation(
       const Flavour_process&, const std::vector<int>& melia_perm);
-  void initialise_device_data();
+  // void initialise_device_data();
   int n_perm {0};
   int n_qcdperm {0};
   int _perm_size {0};
@@ -55,10 +41,7 @@ private:
   std::vector<int> permutations;
   std::vector<double> signs;
 
-#if CUDA_FOUND
-  std::unique_ptr<Device_permutations, Device_permutations_deleter> d;
-#endif
-
+  Kokkos::View<int*> d_permutations;
 };
 
 std::vector<int> flavour_base_dyck(const Flavour_process&,

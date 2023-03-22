@@ -3,7 +3,7 @@
 
 #include "config.h"
 
-#ifdef  __CUDA_ARCH__
+#if __CUDA_ARCH__ && PEPPER_CUDA_FOUND
 #define CUDA_CALLABLE __host__ __device__
 #else
 #define CUDA_CALLABLE
@@ -11,7 +11,7 @@
 
 void cuda_set_device(int);
 
-#if CUDA_FOUND
+#if PEPPER_CUDA_FOUND
 
 #define CUDA_CALL(x)                                                           \
   do {                                                                         \

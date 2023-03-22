@@ -1,4 +1,4 @@
-if (CUDA_FOUND)
+if (PEPPER_CUDA_FOUND)
   set_source_files_properties(
     main.cpp
     cache.cpp
@@ -26,7 +26,7 @@ if (Filesystem_FOUND)
   target_link_libraries(pepper_test std::filesystem)
 endif()
 
-if (CUDA_FOUND)
+if (PEPPER_CUDA_FOUND)
   target_link_libraries(pepper_test peppercudalib ${CUDA_curand_LIBRARY})
   if (TARGET Thrust)
     target_link_libraries(pepper_test Thrust)

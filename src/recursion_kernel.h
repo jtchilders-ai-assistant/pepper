@@ -3,7 +3,7 @@
 
 #include "cuda_utilities.h"
 #include "device_event_data.cuh"
-#include "device_permutations.cuh"
+// #include "device_permutations.cuh"
 #include "event_data.h"
 #include "helicity.h"
 #include "kernel_macros.h"
@@ -12,9 +12,11 @@
 #include "recursion.h"
 #include "sm.h"
 
+template<typename Permutations_t>
 CUDA_CALLABLE inline void
 prepare_momenta_kernel(KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
                        const Permutations_t& perm,
+                       const int& perm_size,
                        const detail::BG_recursion_data& d)
 {
   if (evt.w(i) == 0.0)
@@ -24,7 +26,7 @@ prepare_momenta_kernel(KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
   // to the permutation, leaving out the momentum of the particle which takes
   // part in the final contraction only. Then calculate all partial sums.
   for (int to {0}; to < d.n - 1; ++to) {
-    const int from {perm.get(perm_idx, to + 1)};
+    const int from {perm(perm_size * perm_idx + to + 1)};
     evt.internal_e(i, to) = evt.e(i, from);
     evt.internal_px(i, to) = evt.px(i, from);
     evt.internal_py(i, to) = evt.py(i, from);
@@ -49,14 +51,18 @@ prepare_momenta_kernel(KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
     from2++;
   }
 }
-DEFINE_CUDA_KERNEL_NARGS_3(prepare_momenta_kernel, int, perm_idx,
+
+DEFINE_CUDA_KERNEL_NARGS_4(prepare_momenta_kernel, int, perm_idx,
                            const Permutations_t&, perm,
+                           const int&, perm_size,
                            const detail::BG_recursion_data&, d)
 
-CUDA_CALLABLE inline void
+template<typename Permutations_t>
+KOKKOS_INLINE_FUNCTION void
 prepare_currents_kernel(KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
                         bool should_resolve_helicity,
                         const Permutations_t& perm,
+                        const int& perm_size,
                         const detail::BG_recursion_data& d)
 {
   if (evt.w(i) == 0.0)
@@ -70,7 +76,7 @@ prepare_currents_kernel(KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
   // configuration. Also copy the particle type.
   const int block {i / HELICITY_BLOCK_SIZE};
   for (int to {0}; to < d.n - 1; ++to) {
-    const int from {perm.get(perm_idx, to + 1)};
+    const int from {perm(perm_size * perm_idx + to + 1)};
     const Helicity hel {evt.helicity(block, from)};
     evt.internal_helicity(block, to) = hel;
     Helicity h_for_access {hel};
@@ -100,9 +106,10 @@ prepare_currents_kernel(KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
     }
   }
 }
-DEFINE_CUDA_KERNEL_NARGS_4(prepare_currents_kernel, int, perm_idx,
+
+DEFINE_CUDA_KERNEL_NARGS_5(prepare_currents_kernel, int, perm_idx,
                            bool, should_resolve_helicity, const Permutations_t&,
-                           perm, const detail::BG_recursion_data&, d)
+                           perm, const int&, perm_size, const detail::BG_recursion_data&, d)
 
 CUDA_CALLABLE
 inline void reset_internal_currents_kernel(KERNEL_EVT_DATA_T& evt, int i,

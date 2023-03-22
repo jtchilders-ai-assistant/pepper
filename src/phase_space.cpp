@@ -18,7 +18,7 @@ create_phase_space_generator(const Settings& s, const Flavour_process& proc)
     return std::make_unique<Rambo>(proc, s.e_cms);
   }
   else if (case_insensitive_equal(s.phase_space_settings.generator, "Chili")) {
-#if CHILI_FOUND && CUDA_FOUND
+#if CHILI_FOUND && PEPPER_CUDA_FOUND
     throw std::invalid_argument {"Can not use Chili as phase space generator "
                                  "when CUDA is enabled, because"
                                  " Chili itself does not yet support CUDA."};

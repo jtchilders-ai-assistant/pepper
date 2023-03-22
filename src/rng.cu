@@ -1,7 +1,7 @@
 #include "rng.h"
 #include "config.h"
 
-#if CUDA_FOUND && !FORCE_HOST_RNG
+#if PEPPER_CUDA_FOUND && !FORCE_HOST_RNG
 
 #include "mpi.h"
 #include <stdio.h>
@@ -32,7 +32,7 @@ Rng::~Rng()
 
 #endif
 
-#if CUDA_FOUND
+#if PEPPER_CUDA_FOUND
 
 #include "event_data.h"
 #include "device_event_data.cuh"

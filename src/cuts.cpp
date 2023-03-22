@@ -8,7 +8,7 @@
 
 Cuts::Cuts(detail::Cuts_data _data)
 {
-#if CUDA_FOUND
+#if PEPPER_CUDA_FOUND
   CUDA_CALL(cudaMalloc((void**)&data, sizeof(detail::Cuts_data)));
   CUDA_CALL(cudaMemcpy(data, &_data, sizeof(detail::Cuts_data),
                        cudaMemcpyHostToDevice));

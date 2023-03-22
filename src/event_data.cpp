@@ -53,7 +53,7 @@ void Event_data::initialise_host_data(const Process& proc_group,
 
   detail::configure_matrix_element_counts(h, hel_settings);
 
-#if !CUDA_FOUND
+#if !PEPPER_CUDA_FOUND
   detail::configure_storage(h, hel_settings.treatment);
 #endif
   detail::configure_particle_and_helicity_storage(h, hel_settings.treatment);
@@ -66,7 +66,7 @@ void Event_data::initialise_host_data(const Process& proc_group,
   h.flav_channels.resize(_batch_size, 0);
 }
 
-#if !CUDA_FOUND
+#if !PEPPER_CUDA_FOUND
 void Event_data::pull_nonzero_events_from_device() {}
 void Event_data::pull_random_numbers_from_device() {}
 void Event_data::pull_weights_from_device() {}
@@ -146,7 +146,7 @@ void Event_data::debug_w(int evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
-#if CUDA_FOUND
+#if PEPPER_CUDA_FOUND
   DEBUG("Weight for evt ", evt + 1, "/", h.batch_size, " is on device");
 #else
   DEBUG("Weight for evt ", evt + 1, "/", h.batch_size, " = ", w(evt));
@@ -157,7 +157,7 @@ void Event_data::debug_r(int evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
-#if CUDA_FOUND
+#if PEPPER_CUDA_FOUND
   DEBUG("Random numbers for evt ", evt + 1, "/", h.batch_size, " are on device");
 #else
   DEBUG("Random numbers for evt ", evt + 1, "/", h.batch_size, ':');
@@ -177,7 +177,7 @@ void Event_data::debug_p(int evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
-#if CUDA_FOUND
+#if PEPPER_CUDA_FOUND
   DEBUG("Momenta for evt ", evt + 1, "/", h.batch_size, " are on device");
 #else
   DEBUG("External momenta for evt ", evt + 1, "/", h.batch_size, ':');
@@ -191,7 +191,7 @@ void Event_data::debug_c(int evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
-#if CUDA_FOUND
+#if PEPPER_CUDA_FOUND
   DEBUG("Currents for evt ", evt + 1, "/", h.batch_size, " are on device");
 #else
   if (h.n_external_helicity_states == h.n_ptcl) {
@@ -237,7 +237,7 @@ void Event_data::debug_me(int evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
-#if CUDA_FOUND
+#if PEPPER_CUDA_FOUND
   DEBUG("Matrix elements for evt ", evt + 1, "/", h.batch_size, " are on device");
 #else
   DEBUG("Matrix elements:");
@@ -268,7 +268,7 @@ std::ostream& operator<<(std::ostream& os, const Event_data& evt)
   os << "   pz: " << evt.h.pz << '\n';
   os << "   x1: " << evt.h.x1 << '\n';
   os << "   x2: " << evt.h.x2 << '\n';
-#if !CUDA_FOUND
+#if !PEPPER_CUDA_FOUND
   os << "    y: " << evt.h.y << '\n';
   os << "  phi: " << evt.h.phi << '\n';
 #endif

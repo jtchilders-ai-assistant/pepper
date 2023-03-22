@@ -26,7 +26,7 @@ struct Cuts {
   void fill(Event_data&) const;
 
 private:
-#if CUDA_FOUND
+#if PEPPER_CUDA_FOUND
   detail::Cuts_data* data;
 #else
   std::unique_ptr<detail::Cuts_data> data;

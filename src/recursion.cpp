@@ -13,7 +13,7 @@ BG_recursion::BG_recursion(int n_ptcl, const SM_parameters& sm)
     : h {n_ptcl, sm.ew.g_right() / sm.ew.g(), sm.ew.g_left_1() / sm.ew.g(),
          sm.ew.g_left_2() / sm.ew.g()}
 {
-#if CUDA_FOUND
+#if PEPPER_CUDA_FOUND
   CUDA_CALL(cudaMalloc((void**)&d, sizeof(detail::BG_recursion_data)));
   CUDA_CALL(cudaMemcpy(d, &h, sizeof(detail::BG_recursion_data),
                        cudaMemcpyHostToDevice));
@@ -42,9 +42,9 @@ void BG_recursion::prepare(Event_data& evt,
   Timer timer;
   const bool should_resolve_helicity {hel_conf.settings().treatment ==
                                       Helicity_treatment::summed};
-  RUN_KERNEL(prepare_momenta_kernel, evt, perm_idx, *perm.h_or_d(), *d);
+  RUN_KERNEL(prepare_momenta_kernel, evt, perm_idx, perm.h_or_d(), perm.perm_size(), *d);
   RUN_KERNEL(prepare_currents_kernel, evt, perm_idx,
-             should_resolve_helicity, *perm.h_or_d(), *d);
+             should_resolve_helicity, perm.h_or_d(), perm.perm_size(), *d);
   CUDA_CALL(cudaDeviceSynchronize());
   prepare_duration += timer.elapsed();
 }

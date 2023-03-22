@@ -91,6 +91,9 @@ set(PEPPER_LIB_SOURCES
   bitmask/bitmask.h
 )
 
+# option(BUILD_SHARED_LIBS "Build using shared libraries" ON)
+find_package(Kokkos REQUIRED)
+
 if (HepMC3_FOUND)
   set(PEPPER_LIB_SOURCES ${PEPPER_LIB_SOURCES}
     hepmc3_writer.h
@@ -124,7 +127,7 @@ if (HDF5_FOUND)
   target_link_libraries(pepperlib HighFive)
 endif()
 
-if (CUDA_FOUND)
+if (PEPPER_CUDA_FOUND)
   set_source_files_properties(
     colour_factors.cpp
     colour_summer.cpp
@@ -147,12 +150,14 @@ target_compile_features(pepperlib PUBLIC cxx_std_17)
 add_executable(pepper main.cpp)
 
 target_link_libraries(pepper pepperlib)
+target_link_libraries(pepper Kokkos::kokkos)
+target_link_libraries(pepperlib Kokkos::kokkos)
 
 if (Filesystem_FOUND)
   target_link_libraries(pepper std::filesystem)
 endif()
 
-if (CUDA_FOUND)
+if (PEPPER_CUDA_FOUND)
 
   add_library(peppercudalib
     device_colour_factors_data.cu
@@ -160,19 +165,21 @@ if (CUDA_FOUND)
     device_event_data.cu
     device_event_data.cuh
     event_data.cu
-    device_permutations.cu
-    device_permutations.cuh
-    permutations.cu
+    # device_permutations.cu
+    # device_permutations.cuh
+    # permutations.cu
     rambo.cu
     rng.cu
     sm.cu
   )
 
   target_link_libraries(pepper peppercudalib ${CUDA_curand_LIBRARY})
+  target_link_libraries(peppercudalib Kokkos::kokkos)
 
   if (TARGET Thrust)
     # use modern method to add the include directory for Thrust
     target_link_libraries(pepper Thrust)
+    target_link_libraries(pepperlib Thrust)
   else()
     # fall back to legacy method to add the include directory for Thrust
     target_include_directories(pepperlib PUBLIC ${THRUST_INCLUDE_DIR})
@@ -190,7 +197,7 @@ endif()
 
 if (NOT MPI_DISABLED)
   target_link_libraries(pepperlib MPI::MPI_CXX)
-  if (CUDA_FOUND)
+  if (PEPPER_CUDA_FOUND)
     target_link_libraries(peppercudalib MPI::MPI_CXX)
   endif()
 endif()

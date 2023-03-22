@@ -40,7 +40,7 @@
 
 // Kernels are used either in host or device code, so we need the right type
 // name accordingly.
-#if CUDA_FOUND
+#if PEPPER_CUDA_FOUND
 #define KERNEL_EVT_DATA_T D_device_event_data
 #else
 #define KERNEL_EVT_DATA_T Event_data
@@ -54,7 +54,7 @@
 // non-standard compiler extension, which removes the comma if __VA_ARGS__ is
 // empty and thus allows us to pass zero extra arguments to this macro.
 // cf. https://en.cppreference.com/w/cpp/preprocessor/replace
-#if CUDA_FOUND
+#if PEPPER_CUDA_FOUND
 #define RUN_KERNEL(KERNEL, EVT, ...)                                           \
   {                                                                            \
     if (EVT.batch_size() >= 256) {                                             \
@@ -78,7 +78,7 @@
 #endif
 
 // Now, do the same, but to dispatch over helicity blocks.
-#if CUDA_FOUND
+#if PEPPER_CUDA_FOUND
 #define RUN_HELICITY_BLOCK_KERNEL(KERNEL, EVT)                                 \
   {                                                                            \
     if (EVT.n_helicity_blocks() >= 256) {                                      \
@@ -101,7 +101,7 @@
 #endif
 
 // Finally, we want to auto-generate a CUDA wrapper for a given kernel.
-#if CUDA_FOUND
+#if PEPPER_CUDA_FOUND
 #define DEFINE_CUDA_KERNEL_NARGS_0(KERNEL)                                     \
   __global__ void PREPEND_D(KERNEL)(D_device_event_data & evt, int offset)     \
   {                                                                            \

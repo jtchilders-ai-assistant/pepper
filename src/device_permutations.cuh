@@ -3,7 +3,7 @@
 
 #include "config.h"
 
-#if CUDA_FOUND
+#if PEPPER_CUDA_FOUND
 
 #include "cuda_utilities.h"
 
@@ -25,7 +25,7 @@ public:
 private:
   thrust::device_vector<int> permutations;
 
-};
+  };
 
 struct D_device_permutations {
   int perm_size {0};

@@ -128,7 +128,7 @@ const inline std::vector<double> MASSES  {detail::make_masses()};
 const inline std::vector<double> WIDTHS  {detail::make_widths()};
 const inline std::vector<double> CHARGES {detail::make_charges()};
 
-#if CUDA_FOUND
+#if PEPPER_CUDA_FOUND
 extern __constant__ double D_MASSES[LAST_PTCL + 1];
 extern __constant__ double D_WIDTHS[LAST_PTCL + 1];
 extern __constant__ double D_CHARGES[LAST_PTCL + 1];
@@ -174,7 +174,7 @@ double spin(Ptcl_num) noexcept;
 CUDA_CALLABLE
 inline double mass(Ptcl_num p) noexcept
 {
-#ifdef __CUDA_ARCH__
+#if __CUDA_ARCH__ && PEPPER_CUDA_FOUND
   return D_MASSES[std::abs(p)];
 #else
   return MASSES[std::abs(p)];
@@ -184,7 +184,7 @@ inline double mass(Ptcl_num p) noexcept
 CUDA_CALLABLE
 inline double width(Ptcl_num p) noexcept
 {
-#ifdef __CUDA_ARCH__
+#if __CUDA_ARCH__ && PEPPER_CUDA_FOUND
   return D_WIDTHS[std::abs(p)];
 #else
   return WIDTHS[std::abs(p)];
@@ -194,7 +194,7 @@ inline double width(Ptcl_num p) noexcept
 CUDA_CALLABLE
 inline double charge(Ptcl_num p) noexcept
 {
-#ifdef __CUDA_ARCH__
+#if __CUDA_ARCH__ && PEPPER_CUDA_FOUND
   if (p < 0)
     return -D_CHARGES[-p];
   else
