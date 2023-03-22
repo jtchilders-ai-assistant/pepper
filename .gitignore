@@ -5,3 +5,4 @@ install*
 *.output
 .vscode*
 pepper_cache
+tmp
