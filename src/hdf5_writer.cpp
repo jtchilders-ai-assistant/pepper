@@ -25,6 +25,7 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
 #if MPI_FOUND && H5_HAVE_PARALLEL
   HighFive::FileAccessProps props;
   props.add(MPIOFileAccess {MPI_COMM_WORLD, MPI_INFO_NULL});
+  props.add(MPIOCollectiveMetadata {});
   file = std::make_unique<File>(filename, File::Overwrite, props);
 #else
   file = std::make_unique<File>(path_with_rank_info(filename), File::Overwrite);
