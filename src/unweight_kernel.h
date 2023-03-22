@@ -16,7 +16,7 @@ CUDA_CALLABLE inline void unweight_kernel(KERNEL_EVT_DATA_T& evt, int i,
   double rel_w {evt.w(i) * evt.me2(i) / w_max};
   double sign {rel_w < 0.0 ? -1.0 : 1.0};
   rel_w = std::abs(rel_w);
-#if !CUDA_FOUND
+#if !PEPPER_CUDA_FOUND
   if (rel_w > 1.0)
     evt.record_overweight(rel_w);
 #endif

@@ -1,14 +1,14 @@
 if (NOT CUDA_DISABLED)
 
   find_package(CUDAToolkit QUIET)
-  set(CUDA_FOUND ${CUDAToolkit_FOUND})
+  set(PEPPER_CUDA_FOUND ${CUDAToolkit_FOUND})
 
-  if (CUDA_FOUND)
+  if (PEPPER_CUDA_FOUND)
 
     # enable CUDA as a language
     message(STATUS "This build will use CUDA support.")
     if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
-      set(CMAKE_CUDA_ARCHITECTURES 70)
+      set(CMAKE_CUDA_ARCHITECTURES 80)
     endif()
     enable_language(CUDA)
 
@@ -43,6 +43,6 @@ if (NOT CUDA_DISABLED)
 else()
 
   message(STATUS "This build will not use CUDA support (disabled by user).")
-  set(CUDA_FOUND 0)
+  set(PEPPER_CUDA_FOUND 0)
 
 endif()
