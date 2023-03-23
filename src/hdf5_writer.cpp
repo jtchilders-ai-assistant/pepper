@@ -27,6 +27,7 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
   props.add(MPIOFileAccess {MPI_COMM_WORLD, MPI_INFO_NULL});
   props.add(MPIOCollectiveMetadata {});
   file = std::make_unique<File>(filename, File::Overwrite, props);
+  transfer_props.add(UseCollectiveIO {});
 #else
   file = std::make_unique<File>(path_with_rank_info(filename), File::Overwrite);
 #endif
@@ -78,7 +79,10 @@ Hdf5_writer::~Hdf5_writer()
 void Hdf5_writer::write_header(const Process& proc)
 {
   // write version
-  file->createDataSet("version", std::array<int, 3>{2, 0, 0});
+  const auto version_data = std::array<int, 3> {2, 0, 0};
+  auto version_data_set =
+      file->createDataSet<int>("version", DataSpace::From(version_data));
+  version_data_set.write(version_data, transfer_props);
 
   // write init data
   const int n_procs {proc.n_procs()};
@@ -96,8 +100,10 @@ void Hdf5_writer::write_header(const Process& proc)
                                  -1,
                                  unweighting_disabled ? 1.0 : 3.0,
                                  static_cast<double>(n_procs)};
-  file->createDataSet("init", init_data)
-      .createAttribute("properties", init_data_keys);
+  auto init_data_set =
+      file->createDataSet<double>("init", DataSpace::From(init_data));
+  init_data_set.write(init_data, transfer_props);
+  init_data_set.createAttribute("properties", init_data_keys);
 
   // write process data and find n_ptcl_max
   std::vector<std::string> proc_data_keys {"procId",   "npLO",  "npNLO",
@@ -114,8 +120,10 @@ void Hdf5_writer::write_header(const Process& proc)
     proc_data[i][5] = proc.partial_max_weights[i];
     n_ptcl_max = std::max(n_ptcl_max, proc.n_ptcl());
   }
-  file->createDataSet("procInfo", proc_data)
-      .createAttribute("properties", proc_data_keys);
+  auto proc_info_data_set =
+      file->createDataSet<double>("procInfo", DataSpace::From(proc_data));
+  proc_info_data_set.write(proc_data, transfer_props);
+  proc_info_data_set.createAttribute("properties", proc_data_keys);
 
   // Needed to set maximum dataset dimensions below. Note that we add one extra
   // event per rank to account for potential dummy events with zero weight to be
@@ -300,11 +308,11 @@ void Hdf5_writer::write_cache()
 
   evt_data_set
     .select({absolute_evt_idx, 0}, {n, 10})
-    .write(evt_cache);
+    .write(evt_cache, transfer_props);
 
   ptcl_data_set
     .select({absolute_evt_idx * n_ptcl_max, 0}, {n * n_ptcl_max, 13})
-    .write(ptcl_cache);
+    .write(ptcl_cache, transfer_props);
 
   n_written += n_total;
 }
