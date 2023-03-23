@@ -86,28 +86,28 @@ void Hdf5_writer::write_header(const Process& proc)
 
   // write init data
   const int n_procs {proc.n_procs()};
-  std::vector<std::string> init_data_keys {
+  const std::vector<std::string> init_data_keys {
       "beamA",     "beamB",   "energyA", "energyB",           "PDFgroupA",
       "PDFgroupB", "PDFsetA", "PDFsetB", "weightingStrategy", "numProcesses"};
   // TODO: only use 2212 if appropriate (not for leptons, not if PDFs disabled)
-  std::vector<double> init_data {static_cast<double>(2212),
-                                 static_cast<double>(2212),
-                                 e_cms / 2.0,
-                                 e_cms / 2.0,
-                                 0,
-                                 0,
-                                 -1,
-                                 -1,
-                                 unweighting_disabled ? 1.0 : 3.0,
-                                 static_cast<double>(n_procs)};
+  const std::vector<double> init_data {static_cast<double>(2212),
+                                       static_cast<double>(2212),
+                                       e_cms / 2.0,
+                                       e_cms / 2.0,
+                                       0,
+                                       0,
+                                       -1,
+                                       -1,
+                                       unweighting_disabled ? 1.0 : 3.0,
+                                       static_cast<double>(n_procs)};
   auto init_data_set =
       file->createDataSet<double>("init", DataSpace::From(init_data));
   init_data_set.write(init_data, transfer_props);
   init_data_set.createAttribute("properties", init_data_keys);
 
   // write process data and find n_ptcl_max
-  std::vector<std::string> proc_data_keys {"procId",   "npLO",  "npNLO",
-                                           "xSection", "error", "unitWeight"};
+  const std::vector<std::string> proc_data_keys {
+      "procId", "npLO", "npNLO", "xSection", "error", "unitWeight"};
   std::vector<std::vector<double>> proc_data(n_procs,
                                              std::vector<double>(6, 0));
   for (int i {0}; i < n_procs; i++) {
@@ -131,7 +131,7 @@ void Hdf5_writer::write_header(const Process& proc)
   const int n_events_max {n_batches * batch_size + Mpi::n_ranks()};
 
   // LHEF event information
-  std::vector<std::string> evt_data_keys {
+  const std::vector<std::string> evt_data_keys {
       "pid",    "nparticles", "start", "trials", "scale",
       "fscale", "rscale",     "aqed",  "aqcd",   "NOMINAL"};
   DataSetCreateProps evt_props {};
