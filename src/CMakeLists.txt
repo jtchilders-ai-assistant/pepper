@@ -205,14 +205,6 @@ if (NOT MPI_DISABLED)
   if (CUDA_FOUND)
     target_link_libraries(peppercudalib MPI::MPI_CXX)
   endif()
-
-  # The following is a workaround. See:
-  # https://gitlab.com/spice-mc/Chili/-/issues/1
-  target_compile_definitions(pepper PUBLIC ENABLE_MPI)
-  target_compile_definitions(pepperlib PUBLIC ENABLE_MPI)
-  if (CUDA_FOUND)
-    target_compile_definitions(peppercudalib PUBLIC ENABLE_MPI)
-  endif()
 endif()
 
 if (Chili_FOUND)
