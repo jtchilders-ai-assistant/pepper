@@ -476,7 +476,7 @@ MC_result Generator::generate_batches(int n_batches)
   if (event_writer)
     event_writer->finalise();
 
-  result.mpi_sum();
+  result.all_mpi_sum();
   if (Mpi::n_ranks() > 1 && Mpi::is_main_rank()) {
     INFO("Final cross section for all nodes:");
   }

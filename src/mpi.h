@@ -32,6 +32,14 @@ void max_d(double&);
 // calculating sums
 void all_sum_d(double&);
 void sum_d(double&);
+template <size_t N> void all_sum_d(std::array<double, N>& a)
+{
+#if MPI_FOUND
+  MPI_Allreduce(MPI_IN_PLACE, &a, N, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
+#else
+  (void)a;
+#endif
+}
 template <size_t N> void sum_d(std::array<double, N>& a)
 {
 #if MPI_FOUND
@@ -40,6 +48,14 @@ template <size_t N> void sum_d(std::array<double, N>& a)
                MPI_COMM_WORLD);
   else
     MPI_Reduce(&a, &a, N, MPI_DOUBLE, MPI_SUM, Mpi::main_rank, MPI_COMM_WORLD);
+#else
+  (void)a;
+#endif
+}
+template <size_t N> void all_sum_i(std::array<int, N>& a)
+{
+#if MPI_FOUND
+  MPI_Allreduce(MPI_IN_PLACE, &a, N, MPI_INT, MPI_SUM, MPI_COMM_WORLD);
 #else
   (void)a;
 #endif
