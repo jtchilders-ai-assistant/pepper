@@ -7,8 +7,8 @@
 #include <filesystem>
 
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
-#include "Tools/MPI.hh"
-#include "Integrator/Statistics.hh"
+#include "Chili/Tools/MPI.hh"
+#include "Chili/Integrator/Statistics.hh"
 PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 
 namespace fs = std::filesystem;  

@@ -105,7 +105,7 @@ if (HDF5_FOUND)
   )
 endif()
 
-if (CHILI_FOUND)
+if (Chili_FOUND)
   set(PEPPER_LIB_SOURCES ${PEPPER_LIB_SOURCES}
     chili_interface.cpp
     chili_interface.h
@@ -205,19 +205,11 @@ if (NOT MPI_DISABLED)
   if (CUDA_FOUND)
     target_link_libraries(peppercudalib MPI::MPI_CXX)
   endif()
-
-  # The following is a workaround. See:
-  # https://gitlab.com/spice-mc/Chili/-/issues/1
-  target_compile_definitions(pepper PUBLIC ENABLE_MPI)
-  target_compile_definitions(pepperlib PUBLIC ENABLE_MPI)
-  if (CUDA_FOUND)
-    target_compile_definitions(peppercudalib PUBLIC ENABLE_MPI)
-  endif()
 endif()
 
-if (CHILI_FOUND)
-  target_link_libraries(pepper chili Channel Integrator Tools fmt spdlog)
-  target_include_directories(pepperlib PUBLIC ${CHILI_INCLUDE_DIR})
+if (Chili_FOUND)
+  target_link_libraries(pepper Chili::Chili)
+  target_link_libraries(pepperlib Chili::Chili)
 endif()
 
 if (LHAPDF_FOUND)
