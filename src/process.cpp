@@ -287,6 +287,7 @@ void Process::start_integration()
   partial_results.clear();
   partial_abs_results.clear();
   partial_results.resize(_n_procs);
+  partial_abs_results.resize(_n_procs);
 }
 
 void Process::stop_integration()
