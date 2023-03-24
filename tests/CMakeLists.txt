@@ -39,6 +39,12 @@ if (HepMC3_FOUND)
   target_link_libraries(pepper_test ${HEPMC3_LIBRARIES})
 endif()
 
+if (NOT MPI_DISABLED)
+  # The following is a workaround. See:
+  # https://gitlab.com/spice-mc/Chili/-/issues/1
+  target_compile_definitions(pepper_test PUBLIC ENABLE_MPI)
+endif()
+
 if (CHILI_FOUND)
   target_link_libraries(pepper_test chili Channel Integrator Tools fmt spdlog)
 endif()
