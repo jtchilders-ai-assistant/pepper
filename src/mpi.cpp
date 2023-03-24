@@ -49,10 +49,11 @@ void Mpi::cast_d(double& d)
 void Mpi::max_d(double& d)
 {
 #if MPI_FOUND
-  double result;
-  MPI_Reduce(&d, &result, 1, MPI_DOUBLE, MPI_MAX, Mpi::main_rank,
-             MPI_COMM_WORLD);
-  d = result;
+  if (is_main_rank())
+    MPI_Reduce(MPI_IN_PLACE, &d, 1, MPI_DOUBLE, MPI_MAX, Mpi::main_rank,
+               MPI_COMM_WORLD);
+  else
+    MPI_Reduce(&d, &d, 1, MPI_DOUBLE, MPI_MAX, Mpi::main_rank, MPI_COMM_WORLD);
 #else
   (void)d;
 #endif
@@ -70,10 +71,11 @@ void Mpi::all_sum_d(double& d)
 void Mpi::sum_d(double& d)
 {
 #if MPI_FOUND
-  double result;
-  MPI_Reduce(&d, &result, 1, MPI_DOUBLE, MPI_SUM, Mpi::main_rank,
-             MPI_COMM_WORLD);
-  d = result;
+  if (is_main_rank())
+    MPI_Reduce(MPI_IN_PLACE, &d, 1, MPI_DOUBLE, MPI_SUM, Mpi::main_rank,
+               MPI_COMM_WORLD);
+  else
+    MPI_Reduce(&d, &d, 1, MPI_DOUBLE, MPI_SUM, Mpi::main_rank, MPI_COMM_WORLD);
 #else
   (void)d;
 #endif

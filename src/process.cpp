@@ -349,12 +349,12 @@ void Process::start_iteration()
 void Process::stop_iteration()
 {
   for (int i {0}; i < _n_procs; ++i) {
-    partial_iter_results[i].mpi_sum();
+    partial_iter_results[i].all_mpi_sum();
     partial_results[i] += partial_iter_results[i];
-    partial_abs_results[i].mpi_sum();
+    partial_abs_results[i].all_mpi_sum();
   }
 
-  iter_result.mpi_sum();
+  iter_result.all_mpi_sum();
   result += iter_result;
   iter_result.clear();
 

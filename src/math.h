@@ -51,7 +51,7 @@ struct MC_result {
   double integrand_variance() const;
   double integrand_stddev() const;
 
-  void mpi_sum();
+  void all_mpi_sum();
 
   friend bool operator==(const MC_result& lhs, const MC_result& rhs)
   {
