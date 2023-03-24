@@ -105,7 +105,7 @@ if (HDF5_FOUND)
   )
 endif()
 
-if (CHILI_FOUND)
+if (Chili_FOUND)
   set(PEPPER_LIB_SOURCES ${PEPPER_LIB_SOURCES}
     chili_interface.cpp
     chili_interface.h
@@ -207,9 +207,9 @@ if (NOT MPI_DISABLED)
   endif()
 endif()
 
-if (CHILI_FOUND)
-  target_link_libraries(pepper chili Channel Integrator Tools fmt spdlog)
-  target_include_directories(pepperlib PUBLIC ${CHILI_INCLUDE_DIR})
+if (Chili_FOUND)
+  target_link_libraries(pepper Chili::Chili)
+  target_link_libraries(pepperlib Chili::Chili)
 endif()
 
 if (LHAPDF_FOUND)
