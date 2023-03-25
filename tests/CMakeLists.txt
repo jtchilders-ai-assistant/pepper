@@ -39,8 +39,8 @@ if (HepMC3_FOUND)
   target_link_libraries(pepper_test ${HEPMC3_LIBRARIES})
 endif()
 
-if (CHILI_FOUND)
-  target_link_libraries(pepper_test chili Channel Integrator Tools fmt spdlog)
+if (Chili_FOUND)
+  target_link_libraries(pepper_test Chili::Chili)
 endif()
 
 if (LHAPDF_FOUND)

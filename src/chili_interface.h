@@ -8,12 +8,12 @@
 // Chili includes
 #include "compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
-#include "Channel/Channel.hh"
-#include "Channel/ChannelNode.hh"
-#include "Channel/Integrand.hh"
-#include "Channel/MultiChannel.hh"
-#include "Model/Model.hh"
-#include "Tools/Cuts.hh"
+#include "Chili/Channel/Channel.hh"
+#include "Chili/Channel/ChannelNode.hh"
+#include "Chili/Channel/Integrand.hh"
+#include "Chili/Channel/MultiChannel.hh"
+#include "Chili/Model/Model.hh"
+#include "Chili/Tools/Cuts.hh"
 PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 
 namespace detail {

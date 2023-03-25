@@ -1,9 +1,15 @@
 #include "chili_interface.h"
 #include "cuts.h"
+#include "mpi.h"
 #include "paths.h"
 #include "settings.h"
 #include "sm.h"
 #include <filesystem>
+
+PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
+#include "Chili/Tools/MPI.hh"
+#include "Chili/Integrator/Statistics.hh"
+PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 
 namespace fs = std::filesystem;  
 
@@ -154,6 +160,22 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
     : Phase_space_generator {s.e_cms},
       seed_offset {s.seed_offset}
 {
+  // init Chili MPI support once
+#if MPI_FOUND
+  static bool mpi_initialised {false};
+  if (!mpi_initialised) {
+    auto &mpi = chili::MPIHandler::Instance();
+    MPI_Datatype stats_type, double_type;
+    MPI_Type_contiguous(6, MPI_DOUBLE, &stats_type);
+    MPI_Type_contiguous(1, MPI_DOUBLE, &double_type);
+    mpi.RegisterType<chili::StatsData>(stats_type);
+    mpi.RegisterType<double>(double_type);
+    mpi.RegisterOp<chili::StatsAdd>();
+    mpi.RegisterOp<chili::Add>();
+    mpi_initialised = true;
+  }
+#endif
+
   // init Chili model
   chili::Model model(combine);
   set_model_masses(model);

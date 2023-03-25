@@ -45,16 +45,16 @@ double MC_result::integrand_stddev() const
 
 double MC_result::kish_sample_size() const { return sum * sum / sum2; }
 
-void MC_result::mpi_sum()
+void MC_result::all_mpi_sum()
 {
 #if MPI_FOUND
   std::array<double, 2> sums {sum, sum2};
-  Mpi::sum_d(sums);
+  Mpi::all_sum_d(sums);
   sum = sums[0];
   sum2 = sums[1];
 
   std::array<int, 3> n_events {n_trials, n_nonzero_after_cuts, n_nonzero};
-  Mpi::sum_i(n_events);
+  Mpi::all_sum_i(n_events);
   n_trials = n_events[0];
   n_nonzero_after_cuts = n_events[1];
   n_nonzero = n_events[2];
