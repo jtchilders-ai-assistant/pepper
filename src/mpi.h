@@ -35,7 +35,7 @@ void sum_d(double&);
 template <size_t N> void all_sum_d(std::array<double, N>& a)
 {
 #if MPI_FOUND
-  MPI_Allreduce(MPI_IN_PLACE, &a, N, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
+  MPI_Allreduce(MPI_IN_PLACE, a.data(), N, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
 #else
   (void)a;
 #endif
@@ -44,10 +44,11 @@ template <size_t N> void sum_d(std::array<double, N>& a)
 {
 #if MPI_FOUND
   if (is_main_rank())
-    MPI_Reduce(MPI_IN_PLACE, &a, N, MPI_DOUBLE, MPI_SUM, Mpi::main_rank,
+    MPI_Reduce(MPI_IN_PLACE, a.data(), N, MPI_DOUBLE, MPI_SUM, Mpi::main_rank,
                MPI_COMM_WORLD);
   else
-    MPI_Reduce(&a, &a, N, MPI_DOUBLE, MPI_SUM, Mpi::main_rank, MPI_COMM_WORLD);
+    MPI_Reduce(a.data(), a.data(), N, MPI_DOUBLE, MPI_SUM, Mpi::main_rank,
+               MPI_COMM_WORLD);
 #else
   (void)a;
 #endif
@@ -55,7 +56,7 @@ template <size_t N> void sum_d(std::array<double, N>& a)
 template <size_t N> void all_sum_i(std::array<int, N>& a)
 {
 #if MPI_FOUND
-  MPI_Allreduce(MPI_IN_PLACE, &a, N, MPI_INT, MPI_SUM, MPI_COMM_WORLD);
+  MPI_Allreduce(MPI_IN_PLACE, a.data(), N, MPI_INT, MPI_SUM, MPI_COMM_WORLD);
 #else
   (void)a;
 #endif
@@ -64,10 +65,11 @@ template <size_t N> void sum_i(std::array<int, N>& a)
 {
 #if MPI_FOUND
   if (is_main_rank())
-    MPI_Reduce(MPI_IN_PLACE, &a, N, MPI_INT, MPI_SUM, Mpi::main_rank,
+    MPI_Reduce(MPI_IN_PLACE, a.data(), N, MPI_INT, MPI_SUM, Mpi::main_rank,
                MPI_COMM_WORLD);
   else
-    MPI_Reduce(&a, &a, N, MPI_INT, MPI_SUM, Mpi::main_rank, MPI_COMM_WORLD);
+    MPI_Reduce(a.data(), a.data(), N, MPI_INT, MPI_SUM, Mpi::main_rank,
+               MPI_COMM_WORLD);
 #else
   (void)a;
 #endif
