@@ -17,7 +17,7 @@ add_test(
 set_tests_properties(du_du_partonic PROPERTIES LABELS benchmark)
 
 # same as above, but for benchmarks requiring Chili
-if (CHILI_FOUND)
+if (Chili_FOUND)
   add_test(
     pp_jj
     /bin/bash ${DRIVER}

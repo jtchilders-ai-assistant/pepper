@@ -5,7 +5,7 @@ option(CUDA_DISABLED   "Disables CUDA support."   FALSE)
 option(HepMC3_DISABLED "Disables HepMC3 support." FALSE)
 option(HDF5_DISABLED   "Disables HDF5 support."   FALSE)
 option(MPI_DISABLED    "Disables MPI support."    FALSE)
-option(CHILI_DISABLED  "Disables Chili support."  FALSE)
+option(Chili_DISABLED  "Disables Chili support."  FALSE)
 option(LHAPDF_DISABLED "Disables LHAPDF support." FALSE)
 
 option(DOCUMENTATION_DISABLED "Disables all documentation."      FALSE)

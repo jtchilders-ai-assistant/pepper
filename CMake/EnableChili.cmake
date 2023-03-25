@@ -1,4 +1,4 @@
-if (NOT CHILI_DISABLED)
+if (NOT Chili_DISABLED)
 
     find_package(Chili)
 

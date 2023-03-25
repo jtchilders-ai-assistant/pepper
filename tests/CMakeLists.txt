@@ -45,7 +45,7 @@ if (NOT MPI_DISABLED)
   target_compile_definitions(pepper_test PUBLIC ENABLE_MPI)
 endif()
 
-if (CHILI_FOUND)
+if (Chili_FOUND)
   target_link_libraries(pepper_test chili Channel Integrator Tools fmt spdlog)
 endif()
 

@@ -55,7 +55,7 @@ DOCTEST_TEST_CASE("cache test (Rambo)")
   run_cache_test("Rambo");
 }
 
-#if CHILI_FOUND
+#if Chili_FOUND
 // make sure that the event generation result are the same, regardless of
 // whether there are cached results available or not (using Chili)
 DOCTEST_TEST_CASE("cache test (Chili)")
