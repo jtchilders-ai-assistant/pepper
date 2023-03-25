@@ -27,7 +27,7 @@ cmake --build build
 ```
 To test:
 ```
-cmake --build build --target test
+ctest --test-dir build
 ```
 To install:
 ```
@@ -35,7 +35,7 @@ cmake --build build --target install -DCMAKE_INSTALL_PREFIX=/path/to/install
 ```
 To run:
 ```
-pepper
+pepper [<path/to/pepper.ini>]
 ```
 
 # Optional dependencies
