@@ -6,7 +6,6 @@ if (NOT CHILI_DISABLED)
 
     message(STATUS
       "This build will use the Chili phase-space generator support.")
-    # link_directories(${CHILI_LIBDIR})
 
   else()
 
