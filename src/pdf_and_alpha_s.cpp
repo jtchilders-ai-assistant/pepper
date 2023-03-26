@@ -1,8 +1,8 @@
-#include "lhapdf_interface.h"
+#include "pdf_and_alpha_s.h"
 
 #include "flavour_process.h"
 
-PDF::PDF(const Settings& s, const SM_parameters& sm)
+Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
     : g_em {sm.ew.g()},
       fixed_alpha_s {s.fixed_alpha_s},
       _pdf_enabled {!s.pdf_disabled && !s.me2_only}
@@ -25,7 +25,7 @@ PDF::PDF(const Settings& s, const SM_parameters& sm)
 #endif
 }
 
-void PDF::set_fixed_mu2(double mu2)
+void Pdf_and_alpha_s::set_fixed_mu2(double mu2)
 {
   fixed_mu2 = mu2;
 #if LHAPDF_FOUND
@@ -34,7 +34,7 @@ void PDF::set_fixed_mu2(double mu2)
 #endif
 }
 
-void PDF::update_weights(Event_data& evt, Flavour_process& flav_proc) const
+void Pdf_and_alpha_s::update_weights(Event_data& evt, Flavour_process& flav_proc) const
 {
   if (fixed_alpha_s != -1.0) {
     // calculate a fixed alpha_s once and apply to all events in the batch
@@ -121,7 +121,7 @@ void PDF::update_weights(Event_data& evt, Flavour_process& flav_proc) const
 }
 
 #if LHAPDF_FOUND
-void PDF::update_xfx(Ptcl_num p, double x, double mu2,
+void Pdf_and_alpha_s::update_xfx(Ptcl_num p, double x, double mu2,
                      std::vector<double>& xfx) const
 {
   /// fill xfx vectors in the PDF ID order [-6, -5, ..., -1, 21, 1, ... 5, 6],

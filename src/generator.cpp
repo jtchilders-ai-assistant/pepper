@@ -22,7 +22,7 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
            proc.ps_generator().n_random_numbers()},
       bg {proc.n_ptcl(), sm},
       me2_only {s.me2_only},
-      pdf {s, sm},
+      pdf_and_alpha_s {s, sm},
       ps_settings {s.phase_space_settings},
       diagnostic_output_enabled {s.diagnostic_output_enabled}
 {
@@ -36,7 +36,7 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
 
   // TODO: construct scale_setter
   // pdf.set_fixed_mu2(scale_setter.fixed_mu2);
-  pdf.set_fixed_mu2(square(mass(Z)));
+  pdf_and_alpha_s.set_fixed_mu2(square(mass(Z)));
 }
 
 Generator::~Generator()
@@ -523,7 +523,7 @@ void Generator::evaluate_points(Event_data&)
   if (!me2_only) {
     proc.ps_generator().update_weights(evt);
   }
-  pdf.update_weights(evt, proc.current_flavour_process());
+  pdf_and_alpha_s.update_weights(evt, proc.current_flavour_process());
 
   if (should_precalculate_all_external_states) {
     hel_conf.precalculate_all_external_states(evt);
@@ -583,7 +583,7 @@ double Generator::prefactor() const
   }
   if (hel_conf.settings().parity_symmetric_summing())
     prefac *= 2.0;
-  if (pdf.pdf_enabled())
+  if (pdf_and_alpha_s.pdf_enabled())
     prefac *= proc.initial_state_symmetry_factor();
   return prefac;
 }

@@ -59,8 +59,8 @@ set(PEPPER_LIB_SOURCES
   rambo.h
   massless_rambo_kernel.h
   mass_dresser_kernel.h
-  lhapdf_interface.cpp
-  lhapdf_interface.h
+  pdf_and_alpha_s.cpp
+  pdf_and_alpha_s.h
   cuts.cpp
   cuts.h
   helicity.cpp

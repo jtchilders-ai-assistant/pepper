@@ -6,7 +6,7 @@
 #include "event_data.h"
 #include "event_writer.h"
 #include "helicity_configurations.h"
-#include "lhapdf_interface.h"
+#include "pdf_and_alpha_s.h"
 #include "math.h"
 #include "process.h"
 #include "recursion.h"
@@ -58,7 +58,7 @@ private:
   std::vector<Ptcl_num> active_neutral_gauge_bosons {PHOTON};
   std::unique_ptr<Event_writer> event_writer;
 
-  PDF pdf;
+  Pdf_and_alpha_s pdf_and_alpha_s;
   Phase_space_settings ps_settings;
   mutable double write_events_duration {0.0};
 

@@ -1,5 +1,5 @@
-#ifndef PEPPER_LHAPDF_INTERFACE_H
-#define PEPPER_LHAPDF_INTERFACE_H
+#ifndef PEPPER_PDF_AND_ALPHA_S_INTERFACE_H
+#define PEPPER_PDF_AND_ALPHA_S_INTERFACE_H
 
 #include "event_data.h"
 #include "print.h"
@@ -16,9 +16,9 @@ PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 
 class Flavour_process;
 
-class PDF {
+class Pdf_and_alpha_s {
 public:
-  PDF(const Settings&, const SM_parameters&);
+  Pdf_and_alpha_s(const Settings&, const SM_parameters&);
   bool pdf_enabled() const { return _pdf_enabled; }
   void set_fixed_mu2(double mu2);
   void update_weights(Event_data&, Flavour_process&) const;
