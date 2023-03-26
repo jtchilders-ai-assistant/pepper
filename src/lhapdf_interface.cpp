@@ -2,8 +2,10 @@
 
 #include "flavour_process.h"
 
-PDF::PDF(const Settings& s)
-    : fixed_alpha_s {s.fixed_alpha_s},
+PDF::PDF(const Settings& s, const SM_parameters& sm)
+    : g_s {sm.qcd.g()},
+      g_em {sm.ew.g()},
+      fixed_alpha_s {s.fixed_alpha_s},
       _pdf_enabled {!s.pdf_disabled && !s.me2_only}
 #if LHAPDF_FOUND
       ,
@@ -26,7 +28,7 @@ PDF::PDF(const Settings& s)
 
 void PDF::update_weights(Event_data& evt, Flavour_process& flav_proc) const
 {
-  const double cpl {flav_proc.coupling_factor()};
+  const double cpl {flav_proc.coupling_factor(g_s * g_s, g_em * g_em)};
   evt.apply_weight_prefactor(cpl);
 
 #if LHAPDF_FOUND

@@ -18,12 +18,15 @@ class Flavour_process;
 
 class PDF {
 public:
-  PDF(const Settings&);
+  PDF(const Settings&, const SM_parameters&);
   bool pdf_enabled() const { return _pdf_enabled; }
   void set_fixed_scale(double scale) { fixed_scale = scale; }
   void update_weights(Event_data&, Flavour_process&) const;
 
 private:
+  /// coupling factors
+  double g_s;
+  double g_em;
   /// if fixed_scale is zero, scales are read from event data
   double fixed_scale {-1.0};
   /// if fixed_alpha_s is zero, it is evaluated dynamically using LHAPDF
