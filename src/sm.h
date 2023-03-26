@@ -13,15 +13,10 @@ constexpr inline int QCD_NC {3};
 
 inline double alpha_to_g(double alpha) { return std::sqrt(4.0 * M_PI * alpha); }
 
+/// QCD parameters are currently empty, since we anyway either use a fixed
+/// alpha_s (set by Settings), or a dynamically evaluated alpha_s (calculated by
+/// PDF).
 class QCD_parameters {
-public:
-  double alpha_s_mz() const noexcept { return _alpha_s_mz; }
-  double g() const noexcept { return _g; }
-
-private:
-  void update_g() noexcept { _g = alpha_to_g(_alpha_s_mz); }
-  double _alpha_s_mz {0.118};
-  double _g {alpha_to_g(_alpha_s_mz)};
 };
 
 class EW_parameters {

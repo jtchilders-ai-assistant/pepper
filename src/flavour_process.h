@@ -32,7 +32,7 @@ public:
     return string_from_particle(particles[i]);
   }
   double averaging_factor(const Helicity_settings&) const;
-  double coupling_factor(double alpha_s, double alpha_em) const;
+  double coupling_factor(double g_s, double g_em) const;
   double initial_state_symmetry_factor() const;
   double final_state_symmetry_factor() const;
   int n_channels() const { return _n_channels; };

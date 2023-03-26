@@ -24,8 +24,7 @@ public:
   void update_weights(Event_data&, Flavour_process&) const;
 
 private:
-  /// coupling factors
-  double g_s;
+  /// (always) constant coupling factors
   double g_em;
   /// if fixed_scale is zero, scales are read from event data
   double fixed_scale {-1.0};
