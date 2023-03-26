@@ -296,7 +296,7 @@ void Settings::read(int argc, char** argv)
           device_id = std::stoi(value);
         else if (key == "seed")
           seed_offset = std::stoi(value);
-        else if (key == "helicity_summing"){
+        else if (key == "helicity_summing") {
           if(stob(value))
             helicity_settings.treatment = Helicity_treatment::summed;
           else
@@ -309,6 +309,9 @@ void Settings::read(int argc, char** argv)
         else if (key == "helicity_summing_options") {
           helicity_settings.summing_options =
               to_helicity_summing_options(value);
+        }
+        else if (key == "fixed_alpha_s") {
+          fixed_alpha_s = std::stod(value);
         }
       }
 

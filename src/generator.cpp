@@ -35,8 +35,8 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
     event_writer = create_event_writer(s, sm);
 
   // TODO: construct scale_setter
-  // pdf.set_fixed_scale(scale_setter.fixed_scale);
-  pdf.set_fixed_scale(square(mass(Z)));
+  // pdf.set_fixed_mu2(scale_setter.fixed_mu2);
+  pdf.set_fixed_mu2(square(mass(Z)));
 }
 
 Generator::~Generator()

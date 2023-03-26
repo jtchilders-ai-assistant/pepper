@@ -25,14 +25,28 @@ PDF::PDF(const Settings& s, const SM_parameters& sm)
 #endif
 }
 
+void PDF::set_fixed_mu2(double mu2)
+{
+  fixed_mu2 = mu2;
+#if LHAPDF_FOUND
+  if (gridpdf)
+    fixed_alpha_s = gridpdf->alphasQ2(mu2);
+#endif
+}
+
 void PDF::update_weights(Event_data& evt, Flavour_process& flav_proc) const
 {
-  const double cpl {flav_proc.coupling_factor(alpha_to_g(fixed_alpha_s), g_em)};
-  evt.apply_weight_prefactor(cpl);
+  if (fixed_alpha_s != -1.0) {
+    // calculate a fixed alpha_s once and apply to all events in the batch
+    const double fac {
+        flav_proc.coupling_factor(alpha_to_g(fixed_alpha_s), g_em)};
+    evt.apply_weight_prefactor(fac);
+    // if a fixed alpha_s is applied, and there should be no PDF, we can return
+    if (!_pdf_enabled)
+      return;
+  }
 
 #if LHAPDF_FOUND
-  if (!_pdf_enabled)
-    return;
   const int n_ptcl {flav_proc.n_ptcl()};
   const int n_channels {flav_proc.n_channels()};
   xfx_products.resize(n_channels);
@@ -44,8 +58,8 @@ void PDF::update_weights(Event_data& evt, Flavour_process& flav_proc) const
   // back the modified weights).
   // Note that the random numbers should already have been pulled by Generator.
   // TODO: implement
-  //if (fixed_scale != -1.0)
-  //  evt.pull_scales();
+  //if (fixed_mu2 != -1.0)
+  //  evt.pull_mu2();
   evt.pull_x12_from_device();
   evt.pull_weights_from_device();
   for (int i {0}; i < evt.batch_size(); ++i) {
@@ -58,10 +72,10 @@ void PDF::update_weights(Event_data& evt, Flavour_process& flav_proc) const
     if (x1 == 1.0 and x2 == 1.0)
       continue;
 
-    const double scale {(fixed_scale == -1.0) ? evt.mu(i) : fixed_scale};
+    const double mu2 {(fixed_mu2 == -1.0) ? evt.mu2(i) : fixed_mu2};
 
-    update_xfx(flav_proc[0], x1, scale, xfx1);
-    update_xfx(flav_proc[1], x2, scale, xfx2);
+    update_xfx(flav_proc[0], x1, mu2, xfx1);
+    update_xfx(flav_proc[1], x2, mu2, xfx2);
 
     double xfx_products_sum {0.0};
     for (int j {0}; j < n_channels; ++j) {
@@ -95,17 +109,17 @@ void PDF::update_weights(Event_data& evt, Flavour_process& flav_proc) const
 }
 
 #if LHAPDF_FOUND
-void PDF::update_xfx(Ptcl_num p, double x, double scale,
+void PDF::update_xfx(Ptcl_num p, double x, double mu2,
                      std::vector<double>& xfx) const
 {
   /// fill xfx vectors in the PDF ID order [-6, -5, ..., -1, 21, 1, ... 5, 6],
   /// i.e. quark PDF values will be at vector index pid+6 and the gluon at
   /// index 6.
   if (p == GLUON) {
-    xfx[6] = gridpdf->xfxQ2(GLUON, x, scale);
+    xfx[6] = gridpdf->xfxQ2(GLUON, x, mu2);
   }
   else {
-    gridpdf->xfxQ2(x, scale, xfx);
+    gridpdf->xfxQ2(x, mu2, xfx);
   }
 }
 #endif

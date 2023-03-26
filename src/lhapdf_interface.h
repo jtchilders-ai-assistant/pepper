@@ -20,19 +20,19 @@ class PDF {
 public:
   PDF(const Settings&, const SM_parameters&);
   bool pdf_enabled() const { return _pdf_enabled; }
-  void set_fixed_scale(double scale) { fixed_scale = scale; }
+  void set_fixed_mu2(double mu2);
   void update_weights(Event_data&, Flavour_process&) const;
 
 private:
   /// (always) constant coupling factors
   double g_em;
-  /// if fixed_scale is zero, scales are read from event data
-  double fixed_scale {-1.0};
+  /// if fixed_mu2 is zero, event-specific mu2 will be read from event data
+  double fixed_mu2 {-1.0};
   /// if fixed_alpha_s is zero, it is evaluated dynamically using LHAPDF
   double fixed_alpha_s {-1.0};
   bool _pdf_enabled;
 #if LHAPDF_FOUND
-  void update_xfx(Ptcl_num, double x, double scale,
+  void update_xfx(Ptcl_num, double x, double mu2,
                   std::vector<double>& xfx) const;
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
   mutable std::vector<double> xfx1, xfx2, xfx_products;

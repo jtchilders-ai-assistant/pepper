@@ -55,6 +55,7 @@ struct Settings {
   Msg::Verbosity msg_verbosity {Msg::verbosity};
   int device_id {0};
   int seed_offset {0};
+  double fixed_alpha_s {-1.0}; /// "-1.0" -> dynamically set using LHAPDF
 
   // dev settings
   bool me2_only {false};
@@ -83,9 +84,6 @@ struct Settings {
   double e_cms {14000};
   //std::string scale_setter {"m_Z^2"};
   std::string scale_setter {"m_Z^2"};
-  /// set to zero to evaluate alpha_s dynamically using LHAPDF and the
-  /// scale_setter
-  double fixed_alpha_s {0.118};
 
 private:
   std::shared_ptr<mINI::INIFile> ini_file;

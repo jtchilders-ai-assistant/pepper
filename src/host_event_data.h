@@ -43,7 +43,7 @@ struct Host_event_data {
   // Scales
   // TODO: The size must be configured (either 0 or batch_size), before we
   // begin using this.
-  std::vector<double> mu;
+  std::vector<double> mu2;
 
 #if !CUDA_FOUND
   // Rapidities and azimuthal angles of final-state particles
