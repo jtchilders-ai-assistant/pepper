@@ -22,7 +22,7 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
            proc.ps_generator().n_random_numbers()},
       bg {proc.n_ptcl(), sm},
       me2_only {s.me2_only},
-      pdf {s, square(mass(Z))},
+      pdf {s},
       ps_settings {s.phase_space_settings},
       diagnostic_output_enabled {s.diagnostic_output_enabled}
 {
@@ -33,6 +33,10 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
 
   if (s.batch_size * s.n_batches > 0)
     event_writer = create_event_writer(s, sm);
+
+  // TODO: construct scale_setter
+  // pdf.set_fixed_scale(scale_setter.fixed_scale);
+  pdf.set_fixed_scale(square(mass(Z)));
 }
 
 Generator::~Generator()
@@ -513,6 +517,9 @@ MC_result Generator::generate_batches(int n_batches)
 
 void Generator::evaluate_points(Event_data&)
 {
+  // TODO: implement
+  //scale_setter->fill_scales(evt);
+
   if (!me2_only) {
     proc.ps_generator().update_weights(evt);
     pdf.update_weights(evt, proc.current_flavour_process());

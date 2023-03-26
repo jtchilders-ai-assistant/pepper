@@ -18,17 +18,19 @@ class Flavour_process;
 
 class PDF {
 public:
-  PDF(const Settings&, double scale);
+  PDF(const Settings&);
   bool enabled() const { return _enabled; }
-  void set_fixed_scale(double);
+  void set_fixed_scale(double scale) { fixed_scale = scale; }
   void update_weights(Event_data&, Flavour_process&) const;
 
 private:
   bool _enabled;
+  /// if fixed_scale is nonzero, scales are read from event data
+  double fixed_scale {0.0};
 #if LHAPDF_FOUND
-  void update_xfx(Ptcl_num, double x, std::vector<double>& xfx) const;
+  void update_xfx(Ptcl_num, double x, double scale,
+                  std::vector<double>& xfx) const;
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
-  double fixed_scale;
   mutable std::vector<double> xfx1, xfx2, xfx_products;
 #endif
 };

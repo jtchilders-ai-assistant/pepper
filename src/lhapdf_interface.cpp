@@ -2,11 +2,10 @@
 
 #include "flavour_process.h"
 
-PDF::PDF(const Settings& s, double scale)
+PDF::PDF(const Settings& s)
     : _enabled(!s.pdf_disabled && !s.me2_only)
 #if LHAPDF_FOUND
       ,
-      fixed_scale {scale},
       xfx1(13),
       xfx2(13)
 #endif
@@ -17,18 +16,8 @@ PDF::PDF(const Settings& s, double scale)
   LHAPDF::setVerbosity(0);
   gridpdf = std::make_unique<LHAPDF::GridPDF>(s.pdfset, s.pdfmember);
 #else
-  (void)scale;
   WARN("Disabling PDFs, because LHAPDF is not available.");
   _enabled = false;
-#endif
-}
-
-void PDF::set_fixed_scale(double scale)
-{
-#if LHAPDF_FOUND
-  fixed_scale = scale;
-#else
-  (void)scale;
 #endif
 }
 
@@ -47,6 +36,9 @@ void PDF::update_weights(Event_data& evt, Flavour_process& flav_proc) const
   // correct results, as long as we pull all the data required (and below push
   // back the modified weights).
   // Note that the random numbers should already have been pulled by Generator.
+  // TODO: implement
+  //if (fixed_scale != 0.0)
+  //  evt.pull_scales();
   evt.pull_x12_from_device();
   evt.pull_weights_from_device();
   for (int i {0}; i < evt.batch_size(); ++i) {
@@ -59,8 +51,10 @@ void PDF::update_weights(Event_data& evt, Flavour_process& flav_proc) const
     if (x1 == 1.0 and x2 == 1.0)
       continue;
 
-    update_xfx(flav_proc[0], x1, xfx1);
-    update_xfx(flav_proc[1], x2, xfx2);
+    const double scale {(fixed_scale == 0.0) ? evt.mu(i) : fixed_scale};
+
+    update_xfx(flav_proc[0], x1, scale, xfx1);
+    update_xfx(flav_proc[1], x2, scale, xfx2);
 
     double xfx_products_sum {0.0};
     for (int j {0}; j < n_channels; ++j) {
@@ -97,16 +91,17 @@ void PDF::update_weights(Event_data& evt, Flavour_process& flav_proc) const
 }
 
 #if LHAPDF_FOUND
-void PDF::update_xfx(Ptcl_num p, double x, std::vector<double>& xfx) const
+void PDF::update_xfx(Ptcl_num p, double x, double scale,
+                     std::vector<double>& xfx) const
 {
   /// fill xfx vectors in the PDF ID order [-6, -5, ..., -1, 21, 1, ... 5, 6],
   /// i.e. quark PDF values will be at vector index pid+6 and the gluon at
   /// index 6.
   if (p == GLUON) {
-    xfx[6] = gridpdf->xfxQ2(GLUON, x, fixed_scale);
+    xfx[6] = gridpdf->xfxQ2(GLUON, x, scale);
   }
   else {
-    gridpdf->xfxQ2(x, fixed_scale, xfx);
+    gridpdf->xfxQ2(x, scale, xfx);
   }
 }
 #endif

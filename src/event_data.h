@@ -100,6 +100,9 @@ public:
   double& x1(int evt) { return h.x1[evt]; }
   double x1(int evt) const { return h.x1[evt]; }
 
+  double& mu(int evt) { return h.mu[evt]; }
+  double mu(int evt) const { return h.mu[evt]; }
+
 #if !CUDA_FOUND
   double& y(int evt, int ptcl) { return h.y[(ptcl - 2) * h.batch_size + evt]; }
   double y(int evt, int ptcl) const { return h.y[(ptcl - 2) * h.batch_size + evt]; }

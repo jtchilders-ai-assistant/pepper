@@ -81,6 +81,7 @@ struct Settings {
   // other settings
   std::string data_path {"."};
   double e_cms {14000};
+  //std::string scale_setter {"m_Z^2"};
 
 private:
   std::shared_ptr<mINI::INIFile> ini_file;
