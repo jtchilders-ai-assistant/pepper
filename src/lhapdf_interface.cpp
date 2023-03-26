@@ -3,28 +3,34 @@
 #include "flavour_process.h"
 
 PDF::PDF(const Settings& s)
-    : _enabled(!s.pdf_disabled && !s.me2_only)
+    : fixed_alpha_s {s.fixed_alpha_s},
+      _pdf_enabled {!s.pdf_disabled && !s.me2_only}
 #if LHAPDF_FOUND
       ,
       xfx1(13),
       xfx2(13)
 #endif
 {
-  if (!_enabled)
+  if (!_pdf_enabled && fixed_alpha_s != -1.0)
     return;
 #if LHAPDF_FOUND
   LHAPDF::setVerbosity(0);
   gridpdf = std::make_unique<LHAPDF::GridPDF>(s.pdfset, s.pdfmember);
 #else
-  WARN("Disabling PDFs, because LHAPDF is not available.");
-  _enabled = false;
+  WARN("Disabling PDFs and using fixed alpha_s = 0.118,"
+       " because LHAPDF is not available.");
+  _pdf_enabled = false;
+  fixed_alpha_s = 0.118;
 #endif
 }
 
 void PDF::update_weights(Event_data& evt, Flavour_process& flav_proc) const
 {
+  const double cpl {flav_proc.coupling_factor()};
+  evt.apply_weight_prefactor(cpl);
+
 #if LHAPDF_FOUND
-  if (!_enabled)
+  if (!_pdf_enabled)
     return;
   const int n_ptcl {flav_proc.n_ptcl()};
   const int n_channels {flav_proc.n_channels()};
@@ -37,7 +43,7 @@ void PDF::update_weights(Event_data& evt, Flavour_process& flav_proc) const
   // back the modified weights).
   // Note that the random numbers should already have been pulled by Generator.
   // TODO: implement
-  //if (fixed_scale != 0.0)
+  //if (fixed_scale != -1.0)
   //  evt.pull_scales();
   evt.pull_x12_from_device();
   evt.pull_weights_from_device();
@@ -51,7 +57,7 @@ void PDF::update_weights(Event_data& evt, Flavour_process& flav_proc) const
     if (x1 == 1.0 and x2 == 1.0)
       continue;
 
-    const double scale {(fixed_scale == 0.0) ? evt.mu(i) : fixed_scale};
+    const double scale {(fixed_scale == -1.0) ? evt.mu(i) : fixed_scale};
 
     update_xfx(flav_proc[0], x1, scale, xfx1);
     update_xfx(flav_proc[1], x2, scale, xfx2);
@@ -84,9 +90,6 @@ void PDF::update_weights(Event_data& evt, Flavour_process& flav_proc) const
   // read on the host at this point, specifically by the event writers, that
   // need to know which initial-state flavours to write out.
   evt.push_weights_to_device();
-#else
-  (void)evt;
-  (void)flav_proc;
 #endif
 }
 

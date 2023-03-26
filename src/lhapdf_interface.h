@@ -19,14 +19,16 @@ class Flavour_process;
 class PDF {
 public:
   PDF(const Settings&);
-  bool enabled() const { return _enabled; }
+  bool pdf_enabled() const { return _pdf_enabled; }
   void set_fixed_scale(double scale) { fixed_scale = scale; }
   void update_weights(Event_data&, Flavour_process&) const;
 
 private:
-  bool _enabled;
-  /// if fixed_scale is nonzero, scales are read from event data
-  double fixed_scale {0.0};
+  /// if fixed_scale is zero, scales are read from event data
+  double fixed_scale {-1.0};
+  /// if fixed_alpha_s is zero, it is evaluated dynamically using LHAPDF
+  double fixed_alpha_s {-1.0};
+  bool _pdf_enabled;
 #if LHAPDF_FOUND
   void update_xfx(Ptcl_num, double x, double scale,
                   std::vector<double>& xfx) const;

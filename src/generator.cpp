@@ -522,8 +522,8 @@ void Generator::evaluate_points(Event_data&)
 
   if (!me2_only) {
     proc.ps_generator().update_weights(evt);
-    pdf.update_weights(evt, proc.current_flavour_process());
   }
+  pdf.update_weights(evt, proc.current_flavour_process());
 
   if (should_precalculate_all_external_states) {
     hel_conf.precalculate_all_external_states(evt);
@@ -574,7 +574,6 @@ double Generator::prefactor() const
 {
   double prefac {1.0};
   prefac *= proc.averaging_factor(hel_conf.settings());
-  prefac *= proc.coupling_factor();
   prefac *= proc.final_state_symmetry_factor();
   prefac *= proc.sampling_factor();
   prefac *= hel_conf.sampling_factor(proc.n_active_helicities());
@@ -584,7 +583,7 @@ double Generator::prefactor() const
   }
   if (hel_conf.settings().parity_symmetric_summing())
     prefac *= 2.0;
-  if (pdf.enabled())
+  if (pdf.pdf_enabled())
     prefac *= proc.initial_state_symmetry_factor();
   return prefac;
 }
