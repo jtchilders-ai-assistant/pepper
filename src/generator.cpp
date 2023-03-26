@@ -22,7 +22,7 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
            proc.ps_generator().n_random_numbers()},
       bg {proc.n_ptcl(), sm},
       me2_only {s.me2_only},
-      scale_setter {create_scale_setter(s.scale_setter)},
+      scale_setter {create_scale_setter(s.scale2_spec)},
       pdf_and_alpha_s {s, sm},
       ps_settings {s.phase_space_settings},
       diagnostic_output_enabled {s.diagnostic_output_enabled}

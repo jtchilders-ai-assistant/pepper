@@ -310,6 +310,9 @@ void Settings::read(int argc, char** argv)
           helicity_settings.summing_options =
               to_helicity_summing_options(value);
         }
+        else if (key == "mu2") {
+          scale2_spec = value;
+        }
         else if (key == "fixed_alpha_s") {
           fixed_alpha_s = std::stod(value);
         }

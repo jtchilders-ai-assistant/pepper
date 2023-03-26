@@ -55,6 +55,7 @@ struct Settings {
   Msg::Verbosity msg_verbosity {Msg::verbosity};
   int device_id {0};
   int seed_offset {0};
+  std::string scale2_spec {"m_Z^2"};
   double fixed_alpha_s {-1.0}; /// "-1.0" -> dynamically set using LHAPDF
 
   // dev settings
@@ -82,8 +83,6 @@ struct Settings {
   // other settings
   std::string data_path {"."};
   double e_cms {14000};
-  //std::string scale_setter {"m_Z^2"};
-  std::string scale_setter {"m_Z^2"};
 
 private:
   std::shared_ptr<mINI::INIFile> ini_file;
