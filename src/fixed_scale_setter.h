@@ -3,7 +3,7 @@
 
 #include "scale_setter.h"
 
-/// Abstract class defining the interface for setting scales.
+/// Implement mu2 = const.
 class Fixed_scale_setter : public Scale_setter {
 public:
   Fixed_scale_setter(double mu2);
