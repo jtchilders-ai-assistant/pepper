@@ -103,6 +103,9 @@ public:
   double& mu2(int evt) { return h.mu2[evt]; }
   double mu2(int evt) const { return h.mu2[evt]; }
 
+  double& alpha_s(int evt) { return h.alpha_s[evt]; }
+  double alpha_s(int evt) const { return h.alpha_s[evt]; }
+
 #if !CUDA_FOUND
   double& y(int evt, int ptcl) { return h.y[(ptcl - 2) * h.batch_size + evt]; }
   double y(int evt, int ptcl) const { return h.y[(ptcl - 2) * h.batch_size + evt]; }
@@ -444,6 +447,13 @@ void configure_weight_and_me2_storage(T& data)
 {
   data.w.resize(data.batch_size, 1.0);
   data.me2.resize(data.batch_size, 1.0);
+}
+
+template <typename T>
+void configure_scale_and_coupling_storage(T& data)
+{
+  data.mu2.resize(data.batch_size, 1.0);
+  data.alpha_s.resize(data.batch_size, 1.0);
 }
 
 template <typename T>

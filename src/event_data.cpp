@@ -58,6 +58,7 @@ void Event_data::initialise_host_data(const Process& proc_group,
 #endif
   detail::configure_particle_and_helicity_storage(h, hel_settings.treatment);
   detail::configure_weight_and_me2_storage(h);
+  detail::configure_scale_and_coupling_storage(h);
 
   // For now, flavour channels are only sampled on the host. Therefore we
   // allocate the storage here, unconditionally. Note that this will change

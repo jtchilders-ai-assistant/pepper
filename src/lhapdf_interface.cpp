@@ -41,6 +41,9 @@ void PDF::update_weights(Event_data& evt, Flavour_process& flav_proc) const
     const double fac {
         flav_proc.coupling_factor(alpha_to_g(fixed_alpha_s), g_em)};
     evt.apply_weight_prefactor(fac);
+    for (int i {0}; i < evt.batch_size(); ++i) {
+      evt.alpha_s(i) = fixed_alpha_s;
+    }
     // if a fixed alpha_s is applied, and there should be no PDF, we can return
     if (!_pdf_enabled)
       return;
@@ -66,13 +69,22 @@ void PDF::update_weights(Event_data& evt, Flavour_process& flav_proc) const
     if (evt.w(i) == 0.0)
       continue;
 
+    // get dynamic or fixed mu2 value
+    const double mu2 {(fixed_mu2 == -1.0) ? evt.mu2(i) : fixed_mu2};
+
+    if (fixed_alpha_s == -1.0) {
+      // evaluate alpha_s and apply
+      const double alpha_s {gridpdf->alphasQ2(mu2)};
+      const double fac {flav_proc.coupling_factor(alpha_to_g(alpha_s), g_em)};
+      evt.w(i) *= fac;
+      evt.alpha_s(i) = alpha_s;
+    }
+
     const double x1 {evt.x1(i)};
     const double x2 {evt.x2(i)};
 
-    if (x1 == 1.0 and x2 == 1.0)
+    if (x1 == 1.0 && x2 == 1.0)
       continue;
-
-    const double mu2 {(fixed_mu2 == -1.0) ? evt.mu2(i) : fixed_mu2};
 
     update_xfx(flav_proc[0], x1, mu2, xfx1);
     update_xfx(flav_proc[1], x2, mu2, xfx2);
