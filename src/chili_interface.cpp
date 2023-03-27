@@ -161,7 +161,7 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
       seed_offset {s.seed_offset}
 {
   // init Chili MPI support once
-#if MPI_FOUND
+#if MPI_FOUND && CHILI_ENABLE_MPI
   static bool mpi_initialised {false};
   if (!mpi_initialised) {
     auto &mpi = chili::MPIHandler::Instance();
