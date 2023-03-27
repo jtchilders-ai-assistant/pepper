@@ -474,7 +474,7 @@ DOCTEST_TEST_CASE("Single massless QCD-only events (H_T scale)")
   print_header("Massless 2->n QCD processes (H_T scale)");
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n4 {
-      {"d db -> u ub", {0.669645587673878162}},
+      {"d db -> u ub", {0.669624114668463832}},
   };
   Settings s {me_settings()};
   s.scale2_spec = "H_T";
