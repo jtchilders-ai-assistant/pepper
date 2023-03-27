@@ -23,6 +23,7 @@ struct Cuts_data;
 class Chili : public Phase_space_generator {
 public:
   Chili(const Flavour_process&, const Settings&);
+  ~Chili() override;
 
   void fill_momenta(Event_data&) const override;
   void update_weights(Event_data&) const override;
@@ -60,6 +61,11 @@ private:
   bool need_init {true};
 
   int seed_offset;
+
+#if MPI_FOUND
+  // MPI data types used by Chili (but handled by us)
+  MPI_Datatype stats_type, double_type;
+#endif
 
   // 'working' vector
   mutable std::vector<double> train_data;

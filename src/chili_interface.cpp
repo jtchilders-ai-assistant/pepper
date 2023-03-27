@@ -165,7 +165,6 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
   static bool mpi_initialised {false};
   if (!mpi_initialised) {
     auto &mpi = chili::MPIHandler::Instance();
-    MPI_Datatype stats_type, double_type;
     MPI_Type_contiguous(6, MPI_DOUBLE, &stats_type);
     MPI_Type_contiguous(1, MPI_DOUBLE, &double_type);
     mpi.RegisterType<chili::StatsData>(stats_type);
@@ -226,6 +225,18 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
   ps_weight.resize(s.batch_size);
   rans.resize(s.batch_size, std::vector<double>(ndims));
   densities.resize(s.batch_size, std::vector<double>(nchannels));
+}
+
+Chili::~Chili()
+{
+#if MPI_FOUND
+  static bool mpi_finalised {false};
+  if (!mpi_finalised) {
+    MPI_Type_free(&stats_type);
+    MPI_Type_free(&double_type);
+    mpi_finalised = true;
+  }
+#endif
 }
 
 void Chili::fill_momenta(Event_data& evt) const
