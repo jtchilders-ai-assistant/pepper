@@ -1,6 +1,15 @@
 #include "src/vec4.h"
 #include <vector>
 
+const std::vector<std::vector<Vec4>> phase_space_points_n4_ht_scale {
+  {
+    {-45.59, 0, 0, -45.59},
+    {-45.59, 0, 0, 45.59},
+    {45.59, -32.3245368237809, -20.343252452581,  24.8942663836191},
+    {45.59,  32.3245368237809,  20.343252452581, -24.8942663836191}
+  },
+};
+
 const std::vector<std::vector<Vec4>> phase_space_points_n4 {
   {
     {-7000, 0, 0, -7000},
