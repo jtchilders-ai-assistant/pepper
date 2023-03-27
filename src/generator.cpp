@@ -515,31 +515,31 @@ MC_result Generator::generate_batches(int n_batches)
   return result;
 }
 
-void Generator::evaluate_points(Event_data&)
+void Generator::evaluate_points(Event_data& _evt)
 {
   // TODO: implement
-  //scale_setter->fill_scales(evt);
+  //scale_setter->fill_scales(_evt);
 
   if (!me2_only) {
-    proc.ps_generator().update_weights(evt);
+    proc.ps_generator().update_weights(_evt);
   }
-  pdf_and_alpha_s.update_weights(evt, proc.current_flavour_process());
+  pdf_and_alpha_s.update_weights(_evt, proc.current_flavour_process());
 
   if (should_precalculate_all_external_states) {
-    hel_conf.precalculate_all_external_states(evt);
+    hel_conf.precalculate_all_external_states(_evt);
   }
 
-  for (hel_conf.reset(evt); hel_conf.advance(evt, proc.helicity_mask());) {
+  for (hel_conf.reset(_evt); hel_conf.advance(_evt, proc.helicity_mask());) {
 
     if (!should_precalculate_all_external_states) {
-      hel_conf.precalculate_external_states(evt);
+      hel_conf.precalculate_external_states(_evt);
     }
 
-    perform_colour_sum(evt, hel_conf);
+    perform_colour_sum(_evt, hel_conf);
   }
   if (!me2_only &&
       (hel_conf.settings().treatment == Helicity_treatment::sampled)) {
-    proc.update_helicity_weights(evt);
+    proc.update_helicity_weights(_evt);
   }
 }
 
