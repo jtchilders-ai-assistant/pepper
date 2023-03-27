@@ -83,7 +83,7 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt, Flavour_process& flav_proc
     const double x1 {evt.x1(i)};
     const double x2 {evt.x2(i)};
 
-    if (x1 == 1.0 && x2 == 1.0)
+    if (!_pdf_enabled || (x1 == 1.0 && x2 == 1.0))
       continue;
 
     update_xfx(flav_proc[0], x1, mu2, xfx1);

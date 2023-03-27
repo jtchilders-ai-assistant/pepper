@@ -517,8 +517,7 @@ MC_result Generator::generate_batches(int n_batches)
 
 void Generator::evaluate_points(Event_data& _evt)
 {
-  // TODO: implement
-  //scale_setter->fill_scales(_evt);
+  scale_setter->fill_scales(_evt);
 
   if (!me2_only) {
     proc.ps_generator().update_weights(_evt);
