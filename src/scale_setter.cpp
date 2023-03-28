@@ -9,7 +9,7 @@ std::unique_ptr<Scale_setter> create_scale_setter(const std::string& spec)
   if (spec == "m_Z^2") {
     return std::make_unique<Fixed_scale_setter>(square(mass(Z)));
   }
-  if (spec == "H_T") {
+  if (spec == "H_Tp^2") {
     return std::make_unique<Ht_scale_setter>();
   }
   throw std::invalid_argument {"Unknown scale setter: " + spec};
