@@ -84,10 +84,6 @@ set(PEPPER_LIB_SOURCES
   rng.h
   scale_setter.h
   scale_setter.cpp
-  fixed_scale_setter.h
-  fixed_scale_setter.cpp
-  ht_scale_setter.h
-  ht_scale_setter.cpp
   scale_setter_kernels.h
   timing.h
   timing.cpp
@@ -144,8 +140,7 @@ if (CUDA_FOUND)
     rambo.cpp
     recursion.cpp
     rng.cpp
-    fixed_scale_setter.cpp
-    ht_scale_setter.cpp
+    scale_setter.cpp
     unweighter.cpp
     weyl.cpp
     PROPERTIES LANGUAGE CUDA)

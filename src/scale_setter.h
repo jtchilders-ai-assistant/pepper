@@ -25,4 +25,22 @@ public:
 
 std::unique_ptr<Scale_setter> create_scale_setter(const std::string& spec);
 
+/// Implement mu2 = const.
+class Fixed_scale_setter : public Scale_setter {
+public:
+  Fixed_scale_setter(double mu2);
+  void fill_scales(Event_data&) const override;
+  bool is_fixed() const override { return true; }
+  double fixed_mu2() const override { return mu2; }
+
+private:
+  double mu2;
+};
+
+/// Implement mu2 = H_T'^2 = (m_perp_ll + sum_jets p_perp_jet)^2.
+class Htp2_scale_setter : public Scale_setter {
+public:
+  void fill_scales(Event_data&) const override;
+};
+
 #endif
