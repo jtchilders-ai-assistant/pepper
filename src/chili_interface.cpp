@@ -6,11 +6,6 @@
 #include "sm.h"
 #include <filesystem>
 
-PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
-#include "Chili/Tools/MPI.hh"
-#include "Chili/Integrator/Statistics.hh"
-PEPPER_SUPPRESS_COMMON_WARNINGS_POP
-
 namespace fs = std::filesystem;  
 
 std::vector<int> combine(int i, int j)
@@ -160,15 +155,6 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
     : Phase_space_generator {s.e_cms},
       seed_offset {s.seed_offset}
 {
-  // init Chili MPI support once
-#if MPI_FOUND && CHILI_ENABLE_MPI
-  static bool mpi_initialised {false};
-  if (!mpi_initialised) {
-    auto& mpi = chili::MPIHandler::Instance();
-    mpi.InitTypes();
-  }
-#endif
-
   // init Chili model
   chili::Model model(combine);
   set_model_masses(model);
