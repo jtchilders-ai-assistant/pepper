@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.17.0)
-project(Pepper VERSION 0.0.1)
+project(Pepper VERSION 0.0.2)
 
 option(CUDA_DISABLED   "Disables CUDA support."   FALSE)
 option(HepMC3_DISABLED "Disables HepMC3 support." FALSE)
