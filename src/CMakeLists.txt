@@ -88,6 +88,7 @@ set(PEPPER_LIB_SOURCES
   fixed_scale_setter.cpp
   ht_scale_setter.h
   ht_scale_setter.cpp
+  scale_setter_kernels.h
   timing.h
   timing.cpp
   floating_point_comparisons.h
