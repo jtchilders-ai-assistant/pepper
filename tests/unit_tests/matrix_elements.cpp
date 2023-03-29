@@ -477,7 +477,7 @@ DOCTEST_TEST_CASE("Single massless QCD-only events (H_T scale)")
       {"d db -> u ub", {0.669624114668463832}},
   };
   Settings s {me_settings()};
-  s.scale2_spec = "H_T";
+  s.scale2_spec = "H_Tp^2";
   s.fixed_alpha_s = -1.0;
   check_points(phase_space_points_n4_ht_scale, me2_results_comix_n4, s);
 
