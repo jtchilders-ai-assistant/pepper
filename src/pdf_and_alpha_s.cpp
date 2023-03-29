@@ -34,7 +34,8 @@ void Pdf_and_alpha_s::set_fixed_mu2(double mu2)
 #endif
 }
 
-void Pdf_and_alpha_s::update_weights(Event_data& evt, Flavour_process& flav_proc) const
+void Pdf_and_alpha_s::update_weights(Event_data& evt,
+                                     Flavour_process& flav_proc) const
 {
   if (fixed_alpha_s != -1.0) {
     // calculate a fixed alpha_s once and apply to all events in the batch
@@ -122,7 +123,7 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt, Flavour_process& flav_proc
 
 #if LHAPDF_FOUND
 void Pdf_and_alpha_s::update_xfx(Ptcl_num p, double x, double mu2,
-                     std::vector<double>& xfx) const
+                                 std::vector<double>& xfx) const
 {
   /// fill xfx vectors in the PDF ID order [-6, -5, ..., -1, 21, 1, ... 5, 6],
   /// i.e. quark PDF values will be at vector index pid+6 and the gluon at
