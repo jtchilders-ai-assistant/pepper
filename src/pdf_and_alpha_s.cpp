@@ -61,10 +61,9 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
   // correct results, as long as we pull all the data required (and below push
   // back the modified weights).
   // Note that the random numbers should already have been pulled by Generator.
-  // TODO: implement
-  //if (fixed_mu2 != -1.0)
-  //  evt.pull_mu2();
   evt.pull_x12_from_device();
+  if (fixed_mu2 == -1.0)
+    evt.pull_scales_from_device();
   evt.pull_weights_from_device();
   for (int i {0}; i < evt.batch_size(); ++i) {
     if (evt.w(i) == 0.0)

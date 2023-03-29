@@ -30,6 +30,6 @@ inline void ht_scale_setter_kernel(KERNEL_EVT_DATA_T& evt, int i)
   h_t += z_mom.m_perp();
   evt.mu2(i) = h_t * h_t;
 }
-DEFINE_CUDA_KERNEL_NARGS_0(fixed_scale_setter_kernel)
+DEFINE_CUDA_KERNEL_NARGS_0(ht_scale_setter_kernel)
 
 #endif

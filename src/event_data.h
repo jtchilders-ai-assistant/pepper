@@ -100,6 +100,9 @@ public:
   double& x1(int evt) { return h.x1[evt]; }
   double x1(int evt) const { return h.x1[evt]; }
 
+  double& x2(int evt) { return h.x2[evt]; }
+  double x2(int evt) const { return h.x2[evt]; }
+
   double& mu2(int evt) { return h.mu2[evt]; }
   double mu2(int evt) const { return h.mu2[evt]; }
 
@@ -113,9 +116,6 @@ public:
   double& phi(int evt, int ptcl) { return h.phi[(ptcl - 2) * h.batch_size + evt]; }
   double phi(int evt, int ptcl) const { return h.phi[(ptcl - 2) * h.batch_size + evt]; }
 #endif
-
-  double& x2(int evt) { return h.x2[evt]; }
-  double x2(int evt) const { return h.x2[evt]; }
 
   double& internal_e(int evt, int i)
   {
@@ -394,6 +394,7 @@ public:
   void pull_random_numbers_from_device();
   void pull_weights_from_device();
   void pull_x12_from_device();
+  void pull_scales_from_device();
   void pull_momenta_from_device();
   void pull_internal_momenta_from_device();
   void pull_current_from_device(int c);
@@ -450,9 +451,14 @@ void configure_weight_and_me2_storage(T& data)
 }
 
 template <typename T>
-void configure_scale_and_coupling_storage(T& data)
+void configure_scale_storage(T& data)
 {
   data.mu2.resize(data.batch_size, 1.0);
+}
+
+template <typename T>
+void configure_coupling_storage(T& data)
+{
   data.alpha_s.resize(data.batch_size, 1.0);
 }
 

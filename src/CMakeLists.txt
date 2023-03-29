@@ -144,6 +144,8 @@ if (CUDA_FOUND)
     rambo.cpp
     recursion.cpp
     rng.cpp
+    fixed_scale_setter.cpp
+    ht_scale_setter.cpp
     unweighter.cpp
     weyl.cpp
     PROPERTIES LANGUAGE CUDA)
