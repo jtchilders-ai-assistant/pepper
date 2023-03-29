@@ -14,7 +14,7 @@ struct Settings;
 class Flavour_process {
 
 public:
-  Flavour_process(const std::string& proc_str, const SM_parameters&);
+  Flavour_process(const std::string& proc_str);
   void add_flavour_channel(std::string);
   Ptcl_num operator[](int i) const { return particles[i]; }
   Ptcl_num particle_all_outgoing(int i) const;
@@ -32,7 +32,7 @@ public:
     return string_from_particle(particles[i]);
   }
   double averaging_factor(const Helicity_settings&) const;
-  double coupling_factor() const;
+  double coupling_factor(double g_s, double g_em) const;
   double initial_state_symmetry_factor() const;
   double final_state_symmetry_factor() const;
   int n_channels() const { return _n_channels; };
@@ -84,8 +84,6 @@ private:
   std::vector<Ptcl_num> particles;
   std::vector<MC_result> per_helicity_results;
   std::vector<double> _hel_selection_weights;
-  double g_s {0.0};
-  double g_em {0.0};
 };
 
 #endif

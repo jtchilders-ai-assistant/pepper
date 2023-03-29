@@ -22,7 +22,8 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
            proc.ps_generator().n_random_numbers()},
       bg {proc.n_ptcl(), sm},
       me2_only {s.me2_only},
-      pdf {s, square(mass(Z))},
+      scale_setter {create_scale_setter(s.scale2_spec)},
+      pdf_and_alpha_s {s, sm},
       ps_settings {s.phase_space_settings},
       diagnostic_output_enabled {s.diagnostic_output_enabled}
 {
@@ -33,6 +34,9 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
 
   if (s.batch_size * s.n_batches > 0)
     event_writer = create_event_writer(s, sm);
+
+  if (scale_setter->is_fixed())
+    pdf_and_alpha_s.set_fixed_mu2(scale_setter->fixed_mu2());
 }
 
 Generator::~Generator()
@@ -184,7 +188,7 @@ void Generator::fill_rng(Event_data& _evt)
   // one accessed by Event_data::r_proc() and Event_data::r_flav_proc().
   // However, for now we are only interested in getting correct results.
 #if CUDA_FOUND
-  if (proc.n_procs() > 1 || pdf.enabled()) {
+  if (proc.n_procs() > 1 || pdf_and_alpha_s.pdf_enabled()) {
     WARN_ONCE("Pulling random numbers from device due to missing device "
               "implementation.");
     evt.pull_random_numbers_from_device();
@@ -511,28 +515,30 @@ MC_result Generator::generate_batches(int n_batches)
   return result;
 }
 
-void Generator::evaluate_points(Event_data&)
+void Generator::evaluate_points(Event_data& _evt)
 {
+  scale_setter->fill_scales(_evt);
+
   if (!me2_only) {
-    proc.ps_generator().update_weights(evt);
-    pdf.update_weights(evt, proc.current_flavour_process());
+    proc.ps_generator().update_weights(_evt);
   }
+  pdf_and_alpha_s.update_weights(_evt, proc.current_flavour_process());
 
   if (should_precalculate_all_external_states) {
-    hel_conf.precalculate_all_external_states(evt);
+    hel_conf.precalculate_all_external_states(_evt);
   }
 
-  for (hel_conf.reset(evt); hel_conf.advance(evt, proc.helicity_mask());) {
+  for (hel_conf.reset(_evt); hel_conf.advance(_evt, proc.helicity_mask());) {
 
     if (!should_precalculate_all_external_states) {
-      hel_conf.precalculate_external_states(evt);
+      hel_conf.precalculate_external_states(_evt);
     }
 
-    perform_colour_sum(evt, hel_conf);
+    perform_colour_sum(_evt, hel_conf);
   }
   if (!me2_only &&
       (hel_conf.settings().treatment == Helicity_treatment::sampled)) {
-    proc.update_helicity_weights(evt);
+    proc.update_helicity_weights(_evt);
   }
 }
 
@@ -567,7 +573,6 @@ double Generator::prefactor() const
 {
   double prefac {1.0};
   prefac *= proc.averaging_factor(hel_conf.settings());
-  prefac *= proc.coupling_factor();
   prefac *= proc.final_state_symmetry_factor();
   prefac *= proc.sampling_factor();
   prefac *= hel_conf.sampling_factor(proc.n_active_helicities());
@@ -577,7 +582,7 @@ double Generator::prefactor() const
   }
   if (hel_conf.settings().parity_symmetric_summing())
     prefac *= 2.0;
-  if (pdf.enabled())
+  if (pdf_and_alpha_s.pdf_enabled())
     prefac *= proc.initial_state_symmetry_factor();
   return prefac;
 }

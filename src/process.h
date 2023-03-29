@@ -69,10 +69,6 @@ public:
   {
     return procs[_current].averaging_factor(s);
   }
-  double coupling_factor() const
-  {
-    return procs[_current].coupling_factor();
-  }
   double initial_state_symmetry_factor() const
   {
     return procs[_current].initial_state_symmetry_factor();

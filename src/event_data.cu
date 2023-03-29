@@ -112,6 +112,11 @@ void Event_data::pull_x12_from_device()
   thrust::copy(d->x2.begin(), d->x2.end(), &x2(0));
 }
 
+void Event_data::pull_scales_from_device()
+{
+  thrust::copy(d->mu2.begin(), d->mu2.end(), &mu2(0));
+}
+
 void Event_data::pull_momenta_from_device()
 {
   detail::configure_momentum_storage(h);

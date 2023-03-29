@@ -39,7 +39,7 @@ Process::Process(Settings& s, const SM_parameters& sm)
       auto spec = line.substr(delim_pos + 1);
       if (flavour_process_index != current_flavour_process_index) {
         // add new flavour process
-        procs.emplace_back(spec, sm);
+        procs.emplace_back(spec);
         perms.emplace_back(procs.back());
         unweighters.emplace_back();
         ps_gens.emplace_back(create_phase_space_generator(s, procs.back()));
@@ -57,7 +57,7 @@ Process::Process(Settings& s, const SM_parameters& sm)
   }
   else {
     for (const auto& spec : s.process_specs) {
-      procs.emplace_back(spec, sm);
+      procs.emplace_back(spec);
       perms.emplace_back(procs.back());
       unweighters.emplace_back();
       ps_gens.emplace_back(create_phase_space_generator(s, procs.back()));

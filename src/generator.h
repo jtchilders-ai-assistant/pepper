@@ -6,11 +6,12 @@
 #include "event_data.h"
 #include "event_writer.h"
 #include "helicity_configurations.h"
-#include "lhapdf_interface.h"
 #include "math.h"
+#include "pdf_and_alpha_s.h"
 #include "process.h"
 #include "recursion.h"
 #include "rng.h"
+#include "scale_setter.h"
 #include <memory>
 
 struct Settings;
@@ -57,8 +58,9 @@ private:
   bool me2_only;
   std::vector<Ptcl_num> active_neutral_gauge_bosons {PHOTON};
   std::unique_ptr<Event_writer> event_writer;
+  std::unique_ptr<Scale_setter> scale_setter;
 
-  PDF pdf;
+  Pdf_and_alpha_s pdf_and_alpha_s;
   Phase_space_settings ps_settings;
   mutable double write_events_duration {0.0};
 

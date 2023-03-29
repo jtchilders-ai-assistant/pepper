@@ -39,7 +39,6 @@ private:
   bool unweighting_disabled;
   double e_cms;
   double ew_alpha;
-  double qcd_alpha_s_mz;
 
   std::unique_ptr<HighFive::File> file;
   std::unordered_map<std::string, HighFive::DataSet> datasets;

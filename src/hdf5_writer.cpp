@@ -19,8 +19,7 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
       n_batches {s.n_batches},
       unweighting_disabled {s.unweighting_disabled},
       e_cms {s.e_cms},
-      ew_alpha {sm.ew.alpha()},
-      qcd_alpha_s_mz {sm.qcd.alpha_s_mz()}
+      ew_alpha {sm.ew.alpha()}
 {
 #if MPI_FOUND && H5_HAVE_PARALLEL
   HighFive::FileAccessProps props;
@@ -198,7 +197,7 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
          mass(Z), // muf
          mass(Z), // mur
          ew_alpha,
-         qcd_alpha_s_mz,
+         evt.alpha_s(i),
          evt.w(i) * evt.me2(i)
          });
 

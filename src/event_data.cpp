@@ -58,6 +58,8 @@ void Event_data::initialise_host_data(const Process& proc_group,
 #endif
   detail::configure_particle_and_helicity_storage(h, hel_settings.treatment);
   detail::configure_weight_and_me2_storage(h);
+  detail::configure_scale_storage(h);
+  detail::configure_coupling_storage(h);
 
   // For now, flavour channels are only sampled on the host. Therefore we
   // allocate the storage here, unconditionally. Note that this will change
@@ -71,6 +73,7 @@ void Event_data::pull_nonzero_events_from_device() {}
 void Event_data::pull_random_numbers_from_device() {}
 void Event_data::pull_weights_from_device() {}
 void Event_data::pull_x12_from_device() {}
+void Event_data::pull_scales_from_device() {}
 void Event_data::pull_momenta_from_device() {}
 void Event_data::pull_internal_momenta_from_device() {}
 void Event_data::pull_current_from_device(int) {}

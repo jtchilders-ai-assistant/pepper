@@ -27,6 +27,18 @@ struct Vec4 : std::array<double, 4> {
   double p_plus() const { return (*this)[0] + (*this)[3]; }
   CUDA_CALLABLE 
   double p_minus() const { return (*this)[0] - (*this)[3]; }
+  CUDA_CALLABLE 
+  double p_perp() const { return std::sqrt(p_perp2()); };
+  CUDA_CALLABLE 
+  double p_perp2() const {
+    return (*this)[1] * (*this)[1] + (*this)[2] * (*this)[2];
+  }
+  CUDA_CALLABLE 
+  double m_perp() const { return std::sqrt(m_perp2()); };
+  CUDA_CALLABLE 
+  double m_perp2() const {
+    return p_plus() * p_minus();
+  }
   Vec4 operator-()
   {
     return {-(*this)[0], -(*this)[1], -(*this)[2], -(*this)[3]};

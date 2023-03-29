@@ -55,6 +55,8 @@ struct Settings {
   Msg::Verbosity msg_verbosity {Msg::verbosity};
   int device_id {0};
   int seed_offset {0};
+  std::string scale2_spec {"m_Z^2"};
+  double fixed_alpha_s {-1.0}; /// "-1.0" -> dynamically set using LHAPDF
 
   // dev settings
   bool me2_only {false};

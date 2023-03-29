@@ -40,6 +40,12 @@ struct Host_event_data {
   std::vector<double> x1;
   std::vector<double> x2;
 
+  // Scale factors
+  std::vector<double> mu2;
+
+  // Dynamic coupling factors
+  std::vector<double> alpha_s;
+
 #if !CUDA_FOUND
   // Rapidities and azimuthal angles of final-state particles
   std::vector<double> y;

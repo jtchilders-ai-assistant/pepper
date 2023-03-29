@@ -8,10 +8,7 @@
 #include <sstream>
 #include <vector>
 
-Flavour_process::Flavour_process(const std::string& proc_str,
-                                 const SM_parameters& sm)
-    : g_s {sm.qcd.g()},
-      g_em {sm.ew.g()}
+Flavour_process::Flavour_process(const std::string& proc_str)
 {
   parse_proc_string(proc_str);
   init_default_selection_weights();
@@ -128,7 +125,7 @@ double Flavour_process::averaging_factor(const Helicity_settings& hel_settings) 
   return colour_factor * helicity_factor;
 }
 
-double Flavour_process::coupling_factor() const
+double Flavour_process::coupling_factor(double g_s, double g_em) const
 {
   double fac {std::pow(g_s, 2 * (n - 2 * _n_lepton_pairs) - 4)};
   fac *= std::pow(g_em, 4 * _n_lepton_pairs);
