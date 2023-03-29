@@ -164,15 +164,8 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
 #if MPI_FOUND && CHILI_ENABLE_MPI
   static bool mpi_initialised {false};
   if (!mpi_initialised) {
-    auto &mpi = chili::MPIHandler::Instance();
-    MPI_Datatype stats_type, double_type;
-    MPI_Type_contiguous(6, MPI_DOUBLE, &stats_type);
-    MPI_Type_contiguous(1, MPI_DOUBLE, &double_type);
-    mpi.RegisterType<chili::StatsData>(stats_type);
-    mpi.RegisterType<double>(double_type);
-    mpi.RegisterOp<chili::StatsAdd>();
-    mpi.RegisterOp<chili::Add>();
-    mpi_initialised = true;
+    auto& mpi = chili::MPIHandler::Instance();
+    mpi.InitTypes();
   }
 #endif
 
