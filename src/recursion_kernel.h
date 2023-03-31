@@ -484,32 +484,32 @@ inline void evaluate_gggg_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
 }
 
 CUDA_CALLABLE
-inline void evaluate_massless_boson_propagator_kernel(KERNEL_EVT_DATA_T& evt,
+inline void evaluate_massless_boson_propagator_kernel(const KERNEL_EVT_DATA_T& evt,
                                                     int i, int i1)
 {
   Vec4 mom {evt.internal_p(i, i1)};
   double prop {1.0 / mom.abs2()};
-  evt.internal_c0(i, i1) *= prop;
-  evt.internal_c1(i, i1) *= prop;
-  evt.internal_c2(i, i1) *= prop;
-  evt.internal_c3(i, i1) *= prop;
+  evt.internal_c0( i, i1, evt.internal_c0( i, i1) * prop);
+  evt.internal_c1( i, i1, evt.internal_c1( i, i1) * prop);
+  evt.internal_c2( i, i1, evt.internal_c2( i, i1) * prop);
+  evt.internal_c3( i, i1, evt.internal_c3( i, i1) * prop);
 }
 
 CUDA_CALLABLE
-inline void evaluate_massive_boson_propagator_kernel(KERNEL_EVT_DATA_T& evt,
+inline void evaluate_massive_boson_propagator_kernel(const KERNEL_EVT_DATA_T& evt,
                                                      int i, int i1,
                                                      C complex_mass2)
 {
   const Vec4 mom {evt.internal_p(i, i1)};
   const C prop {1.0 / (mom.abs2() - complex_mass2)};
-  evt.internal_c0(i, i1) *= prop;
-  evt.internal_c1(i, i1) *= prop;
-  evt.internal_c2(i, i1) *= prop;
-  evt.internal_c3(i, i1) *= prop;
+  evt.internal_c0( i, i1, evt.internal_c0( i, i1) * prop);
+  evt.internal_c1( i, i1, evt.internal_c1( i, i1) * prop);
+  evt.internal_c2( i, i1, evt.internal_c2( i, i1) * prop);
+  evt.internal_c3( i, i1, evt.internal_c3( i, i1) * prop);
 }
 
 CUDA_CALLABLE
-inline void evaluate_massless_quark_propagator_kernel(KERNEL_EVT_DATA_T& evt,
+inline void evaluate_massless_quark_propagator_kernel(const KERNEL_EVT_DATA_T& evt,
                                                       int i, int i1, Ptcl_num p)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
@@ -547,15 +547,15 @@ inline void evaluate_massless_quark_propagator_kernel(KERNEL_EVT_DATA_T& evt,
     }
   }
   if (h == Helicity::plus) {
-    evt.internal_c0(i, i1) = prefac * upper;
-    evt.internal_c1(i, i1) = prefac * lower;
+    evt.internal_c0( i, i1, prefac * upper);
+    evt.internal_c1( i, i1, prefac * lower);
   }
   else {
-    evt.internal_c0(i, i1) = prefac * upper;
-    evt.internal_c1(i, i1) = prefac * lower;
+    evt.internal_c0( i, i1, prefac * upper);
+    evt.internal_c1( i, i1, prefac * lower);
   }
-  evt.internal_c2(i, i1) = 0.0;
-  evt.internal_c3(i, i1) = 0.0;
+  evt.internal_c2( i, i1, 0.0);
+  evt.internal_c3( i, i1, 0.0);
 }
 
 CUDA_CALLABLE
