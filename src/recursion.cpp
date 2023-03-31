@@ -131,13 +131,13 @@ void BG_recursion::update_matrix_elements(
   const double perm_sign {perm.sign(qcd_perm_idx)};
 
   if (hel_conf.settings().cached_summing()) {
-    RUN_KERNEL(update_matrix_element_with_cached_summing_kernel, evt,
+    RUN_TEST_KERNEL(update_matrix_element_with_cached_summing_kernel, evt,
                qcd_perm_idx, perm_sign, final_idx, pb, *d);
   }
   else {
     const bool should_resolve_helicity {hel_conf.settings().treatment ==
                                         Helicity_treatment::summed};
-    RUN_KERNEL(update_matrix_element_kernel, evt, qcd_perm_idx, perm_sign,
+    RUN_TEST_KERNEL(update_matrix_element_kernel, evt, qcd_perm_idx, perm_sign,
                final_idx, pb, should_resolve_helicity, *d);
   }
 

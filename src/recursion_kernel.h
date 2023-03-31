@@ -589,7 +589,7 @@ inline void evaluate_massive_quark_propagator_kernel(KERNEL_EVT_DATA_T& evt,
 }
 
 CUDA_CALLABLE
-inline void update_matrix_element_kernel(KERNEL_EVT_DATA_T& evt, int i,
+inline void update_matrix_element_kernel(const KERNEL_EVT_DATA_T& evt, int i,
                                          int qcd_perm_idx, double perm_sign,
                                          int final_idx, Ptcl_num pb,
                                          bool should_resolve_helicity,
@@ -624,8 +624,8 @@ inline void update_matrix_element_kernel(KERNEL_EVT_DATA_T& evt, int i,
   else {
     me = ja * jb;
   }
-  evt.me_real(i, qcd_perm_idx) += perm_sign * me.real();
-  evt.me_imag(i, qcd_perm_idx) += perm_sign * me.imag();
+  evt.me_real(i, qcd_perm_idx, evt.me_real(i, qcd_perm_idx) + perm_sign * me.real());
+  evt.me_imag(i, qcd_perm_idx, evt.me_imag(i, qcd_perm_idx) + perm_sign * me.imag());
 }
 DEFINE_CUDA_KERNEL_NARGS_6(update_matrix_element_kernel, int, qcd_perm_idx,
                            double, perm_sign, int, final_idx, Ptcl_num, pb,
@@ -634,7 +634,7 @@ DEFINE_CUDA_KERNEL_NARGS_6(update_matrix_element_kernel, int, qcd_perm_idx,
 
 CUDA_CALLABLE
 inline void update_matrix_element_with_cached_summing_kernel(
-    KERNEL_EVT_DATA_T& evt, int i, int qcd_perm_idx, double perm_sign,
+    const KERNEL_EVT_DATA_T& evt, int i, int qcd_perm_idx, double perm_sign,
     int final_idx, Ptcl_num pb,
     detail::BG_recursion_data& d)
 {
@@ -670,10 +670,10 @@ inline void update_matrix_element_with_cached_summing_kernel(
     me_plus = ja * jb_plus;
     me_minus = ja * jb_minus;
   }
-  evt.me_real(i, qcd_perm_idx) += perm_sign * me_plus.real();
-  evt.me_imag(i, qcd_perm_idx) += perm_sign * me_plus.imag();
-  evt.alt_me_real(i, qcd_perm_idx) += perm_sign * me_minus.real();
-  evt.alt_me_imag(i, qcd_perm_idx) += perm_sign * me_minus.imag();
+  evt.me_real(i, qcd_perm_idx, evt.me_real(i, qcd_perm_idx) + perm_sign * me_plus.real());
+  evt.me_imag(i, qcd_perm_idx, evt.me_imag(i, qcd_perm_idx) + perm_sign * me_plus.imag());
+  evt.alt_me_real(i, qcd_perm_idx, evt.alt_me_real(i, qcd_perm_idx) + perm_sign * me_minus.real());
+  evt.alt_me_imag(i, qcd_perm_idx, evt.alt_me_imag(i, qcd_perm_idx) + perm_sign * me_minus.imag());
 }
 DEFINE_CUDA_KERNEL_NARGS_5(update_matrix_element_with_cached_summing_kernel,
                            int, qcd_perm_idx, double, perm_sign, int, final_idx,
