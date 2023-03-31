@@ -381,7 +381,7 @@ inline void evaluate_ffz_vertex_kernel(const KERNEL_EVT_DATA_T& evt, int i, int 
 }
 
 CUDA_CALLABLE
-inline void evaluate_massless_ffv_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
+inline void evaluate_massless_ffv_vertex_kernel(const KERNEL_EVT_DATA_T& evt, int i,
                                                 int i1, int i2, int i3,
                                                 Ptcl_num p3)
 {
@@ -414,17 +414,17 @@ inline void evaluate_massless_ffv_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
 
   // NOTE: No additional coupling factor present.
 
-  evt.internal_c0(i, i3) += j[0];
-  evt.internal_c1(i, i3) += j[1];
-  evt.internal_c2(i, i3) += j[2];
-  evt.internal_c3(i, i3) += j[3];
+  evt.internal_c0( i, i3, evt.internal_c0( i, i3) + j[0]);
+  evt.internal_c1( i, i3, evt.internal_c1( i, i3) + j[1]);
+  evt.internal_c2( i, i3, evt.internal_c2( i, i3) + j[2]);
+  evt.internal_c3( i, i3, evt.internal_c3( i, i3) + j[3]);
 
-  evt.internal_helicity(block, i3) = Helicity::unset;
-  evt.internal_ptcl(block, i3) = p3;
+  evt.internal_helicity( block, i3, Helicity::unset);
+  evt.internal_ptcl( block, i3, p3);
 }
 
 CUDA_CALLABLE
-inline void evaluate_massive_ffv_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
+inline void evaluate_massive_ffv_vertex_kernel(const KERNEL_EVT_DATA_T& evt, int i,
                                                int i1, int i2, int i3, Ptcl_num p3)
 {
   const CVec4 u {evt.internal_c(i, i1)};
@@ -449,14 +449,14 @@ inline void evaluate_massive_ffv_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
 
   // NOTE: No additional coupling factor present.
 
-  evt.internal_c0(i, i3) += j[0];
-  evt.internal_c1(i, i3) += j[1];
-  evt.internal_c2(i, i3) += j[2];
-  evt.internal_c3(i, i3) += j[3];
+  evt.internal_c0( i, i3, evt.internal_c0( i, i3) + j[0]);
+  evt.internal_c1( i, i3, evt.internal_c1( i, i3) + j[1]);
+  evt.internal_c2( i, i3, evt.internal_c2( i, i3) + j[2]);
+  evt.internal_c3( i, i3, evt.internal_c3( i, i3) + j[3]);
 
   const int block {i / HELICITY_BLOCK_SIZE};
-  evt.internal_helicity(block, i3) = Helicity::unset;
-  evt.internal_ptcl(block, i3) = p3;
+  evt.internal_helicity( block, i3, Helicity::unset);
+  evt.internal_ptcl( block, i3, p3);
 }
 
 CUDA_CALLABLE
