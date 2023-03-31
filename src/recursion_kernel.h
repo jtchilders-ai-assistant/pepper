@@ -460,7 +460,7 @@ inline void evaluate_massive_ffv_vertex_kernel(const KERNEL_EVT_DATA_T& evt, int
 }
 
 CUDA_CALLABLE
-inline void evaluate_gggg_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
+inline void evaluate_gggg_vertex_kernel(const KERNEL_EVT_DATA_T& evt, int i, int i1,
                                         int i2, int i3, int i4)
 {
   CVec4 ja {evt.internal_c(i, i1)};
@@ -473,14 +473,14 @@ inline void evaluate_gggg_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
 
   // NOTE: No additional coupling factor present.
 
-  evt.internal_c0(i, i4) += j[0];
-  evt.internal_c1(i, i4) += j[1];
-  evt.internal_c2(i, i4) += j[2];
-  evt.internal_c3(i, i4) += j[3];
+  evt.internal_c0( i, i4, evt.internal_c0( i, i4) + j[0]);
+  evt.internal_c1( i, i4, evt.internal_c1( i, i4) + j[1]);
+  evt.internal_c2( i, i4, evt.internal_c2( i, i4) + j[2]);
+  evt.internal_c3( i, i4, evt.internal_c3( i, i4) + j[3]);
 
   const int block {i / HELICITY_BLOCK_SIZE};
-  evt.internal_helicity(block, i4) = Helicity::unset;
-  evt.internal_ptcl(block, i4) = GLUON;
+  evt.internal_helicity( block, i4, Helicity::unset);
+  evt.internal_ptcl( block, i4, GLUON);
 }
 
 CUDA_CALLABLE
@@ -679,7 +679,7 @@ DEFINE_CUDA_KERNEL_NARGS_5(update_matrix_element_with_cached_summing_kernel,
                            int, qcd_perm_idx, double, perm_sign, int, final_idx,
                            Ptcl_num, pb, detail::BG_recursion_data&, d)
 
-CUDA_CALLABLE inline void evaluate_fzf_vertex(KERNEL_EVT_DATA_T& evt, int i,
+CUDA_CALLABLE inline void evaluate_fzf_vertex(const KERNEL_EVT_DATA_T& evt, int i,
                                               int i1, int i2, int i3,
                                               Ptcl_num p,
                                               detail::BG_recursion_data& d)
@@ -702,7 +702,7 @@ CUDA_CALLABLE inline void evaluate_fzf_vertex(KERNEL_EVT_DATA_T& evt, int i,
 }
 
 CUDA_CALLABLE
-inline void evaluate_fvf_vertex(KERNEL_EVT_DATA_T& evt, int i, int i1, int i2,
+inline void evaluate_fvf_vertex(const KERNEL_EVT_DATA_T& evt, int i, int i1, int i2,
                                 int i3, Ptcl_num p1, Ptcl_num p2,
                                 detail::BG_recursion_data& d)
 {
@@ -748,7 +748,7 @@ inline void evaluate_fvf_vertex(KERNEL_EVT_DATA_T& evt, int i, int i1, int i2,
   }
 }
 
-CUDA_CALLABLE inline void evaluate_ffz_vertex(KERNEL_EVT_DATA_T& evt, int i,
+CUDA_CALLABLE inline void evaluate_ffz_vertex(const KERNEL_EVT_DATA_T& evt, int i,
                                               int i1, int i2, int i3,
                                               detail::BG_recursion_data& d)
 {
@@ -756,7 +756,7 @@ CUDA_CALLABLE inline void evaluate_ffz_vertex(KERNEL_EVT_DATA_T& evt, int i,
   const Helicity h1 {evt.internal_helicity(block, i1)};
   const Helicity h2 {evt.internal_helicity(block, i2)};
   if (h1 == h2) {
-    evt.internal_ptcl(block, i3) = NO_PTCL;
+    evt.internal_ptcl( block, i3, NO_PTCL);
     return;
   }
 
@@ -776,7 +776,7 @@ CUDA_CALLABLE inline void evaluate_ffz_vertex(KERNEL_EVT_DATA_T& evt, int i,
   evaluate_ffz_vertex_kernel(evt, i, i1, i2, i3, coupling);
 }
 
-CUDA_CALLABLE inline void evaluate_massless_ffv_vertex(KERNEL_EVT_DATA_T& evt,
+CUDA_CALLABLE inline void evaluate_massless_ffv_vertex(const KERNEL_EVT_DATA_T& evt,
                                                        int i, int i1, int i2,
                                                        int i3, Ptcl_num p3)
 {
@@ -784,14 +784,14 @@ CUDA_CALLABLE inline void evaluate_massless_ffv_vertex(KERNEL_EVT_DATA_T& evt,
   const Helicity h1 {evt.internal_helicity(block, i1)};
   const Helicity h2 {evt.internal_helicity(block, i2)};
   if (h1 == h2) {
-    evt.internal_ptcl(block, i3) = NO_PTCL;
+    evt.internal_ptcl( block, i3, NO_PTCL);
     return;
   }
   evaluate_massless_ffv_vertex_kernel(evt, i, i1, i2, i3, p3);
 }
 
 CUDA_CALLABLE inline void
-evaluate_ffv_vertex(KERNEL_EVT_DATA_T& evt, int i, int i1, int i2, int i3,
+evaluate_ffv_vertex(const KERNEL_EVT_DATA_T& evt, int i, int i1, int i2, int i3,
                     Ptcl_num p, Ptcl_num active_neutral_gauge_boson,
                     detail::BG_recursion_data& d)
 {
