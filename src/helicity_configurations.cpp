@@ -147,7 +147,7 @@ void Helicity_configurations::construct_external_state(Event_data& evt,
   const int n_ptcl = evt.n_ptcl();
   for (int p {0}; p < n_ptcl; ++p) {
     const Ptcl_num ptcl {evt.ptcl(p)};
-    RUN_KERNEL(construct_external_state_kernel, evt, p, ptcl, helicity);
+    RUN_TEST_KERNEL(construct_external_state_kernel, evt, p, ptcl, helicity);
   }
   kernel_duration += timer.elapsed();
 }

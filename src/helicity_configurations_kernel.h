@@ -33,7 +33,7 @@ set_random_helicities_kernel(KERNEL_EVT_DATA_T& evt, int b)
 DEFINE_CUDA_KERNEL_NARGS_0(set_random_helicities_kernel);
 
 CUDA_CALLABLE inline void
-construct_external_state_kernel(KERNEL_EVT_DATA_T& evt, int i, int p,
+construct_external_state_kernel(const KERNEL_EVT_DATA_T& evt, int i, int p,
                                 Ptcl_num ptcl, Helicity storage_helicity)
 {
 
@@ -55,8 +55,8 @@ construct_external_state_kernel(KERNEL_EVT_DATA_T& evt, int i, int p,
     }
     else {
       const Weyl s {build_massless_spinor(evt.p(i, p), physics_helicity, ptcl)};
-      evt.c0(i, p, storage_helicity) = s[0];
-      evt.c1(i, p, storage_helicity) = s[1];
+      evt.c0(i, p, storage_helicity, s[0]);
+      evt.c1(i, p, storage_helicity, s[1]);
     }
   }
 }

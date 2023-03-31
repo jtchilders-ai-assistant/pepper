@@ -14,7 +14,7 @@
 
 template<typename Permutations_t>
 CUDA_CALLABLE inline void
-prepare_momenta_kernel(KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
+prepare_momenta_kernel(const KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
                        const Permutations_t& perm,
                        const int& perm_size,
                        const detail::BG_recursion_data& d)
@@ -27,10 +27,10 @@ prepare_momenta_kernel(KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
   // part in the final contraction only. Then calculate all partial sums.
   for (int to {0}; to < d.n - 1; ++to) {
     const int from {perm(perm_size * perm_idx + to + 1)};
-    evt.internal_e(i, to) = evt.e(i, from);
-    evt.internal_px(i, to) = evt.px(i, from);
-    evt.internal_py(i, to) = evt.py(i, from);
-    evt.internal_pz(i, to) = evt.pz(i, from);
+    evt.internal_e( i, to, evt.e(i, from));
+    evt.internal_px( i, to, evt.px(i, from));
+    evt.internal_py( i, to, evt.py(i, from));
+    evt.internal_pz( i, to, evt.pz(i, from));
   }
 
   // Calculate internal momenta sums.
@@ -39,14 +39,10 @@ prepare_momenta_kernel(KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
     // diagonal, 1 the first side diagonal, etc.
     // Pick first index from main diagonal.
     for (int from1 {0}; from1 < d.n - 2 - diag; from1++, from2++, to++) {
-      evt.internal_e(i, to) =
-          evt.internal_e(i, from1) + evt.internal_e(i, from2);
-      evt.internal_px(i, to) =
-          evt.internal_px(i, from1) + evt.internal_px(i, from2);
-      evt.internal_py(i, to) =
-          evt.internal_py(i, from1) + evt.internal_py(i, from2);
-      evt.internal_pz(i, to) =
-          evt.internal_pz(i, from1) + evt.internal_pz(i, from2);
+      evt.internal_e( i, to, evt.internal_e(i, from1) + evt.internal_e(i, from2));
+      evt.internal_px( i, to, evt.internal_px(i, from1) + evt.internal_px(i, from2));
+      evt.internal_py( i, to, evt.internal_py(i, from1) + evt.internal_py(i, from2));
+      evt.internal_pz( i, to, evt.internal_pz(i, from1) + evt.internal_pz(i, from2));
     }
     from2++;
   }
@@ -59,7 +55,7 @@ DEFINE_CUDA_KERNEL_NARGS_4(prepare_momenta_kernel, int, perm_idx,
 
 template<typename Permutations_t>
 KOKKOS_INLINE_FUNCTION void
-prepare_currents_kernel(KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
+prepare_currents_kernel(const KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
                         bool should_resolve_helicity,
                         const Permutations_t& perm,
                         const int& perm_size,
@@ -78,14 +74,14 @@ prepare_currents_kernel(KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
   for (int to {0}; to < d.n - 1; ++to) {
     const int from {perm(perm_size * perm_idx + to + 1)};
     const Helicity hel {evt.helicity(block, from)};
-    evt.internal_helicity(block, to) = hel;
+    evt.internal_helicity( block, to, hel);
     Helicity h_for_access {hel};
     if (!should_resolve_helicity) {
       // To access currents with sampled helicities, we need to use unset.
       h_for_access = Helicity::unset;
     }
     const Ptcl_num ptcl {evt.ptcl(from)};
-    evt.internal_ptcl(block, to) = ptcl;
+    evt.internal_ptcl( block, to, ptcl);
     if (ptcl == GLUON) {
       evt.set_internal_c(i, to, evt.c(i, from, h_for_access));
     }
@@ -93,15 +89,15 @@ prepare_currents_kernel(KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
       // For efficiency reasons, massless non-zero spinor components are
       // always stored in the first two components (then we do never need to
       // access the other components).
-      evt.internal_c0(i, to) = evt.c0(i, from, h_for_access);
-      evt.internal_c1(i, to) = evt.c1(i, from, h_for_access);
+      evt.internal_c0( i, to, evt.c0(i, from, h_for_access));
+      evt.internal_c1( i, to, evt.c1(i, from, h_for_access));
       if (mass(ptcl) == 0.0) {
-        evt.internal_c2(i, to) = 0.0;
-        evt.internal_c3(i, to) = 0.0;
+        evt.internal_c2( i, to, 0.0);
+        evt.internal_c3( i, to, 0.0);
       }
       else {
-        evt.internal_c2(i, to) = evt.c2(i, from, h_for_access);
-        evt.internal_c3(i, to) = evt.c3(i, from, h_for_access);
+        evt.internal_c2( i, to, evt.c2(i, from, h_for_access));
+        evt.internal_c3( i, to, evt.c3(i, from, h_for_access));
       }
     }
   }
@@ -112,17 +108,17 @@ DEFINE_CUDA_KERNEL_NARGS_5(prepare_currents_kernel, int, perm_idx,
                            perm, const int&, perm_size, const detail::BG_recursion_data&, d)
 
 CUDA_CALLABLE
-inline void reset_internal_currents_kernel(KERNEL_EVT_DATA_T& evt, int i,
+inline void reset_internal_currents_kernel(const KERNEL_EVT_DATA_T& evt, int i,
                                            detail::BG_recursion_data& d)
 {
   if (evt.w(i) == 0.0)
     return;
 
   for (int to {d.n - 1}; to < d.n * (d.n - 1) / 2; ++to) {
-    evt.internal_c0(i, to) = 0.0;
-    evt.internal_c1(i, to) = 0.0;
-    evt.internal_c2(i, to) = 0.0;
-    evt.internal_c3(i, to) = 0.0;
+    evt.internal_c0( i, to, 0.0);
+    evt.internal_c1( i, to, 0.0);
+    evt.internal_c2( i, to, 0.0);
+    evt.internal_c3( i, to, 0.0);
   }
 
   for (int block {0}; block < evt.n_helicity_blocks(); block++) {
@@ -131,7 +127,7 @@ inline void reset_internal_currents_kernel(KERNEL_EVT_DATA_T& evt, int i,
         if (is_readonly(m, k, d.n, 0, 0))
           continue;
         const int current {index(k, k + m, d.n)};
-        evt.internal_ptcl(block, current) = NO_PTCL;
+        evt.internal_ptcl( block, current, NO_PTCL);
       }
     }
   }
@@ -141,7 +137,7 @@ DEFINE_CUDA_KERNEL_NARGS_1(reset_internal_currents_kernel,
 
 
 CUDA_CALLABLE
-inline void reset_internal_currents_kernel(KERNEL_EVT_DATA_T& evt, int i,
+inline void reset_internal_currents_kernel(const KERNEL_EVT_DATA_T& evt, int i,
                                            detail::BG_recursion_data& d,
                                            int min_row, int min_column)
 {
@@ -156,10 +152,10 @@ inline void reset_internal_currents_kernel(KERNEL_EVT_DATA_T& evt, int i,
       if (is_readonly(m, k, d.n, min_row, min_column))
         continue;
       const int current {index(k, k + m, d.n)};
-      evt.internal_c0(i, current) = 0.0;
-      evt.internal_c1(i, current) = 0.0;
-      evt.internal_c2(i, current) = 0.0;
-      evt.internal_c3(i, current) = 0.0;
+      evt.internal_c0( i, current, 0.0);
+      evt.internal_c1( i, current, 0.0);
+      evt.internal_c2( i, current, 0.0);
+      evt.internal_c3( i, current, 0.0);
     }
   }
 
@@ -169,7 +165,7 @@ inline void reset_internal_currents_kernel(KERNEL_EVT_DATA_T& evt, int i,
         if (is_readonly(m, k, d.n, min_row, min_column))
           continue;
         const int current {index(k, k + m, d.n)};
-        evt.internal_ptcl(block, current) = NO_PTCL;
+        evt.internal_ptcl( block, current, NO_PTCL);
       }
     }
   }
@@ -218,8 +214,8 @@ inline void evaluate_fzf_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
   // Calculate Eq. (55)+(57) of arXiv:0808.3674v1
   const C j_plus {j.p_plus()};
   const C j_minus {j.p_minus()};
-  const C j_perp {j[1] + 1i * j[2]};
-  const C j_perp_star {j[1] - 1i * j[2]};
+  const C j_perp {j[1] + Complex::complex(0,1) * j[2]};
+  const C j_perp_star {j[1] - Complex::complex(0,1) * j[2]};
   C upper, lower;
   if (p > 0) {
     // ubar-j vertex
@@ -269,8 +265,8 @@ inline void evaluate_massless_qgq_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
   // Calculate Eq. (55)+(57) of arXiv:0808.3674v1
   const C j_plus {j.p_plus()};
   const C j_minus {j.p_minus()};
-  const C j_perp {j[1] + 1i * j[2]};
-  const C j_perp_star {j[1] - 1i * j[2]};
+  const C j_perp {j[1] + Complex::complex(0,1) * j[2]};
+  const C j_perp_star {j[1] - Complex::complex(0,1) * j[2]};
   C upper, lower;
   if (p > 0) {
     // ubar-j vertex
@@ -314,8 +310,8 @@ inline void evaluate_massive_qgq_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
   // Calculate Eq. (55)+(57) of arXiv:0808.3674v1
   const C j_plus {j.p_plus()};
   const C j_minus {j.p_minus()};
-  const C j_perp {j[1] + 1i * j[2]};
-  const C j_perp_star {j[1] - 1i * j[2]};
+  const C j_perp {j[1] + Complex::complex(0,1) * j[2]};
+  const C j_perp_star {j[1] - Complex::complex(0,1) * j[2]};
   CVec4 s_new;
   if (p > 0) {
     s_new[0] = s[2] * j_plus + s[3] * j_perp;
@@ -362,14 +358,14 @@ inline void evaluate_ffz_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
     // right-handed
     j[0] = u0v0 + u1v1;
     j[1] = u0v1 + u1v0;
-    j[2] = 1i * (u1v0 - u0v1);
+    j[2] = Complex::complex(0,1) * (u1v0 - u0v1);
     j[3] = u0v0 - u1v1;
   }
   else {
     // left-handed
     j[0] = u0v0 + u1v1;
     j[1] = -(u0v1 + u1v0);
-    j[2] = 1i * (u0v1 - u1v0);
+    j[2] = Complex::complex(0,1) * (u0v1 - u1v0);
     j[3] = u1v1 - u0v0;
   }
 
@@ -406,13 +402,13 @@ inline void evaluate_massless_ffv_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
   if (h1 == Helicity::plus) {
     j[0] = u0v0 + u1v1;
     j[1] = u0v1 + u1v0;
-    j[2] = 1i * (u1v0 - u0v1);
+    j[2] = Complex::complex(0,1) * (u1v0 - u0v1);
     j[3] = u0v0 - u1v1;
   }
   else {
     j[0] = u0v0 + u1v1;
     j[1] = -(u0v1 + u1v0);
-    j[2] = 1i * (u0v1 - u1v0);
+    j[2] = Complex::complex(0,1) * (u0v1 - u1v0);
     j[3] = u1v1 - u0v0;
   }
 
@@ -448,7 +444,7 @@ inline void evaluate_massive_ffv_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
   CVec4 j;
   j[0] = u3v1 + u2v0 + u0v2 + u1v3;
   j[1] = u2v1 + u3v0 + u0v3 + u1v2;
-  j[2] = -1i * (u2v1 - u3v0 + u0v3 - u1v2);
+  j[2] = -Complex::complex(0,1) * (u2v1 - u3v0 + u0v3 - u1v2);
   j[3] = u3v1 - u2v0 + u0v2 - u1v3;
 
   // NOTE: No additional coupling factor present.
@@ -520,10 +516,10 @@ inline void evaluate_massless_quark_propagator_kernel(KERNEL_EVT_DATA_T& evt,
   const Helicity h {evt.internal_helicity(block, i1)};
 
   const Vec4 mom {evt.internal_p(i, i1)};
-  const C prefac {1i / mom.abs2()};
+  const C prefac {Complex::complex(0,1) / mom.abs2()};
   const double p_plus {mom.p_plus()};
   const double p_minus {mom.p_minus()};
-  const C p_perp {mom[1] + 1i * mom[2]};
+  const C p_perp {mom[1] + Complex::complex(0,1) * mom[2]};
   const C p_perp_star {Complex::conj(p_perp)};
   const C s0 {evt.internal_c0(i, i1)};
   const C s1 {evt.internal_c1(i, i1)};
@@ -570,10 +566,10 @@ inline void evaluate_massive_quark_propagator_kernel(KERNEL_EVT_DATA_T& evt,
   const C complex_mass {Complex::sqrt(complex_mass2)};
 
   const Vec4 mom {evt.internal_p(i, i1)};
-  const C prefac {1i / (mom.abs2() - complex_mass2)};
+  const C prefac {Complex::complex(0,1) / (mom.abs2() - complex_mass2)};
   const double p_plus {mom.p_plus()};
   const double p_minus {mom.p_minus()};
-  const C p_perp {mom[1] + 1i * mom[2]};
+  const C p_perp {mom[1] + Complex::complex(0,1) * mom[2]};
   const C p_perp_star {Complex::conj(p_perp)};
   CVec4 s {evt.internal_c(i, i1)};
   CVec4 j;
@@ -694,12 +690,12 @@ CUDA_CALLABLE inline void evaluate_fzf_vertex(KERNEL_EVT_DATA_T& evt, int i,
   C coupling;
   if ((p > 0) ^ (hel == Helicity::minus)) {
     // right-handed current
-    coupling = -1i * p_charge * d.stripped_g_ew_right;
+    coupling = -Complex::complex(0,1) * p_charge * d.stripped_g_ew_right;
   }
   else {
     // left-handed current
     const double weak_isospin {p_charge < 0 ? -0.5 : 0.5};
-    coupling = 1i * (p_charge * d.stripped_g_ew_left_1 +
+    coupling = Complex::complex(0,1) * (p_charge * d.stripped_g_ew_left_1 +
                      weak_isospin * d.stripped_g_ew_left_2);
   }
   evaluate_fzf_vertex_kernel(evt, i, i1, i2, i3, p, coupling);

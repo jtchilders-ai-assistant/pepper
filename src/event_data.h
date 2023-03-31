@@ -7,6 +7,7 @@
 #include "helicity_configurations.h"
 #include "host_event_data.h"
 #include "vec4.h"
+#include "Kokkos_Core.hpp"
 #include <algorithm>
 #include <memory>
 
@@ -27,6 +28,19 @@ struct Device_event_data_deleter
   void operator()(Device_event_data*);
 };
 #endif
+
+// struct CountNonzero {
+//   const Kokkos::View<double*>& array;
+//   int value_count = 0;
+//   CountNonzero(const Kokkos::View<double*>& inarray): array(inarray){};
+
+//   KOKKOS_INLINE_FUNCTION
+//   void operator() (const int& i, int& sum) const {
+//     if(array[i] > 0){
+//       sum += 1;
+//     }
+//   }
+// };
 
 class Process;
 
@@ -51,100 +65,127 @@ public:
 
   int n_nonzero() const;
 
-  double& w(int evt) { return h.w[evt]; }
-  double w(int evt) const { return h.w[evt]; }
+  double& w(const int& evt) { return h.w[evt]; }
+  double w(const int& evt) const { return h.w[evt]; }
   void apply_weight_prefactor(double);
 
   // overweight events statistics (non-CUDA only for now)
 #if !PEPPER_CUDA_FOUND
-  int n_overweight() const { return h.n_overweight; }
-  double max_overweight() const { return h.max_overweight; }
-  void record_overweight(double abs_rel_w)
+  KOKKOS_INLINE_FUNCTION int n_overweight() const { return h.n_overweight(); }
+  KOKKOS_INLINE_FUNCTION double max_overweight() const { return h.max_overweight(); }
+  KOKKOS_INLINE_FUNCTION void record_overweight(const double abs_rel_w) const
   {
-    h.n_overweight++;
-    h.max_overweight = std::max(h.max_overweight, abs_rel_w);
+    h.n_overweight() = h.n_overweight() + 1;
+    h.max_overweight() = std::max(h.max_overweight(), abs_rel_w);
   }
 #endif
 
-  double r(int evt, int i) const { return h.r[i * h.batch_size + evt]; }
+  double r(const int& evt, const int& i) const { return h.r[i * h.batch_size + evt]; }
 
   // Convenience methods to pick the appropriate random number for each purpose.
   double r_rambo(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
   double r_proc() const { return r(0, h.n_phase_space_random_numbers + 1); }
   double r_flav_proc() const { return r(1, h.n_phase_space_random_numbers + 1); }
   double r_hel(int block) const { return r(block + 2, h.n_phase_space_random_numbers + 1); }
-  double r_unweighting(int evt) const { return r(evt, h.n_phase_space_random_numbers); }
+  double r_unweighting(const int& evt) const { return r(evt, h.n_phase_space_random_numbers); }
 
-  Vec4 p(int evt, int ptcl) const
+  Vec4 p(const int& evt, const int& ptcl) const
   {
     return {e(evt, ptcl), px(evt, ptcl), py(evt, ptcl), pz(evt, ptcl)};
   }
-  Vec4 internal_p(int evt, int i) const
+  Vec4 internal_p(const int& evt, const int& i) const
   {
     return {internal_e(evt, i), internal_px(evt, i), internal_py(evt, i),
             internal_pz(evt, i)};
   }
 
-  double& e(int evt, int ptcl) { return h.e[ptcl * h.batch_size + evt]; }
-  double e(int evt, int ptcl) const { return h.e[ptcl * h.batch_size + evt]; }
+  double& e(const int& evt, const int& ptcl) { return h.e[ptcl * h.batch_size + evt]; }
+  double e(const int& evt, const int& ptcl) const { return h.e[ptcl * h.batch_size + evt]; }
+  void e(const int& evt, const int& ptcl,const double& val) const { h.e[ptcl * h.batch_size + evt] = val; }
 
-  double& px(int evt, int ptcl) { return h.px[ptcl * h.batch_size + evt]; }
-  double px(int evt, int ptcl) const { return h.px[ptcl * h.batch_size + evt]; }
+  double& px(const int& evt, const int& ptcl) { return h.px[ptcl * h.batch_size + evt]; }
+  double px(const int& evt, const int& ptcl) const { return h.px[ptcl * h.batch_size + evt]; }
+  void px(const int& evt, const int& ptcl,const double& val) const { h.px[ptcl * h.batch_size + evt] = val; }
 
-  double& py(int evt, int ptcl) { return h.py[ptcl * h.batch_size + evt]; }
-  double py(int evt, int ptcl) const { return h.py[ptcl * h.batch_size + evt]; }
+  double& py(const int& evt, const int& ptcl) { return h.py[ptcl * h.batch_size + evt]; }
+  double py(const int& evt, const int& ptcl) const { return h.py[ptcl * h.batch_size + evt]; }
+  void py(const int& evt, const int& ptcl,const double& val) const { h.py[ptcl * h.batch_size + evt] = val; }
 
-  double& pz(int evt, int ptcl) { return h.pz[ptcl * h.batch_size + evt]; }
-  double pz(int evt, int ptcl) const { return h.pz[ptcl * h.batch_size + evt]; }
+  double& pz(const int& evt, const int& ptcl) { return h.pz[ptcl * h.batch_size + evt]; }
+  double pz(const int& evt, const int& ptcl) const { return h.pz[ptcl * h.batch_size + evt]; }
+  void pz(const int& evt, const int& ptcl,const double& val) const { h.pz[ptcl * h.batch_size + evt] = val; }
 
-  double& x1(int evt) { return h.x1[evt]; }
-  double x1(int evt) const { return h.x1[evt]; }
+  double& x1(const int& evt) { return h.x1[evt]; }
+  double x1(const int& evt) const { return h.x1[evt]; }
+  void x1(const int& evt,const double& val) const { h.x1[evt] = val; }
 
 #if !PEPPER_CUDA_FOUND
-  double& y(int evt, int ptcl) { return h.y[(ptcl - 2) * h.batch_size + evt]; }
-  double y(int evt, int ptcl) const { return h.y[(ptcl - 2) * h.batch_size + evt]; }
+  double& y(const int& evt, const int& ptcl) { return h.y[(ptcl - 2) * h.batch_size + evt]; }
+  double y(const int& evt, const int& ptcl) const { return h.y[(ptcl - 2) * h.batch_size + evt]; }
+  void y(const int& evt, const int& ptcl,const double& val) const { h.y[(ptcl - 2) * h.batch_size + evt] = val; }
 
-  double& phi(int evt, int ptcl) { return h.phi[(ptcl - 2) * h.batch_size + evt]; }
-  double phi(int evt, int ptcl) const { return h.phi[(ptcl - 2) * h.batch_size + evt]; }
+  double& phi(const int& evt, const int& ptcl) { return h.phi[(ptcl - 2) * h.batch_size + evt]; }
+  double phi(const int& evt, const int& ptcl) const { return h.phi[(ptcl - 2) * h.batch_size + evt]; }
+  void phi(const int& evt, const int& ptcl,const double& val) const { h.phi[(ptcl - 2) * h.batch_size + evt] = val; }
 #endif
 
-  double& x2(int evt) { return h.x2[evt]; }
-  double x2(int evt) const { return h.x2[evt]; }
+  double& x2(const int& evt) { return h.x2[evt]; }
+  double x2(const int& evt) const { return h.x2[evt]; }
+  void x2(const int& evt,const double& val) const { h.x2[evt] = val; }
 
-  double& internal_e(int evt, int i)
+  double& internal_e(const int& evt, const int& i)
   {
     return h.e[(h.n_external_states + i) * h.batch_size + evt];
   }
-  double internal_e(int evt, int i) const
+  void internal_e(const int& evt, const int& i,const double& val) const
+  {
+    h.e[(h.n_external_states + i) * h.batch_size + evt] = val;
+  }
+  double internal_e(const int& evt, const int& i) const
   {
     return h.e[(h.n_external_states + i) * h.batch_size + evt];
   }
-  double& internal_px(int evt, int i)
+
+  double& internal_px(const int& evt, const int& i)
   {
     return h.px[(h.n_external_states + i) * h.batch_size + evt];
   }
-  double internal_px(int evt, int i) const
+  void internal_px(const int& evt, const int& i,const double& val) const
+  {
+    h.px[(h.n_external_states + i) * h.batch_size + evt] = val;
+  }
+  double internal_px(const int& evt, const int& i) const
   {
     return h.px[(h.n_external_states + i) * h.batch_size + evt];
   }
-  double& internal_py(int evt, int i)
+
+  double& internal_py(const int& evt, const int& i)
   {
     return h.py[(h.n_external_states + i) * h.batch_size + evt];
   }
-  double internal_py(int evt, int i) const
+  void internal_py(const int& evt, const int& i,const double& val) const
+  {
+    h.py[(h.n_external_states + i) * h.batch_size + evt] = val;
+  }
+  double internal_py(const int& evt, const int& i) const
   {
     return h.py[(h.n_external_states + i) * h.batch_size + evt];
   }
-  double& internal_pz(int evt, int i)
+
+  double& internal_pz(const int& evt, const int& i)
   {
     return h.pz[(h.n_external_states + i) * h.batch_size + evt];
   }
-  double internal_pz(int evt, int i) const
+  void internal_pz(const int& evt, const int& i,const double& val) const
+  {
+    h.pz[(h.n_external_states + i) * h.batch_size + evt] = val;
+  }
+  double internal_pz(const int& evt, const int& i) const
   {
     return h.pz[(h.n_external_states + i) * h.batch_size + evt];
   }
 
-  CVec4 c(int evt, int i, Helicity helicity = Helicity::unset) const
+  CVec4 c(const int& evt, const int& i, const Helicity helicity = Helicity::unset) const
   {
     CVec4 ret;
     ret[0] = c0(evt, i, helicity);
@@ -153,7 +194,7 @@ public:
     ret[3] = c3(evt, i, helicity);
     return ret;
   }
-  CVec4 internal_c(int evt, int i) const
+  CVec4 internal_c(const int& evt, const int& i) const
   {
     CVec4 ret;
     ret[0] = internal_c0(evt, i);
@@ -162,73 +203,96 @@ public:
     ret[3] = internal_c3(evt, i);
     return ret;
   }
-  void set_c(int evt, int i, const CVec4& c,
-             Helicity helicity = Helicity::unset)
+  void set_c(const int& evt, const int& i, const CVec4& c,
+             Helicity helicity = Helicity::unset) const
   {
-    c0(evt, i, helicity) = c[0];
-    c1(evt, i, helicity) = c[1];
-    c2(evt, i, helicity) = c[2];
-    c3(evt, i, helicity) = c[3];
+    c0(evt, i, helicity, c[0]);
+    c1(evt, i, helicity, c[1]);
+    c2(evt, i, helicity, c[2]);
+    c3(evt, i, helicity, c[3]);
   }
-  void set_internal_c(int evt, int i, const CVec4& c)
+  void set_internal_c(const int& evt, const int& i, const CVec4& c) const
   {
-    internal_c0(evt, i) = c[0];
-    internal_c1(evt, i) = c[1];
-    internal_c2(evt, i) = c[2];
-    internal_c3(evt, i) = c[3];
+    internal_c0(evt, i, c[0]);
+    internal_c1(evt, i, c[1]);
+    internal_c2(evt, i, c[2]);
+    internal_c3(evt, i, c[3]);
   }
-  C& c0(int evt, int i, Helicity helicity = Helicity::unset)
+  C& c0(const int& evt, const int& i, Helicity helicity = Helicity::unset)
   {
     return h.c0[(i + ((static_cast<int>(helicity) + 1) % 2) * h.n_ptcl) *
                     h.batch_size +
                 evt];
   }
-  C c0(int evt, int i, Helicity helicity = Helicity::unset) const
+  C c0(const int& evt, const int& i, Helicity helicity = Helicity::unset) const
   {
     return h.c0[(i + ((static_cast<int>(helicity) + 1) % 2) * h.n_ptcl) *
                     h.batch_size +
                 evt];
   }
-  C& c1(int evt, int i, Helicity helicity = Helicity::unset)
+  void c0(const int& evt, const int& i, Helicity helicity, const C& val) const
+  {
+    h.c0[(i + ((int(helicity) + 1) % 2) * h.n_ptcl) * h.batch_size + evt] = val;
+  }
+
+  C& c1(const int& evt, const int& i, Helicity helicity = Helicity::unset)
   {
     return h.c1[(i + ((static_cast<int>(helicity) + 1) % 2) * h.n_ptcl) *
                     h.batch_size +
                 evt];
   }
-  C c1(int evt, int i, Helicity helicity = Helicity::unset) const
+  C c1(const int& evt, const int& i, Helicity helicity = Helicity::unset) const
   {
     return h.c1[(i + ((static_cast<int>(helicity) + 1) % 2) * h.n_ptcl) *
                     h.batch_size +
                 evt];
   }
-  C& c2(int evt, int i, Helicity helicity = Helicity::unset)
+  void c1(const int& evt, const int& i, Helicity helicity, const C& val) const
+  {
+    h.c1[(i + ((int(helicity) + 1) % 2) * h.n_ptcl) * h.batch_size + evt] = val;
+  }
+
+  C& c2(const int& evt, const int& i, Helicity helicity = Helicity::unset)
   {
     return h.c2[(i + ((static_cast<int>(helicity) + 1) % 2) * h.n_ptcl) *
                     h.batch_size +
                 evt];
   }
-  C c2(int evt, int i, Helicity helicity = Helicity::unset) const
+  C c2(const int& evt, const int& i, Helicity helicity = Helicity::unset) const
   {
     return h.c2[(i + ((static_cast<int>(helicity) + 1) % 2) * h.n_ptcl) *
                     h.batch_size +
                 evt];
   }
-  C& c3(int evt, int i, Helicity helicity = Helicity::unset)
+  void c2(const int& evt, const int& i, Helicity helicity, const C& val) const
+  {
+    h.c2[(i + ((int(helicity) + 1) % 2) * h.n_ptcl) * h.batch_size + evt] = val;
+  }
+
+  C& c3(const int& evt, const int& i, Helicity helicity = Helicity::unset)
   {
     return h.c3[(i + ((static_cast<int>(helicity) + 1) % 2) * h.n_ptcl) *
                     h.batch_size +
                 evt];
   }
-  C c3(int evt, int i, Helicity helicity = Helicity::unset) const
+  C c3(const int& evt, const int& i, Helicity helicity = Helicity::unset) const
   {
     return h.c3[(i + ((static_cast<int>(helicity) + 1) % 2) * h.n_ptcl) *
                     h.batch_size +
                 evt];
+  }
+  void c3(const int& evt, const int& i, Helicity helicity, const C& val) const
+  {
+    h.c3[(i + ((int(helicity) + 1) % 2) * h.n_ptcl) * h.batch_size + evt] = val;
   }
 
   C& internal_c0(int evt, int c)
   {
     return h.c0[(h.n_external_helicity_states + c) * h.batch_size + evt];
+  }
+  void internal_c0(int evt, int c,const C& val) const
+  {
+    h.c0[(h.n_external_helicity_states + c) * h.batch_size + evt] = val;
   }
   C internal_c0(int evt, int c) const
   {
@@ -238,6 +302,10 @@ public:
   {
     return h.c1[(h.n_external_helicity_states + c) * h.batch_size + evt];
   }
+  void internal_c1(int evt, int c,const C& val) const
+  {
+    h.c1[(h.n_external_helicity_states + c) * h.batch_size + evt] = val;
+  }
   C internal_c1(int evt, int c) const
   {
     return h.c1[(h.n_external_helicity_states + c) * h.batch_size + evt];
@@ -246,6 +314,10 @@ public:
   {
     return h.c2[(h.n_external_helicity_states + c) * h.batch_size + evt];
   }
+  void internal_c2(int evt, int c,const C& val) const
+  {
+    h.c2[(h.n_external_helicity_states + c) * h.batch_size + evt] = val;
+  }
   C internal_c2(int evt, int c) const
   {
     return h.c2[(h.n_external_helicity_states + c) * h.batch_size + evt];
@@ -253,6 +325,10 @@ public:
   C& internal_c3(int evt, int c)
   {
     return h.c3[(h.n_external_helicity_states + c) * h.batch_size + evt];
+  }
+  void internal_c3(int evt, int c,const C& val) const
+  {
+    h.c3[(h.n_external_helicity_states + c) * h.batch_size + evt] = val;
   }
   C internal_c3(int evt, int c) const
   {
@@ -266,6 +342,11 @@ public:
   {
     block = std::min(block, h.n_helicity_blocks - 1);
     return h.ptcl[h.n_external_states + h.n_internal_states * h.active_hel_conf_idx[block] + p];
+  }
+  void internal_ptcl(int block, int p,const Ptcl_num& val) const
+  {
+    block = std::min(block, h.n_helicity_blocks - 1);
+    h.ptcl[h.n_external_states + h.n_internal_states * h.active_hel_conf_idx[block] + p] = val;
   }
   Ptcl_num internal_ptcl(int block, int p) const
   {
@@ -297,24 +378,29 @@ public:
     block = std::min(block, h.n_helicity_blocks - 1);
     return h.hels[h.n_internal_states * h.active_hel_conf_idx[block] + p];
   }
+  void internal_helicity(int block, int p,const Helicity& hel) const
+  {
+    block = std::min(block, h.n_helicity_blocks - 1);
+    h.hels[h.n_internal_states * h.active_hel_conf_idx[block] + p] = hel;
+  }
   Helicity internal_helicity(int block, int p) const
   {
     block = std::min(block, h.n_helicity_blocks - 1);
     return h.hels[h.n_internal_states * h.active_hel_conf_idx[block] + p];
   }
 
-  std::vector<int>& hel_conf_idx() { return h.hel_conf_idx; }
-  const std::vector<int>& hel_conf_idx() const { return h.hel_conf_idx; }
+  Kokkos::vector<int>& hel_conf_idx() { return h.hel_conf_idx; }
+  const Kokkos::vector<int>& hel_conf_idx() const { return h.hel_conf_idx; }
   void set_hel_conf_idx(int block, int idx) { h.hel_conf_idx[block] = idx; }
 
-  std::vector<int>& active_hel_conf_indexes() { return h.active_hel_conf_idx; }
-  const std::vector<int>& active_hel_conf_indexes() const { return h.active_hel_conf_idx; }
-  int active_hel_conf_idx(int block) { return h.active_hel_conf_idx[block]; }
+  Kokkos::vector<int>& active_hel_conf_indexes() { return h.active_hel_conf_idx; }
+  const Kokkos::vector<int>& active_hel_conf_indexes() const { return h.active_hel_conf_idx; }
+  int active_hel_conf_idx(int block) const { return h.active_hel_conf_idx[block]; }
   void set_active_hel_conf_idx(int block, int idx) { h.active_hel_conf_idx[block] = idx; }
 
-  std::vector<int>& active_hels() { return h.active_hels; }
-  const std::vector<int>& active_hels() const { return h.active_hels; }
-  int active_hel(int idx) { return h.active_hels[idx]; }
+  Kokkos::vector<int>& active_hels() { return h.active_hels; }
+  const Kokkos::vector<int>& active_hels() const { return h.active_hels; }
+  int active_hel(int idx) const { return h.active_hels[idx]; }
 
   void set_n_active_helicities(int n) { h.n_active_helicities = n; }
 
@@ -327,8 +413,8 @@ public:
     return h.hel_selection_weights[idx];
   }
 
-  int flav_channel(int evt) const { return h.flav_channels[evt]; }
-  void set_flav_channel(int evt, int i) { h.flav_channels[evt] = i; }
+  int flav_channel(const int& evt) const { return h.flav_channels[evt]; }
+  void set_flav_channel(const int& evt, const int& i) { h.flav_channels[evt] = i; }
 
   void reset_me(int perm);
   void reset_alt_me(int perm);
@@ -341,6 +427,10 @@ public:
   {
     return h.me_real[perm * h.batch_size + evt];
   }
+  void me_real(int evt, int perm,const double& val) const
+  {
+    h.me_real[perm * h.batch_size + evt] = val;
+  }
 
   double& me_imag(int evt, int perm)
   {
@@ -349,6 +439,10 @@ public:
   double me_imag(int evt, int perm) const
   {
     return h.me_imag[perm * h.batch_size + evt];
+  }
+  void me_imag(int evt, int perm,const double& val) const
+  {
+    h.me_imag[perm * h.batch_size + evt] = val;
   }
 
   double& alt_me_real(int evt, int perm)
@@ -359,6 +453,10 @@ public:
   {
     return h.me_real[(h.n_perm + perm) * h.batch_size + evt];
   }
+  void alt_me_real(int evt, int perm,const double& val) const
+  {
+    h.me_real[(h.n_perm + perm) * h.batch_size + evt] = val;
+  }
 
   double& alt_me_imag(int evt, int perm)
   {
@@ -368,21 +466,25 @@ public:
   {
     return h.me_imag[(h.n_perm + perm) * h.batch_size + evt];
   }
+  void alt_me_imag(int evt, int perm,const double& val) const
+  {
+    h.me_imag[(h.n_perm + perm) * h.batch_size + evt] = val;
+  }
 
-  double& me2(int evt) { return h.me2[evt]; }
-  double me2(int evt) const { return h.me2[evt]; }
+  double& me2(const int& evt) { return h.me2[evt]; }
+  double me2(const int& evt) const { return h.me2[evt]; }
   void apply_me2_prefactor(double fac)
   {
     for (auto& me2_i : h.me2)
       me2_i *= fac;
   }
 
-  void debug_w(int evt);
-  void debug_r(int evt);
-  void debug_p(int evt);
-  void debug_c(int evt);
-  void debug_internal_c(int evt);
-  void debug_me(int evt);
+  void debug_w(const int& evt);
+  void debug_r(const int& evt);
+  void debug_p(const int& evt);
+  void debug_c(const int& evt);
+  void debug_internal_c(const int& evt);
+  void debug_me(const int& evt);
 
   void pull_nonzero_events_from_device();
   void pull_random_numbers_from_device();
@@ -439,7 +541,7 @@ void configure_helicity_state_counts(T& data,
 template <typename T>
 void configure_weight_and_me2_storage(T& data)
 {
-  data.w.resize(data.batch_size, 1.0);
+  data.w.resize(data.batch_size,1.0);
   data.me2.resize(data.batch_size, 1.0);
 }
 
@@ -447,13 +549,13 @@ template <typename T>
 void configure_momentum_storage(T& data)
 {
   data.e.resize(
-      data.batch_size * (data.n_internal_states + data.n_external_states), 0.0);
+      data.batch_size * (data.n_internal_states + data.n_external_states));
   data.px.resize(
-      data.batch_size * (data.n_internal_states + data.n_external_states), 0.0);
+      data.batch_size * (data.n_internal_states + data.n_external_states));
   data.py.resize(
-      data.batch_size * (data.n_internal_states + data.n_external_states), 0.0);
+      data.batch_size * (data.n_internal_states + data.n_external_states));
   data.pz.resize(
-      data.batch_size * (data.n_internal_states + data.n_external_states), 0.0);
+      data.batch_size * (data.n_internal_states + data.n_external_states));
 }
 
 template <typename T>
@@ -486,13 +588,13 @@ void configure_storage(T& data, const Helicity_treatment hel_treatment)
   // Optionally add one random number for helicity sampling
   if (hel_treatment == Helicity_treatment::sampled)
     n_random_numbers += data.n_helicity_blocks;
-  data.r.resize(n_random_numbers, -1.0);
+  data.r.resize(n_random_numbers,-1);
 
   configure_momentum_storage(data);
 
   // Longitudinal momentum fractions
-  data.x1.resize(data.batch_size, 1.0);
-  data.x2.resize(data.batch_size, 1.0);
+  data.x1.resize(data.batch_size,1.0);
+  data.x2.resize(data.batch_size,1.0);
 
   // Kinematic information (redundant, but we need some scratch storage for
   // calculations)

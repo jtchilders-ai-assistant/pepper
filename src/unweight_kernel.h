@@ -7,10 +7,10 @@
 #include "event_data.h"
 #include "kernel_macros.h"
 
-CUDA_CALLABLE inline void unweight_kernel(KERNEL_EVT_DATA_T& evt, int i,
+CUDA_CALLABLE inline void unweight_kernel(const KERNEL_EVT_DATA_T& evt, int i,
                                           double w_max)
 {
-  if (evt.w(i) == 0.0) {
+  if (evt.h.w(i) == 0.0) {
     return;
   }
   double rel_w {evt.w(i) * evt.me2(i) / w_max};
@@ -29,10 +29,10 @@ CUDA_CALLABLE inline void unweight_kernel(KERNEL_EVT_DATA_T& evt, int i,
     // the full event weight, and me2 only the colour-summed matrix element
     // (helicity sampled/summed), but nothing else. When cleaning it up like
     // this, we should revisit this particular issue.
-    evt.me2(i) = sign * std::max(1.0, rel_w) * w_max / evt.w(i);
+    evt.h.me2(i) = sign * std::max(1.0, rel_w) * w_max / evt.w(i);
   }
   else {
-    evt.w(i) = 0.0;
+    evt.h.w(i) = 0.0;
   }
 }
 DEFINE_CUDA_KERNEL_NARGS_1(unweight_kernel, double, w_max);

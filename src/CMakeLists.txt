@@ -162,9 +162,9 @@ if (PEPPER_CUDA_FOUND)
   add_library(peppercudalib
     # device_colour_factors_data.cu
     # device_colour_factors_data.cuh
-    device_event_data.cu
-    device_event_data.cuh
-    event_data.cu
+    # device_event_data.cu
+    # device_event_data.cuh
+    # event_data.cu
     # device_permutations.cu
     # device_permutations.cuh
     # permutations.cu

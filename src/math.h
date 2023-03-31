@@ -26,9 +26,16 @@ inline Complex::complex<double> operator""i(long double d)
 }
 #pragma GCC diagnostic pop
 #else
-#include <complex>
-namespace Complex = std;
+#include "Kokkos_Complex.hpp"
+namespace Complex = Kokkos;
 using namespace std::complex_literals;
+namespace Kokkos{
+  template<typename T> void swap(T& a, T&b){
+    auto aa = a;
+    a = b;
+    b = aa;
+  }
+}
 #endif
 using C = Complex::complex<double>;
 

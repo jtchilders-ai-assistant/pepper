@@ -42,8 +42,8 @@ void BG_recursion::prepare(Event_data& evt,
   Timer timer;
   const bool should_resolve_helicity {hel_conf.settings().treatment ==
                                       Helicity_treatment::summed};
-  RUN_KERNEL(prepare_momenta_kernel, evt, perm_idx, perm.h_or_d(), perm.perm_size(), *d);
-  RUN_KERNEL(prepare_currents_kernel, evt, perm_idx,
+  RUN_TEST_KERNEL(prepare_momenta_kernel, evt, perm_idx, perm.h_or_d(), perm.perm_size(), *d);
+  RUN_TEST_KERNEL(prepare_currents_kernel, evt, perm_idx,
              should_resolve_helicity, perm.h_or_d(), perm.perm_size(), *d);
   CUDA_CALL(cudaDeviceSynchronize());
   prepare_duration += timer.elapsed();
@@ -57,7 +57,7 @@ void BG_recursion::reset_internal_currents(Event_data& evt)
   min_row = 0;
   min_column = 0;
 
-  RUN_KERNEL(reset_internal_currents_kernel, evt, *d);
+  RUN_TEST_KERNEL(reset_internal_currents_kernel, evt, *d);
   CUDA_CALL(cudaDeviceSynchronize());
 
   reset_internal_currents_duration += timer.elapsed();
@@ -89,7 +89,7 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
   }
 
   // Now set everything to zero which has to be recalculated.
-  RUN_KERNEL(reset_internal_currents_kernel, evt, *d, min_row, min_column);
+  RUN_TEST_KERNEL(reset_internal_currents_kernel, evt, *d, min_row, min_column);
   CUDA_CALL(cudaDeviceSynchronize());
 
   reset_internal_currents_duration += timer.elapsed();

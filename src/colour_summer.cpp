@@ -26,7 +26,8 @@ void Colour_summer::update_me2(Event_data& evt,
                                const Helicity_settings& hel_settings,
                                double prefactor) const
 {
+  const auto& cf_data = cf.data();
   const bool cached_summing = hel_settings.cached_summing();
-  RUN_KERNEL(update_me2_kernel, evt, n_perm, cf.data(), cached_summing,
-             prefactor);
+  RUN_TEST_KERNEL(update_me2_kernel, evt, n_perm, cf_data, cached_summing, prefactor);
+  
 }

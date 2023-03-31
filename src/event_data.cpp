@@ -7,15 +7,6 @@
 #include <array>
 #include <iomanip>
 
-Event_data::Event_data(const Process& proc_group,
-                       const Helicity_settings& hel_settings, int _batch_size,
-                       int n_phase_space_random_numbers)
-{
-  initialise_host_data(proc_group, hel_settings, _batch_size,
-                       n_phase_space_random_numbers);
-  initialise_device_data(proc_group, hel_settings);
-}
-
 Event_data::Event_data(const Event_data& evt)
 {
   h = evt.h;
@@ -29,10 +20,9 @@ Event_data& Event_data::operator=(const Event_data& evt)
   return *this;
 }
 
-void Event_data::initialise_host_data(const Process& proc_group,
-                                      const Helicity_settings& hel_settings,
-                                      int _batch_size,
-                                      int n_phase_space_random_numbers)
+Event_data::Event_data(const Process& proc_group,
+                       const Helicity_settings& hel_settings, int _batch_size,
+                       int n_phase_space_random_numbers)
 {
   h.batch_size = _batch_size;
   h.n_phase_space_random_numbers = n_phase_space_random_numbers;
@@ -111,7 +101,12 @@ double Event_data::xs2_sum() const
 
 int Event_data::n_nonzero() const
 {
+  // int counter = 0;
+  // CountNonzero nonzero(h.w);
+  // Kokkos::parallel_reduce("nonzero",h.w.extent(0),nonzero,&counter);
   return std::count_if(h.w.begin(), h.w.end(), is_nonzero());
+  // Kokkos::fence();
+  // return counter;
 }
 
 void Event_data::apply_weight_prefactor(double fac)
@@ -142,7 +137,7 @@ void Event_data::reset_alt_me(int perm)
 
 #endif
 
-void Event_data::debug_w(int evt)
+void Event_data::debug_w(const int& evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
@@ -153,7 +148,7 @@ void Event_data::debug_w(int evt)
 #endif
 }
 
-void Event_data::debug_r(int evt)
+void Event_data::debug_r(const int& evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
@@ -173,7 +168,7 @@ void Event_data::debug_r(int evt)
 #endif
 }
 
-void Event_data::debug_p(int evt)
+void Event_data::debug_p(const int& evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
@@ -187,7 +182,7 @@ void Event_data::debug_p(int evt)
 #endif
 }
 
-void Event_data::debug_c(int evt)
+void Event_data::debug_c(const int& evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
@@ -220,7 +215,7 @@ void Event_data::debug_c(int evt)
 #endif
 }
 
-void Event_data::debug_internal_c(int evt)
+void Event_data::debug_internal_c(const int& evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
@@ -233,7 +228,7 @@ void Event_data::debug_internal_c(int evt)
   }
 }
 
-void Event_data::debug_me(int evt)
+void Event_data::debug_me(const int& evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
@@ -260,30 +255,30 @@ std::ostream& operator<<(std::ostream& os, const Event_data& evt)
   os << "  n_external_states: " << evt.h.n_external_states << '\n';
   os << "  n_external_helicity_states: " << evt.h.n_external_helicity_states << '\n';
   os << "  n_me: " << evt.h.n_me << '\n';
-  os << "  weights: " << evt.h.w << '\n';
-  os << "  random numbers: " << evt.h.r << '\n';
-  os << "   e: " << evt.h.e << '\n';
-  os << "   px: " << evt.h.px << '\n';
-  os << "   py: " << evt.h.py << '\n';
-  os << "   pz: " << evt.h.pz << '\n';
-  os << "   x1: " << evt.h.x1 << '\n';
-  os << "   x2: " << evt.h.x2 << '\n';
+  // os << "  weights: " << evt.h.w << '\n';
+  // os << "  random numbers: " << evt.h.r << '\n';
+  // os << "   e: " << evt.h.e << '\n';
+  // os << "   px: " << evt.h.px << '\n';
+  // os << "   py: " << evt.h.py << '\n';
+  // os << "   pz: " << evt.h.pz << '\n';
+  // os << "   x1: " << evt.h.x1 << '\n';
+  // os << "   x2: " << evt.h.x2 << '\n';
 #if !PEPPER_CUDA_FOUND
-  os << "    y: " << evt.h.y << '\n';
-  os << "  phi: " << evt.h.phi << '\n';
+  // os << "    y: " << evt.h.y << '\n';
+  // os << "  phi: " << evt.h.phi << '\n';
 #endif
-  os << "   c0: " << evt.h.c0 << '\n';
-  os << "   c1: " << evt.h.c1 << '\n';
-  os << "   c2: " << evt.h.c2 << '\n';
-  os << "   c2: " << evt.h.c3 << '\n';
-  os << " ptcl: " << evt.h.ptcl << '\n';
-  os << " hels: " << evt.h.hels << '\n';
-  os << "  hel conf idx: " << evt.h.hel_conf_idx << '\n';
-  os << "  active hel conf idx: " << evt.h.active_hel_conf_idx << '\n';
-  os << "  active hels: " << evt.h.active_hels << '\n';
-  os << "  me_real: " << evt.h.me_real << '\n';
-  os << "  me_imag: " << evt.h.me_imag << '\n';
-  os << "  me2: " << evt.h.me2 << '\n';
+  // os << "   c0: " << evt.h.c0 << '\n';
+  // os << "   c1: " << evt.h.c1 << '\n';
+  // os << "   c2: " << evt.h.c2 << '\n';
+  // os << "   c2: " << evt.h.c3 << '\n';
+  // os << " ptcl: " << evt.h.ptcl << '\n';
+  // os << " hels: " << evt.h.hels << '\n';
+  // os << "  hel conf idx: " << evt.h.hel_conf_idx << '\n';
+  // os << "  active hel conf idx: " << evt.h.active_hel_conf_idx << '\n';
+  // os << "  active hels: " << evt.h.active_hels << '\n';
+  // os << "  me_real: " << evt.h.me_real << '\n';
+  // os << "  me_imag: " << evt.h.me_imag << '\n';
+  // os << "  me2: " << evt.h.me2 << '\n';
   os << "}";
   return os;
 }
