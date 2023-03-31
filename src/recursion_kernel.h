@@ -874,7 +874,7 @@ CUDA_CALLABLE inline void evaluate_propagator(const KERNEL_EVT_DATA_T& evt, int 
 }
 
 CUDA_CALLABLE
-inline void perform_kernel(KERNEL_EVT_DATA_T& evt, int i,
+inline void perform_kernel(const KERNEL_EVT_DATA_T& evt, int i,
                            detail::BG_recursion_data& d, int min_row,
                            int min_column, Ptcl_num active_neutral_gauge_boson)
 {

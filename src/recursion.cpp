@@ -99,7 +99,7 @@ void BG_recursion::perform(Event_data& evt) const
 {
   Timer timer;
 
-  RUN_KERNEL(perform_kernel, evt, *d, min_row, min_column,
+  RUN_TEST_KERNEL(perform_kernel, evt, *d, min_row, min_column,
              active_neutral_gauge_boson);
   CUDA_CALL(cudaDeviceSynchronize());
 
