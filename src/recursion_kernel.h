@@ -811,7 +811,7 @@ evaluate_ffv_vertex(const KERNEL_EVT_DATA_T& evt, int i, int i1, int i2, int i3,
 }
 
 CUDA_CALLABLE
-inline void evaluate_3_vertex(KERNEL_EVT_DATA_T& evt, int i, int i1, int i2,
+inline void evaluate_3_vertex(const KERNEL_EVT_DATA_T& evt, int i, int i1, int i2,
                               int i3, Ptcl_num active_neutral_gauge_boson,
                               detail::BG_recursion_data& d)
 {
@@ -834,7 +834,7 @@ inline void evaluate_3_vertex(KERNEL_EVT_DATA_T& evt, int i, int i1, int i2,
   }
 }
 
-CUDA_CALLABLE inline void evaluate_4_vertex(KERNEL_EVT_DATA_T& evt, int i,
+CUDA_CALLABLE inline void evaluate_4_vertex(const KERNEL_EVT_DATA_T& evt, int i,
                                             int i1, int i2, int i3, int i4)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
@@ -848,7 +848,7 @@ CUDA_CALLABLE inline void evaluate_4_vertex(KERNEL_EVT_DATA_T& evt, int i,
   }
 }
 
-CUDA_CALLABLE inline void evaluate_propagator(KERNEL_EVT_DATA_T& evt, int i,
+CUDA_CALLABLE inline void evaluate_propagator(const KERNEL_EVT_DATA_T& evt, int i,
                                               int i1)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
