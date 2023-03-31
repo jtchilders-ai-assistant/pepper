@@ -175,7 +175,7 @@ DEFINE_CUDA_KERNEL_NARGS_3(reset_internal_currents_kernel,
                            min_column)
 
 CUDA_CALLABLE
-inline void evaluate_ggg_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
+inline void evaluate_ggg_vertex_kernel(const KERNEL_EVT_DATA_T& evt, int i, int i1,
                                        int i2, int i3)
 {
   CVec4 ja {evt.internal_c(i, i1)};
@@ -189,18 +189,18 @@ inline void evaluate_ggg_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
   jc -= jb * (pa + pab) * ja;
   jc *= -1.0;
 
-  evt.internal_c0(i, i3) += jc[0];
-  evt.internal_c1(i, i3) += jc[1];
-  evt.internal_c2(i, i3) += jc[2];
-  evt.internal_c3(i, i3) += jc[3];
+  evt.internal_c0( i, i3, evt.internal_c0( i, i3) + jc[0]);
+  evt.internal_c1( i, i3, evt.internal_c1( i, i3) + jc[1]);
+  evt.internal_c2( i, i3, evt.internal_c2( i, i3) + jc[2]);
+  evt.internal_c3( i, i3, evt.internal_c3( i, i3) + jc[3]);
 
   const int block {i / HELICITY_BLOCK_SIZE};
-  evt.internal_helicity(block, i3) = Helicity::unset;
-  evt.internal_ptcl(block, i3) = GLUON;
+  evt.internal_helicity( block, i3, Helicity::unset);
+  evt.internal_ptcl( block, i3, GLUON);
 }
 
 CUDA_CALLABLE
-inline void evaluate_fzf_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
+inline void evaluate_fzf_vertex_kernel(const KERNEL_EVT_DATA_T& evt, int i, int i1,
                                        int i2, int i3, Ptcl_num p, C coupling)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
@@ -242,15 +242,15 @@ inline void evaluate_fzf_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
 
   upper *= coupling;
   lower *= coupling;
-  evt.internal_c0(i, i3) += upper;
-  evt.internal_c1(i, i3) += lower;
+  evt.internal_c0( i, i3, evt.internal_c0( i, i3) + upper);
+  evt.internal_c1( i, i3, evt.internal_c1( i, i3) + lower);
 
-  evt.internal_helicity(block, i3) = h;
-  evt.internal_ptcl(block, i3) = p;
+  evt.internal_helicity( block, i3, h);
+  evt.internal_ptcl( block, i3, p);
 }
 
 CUDA_CALLABLE
-inline void evaluate_massless_qgq_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
+inline void evaluate_massless_qgq_vertex_kernel(const KERNEL_EVT_DATA_T& evt, int i,
                                                 int i1, int i2, int i3,
                                                 Ptcl_num p, C coupling)
 {
@@ -292,14 +292,14 @@ inline void evaluate_massless_qgq_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
   }
   upper *= coupling;
   lower *= coupling;
-  evt.internal_c0(i, i3) += upper;
-  evt.internal_c1(i, i3) += lower;
-  evt.internal_helicity(block, i3) = evt.internal_helicity(block, i1);
-  evt.internal_ptcl(block, i3) = p;
+  evt.internal_c0( i, i3, evt.internal_c0( i, i3) + upper);
+  evt.internal_c1( i, i3, evt.internal_c1( i, i3) + lower);
+  evt.internal_helicity( block, i3, evt.internal_helicity(block, i1));
+  evt.internal_ptcl( block, i3, p);
 }
 
 CUDA_CALLABLE
-inline void evaluate_massive_qgq_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
+inline void evaluate_massive_qgq_vertex_kernel(const KERNEL_EVT_DATA_T& evt, int i,
                                                int i1, int i2, int i3,
                                                Ptcl_num p, C coupling)
 {
@@ -326,18 +326,18 @@ inline void evaluate_massive_qgq_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
     s_new[3] = s[0] * j_perp + s[1] * j_minus;
   }
   s_new *= coupling;
-  evt.internal_c0(i, i3) += s_new[0];
-  evt.internal_c1(i, i3) += s_new[1];
-  evt.internal_c2(i, i3) += s_new[2];
-  evt.internal_c3(i, i3) += s_new[3];
+  evt.internal_c0( i, i3, evt.internal_c0( i, i3) + s_new[0]);
+  evt.internal_c1( i, i3, evt.internal_c1( i, i3) + s_new[1]);
+  evt.internal_c2( i, i3, evt.internal_c2( i, i3) + s_new[2]);
+  evt.internal_c3( i, i3, evt.internal_c3( i, i3) + s_new[3]);
 
   const int block {i / HELICITY_BLOCK_SIZE};
-  evt.internal_helicity(block, i3) = Helicity::unset;
-  evt.internal_ptcl(block, i3) = p;
+  evt.internal_helicity( block, i3, Helicity::unset);
+  evt.internal_ptcl( block, i3, p);
 }
 
 CUDA_CALLABLE
-inline void evaluate_ffz_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
+inline void evaluate_ffz_vertex_kernel(const KERNEL_EVT_DATA_T& evt, int i, int i1,
                                        int i2, int i3, C coupling)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
@@ -371,13 +371,13 @@ inline void evaluate_ffz_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
 
   j *= coupling;
 
-  evt.internal_c0(i, i3) += j[0];
-  evt.internal_c1(i, i3) += j[1];
-  evt.internal_c2(i, i3) += j[2];
-  evt.internal_c3(i, i3) += j[3];
+  evt.internal_c0( i, i3, evt.internal_c0( i, i3) + j[0]);
+  evt.internal_c1( i, i3, evt.internal_c1( i, i3) + j[1]);
+  evt.internal_c2( i, i3, evt.internal_c2( i, i3) + j[2]);
+  evt.internal_c3( i, i3, evt.internal_c3( i, i3) + j[3]);
 
-  evt.internal_helicity(block, i3) = Helicity::unset;
-  evt.internal_ptcl(block, i3) = Z;
+  evt.internal_helicity( block, i3, Helicity::unset);
+  evt.internal_ptcl( block, i3, Z);
 }
 
 CUDA_CALLABLE
@@ -559,7 +559,7 @@ inline void evaluate_massless_quark_propagator_kernel(const KERNEL_EVT_DATA_T& e
 }
 
 CUDA_CALLABLE
-inline void evaluate_massive_quark_propagator_kernel(KERNEL_EVT_DATA_T& evt,
+inline void evaluate_massive_quark_propagator_kernel(const KERNEL_EVT_DATA_T& evt,
                                                      int i, int i1, Ptcl_num p,
                                                      C complex_mass2)
 {
