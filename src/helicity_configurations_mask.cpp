@@ -6,12 +6,15 @@
 
 void Helicity_configurations_mask::update(Event_data& evt) const
 {
-  evt.active_hels().clear();
+  std::vector<int> acthel;
   for (size_t i {0}; i < mask.size(); i++) {
     if (mask[i]) {
-      evt.active_hels().push_back(i);
+      acthel.push_back(i);
     }
   }
+  Kokkos::View<int const*,Kokkos::HostSpace> h_active_hels(&acthel[0],acthel.size());
+  Kokkos::resize(evt.h.active_hels,acthel.size());
+  Kokkos::deep_copy(evt.h.active_hels,h_active_hels);
   evt.set_n_active_helicities(mask.size() - n_disabled);
   evt.push_active_helicities_to_device();
 }

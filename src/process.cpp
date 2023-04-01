@@ -429,7 +429,7 @@ void Process::update_particles(Event_data& evt) const
   // `Event_data`, perhaps even put them into shared memory when using
   // CUDA.
   for (int i {0}; i < evt.n_ptcl(); ++i) {
-    evt.ptcl(i) = procs[_current].particle_all_outgoing(i);
+    evt.ptcl(i, procs[_current].particle_all_outgoing(i));
   }
   evt.push_particles_to_device();
 }
@@ -442,8 +442,7 @@ void Process::update_enabled_helicities(Event_data& evt) const
 void Process::update_helicity_selection_weights(Event_data& evt) const
 {
   for (int i {0}; i < n_active_helicities(); ++i) {
-    evt.helicity_selection_weight(i) =
-        procs[_current].helicity_selection_weight(i);
+    evt.helicity_selection_weight(i, procs[_current].helicity_selection_weight(i));
   }
   evt.push_helicity_selection_weights_to_device();
 }

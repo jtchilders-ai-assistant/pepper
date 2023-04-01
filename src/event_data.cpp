@@ -101,27 +101,31 @@ double Event_data::xs2_sum() const
 
 int Event_data::n_nonzero() const
 {
-  // int counter = 0;
-  // CountNonzero nonzero(h.w);
-  // Kokkos::parallel_reduce("nonzero",h.w.extent(0),nonzero,&counter);
-  return std::count_if(h.w.begin(), h.w.end(), is_nonzero());
-  // Kokkos::fence();
-  // return counter;
+  // return std::count_if(h.w.begin(), h.w.end(), is_nonzero());
+  int counter = 0;
+  const auto& w = h.w;
+  Kokkos::parallel_reduce("nonzero",h.w.extent(0),KOKKOS_LAMBDA(const int& i, int& sum){
+    if(w[i] > 0){
+      sum += 1;
+    }
+  },counter);
+  Kokkos::fence();
+  return counter;
 }
 
-void Event_data::apply_weight_prefactor(double fac)
-{
-  for (auto& w_i : h.w)
-    w_i *= fac;
-}
+// void Event_data::apply_weight_prefactor(double fac)
+// {
+//   for (auto& w_i : h.w)
+//     w_i *= fac;
+// }
 
 void Event_data::reset_me(int perm)
 {
   for (int evt_idx {0}; evt_idx < h.batch_size; ++evt_idx) {
     if (w(evt_idx) == 0.0)
       continue;
-    me_real(evt_idx, perm) = 0.0;
-    me_imag(evt_idx, perm) = 0.0;
+    me_real(evt_idx, perm, 0.0);
+    me_imag(evt_idx, perm, 0.0);
   }
 }
 
@@ -130,8 +134,8 @@ void Event_data::reset_alt_me(int perm)
   for (int evt_idx {0}; evt_idx < h.batch_size; ++evt_idx) {
     if (w(evt_idx) == 0.0)
       continue;
-    alt_me_real(evt_idx, perm) = 0.0;
-    alt_me_imag(evt_idx, perm) = 0.0;
+    alt_me_real(evt_idx, perm, 0.0);
+    alt_me_imag(evt_idx, perm, 0.0);
   }
 }
 
