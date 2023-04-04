@@ -112,6 +112,11 @@ void Event_data::pull_x12_from_device()
   thrust::copy(d->x2.begin(), d->x2.end(), &x2(0));
 }
 
+void Event_data::pull_scales_from_device()
+{
+  thrust::copy(d->mu2.begin(), d->mu2.end(), &mu2(0));
+}
+
 void Event_data::pull_momenta_from_device()
 {
   detail::configure_momentum_storage(h);
@@ -179,6 +184,13 @@ void Event_data::pull_internal_particles_from_device()
 void Event_data::pull_helicities_from_device()
 {
   thrust::copy(d->hels.begin(), d->hels.end(), h.hels.begin());
+}
+
+void Event_data::pull_active_helicity_configuration_indexes_from_device()
+{
+  thrust::copy(d->active_hel_conf_idx.begin(),
+               d->active_hel_conf_idx.end(),
+               h.active_hel_conf_idx.begin());
 }
 
 void Event_data::push_weights_to_device()

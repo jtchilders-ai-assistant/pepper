@@ -1,12 +1,19 @@
-cmake_minimum_required(VERSION 3.22.1)
-project(Pepper VERSION 0.0.0)
+cmake_minimum_required(VERSION 3.17.0)
+project(Pepper VERSION 0.0.2)
 
 option(CUDA_DISABLED   "Disables CUDA support."   FALSE)
 option(HepMC3_DISABLED "Disables HepMC3 support." FALSE)
 option(HDF5_DISABLED   "Disables HDF5 support."   FALSE)
 option(MPI_DISABLED    "Disables MPI support."    FALSE)
-option(CHILI_DISABLED  "Disables Chili support."  FALSE)
+option(Chili_DISABLED  "Disables Chili support."  FALSE)
 option(LHAPDF_DISABLED "Disables LHAPDF support." FALSE)
+
+option(DOCUMENTATION_DISABLED "Disables all documentation."      FALSE)
+option(MANPAGES_DISABLED      "Disables building man pages."     FALSE)
+option(MANUAL_DISABLED        "Disables building the manual."    TRUE)
+option(DOXYGEN_DISABLED       "Disables building doxygen pages." TRUE)
+
+include(GNUInstallDirs)
 
 if (CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
 
@@ -35,6 +42,10 @@ include(CMake/EnableChili.cmake)
 include(CMake/EnableLHAPDF.cmake)
 
 add_subdirectory(extern/argparse)
+
+if (HepMC3_FOUND)
+  add_subdirectory(extern/zstr)
+endif()
 
 if (NOT GENERATOR_IS_MULTI_CONFIG)
   message(STATUS "This is a ${CMAKE_BUILD_TYPE} build.")
@@ -87,7 +98,9 @@ configure_file (
 include_directories("${PROJECT_BINARY_DIR}")
 
 add_subdirectory(src)
-add_subdirectory(docs)
+if(NOT DOCUMENTATION_DISABLED)
+  add_subdirectory(docs)
+endif()
 add_subdirectory(examples)
 
 # the RPATH to be used when installing, but only if it's not a system directory,
@@ -99,10 +112,4 @@ endif("${isSystemDir}" STREQUAL "-1")
 
 if((CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME) AND BUILD_TESTING)
   add_subdirectory(tests)
-
-  # add benchmarks as tests (so `ctest` will include them), but exclude from
-  # standard tests target (so `cmake --target tests` or `make tests` will not
-  # include them)
-  add_subdirectory(benchmarks)
-  set(CMAKE_CTEST_ARGUMENTS -LE benchmark)
 endif()

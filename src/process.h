@@ -69,10 +69,6 @@ public:
   {
     return procs[_current].averaging_factor(s);
   }
-  double coupling_factor() const
-  {
-    return procs[_current].coupling_factor();
-  }
   double initial_state_symmetry_factor() const
   {
     return procs[_current].initial_state_symmetry_factor();
@@ -115,6 +111,7 @@ public:
   int n_procs() const { return _n_procs; }
 
   const Flavour_process& operator[](int i) { return procs[i]; }
+  const Flavour_process& operator[](int i) const { return procs[i]; }
 
   void set_fixed_momenta(std::vector<Vec4> mom)
   {
@@ -148,9 +145,9 @@ public:
   MC_result result;
   MC_result iter_result;
   std::vector<MC_result> partial_results;
-  std::vector<MC_result> partial_find_max_results;
+  std::vector<MC_result> partial_abs_results;
   std::vector<MC_result> partial_iter_results;
-  std::vector<double> partial_mean_weights;
+  std::vector<double> partial_mean_abs_weights;
   std::vector<double> partial_max_weights;
   bool optimising {false};
   bool integrating {false};
@@ -162,6 +159,7 @@ private:
   int _current {-1};
   int _last {-1};
   bool needs_reset {false};
+  bool should_write_cached_results {true};
 
   std::vector<Flavour_process> procs;
   std::vector<Permutations> perms;

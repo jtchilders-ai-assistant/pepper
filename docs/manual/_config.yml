@@ -3,6 +3,7 @@
 
 title: Pepper Manual
 author: The Pepper Collaboration
+copyright: "2023"
 logo: logo.png
 
 # Define the name of the latex output file for PDF builds
@@ -30,3 +31,14 @@ html:
   # https://github.com/executablebooks/sphinx-book-theme/issues/418
   # https://github.com/executablebooks/jupyter-book/issues/925#issuecomment-790946913
   use_edit_page_button: false
+
+sphinx:
+  extra_extensions:
+  - 'breathe'
+  - 'sphinx.ext.graphviz'
+  recursive_update: true
+  config:
+    breathe_projects_source:
+      "pepper":
+      - ../../src
+      - [generator.h]

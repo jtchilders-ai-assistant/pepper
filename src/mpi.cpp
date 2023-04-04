@@ -1,17 +1,35 @@
 #include "mpi.h"
 #include "print.h"
 
+#if CHILI_ENABLE_MPI
+#include "compiler_warning_macros.h"
+PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
+#include "Chili/Tools/MPI.hh"
+PEPPER_SUPPRESS_COMMON_WARNINGS_POP
+#endif
+
 void Mpi::initialise()
 {
 #if MPI_FOUND
-  MPI_Init(NULL, NULL);
+#if CHILI_ENABLE_MPI
+  // init via Chili (such that it can do its registration of MPI types)
+  auto& mpi = chili::MPIHandler::Instance();
+  mpi.Init(0, NULL);
+#else
+  // init direcly
+  MPI_Init(0, NULL);
+#endif
 #endif
 }
 
 void Mpi::finalise()
 {
 #if MPI_FOUND
+#if CHILI_ENABLE_MPI
+  // finalise via Chili (implicitly via its MPI handler's dtor)
+#else
   MPI_Finalize();
+#endif
 #endif
 }
 
@@ -49,10 +67,11 @@ void Mpi::cast_d(double& d)
 void Mpi::max_d(double& d)
 {
 #if MPI_FOUND
-  double result;
-  MPI_Reduce(&d, &result, 1, MPI_DOUBLE, MPI_MAX, Mpi::main_rank,
-             MPI_COMM_WORLD);
-  d = result;
+  if (is_main_rank())
+    MPI_Reduce(MPI_IN_PLACE, &d, 1, MPI_DOUBLE, MPI_MAX, Mpi::main_rank,
+               MPI_COMM_WORLD);
+  else
+    MPI_Reduce(&d, &d, 1, MPI_DOUBLE, MPI_MAX, Mpi::main_rank, MPI_COMM_WORLD);
 #else
   (void)d;
 #endif
@@ -70,10 +89,11 @@ void Mpi::all_sum_d(double& d)
 void Mpi::sum_d(double& d)
 {
 #if MPI_FOUND
-  double result;
-  MPI_Reduce(&d, &result, 1, MPI_DOUBLE, MPI_SUM, Mpi::main_rank,
-             MPI_COMM_WORLD);
-  d = result;
+  if (is_main_rank())
+    MPI_Reduce(MPI_IN_PLACE, &d, 1, MPI_DOUBLE, MPI_SUM, Mpi::main_rank,
+               MPI_COMM_WORLD);
+  else
+    MPI_Reduce(&d, &d, 1, MPI_DOUBLE, MPI_SUM, Mpi::main_rank, MPI_COMM_WORLD);
 #else
   (void)d;
 #endif

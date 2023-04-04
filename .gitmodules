@@ -4,3 +4,9 @@
 [submodule "extern/mINI"]
 	path = extern/mINI
 	url = https://github.com/pulzed/mINI.git
+[submodule "extern/zstr"]
+	path = extern/zstr
+	url = https://github.com/mateidavid/zstr.git
+[submodule "extern/HighFive"]
+	path = extern/HighFive
+	url = https://github.com/BlueBrain/HighFive.git

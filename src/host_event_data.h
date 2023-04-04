@@ -1,6 +1,7 @@
 #ifndef PEPPER_HOST_EVENT_DATA_H
 #define PEPPER_HOST_EVENT_DATA_H
 
+#include "config.h"
 #include "helicity.h"
 #include "math.h"
 #include "sm.h"
@@ -21,6 +22,10 @@ struct Host_event_data {
 
   // Weights
   std::vector<double> w;
+#if !CUDA_FOUND
+  int n_overweight {0};
+  double max_overweight {1.0};
+#endif
 
   // Random numbers
   std::vector<double> r;
@@ -34,6 +39,12 @@ struct Host_event_data {
   // Longitudinal momentum fractions
   std::vector<double> x1;
   std::vector<double> x2;
+
+  // Scale factors
+  std::vector<double> mu2;
+
+  // Dynamic coupling factors
+  std::vector<double> alpha_s;
 
 #if !CUDA_FOUND
   // Rapidities and azimuthal angles of final-state particles

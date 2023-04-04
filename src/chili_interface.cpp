@@ -1,7 +1,12 @@
 #include "chili_interface.h"
 #include "cuts.h"
+#include "mpi.h"
+#include "paths.h"
 #include "settings.h"
 #include "sm.h"
+#include <filesystem>
+
+namespace fs = std::filesystem;  
 
 std::vector<int> combine(int i, int j)
 {
@@ -11,7 +16,7 @@ std::vector<int> combine(int i, int j)
   if (i == 21 && j == 21)
     return {21};
   if ((i == 11 && j == -11) || (i == -11 && j == 11))
-    return {23};
+    return {22, 23};
   if (i == -j) {
     return {21};
   }
@@ -43,6 +48,10 @@ void Chili::set_model_masses(chili::Model& model)
   // Bosons
   model.Mass(21) = 0;
   model.Width(21) = 0;
+
+  model.Mass(22) = 0;
+  model.Width(22) = 0;
+
   model.Mass(23) = 91;
   model.Width(23) = 2.5;
 
@@ -143,7 +152,8 @@ chili::Cuts Chili::init_cuts(const detail::Cuts_data& cuts,
 }
 
 Chili::Chili(const Flavour_process& proc, const Settings& s)
-    : Phase_space_generator {s.e_cms}
+    : Phase_space_generator {s.e_cms},
+      seed_offset {s.seed_offset}
 {
   // init Chili model
   chili::Model model(combine);
@@ -165,9 +175,6 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
   auto mappings = chili::ConstructChannels(s.e_cms, particles, model, Chili_cuts,
                                           settings.n_s_channels);
 
-  // TODO: synchronize random number generation
-  chili::Random::Instance().Seed(4UL + Mpi::rank());
-
   // Setup integrator
   for (auto& mapping : mappings) {
     chili::Channel<chili::FourVector> channel;
@@ -186,6 +193,7 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
   // set some of the remaining multi-channel parameters
   auto& params = integrator.Parameters();
   params.max_bins = settings.max_vegas_bins;
+  params.beta = 1.0;
   params.should_optimize = true;
 
   nchannels = integrator.NChannels();
@@ -303,4 +311,23 @@ void Chili::stop_optimisation()
   ps_weight.clear();
   rans.clear();
   densities.clear();
+}
+
+void Chili::reset_rng()
+{
+  chili::Random::Instance().Seed(4UL + seed_offset + Mpi::rank());
+}
+
+void Chili::write_to_cache(const std::string& procname)
+{
+  fs::path out_path {Paths::cache + "/Chili/"};
+  fs::create_directories({out_path});
+  integrator.SaveAs(integrand, out_path.string() + procname + ".chili");
+}
+
+void Chili::read_from_cache(const std::string& procname)
+{
+  fs::path out_path {Paths::cache + "/Chili/"};
+  fs::create_directories({out_path});
+  integrator.LoadFrom(integrand, out_path.string() + procname + ".chili");
 }

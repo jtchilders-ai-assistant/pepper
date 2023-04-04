@@ -31,6 +31,7 @@ set(PEPPER_LIB_SOURCES
   utilities.cpp
   math.h
   math.cpp
+  shuffle_z_direction.h
   sm.h
   sm.cpp
   colour_summer.cpp
@@ -58,8 +59,8 @@ set(PEPPER_LIB_SOURCES
   rambo.h
   massless_rambo_kernel.h
   mass_dresser_kernel.h
-  lhapdf_interface.cpp
-  lhapdf_interface.h
+  pdf_and_alpha_s.cpp
+  pdf_and_alpha_s.h
   cuts.cpp
   cuts.h
   helicity.cpp
@@ -83,6 +84,9 @@ set(PEPPER_LIB_SOURCES
   recursion_kernel.h
   rng.cpp
   rng.h
+  scale_setter.h
+  scale_setter.cpp
+  scale_setter_kernels.h
   timing.h
   timing.cpp
   floating_point_comparisons.h
@@ -106,7 +110,7 @@ if (HDF5_FOUND)
   )
 endif()
 
-if (CHILI_FOUND)
+if (Chili_FOUND)
   set(PEPPER_LIB_SOURCES ${PEPPER_LIB_SOURCES}
     chili_interface.cpp
     chili_interface.h
@@ -116,6 +120,10 @@ endif()
 add_library(pepperlib ${PEPPER_LIB_SOURCES})
 
 target_link_libraries(pepperlib argparse)
+
+if (HepMC3_FOUND)
+  target_link_libraries(pepperlib zstr::zstr)
+endif()
 
 if (HDF5_FOUND)
   target_link_libraries(pepperlib HighFive)
@@ -134,9 +142,20 @@ if (CUDA_FOUND)
     rambo.cpp
     recursion.cpp
     rng.cpp
+    scale_setter.cpp
     unweighter.cpp
     weyl.cpp
     PROPERTIES LANGUAGE CUDA)
+  # The following is a workaround. Currently, we need to compile generator.cpp
+  # with the host compiler. But since it includes Thrust headers (via rng.h),
+  # which include pragmas unknown to the host compiler, an unknown pragma
+  # warning is issued (at least by GCC). Usually, we would anyway suppress
+  # common warnings from Thrust headers, but suppressing the "unknown-pragmas"
+  # warnings does not work on some compilers (namely, GCC v12 or below). So, we
+  # disable it via command line instead, for this source file only.
+  set_source_files_properties(
+    generator.cpp
+    PROPERTIES COMPILE_FLAGS "-Wno-unknown-pragmas")
 endif()
 
 target_compile_features(pepperlib PUBLIC cxx_std_17)
@@ -169,6 +188,8 @@ if (CUDA_FOUND)
 
   if (TARGET Thrust)
     # use modern method to add the include directory for Thrust
+    target_link_libraries(pepperlib Thrust)
+    target_link_libraries(peppercudalib Thrust)
     target_link_libraries(pepper Thrust)
   else()
     # fall back to legacy method to add the include directory for Thrust
@@ -192,9 +213,9 @@ if (NOT MPI_DISABLED)
   endif()
 endif()
 
-if (CHILI_FOUND)
-  target_link_libraries(pepper chili Channel Integrator Tools fmt spdlog)
-  target_include_directories(pepperlib PUBLIC ${CHILI_INCLUDE_DIR})
+if (Chili_FOUND)
+  target_link_libraries(pepper Chili::Chili)
+  target_link_libraries(pepperlib Chili::Chili)
 endif()
 
 if (LHAPDF_FOUND)

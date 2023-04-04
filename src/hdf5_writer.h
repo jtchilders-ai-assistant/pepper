@@ -4,6 +4,7 @@
 #include "config.h"
 #include "event_writer.h"
 #include "highfive/H5File.hpp"
+#include "highfive/H5PropertyList.hpp"
 #include <string>
 #include <unordered_map>
 
@@ -38,10 +39,10 @@ private:
   bool unweighting_disabled;
   double e_cms;
   double ew_alpha;
-  double qcd_alpha_s_mz;
 
   std::unique_ptr<HighFive::File> file;
   std::unordered_map<std::string, HighFive::DataSet> datasets;
+  HighFive::DataTransferProps transfer_props;
   int n_ptcl_max {0};
 
   // Control when the cache is flushed, either after a number of (non-zero)

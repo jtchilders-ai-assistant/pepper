@@ -1,0 +1,60 @@
+# This runcard has been used to generate the test points for the "Single
+# massless QCD-only events (H_T scale)" test case in the ME unit tests.
+# It was run with the "me" branch of the "shoeche" Sherpa fork.
+# The git-describe for the checked out commit is: v1.3.0-3774-gcd2b277d8.
+# A patch has been used to increase the output precision of the "MEWeight",
+# which is used as the reference value for test case. The patch can be found
+# under "ddbar_uubar-ht_scale.patch".
+
+(run){
+  # disable everything that goes beyond the fixed-order calculation
+  MI_HANDLER None
+  BEAM_REMNANTS 0
+  FRAGMENTATION None
+  ME_QED 0
+  YFS_MODE 0
+  SHOWER_GENERATOR None
+
+  # use the H_T scale and sum over colours, disable PDF for incoming particles
+  SCALES VAR{H_T2};
+  COLOUR_SCHEME 1
+  BEAM_1 1 45.59; BEAM_2 -1 45.59;
+
+  # use LHAPDF to evaluate alpha_s
+  USE_PDF_ALPHAS 5
+  ALPHAS_PDF_SET NNPDF30_nlo_as_0118
+  PDF_LIBRARY LHAPDFSherpa
+
+  # set parameters consistent with NNPDF30_nlo_as_0118
+  zmass:=9.1199997e+01
+  MASS[23]=zmass;
+  ALPHAS(MZ) 0.118;
+
+  # other common parameters for comparing with Pepper (but not relevant here)
+  WIDTH[23]=2.4952;
+  EW_SCHEME 0;
+  SIN2THETAW=0.23155;
+
+  # generate a single weighted event and use enough verbosity to show the
+  # "MEweight" and the momenta, that are both needed to set up a unit test in
+  # Pepper; note that you might need to increase the precision of the MEweight
+  # print in Sherpa to 8 or more digits
+  EVENT_GENERATION_MODE Weighted;
+  EVENTS 1;
+  EVT_OUTPUT 8;
+}(run);
+
+(processes){
+  Process 1 -1 -> 2 -2
+  Order (2,0);
+  ME_Generator Comix;
+  End process;
+}(processes);
+
+(selector){
+  PT 2 30 E_CMS;
+  PT -2 30 E_CMS;
+  Y 2 -5 5;
+  Y -2 -5 5;
+  DR 2 -2 0.4 1e20;
+}(selector);

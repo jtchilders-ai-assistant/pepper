@@ -39,7 +39,17 @@ public:
   virtual void set_fixed_momenta(std::vector<Vec4>);
 
   // Optionally reserve n random numbers to be generated for each event.
+  // The default implementation does nothing and returns 0.
   virtual int n_random_numbers() const { return 0; }
+
+  // Optionally reset random number generator if the phasespace uses its own.
+  // The default implementation does nothing.
+  virtual void reset_rng() {}
+
+  // Optionally write to/read from cache.
+  // The default implementations do nothing.
+  virtual void write_to_cache(const std::string& procname);
+  virtual void read_from_cache(const std::string& procname);
 
 protected:
   double e_cms;

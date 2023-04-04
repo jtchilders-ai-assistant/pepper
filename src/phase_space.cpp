@@ -6,7 +6,7 @@
 #include "utilities.h"
 #include <stdexcept>
 
-#if CHILI_FOUND
+#if Chili_FOUND
 #include "chili_interface.h"
 #endif
 
@@ -18,11 +18,11 @@ create_phase_space_generator(const Settings& s, const Flavour_process& proc)
     return std::make_unique<Rambo>(proc, s.e_cms);
   }
   else if (case_insensitive_equal(s.phase_space_settings.generator, "Chili")) {
-#if CHILI_FOUND && CUDA_FOUND
+#if Chili_FOUND && CUDA_FOUND
     throw std::invalid_argument {"Can not use Chili as phase space generator "
                                  "when CUDA is enabled, because"
                                  " Chili itself does not yet support CUDA."};
-#elif !CHILI_FOUND
+#elif !Chili_FOUND
     throw std::invalid_argument {"Can not use Chili as phase space generator "
                                  "because it has not been found"
                                  " at configuration."};
@@ -56,4 +56,14 @@ void Phase_space_generator::set_fixed_momenta(std::vector<Vec4>)
   ERROR("Fixed momenta are not supported by this phase-space generator "
         "interface. Abort.");
   abort();
+}
+
+void Phase_space_generator::write_to_cache(const std::string& procname)
+{
+  (void)procname;
+}
+
+void Phase_space_generator::read_from_cache(const std::string& procname)
+{
+  (void)procname;
 }

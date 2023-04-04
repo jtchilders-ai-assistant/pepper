@@ -55,6 +55,17 @@ public:
   double w(int evt) const { return h.w[evt]; }
   void apply_weight_prefactor(double);
 
+  // overweight events statistics (non-CUDA only for now)
+#if !CUDA_FOUND
+  int n_overweight() const { return h.n_overweight; }
+  double max_overweight() const { return h.max_overweight; }
+  void record_overweight(double abs_rel_w)
+  {
+    h.n_overweight++;
+    h.max_overweight = std::max(h.max_overweight, abs_rel_w);
+  }
+#endif
+
   double r(int evt, int i) const { return h.r[i * h.batch_size + evt]; }
 
   // Convenience methods to pick the appropriate random number for each purpose.
@@ -103,6 +114,15 @@ public:
   double& x1(int evt) { return h.x1[evt]; }
   double x1(int evt) const { return h.x1[evt]; }
 
+  double& x2(int evt) { return h.x2[evt]; }
+  double x2(int evt) const { return h.x2[evt]; }
+
+  double& mu2(int evt) { return h.mu2[evt]; }
+  double mu2(int evt) const { return h.mu2[evt]; }
+
+  double& alpha_s(int evt) { return h.alpha_s[evt]; }
+  double alpha_s(int evt) const { return h.alpha_s[evt]; }
+
 #if !CUDA_FOUND
   double& y(int evt, int ptcl) { return h.y[(ptcl - 2) * h.batch_size + evt]; }
   double y(int evt, int ptcl) const { return h.y[(ptcl - 2) * h.batch_size + evt]; }
@@ -110,9 +130,6 @@ public:
   double& phi(int evt, int ptcl) { return h.phi[(ptcl - 2) * h.batch_size + evt]; }
   double phi(int evt, int ptcl) const { return h.phi[(ptcl - 2) * h.batch_size + evt]; }
 #endif
-
-  double& x2(int evt) { return h.x2[evt]; }
-  double x2(int evt) const { return h.x2[evt]; }
 
   double& internal_e(int evt, int i)
   {
@@ -383,6 +400,7 @@ public:
   void pull_random_numbers_from_device();
   void pull_weights_from_device();
   void pull_x12_from_device();
+  void pull_scales_from_device();
   void pull_momenta_from_device();
   void pull_internal_momenta_from_device();
   void pull_current_from_device(int c);
@@ -390,6 +408,7 @@ public:
   void pull_me2_from_device();
   void pull_internal_particles_from_device();
   void pull_helicities_from_device();
+  void pull_active_helicity_configuration_indexes_from_device();
 
   void push_weights_to_device();
   void push_currents_to_device();
@@ -435,6 +454,18 @@ void configure_weight_and_me2_storage(T& data)
 {
   data.w.resize(data.batch_size, 1.0);
   data.me2.resize(data.batch_size, 1.0);
+}
+
+template <typename T>
+void configure_scale_storage(T& data)
+{
+  data.mu2.resize(data.batch_size, 1.0);
+}
+
+template <typename T>
+void configure_coupling_storage(T& data)
+{
+  data.alpha_s.resize(data.batch_size, 1.0);
 }
 
 template <typename T>
