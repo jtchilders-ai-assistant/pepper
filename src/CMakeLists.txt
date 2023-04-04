@@ -75,8 +75,6 @@ set(PEPPER_LIB_SOURCES
   vec4.h
   cvec4.h
   cvec4.cpp
-  vcl_vec4.h
-  vcl_vec4.cpp
   weyl.h
   weyl.cpp
   recursion.h
@@ -114,6 +112,13 @@ if (Chili_FOUND)
   set(PEPPER_LIB_SOURCES ${PEPPER_LIB_SOURCES}
     chili_interface.cpp
     chili_interface.h
+  )
+endif()
+
+if (VCL_ENABLED)
+  set(PEPPER_LIB_SOURCES ${PEPPER_LIB_SOURCES}
+    vcl_vec4.h
+    vcl_vec4.cpp
   )
 endif()
 

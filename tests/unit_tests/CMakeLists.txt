@@ -6,7 +6,7 @@ if (CUDA_FOUND)
     PROPERTIES LANGUAGE CUDA)
 endif()
 
-add_executable(pepper_test
+set(PEPPER_TEST_SOURCES
   # infrastructure
   main.cpp
   tests.cpp
@@ -17,10 +17,17 @@ add_executable(pepper_test
   math.cpp
   permutations.cpp
   matrix_elements.cpp
-  vcl.cpp
   # helpers
   phase_space_points.h
-)
+  )
+
+if (VCL_ENABLED)
+  set(PEPPER_TEST_SOURCES ${PEPPER_TEST_SOURCES}
+    vcl.cpp
+  )
+endif()
+
+add_executable(pepper_test ${PEPPER_TEST_SOURCES})
 target_link_libraries(pepper_test pepperlib)
 
 if (Filesystem_FOUND)

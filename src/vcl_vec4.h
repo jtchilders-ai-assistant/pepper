@@ -2,7 +2,7 @@
 #define VCL_VEC4_H
 
 #define VCL_NAMESPACE Vcl
-#include "VCL/vectorclass.h"
+#include "extern/vcl/vectorclass.h"
 
 #include "math.h"
 #include "vec3.h"
