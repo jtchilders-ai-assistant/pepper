@@ -1,8 +1,11 @@
 #ifndef VCL_VEC4_H
 #define VCL_VEC4_H
 
+#include "compiler_warning_macros.h"
+PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #define VCL_NAMESPACE Vcl
 #include "extern/vcl/vectorclass.h"
+PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 
 #include "math.h"
 #include "vec3.h"
@@ -33,6 +36,16 @@ public:
   double p_plus() const { return (*this)[0] + (*this)[3]; }
 
   double p_minus() const { return (*this)[0] - (*this)[3]; }
+
+  double p_perp() const { return std::sqrt(p_perp2()); }
+  double p_perp2() const {
+    return (*this)[1] * (*this)[1] + (*this)[2] * (*this)[2];
+  }
+
+  double m_perp() const { return std::sqrt(m_perp2()); }
+  double m_perp2() const {
+    return p_plus() * p_minus();
+  }
 
   double operator[](int i) const
   {
