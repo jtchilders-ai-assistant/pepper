@@ -43,28 +43,6 @@ public:
 
 private:
 
-  void evaluate_propagator(Event_data& evt, int i) const;
-  void evaluate_massless_boson_propagator(Event_data& evt, int i) const;
-  void evaluate_massive_boson_propagator(Event_data& evt, int i, const C& complex_mass2) const;
-  void evaluate_massless_quark_propagator(Event_data& evt, int i, Ptcl_num p) const;
-  void evaluate_massive_quark_propagator(Event_data& evt, int i, Ptcl_num p, const C& complex_mass2) const;
-
-  void evaluate_3_vertex(Event_data& evt, int i1, int i2, int i3) const;
-
-  void evaluate_ggg_vertex(Event_data& evt, int i1, int i2, int i3) const;
-
-  void evaluate_fvf_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p1, Ptcl_num p2) const;
-  void evaluate_massless_qgq_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p, const C& cpl) const;
-  void evaluate_massive_qgq_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p, const C& cpl) const;
-  void evaluate_fzf_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p) const;
-
-  void evaluate_ffv_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p) const;
-  void evaluate_massless_ffv_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p3) const;
-  void evaluate_massive_ffv_vertex(Event_data& evt, int i1, int i2, int i3, Ptcl_num p3) const;
-  void evaluate_ffz_vertex(Event_data& evt, int i1, int i2, int i3) const;
-
-  void evaluate_4_vertex(Event_data& evt, int i1, int i2, int i3, int i4) const;
-
   detail::BG_recursion_data h;
   detail::BG_recursion_data* d;
 

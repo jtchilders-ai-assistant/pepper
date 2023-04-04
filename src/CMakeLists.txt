@@ -115,6 +115,13 @@ if (Chili_FOUND)
   )
 endif()
 
+if (VCL_ENABLED)
+  set(PEPPER_LIB_SOURCES ${PEPPER_LIB_SOURCES}
+    vcl_vec4.h
+    vcl_vec4.cpp
+  )
+endif()
+
 add_library(pepperlib ${PEPPER_LIB_SOURCES})
 
 target_link_libraries(pepperlib argparse)

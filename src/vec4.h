@@ -1,12 +1,27 @@
 #ifndef PEPPER_VEC4_H
 #define PEPPER_VEC4_H
 
+#include "config.h"
+
+#if VCL_ENABLED
+
+#include "vcl_vec4.h"
+using Vec4 = Vcl_vec4;
+
+#else
+
+struct Scl_vec4;
+using Vec4 = Scl_vec4;
+
+#endif
+
 #include "cuda_utilities.h"
 #include "vec3.h"
 #include <array>
 #include <cmath>
+#include <ostream>
 
-struct Vec4 : std::array<double, 4> {
+struct Scl_vec4 : std::array<double, 4> {
   CUDA_CALLABLE 
   Vec3 vec3() const { return {(*this)[1], (*this)[2], (*this)[3]}; }
   // NOTE: The following signed_abs member function is not physical, but can be
@@ -39,45 +54,52 @@ struct Vec4 : std::array<double, 4> {
   double m_perp2() const {
     return p_plus() * p_minus();
   }
-  Vec4 operator-()
+  CUDA_CALLABLE
+  Scl_vec4 operator-()
   {
     return {-(*this)[0], -(*this)[1], -(*this)[2], -(*this)[3]};
   }
   CUDA_CALLABLE 
-  Vec4& operator+=(const Vec4& rhs)
+  Scl_vec4& operator+=(const Scl_vec4& rhs)
   {
     for (int i {0}; i < 4; ++i)
       (*this)[i] += rhs[i];
     return *this;
   }
   CUDA_CALLABLE 
-  Vec4& operator-=(const Vec4& rhs)
+  Scl_vec4& operator-=(const Scl_vec4& rhs)
   {
     for (int i {0}; i < 4; ++i)
       (*this)[i] -= rhs[i];
     return *this;
   }
   CUDA_CALLABLE 
-  Vec4& operator*=(double rhs)
+  Scl_vec4& operator*=(double rhs)
   {
     for (int i {0}; i < 4; ++i)
       (*this)[i] *= rhs;
     return *this;
   }
   CUDA_CALLABLE 
-  friend Vec4 operator*(Vec4 lhs, double rhs) { return lhs *= rhs; }
+  friend Scl_vec4 operator*(Scl_vec4 lhs, double rhs) { return lhs *= rhs; }
   CUDA_CALLABLE 
-  friend Vec4 operator*(double lhs, Vec4 rhs) { return rhs *= lhs; }
+  friend Scl_vec4 operator*(double lhs, Scl_vec4 rhs) { return rhs *= lhs; }
   CUDA_CALLABLE 
-  friend Vec4 operator+(Vec4 lhs, const Vec4& rhs) { return lhs += rhs; }
+  friend Scl_vec4 operator+(Scl_vec4 lhs, const Scl_vec4& rhs) { return lhs += rhs; }
   CUDA_CALLABLE 
-  friend Vec4 operator-(Vec4 lhs, const Vec4& rhs) { return lhs -= rhs; }
+  friend Scl_vec4 operator-(Scl_vec4 lhs, const Scl_vec4& rhs) { return lhs -= rhs; }
   CUDA_CALLABLE 
-  friend double operator*(const Vec4& lhs, const Vec4& rhs)
+  friend double operator*(const Scl_vec4& lhs, const Scl_vec4& rhs)
   {
     return lhs[0] * rhs[0] - lhs[1] * rhs[1] - lhs[2] * rhs[2] -
            lhs[3] * rhs[3];
   };
+
+  friend std::ostream& operator<<(std::ostream& o, const Scl_vec4& v)
+  {
+    return o << "(" << v[0] << ", " << v[1] << ", " << v[2] << ", " << v[3] << ")";
+  }
+  
 };
 
 #endif
