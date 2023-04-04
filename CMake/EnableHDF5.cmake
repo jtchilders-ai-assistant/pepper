@@ -1,6 +1,7 @@
 if (NOT HDF5_DISABLED)
 
-  find_package(HDF5 QUIET COMPONENTS CXX)
+  set(HDF5_PREFER_PARALLEL true)
+  find_package(HDF5 QUIET)
 
   if (HDF5_FOUND)
 
