@@ -40,6 +40,7 @@ include(CMake/EnableHepMC3.cmake)
 include(CMake/EnableHDF5.cmake)
 include(CMake/EnableChili.cmake)
 include(CMake/EnableLHAPDF.cmake)
+include(CMake/EnableVCL.cmake)  # this must come after EnableCUDAAndThrust
 
 add_subdirectory(extern/argparse)
 
