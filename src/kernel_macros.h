@@ -83,6 +83,15 @@
       KERNEL(EVT, i, ##__VA_ARGS__);                                           \
     });                                                                        \
   }
+#define RUN_TEST2_KERNEL(KERNEL, EVT, ...)                                      \
+  {                                                                            \
+    const int batch_size {EVT.batch_size()};                                   \
+    const auto& _evt = EVT.h;                                                  \
+    Kokkos::RangePolicy policy(Kokkos::DefaultExecutionSpace(),0,batch_size);  \
+    Kokkos::parallel_for("test_kernel",policy, KOKKOS_LAMBDA(const int& i){    \
+      KERNEL(_evt, i, ##__VA_ARGS__);                                           \
+    });                                                                        \
+  }
 #endif
 
 // Now, do the same, but to dispatch over helicity blocks.

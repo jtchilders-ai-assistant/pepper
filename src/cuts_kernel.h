@@ -9,17 +9,17 @@
 #include "sm.h"
 #include <cmath>
 
-CUDA_CALLABLE
-inline void cuts_kernel(const KERNEL_EVT_DATA_T& evt, int i,
+KOKKOS_INLINE_FUNCTION
+void cuts_kernel(const Host_event_data& evt, int i,
                         const detail::Cuts_data& cuts)
 {
-  evt.w(i,1.0);
+  evt.w(i) = 1.0;
 
   // check if momentum is valid
   // TODO: We must check with the Chili authors, if we should discard such
   // points, or count them as zeros (as we do here).
   if (std::isnan(evt.e(i, 0))) {
-    evt.w(i, 0.0);
+    evt.w(i) = 0.0;
     return;
   }
   // check if invariant masses of incoming partons is "small" enough
@@ -27,11 +27,11 @@ inline void cuts_kernel(const KERNEL_EVT_DATA_T& evt, int i,
               evt.py(i, 0) * evt.py(i, 1) - evt.pz(i, 0) * evt.pz(i, 1);
   if ((m2 > cuts.e_cms * cuts.e_cms) ||
       (-evt.e(i, 0) > cuts.e_cms / 2. || -evt.e(i, 1) > cuts.e_cms / 2.)) {
-    evt.w(i, 0.0);
+    evt.w(i) = 0.0;
     return;
   }
 
-  const int n_ptcl {evt.n_ptcl()};
+  const int n_ptcl {evt.n_ptcl};
 
   // check (pseudo-)rapidity, which are the same in the massless case we
   // consider here
@@ -42,9 +42,9 @@ inline void cuts_kernel(const KERNEL_EVT_DATA_T& evt, int i,
     // the invariant mass cut below.
     if (!is_jet(evt.ptcl(p)))
       continue;
-    evt.y(i, p, 0.5 * std::log((evt.e(i, p) + evt.pz(i, p)) / (evt.e(i, p) - evt.pz(i, p))));
-    if (std::abs(evt.y(i, p)) > cuts.nu_max) {
-      evt.w(i,0.0);
+    evt.y(i, p - 2) = 0.5 * std::log((evt.e(i, p) + evt.pz(i, p)) / (evt.e(i, p) - evt.pz(i, p)));
+    if (std::abs(evt.y(i, p - 2)) > cuts.nu_max) {
+      evt.w(i) = 0.0;
       return;
     }
   }
@@ -57,12 +57,12 @@ inline void cuts_kernel(const KERNEL_EVT_DATA_T& evt, int i,
                                 evt.py(i, p) * evt.py(i, p));
     // check transverse momentum
     if (pT < cuts.pT_min) {
-      evt.w(i,0.0);
+      evt.w(i) = 0.0;
       return;
     }
-    evt.phi(i, p, std::atan2(evt.py(i, p), evt.px(i, p)));
-    if (evt.phi(i, p) < 0.0) {
-      evt.phi(i, p, evt.phi(i, p) + 2.0 * M_PI);
+    evt.phi(i, p - 2) = std::atan2(evt.py(i, p), evt.px(i, p));
+    if (evt.phi(i, p - 2) < 0.0) {
+      evt.phi(i, p - 2) = evt.phi(i, p - 2) + 2.0 * M_PI;
     }
   }
 
@@ -70,13 +70,13 @@ inline void cuts_kernel(const KERNEL_EVT_DATA_T& evt, int i,
   for (int p {2}; p < n_ptcl; p++) {
     for (int other_p {p + 1}; other_p < n_ptcl; other_p++) {
       // only check dR between jets
-      if (!(is_jet(evt.ptcl(p)) && is_jet(evt.ptcl(other_p))))
+      if (!(is_jet(evt.ptcl(p)) && is_jet(evt.ptcl(other_p - 2))))
         continue;
-      const double dy = evt.y(i, p) - evt.y(i, other_p);
-      const double dphi = evt.phi(i, p) - evt.phi(i, other_p);
+      const double dy = evt.y(i, p - 2) - evt.y(i, other_p - 2);
+      const double dphi = evt.phi(i, p - 2) - evt.phi(i, other_p - 2);
       const double dR = std::sqrt(dy * dy + dphi * dphi);
       if (dR < cuts.dR_min) {
-        evt.w(i, 0.0);
+        evt.w(i) = 0.0;
         return;
       }
     }
@@ -100,7 +100,7 @@ inline void cuts_kernel(const KERNEL_EVT_DATA_T& evt, int i,
                  square(evt.py(i, p1) + evt.py(i, p2)) -
                  square(evt.pz(i, p1) + evt.pz(i, p2))};
     if (ll_m2 < cuts.ll_m2_min || cuts.ll_m2_max < ll_m2) {
-      evt.w(i, 0.0);
+      evt.w(i) = 0.0;
       return;
     }
   }
