@@ -10,7 +10,7 @@
 CUDA_CALLABLE inline void unweight_kernel(const KERNEL_EVT_DATA_T& evt, int i,
                                           double w_max)
 {
-  if (evt.h.w(i) == 0.0) {
+  if (evt.w(i) == 0.0) {
     return;
   }
   double rel_w {evt.w(i) * evt.me2(i) / w_max};
@@ -32,7 +32,7 @@ CUDA_CALLABLE inline void unweight_kernel(const KERNEL_EVT_DATA_T& evt, int i,
     evt.h.me2(i) = sign * std::max(1.0, rel_w) * w_max / evt.w(i);
   }
   else {
-    evt.h.w(i) = 0.0;
+    evt.w(i,0.0);
   }
 }
 DEFINE_CUDA_KERNEL_NARGS_1(unweight_kernel, double, w_max);

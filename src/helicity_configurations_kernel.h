@@ -32,7 +32,7 @@ set_random_helicities_kernel(KERNEL_EVT_DATA_T& evt, int b)
 }
 DEFINE_CUDA_KERNEL_NARGS_0(set_random_helicities_kernel);
 
-CUDA_CALLABLE inline void
+KOKKOS_INLINE_FUNCTION void
 construct_external_state_kernel(const KERNEL_EVT_DATA_T& evt, int i, int p,
                                 Ptcl_num ptcl, Helicity storage_helicity)
 {

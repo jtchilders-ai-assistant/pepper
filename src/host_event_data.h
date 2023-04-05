@@ -46,7 +46,53 @@ struct Host_event_data {
       // flav_channels(Kokkos::ViewAllocateWithoutInitializing("flav_channels"),0)
       {
         Kokkos::deep_copy(max_overweight,1.0);
+        
       };
+      // KOKKOS_INLINE_FUNCTION Host_event_data(const Host_event_data& h):
+      // w(h.w),
+      // n_overweight(h.n_overweight),
+      // max_overweight(h.max_overweight),
+      // r(h.r),
+
+      // e(h.e),
+      // px(h.px),
+      // py(h.py),
+      // pz(h.pz),
+
+      // x1(h.x1),
+      // x2(h.x2),
+
+      // y(h.y),
+      // phi(h.phi),
+
+      // c0(h.c0),
+      // c1(h.c1),
+      // c2(h.c2),
+      // c3(h.c3),
+
+      // ptcl(h.ptcl),
+      // hels(h.hels),
+      // hel_conf_idx(h.hel_conf_idx),
+      // active_hel_conf_idx(h.active_hel_conf_idx),
+      // active_hels(h.active_hels),
+      // hel_selection_weights(h.hel_selection_weights),
+
+      // me_real(h.me_real),
+      // me_imag(h.me_imag),
+      // me2(h.me2)
+      // {
+      //   batch_size = h.batch_size;
+      //   n_phase_space_random_numbers = h.n_phase_space_random_numbers;
+      //   n_helicity_blocks = h.n_helicity_blocks;
+      //   n_active_helicities = h.n_active_helicities;
+      //   n_ptcl = h.n_ptcl;
+      //   n_perm = h.n_perm;
+      //   n_internal_states = h.n_internal_states;
+      //   n_external_states = h.n_external_states;
+      //   n_external_helicity_states = h.n_external_helicity_states;
+      //   n_me = h.n_me;
+
+      // };
 
   int batch_size;
   int n_phase_space_random_numbers;

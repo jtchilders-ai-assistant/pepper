@@ -57,8 +57,8 @@ public:
 
   int batch_size() const { return h.batch_size; }
   int n_helicity_blocks() const { return h.n_helicity_blocks; }
-  int n_ptcl() const { return h.n_ptcl; }
-  int n_active_helicities() const { return h.n_active_helicities; }
+  KOKKOS_INLINE_FUNCTION int n_ptcl() const { return h.n_ptcl; }
+  KOKKOS_INLINE_FUNCTION int n_active_helicities() const { return h.n_active_helicities; }
 
   double xs_sum() const;
   double xs2_sum() const;
@@ -67,6 +67,7 @@ public:
 
   // double& w(const int& evt) { return h.w[evt]; }
   KOKKOS_INLINE_FUNCTION double w(const int& evt) const { return h.w[evt]; }
+  KOKKOS_INLINE_FUNCTION void w(const int& evt,const double& val) const { h.w[evt] = val; }
   // void apply_weight_prefactor(double);
 
   // overweight events statistics (non-CUDA only for now)
@@ -389,8 +390,9 @@ public:
   KOKKOS_INLINE_FUNCTION void me2(const int& evt,const double& val) const { h.me2[evt] = val; }
   void apply_me2_prefactor(const double& fac)
   {
+    const auto& me2 = h.me2;
     Kokkos::parallel_for("apply_me2_prefactor",h.me2.extent(0),KOKKOS_LAMBDA(const int& i){
-      h.me2[i] = h.me2[i] * fac;
+      me2[i] = me2[i] * fac;
     });
   }
 

@@ -68,7 +68,8 @@ Massless_rambo::Massless_rambo(const Flavour_process& proc, double _e_cms)
 void Massless_rambo::fill_momenta(Event_data& evt) const
 {
   Timer timer;
-  RUN_TEST_KERNEL(massless_rambo_fill_momenta_kernel, evt, e_cms);
+  const auto& _e_cms = e_cms;
+  RUN_TEST_KERNEL(massless_rambo_fill_momenta_kernel, evt, _e_cms);
   fill_momenta_duration += timer.elapsed();
 }
 
