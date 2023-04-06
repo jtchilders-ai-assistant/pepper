@@ -261,6 +261,7 @@ void Process::stop_optimisation()
   if (should_write_cached_results && Mpi::is_main_rank()) {
     fs::path evtgen_path {Paths::cache + "/event_generation"};
     std::ofstream file {evtgen_path.string()};
+    file.precision(18);
 
     file << _expected_efficiency << '\n';
 
@@ -274,8 +275,9 @@ void Process::stop_optimisation()
     for (int i {0}; i < _n_procs; ++i) {
       const int n_hel_enabled {helicities_masks[i].n_enabled()};
       file << n_hel_enabled << '\n';
-      for (int j {0}; j < n_hel_enabled; ++j)
+      for (int j {0}; j < n_hel_enabled; ++j) {
         file << procs[i].helicity_selection_weight(j) << '\n';
+      }
     }
 
     // let the phasespace generator write to its cache (if any)
@@ -310,6 +312,7 @@ void Process::stop_integration()
   if (should_write_cached_results && Mpi::is_main_rank()) {
     fs::path unweighting_path {Paths::cache + "/event_unweighting"};
     std::ofstream file {unweighting_path.string()};
+    file.precision(18);
 
     file << _expected_efficiency << '\n';
 
@@ -560,9 +563,13 @@ void Process::set_selection_weights_from_weight_maxima()
 
 void Process::set_selection_weights_from_stream(std::istream& s)
 {
+  double sum {0.0};
   for (int i{0}; i < _n_procs; ++i) {
     s >> selection_weights[i];
+    sum += selection_weights[i];
   }
+  for (int i {0}; i < _n_procs; ++i)
+    selection_weights[i] /= sum;
 }
 
 void Process::write_selection_weights_to_stream(std::ostream& s)
