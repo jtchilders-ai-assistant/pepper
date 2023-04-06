@@ -168,8 +168,14 @@ Process::Process(Settings& s, const SM_parameters& sm)
       for (int i {0}; i < _n_procs; ++i) {
         int n_hel_enabled {0};
         file >> n_hel_enabled;
-        for (int j {0}; j < n_hel_enabled; ++j)
+        double sum {0.0};
+        for (int j {0}; j < n_hel_enabled; ++j) {
           file >> procs[i].helicity_selection_weight(j);
+          sum += procs[i].helicity_selection_weight(j);
+        }
+        for (int j {0}; j < n_hel_enabled; ++j) {
+          procs[i].helicity_selection_weight(j) /= sum;
+        }
       }
 
       // let the phasespace generator read in its cache (if any)
