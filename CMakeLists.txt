@@ -48,32 +48,7 @@ if (HepMC3_FOUND)
   add_subdirectory(extern/zstr)
 endif()
 
-if (NOT GENERATOR_IS_MULTI_CONFIG)
-  message(STATUS "This is a ${CMAKE_BUILD_TYPE} build.")
-endif()
-
-# For reference, the default CMake configurations and their initial flags are:
-#
-# - Release="-O3 -DNDEBUG"
-# - Debug="-g"
-# - RelWithDebInfo="-O2 -g -DNDEBUG"
-# - MinSizeRel="-Os -DNDEBUG"
-#
-# This information has been found using:
-#
-#include(CMakePrintHelpers)
-#cmake_print_variables(CMAKE_CXX_FLAGS_RELEASE
-#  CMAKE_CXX_FLAGS_DEBUG
-#  CMAKE_CXX_FLAGS_RELWITHDEBINFO
-#  CMAKE_CXX_FLAGS_MINSIZEREL)
-#
-# Below, we define our own, "Trace", which is suited e.g. to generate flame graphs.
-
-add_compile_options(
-  -Wall -Wextra -Wshadow
-  $<$<CONFIG:Trace>:-O2>
-  $<$<CONFIG:Trace>:-g>
-  $<$<CONFIG:Trace>:-fno-omit-frame-pointer>)
+include(CMake/ConfigureBuildType.cmake)
 
 include_directories(.)
 include_directories(BEFORE SYSTEM src/boost)
