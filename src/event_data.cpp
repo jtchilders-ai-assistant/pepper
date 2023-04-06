@@ -284,6 +284,7 @@ std::ostream& operator<<(std::ostream& os, const Event_data& evt)
   os << "  hel conf idx: " << evt.h.hel_conf_idx << '\n';
   os << "  active hel conf idx: " << evt.h.active_hel_conf_idx << '\n';
   os << "  active hels: " << evt.h.active_hels << '\n';
+  os << "  sel weights: " << evt.h.hel_selection_weights << '\n';
   os << "  me_real: " << evt.h.me_real << '\n';
   os << "  me_imag: " << evt.h.me_imag << '\n';
   os << "  me2: " << evt.h.me2 << '\n';
