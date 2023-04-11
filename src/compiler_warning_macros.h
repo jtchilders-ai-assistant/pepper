@@ -111,6 +111,7 @@
 // https://gcc.gnu.org/bugzilla/show_bug.cgi?id=53431
 #define PEPPER_GCC_SUPPRESS_COMMON_WARNINGS                                       \
   PEPPER_GCC_9_SUPPRESS_COMMON_WARNINGS                                           \
+  PEPPER_GCC_SUPPRESS_WARNING("-Wattributes")                                     \
   PEPPER_GCC_SUPPRESS_WARNING("-Wshadow")                                         \
   PEPPER_GCC_SUPPRESS_WARNING("-Wunknown-pragmas")
 
