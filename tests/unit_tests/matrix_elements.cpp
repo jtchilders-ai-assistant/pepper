@@ -1,5 +1,6 @@
 #include "tests.h"
 
+#include "config.h"
 #include "src/cuda_utilities.h"
 #include "src/cuts.h"
 #include "src/event_data.h"
@@ -469,6 +470,7 @@ DOCTEST_TEST_CASE("Single massless single lepton-pair events")
   print_footer();
 }
 
+#if LHAPDF_FOUND
 DOCTEST_TEST_CASE("Single massless QCD-only events (H_T scale)")
 {
   print_header("Massless 2->n QCD processes (H_T scale)");
@@ -483,3 +485,4 @@ DOCTEST_TEST_CASE("Single massless QCD-only events (H_T scale)")
 
   print_footer();
 }
+#endif

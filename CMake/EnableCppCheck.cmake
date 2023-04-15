@@ -1,8 +1,9 @@
-find_program(CMAKE_CXX_CPPCHECK NAMES cppcheck)
-if (CMAKE_CXX_CPPCHECK)
+find_program(CPPCHECK_COMMAND NAMES cppcheck)
+if (CPPCHECK_COMMAND)
   message(STATUS "This build will check source files using cppcheck.")
-  list(
-    APPEND CMAKE_CXX_CPPCHECK
+  set(
+    CMAKE_CXX_CPPCHECK
+    "${CPPCHECK_COMMAND}"
     "--quiet"
     # ignore errors in external code
     "--suppress=*:${CMAKE_SOURCE_DIR}/tests/unit_tests/doctest.h"
