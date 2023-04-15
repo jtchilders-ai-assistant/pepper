@@ -143,10 +143,14 @@ chili::Cuts Chili::init_cuts(const detail::Cuts_data& cuts,
   }
 
   // internal etamax cut
-  // TODO: do we need to be able to read this in?
-  double etamax = 99;
-  for (size_t i = 0; i < particles.size(); ++i)
-    internal_cuts.etamax[1 << i] = etamax;
+  for (size_t i = 0; i < particles.size(); ++i) {
+    if (is_jet(particles[i])) {
+      internal_cuts.etamax[1 << i] = cuts.nu_max;
+    }
+    else {
+      internal_cuts.etamax[1 << i] = 99.0;
+    }
+  }
 
   return internal_cuts;
 }
