@@ -1,7 +1,6 @@
 #ifndef PEPPER_CHILI_INTERFACE_H
 #define PEPPER_CHILI_INTERFACE_H
 
-#include "config.h"
 #include "event_data.h"
 #include "phase_space.h"
 #include "flavour_process.h"
@@ -9,12 +8,12 @@
 // Chili includes
 #include "compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
-#include "Chili/Channel/Channel.hh"
-#include "Chili/Channel/ChannelNode.hh"
-#include "Chili/Channel/Integrand.hh"
-#include "Chili/Channel/MultiChannel.hh"
-#include "Chili/Model/Model.hh"
-#include "Chili/Tools/Cuts.hh"
+#include "Channel/Channel.hh"
+#include "Channel/ChannelNode.hh"
+#include "Channel/Integrand.hh"
+#include "Channel/MultiChannel.hh"
+#include "Model/Model.hh"
+#include "Tools/Cuts.hh"
 PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 
 namespace detail {
@@ -33,11 +32,6 @@ public:
   void add_training_data(Event_data&) override;
   void optimise() override;
   void stop_optimisation() override;
-
-  void reset_rng() override;
-
-  void write_to_cache(const std::string& procname) override;
-  void read_from_cache(const std::string& procname) override;
 
 private:
 
@@ -59,8 +53,6 @@ private:
   int nchannels;
   int ndims;
   bool need_init {true};
-
-  int seed_offset;
 
   // 'working' vector
   mutable std::vector<double> train_data;

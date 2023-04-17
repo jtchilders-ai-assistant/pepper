@@ -59,8 +59,8 @@ set(PEPPER_LIB_SOURCES
   rambo.h
   massless_rambo_kernel.h
   mass_dresser_kernel.h
-  pdf_and_alpha_s.cpp
-  pdf_and_alpha_s.h
+  lhapdf_interface.cpp
+  lhapdf_interface.h
   cuts.cpp
   cuts.h
   helicity.cpp
@@ -82,9 +82,6 @@ set(PEPPER_LIB_SOURCES
   recursion_kernel.h
   rng.cpp
   rng.h
-  scale_setter.h
-  scale_setter.cpp
-  scale_setter_kernels.h
   timing.h
   timing.cpp
   floating_point_comparisons.h
@@ -111,17 +108,10 @@ if (HDF5_FOUND)
   )
 endif()
 
-if (Chili_FOUND)
+if (CHILI_FOUND)
   set(PEPPER_LIB_SOURCES ${PEPPER_LIB_SOURCES}
     chili_interface.cpp
     chili_interface.h
-  )
-endif()
-
-if (VCL_ENABLED)
-  set(PEPPER_LIB_SOURCES ${PEPPER_LIB_SOURCES}
-    vcl_vec4.h
-    vcl_vec4.cpp
   )
 endif()
 
@@ -150,20 +140,9 @@ if (PEPPER_CUDA_FOUND)
     rambo.cpp
     recursion.cpp
     rng.cpp
-    scale_setter.cpp
     unweighter.cpp
     weyl.cpp
     PROPERTIES LANGUAGE CUDA)
-  # The following is a workaround. Currently, we need to compile generator.cpp
-  # with the host compiler. But since it includes Thrust headers (via rng.h),
-  # which include pragmas unknown to the host compiler, an unknown pragma
-  # warning is issued (at least by GCC). Usually, we would anyway suppress
-  # common warnings from Thrust headers, but suppressing the "unknown-pragmas"
-  # warnings does not work on some compilers (namely, GCC v12 or below). So, we
-  # disable it via command line instead, for this source file only.
-  set_source_files_properties(
-    generator.cpp
-    PROPERTIES COMPILE_FLAGS "-Wno-unknown-pragmas")
 endif()
 
 target_compile_features(pepperlib PUBLIC cxx_std_17)
@@ -181,14 +160,14 @@ endif()
 if (PEPPER_CUDA_FOUND)
 
   add_library(peppercudalib
-    # device_colour_factors_data.cu
-    # device_colour_factors_data.cuh
-    # device_event_data.cu
-    # device_event_data.cuh
-    # event_data.cu
-    # device_permutations.cu
-    # device_permutations.cuh
-    # permutations.cu
+    device_colour_factors_data.cu
+    device_colour_factors_data.cuh
+    device_event_data.cu
+    device_event_data.cuh
+    event_data.cu
+    device_permutations.cu
+    device_permutations.cuh
+    permutations.cu
     rambo.cu
     rng.cu
     sm.cu
@@ -225,9 +204,9 @@ if (NOT MPI_DISABLED)
   endif()
 endif()
 
-if (Chili_FOUND)
-  target_link_libraries(pepper Chili::Chili)
-  target_link_libraries(pepperlib Chili::Chili)
+if (CHILI_FOUND)
+  target_link_libraries(pepper chili Channel Integrator Tools fmt spdlog)
+  target_include_directories(pepperlib PUBLIC ${CHILI_INCLUDE_DIR})
 endif()
 
 if (LHAPDF_FOUND)

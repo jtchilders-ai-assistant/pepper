@@ -1,12 +1,7 @@
 #include "chili_interface.h"
 #include "cuts.h"
-#include "mpi.h"
-#include "paths.h"
 #include "settings.h"
 #include "sm.h"
-#include <filesystem>
-
-namespace fs = std::filesystem;  
 
 std::vector<int> combine(int i, int j)
 {
@@ -143,21 +138,16 @@ chili::Cuts Chili::init_cuts(const detail::Cuts_data& cuts,
   }
 
   // internal etamax cut
-  for (size_t i = 0; i < particles.size(); ++i) {
-    if (is_jet(particles[i])) {
-      internal_cuts.etamax[1 << i] = cuts.nu_max;
-    }
-    else {
-      internal_cuts.etamax[1 << i] = 99.0;
-    }
-  }
+  // TODO: do we need to be able to read this in?
+  double etamax = 99;
+  for (size_t i = 0; i < particles.size(); ++i)
+    internal_cuts.etamax[1 << i] = etamax;
 
   return internal_cuts;
 }
 
 Chili::Chili(const Flavour_process& proc, const Settings& s)
-    : Phase_space_generator {s.e_cms},
-      seed_offset {s.seed_offset}
+    : Phase_space_generator {s.e_cms}
 {
   // init Chili model
   chili::Model model(combine);
@@ -178,6 +168,9 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
   // construct channels, last number is the number of s-channels
   auto mappings = chili::ConstructChannels(s.e_cms, particles, model, Chili_cuts,
                                           settings.n_s_channels);
+
+  // TODO: synchronize random number generation
+  chili::Random::Instance().Seed(4UL + Mpi::rank());
 
   // Setup integrator
   for (auto& mapping : mappings) {
@@ -315,23 +308,4 @@ void Chili::stop_optimisation()
   ps_weight.clear();
   rans.clear();
   densities.clear();
-}
-
-void Chili::reset_rng()
-{
-  chili::Random::Instance().Seed(4UL + seed_offset + Mpi::rank());
-}
-
-void Chili::write_to_cache(const std::string& procname)
-{
-  fs::path out_path {Paths::cache + "/Chili/"};
-  fs::create_directories({out_path});
-  integrator.SaveAs(integrand, out_path.string() + procname + ".chili");
-}
-
-void Chili::read_from_cache(const std::string& procname)
-{
-  fs::path out_path {Paths::cache + "/Chili/"};
-  fs::create_directories({out_path});
-  integrator.LoadFrom(integrand, out_path.string() + procname + ".chili");
 }
