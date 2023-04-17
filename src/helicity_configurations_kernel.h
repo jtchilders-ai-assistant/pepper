@@ -13,13 +13,14 @@
 
 #include <cassert>
 
-CUDA_CALLABLE inline void
-set_random_helicities_kernel(KERNEL_EVT_DATA_T& evt, int b)
+template<typename event_type>
+KOKKOS_INLINE_FUNCTION void
+set_random_helicities_kernel(event_type& evt, int b)
 {
   int active_hel_conf_idx = -1;
   double sum = 0;
   for (int i {0}; i < evt.n_active_helicities(); ++i) {
-    sum += evt.helicity_selection_weight(i);
+    sum += evt.hel_selection_weights(i);
     if(evt.r_hel(b) < sum){
       active_hel_conf_idx = i;
       break;
@@ -27,14 +28,16 @@ set_random_helicities_kernel(KERNEL_EVT_DATA_T& evt, int b)
   }
   assert(active_hel_conf_idx >= 0);
 
-  evt.set_hel_conf_idx(b, evt.active_hel(active_hel_conf_idx));
-  evt.set_active_hel_conf_idx(b, active_hel_conf_idx);
+  evt.hel_conf_idx(b) = evt.active_hels(active_hel_conf_idx);
+  evt.active_hel_conf_idx(b) = active_hel_conf_idx;
 }
 DEFINE_CUDA_KERNEL_NARGS_0(set_random_helicities_kernel);
 
+template<typename event_data>
 KOKKOS_INLINE_FUNCTION void
-construct_external_state_kernel(const KERNEL_EVT_DATA_T& evt, int i, int p,
-                                Ptcl_num ptcl, Helicity storage_helicity)
+construct_external_state_kernel(const event_data& evt, int i, int p,
+                                Ptcl_num ptcl, Helicity storage_helicity,
+                                const sm_properties& smprop)
 {
 
   Helicity physics_helicity {storage_helicity};
@@ -49,7 +52,7 @@ construct_external_state_kernel(const KERNEL_EVT_DATA_T& evt, int i, int p,
     evt.set_c(i, p, j, storage_helicity);
   }
   else {
-    if (mass(ptcl) > 0.0) {
+    if (smprop.mass(ptcl) > 0.0) {
       const CVec4 s {build_massive_spinor(evt.p(i, p), physics_helicity, ptcl)};
       evt.set_c(i, p, s, storage_helicity);
     }
@@ -60,9 +63,10 @@ construct_external_state_kernel(const KERNEL_EVT_DATA_T& evt, int i, int p,
     }
   }
 }
-DEFINE_CUDA_KERNEL_NARGS_3(construct_external_state_kernel,
+DEFINE_CUDA_KERNEL_NARGS_4(construct_external_state_kernel,
                            int, p,
                            Ptcl_num, ptcl,
-                           Helicity, helicity);
+                           Helicity, helicity,
+                           const sm_properties&, smprop);
 
 #endif

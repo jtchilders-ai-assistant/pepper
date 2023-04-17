@@ -58,7 +58,7 @@ public:
   int batch_size() const { return h.batch_size; }
   int n_helicity_blocks() const { return h.n_helicity_blocks; }
   KOKKOS_INLINE_FUNCTION int n_ptcl() const { return h.n_ptcl; }
-  KOKKOS_INLINE_FUNCTION int n_active_helicities() const { return h.n_active_helicities; }
+  KOKKOS_INLINE_FUNCTION int n_active_helicities() const { return h.n_active_helicities(); }
 
   double xs_sum() const;
   double xs2_sum() const;
@@ -66,320 +66,321 @@ public:
   int n_nonzero() const;
 
   // double& w(const int& evt) { return h.w[evt]; }
-  KOKKOS_INLINE_FUNCTION double w(const int& evt) const { return h.w[evt]; }
-  KOKKOS_INLINE_FUNCTION void w(const int& evt,const double& val) const { h.w[evt] = val; }
-  // void apply_weight_prefactor(double);
+  // KOKKOS_INLINE_FUNCTION double w(const int& evt) const { return h.w[evt]; }
+  // KOKKOS_INLINE_FUNCTION void w(const int& evt,const double& val) const { h.w[evt] = val; }
+  void apply_weight_prefactor(double);
 
   // overweight events statistics (non-CUDA only for now)
 #if !PEPPER_CUDA_FOUND
-  KOKKOS_INLINE_FUNCTION int n_overweight() const { return h.n_overweight(); }
-  KOKKOS_INLINE_FUNCTION double max_overweight() const { return h.max_overweight(); }
-  KOKKOS_INLINE_FUNCTION void record_overweight(const double abs_rel_w) const
-  {
-    h.n_overweight() = h.n_overweight() + 1;
-    h.max_overweight() = std::max(h.max_overweight(), abs_rel_w);
-  }
+  // KOKKOS_INLINE_FUNCTION int n_overweight() const { return h.n_overweight(); }
+  // KOKKOS_INLINE_FUNCTION double max_overweight() const { return h.max_overweight(); }
+  // KOKKOS_INLINE_FUNCTION void record_overweight(const double abs_rel_w) const
+  // {
+  //   h.n_overweight() = h.n_overweight() + 1;
+  //   h.max_overweight() = std::max(h.max_overweight(), abs_rel_w);
+  // }
 #endif
 
-  KOKKOS_INLINE_FUNCTION double r(const int& evt, const int& i) const { return h.r[i * h.batch_size + evt]; }
+  // KOKKOS_INLINE_FUNCTION double r(const int& evt, const int& i) const { return h.r[i * h.batch_size + evt]; }
 
   // Convenience methods to pick the appropriate random number for each purpose.
-  double r_rambo(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
-  double r_proc() const { return r(0, h.n_phase_space_random_numbers + 1); }
-  double r_flav_proc() const { return r(1, h.n_phase_space_random_numbers + 1); }
-  double r_hel(int block) const { return r(block + 2, h.n_phase_space_random_numbers + 1); }
-  double r_unweighting(const int& evt) const { return r(evt, h.n_phase_space_random_numbers); }
+  // double r_rambo(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
+  // double r_proc() const { return r(0, h.n_phase_space_random_numbers + 1); }
+  // double r_flav_proc() const { return r(1, h.n_phase_space_random_numbers + 1); }
+  // double r_hel(int block) const { return r(block + 2, h.n_phase_space_random_numbers + 1); }
+  // double r_unweighting(const int& evt) const { return r(evt, h.n_phase_space_random_numbers); }
 
-  Vec4 p(const int& evt, const int& ptcl) const
-  {
-    return {e(evt, ptcl), px(evt, ptcl), py(evt, ptcl), pz(evt, ptcl)};
-  }
-  Vec4 internal_p(const int& evt, const int& i) const
-  {
-    return {internal_e(evt, i), internal_px(evt, i), internal_py(evt, i),
-            internal_pz(evt, i)};
-  }
+  // Vec4 p(const int& evt, const int& ptcl) const
+  // {
+  //   return {e(evt, ptcl), px(evt, ptcl), py(evt, ptcl), pz(evt, ptcl)};
+  // }
+  // Vec4 internal_p(const int& evt, const int& i) const
+  // {
+  //   return {internal_e(evt, i), internal_px(evt, i), internal_py(evt, i),
+  //           internal_pz(evt, i)};
+  // }
 
   // double& e(const int& evt, const int& ptcl) { return h.e[ptcl * h.batch_size + evt]; }
-  KOKKOS_INLINE_FUNCTION double e(const int& evt, const int& ptcl) const { return h.e(evt,ptcl); }
-  KOKKOS_INLINE_FUNCTION void e(const int& evt, const int& ptcl,const double& val) const { h.e(evt,ptcl) = val; }
+//   KOKKOS_INLINE_FUNCTION double e(const int& evt, const int& ptcl) const { return h.e(evt,ptcl); }
+//   KOKKOS_INLINE_FUNCTION void e(const int& evt, const int& ptcl,const double& val) const { h.e(evt,ptcl) = val; }
 
-  KOKKOS_INLINE_FUNCTION double px(const int& evt, const int& ptcl) const { return h.px(evt,ptcl); }
-  KOKKOS_INLINE_FUNCTION void px(const int& evt, const int& ptcl,const double& val) const { h.px(evt,ptcl) = val; }
+//   KOKKOS_INLINE_FUNCTION double px(const int& evt, const int& ptcl) const { return h.px(evt,ptcl); }
+//   KOKKOS_INLINE_FUNCTION void px(const int& evt, const int& ptcl,const double& val) const { h.px(evt,ptcl) = val; }
 
-  KOKKOS_INLINE_FUNCTION double py(const int& evt, const int& ptcl) const { return h.py(evt,ptcl); }
-  KOKKOS_INLINE_FUNCTION void py(const int& evt, const int& ptcl,const double& val) const { h.py(evt,ptcl) = val; }
+//   KOKKOS_INLINE_FUNCTION double py(const int& evt, const int& ptcl) const { return h.py(evt,ptcl); }
+//   KOKKOS_INLINE_FUNCTION void py(const int& evt, const int& ptcl,const double& val) const { h.py(evt,ptcl) = val; }
 
-  KOKKOS_INLINE_FUNCTION double pz(const int& evt, const int& ptcl) const { return h.pz(evt,ptcl); }
-  KOKKOS_INLINE_FUNCTION void pz(const int& evt, const int& ptcl,const double& val) const { h.pz(evt,ptcl) = val; }
+//   KOKKOS_INLINE_FUNCTION double pz(const int& evt, const int& ptcl) const { return h.pz(evt,ptcl); }
+//   KOKKOS_INLINE_FUNCTION void pz(const int& evt, const int& ptcl,const double& val) const { h.pz(evt,ptcl) = val; }
 
-  KOKKOS_INLINE_FUNCTION double x1(const int& evt) const { return h.x1[evt]; }
-  KOKKOS_INLINE_FUNCTION void x1(const int& evt,const double& val) const { h.x1[evt] = val; }
+//   KOKKOS_INLINE_FUNCTION double x1(const int& evt) const { return h.x1[evt]; }
+//   KOKKOS_INLINE_FUNCTION void x1(const int& evt,const double& val) const { h.x1[evt] = val; }
 
-#if !PEPPER_CUDA_FOUND
-  KOKKOS_INLINE_FUNCTION double y(const int& evt, const int& ptcl) const { return h.y(evt,ptcl - 2); }
-  KOKKOS_INLINE_FUNCTION void y(const int& evt, const int& ptcl,const double& val) const { h.y(evt,ptcl - 2) = val; }
+// #if !PEPPER_CUDA_FOUND
+//   KOKKOS_INLINE_FUNCTION double y(const int& evt, const int& ptcl) const { return h.y(evt,ptcl - 2); }
+//   KOKKOS_INLINE_FUNCTION void y(const int& evt, const int& ptcl,const double& val) const { h.y(evt,ptcl - 2) = val; }
 
-  KOKKOS_INLINE_FUNCTION double phi(const int& evt, const int& ptcl) const { return h.phi(evt,ptcl - 2); }
-  KOKKOS_INLINE_FUNCTION void phi(const int& evt, const int& ptcl,const double& val) const { h.phi(evt,ptcl - 2) = val; }
-#endif
+//   KOKKOS_INLINE_FUNCTION double phi(const int& evt, const int& ptcl) const { return h.phi(evt,ptcl - 2); }
+//   KOKKOS_INLINE_FUNCTION void phi(const int& evt, const int& ptcl,const double& val) const { h.phi(evt,ptcl - 2) = val; }
+// #endif
 
-  KOKKOS_INLINE_FUNCTION double x2(const int& evt) const { return h.x2[evt]; }
-  KOKKOS_INLINE_FUNCTION void x2(const int& evt,const double& val) const { h.x2[evt] = val; }
+//   KOKKOS_INLINE_FUNCTION double x2(const int& evt) const { return h.x2[evt]; }
+//   KOKKOS_INLINE_FUNCTION void x2(const int& evt,const double& val) const { h.x2[evt] = val; }
 
-  KOKKOS_INLINE_FUNCTION void internal_e(const int& evt, const int& i,const double& val) const
-  {
-    h.e(evt,h.n_external_states + i) = val;
-  }
-  KOKKOS_INLINE_FUNCTION double internal_e(const int& evt, const int& i) const
-  {
-    return h.e(evt,h.n_external_states + i);
-  }
+//   KOKKOS_INLINE_FUNCTION void internal_e(const int& evt, const int& i,const double& val) const
+//   {
+//     h.e(evt,h.n_external_states + i) = val;
+//   }
+//   KOKKOS_INLINE_FUNCTION double internal_e(const int& evt, const int& i) const
+//   {
+//     return h.e(evt,h.n_external_states + i);
+//   }
 
-  KOKKOS_INLINE_FUNCTION void internal_px(const int& evt, const int& i,const double& val) const
-  {
-    h.px(evt,h.n_external_states + i) = val;
-  }
-  KOKKOS_INLINE_FUNCTION double internal_px(const int& evt, const int& i) const
-  {
-    return h.px(evt,h.n_external_states + i);
-  }
+//   KOKKOS_INLINE_FUNCTION void internal_px(const int& evt, const int& i,const double& val) const
+//   {
+//     h.px(evt,h.n_external_states + i) = val;
+//   }
+//   KOKKOS_INLINE_FUNCTION double internal_px(const int& evt, const int& i) const
+//   {
+//     return h.px(evt,h.n_external_states + i);
+//   }
 
-  KOKKOS_INLINE_FUNCTION void internal_py(const int& evt, const int& i,const double& val) const
-  {
-    h.py(evt,h.n_external_states + i) = val;
-  }
-  KOKKOS_INLINE_FUNCTION double internal_py(const int& evt, const int& i) const
-  {
-    return h.py(evt,h.n_external_states + i);
-  }
+//   KOKKOS_INLINE_FUNCTION void internal_py(const int& evt, const int& i,const double& val) const
+//   {
+//     h.py(evt,h.n_external_states + i) = val;
+//   }
+//   KOKKOS_INLINE_FUNCTION double internal_py(const int& evt, const int& i) const
+//   {
+//     return h.py(evt,h.n_external_states + i);
+//   }
 
-  KOKKOS_INLINE_FUNCTION void internal_pz(const int& evt, const int& i,const double& val) const
-  {
-    h.pz(evt,h.n_external_states + i) = val;
-  }
-  KOKKOS_INLINE_FUNCTION double internal_pz(const int& evt, const int& i) const
-  {
-    return h.pz(evt,h.n_external_states + i);
-  }
+//   KOKKOS_INLINE_FUNCTION void internal_pz(const int& evt, const int& i,const double& val) const
+//   {
+//     h.pz(evt,h.n_external_states + i) = val;
+//   }
+//   KOKKOS_INLINE_FUNCTION double internal_pz(const int& evt, const int& i) const
+//   {
+//     return h.pz(evt,h.n_external_states + i);
+//   }
 
-  KOKKOS_INLINE_FUNCTION CVec4 c(const int& evt, const int& i, const Helicity helicity = Helicity::unset) const
-  {
-    CVec4 ret;
-    ret[0] = c0(evt, i, helicity);
-    ret[1] = c1(evt, i, helicity);
-    ret[2] = c2(evt, i, helicity);
-    ret[3] = c3(evt, i, helicity);
-    return ret;
-  }
-  KOKKOS_INLINE_FUNCTION CVec4 internal_c(const int& evt, const int& i) const
-  {
-    CVec4 ret;
-    ret[0] = internal_c0(evt, i);
-    ret[1] = internal_c1(evt, i);
-    ret[2] = internal_c2(evt, i);
-    ret[3] = internal_c3(evt, i);
-    return ret;
-  }
-  KOKKOS_INLINE_FUNCTION void set_c(const int& evt, const int& i, const CVec4& c,
-             Helicity helicity = Helicity::unset) const
-  {
-    c0(evt, i, helicity, c[0]);
-    c1(evt, i, helicity, c[1]);
-    c2(evt, i, helicity, c[2]);
-    c3(evt, i, helicity, c[3]);
-  }
-  KOKKOS_INLINE_FUNCTION void set_internal_c(const int& evt, const int& i, const CVec4& c) const
-  {
-    internal_c0(evt, i, c[0]);
-    internal_c1(evt, i, c[1]);
-    internal_c2(evt, i, c[2]);
-    internal_c3(evt, i, c[3]);
-  }
-  KOKKOS_INLINE_FUNCTION C c0(const int& evt, const int& i, Helicity helicity = Helicity::unset) const
-  {
-    return h.c0(evt,i + ((int(helicity) + 1) % 2) * h.n_ptcl);
-  }
-  KOKKOS_INLINE_FUNCTION void c0(const int& evt, const int& i, Helicity helicity, const C& val) const
-  {
-    h.c0(evt,i + ((int(helicity) + 1) % 2) * h.n_ptcl) = val;
-  }
+//   KOKKOS_INLINE_FUNCTION CVec4 c(const int& evt, const int& i, const Helicity helicity = Helicity::unset) const
+//   {
+//     CVec4 ret;
+//     ret[0] = c0(evt, i, helicity);
+//     ret[1] = c1(evt, i, helicity);
+//     ret[2] = c2(evt, i, helicity);
+//     ret[3] = c3(evt, i, helicity);
+//     return ret;
+//   }
+//   KOKKOS_INLINE_FUNCTION CVec4 internal_c(const int& evt, const int& i) const
+//   {
+//     CVec4 ret;
+//     ret[0] = internal_c0(evt, i);
+//     ret[1] = internal_c1(evt, i);
+//     ret[2] = internal_c2(evt, i);
+//     ret[3] = internal_c3(evt, i);
+//     return ret;
+//   }
+//   KOKKOS_INLINE_FUNCTION void set_c(const int& evt, const int& i, const CVec4& c,
+//              Helicity helicity = Helicity::unset) const
+//   {
+//     c0(evt, i, helicity, c[0]);
+//     c1(evt, i, helicity, c[1]);
+//     c2(evt, i, helicity, c[2]);
+//     c3(evt, i, helicity, c[3]);
+//   }
+//   KOKKOS_INLINE_FUNCTION void set_internal_c(const int& evt, const int& i, const CVec4& c) const
+//   {
+//     internal_c0(evt, i, c[0]);
+//     internal_c1(evt, i, c[1]);
+//     internal_c2(evt, i, c[2]);
+//     internal_c3(evt, i, c[3]);
+//   }
+//   KOKKOS_INLINE_FUNCTION C c0(const int& evt, const int& i, Helicity helicity = Helicity::unset) const
+//   {
+//     return h._c0(evt,i + ((int(helicity) + 1) % 2) * h.n_ptcl);
+//   }
+//   KOKKOS_INLINE_FUNCTION void c0(const int& evt, const int& i, Helicity helicity, const C& val) const
+//   {
+//     h._c0(evt,i + ((int(helicity) + 1) % 2) * h.n_ptcl) = val;
+//   }
 
-  KOKKOS_INLINE_FUNCTION C c1(const int& evt, const int& i, Helicity helicity = Helicity::unset) const
-  {
-    return h.c1(evt,i + ((int(helicity) + 1) % 2) * h.n_ptcl);
-  }
-  KOKKOS_INLINE_FUNCTION void c1(const int& evt, const int& i, Helicity helicity, const C& val) const
-  {
-    h.c1(evt,i + ((int(helicity) + 1) % 2) * h.n_ptcl) = val;
-  }
+//   KOKKOS_INLINE_FUNCTION C c1(const int& evt, const int& i, Helicity helicity = Helicity::unset) const
+//   {
+//     return h._c1(evt,i + ((int(helicity) + 1) % 2) * h.n_ptcl);
+//   }
+//   KOKKOS_INLINE_FUNCTION void c1(const int& evt, const int& i, Helicity helicity, const C& val) const
+//   {
+//     h._c1(evt,i + ((int(helicity) + 1) % 2) * h.n_ptcl) = val;
+//   }
 
-  KOKKOS_INLINE_FUNCTION C c2(const int& evt, const int& i, Helicity helicity = Helicity::unset) const
-  {
-    return h.c2(evt,i + ((int(helicity) + 1) % 2) * h.n_ptcl);
-  }
-  KOKKOS_INLINE_FUNCTION void c2(const int& evt, const int& i, Helicity helicity, const C& val) const
-  {
-    h.c2(evt,i + ((int(helicity) + 1) % 2) * h.n_ptcl) = val;
-  }
+//   KOKKOS_INLINE_FUNCTION C c2(const int& evt, const int& i, Helicity helicity = Helicity::unset) const
+//   {
+//     return h._c2(evt,i + ((int(helicity) + 1) % 2) * h.n_ptcl);
+//   }
+//   KOKKOS_INLINE_FUNCTION void c2(const int& evt, const int& i, Helicity helicity, const C& val) const
+//   {
+//     h._c2(evt,i + ((int(helicity) + 1) % 2) * h.n_ptcl) = val;
+//   }
 
-  KOKKOS_INLINE_FUNCTION C c3(const int& evt, const int& i, Helicity helicity = Helicity::unset) const
-  {
-    return h.c3(evt,i + ((int(helicity) + 1) % 2) * h.n_ptcl);
-  }
-  KOKKOS_INLINE_FUNCTION void c3(const int& evt, const int& i, Helicity helicity, const C& val) const
-  {
-    h.c3(evt,i + ((int(helicity) + 1) % 2) * h.n_ptcl) = val;
-  }
+//   KOKKOS_INLINE_FUNCTION C c3(const int& evt, const int& i, Helicity helicity = Helicity::unset) const
+//   {
+//     return h._c3(evt,i + ((int(helicity) + 1) % 2) * h.n_ptcl);
+//   }
+//   KOKKOS_INLINE_FUNCTION void c3(const int& evt, const int& i, Helicity helicity, const C& val) const
+//   {
+//     h.c3(evt,i + ((int(helicity) + 1) % 2) * h.n_ptcl) = val;
+//   }
 
-  KOKKOS_INLINE_FUNCTION void internal_c0(const int& evt, const int& c,const C& val) const
-  {
-    h.c0(evt,h.n_external_helicity_states + c) = val;
-  }
-  KOKKOS_INLINE_FUNCTION C internal_c0(const int& evt, const int& c) const
-  {
-    return h.c0(evt,h.n_external_helicity_states + c);
-  }
+//   KOKKOS_INLINE_FUNCTION void internal_c0(const int& evt, const int& c,const C& val) const
+//   {
+//     h._c0(evt,h.n_external_helicity_states + c) = val;
+//   }
+//   KOKKOS_INLINE_FUNCTION C internal_c0(const int& evt, const int& c) const
+//   {
+//     return h._c0(evt,h.n_external_helicity_states + c);
+//   }
   
-  KOKKOS_INLINE_FUNCTION void internal_c1(const int& evt, const int& c,const C& val) const
-  {
-    h.c1(evt,h.n_external_helicity_states + c) = val;
-  }
-  KOKKOS_INLINE_FUNCTION C internal_c1(const int& evt, const int& c) const
-  {
-    return h.c1(evt,h.n_external_helicity_states + c);
-  }
+//   KOKKOS_INLINE_FUNCTION void internal_c1(const int& evt, const int& c,const C& val) const
+//   {
+//     h._c1(evt,h.n_external_helicity_states + c) = val;
+//   }
+//   KOKKOS_INLINE_FUNCTION C internal_c1(const int& evt, const int& c) const
+//   {
+//     return h._c1(evt,h.n_external_helicity_states + c);
+//   }
   
-  KOKKOS_INLINE_FUNCTION void internal_c2(const int& evt, const int& c,const C& val) const
-  {
-    h.c2(evt,h.n_external_helicity_states + c) = val;
-  }
-  KOKKOS_INLINE_FUNCTION C internal_c2(const int& evt, const int& c) const
-  {
-    return h.c2(evt,h.n_external_helicity_states + c);
-  }
+//   KOKKOS_INLINE_FUNCTION void internal_c2(const int& evt, const int& c,const C& val) const
+//   {
+//     h._c2(evt,h.n_external_helicity_states + c) = val;
+//   }
+//   KOKKOS_INLINE_FUNCTION C internal_c2(const int& evt, const int& c) const
+//   {
+//     return h._c2(evt,h.n_external_helicity_states + c);
+//   }
   
-  KOKKOS_INLINE_FUNCTION void internal_c3(const int& evt, const int& c,const C& val) const
-  {
-    h.c3(evt,h.n_external_helicity_states + c) = val;
-  }
-  KOKKOS_INLINE_FUNCTION C internal_c3(const int& evt, const int& c) const
-  {
-    return h.c3(evt,h.n_external_helicity_states + c);
-  }
+//   KOKKOS_INLINE_FUNCTION void internal_c3(const int& evt, const int& c,const C& val) const
+//   {
+//     h._c3(evt,h.n_external_helicity_states + c) = val;
+//   }
+//   KOKKOS_INLINE_FUNCTION C internal_c3(const int& evt, const int& c) const
+//   {
+//     return h._c3(evt,h.n_external_helicity_states + c);
+//   }
 
 
-  KOKKOS_INLINE_FUNCTION Ptcl_num ptcl(const int& p) const { return h.ptcl[p]; }
-  KOKKOS_INLINE_FUNCTION void ptcl(const int& p,const Ptcl_num& val) const { h.ptcl[p] = val; }
+//   KOKKOS_INLINE_FUNCTION Ptcl_num ptcl(const int& p) const { return h.ptcl[p]; }
+//   KOKKOS_INLINE_FUNCTION void ptcl(const int& p,const Ptcl_num& val) const { h.ptcl[p] = val; }
 
   
-  KOKKOS_INLINE_FUNCTION void internal_ptcl(const int& block, const int& p,const Ptcl_num& val) const
-  {
-    const int local_block = std::min(block, h.n_helicity_blocks - 1);
-    h.ptcl[h.n_external_states + h.n_internal_states * h.active_hel_conf_idx[local_block] + p] = val;
-  }
-  KOKKOS_INLINE_FUNCTION Ptcl_num internal_ptcl(const int& block, const int& p) const
-  {
-    const int local_block = std::min(block, h.n_helicity_blocks - 1);
-    return h.ptcl[h.n_external_states + h.n_internal_states * h.active_hel_conf_idx[local_block] + p];
-  }
+//   KOKKOS_INLINE_FUNCTION void internal_ptcl(const int& block, const int& p,const Ptcl_num& val) const
+//   {
+//     const int local_block = std::min(block, h.n_helicity_blocks - 1);
+//     h.ptcl[h.n_external_states + h.n_internal_states * h.active_hel_conf_idx[local_block] + p] = val;
+//   }
+//   KOKKOS_INLINE_FUNCTION Ptcl_num internal_ptcl(const int& block, const int& p) const
+//   {
+//     const int local_block = std::min(block, h.n_helicity_blocks - 1);
+//     return h.ptcl[h.n_external_states + h.n_internal_states * h.active_hel_conf_idx[local_block] + p];
+//   }
 
   // The following internal_ptcl functions should only be used when not
   // sampling helicities or when accessing particles on the diagonal of the
   // Berends-Giele recursion matrix. In these cases, the helicity block does
   // not matter and we can just the first one.
-  KOKKOS_INLINE_FUNCTION Ptcl_num internal_ptcl(const int& p) const
-  {
-    return internal_ptcl(0, p);
-  }
+  // KOKKOS_INLINE_FUNCTION Ptcl_num internal_ptcl(const int& p) const
+  // {
+  //   return internal_ptcl(0, p);
+  // }
   // KOKKOS_INLINE_FUNCTION void internal_ptcl(const int& p,const Ptcl_num& val) const
   // {
   //   internal_ptcl(0, p, val);
   // }
 
-  KOKKOS_INLINE_FUNCTION Helicity helicity(const int& block, const int& p) const
-  {
-    const int local_block = std::min(block, h.n_helicity_blocks - 1);
-    return calculate_helicity(h.hel_conf_idx[local_block], p);
-  }
+  // KOKKOS_INLINE_FUNCTION Helicity helicity(const int& block, const int& p) const
+  // {
+  //   const int local_block = std::min(block, h.n_helicity_blocks - 1);
+  //   return calculate_helicity(h.hel_conf_idx[local_block], p);
+  // }
 
-  KOKKOS_INLINE_FUNCTION void internal_helicity(const int& block, const int& p,const Helicity& hel) const
-  {
-    const int local_block = std::min(block, h.n_helicity_blocks - 1);
-    h.hels[h.n_internal_states * h.active_hel_conf_idx[local_block] + p] = hel;
-  }
-  KOKKOS_INLINE_FUNCTION Helicity internal_helicity(const int& block, const int& p) const
-  {
-    const int local_block = std::min(block, h.n_helicity_blocks - 1);
-    return h.hels[h.n_internal_states * h.active_hel_conf_idx[local_block] + p];
-  }
+  // KOKKOS_INLINE_FUNCTION void internal_helicity(const int& block, const int& p,const Helicity& hel) const
+  // {
+  //   const int local_block = std::min(block, h.n_helicity_blocks - 1);
+  //   h.hels[h.n_internal_states * h.active_hel_conf_idx[local_block] + p] = hel;
+  // }
+  // KOKKOS_INLINE_FUNCTION Helicity internal_helicity(const int& block, const int& p) const
+  // {
+  //   const int local_block = std::min(block, h.n_helicity_blocks - 1);
+  //   return h.hels[h.n_internal_states * h.active_hel_conf_idx[local_block] + p];
+  // }
 
-  KOKKOS_INLINE_FUNCTION const Kokkos::View<int*>& hel_conf_idx() const { return h.hel_conf_idx; }
-  KOKKOS_INLINE_FUNCTION void set_hel_conf_idx(const int& block, const int& idx) { h.hel_conf_idx[block] = idx; }
+  // KOKKOS_INLINE_FUNCTION const Kokkos::View<int*>& hel_conf_idx() const { return h.hel_conf_idx; }
+  // KOKKOS_INLINE_FUNCTION int hel_conf_idx(const int& i) const { return h.hel_conf_idx[i]; }
+  // KOKKOS_INLINE_FUNCTION void set_hel_conf_idx(const int& block, const int& idx) { h.hel_conf_idx[block] = idx; }
 
-  KOKKOS_INLINE_FUNCTION const Kokkos::View<int*>& active_hel_conf_indexes() const { return h.active_hel_conf_idx; }
-  KOKKOS_INLINE_FUNCTION int active_hel_conf_idx(const int& block) const { return h.active_hel_conf_idx[block]; }
-  KOKKOS_INLINE_FUNCTION void set_active_hel_conf_idx(const int& block, const int& idx) { h.active_hel_conf_idx[block] = idx; }
+  // KOKKOS_INLINE_FUNCTION const Kokkos::View<int*>& active_hel_conf_indexes() const { return h.active_hel_conf_idx; }
+  // KOKKOS_INLINE_FUNCTION int active_hel_conf_idx(const int& block) const { return h.active_hel_conf_idx[block]; }
+  // KOKKOS_INLINE_FUNCTION void set_active_hel_conf_idx(const int& block, const int& idx) { h.active_hel_conf_idx[block] = idx; }
 
-  KOKKOS_INLINE_FUNCTION const Kokkos::View<int*>& active_hels() const { return h.active_hels; }
-  KOKKOS_INLINE_FUNCTION int active_hel(const int& idx) const { return h.active_hels[idx]; }
+  // KOKKOS_INLINE_FUNCTION const Kokkos::View<int*>& active_hels() const { return h.active_hels; }
+  // KOKKOS_INLINE_FUNCTION int active_hel(const int& idx) const { return h.active_hels[idx]; }
 
-  KOKKOS_INLINE_FUNCTION void set_n_active_helicities(const int& n) { h.n_active_helicities = n; }
+  // KOKKOS_INLINE_FUNCTION void set_n_active_helicities(const int& n) { h.n_active_helicities() = n; }
 
-  KOKKOS_INLINE_FUNCTION double helicity_selection_weight(const int& idx) const
-  {
-    return h.hel_selection_weights[idx];
-  }
-  KOKKOS_INLINE_FUNCTION void helicity_selection_weight(int idx, const double& val) const
-  {
-    h.hel_selection_weights[idx] = val;
-  }
+  // KOKKOS_INLINE_FUNCTION double helicity_selection_weight(const int& idx) const
+  // {
+  //   return h.hel_selection_weights[idx];
+  // }
+  // KOKKOS_INLINE_FUNCTION void helicity_selection_weight(int idx, const double& val) const
+  // {
+  //   h.hel_selection_weights[idx] = val;
+  // }
 
-  KOKKOS_INLINE_FUNCTION int flav_channel(const int& evt) const { return h.flav_channels[evt]; }
-  KOKKOS_INLINE_FUNCTION void set_flav_channel(const int& evt, const int& i) { h.flav_channels[evt] = i; }
+  KOKKOS_INLINE_FUNCTION int flav_channel(const int& evt) const { return flav_channels[evt]; }
+  KOKKOS_INLINE_FUNCTION void set_flav_channel(const int& evt, const int& i) { flav_channels[evt] = i; }
 
   void reset_me(int perm);
   void reset_alt_me(int perm);
 
   
-  KOKKOS_INLINE_FUNCTION double me_real(const int& evt, const int& perm) const
-  {
-    return h.me_real(evt,perm);
-  }
-  KOKKOS_INLINE_FUNCTION void me_real(const int& evt, const int& perm,const double& val) const
-  {
-    h.me_real(evt,perm) = val;
-  }
+  // KOKKOS_INLINE_FUNCTION double me_real(const int& evt, const int& perm) const
+  // {
+  //   return h.me_real(evt,perm);
+  // }
+  // KOKKOS_INLINE_FUNCTION void me_real(const int& evt, const int& perm,const double& val) const
+  // {
+  //   h.me_real(evt,perm) = val;
+  // }
 
-  KOKKOS_INLINE_FUNCTION double me_imag(const int& evt, const int& perm) const
-  {
-    return h.me_imag(evt,perm);
-  }
-  KOKKOS_INLINE_FUNCTION void me_imag(const int& evt, const int& perm,const double& val) const
-  {
-    h.me_imag(evt,perm) = val;
-  }
+  // KOKKOS_INLINE_FUNCTION double me_imag(const int& evt, const int& perm) const
+  // {
+  //   return h.me_imag(evt,perm);
+  // }
+  // KOKKOS_INLINE_FUNCTION void me_imag(const int& evt, const int& perm,const double& val) const
+  // {
+  //   h.me_imag(evt,perm) = val;
+  // }
 
-  KOKKOS_INLINE_FUNCTION double alt_me_real(const int& evt, const int& perm) const
-  {
-    return h.me_real(evt,h.n_perm + perm);
-  }
-  KOKKOS_INLINE_FUNCTION void alt_me_real(const int& evt, const int& perm,const double& val) const
-  {
-    h.me_real(evt,h.n_perm + perm) = val;
-  }
+  // KOKKOS_INLINE_FUNCTION double alt_me_real(const int& evt, const int& perm) const
+  // {
+  //   return h.me_real(evt,h.n_perm + perm);
+  // }
+  // KOKKOS_INLINE_FUNCTION void alt_me_real(const int& evt, const int& perm,const double& val) const
+  // {
+  //   h.me_real(evt,h.n_perm + perm) = val;
+  // }
 
-  KOKKOS_INLINE_FUNCTION double alt_me_imag(const int& evt, const int& perm) const
-  {
-    return h.me_imag(evt,h.n_perm + perm);
-  }
-  KOKKOS_INLINE_FUNCTION void alt_me_imag(const int& evt, const int& perm,const double& val) const
-  {
-    h.me_imag(evt,h.n_perm + perm) = val;
-  }
+  // KOKKOS_INLINE_FUNCTION double alt_me_imag(const int& evt, const int& perm) const
+  // {
+  //   return h.me_imag(evt,h.n_perm + perm);
+  // }
+  // KOKKOS_INLINE_FUNCTION void alt_me_imag(const int& evt, const int& perm,const double& val) const
+  // {
+  //   h.me_imag(evt,h.n_perm + perm) = val;
+  // }
 
-  KOKKOS_INLINE_FUNCTION double me2(const int& evt) const { return h.me2[evt]; }
-  KOKKOS_INLINE_FUNCTION void me2(const int& evt,const double& val) const { h.me2[evt] = val; }
+  // KOKKOS_INLINE_FUNCTION double me2(const int& evt) const { return h.me2[evt]; }
+  // KOKKOS_INLINE_FUNCTION void me2(const int& evt,const double& val) const { h.me2[evt] = val; }
   void apply_me2_prefactor(const double& fac)
   {
     const auto& me2 = h.me2;
@@ -395,31 +396,75 @@ public:
   void debug_internal_c(const int& evt);
   void debug_me(const int& evt);
 
-  void pull_nonzero_events_from_device();
-  void pull_random_numbers_from_device();
-  void pull_weights_from_device();
-  void pull_x12_from_device();
-  void pull_momenta_from_device();
-  void pull_internal_momenta_from_device();
-  void pull_current_from_device(int c);
-  void pull_currents_from_device();
-  void pull_me2_from_device();
-  void pull_internal_particles_from_device();
-  void pull_helicities_from_device();
-  void pull_active_helicity_configuration_indexes_from_device();
+  void pull_nonzero_events_from_device() {};
+  void pull_random_numbers_from_device() {Kokkos::deep_copy(host._r,h._r);};
+  void pull_weights_from_device() {Kokkos::deep_copy(host.w,h.w);};
+  void pull_x12_from_device(){
+    Kokkos::deep_copy(host.x1,h.x1);
+    Kokkos::deep_copy(host.x2,h.x2);
+  };
+  void pull_momenta_from_device(){
+    Kokkos::deep_copy(host.e,h.e);
+    Kokkos::deep_copy(host.px,h.px);
+    Kokkos::deep_copy(host.py,h.py);
+    Kokkos::deep_copy(host.pz,h.pz);
+  };
+  void pull_internal_momenta_from_device(){
+    Kokkos::deep_copy(host.e,h.e);
+    Kokkos::deep_copy(host.px,h.px);
+    Kokkos::deep_copy(host.py,h.py);
+    Kokkos::deep_copy(host.pz,h.pz);
+  };
+  void pull_current_from_device(int c){(void)c;};
+  void pull_currents_from_device() {
+    Kokkos::deep_copy(host._c0,h._c0);
+    Kokkos::deep_copy(host._c1,h._c1);
+    Kokkos::deep_copy(host._c2,h._c2);
+    Kokkos::deep_copy(host._c3,h._c3);
+  };
+  void pull_me2_from_device() {
+    Kokkos::deep_copy(host.me2,h.me2);
+  };
+  void pull_internal_particles_from_device() {
+    Kokkos::deep_copy(host.ptcl,h.ptcl);
+  };
+  void pull_helicities_from_device() {
+    Kokkos::deep_copy(host.hels,h.hels);
+  };
+  void pull_active_helicity_configuration_indexes_from_device() {
+    Kokkos::deep_copy(host.active_hel_conf_idx,h.active_hel_conf_idx);
+  };
 
-  void push_weights_to_device();
-  void push_currents_to_device();
-  void push_particles_to_device();
-  void push_internal_particles_to_device();
-  void push_helicities_to_device();
-  void push_helicity_configurations_to_device();
-  void push_active_helicities_to_device();
-  void push_helicity_selection_weights_to_device();
+  void push_random_numbers_to_device() {Kokkos::deep_copy(h._r,host._r);};
+  void push_weights_to_device() {Kokkos::deep_copy(h.w,host.w);};
+  void push_currents_to_device() {
+    Kokkos::deep_copy(h._c0,host._c0);
+    Kokkos::deep_copy(h._c1,host._c1);
+    Kokkos::deep_copy(h._c2,host._c2);
+    Kokkos::deep_copy(h._c3,host._c3);
+  };
+  void push_particles_to_device() {
+    Kokkos::deep_copy(h.ptcl,host.ptcl);
+  };
+  void push_internal_particles_to_device() {};
+  void push_helicities_to_device() {
+    Kokkos::deep_copy(h.hels,host.hels);
+  };
+  void push_helicity_configurations_to_device() {
+    Kokkos::deep_copy(h.hel_conf_idx,host.hel_conf_idx);
+  };
+  void push_active_helicities_to_device() {
+    Kokkos::deep_copy(h.active_hels,host.active_hels);
+    Kokkos::deep_copy(h.n_active_helicities,host.n_active_helicities);
+  };
+  void push_helicity_selection_weights_to_device() {
+    Kokkos::deep_copy(h.hel_selection_weights,host.hel_selection_weights);
+  };
 
   int proc_idx {0};
 
-  Host_event_data h;
+  Host_event_data<Kokkos::DefaultExecutionSpace::memory_space> h;
+  Host_event_data<Kokkos::HostSpace> host;
 #if PEPPER_CUDA_FOUND
   std::unique_ptr<Device_event_data, Device_event_data_deleter> d;
 #endif
@@ -429,6 +474,9 @@ private:
                             int _batch_size, int n_phase_space_random_numbers);
   void initialise_device_data(const Process&, const Helicity_settings&);
   void copy_device_data(const Event_data&);
+
+  // Flavour channels (host only)
+  std::vector<int> flav_channels;
 };
 
 namespace detail {
@@ -482,13 +530,13 @@ void configure_current_storage(T& data)
   // data.c3.resize(data.batch_size *
   //                (data.n_internal_states + data.n_external_helicity_states));
 
-  Kokkos::resize(data.c0,data.batch_size,
+  Kokkos::resize(data._c0,data.batch_size,
                  (data.n_internal_states + data.n_external_helicity_states));
-  Kokkos::resize(data.c1,data.batch_size,
+  Kokkos::resize(data._c1,data.batch_size,
                  (data.n_internal_states + data.n_external_helicity_states));
-  Kokkos::resize(data.c2,data.batch_size,
+  Kokkos::resize(data._c2,data.batch_size,
                  (data.n_internal_states + data.n_external_helicity_states));
-  Kokkos::resize(data.c3,data.batch_size,
+  Kokkos::resize(data._c3,data.batch_size,
                  (data.n_internal_states + data.n_external_helicity_states));
 }
 
@@ -509,8 +557,8 @@ void configure_storage(T& data, const Helicity_treatment hel_treatment)
   // Optionally add one random number for helicity sampling
   if (hel_treatment == Helicity_treatment::sampled)
     n_random_numbers += data.n_helicity_blocks;
-  Kokkos::resize(data.r,n_random_numbers);
-  Kokkos::deep_copy(data.r,-1);
+  Kokkos::resize(data._r,n_random_numbers);
+  Kokkos::deep_copy(data._r,-1);
 
   configure_momentum_storage(data);
 
@@ -551,14 +599,14 @@ void configure_particle_and_helicity_storage(
     //                  data.n_internal_states * data.n_active_helicities);
     // data.hel_selection_weights.resize(data.n_active_helicities,
     //                                   1.0 / data.n_active_helicities);
-    Kokkos::resize(data.hels,data.n_internal_states * data.n_active_helicities);
+    Kokkos::resize(data.hels,data.n_internal_states * data.n_active_helicities());
     Kokkos::resize(data.hel_conf_idx,data.n_helicity_blocks);
     Kokkos::deep_copy(data.hel_conf_idx, -1);
     Kokkos::resize(data.active_hel_conf_idx,data.n_helicity_blocks);
     Kokkos::resize(data.ptcl,data.n_external_states +
-                     data.n_internal_states * data.n_active_helicities);
-    Kokkos::resize(data.hel_selection_weights,data.n_active_helicities);
-    Kokkos::deep_copy(data.hel_selection_weights, 1.0 / data.n_active_helicities);
+                     data.n_internal_states * data.n_active_helicities());
+    Kokkos::resize(data.hel_selection_weights,data.n_active_helicities());
+    Kokkos::deep_copy(data.hel_selection_weights, 1.0 / data.n_active_helicities());
   }
   else {
     // data.hels.resize(data.n_internal_states);
@@ -575,8 +623,8 @@ void configure_particle_and_helicity_storage(
     // are never accessed during summed event generation
     // data.hel_selection_weights.resize(data.n_active_helicities,
     //                                   1.0 / data.n_active_helicities);
-    Kokkos::resize(data.hel_selection_weights,data.n_active_helicities);
-    Kokkos::deep_copy(data.hel_selection_weights, 1.0 / data.n_active_helicities);
+    Kokkos::resize(data.hel_selection_weights,data.n_active_helicities());
+    Kokkos::deep_copy(data.hel_selection_weights, 1.0 / data.n_active_helicities());
   }
 }
 

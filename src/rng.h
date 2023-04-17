@@ -2,6 +2,7 @@
 #define PEPPER_RNG_H
 
 #include "config.h"
+#include "Kokkos_Core.hpp"
 #include "cuda_utilities.h"
 #include "print.h"
 #include "timing.h"
@@ -10,6 +11,7 @@
 
 #if PEPPER_CUDA_FOUND && !FORCE_HOST_RNG
 #include "cuda_utilities.h"
+#include "Kokkos_Core.hpp"
 #include <cuda.h>
 #include <curand.h>
 #include "compiler_warning_macros.h"
@@ -22,7 +24,7 @@ class Event_data;
 
 // Transform a given random number to an integer between min and max,
 // inclusively.
-CUDA_CALLABLE int ri(double r, int min, int max);
+KOKKOS_FUNCTION int ri(double r, int min, int max);
 
 struct Rng {
 public:
@@ -50,7 +52,7 @@ private:
     CURAND_CALL(curandGenerateUniformDouble(curand_gen, devData, n));
     CUDA_CALL(cudaDeviceSynchronize());
 #else
-    const size_t n = v.size();
+    const size_t n = v.extent(0);
     for (size_t i {0}; i < n; ++i) {
       v[i] = d();
     }

@@ -7,6 +7,20 @@
 #define CUDA_CALLABLE __host__ __device__
 #else
 #define CUDA_CALLABLE
+#include "Kokkos_Complex.hpp"
+namespace Kokkos{
+  KOKKOS_INLINE_FUNCTION void swap(Kokkos::complex<double>& a, Kokkos::complex<double>& b){
+    Kokkos::complex<double> tmp = a;
+    a = b;
+    b = tmp;
+  }
+  KOKKOS_INLINE_FUNCTION void swap(int& a, int& b){
+    int tmp = a;
+    a = b;
+    b = tmp;
+  }
+}
+
 #endif
 
 void cuda_set_device(int);

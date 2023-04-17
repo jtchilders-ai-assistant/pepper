@@ -110,3 +110,5 @@ if((CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME) AND BUILD_TESTING)
   add_subdirectory(benchmarks)
   set(CMAKE_CTEST_ARGUMENTS -LE benchmark)
 endif()
+
+add_subdirectory("testing")

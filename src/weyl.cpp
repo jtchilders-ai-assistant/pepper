@@ -1,7 +1,7 @@
 #include "weyl.h"
 #include "floating_point_comparisons.h"
 
-CUDA_CALLABLE Weyl::Weyl(Helicity h, const Vec4& p) : representation {h}
+KOKKOS_FUNCTION Weyl::Weyl(Helicity h, const Vec4& p) : representation {h}
 {
   // For h == plus, we have
   //
@@ -42,12 +42,12 @@ CUDA_CALLABLE Weyl::Weyl(Helicity h, const Vec4& p) : representation {h}
   // "Scattering Amplitudes in Gauge Theories".
   if (plus < 0.0 || minus < 0.0) {
     if (representation == Helicity::minus) {
-      (*this)[0] = 1i * (*this)[0];
-      (*this)[1] = 1i * (*this)[1];
+      (*this)[0] = Complex::complex(0,1) * (*this)[0];
+      (*this)[1] = Complex::complex(0,1) * (*this)[1];
     }
     else {
-      (*this)[0] = -1i * (*this)[0];
-      (*this)[1] = -1i * (*this)[1];
+      (*this)[0] = -Complex::complex(0,1) * (*this)[0];
+      (*this)[1] = -Complex::complex(0,1) * (*this)[1];
     }
   }
 }

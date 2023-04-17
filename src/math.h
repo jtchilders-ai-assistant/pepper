@@ -14,13 +14,11 @@ PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 namespace Complex = thrust;
 #pragma GCC diagnostic ignored "-Wliteral-suffix"
-CUDA_CALLABLE
-inline Complex::complex<double> operator""i(unsigned long long d)
+KOKKOS_INLINE_FUNCTION Complex::complex<double> operator""i(unsigned long long d)
 {
   return Complex::complex<double> {0.0, static_cast<double>(d)};
 }
-CUDA_CALLABLE
-inline Complex::complex<double> operator""i(long double d)
+KOKKOS_INLINE_FUNCTION Complex::complex<double> operator""i(long double d)
 {
   return Complex::complex<double> {0.0, static_cast<double>(d)};
 }
@@ -97,10 +95,9 @@ struct MC_result {
   Raw_printer raw() { return Raw_printer {*this}; }
 };
 
-template <typename T> CUDA_CALLABLE T square(T x) { return x * x; }
+template <typename T> KOKKOS_INLINE_FUNCTION T square(T x) { return x * x; }
 
-CUDA_CALLABLE
-inline int factorial(int n) noexcept
+KOKKOS_INLINE_FUNCTION int factorial(int n) noexcept
 {
   assert(n >= 0);
   int ret {1};
@@ -131,7 +128,7 @@ std::vector<int> concat_perms(const std::vector<int>& a,
                               const std::vector<int>& c);
 
 template <typename T> struct Squared_multiplies {
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   T operator()(const T& lhs, const T& rhs) const
   {
     return lhs * lhs * rhs * rhs;

@@ -17,7 +17,7 @@ void Colour_summer::reset_me2(Event_data& evt) const
 #else
   const int batch_size = evt.batch_size();
   for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
-    evt.me2(evt_idx, 0.0);
+    evt.host.me2(evt_idx) = 0.0;
   }
 #endif
 }
@@ -28,6 +28,7 @@ void Colour_summer::update_me2(Event_data& evt,
 {
   const auto& cf_data = cf.data();
   const bool cached_summing = hel_settings.cached_summing();
-  RUN_TEST_KERNEL(update_me2_kernel, evt, n_perm, cf_data, cached_summing, prefactor);
+  const auto& _n_perm = n_perm;
+  RUN_TEST2_KERNEL(update_me2_kernel, evt, _n_perm, cf_data, cached_summing, prefactor);
   
 }

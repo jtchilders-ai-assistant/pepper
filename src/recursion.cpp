@@ -42,9 +42,14 @@ void BG_recursion::prepare(Event_data& evt,
   Timer timer;
   const bool should_resolve_helicity {hel_conf.settings().treatment ==
                                       Helicity_treatment::summed};
-  RUN_TEST_KERNEL(prepare_momenta_kernel, evt, perm_idx, perm.h_or_d(), perm.perm_size(), *d);
-  RUN_TEST_KERNEL(prepare_currents_kernel, evt, perm_idx,
-             should_resolve_helicity, perm.h_or_d(), perm.perm_size(), *d);
+  
+  const auto& _perm = perm.h_or_d();
+  const auto& perm_size = perm.perm_size();
+  const auto& dd = *d;
+  const auto& smprops = sm_properties::getInstance();
+  RUN_TEST2_KERNEL(prepare_momenta_kernel, evt, perm_idx, _perm, perm_size, dd);
+  RUN_TEST2_KERNEL(prepare_currents_kernel, evt, perm_idx,
+             should_resolve_helicity, _perm, perm_size, dd, smprops);
   CUDA_CALL(cudaDeviceSynchronize());
   prepare_duration += timer.elapsed();
 }
@@ -56,8 +61,8 @@ void BG_recursion::reset_internal_currents(Event_data& evt)
   // After resetting everything to zero, there will be nothing left to re-use.
   min_row = 0;
   min_column = 0;
-
-  RUN_TEST_KERNEL(reset_internal_currents_kernel, evt, *d);
+  const auto& dd = *d;
+  RUN_TEST2_KERNEL(reset_internal_currents_kernel, evt, dd);
   CUDA_CALL(cudaDeviceSynchronize());
 
   reset_internal_currents_duration += timer.elapsed();
@@ -80,7 +85,7 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
   min_row = 0;
   min_column = 0;
   for (int to {0}; to < h.n - 1; ++to) {
-    const Ptcl_num ptcl {evt.internal_ptcl(to)};
+    const Ptcl_num ptcl {evt.host.internal_ptcl(to)};
     if (!is_lepton(ptcl))
       continue;
     min_row = row(to, h.n);
@@ -89,7 +94,10 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
   }
 
   // Now set everything to zero which has to be recalculated.
-  RUN_TEST_KERNEL(reset_internal_currents_kernel, evt, *d, min_row, min_column);
+  const auto& dd = *d;
+  const auto& _min_row = min_row;
+  const auto& _min_column = min_column;
+  RUN_TEST2_KERNEL(reset_internal_currents_kernel, evt, dd, _min_row, _min_column);
   CUDA_CALL(cudaDeviceSynchronize());
 
   reset_internal_currents_duration += timer.elapsed();
@@ -98,9 +106,13 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
 void BG_recursion::perform(Event_data& evt) const
 {
   Timer timer;
-
-  RUN_TEST_KERNEL(perform_kernel, evt, *d, min_row, min_column,
-             active_neutral_gauge_boson);
+  const auto& dd = *d;
+  const auto& smprops = sm_properties::getInstance();
+  const auto& _min_row = min_row;
+  const auto& _min_column = min_column;
+  const auto& _active_neutral_gauge_boson = active_neutral_gauge_boson;
+  RUN_TEST2_KERNEL(perform_kernel, evt, dd, _min_row, _min_column,
+             _active_neutral_gauge_boson,smprops);
   CUDA_CALL(cudaDeviceSynchronize());
 
   perform_duration += timer.elapsed();
@@ -127,18 +139,22 @@ void BG_recursion::update_matrix_elements(
   Timer timer;
 
   const int final_idx {perm.get_final()};
-  const Ptcl_num pb {evt.ptcl(final_idx)};
+  const Ptcl_num pb {evt.host.ptcl(final_idx)};
   const double perm_sign {perm.sign(qcd_perm_idx)};
 
   if (hel_conf.settings().cached_summing()) {
-    RUN_TEST_KERNEL(update_matrix_element_with_cached_summing_kernel, evt,
-               qcd_perm_idx, perm_sign, final_idx, pb, *d);
+    const auto& dd = *d;
+    const auto& smprops = sm_properties::getInstance();
+    RUN_TEST2_KERNEL(update_matrix_element_with_cached_summing_kernel, evt,
+               qcd_perm_idx, perm_sign, final_idx, pb, dd, smprops);
   }
   else {
     const bool should_resolve_helicity {hel_conf.settings().treatment ==
                                         Helicity_treatment::summed};
-    RUN_TEST_KERNEL(update_matrix_element_kernel, evt, qcd_perm_idx, perm_sign,
-               final_idx, pb, should_resolve_helicity, *d);
+    const auto& dd = *d;
+    const auto& smprops = sm_properties::getInstance();
+    RUN_TEST2_KERNEL(update_matrix_element_kernel, evt, qcd_perm_idx, perm_sign,
+               final_idx, pb, should_resolve_helicity, dd, smprops);
   }
 
   CUDA_CALL(cudaDeviceSynchronize());

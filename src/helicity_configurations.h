@@ -67,9 +67,9 @@ public:
   void optimise();
   void stop_optimisation() { should_optimise = false; }
 
-private:
   void construct_external_state(Event_data&,
                                 Helicity helicity = Helicity::unset) const;
+private:
   Helicity_settings _settings;
   int _n_helicities;
   int fixed_current;

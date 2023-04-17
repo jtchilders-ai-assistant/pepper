@@ -30,12 +30,12 @@ private:
 struct D_device_permutations {
   int perm_size {0};
   int* permutations;
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   int get(int perm_idx, int inner_idx) const
   {
     return permutations[perm_size * perm_idx + inner_idx];
   }
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   int get_final() const
   {
     // With our conventions, the index of the "final" current is not affected

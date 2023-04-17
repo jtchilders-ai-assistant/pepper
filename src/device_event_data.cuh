@@ -93,78 +93,78 @@ struct D_device_event_data {
   double* _me_imag;
   double* _me2;
 
-  CUDA_CALLABLE int n_helicity_blocks() const { return _n_helicity_blocks; }
-  CUDA_CALLABLE int n_ptcl() const { return _n_ptcl; }
-  CUDA_CALLABLE int n_active_helicities() const { return _n_active_helicities; }
+  KOKKOS_INLINE_FUNCTION int n_helicity_blocks() const { return _n_helicity_blocks; }
+  KOKKOS_INLINE_FUNCTION int n_ptcl() const { return _n_ptcl; }
+  KOKKOS_INLINE_FUNCTION int n_active_helicities() const { return _n_active_helicities; }
 
-  CUDA_CALLABLE double& w(int evt) { return _w[evt]; }
-  CUDA_CALLABLE double w(int evt) const { return _w[evt]; }
+  KOKKOS_INLINE_FUNCTION double& w(int evt) { return _w[evt]; }
+  KOKKOS_INLINE_FUNCTION double w(int evt) const { return _w[evt]; }
 
-  CUDA_CALLABLE double r(int evt, int i) const { return _r[i * batch_size + evt]; }
+  KOKKOS_INLINE_FUNCTION double r(int evt, int i) const { return _r[i * batch_size + evt]; }
 
   // Convenience methods to pick the appropriate random number for each purpose.
-  CUDA_CALLABLE double r_rambo(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
-  CUDA_CALLABLE double r_hel(int block) const { return r(block, (_n_ptcl - 2) * 4 + 1); }
-  CUDA_CALLABLE double r_unweighting(int evt) const { return r(evt, (_n_ptcl - 2) * 4); }
+  KOKKOS_INLINE_FUNCTION double r_rambo(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
+  KOKKOS_INLINE_FUNCTION double r_hel(int block) const { return r(block, (_n_ptcl - 2) * 4 + 1); }
+  KOKKOS_INLINE_FUNCTION double r_unweighting(int evt) const { return r(evt, (_n_ptcl - 2) * 4); }
 
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   Vec4 p(int evt, int ptcl) const
   {
     return {e(evt, ptcl), px(evt, ptcl), py(evt, ptcl), pz(evt, ptcl)};
   }
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   Vec4 internal_p(int evt, int i) const
   {
     return {internal_e(evt, i), internal_px(evt, i), internal_py(evt, i),
             internal_pz(evt, i)};
   }
 
-  CUDA_CALLABLE double& e(int evt, int ptcl) { return _e[ptcl * batch_size + evt]; }
-  CUDA_CALLABLE double e(int evt, int ptcl) const { return _e[ptcl * batch_size + evt]; }
+  KOKKOS_INLINE_FUNCTION double& e(int evt, int ptcl) { return _e[ptcl * batch_size + evt]; }
+  KOKKOS_INLINE_FUNCTION double e(int evt, int ptcl) const { return _e[ptcl * batch_size + evt]; }
 
-  CUDA_CALLABLE double& px(int evt, int ptcl) { return _px[ptcl * batch_size + evt]; }
-  CUDA_CALLABLE double px(int evt, int ptcl) const { return _px[ptcl * batch_size + evt]; }
+  KOKKOS_INLINE_FUNCTION double& px(int evt, int ptcl) { return _px[ptcl * batch_size + evt]; }
+  KOKKOS_INLINE_FUNCTION double px(int evt, int ptcl) const { return _px[ptcl * batch_size + evt]; }
 
-  CUDA_CALLABLE double& py(int evt, int ptcl) { return _py[ptcl * batch_size + evt]; }
-  CUDA_CALLABLE double py(int evt, int ptcl) const { return _py[ptcl * batch_size + evt]; }
+  KOKKOS_INLINE_FUNCTION double& py(int evt, int ptcl) { return _py[ptcl * batch_size + evt]; }
+  KOKKOS_INLINE_FUNCTION double py(int evt, int ptcl) const { return _py[ptcl * batch_size + evt]; }
 
-  CUDA_CALLABLE double& pz(int evt, int ptcl) { return _pz[ptcl * batch_size + evt]; }
-  CUDA_CALLABLE double pz(int evt, int ptcl) const { return _pz[ptcl * batch_size + evt]; }
+  KOKKOS_INLINE_FUNCTION double& pz(int evt, int ptcl) { return _pz[ptcl * batch_size + evt]; }
+  KOKKOS_INLINE_FUNCTION double pz(int evt, int ptcl) const { return _pz[ptcl * batch_size + evt]; }
 
-  CUDA_CALLABLE double& internal_e(int evt, int i)
+  KOKKOS_INLINE_FUNCTION double& internal_e(int evt, int i)
   {
     return _e[(n_external_states + i) * batch_size + evt];
   }
-  CUDA_CALLABLE double internal_e(int evt, int i) const
+  KOKKOS_INLINE_FUNCTION double internal_e(int evt, int i) const
   {
     return _e[(n_external_states + i) * batch_size + evt];
   }
-  CUDA_CALLABLE double& internal_px(int evt, int i)
+  KOKKOS_INLINE_FUNCTION double& internal_px(int evt, int i)
   {
     return _px[(n_external_states + i) * batch_size + evt];
   }
-  CUDA_CALLABLE double internal_px(int evt, int i) const
+  KOKKOS_INLINE_FUNCTION double internal_px(int evt, int i) const
   {
     return _px[(n_external_states + i) * batch_size + evt];
   }
-  CUDA_CALLABLE double& internal_py(int evt, int i)
+  KOKKOS_INLINE_FUNCTION double& internal_py(int evt, int i)
   {
     return _py[(n_external_states + i) * batch_size + evt];
   }
-  CUDA_CALLABLE double internal_py(int evt, int i) const
+  KOKKOS_INLINE_FUNCTION double internal_py(int evt, int i) const
   {
     return _py[(n_external_states + i) * batch_size + evt];
   }
-  CUDA_CALLABLE double& internal_pz(int evt, int i)
+  KOKKOS_INLINE_FUNCTION double& internal_pz(int evt, int i)
   {
     return _pz[(n_external_states + i) * batch_size + evt];
   }
-  CUDA_CALLABLE double internal_pz(int evt, int i) const
+  KOKKOS_INLINE_FUNCTION double internal_pz(int evt, int i) const
   {
     return _pz[(n_external_states + i) * batch_size + evt];
   }
 
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   CVec4 c(int evt, int i, Helicity helicity = Helicity::unset) const
   {
     CVec4 ret;
@@ -174,7 +174,7 @@ struct D_device_event_data {
     ret[3] = c3(evt, i, helicity);
     return ret;
   }
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   CVec4 internal_c(int evt, int i) const
   {
     CVec4 ret;
@@ -184,7 +184,7 @@ struct D_device_event_data {
     ret[3] = internal_c3(evt, i);
     return ret;
   }
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   void set_c(int evt, int i, const CVec4& c,
              Helicity helicity = Helicity::unset)
   {
@@ -193,7 +193,7 @@ struct D_device_event_data {
     c2(evt, i, helicity) = c[2];
     c3(evt, i, helicity) = c[3];
   }
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   void set_internal_c(int evt, int i, const CVec4& c)
   {
     internal_c0(evt, i) = c[0];
@@ -201,56 +201,56 @@ struct D_device_event_data {
     internal_c2(evt, i) = c[2];
     internal_c3(evt, i) = c[3];
   }
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   C& c0(int evt, int i, Helicity helicity = Helicity::unset)
   {
     return _c0[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
                     batch_size +
                 evt];
   }
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   C c0(int evt, int i, Helicity helicity = Helicity::unset) const
   {
     return _c0[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
                     batch_size +
                 evt];
   }
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   C& c1(int evt, int i, Helicity helicity = Helicity::unset)
   {
     return _c1[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
                     batch_size +
                 evt];
   }
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   C c1(int evt, int i, Helicity helicity = Helicity::unset) const
   {
     return _c1[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
                     batch_size +
                 evt];
   }
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   C& c2(int evt, int i, Helicity helicity = Helicity::unset)
   {
     return _c2[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
                     batch_size +
                 evt];
   }
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   C c2(int evt, int i, Helicity helicity = Helicity::unset) const
   {
     return _c2[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
                     batch_size +
                 evt];
   }
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   C& c3(int evt, int i, Helicity helicity = Helicity::unset)
   {
     return _c3[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
                     batch_size +
                 evt];
   }
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   C c3(int evt, int i, Helicity helicity = Helicity::unset) const
   {
     return _c3[(i + ((static_cast<int>(helicity) + 1) % 2) * _n_ptcl) *
@@ -258,149 +258,149 @@ struct D_device_event_data {
                 evt];
   }
 
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   C& internal_c0(int evt, int c)
   {
     return _c0[(n_external_helicity_states + c) * batch_size + evt];
   }
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   C internal_c0(int evt, int c) const
   {
     return _c0[(n_external_helicity_states + c) * batch_size + evt];
   }
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   C& internal_c1(int evt, int c)
   {
     return _c1[(n_external_helicity_states + c) * batch_size + evt];
   }
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   C internal_c1(int evt, int c) const
   {
     return _c1[(n_external_helicity_states + c) * batch_size + evt];
   }
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   C& internal_c2(int evt, int c)
   {
     return _c2[(n_external_helicity_states + c) * batch_size + evt];
   }
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   C internal_c2(int evt, int c) const
   {
     return _c2[(n_external_helicity_states + c) * batch_size + evt];
   }
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   C& internal_c3(int evt, int c)
   {
     return _c3[(n_external_helicity_states + c) * batch_size + evt];
   }
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   C internal_c3(int evt, int c) const
   {
     return _c3[(n_external_helicity_states + c) * batch_size + evt];
   }
 
 
-  CUDA_CALLABLE double& x1(int evt) { return _x1[evt]; }
-  CUDA_CALLABLE double x1(int evt) const { return _x1[evt]; }
+  KOKKOS_INLINE_FUNCTION double& x1(int evt) { return _x1[evt]; }
+  KOKKOS_INLINE_FUNCTION double x1(int evt) const { return _x1[evt]; }
 
-  CUDA_CALLABLE double& x2(int evt) { return _x2[evt]; }
-  CUDA_CALLABLE double x2(int evt) const { return _x2[evt]; }
+  KOKKOS_INLINE_FUNCTION double& x2(int evt) { return _x2[evt]; }
+  KOKKOS_INLINE_FUNCTION double x2(int evt) const { return _x2[evt]; }
 
-  CUDA_CALLABLE double& y(int evt, int ptcl) { return _y[(ptcl - 2) * batch_size + evt]; }
-  CUDA_CALLABLE double y(int evt, int ptcl) const { return _y[(ptcl - 2) * batch_size + evt]; }
+  KOKKOS_INLINE_FUNCTION double& y(int evt, int ptcl) { return _y[(ptcl - 2) * batch_size + evt]; }
+  KOKKOS_INLINE_FUNCTION double y(int evt, int ptcl) const { return _y[(ptcl - 2) * batch_size + evt]; }
 
-  CUDA_CALLABLE double& phi(int evt, int ptcl) { return _phi[(ptcl - 2) * batch_size + evt]; }
-  CUDA_CALLABLE double phi(int evt, int ptcl) const { return _phi[(ptcl - 2) * batch_size + evt]; }
+  KOKKOS_INLINE_FUNCTION double& phi(int evt, int ptcl) { return _phi[(ptcl - 2) * batch_size + evt]; }
+  KOKKOS_INLINE_FUNCTION double phi(int evt, int ptcl) const { return _phi[(ptcl - 2) * batch_size + evt]; }
 
-  CUDA_CALLABLE Ptcl_num& ptcl(int p) { return _ptcl[p]; }
-  CUDA_CALLABLE Ptcl_num ptcl(int p) const { return _ptcl[p]; }
+  KOKKOS_INLINE_FUNCTION Ptcl_num& ptcl(int p) { return _ptcl[p]; }
+  KOKKOS_INLINE_FUNCTION Ptcl_num ptcl(int p) const { return _ptcl[p]; }
 
-  CUDA_CALLABLE Ptcl_num& internal_ptcl(int block, int p)
+  KOKKOS_INLINE_FUNCTION Ptcl_num& internal_ptcl(int block, int p)
   {
     block = std::min(block, _n_helicity_blocks - 1);
     return _ptcl[n_external_states + n_internal_states * _active_hel_conf_idx[block] + p];
   }
-  CUDA_CALLABLE Ptcl_num internal_ptcl(int block, int p) const
+  KOKKOS_INLINE_FUNCTION Ptcl_num internal_ptcl(int block, int p) const
   {
     block = std::min(block, _n_helicity_blocks - 1);
     return _ptcl[n_external_states + n_internal_states * _active_hel_conf_idx[block] + p];
   }
 
-  CUDA_CALLABLE Helicity helicity(int block, int p) const
+  KOKKOS_INLINE_FUNCTION Helicity helicity(int block, int p) const
   {
     block = std::min(block, _n_helicity_blocks - 1);
     return calculate_helicity(_hel_conf_idx[block], p);
   }
 
-  CUDA_CALLABLE Helicity& internal_helicity(int block, int p)
+  KOKKOS_INLINE_FUNCTION Helicity& internal_helicity(int block, int p)
   {
     block = std::min(block, _n_helicity_blocks - 1);
     return _hels[n_internal_states * _active_hel_conf_idx[block] + p];
   }
-  CUDA_CALLABLE Helicity internal_helicity(int block, int p) const
+  KOKKOS_INLINE_FUNCTION Helicity internal_helicity(int block, int p) const
   {
     block = std::min(block, _n_helicity_blocks - 1);
     return _hels[n_internal_states * _active_hel_conf_idx[block] + p];
   }
 
-  CUDA_CALLABLE void set_hel_conf_idx(int block, int idx)
+  KOKKOS_INLINE_FUNCTION void set_hel_conf_idx(int block, int idx)
   {
     _hel_conf_idx[block] = idx;
   }
-  CUDA_CALLABLE int active_hel_conf_idx(int block)
+  KOKKOS_INLINE_FUNCTION int active_hel_conf_idx(int block)
   {
     return _active_hel_conf_idx[block];
   }
-  CUDA_CALLABLE void set_active_hel_conf_idx(int block, int idx)
+  KOKKOS_INLINE_FUNCTION void set_active_hel_conf_idx(int block, int idx)
   {
     _active_hel_conf_idx[block] = idx;
   }
 
-  CUDA_CALLABLE int active_hel(int idx) { return _active_hels[idx]; }
+  KOKKOS_INLINE_FUNCTION int active_hel(int idx) { return _active_hels[idx]; }
 
-  CUDA_CALLABLE double helicity_selection_weight(int idx) const
+  KOKKOS_INLINE_FUNCTION double helicity_selection_weight(int idx) const
   {
     return _hel_selection_weights[idx];
   }
 
-  CUDA_CALLABLE double& me_real(int evt, int perm)
+  KOKKOS_INLINE_FUNCTION double& me_real(int evt, int perm)
   {
     return _me_real[perm * batch_size + evt];
   }
-  CUDA_CALLABLE double me_real(int evt, int perm) const
+  KOKKOS_INLINE_FUNCTION double me_real(int evt, int perm) const
   {
     return _me_real[perm * batch_size + evt];
   }
 
-  CUDA_CALLABLE double& me_imag(int evt, int perm)
+  KOKKOS_INLINE_FUNCTION double& me_imag(int evt, int perm)
   {
     return _me_imag[perm * batch_size + evt];
   }
-  CUDA_CALLABLE double me_imag(int evt, int perm) const
+  KOKKOS_INLINE_FUNCTION double me_imag(int evt, int perm) const
   {
     return _me_imag[perm * batch_size + evt];
   }
 
-  CUDA_CALLABLE double& alt_me_real(int evt, int perm)
+  KOKKOS_INLINE_FUNCTION double& alt_me_real(int evt, int perm)
   {
     return _me_real[(n_perm + perm) * batch_size + evt];
   }
-  CUDA_CALLABLE double alt_me_real(int evt, int perm) const
+  KOKKOS_INLINE_FUNCTION double alt_me_real(int evt, int perm) const
   {
     return _me_real[(n_perm + perm) * batch_size + evt];
   }
 
-  CUDA_CALLABLE double& alt_me_imag(int evt, int perm)
+  KOKKOS_INLINE_FUNCTION double& alt_me_imag(int evt, int perm)
   {
     return _me_imag[(n_perm + perm) * batch_size + evt];
   }
-  CUDA_CALLABLE double alt_me_imag(int evt, int perm) const
+  KOKKOS_INLINE_FUNCTION double alt_me_imag(int evt, int perm) const
   {
     return _me_imag[(n_perm + perm) * batch_size + evt];
   }
 
-  CUDA_CALLABLE double& me2(int evt) { return _me2[evt]; }
-  CUDA_CALLABLE double me2(int evt) const { return _me2[evt]; }
+  KOKKOS_INLINE_FUNCTION double& me2(int evt) { return _me2[evt]; }
+  KOKKOS_INLINE_FUNCTION double me2(int evt) const { return _me2[evt]; }
 };
 
 #endif

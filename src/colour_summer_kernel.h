@@ -6,7 +6,8 @@
 #include "event_data.h"
 #include "kernel_macros.h"
 
-KOKKOS_INLINE_FUNCTION void update_me2_kernel(const KERNEL_EVT_DATA_T& evt, int i,
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void update_me2_kernel(const event_data& evt, int i,
                                             int n_perm,
                                             const Kokkos::View<double*>& colour_factors,
                                             bool cached_summing,
@@ -40,7 +41,7 @@ KOKKOS_INLINE_FUNCTION void update_me2_kernel(const KERNEL_EVT_DATA_T& evt, int 
               2.0 * evt.alt_me_imag(i, i1) * evt.alt_me_imag(i, i2) * c;
         }
       }
-      evt.h.me2(i) += prefactor * me2;
+      evt.me2(i) += prefactor * me2;
       coulor_counter++;
     }
   }

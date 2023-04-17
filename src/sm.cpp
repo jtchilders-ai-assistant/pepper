@@ -2,39 +2,9 @@
 
 #include <iostream>
 
-std::vector<double> detail::make_masses()
-{
-  std::vector<double> masses(LAST_PTCL + 1, 0.0);
-  masses[TOP_QUARK] = 173.21;
-  masses[Z] = 91.1876;
-  return masses;
-}
 
-std::vector<double> detail::make_widths()
-{
-  std::vector<double> widths(LAST_PTCL + 1, 0.0);
-  // NOTE: This choice for the top quark has been made for testing purposes,
-  // where top quarks appear as external states. Reconsider if this makes sense
-  // as a default.
-  widths[TOP_QUARK] = 0.0;
-  widths[Z] = 2.4952;
-  return widths;
-}
-
-std::vector<double> detail::make_charges()
-{
-  std::vector<double> charges(LAST_PTCL + 1, 0.0);
-  charges[DOWN_QUARK]    = -1.0 / 3.0;
-  charges[UP_QUARK]      =  2.0 / 3.0;
-  charges[STRANGE_QUARK] = -1.0 / 3.0;
-  charges[CHARM_QUARK]   =  2.0 / 3.0;
-  charges[BOTTOM_QUARK]  = -1.0 / 3.0;
-  charges[TOP_QUARK]     =  2.0 / 3.0;
-  charges[ELECTRON]      = -1.0;
-  charges[MUON]          = -1.0;
-  charges[TAUON]         = -1.0;
-  return charges;
-}
+bool sm_properties::instanceFlag = false;
+sm_properties* sm_properties::single = NULL;
 
 #if !PEPPER_CUDA_FOUND
 void push_particle_properties_to_device() {};
@@ -234,7 +204,7 @@ std::string string_from_particle(Ptcl_num i)
     abort();
   }
   if (i < 0) {
-    const double _charge = charge(i);
+    const double _charge = sm_properties::getInstance().hcharge(i);
     if (_charge == 1.0)
       s += "+";
     else if (_charge == -1.0)

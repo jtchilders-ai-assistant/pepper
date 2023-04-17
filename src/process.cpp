@@ -393,7 +393,7 @@ void Process::update_iter_weights(double summed_weight)
 
 void Process::update_helicity_weights(Event_data& evt) const
 {
-  RUN_TEST_KERNEL(update_helicity_weights_kernel, evt);
+  RUN_TEST2_KERNEL(update_helicity_weights_kernel, evt);
 }
 
 void Process::add_helicity_training_data_to_flavour_process(int helicity,
@@ -429,7 +429,7 @@ void Process::update_particles(Event_data& evt) const
   // `Event_data`, perhaps even put them into shared memory when using
   // CUDA.
   for (int i {0}; i < evt.n_ptcl(); ++i) {
-    evt.ptcl(i, procs[_current].particle_all_outgoing(i));
+    evt.host.ptcl(i) = procs[_current].particle_all_outgoing(i);
   }
   evt.push_particles_to_device();
 }
@@ -442,7 +442,7 @@ void Process::update_enabled_helicities(Event_data& evt) const
 void Process::update_helicity_selection_weights(Event_data& evt) const
 {
   for (int i {0}; i < n_active_helicities(); ++i) {
-    evt.helicity_selection_weight(i, procs[_current].helicity_selection_weight(i));
+    evt.host.hel_selection_weights(i) = procs[_current].helicity_selection_weight(i);
   }
   evt.push_helicity_selection_weights_to_device();
 }
@@ -477,7 +477,7 @@ bool Process::advance(Event_data& evt)
       return false;
     }
     else {
-      const double r {evt.r_proc()};
+      const double r {evt.host.r_proc()};
       double selector {0.0};
       for (int i {0}; i < _n_procs; ++i) {
         selector += selection_weights[i];

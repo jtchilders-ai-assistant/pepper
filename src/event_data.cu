@@ -42,7 +42,7 @@ return thrust::inner_product(d->w.begin(), d->w.end(), d->me2.begin(), 0.0,
 
 struct has_zero_product
 {
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   bool operator()(const thrust::tuple<double, double> t)
   {
     return thrust::get<0>(t) == 0.0 || thrust::get<1>(t) == 0.0;

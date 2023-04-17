@@ -9,8 +9,9 @@
 #include "sm.h"
 #include <cmath>
 
+template <typename evt_type>
 KOKKOS_INLINE_FUNCTION
-void cuts_kernel(const Host_event_data& evt, int i,
+void cuts_kernel(const evt_type& evt, int i,
                         const detail::Cuts_data& cuts)
 {
   evt.w(i) = 1.0;

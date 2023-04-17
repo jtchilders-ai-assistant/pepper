@@ -2,7 +2,7 @@
 #include "event_data.h"
 #include "mpi.h"
 
-CUDA_CALLABLE int ri(double r, int min, int max)
+KOKKOS_INLINE_FUNCTION int ri(double r, int min, int max)
 {
   const double diff {static_cast<double>(max - min)};
   return (int)((diff + 1.0) * r) + min;
@@ -12,7 +12,8 @@ CUDA_CALLABLE int ri(double r, int min, int max)
 
 void Rng::fill(Event_data& evt)
 {
-  fill_d(evt.h.r);
+  fill_d(evt.host._r);
+  evt.push_random_numbers_to_device();
 }
 
 #endif

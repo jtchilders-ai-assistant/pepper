@@ -75,7 +75,7 @@ Helicity_configurations::~Helicity_configurations()
 
 void Helicity_configurations::reset(Event_data& evt)
 {
-  evt.hel_conf_idx()[0] = -1;
+  evt.host.hel_conf_idx(0) = -1;
   needs_reset = false;
 }
 
@@ -87,13 +87,12 @@ bool Helicity_configurations::advance(Event_data& evt,
   // We use the first helicity configuration index to decide if we are in a
   // state after being reset or not, see reset(Event_data&). Also, for
   // non-sampled helicity treatments, we only have one entry anyway.
-  int& main_idx {evt.hel_conf_idx()[0]};
   switch (_settings.treatment) {
   case Helicity_treatment::summed: {
     do {
-      main_idx++;
-    } while (main_idx < _n_helicities && !mask.enabled(main_idx));
-    if (main_idx < _n_helicities) {
+      evt.host.hel_conf_idx(0) = evt.host.hel_conf_idx(0) + 1;
+    } while (evt.host.hel_conf_idx(0) < _n_helicities && !mask.enabled(evt.host.hel_conf_idx(0)));
+    if (evt.host.hel_conf_idx(0) < _n_helicities) {
       evt.push_helicity_configurations_to_device();
       return true;
     }
@@ -103,12 +102,12 @@ bool Helicity_configurations::advance(Event_data& evt,
     }
   }
   case Helicity_treatment::sampled: {
-    RUN_HELICITY_BLOCK_KERNEL(set_random_helicities_kernel, evt);
+    RUN_TEST_HELICITY_BLOCK_KERNEL(set_random_helicities_kernel, evt);
     needs_reset = true;
     return true;
   }
   case Helicity_treatment::fixed: {
-    main_idx = fixed_current;
+    evt.host.hel_conf_idx(0) = fixed_current;
     evt.push_helicity_configurations_to_device();
     needs_reset = true;
     return true;
@@ -145,9 +144,10 @@ void Helicity_configurations::construct_external_state(Event_data& evt,
 {
   Timer timer;
   const int n_ptcl = evt.n_ptcl();
+  const auto& smprop = sm_properties::getInstance();
   for (int p {0}; p < n_ptcl; ++p) {
-    const Ptcl_num ptcl {evt.ptcl(p)};
-    RUN_TEST_KERNEL(construct_external_state_kernel, evt, p, ptcl, helicity);
+    const Ptcl_num ptcl {evt.host.ptcl(p)};
+    RUN_TEST2_KERNEL(construct_external_state_kernel, evt, p, ptcl, helicity, smprop);
   }
   kernel_duration += timer.elapsed();
 }
@@ -158,9 +158,9 @@ void Helicity_configurations::debug_current(const Event_data& evt) const
     return;
   for (int i {0}; i < evt.n_helicity_blocks(); ++i) {
     print(MARK_DEBUG, "Helicity configuration for block ", std::setw(3), i,
-          ": ", std::setw(3), evt.hel_conf_idx()[i], " = (");
+          ": ", std::setw(3), evt.host.hel_conf_idx(i), " = (");
     for (int p {0}; p < evt.n_ptcl(); ++p) {
-      print(evt.helicity(i, p));
+      print(evt.host.helicity(i, p));
     }
     println(")");
   }

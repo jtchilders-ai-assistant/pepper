@@ -7,7 +7,7 @@
 // First, we want to define compute kernels that can run on the host or the
 // device like this:
 //
-//    inline void CUDA_CALLABLE
+//    inline void KOKKOS_INLINE_FUNCTION
 //    some_kernel(KERNEL_EVT_DATA_T& evt, int i, Arg1_Type arg1, ..., ArgN_Type argN)
 //    {
 //      // Do something with evt
@@ -21,7 +21,7 @@
 //  The above is for running a kernel looping/paralellising over events.
 //  There is also the possibility to do that over helicity blocks instead:
 //
-//    inline void CUDA_CALLABLE
+//    inline void KOKKOS_INLINE_FUNCTION
 //    some_kernel(KERNEL_EVT_DATA_T& evt, int block, Arg1_Type arg1, ..., ArgN_Type argN)
 //    {
 //      // Do something with block
@@ -68,27 +68,13 @@
     }                                                                          \
   }
 #else
-#define RUN_KERNEL(KERNEL, EVT, ...)                                           \
-  {                                                                            \
-    const int batch_size {EVT.batch_size()};                                   \
-    for (int i {0}; i < batch_size; ++i) {                                     \
-      KERNEL(EVT, i, ##__VA_ARGS__);                                           \
-    }                                                                          \
-  }
-#define RUN_TEST_KERNEL(KERNEL, EVT, ...)                                      \
-  {                                                                            \
-    const int batch_size {EVT.batch_size()};                                   \
-    Kokkos::RangePolicy policy(Kokkos::DefaultExecutionSpace(),0,batch_size);  \
-    Kokkos::parallel_for("test_kernel",policy, KOKKOS_LAMBDA(const int& i){    \
-      KERNEL(EVT, i, ##__VA_ARGS__);                                           \
-    });                                                                        \
-  }
+
 #define RUN_TEST2_KERNEL(KERNEL, EVT, ...)                                      \
   {                                                                            \
     const int batch_size {EVT.batch_size()};                                   \
     const auto& _evt = EVT.h;                                                  \
     Kokkos::RangePolicy policy(Kokkos::DefaultExecutionSpace(),0,batch_size);  \
-    Kokkos::parallel_for("test_kernel",policy, KOKKOS_LAMBDA(const int& i){    \
+    Kokkos::parallel_for(__func__,policy, KOKKOS_LAMBDA(const int& i){    \
       KERNEL(_evt, i, ##__VA_ARGS__);                                           \
     });                                                                        \
   }
@@ -108,12 +94,14 @@
     }                                                                          \
   }
 #else
-#define RUN_HELICITY_BLOCK_KERNEL(KERNEL, EVT)                                 \
+#define RUN_TEST_HELICITY_BLOCK_KERNEL(KERNEL, EVT)                            \
   {                                                                            \
     const int n_helicity_blocks {EVT.n_helicity_blocks()};                     \
-    for (int block {0}; block < n_helicity_blocks; ++block) {                  \
-      KERNEL(EVT, block);                                                      \
-    }                                                                          \
+    const auto& _evt = EVT.h;                                                  \
+    Kokkos::RangePolicy policy(Kokkos::DefaultExecutionSpace(),0,n_helicity_blocks);  \
+    Kokkos::parallel_for(__func__,policy, KOKKOS_LAMBDA(const int& block){     \
+      KERNEL(_evt, block);                                                     \
+    });                                                                        \
   }
 #endif
 

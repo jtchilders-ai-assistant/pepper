@@ -43,12 +43,12 @@ void Debug_writer::write_n(const Event_data& evt, int n,
       if (i % HELICITY_BLOCK_SIZE == 0) {
         const int block {i / HELICITY_BLOCK_SIZE};
         out << "Helicity block " << block << '\n';
-        out << "Random number (helicity sampling) " << evt.r_hel(block);
+        out << "Random number (helicity sampling) " << evt.host.r_hel(block);
         out << "\n\n";
       }
     }
 
-    const double weight {evt.w(i) * evt.me2(i)};
+    const double weight {evt.host.w(i) * evt.host.me2(i)};
 
     if (!zero_weight_event_output_enabled && weight == 0.0)
       continue;
@@ -56,46 +56,46 @@ void Debug_writer::write_n(const Event_data& evt, int n,
     out << "Event " << i << '\n';
     if (weight != 0.0)
       out << "Nonzero event " << n_nonzero_written << '\n';
-    out << "W " << evt.w(i) << '\n';
-    out << "ME2 " << evt.me2(i) << '\n';
+    out << "W " << evt.host.w(i) << '\n';
+    out << "ME2 " << evt.host.me2(i) << '\n';
     out << "Weight " << weight << '\n';
 
     if (prints_random_numbers) {
       out << "Random numbers (phase space)";
-      for (int p {2}; p < evt.n_ptcl(); ++p) {
+      for (int p {2}; p < evt.host.n_ptcl; ++p) {
         for (int c {0}; c < 4; ++c) {
-          out << ' ' << evt.r_rambo(i, p, c);
+          out << ' ' << evt.host.r_rambo(i, p, c);
         }
       }
       out << '\n';
     }
 
     out << "External momenta:\n";
-    for (int p {0}; p < evt.n_ptcl(); ++p) {
-      out << p << ' ' << evt.p(i, p) << '\n';
+    for (int p {0}; p < evt.host.n_ptcl; ++p) {
+      out << p << ' ' << evt.host.p(i, p) << '\n';
     }
 
     if (prints_internal_momenta) {
       out << "Internal momenta:\n";
-      for (int p {0}; p < evt.h.n_internal_states; ++p) {
-        out << p << ' ' << evt.internal_p(i, p) << '\n';
+      for (int p {0}; p < evt.host.n_internal_states; ++p) {
+        out << p << ' ' << evt.host.internal_p(i, p) << '\n';
       }
     }
 
     if (prints_currents) {
       out << "External currents:\n";
-      for (int p {0}; p < evt.h.n_external_helicity_states; ++p) {
+      for (int p {0}; p < evt.host.n_external_helicity_states; ++p) {
         if (hel_treatment == Helicity_treatment::sampled) {
-          out << p << ' ' << evt.c(i, p) << '\n';
+          out << p << ' ' << evt.host.c(i, p) << '\n';
         }
         else {
-          out << p << ' ' << evt.c(i, p, Helicity::plus) << '\n';
-          out << p << ' ' << evt.c(i, p, Helicity::minus) << '\n';
+          out << p << ' ' << evt.host.c(i, p, Helicity::plus) << '\n';
+          out << p << ' ' << evt.host.c(i, p, Helicity::minus) << '\n';
         }
       }
       out << "Internal currents:\n";
-      for (int p {0}; p < evt.h.n_internal_states; ++p) {
-        out << p << ' ' << evt.internal_c(i, p) << '\n';
+      for (int p {0}; p < evt.host.n_internal_states; ++p) {
+        out << p << ' ' << evt.host.internal_c(i, p) << '\n';
       }
     }
 

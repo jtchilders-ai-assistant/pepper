@@ -2,7 +2,7 @@
 #define PEPPER_RECURSION_KERNEL_H
 
 #include "cuda_utilities.h"
-#include "device_event_data.cuh"
+// #include "device_event_data.cuh"
 // #include "device_permutations.cuh"
 #include "event_data.h"
 #include "helicity.h"
@@ -12,9 +12,9 @@
 #include "recursion.h"
 #include "sm.h"
 
-template<typename Permutations_t>
-CUDA_CALLABLE inline void
-prepare_momenta_kernel(const KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
+template<typename Permutations_t,typename event_data>
+KOKKOS_INLINE_FUNCTION void
+prepare_momenta_kernel(const event_data& evt, int i, int perm_idx,
                        const Permutations_t& perm,
                        const int& perm_size,
                        const detail::BG_recursion_data& d)
@@ -53,13 +53,14 @@ DEFINE_CUDA_KERNEL_NARGS_4(prepare_momenta_kernel, int, perm_idx,
                            const int&, perm_size,
                            const detail::BG_recursion_data&, d)
 
-template<typename Permutations_t>
+template<typename Permutations_t,typename event_data>
 KOKKOS_INLINE_FUNCTION void
-prepare_currents_kernel(const KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
+prepare_currents_kernel(const event_data& evt, int i, int perm_idx,
                         bool should_resolve_helicity,
                         const Permutations_t& perm,
                         const int& perm_size,
-                        const detail::BG_recursion_data& d)
+                        const detail::BG_recursion_data& d,
+                        const sm_properties& smprops)
 {
   if (evt.w(i) == 0.0)
     return;
@@ -91,7 +92,7 @@ prepare_currents_kernel(const KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
       // access the other components).
       evt.internal_c0( i, to, evt.c0(i, from, h_for_access));
       evt.internal_c1( i, to, evt.c1(i, from, h_for_access));
-      if (mass(ptcl) == 0.0) {
+      if (smprops.mass(ptcl) == 0.0) {
         evt.internal_c2( i, to, 0.0);
         evt.internal_c3( i, to, 0.0);
       }
@@ -103,17 +104,18 @@ prepare_currents_kernel(const KERNEL_EVT_DATA_T& evt, int i, int perm_idx,
   }
 }
 
-DEFINE_CUDA_KERNEL_NARGS_5(prepare_currents_kernel, int, perm_idx,
+DEFINE_CUDA_KERNEL_NARGS_6(prepare_currents_kernel, int, perm_idx,
                            bool, should_resolve_helicity, const Permutations_t&,
-                           perm, const int&, perm_size, const detail::BG_recursion_data&, d)
+                           perm, const int&, perm_size, const detail::BG_recursion_data&, d,
+                           const sm_properties&, smprops)
 
-CUDA_CALLABLE
-inline void reset_internal_currents_kernel(const KERNEL_EVT_DATA_T& evt, int i,
-                                           detail::BG_recursion_data& d)
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void reset_internal_currents_kernel(const event_data& evt, int i,
+                                           const detail::BG_recursion_data& d)
 {
   if (evt.w(i) == 0.0)
     return;
-
+  constexpr auto _NO_PTCL = NO_PTCL;
   for (int to {d.n - 1}; to < d.n * (d.n - 1) / 2; ++to) {
     evt.internal_c0( i, to, 0.0);
     evt.internal_c1( i, to, 0.0);
@@ -121,13 +123,13 @@ inline void reset_internal_currents_kernel(const KERNEL_EVT_DATA_T& evt, int i,
     evt.internal_c3( i, to, 0.0);
   }
 
-  for (int block {0}; block < evt.n_helicity_blocks(); block++) {
+  for (int block {0}; block < evt.n_helicity_blocks; block++) {
     for (int m {1}; m < d.n; m++) {
       for (int k {0}; k < d.n - m - 1; k++) {
         if (is_readonly(m, k, d.n, 0, 0))
           continue;
         const int current {index(k, k + m, d.n)};
-        evt.internal_ptcl( block, current, NO_PTCL);
+        evt.internal_ptcl( block, current, _NO_PTCL);
       }
     }
   }
@@ -136,14 +138,15 @@ DEFINE_CUDA_KERNEL_NARGS_1(reset_internal_currents_kernel,
                            detail::BG_recursion_data&, d)
 
 
-CUDA_CALLABLE
-inline void reset_internal_currents_kernel(const KERNEL_EVT_DATA_T& evt, int i,
-                                           detail::BG_recursion_data& d,
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void reset_internal_currents_kernel(const event_data& evt, int i,
+                                           const detail::BG_recursion_data& d,
                                            int min_row, int min_column)
 {
   if (evt.w(i) == 0.0)
     return;
-
+  
+  constexpr auto _NO_PTCL = NO_PTCL;
   // Iterate diagonals of the current matrix.
   for (int m {1}; m < d.n; m++) {
 
@@ -158,14 +161,14 @@ inline void reset_internal_currents_kernel(const KERNEL_EVT_DATA_T& evt, int i,
       evt.internal_c3( i, current, 0.0);
     }
   }
-
-  for (int block {0}; block < evt.n_helicity_blocks(); block++) {
+  
+  for (int block {0}; block < evt.n_helicity_blocks; block++) {
     for (int m {1}; m < d.n; m++) {
       for (int k {0}; k < d.n - m - 1; k++) {
         if (is_readonly(m, k, d.n, min_row, min_column))
           continue;
         const int current {index(k, k + m, d.n)};
-        evt.internal_ptcl( block, current, NO_PTCL);
+        evt.internal_ptcl( block, current, _NO_PTCL);
       }
     }
   }
@@ -174,8 +177,8 @@ DEFINE_CUDA_KERNEL_NARGS_3(reset_internal_currents_kernel,
                            detail::BG_recursion_data&, d, int, min_row, int,
                            min_column)
 
-CUDA_CALLABLE
-inline void evaluate_ggg_vertex_kernel(const KERNEL_EVT_DATA_T& evt, int i, int i1,
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void evaluate_ggg_vertex_kernel(const event_data& evt, int i, int i1,
                                        int i2, int i3)
 {
   CVec4 ja {evt.internal_c(i, i1)};
@@ -183,6 +186,8 @@ inline void evaluate_ggg_vertex_kernel(const KERNEL_EVT_DATA_T& evt, int i, int 
   Vec4 pa {evt.internal_p(i, i1)};
   Vec4 pb {evt.internal_p(i, i2)};
 
+  constexpr auto _GLUON = GLUON;
+  
   Vec4 pab {pa + pb};
   CVec4 jc = ja * (pb + pab) * jb;
   jc += (ja * jb) * (pa - pb);
@@ -196,11 +201,11 @@ inline void evaluate_ggg_vertex_kernel(const KERNEL_EVT_DATA_T& evt, int i, int 
 
   const int block {i / HELICITY_BLOCK_SIZE};
   evt.internal_helicity( block, i3, Helicity::unset);
-  evt.internal_ptcl( block, i3, GLUON);
+  evt.internal_ptcl( block, i3, _GLUON);
 }
 
-CUDA_CALLABLE
-inline void evaluate_fzf_vertex_kernel(const KERNEL_EVT_DATA_T& evt, int i, int i1,
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void evaluate_fzf_vertex_kernel(const event_data& evt, int i, int i1,
                                        int i2, int i3, Ptcl_num p, C coupling)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
@@ -249,8 +254,8 @@ inline void evaluate_fzf_vertex_kernel(const KERNEL_EVT_DATA_T& evt, int i, int 
   evt.internal_ptcl( block, i3, p);
 }
 
-CUDA_CALLABLE
-inline void evaluate_massless_qgq_vertex_kernel(const KERNEL_EVT_DATA_T& evt, int i,
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void evaluate_massless_qgq_vertex_kernel(const event_data& evt, int i,
                                                 int i1, int i2, int i3,
                                                 Ptcl_num p, C coupling)
 {
@@ -298,8 +303,8 @@ inline void evaluate_massless_qgq_vertex_kernel(const KERNEL_EVT_DATA_T& evt, in
   evt.internal_ptcl( block, i3, p);
 }
 
-CUDA_CALLABLE
-inline void evaluate_massive_qgq_vertex_kernel(const KERNEL_EVT_DATA_T& evt, int i,
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void evaluate_massive_qgq_vertex_kernel(const event_data& evt, int i,
                                                int i1, int i2, int i3,
                                                Ptcl_num p, C coupling)
 {
@@ -336,8 +341,8 @@ inline void evaluate_massive_qgq_vertex_kernel(const KERNEL_EVT_DATA_T& evt, int
   evt.internal_ptcl( block, i3, p);
 }
 
-CUDA_CALLABLE
-inline void evaluate_ffz_vertex_kernel(const KERNEL_EVT_DATA_T& evt, int i, int i1,
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void evaluate_ffz_vertex_kernel(const event_data& evt, int i, int i1,
                                        int i2, int i3, C coupling)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
@@ -376,12 +381,13 @@ inline void evaluate_ffz_vertex_kernel(const KERNEL_EVT_DATA_T& evt, int i, int 
   evt.internal_c2( i, i3, evt.internal_c2( i, i3) + j[2]);
   evt.internal_c3( i, i3, evt.internal_c3( i, i3) + j[3]);
 
+  constexpr auto _Z = Z;
   evt.internal_helicity( block, i3, Helicity::unset);
-  evt.internal_ptcl( block, i3, Z);
+  evt.internal_ptcl( block, i3, _Z);
 }
 
-CUDA_CALLABLE
-inline void evaluate_massless_ffv_vertex_kernel(const KERNEL_EVT_DATA_T& evt, int i,
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void evaluate_massless_ffv_vertex_kernel(const event_data& evt, int i,
                                                 int i1, int i2, int i3,
                                                 Ptcl_num p3)
 {
@@ -423,8 +429,8 @@ inline void evaluate_massless_ffv_vertex_kernel(const KERNEL_EVT_DATA_T& evt, in
   evt.internal_ptcl( block, i3, p3);
 }
 
-CUDA_CALLABLE
-inline void evaluate_massive_ffv_vertex_kernel(const KERNEL_EVT_DATA_T& evt, int i,
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void evaluate_massive_ffv_vertex_kernel(const event_data& evt, int i,
                                                int i1, int i2, int i3, Ptcl_num p3)
 {
   const CVec4 u {evt.internal_c(i, i1)};
@@ -459,8 +465,8 @@ inline void evaluate_massive_ffv_vertex_kernel(const KERNEL_EVT_DATA_T& evt, int
   evt.internal_ptcl( block, i3, p3);
 }
 
-CUDA_CALLABLE
-inline void evaluate_gggg_vertex_kernel(const KERNEL_EVT_DATA_T& evt, int i, int i1,
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void evaluate_gggg_vertex_kernel(const event_data& evt, int i, int i1,
                                         int i2, int i3, int i4)
 {
   CVec4 ja {evt.internal_c(i, i1)};
@@ -478,13 +484,14 @@ inline void evaluate_gggg_vertex_kernel(const KERNEL_EVT_DATA_T& evt, int i, int
   evt.internal_c2( i, i4, evt.internal_c2( i, i4) + j[2]);
   evt.internal_c3( i, i4, evt.internal_c3( i, i4) + j[3]);
 
+  constexpr auto _GLUON = GLUON;
   const int block {i / HELICITY_BLOCK_SIZE};
   evt.internal_helicity( block, i4, Helicity::unset);
-  evt.internal_ptcl( block, i4, GLUON);
+  evt.internal_ptcl( block, i4, _GLUON);
 }
 
-CUDA_CALLABLE
-inline void evaluate_massless_boson_propagator_kernel(const KERNEL_EVT_DATA_T& evt,
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void evaluate_massless_boson_propagator_kernel(const event_data& evt,
                                                     int i, int i1)
 {
   Vec4 mom {evt.internal_p(i, i1)};
@@ -495,8 +502,8 @@ inline void evaluate_massless_boson_propagator_kernel(const KERNEL_EVT_DATA_T& e
   evt.internal_c3( i, i1, evt.internal_c3( i, i1) * prop);
 }
 
-CUDA_CALLABLE
-inline void evaluate_massive_boson_propagator_kernel(const KERNEL_EVT_DATA_T& evt,
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void evaluate_massive_boson_propagator_kernel(const event_data& evt,
                                                      int i, int i1,
                                                      C complex_mass2)
 {
@@ -508,8 +515,8 @@ inline void evaluate_massive_boson_propagator_kernel(const KERNEL_EVT_DATA_T& ev
   evt.internal_c3( i, i1, evt.internal_c3( i, i1) * prop);
 }
 
-CUDA_CALLABLE
-inline void evaluate_massless_quark_propagator_kernel(const KERNEL_EVT_DATA_T& evt,
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void evaluate_massless_quark_propagator_kernel(const event_data& evt,
                                                       int i, int i1, Ptcl_num p)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
@@ -558,8 +565,8 @@ inline void evaluate_massless_quark_propagator_kernel(const KERNEL_EVT_DATA_T& e
   evt.internal_c3( i, i1, 0.0);
 }
 
-CUDA_CALLABLE
-inline void evaluate_massive_quark_propagator_kernel(const KERNEL_EVT_DATA_T& evt,
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void evaluate_massive_quark_propagator_kernel(const event_data& evt,
                                                      int i, int i1, Ptcl_num p,
                                                      C complex_mass2)
 {
@@ -588,12 +595,13 @@ inline void evaluate_massive_quark_propagator_kernel(const KERNEL_EVT_DATA_T& ev
   evt.set_internal_c(i, i1, (j + complex_mass * s) * prefac);
 }
 
-CUDA_CALLABLE
-inline void update_matrix_element_kernel(const KERNEL_EVT_DATA_T& evt, int i,
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void update_matrix_element_kernel(const event_data& evt, int i,
                                          int qcd_perm_idx, double perm_sign,
                                          int final_idx, Ptcl_num pb,
                                          bool should_resolve_helicity,
-                                         detail::BG_recursion_data& d)
+                                         const detail::BG_recursion_data& d,
+                                         const sm_properties& smprops)
 {
   if (evt.w(i) == 0.0)
     return;
@@ -613,7 +621,7 @@ inline void update_matrix_element_kernel(const KERNEL_EVT_DATA_T& evt, int i,
   const CVec4 jb {evt.c(i, final_idx, h_for_access)};
   C me {0.0};
   if (pb != GLUON) {
-    if (mass(pb) == 0.0) {
+    if (smprops.mass(pb) == 0.0) {
       if (final_h != last_h)
         me = ja[0] * jb[0] + ja[1] * jb[1];
     }
@@ -624,19 +632,20 @@ inline void update_matrix_element_kernel(const KERNEL_EVT_DATA_T& evt, int i,
   else {
     me = ja * jb;
   }
-  evt.me_real(i, qcd_perm_idx, evt.me_real(i, qcd_perm_idx) + perm_sign * me.real());
-  evt.me_imag(i, qcd_perm_idx, evt.me_imag(i, qcd_perm_idx) + perm_sign * me.imag());
+  evt.me_real(i, qcd_perm_idx) = evt.me_real(i, qcd_perm_idx) + perm_sign * me.real();
+  evt.me_imag(i, qcd_perm_idx) = evt.me_imag(i, qcd_perm_idx) + perm_sign * me.imag();
 }
 DEFINE_CUDA_KERNEL_NARGS_6(update_matrix_element_kernel, int, qcd_perm_idx,
                            double, perm_sign, int, final_idx, Ptcl_num, pb,
                            bool, should_resolve_helicity,
                            detail::BG_recursion_data&, d)
 
-CUDA_CALLABLE
-inline void update_matrix_element_with_cached_summing_kernel(
-    const KERNEL_EVT_DATA_T& evt, int i, int qcd_perm_idx, double perm_sign,
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void update_matrix_element_with_cached_summing_kernel(
+    const event_data& evt, int i, int qcd_perm_idx, double perm_sign,
     int final_idx, Ptcl_num pb,
-    detail::BG_recursion_data& d)
+    const detail::BG_recursion_data& d,
+    const sm_properties& smprops)
 {
   if (evt.w(i) == 0.0)
     return;
@@ -651,7 +660,7 @@ inline void update_matrix_element_with_cached_summing_kernel(
   C me_minus {0.0, 0.0};
   C me_plus {0.0, 0.0};
   if (pb != GLUON) {
-    if (mass(pb) == 0.0) {
+    if (smprops.mass(pb) == 0.0) {
       if (Helicity::minus != last_h) {
         me_minus = ja[0] * jb_minus[0] + ja[1] * jb_minus[1];
       }
@@ -670,23 +679,26 @@ inline void update_matrix_element_with_cached_summing_kernel(
     me_plus = ja * jb_plus;
     me_minus = ja * jb_minus;
   }
-  evt.me_real(i, qcd_perm_idx, evt.me_real(i, qcd_perm_idx) + perm_sign * me_plus.real());
-  evt.me_imag(i, qcd_perm_idx, evt.me_imag(i, qcd_perm_idx) + perm_sign * me_plus.imag());
+  evt.me_real(i, qcd_perm_idx) = (evt.me_real(i, qcd_perm_idx) + perm_sign * me_plus.real());
+  evt.me_imag(i, qcd_perm_idx) = (evt.me_imag(i, qcd_perm_idx) + perm_sign * me_plus.imag());
   evt.alt_me_real(i, qcd_perm_idx, evt.alt_me_real(i, qcd_perm_idx) + perm_sign * me_minus.real());
   evt.alt_me_imag(i, qcd_perm_idx, evt.alt_me_imag(i, qcd_perm_idx) + perm_sign * me_minus.imag());
 }
-DEFINE_CUDA_KERNEL_NARGS_5(update_matrix_element_with_cached_summing_kernel,
+DEFINE_CUDA_KERNEL_NARGS_6(update_matrix_element_with_cached_summing_kernel,
                            int, qcd_perm_idx, double, perm_sign, int, final_idx,
-                           Ptcl_num, pb, detail::BG_recursion_data&, d)
+                           Ptcl_num, pb, detail::BG_recursion_data&, d,
+                           const sm_properties&, smprops)
 
-CUDA_CALLABLE inline void evaluate_fzf_vertex(const KERNEL_EVT_DATA_T& evt, int i,
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void evaluate_fzf_vertex(const event_data& evt, int i,
                                               int i1, int i2, int i3,
                                               Ptcl_num p,
-                                              detail::BG_recursion_data& d)
+                                              const detail::BG_recursion_data& d,
+                                              const sm_properties& smprops)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
   const Helicity hel {evt.internal_helicity(block, i1)};
-  const double p_charge {charge(std::abs(p))};
+  const double p_charge {smprops.charge(std::abs(p))};
   C coupling;
   if ((p > 0) ^ (hel == Helicity::minus)) {
     // right-handed current
@@ -701,10 +713,11 @@ CUDA_CALLABLE inline void evaluate_fzf_vertex(const KERNEL_EVT_DATA_T& evt, int 
   evaluate_fzf_vertex_kernel(evt, i, i1, i2, i3, p, coupling);
 }
 
-CUDA_CALLABLE
-inline void evaluate_fvf_vertex(const KERNEL_EVT_DATA_T& evt, int i, int i1, int i2,
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void evaluate_fvf_vertex(const event_data& evt, int i, int i1, int i2,
                                 int i3, Ptcl_num p1, Ptcl_num p2,
-                                detail::BG_recursion_data& d)
+                                const detail::BG_recursion_data& d,
+                                const sm_properties& smprops)
 {
   // For additional minus sign depending on the ordering, see (A.1c) in
   // arXiv:1507.00332v3. For photons, there is no such minus sign, since it is
@@ -729,16 +742,16 @@ inline void evaluate_fvf_vertex(const KERNEL_EVT_DATA_T& evt, int i, int i1, int
     Complex::swap(p1, p2);
   }
   if (p2 == Z) {
-    evaluate_fzf_vertex(evt, i, i1, i2, i3, p1, d);
+    evaluate_fzf_vertex(evt, i, i1, i2, i3, p1, d, smprops);
   }
   else {
     if (p2 == PHOTON) {
       // TODO: Should we not multiply by charge(p1) here, to take into account
       // the opposite charge of antiparticles? But then the result is not
       // correct anymore.
-      coupling *= charge(std::abs(p1));
+      coupling *= smprops.charge(std::abs(p1));
     }
-    const double m {mass(p1)};
+    const double m {smprops.mass(p1)};
     if (m == 0.0) {
       evaluate_massless_qgq_vertex_kernel(evt, i, i1, i2, i3, p1, coupling);
     }
@@ -748,15 +761,17 @@ inline void evaluate_fvf_vertex(const KERNEL_EVT_DATA_T& evt, int i, int i1, int
   }
 }
 
-CUDA_CALLABLE inline void evaluate_ffz_vertex(const KERNEL_EVT_DATA_T& evt, int i,
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void evaluate_ffz_vertex(const event_data& evt, int i,
                                               int i1, int i2, int i3,
-                                              detail::BG_recursion_data& d)
-{
+                                              const detail::BG_recursion_data& d)
+{ 
+  constexpr auto _NO_PTCL = NO_PTCL;
   const int block {i / HELICITY_BLOCK_SIZE};
   const Helicity h1 {evt.internal_helicity(block, i1)};
   const Helicity h2 {evt.internal_helicity(block, i2)};
   if (h1 == h2) {
-    evt.internal_ptcl( block, i3, NO_PTCL);
+    evt.internal_ptcl( block, i3, _NO_PTCL);
     return;
   }
 
@@ -776,31 +791,35 @@ CUDA_CALLABLE inline void evaluate_ffz_vertex(const KERNEL_EVT_DATA_T& evt, int 
   evaluate_ffz_vertex_kernel(evt, i, i1, i2, i3, coupling);
 }
 
-CUDA_CALLABLE inline void evaluate_massless_ffv_vertex(const KERNEL_EVT_DATA_T& evt,
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void evaluate_massless_ffv_vertex(const event_data& evt,
                                                        int i, int i1, int i2,
                                                        int i3, Ptcl_num p3)
 {
+  constexpr auto _NO_PTCL = NO_PTCL;
   const int block {i / HELICITY_BLOCK_SIZE};
   const Helicity h1 {evt.internal_helicity(block, i1)};
   const Helicity h2 {evt.internal_helicity(block, i2)};
   if (h1 == h2) {
-    evt.internal_ptcl( block, i3, NO_PTCL);
+    evt.internal_ptcl( block, i3, _NO_PTCL);
     return;
   }
   evaluate_massless_ffv_vertex_kernel(evt, i, i1, i2, i3, p3);
 }
 
-CUDA_CALLABLE inline void
-evaluate_ffv_vertex(const KERNEL_EVT_DATA_T& evt, int i, int i1, int i2, int i3,
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void
+evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
                     Ptcl_num p, Ptcl_num active_neutral_gauge_boson,
-                    detail::BG_recursion_data& d)
+                    const detail::BG_recursion_data& d,
+                    const sm_properties& smprops)
 {
   Ptcl_num p3 {is_quark(p) ? GLUON : active_neutral_gauge_boson};
   if (p3 == Z) {
     evaluate_ffz_vertex(evt, i, i1, i2, i3, d);
   }
   else {
-    const double m {mass(p)};
+    const double m {smprops.mass(p)};
     if (m == 0.0) {
       evaluate_massless_ffv_vertex(evt, i, i1, i2, i3, p3);
     }
@@ -810,10 +829,11 @@ evaluate_ffv_vertex(const KERNEL_EVT_DATA_T& evt, int i, int i1, int i2, int i3,
   }
 }
 
-CUDA_CALLABLE
-inline void evaluate_3_vertex(const KERNEL_EVT_DATA_T& evt, int i, int i1, int i2,
-                              int i3, Ptcl_num active_neutral_gauge_boson,
-                              detail::BG_recursion_data& d)
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void evaluate_3_vertex(const event_data& evt, int i, int i1, int i2,
+                              int i3, const Ptcl_num active_neutral_gauge_boson,
+                              const detail::BG_recursion_data& d,
+                              const sm_properties& smprops)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
   Ptcl_num p1 {evt.internal_ptcl(block, i1)};
@@ -823,18 +843,19 @@ inline void evaluate_3_vertex(const KERNEL_EVT_DATA_T& evt, int i, int i1, int i
     evaluate_ggg_vertex_kernel(evt, i, i1, i2, i3);
   }
   else if ((p1 == GLUON && is_quark(p2)) || (p2 == GLUON && is_quark(p1))) {
-    evaluate_fvf_vertex(evt, i, i1, i2, i3, p1, p2, d);
+    evaluate_fvf_vertex(evt, i, i1, i2, i3, p1, p2, d, smprops);
   }
   else if ((is_neutral_gauge_boson(p1) && is_fermion(p2)) ||
            (is_neutral_gauge_boson(p2) && is_fermion(p1))) {
-    evaluate_fvf_vertex(evt, i, i1, i2, i3, p1, p2, d);
+    evaluate_fvf_vertex(evt, i, i1, i2, i3, p1, p2, d, smprops);
   }
   else if (p1 > 0 && p1 == -p2) {
-    evaluate_ffv_vertex(evt, i, i1, i2, i3, p1, active_neutral_gauge_boson, d);
+    evaluate_ffv_vertex(evt, i, i1, i2, i3, p1, active_neutral_gauge_boson, d, smprops);
   }
 }
 
-CUDA_CALLABLE inline void evaluate_4_vertex(const KERNEL_EVT_DATA_T& evt, int i,
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void evaluate_4_vertex(const event_data& evt, int i,
                                             int i1, int i2, int i3, int i4)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
@@ -848,12 +869,14 @@ CUDA_CALLABLE inline void evaluate_4_vertex(const KERNEL_EVT_DATA_T& evt, int i,
   }
 }
 
-CUDA_CALLABLE inline void evaluate_propagator(const KERNEL_EVT_DATA_T& evt, int i,
-                                              int i1)
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void evaluate_propagator(const event_data& evt, int i,
+                                              int i1,
+                                              const sm_properties& smprops)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
   const Ptcl_num p {evt.internal_ptcl(block, i1)};
-  const double m {mass(p)};
+  const double m {smprops.mass(p)};
   if (m == 0.0) {
     if (is_boson(p)) {
       evaluate_massless_boson_propagator_kernel(evt, i, i1);
@@ -863,7 +886,7 @@ CUDA_CALLABLE inline void evaluate_propagator(const KERNEL_EVT_DATA_T& evt, int 
     }
   }
   else {
-    const C complex_mass2 {m * m, -m * width(p)};
+    const C complex_mass2 {m * m, -m * smprops.width(p)};
     if (is_boson(p)) {
       evaluate_massive_boson_propagator_kernel(evt, i, i1, complex_mass2);
     }
@@ -872,11 +895,11 @@ CUDA_CALLABLE inline void evaluate_propagator(const KERNEL_EVT_DATA_T& evt, int 
     }
   }
 }
-
-CUDA_CALLABLE
-inline void perform_kernel(const KERNEL_EVT_DATA_T& evt, int i,
-                           detail::BG_recursion_data& d, int min_row,
-                           int min_column, Ptcl_num active_neutral_gauge_boson)
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void perform_kernel(const event_data& evt, const int& i,
+                           const detail::BG_recursion_data& d, const int& min_row,
+                           const int& min_column, const Ptcl_num& active_neutral_gauge_boson,
+                           const sm_properties& smprops)
 {
   if (evt.w(i) == 0.0)
     return;
@@ -896,7 +919,7 @@ inline void perform_kernel(const KERNEL_EVT_DATA_T& evt, int i,
       // Iterate possible three vertices.
       for (int i1 {k}; i1 < k + m; i1++) {
         evaluate_3_vertex(evt, i, index(k, i1, d.n), index(i1 + 1, k + m, d.n),
-                          current, active_neutral_gauge_boson, d);
+                          current, active_neutral_gauge_boson, d, smprops);
 
         // Iterate possible four vertices.
         for (int i2 {i1 + 1}; i2 < k + m; i2++) {
@@ -909,11 +932,12 @@ inline void perform_kernel(const KERNEL_EVT_DATA_T& evt, int i,
       if (evt.internal_ptcl(block, current) == NO_PTCL)
         continue;
       if (m < d.n - 2)
-        evaluate_propagator(evt, i, current);
+        evaluate_propagator(evt, i, current, smprops);
     }
   }
 }
-DEFINE_CUDA_KERNEL_NARGS_4(perform_kernel, detail::BG_recursion_data&, d, int,
-                           min_row, int, min_column, Ptcl_num, active_neutral_gauge_boson)
+DEFINE_CUDA_KERNEL_NARGS_5(perform_kernel, detail::BG_recursion_data&, d, int,
+                           min_row, int, min_column, Ptcl_num, active_neutral_gauge_boson,
+                           const sm_properties&, smprops)
 
 #endif

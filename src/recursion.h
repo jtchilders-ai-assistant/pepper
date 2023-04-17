@@ -84,7 +84,7 @@ private:
   mutable double update_me_duration {0};
 };
 
-CUDA_CALLABLE inline int index(int k, int l, int n)
+KOKKOS_INLINE_FUNCTION int index(int k, int l, int n)
 {
   const int m = l - k + 1;
   return n * (m - 1) + k - (m * (m - 1)) / 2;
@@ -93,17 +93,17 @@ CUDA_CALLABLE inline int index(int k, int l, int n)
   // return (m-1)*(h.n-m/2.) + k;
 }
 
-CUDA_CALLABLE inline int row(int k, int n)
+KOKKOS_INLINE_FUNCTION int row(int k, int n)
 {
   return (n - 1) - k - 1;
 }
 
-CUDA_CALLABLE inline int column(int m, int k)
+KOKKOS_INLINE_FUNCTION int column(int m, int k)
 {
   return k + m;
 }
 
-CUDA_CALLABLE inline bool is_readonly(int m, int k, int n, int min_row,
+KOKKOS_INLINE_FUNCTION bool is_readonly(int m, int k, int n, int min_row,
                                       int min_column)
 {
   return ((min_row != 0 && row(k, n) < min_row) ||

@@ -74,9 +74,9 @@ set(PEPPER_LIB_SOURCES
   vec3.h
   vec4.h
   cvec4.h
-  cvec4.cpp
+  # cvec4.cpp
   weyl.h
-  weyl.cpp
+  # weyl.cpp
   recursion.h
   recursion.cpp
   recursion_kernel.h

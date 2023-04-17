@@ -21,7 +21,7 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
            proc.ps_generator().n_random_numbers()},
       bg {proc.n_ptcl(), sm},
       me2_only {s.me2_only},
-      pdf {s, square(mass(Z))},
+      pdf {s, square(sm_properties::getInstance().hmass(Z))},
       ps_settings {s.phase_space_settings},
       diagnostic_output_enabled {s.diagnostic_output_enabled}
 {
@@ -114,8 +114,8 @@ void Generator::find_active_helicity_configurations()
         proc.reset_me2(_evt);
         perform_colour_sum(_evt, _hel_conf);
         _evt.pull_me2_from_device();
-        me2[_evt.hel_conf_idx()[0]] = _evt.me2(0);
-        me2_max = std::max(me2_max, std::abs(_evt.me2(0)));
+        me2[_evt.host.hel_conf_idx(0)] = _evt.host.me2(0);
+        me2_max = std::max(me2_max, std::abs(_evt.host.me2(0)));
       }
       DEBUG("ME2_max = ", me2_max);
 
@@ -227,17 +227,17 @@ void Generator::optimise_event_generation()
 
         // get helicities
         evt.pull_active_helicity_configuration_indexes_from_device();
-        auto hels = evt.active_hel_conf_indexes();
+        // auto hels = evt.active_hel_conf_indexes();
 
         // update running Monte-Carlo sums
         for (int i {0}; i < batch_size; ++i) {
-          const double wgt {evt.w(i) * evt.me2(i)};
+          const double wgt {evt.host.w(i) * evt.host.me2(i)};
 
           // add helicity
           if (n_passed != 0 &&
               hel_conf.settings().treatment == Helicity_treatment::sampled) {
             int b = i / HELICITY_BLOCK_SIZE;
-            proc.add_helicity_training_data_to_flavour_process(hels[b], wgt);
+            proc.add_helicity_training_data_to_flavour_process(evt.host.active_hel_conf_idx(b), wgt);
           }
           proc.update_iter_weights(wgt);
         }
@@ -310,7 +310,7 @@ void Generator::setup_and_optimise_event_unweighting()
           // TODO: Use w (= phase space weight * me2) instead of w (= phase
           // space weight), such that we do not need to multiply w and me2
           // whenever we want to get the full event weight.
-          integrator.add_weight(evt.w(i) * evt.me2(i));
+          integrator.add_weight(evt.host.w(i) * evt.host.me2(i));
         }
       }
     }
@@ -429,7 +429,7 @@ MC_result Generator::generate_batches(int n_batches)
         }
 #endif
         // symmetrise the initial states if necessary
-        if (evt.ptcl(0) != evt.ptcl(1))
+        if (evt.host.ptcl(0) != evt.host.ptcl(1))
           shuffle_z_direction_n(evt, rng, n);
         event_writer->write_n(evt, n, result, n_nonzero, n_trials,
                               proc.current_flavour_process());
@@ -479,8 +479,8 @@ MC_result Generator::generate_batches(int n_batches)
     if (proc.unweighter().enabled()) {
       VERBOSE("-> unweighting efficiency: ", unw_eff * 100.0, " %");
 #if !PEPPER_CUDA_FOUND
-      VERBOSE("-> no. of overweight events: ", evt.n_overweight());
-      VERBOSE("-> max. overweight: ", evt.max_overweight());
+      VERBOSE("-> no. of overweight events: ", evt.host.n_overweight());
+      VERBOSE("-> max. overweight: ", evt.host.max_overweight());
 #endif
     }
     double kish {result.kish_sample_size()};

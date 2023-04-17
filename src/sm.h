@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "Kokkos_Core.hpp"
 #include "config.h"
 #include "cuda_utilities.h"
 #include "math.h"
@@ -118,61 +119,82 @@ constexpr inline Ptcl_num Z                 {23};
 // arrays/vectors.
 constexpr inline Ptcl_num LAST_PTCL {Z};
 
-namespace detail {
-std::vector<double> make_masses();
-std::vector<double> make_widths();
-std::vector<double> make_charges();
-}
+struct sm_properties {
 
-const inline std::vector<double> MASSES  {detail::make_masses()};
-const inline std::vector<double> WIDTHS  {detail::make_widths()};
-const inline std::vector<double> CHARGES {detail::make_charges()};
+  Kokkos::View<double const*,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::DefaultExecutionSpace::memory_space> MASSES;
+  Kokkos::View<double const*,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::DefaultExecutionSpace::memory_space> WIDTHS;
+  Kokkos::View<double const*,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::DefaultExecutionSpace::memory_space> CHARGES;
+  Kokkos::View<double const*,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::HostSpace> H_MASSES;
+  Kokkos::View<double const*,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::HostSpace> H_WIDTHS;
+  Kokkos::View<double const*,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::HostSpace> H_CHARGES;
+  static bool instanceFlag;
+  static sm_properties *single;
+  static sm_properties& getInstance()
+  {
+      if(! instanceFlag)
+      {
+          single = new sm_properties();
+          instanceFlag = true;
+          return *single;
+      }
+      else
+      {
+          return *single;
+      }
+  }
+  ~sm_properties(){instanceFlag=false;};
+  sm_properties():
+    MASSES(make_masses()),
+    WIDTHS(make_widths()),
+    CHARGES(make_charges()),
+    H_MASSES(Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(),MASSES)),
+    H_WIDTHS(Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(),WIDTHS)),
+    H_CHARGES(Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(),CHARGES)) {};
 
-#if PEPPER_CUDA_FOUND
-extern __constant__ double D_MASSES[LAST_PTCL + 1];
-extern __constant__ double D_WIDTHS[LAST_PTCL + 1];
-extern __constant__ double D_CHARGES[LAST_PTCL + 1];
-#endif
+  Kokkos::View<double*> make_masses()
+  {
+    Kokkos::View<double*> masses(Kokkos::ViewAllocateWithoutInitializing("masses"),LAST_PTCL + 1);
+    Kokkos::View<double*,Kokkos::HostSpace> h_masses("h_masses",LAST_PTCL + 1);
+    // std::vector<double> masses(LAST_PTCL + 1, 0.0);
+    h_masses[TOP_QUARK] = 173.21;
+    h_masses[Z] = 91.1876;
+    Kokkos::deep_copy(masses,h_masses);
+    return masses;
+  }
 
-// Query particle properties
-bool is_antiparticle(Ptcl_num) noexcept;
-CUDA_CALLABLE inline bool is_quark(Ptcl_num p) noexcept
-{
-  const Ptcl_num abs_p {std::abs(p)};
-  return (abs_p >= DOWN_QUARK && abs_p <= TOP_QUARK);
-}
-CUDA_CALLABLE inline bool is_massless_quark(Ptcl_num p) noexcept
-{
-  const Ptcl_num abs_p {std::abs(p)};
-  return (abs_p >= DOWN_QUARK && abs_p <= BOTTOM_QUARK);
-}
-CUDA_CALLABLE inline bool is_jet(Ptcl_num p) noexcept
-{
-  return (is_massless_quark(p) || p == GLUON);
-}
-CUDA_CALLABLE inline bool is_lepton(Ptcl_num p) noexcept
-{
-  const Ptcl_num abs_p {std::abs(p)};
-  return (abs_p >= ELECTRON && abs_p <= TAU_NEUTRINO);
-}
-CUDA_CALLABLE inline bool is_fermion(Ptcl_num p) noexcept
-{
-  return (is_lepton(p) || is_quark(p));
-}
-CUDA_CALLABLE inline bool is_boson(Ptcl_num p) noexcept
-{
-  return (p == GLUON || p == PHOTON || p == Z);
-}
-CUDA_CALLABLE inline bool is_neutral_gauge_boson(Ptcl_num p) noexcept
-{
-  return (p == PHOTON || p == Z);
-}
-bool is_colour_charged(Ptcl_num) noexcept;
-double n_colour_states(Ptcl_num) noexcept;
-double spin(Ptcl_num) noexcept;
+  Kokkos::View<double*> make_widths()
+  {
+    // std::vector<double> widths(LAST_PTCL + 1, 0.0);
+    Kokkos::View<double*> widths(Kokkos::ViewAllocateWithoutInitializing("widths"),LAST_PTCL + 1);
+    Kokkos::View<double*,Kokkos::HostSpace> h_widths("h_widths",LAST_PTCL + 1);
+    // NOTE: This choice for the top quark has been made for testing purposes,
+    // where top quarks appear as external states. Reconsider if this makes sense
+    // as a default.
+    h_widths[TOP_QUARK] = 0.0;
+    h_widths[Z] = 2.4952;
+    Kokkos::deep_copy(widths,h_widths);
+    return widths;
+  }
 
-CUDA_CALLABLE
-inline double mass(Ptcl_num p) noexcept
+  Kokkos::View<double*> make_charges()
+  {
+    // std::vector<double> charges(LAST_PTCL + 1, 0.0);
+    Kokkos::View<double*> charges(Kokkos::ViewAllocateWithoutInitializing("charges"),LAST_PTCL + 1);
+    Kokkos::View<double*,Kokkos::HostSpace> h_charges("h_charges",LAST_PTCL + 1);
+    h_charges[DOWN_QUARK]    = -1.0 / 3.0;
+    h_charges[UP_QUARK]      =  2.0 / 3.0;
+    h_charges[STRANGE_QUARK] = -1.0 / 3.0;
+    h_charges[CHARM_QUARK]   =  2.0 / 3.0;
+    h_charges[BOTTOM_QUARK]  = -1.0 / 3.0;
+    h_charges[TOP_QUARK]     =  2.0 / 3.0;
+    h_charges[ELECTRON]      = -1.0;
+    h_charges[MUON]          = -1.0;
+    h_charges[TAUON]         = -1.0;
+    Kokkos::deep_copy(charges,h_charges);
+    return charges;
+  }
+
+KOKKOS_INLINE_FUNCTION double mass(Ptcl_num p) const 
 {
 #if __CUDA_ARCH__ && PEPPER_CUDA_FOUND
   return D_MASSES[std::abs(p)];
@@ -181,8 +203,16 @@ inline double mass(Ptcl_num p) noexcept
 #endif
 }
 
-CUDA_CALLABLE
-inline double width(Ptcl_num p) noexcept
+double hmass(Ptcl_num p) const 
+{
+#if __CUDA_ARCH__ && PEPPER_CUDA_FOUND
+  return D_MASSES[std::abs(p)];
+#else
+  return H_MASSES[std::abs(p)];
+#endif
+}
+
+KOKKOS_INLINE_FUNCTION double width(Ptcl_num p) const 
 {
 #if __CUDA_ARCH__ && PEPPER_CUDA_FOUND
   return D_WIDTHS[std::abs(p)];
@@ -191,8 +221,16 @@ inline double width(Ptcl_num p) noexcept
 #endif
 }
 
-CUDA_CALLABLE
-inline double charge(Ptcl_num p) noexcept
+double hwidth(Ptcl_num p) const 
+{
+#if __CUDA_ARCH__ && PEPPER_CUDA_FOUND
+  return D_WIDTHS[std::abs(p)];
+#else
+  return H_WIDTHS[std::abs(p)];
+#endif
+}
+
+KOKKOS_INLINE_FUNCTION double charge(Ptcl_num p) const
 {
 #if __CUDA_ARCH__ && PEPPER_CUDA_FOUND
   if (p < 0)
@@ -206,6 +244,69 @@ inline double charge(Ptcl_num p) noexcept
     return CHARGES[p];
 #endif
 }
+
+double hcharge(Ptcl_num p) const
+{
+#if __CUDA_ARCH__ && PEPPER_CUDA_FOUND
+  if (p < 0)
+    return -D_CHARGES[-p];
+  else
+    return D_CHARGES[p];
+#else
+  if (p < 0)
+    return -H_CHARGES[-p];
+  else
+    return H_CHARGES[p];
+#endif
+}
+
+};
+
+
+
+#if PEPPER_CUDA_FOUND
+extern __constant__ double D_MASSES[LAST_PTCL + 1];
+extern __constant__ double D_WIDTHS[LAST_PTCL + 1];
+extern __constant__ double D_CHARGES[LAST_PTCL + 1];
+#endif
+
+// Query particle properties
+bool is_antiparticle(Ptcl_num) noexcept;
+KOKKOS_INLINE_FUNCTION bool is_quark(Ptcl_num p) noexcept
+{
+  const Ptcl_num abs_p {std::abs(p)};
+  return (abs_p >= DOWN_QUARK && abs_p <= TOP_QUARK);
+}
+KOKKOS_INLINE_FUNCTION bool is_massless_quark(Ptcl_num p) noexcept
+{
+  const Ptcl_num abs_p {std::abs(p)};
+  return (abs_p >= DOWN_QUARK && abs_p <= BOTTOM_QUARK);
+}
+KOKKOS_INLINE_FUNCTION bool is_jet(Ptcl_num p) noexcept
+{
+  return (is_massless_quark(p) || p == GLUON);
+}
+KOKKOS_INLINE_FUNCTION bool is_lepton(Ptcl_num p) noexcept
+{
+  const Ptcl_num abs_p {std::abs(p)};
+  return (abs_p >= ELECTRON && abs_p <= TAU_NEUTRINO);
+}
+KOKKOS_INLINE_FUNCTION bool is_fermion(Ptcl_num p) noexcept
+{
+  return (is_lepton(p) || is_quark(p));
+}
+KOKKOS_INLINE_FUNCTION bool is_boson(Ptcl_num p) noexcept
+{
+  return (p == GLUON || p == PHOTON || p == Z);
+}
+KOKKOS_INLINE_FUNCTION bool is_neutral_gauge_boson(Ptcl_num p) noexcept
+{
+  return (p == PHOTON || p == Z);
+}
+bool is_colour_charged(Ptcl_num) noexcept;
+double n_colour_states(Ptcl_num) noexcept;
+double spin(Ptcl_num) noexcept;
+
 
 // Transform particles
 Ptcl_num antiparticle(Ptcl_num) noexcept;

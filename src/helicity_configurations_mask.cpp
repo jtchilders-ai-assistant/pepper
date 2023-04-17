@@ -15,8 +15,9 @@ void Helicity_configurations_mask::update(Event_data& evt) const
   Kokkos::View<int const*,Kokkos::HostSpace> h_active_hels(&acthel[0],acthel.size());
   Kokkos::resize(evt.h.active_hels,acthel.size());
   Kokkos::deep_copy(evt.h.active_hels,h_active_hels);
-  evt.set_n_active_helicities(mask.size() - n_disabled);
-  evt.push_active_helicities_to_device();
+  evt.host.active_hels = Kokkos::create_mirror_view(Kokkos::HostSpace(),evt.h.active_hels);
+  evt.host.n_active_helicities() = (mask.size() - n_disabled);
+  Kokkos::deep_copy(evt.h.n_active_helicities,evt.host.n_active_helicities);
 }
 
 void Helicity_configurations_mask::debug_enabled_helicities(
