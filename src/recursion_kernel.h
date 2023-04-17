@@ -189,9 +189,8 @@ KOKKOS_INLINE_FUNCTION void evaluate_ggg_vertex_kernel(const event_data& evt, in
   constexpr auto _GLUON = GLUON;
   
   Vec4 pab {pa + pb};
-  CVec4 jc = ja * (pb + pab) * jb;
-  jc += (ja * jb) * (pa - pb);
-  jc -= jb * (pa + pab) * ja;
+  CVec4 jc =
+      (ja * (pb + pab)) * jb + (ja * jb) * (pa - pb) - (jb * (pa + pab)) * ja;
   jc *= -1.0;
 
   evt.internal_c0( i, i3, evt.internal_c0( i, i3) + jc[0]);
@@ -317,7 +316,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_qgq_vertex_kernel(const event_data&
   const C j_minus {j.p_minus()};
   const C j_perp {j[1] + Complex::complex(0,1) * j[2]};
   const C j_perp_star {j[1] - Complex::complex(0,1) * j[2]};
-  CVec4 s_new;
+  CVecScl_cvec44 s_new;
   if (p > 0) {
     s_new[0] = s[2] * j_plus + s[3] * j_perp;
     s_new[1] = s[2] * j_perp_star + s[3] * j_minus;
@@ -358,7 +357,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_ffz_vertex_kernel(const event_data& evt, in
   const C u1v1 {u1 * v1};
   const C u0v1 {u0 * v1};
   const C u1v0 {u1 * v0};
-  CVec4 j;
+  Scl_cvec4 j;
   if (h1 == Helicity::plus) {
     // right-handed
     j[0] = u0v0 + u1v1;
@@ -404,7 +403,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_ffv_vertex_kernel(const event_data
   const C u1v1 {u1 * v1};
   const C u0v1 {u0 * v1};
   const C u1v0 {u1 * v0};
-  CVec4 j;
+  Scl_cvec4 j;
   if (h1 == Helicity::plus) {
     j[0] = u0v0 + u1v1;
     j[1] = u0v1 + u1v0;
@@ -447,7 +446,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_ffv_vertex_kernel(const event_data&
   const C u0v3 {u[0] * v[3]};
   const C u1v2 {u[1] * v[2]};
 
-  CVec4 j;
+  Scl_cvec4 j;
   j[0] = u3v1 + u2v0 + u0v2 + u1v3;
   j[1] = u2v1 + u3v0 + u0v3 + u1v2;
   j[2] = -Complex::complex(0,1) * (u2v1 - u3v0 + u0v3 - u1v2);
@@ -473,9 +472,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_gggg_vertex_kernel(const event_data& evt, i
   CVec4 jb {evt.internal_c(i, i2)};
   CVec4 jc {evt.internal_c(i, i3)};
 
-  CVec4 j = 2.0 * (ja * jc) * jb;
-  j -= (ja * jb) * jc;
-  j -= (jc * jb) * ja;
+  CVec4 j {2.0 * (ja * jc) * jb - (ja * jb) * jc - (jc * jb) * ja};
 
   // NOTE: No additional coupling factor present.
 
@@ -553,16 +550,10 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_quark_propagator_kernel(const even
       lower = -s0 * p_perp - s1 * p_minus;
     }
   }
-  if (h == Helicity::plus) {
-    evt.internal_c0( i, i1, prefac * upper);
-    evt.internal_c1( i, i1, prefac * lower);
-  }
-  else {
-    evt.internal_c0( i, i1, prefac * upper);
-    evt.internal_c1( i, i1, prefac * lower);
-  }
-  evt.internal_c2( i, i1, 0.0);
-  evt.internal_c3( i, i1, 0.0);
+  evt.internal_c0(i, i1) = prefac * upper;
+  evt.internal_c1(i, i1) = prefac * lower;
+  evt.internal_c2(i, i1) = 0.0;
+  evt.internal_c3(i, i1) = 0.0;
 }
 
 template<typename event_data>
@@ -579,7 +570,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_quark_propagator_kernel(const event
   const C p_perp {mom[1] + Complex::complex(0,1) * mom[2]};
   const C p_perp_star {Complex::conj(p_perp)};
   CVec4 s {evt.internal_c(i, i1)};
-  CVec4 j;
+  Scl_cvec4 j;
   if (p > 0) {
     j[0] = s[2] * p_plus + s[3] * p_perp;
     j[1] = s[2] * p_perp_star + s[3] * p_minus;
@@ -842,10 +833,8 @@ KOKKOS_INLINE_FUNCTION void evaluate_3_vertex(const event_data& evt, int i, int 
   if (p1 == GLUON && p2 == GLUON) {
     evaluate_ggg_vertex_kernel(evt, i, i1, i2, i3);
   }
-  else if ((p1 == GLUON && is_quark(p2)) || (p2 == GLUON && is_quark(p1))) {
-    evaluate_fvf_vertex(evt, i, i1, i2, i3, p1, p2, d, smprops);
-  }
-  else if ((is_neutral_gauge_boson(p1) && is_fermion(p2)) ||
+  else if ((p1 == GLUON && is_quark(p2)) || (p2 == GLUON && is_quark(p1)) ||
+           (is_neutral_gauge_boson(p1) && is_fermion(p2)) ||
            (is_neutral_gauge_boson(p2) && is_fermion(p1))) {
     evaluate_fvf_vertex(evt, i, i1, i2, i3, p1, p2, d, smprops);
   }

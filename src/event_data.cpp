@@ -48,6 +48,8 @@ Event_data::Event_data(const Process& proc_group,
 #endif
   detail::configure_particle_and_helicity_storage(host, hel_settings.treatment);
   detail::configure_weight_and_me2_storage(host);
+  detail::configure_scale_storage(host);
+  detail::configure_coupling_storage(host);
 
   h = host;
 

@@ -8,44 +8,53 @@ double MC_result::mean() const
 {
   if (n_trials == 0)
     return 0.0;
-  else
-    return sum / n_trials;
+  return sum / n_trials;
 }
 
 double MC_result::variance() const
 {
-  const double _mean {mean()};
-  if (n_trials < 2) {
-    return _mean * _mean;
-  }
-  else {
-    return (sum2 / n_trials - _mean * _mean) / (n_trials - 1);
-  }
+  const double integ_var {integrand_variance()};
+  if (n_trials < 2)
+    return integ_var;
+  return integ_var / (n_trials - 1);
 }
 
 double MC_result::stddev() const
 {
   const double _mean {mean()};
-  if (n_trials < 2) {
+  if (n_trials < 2)
     return _mean;
-  }
-  else {
-    return std::sqrt((sum2 / n_trials - _mean * _mean) / (n_trials - 1));
-  }
+  return std::sqrt((sum2 / n_trials - _mean * _mean) / (n_trials - 1));
+}
+
+double MC_result::integrand_variance() const
+{
+  const double _mean {mean()};
+  if (n_trials < 1)
+    return _mean * _mean;
+  return sum2 / n_trials - _mean * _mean;
+}
+
+double MC_result::integrand_stddev() const
+{
+  const double _mean {mean()};
+  if (n_trials < 1)
+    return _mean;
+  return std::sqrt(sum2 / n_trials - _mean * _mean);
 }
 
 double MC_result::kish_sample_size() const { return sum * sum / sum2; }
 
-void MC_result::mpi_sum()
+void MC_result::all_mpi_sum()
 {
 #if MPI_FOUND
   std::array<double, 2> sums {sum, sum2};
-  Mpi::sum_d(sums);
+  Mpi::all_sum_d(sums);
   sum = sums[0];
   sum2 = sums[1];
 
   std::array<int, 3> n_events {n_trials, n_nonzero_after_cuts, n_nonzero};
-  Mpi::sum_i(n_events);
+  Mpi::all_sum_i(n_events);
   n_trials = n_events[0];
   n_nonzero_after_cuts = n_events[1];
   n_nonzero = n_events[2];

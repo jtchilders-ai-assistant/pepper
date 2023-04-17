@@ -10,3 +10,6 @@
 [submodule "extern/HighFive"]
 	path = extern/HighFive
 	url = https://github.com/BlueBrain/HighFive.git
+[submodule "extern/vcl"]
+	path = extern/vcl
+	url = https://github.com/vectorclass/version2.git

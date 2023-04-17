@@ -79,7 +79,7 @@ Weyl build_massless_spinor(const Vec4& p, Helicity h, int ptcl)
 }
 
 KOKKOS_INLINE_FUNCTION
-CVec4 build_massive_spinor(const Vec4& p, Helicity h, int ptcl)
+Scl_cvec4 build_massive_spinor(const Vec4& p, Helicity h, int ptcl)
 {
   const Vec4 p_hat {(p[0] < 0 ? -1.0 : 1.0) * p.vec3().abs(), p[1], p[2], p[3]};
   Weyl chi {build_massless_spinor(p_hat, h, ptcl)};
@@ -93,7 +93,7 @@ CVec4 build_massive_spinor(const Vec4& p, Helicity h, int ptcl)
   const double prefac_minus {
       std::sqrt(std::abs((p[0] - p_hat[0]) / (2.0 * p_hat[0])))};
 
-  CVec4 spinor;
+  Scl_cvec4 spinor;
   spinor[0 + shift] = sign * prefac_minus * chi[0];
   spinor[1 + shift] = sign * prefac_minus * chi[1];
   spinor[2 - shift] = prefac_plus * chi[0];

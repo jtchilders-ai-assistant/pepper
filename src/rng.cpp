@@ -20,7 +20,7 @@ void Rng::fill(Event_data& evt)
 
 #if !PEPPER_CUDA_FOUND || FORCE_HOST_RNG
 
-Rng::Rng() { reset(); }
+Rng::Rng(int _seed_offset) : seed_offset {_seed_offset} { reset(); }
 
 Rng::~Rng()
 {
@@ -29,7 +29,7 @@ Rng::~Rng()
 
 // It should be sufficient to use subsequent seeds, cf.
 // http://dx.doi.org/10.5194/ars-12-75-2014
-void Rng::reset() { gen.seed(5489ULL + Mpi::rank()); }
+void Rng::reset() { gen.seed(5489ULL + seed_offset + Mpi::rank()); }
 
 #endif
 

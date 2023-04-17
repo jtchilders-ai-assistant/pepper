@@ -1,12 +1,11 @@
-if (NOT CHILI_DISABLED)
+if (NOT Chili_DISABLED)
 
-  find_package(CHILI QUIET)
+  find_package(Chili QUIET)
 
-  if (CHILI_FOUND)
+  if (Chili_FOUND)
 
     message(STATUS
       "This build will use the Chili phase-space generator support.")
-    link_directories(${CHILI_LIBDIR})
 
   else()
 
@@ -18,6 +17,6 @@ if (NOT CHILI_DISABLED)
 else()
 
   message(STATUS "This build will not use Chili support (disabled by user).")
-  set(CHILI_FOUND 0)
+  set(Chili_FOUND 0)
 
 endif()

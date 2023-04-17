@@ -19,13 +19,14 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
       n_batches {s.n_batches},
       unweighting_disabled {s.unweighting_disabled},
       e_cms {s.e_cms},
-      ew_alpha {sm.ew.alpha()},
-      qcd_alpha_s_mz {sm.qcd.alpha_s_mz()}
+      ew_alpha {sm.ew.alpha()}
 {
 #if MPI_FOUND && H5_HAVE_PARALLEL
   HighFive::FileAccessProps props;
   props.add(MPIOFileAccess {MPI_COMM_WORLD, MPI_INFO_NULL});
+  props.add(MPIOCollectiveMetadata {});
   file = std::make_unique<File>(filename, File::Overwrite, props);
+  transfer_props.add(UseCollectiveIO {});
 #else
   file = std::make_unique<File>(path_with_rank_info(filename), File::Overwrite);
 #endif
@@ -77,30 +78,35 @@ Hdf5_writer::~Hdf5_writer()
 void Hdf5_writer::write_header(const Process& proc)
 {
   // write version
-  file->createDataSet("version", std::array<int, 3>{2, 0, 0});
+  const auto version_data = std::array<int, 3> {2, 0, 0};
+  auto version_data_set =
+      file->createDataSet<int>("version", DataSpace::From(version_data));
+  version_data_set.write(version_data, transfer_props);
 
   // write init data
   const int n_procs {proc.n_procs()};
-  std::vector<std::string> init_data_keys {
+  const std::vector<std::string> init_data_keys {
       "beamA",     "beamB",   "energyA", "energyB",           "PDFgroupA",
       "PDFgroupB", "PDFsetA", "PDFsetB", "weightingStrategy", "numProcesses"};
   // TODO: only use 2212 if appropriate (not for leptons, not if PDFs disabled)
-  std::vector<double> init_data {static_cast<double>(2212),
-                                 static_cast<double>(2212),
-                                 e_cms / 2.0,
-                                 e_cms / 2.0,
-                                 0,
-                                 0,
-                                 -1,
-                                 -1,
-                                 unweighting_disabled ? 1.0 : 3.0,
-                                 static_cast<double>(n_procs)};
-  file->createDataSet("init", init_data)
-      .createAttribute("properties", init_data_keys);
+  const std::vector<double> init_data {static_cast<double>(2212),
+                                       static_cast<double>(2212),
+                                       e_cms / 2.0,
+                                       e_cms / 2.0,
+                                       0,
+                                       0,
+                                       -1,
+                                       -1,
+                                       unweighting_disabled ? 1.0 : 3.0,
+                                       static_cast<double>(n_procs)};
+  auto init_data_set =
+      file->createDataSet<double>("init", DataSpace::From(init_data));
+  init_data_set.write(init_data, transfer_props);
+  init_data_set.createAttribute("properties", init_data_keys);
 
   // write process data and find n_ptcl_max
-  std::vector<std::string> proc_data_keys {"procId",   "npLO",  "npNLO",
-                                           "xSection", "error", "unitWeight"};
+  const std::vector<std::string> proc_data_keys {
+      "procId", "npLO", "npNLO", "xSection", "error", "unitWeight"};
   std::vector<std::vector<double>> proc_data(n_procs,
                                              std::vector<double>(6, 0));
   for (int i {0}; i < n_procs; i++) {
@@ -113,8 +119,10 @@ void Hdf5_writer::write_header(const Process& proc)
     proc_data[i][5] = proc.partial_max_weights[i];
     n_ptcl_max = std::max(n_ptcl_max, proc.n_ptcl());
   }
-  file->createDataSet("procInfo", proc_data)
-      .createAttribute("properties", proc_data_keys);
+  auto proc_info_data_set =
+      file->createDataSet<double>("procInfo", DataSpace::From(proc_data));
+  proc_info_data_set.write(proc_data, transfer_props);
+  proc_info_data_set.createAttribute("properties", proc_data_keys);
 
   // Needed to set maximum dataset dimensions below. Note that we add one extra
   // event per rank to account for potential dummy events with zero weight to be
@@ -122,7 +130,7 @@ void Hdf5_writer::write_header(const Process& proc)
   const int n_events_max {n_batches * batch_size + Mpi::n_ranks()};
 
   // LHEF event information
-  std::vector<std::string> evt_data_keys {
+  const std::vector<std::string> evt_data_keys {
       "pid",    "nparticles", "start", "trials", "scale",
       "fscale", "rscale",     "aqed",  "aqcd",   "NOMINAL"};
   DataSetCreateProps evt_props {};
@@ -189,7 +197,7 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
          mass(Z), // muf
          mass(Z), // mur
          ew_alpha,
-         qcd_alpha_s_mz,
+         evt.alpha_s(i),
          evt.w(i) * evt.me2(i)
          });
 
@@ -299,11 +307,11 @@ void Hdf5_writer::write_cache()
 
   evt_data_set
     .select({absolute_evt_idx, 0}, {n, 10})
-    .write(evt_cache);
+    .write(evt_cache, transfer_props);
 
   ptcl_data_set
     .select({absolute_evt_idx * n_ptcl_max, 0}, {n * n_ptcl_max, 13})
-    .write(ptcl_cache);
+    .write(ptcl_cache, transfer_props);
 
   n_written += n_total;
 }

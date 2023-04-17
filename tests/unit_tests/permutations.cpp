@@ -2,12 +2,10 @@
 #include "src/permutations.h"
 #include "src/flavour_process.h"
 
-static SM_parameters sm;
-
 void check_permutation(const std::string& proc_str,
                        const std::vector<int>& expected)
 {
-  const Flavour_process proc {proc_str, sm};
+  const Flavour_process proc {proc_str};
   const Permutations perm {proc};
   DOCTEST_CHECK(perm.get() == expected);
 }

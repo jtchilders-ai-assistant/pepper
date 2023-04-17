@@ -251,6 +251,11 @@ struct Host_event_data {
   // Kokkos::vector<double> x1;
   // Kokkos::vector<double> x2;
 
+  // Scale factors
+  std::vector<double> mu2;
+
+  // Dynamic coupling factors
+  std::vector<double> alpha_s;
 // #if !PEPPER_CUDA_FOUND
   // Rapidities and azimuthal angles of final-state particles
   Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> y;

@@ -1,6 +1,7 @@
 if (NOT HDF5_DISABLED)
 
-  find_package(HDF5 QUIET COMPONENTS CXX)
+  set(HDF5_PREFER_PARALLEL true)
+  find_package(HDF5 QUIET)
 
   if (HDF5_FOUND)
 
@@ -11,7 +12,7 @@ if (NOT HDF5_DISABLED)
     set(HIGHFIVE_BUILD_DOCS Off)
     set(HIGHFIVE_USE_BOOST Off)
 
-    add_subdirectory(extern/HighFive)
+    add_subdirectory(extern/HighFive EXCLUDE_FROM_ALL)
 
     message(STATUS "This build will use HDF5 support.")
 

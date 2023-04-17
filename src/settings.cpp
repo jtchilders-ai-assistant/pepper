@@ -46,6 +46,16 @@ void Settings::read(int argc, char** argv)
   // purpose, because we anyway need to parse string-typed ini structure
   // fields.
 
+  // To add a command line argument, do the following steps:
+  // 1. Call `parser.add_argument(...)`.
+  // 2. Check if it's available and if yes, write its value into
+  //    `ini_structure`, choosing an appropriate section and key within
+  //    that section.
+  // 3. Extend the parsing logic for `ini_structure` to treat the new key,
+  //    probably writing it into a member variable of Settings for later
+  //    usage.
+  // 4. Update documentation (manpages, manual, ...)
+
   argparse::ArgumentParser parser(PROJECT_NAME, PROJECT_VERSION,
                                   argparse::default_arguments::none);
 
@@ -99,6 +109,8 @@ void Settings::read(int argc, char** argv)
       .implicit_value(true);
   parser.add_argument("-D", "--device")
       .help("select GPU device ID");
+  parser.add_argument("-s", "--seed")
+      .help("select random generator seed (offset)");
   parser.add_argument("-S", "--helicity-summing")
       .help("enable helicity summing")
       .implicit_value(true);
@@ -207,6 +219,9 @@ void Settings::read(int argc, char** argv)
   if (auto fn = parser.present("--device")) {
     ini_structure["main"]["device"] = *fn;
   }
+  if (auto fn = parser.present("--seed")) {
+    ini_structure["main"]["seed"] = *fn;
+  }
   if (parser.is_used("--helicity-summing")) {
     ini_structure["main"]["helicity_summing"] = "true";
   }
@@ -279,7 +294,9 @@ void Settings::read(int argc, char** argv)
           msg_colourfulness = Msg::to_colourfulness(value);
         else if (key == "device")
           device_id = std::stoi(value);
-        else if (key == "helicity_summing"){
+        else if (key == "seed")
+          seed_offset = std::stoi(value);
+        else if (key == "helicity_summing") {
           if(stob(value))
             helicity_settings.treatment = Helicity_treatment::summed;
           else
@@ -292,6 +309,12 @@ void Settings::read(int argc, char** argv)
         else if (key == "helicity_summing_options") {
           helicity_settings.summing_options =
               to_helicity_summing_options(value);
+        }
+        else if (key == "mu2") {
+          scale2_spec = value;
+        }
+        else if (key == "fixed_alpha_s") {
+          fixed_alpha_s = std::stod(value);
         }
       }
 
@@ -345,6 +368,8 @@ void Settings::read(int argc, char** argv)
       else if (section == "phase_space") {
         if (key == "integrator")
           phase_space_settings.generator = value;
+        else if (key == "write_cached_results")
+          phase_space_settings.write_cached_results = stob(value);
         else if (key == "use_cached_results")
           phase_space_settings.use_cached_results_if_possible = stob(value);
         else if (key == "integration_info_output_enabled")

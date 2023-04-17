@@ -27,7 +27,7 @@ cmake --build build
 ```
 To test:
 ```
-cmake --build build --target test
+ctest --test-dir build
 ```
 To install:
 ```
@@ -35,7 +35,7 @@ cmake --build build --target install -DCMAKE_INSTALL_PREFIX=/path/to/install
 ```
 To run:
 ```
-pepper
+pepper [<path/to/pepper.ini>]
 ```
 
 # Optional dependencies
@@ -47,7 +47,7 @@ Pepper tries to find the following external packages:
 - `HepMC3`
 - `HDF5`
 - `MPI`
-- `CHILI`
+- `Chili`
 - `LHAPDF`
 
 Use the following option to manually specify
@@ -68,4 +68,6 @@ cmake -D<PACKAGE>_DISABLED=TRUE
 
 For both `<PACKAGE>_ROOT` and `<PACKAGE>_DISABLED` options,
 `<PACKAGE>` is one of the above listed packages,
-and must be given case-sensitively.
+and must be given case-sensitively,
+i.e. `HepMC3_ROOT` is correct,
+while `HEPMC3_ROOT` is incorrect and will have no effect.

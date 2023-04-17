@@ -13,9 +13,9 @@
 
 struct Phase_space_settings {
   struct Chili_settings {
-    int n_s_channels {1};
-    int start_vegas_bins {20};
-    int max_vegas_bins {200};
+    int n_s_channels {99};
+    int start_vegas_bins {100};
+    int max_vegas_bins {100};
   };
 
   struct Warmup_settings {
@@ -29,6 +29,7 @@ struct Phase_space_settings {
 
   std::string generator {"Rambo"};
   Chili_settings generator_settings;
+  bool write_cached_results {true};
   bool use_cached_results_if_possible {true};
   bool integration_info_output_enabled {false};
   bool helicity_integrator_enabled {true};
@@ -53,6 +54,9 @@ struct Settings {
   Msg::Colourfulness msg_colourfulness {Msg::colourfulness};
   Msg::Verbosity msg_verbosity {Msg::verbosity};
   int device_id {0};
+  int seed_offset {0};
+  std::string scale2_spec {"m_Z^2"};
+  double fixed_alpha_s {-1.0}; /// "-1.0" -> dynamically set using LHAPDF
 
   // dev settings
   bool me2_only {false};

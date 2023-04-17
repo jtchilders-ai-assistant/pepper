@@ -506,6 +506,18 @@ void configure_weight_and_me2_storage(T& data)
 }
 
 template <typename T>
+void configure_scale_storage(T& data)
+{
+  data.mu2.resize(data.batch_size, 1.0);
+}
+
+template <typename T>
+void configure_coupling_storage(T& data)
+{
+  data.alpha_s.resize(data.batch_size, 1.0);
+}
+
+template <typename T>
 void configure_momentum_storage(T& data)
 {
   Kokkos::resize(data.e,
