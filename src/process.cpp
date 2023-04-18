@@ -522,7 +522,7 @@ bool Process::advance(Event_data& evt)
 void Process::set_selection_weights_from_means()
 {
   for (int i {0}; i < _n_procs; ++i) {
-    selection_weights[i] = partial_results[i].mean();
+    selection_weights[i] = std::abs(partial_results[i].mean());
   }
   const double sum {std::accumulate(selection_weights.cbegin(),
                                     selection_weights.cend(), 0.0)};
