@@ -117,17 +117,20 @@ inline void reset_internal_currents_kernel(KERNEL_EVT_DATA_T& evt, int i,
     evt.internal_c2(i, to) = 0.0;
     evt.internal_c3(i, to) = 0.0;
   }
-
-  for (int block {0}; block < evt.n_helicity_blocks(); block++) {
-    for (int m {1}; m < d.n; m++) {
-      for (int k {0}; k < d.n - m - 1; k++) {
-        const int current {index(k, k + m, d.n)};
-        evt.internal_ptcl(block, current) = NO_PTCL;
-      }
-    }
-  }
 }
 DEFINE_CUDA_KERNEL_NARGS_1(reset_internal_currents_kernel,
+                           detail::BG_recursion_data&, d)
+
+
+CUDA_CALLABLE
+inline void reset_internal_particles_kernel(KERNEL_EVT_DATA_T& evt, int b,
+                                            detail::BG_recursion_data& d)
+{
+  for (int to {d.n - 1}; to < d.n * (d.n - 1) / 2; ++to) {
+    evt.internal_ptcl(b, to) = NO_PTCL;
+  }
+}
+DEFINE_CUDA_KERNEL_NARGS_1(reset_internal_particles_kernel,
                            detail::BG_recursion_data&, d)
 
 
@@ -153,21 +156,30 @@ inline void reset_internal_currents_kernel(KERNEL_EVT_DATA_T& evt, int i,
       evt.internal_c3(i, current) = 0.0;
     }
   }
-
-  for (int block {0}; block < evt.n_helicity_blocks(); block++) {
-    for (int m {1}; m < d.n; m++) {
-      for (int k {0}; k < d.n - m - 1; k++) {
-        if (is_readonly(m, k, d.n, min_row, min_column))
-          continue;
-        const int current {index(k, k + m, d.n)};
-        evt.internal_ptcl(block, current) = NO_PTCL;
-      }
-    }
-  }
 }
 DEFINE_CUDA_KERNEL_NARGS_3(reset_internal_currents_kernel,
                            detail::BG_recursion_data&, d, int, min_row, int,
                            min_column)
+
+
+CUDA_CALLABLE
+inline void reset_internal_particles_kernel(KERNEL_EVT_DATA_T& evt, int b,
+                                            detail::BG_recursion_data& d,
+                                            int min_row, int min_column)
+{
+  for (int m {1}; m < d.n; m++) {
+    for (int k {0}; k < d.n - m - 1; k++) {
+      if (is_readonly(m, k, d.n, min_row, min_column))
+        continue;
+      const int current {index(k, k + m, d.n)};
+      evt.internal_ptcl(b, current) = NO_PTCL;
+    }
+  }
+}
+DEFINE_CUDA_KERNEL_NARGS_3(reset_internal_particles_kernel,
+                           detail::BG_recursion_data&, d, int, min_row, int,
+                           min_column)
+
 
 CUDA_CALLABLE
 inline void evaluate_ggg_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,

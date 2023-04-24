@@ -51,22 +51,23 @@ void BG_recursion::prepare(Event_data& evt,
 
 void BG_recursion::reset_internal_currents(Event_data& evt)
 {
-  Timer timer;
+  Timer currents_timer;
+  RUN_KERNEL(reset_internal_currents_kernel, evt, *d);
+  reset_internal_currents_duration += currents_timer.elapsed();
+
+  Timer ptcl_timer;
+  RUN_HELICITY_BLOCK_KERNEL(reset_internal_particles_kernel, evt, *d);
+  reset_internal_particle_information_duration += ptcl_timer.elapsed();
+
+  CUDA_CALL(cudaDeviceSynchronize());
 
   // After resetting everything to zero, there will be nothing left to re-use.
   min_row = 0;
   min_column = 0;
-
-  RUN_KERNEL(reset_internal_currents_kernel, evt, *d);
-  CUDA_CALL(cudaDeviceSynchronize());
-
-  reset_internal_currents_duration += timer.elapsed();
 }
 
 void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
 {
-  Timer timer;
-
   // TODO: We only need the particles on the diagonal, perhaps we can get the
   // information elsewhere (it's just external particle designations with the
   // permutation applied) instead of triggering a D->H copy here. At least copy
@@ -89,10 +90,15 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
   }
 
   // Now set everything to zero which has to be recalculated.
+  Timer currents_timer;
   RUN_KERNEL(reset_internal_currents_kernel, evt, *d, min_row, min_column);
-  CUDA_CALL(cudaDeviceSynchronize());
+  reset_internal_currents_duration += currents_timer.elapsed();
 
-  reset_internal_currents_duration += timer.elapsed();
+  Timer ptcl_timer;
+  RUN_HELICITY_BLOCK_KERNEL(reset_internal_particles_kernel, evt, *d, min_row, min_column);
+  reset_internal_particle_information_duration += ptcl_timer.elapsed();
+
+  CUDA_CALL(cudaDeviceSynchronize());
 }
 
 void BG_recursion::perform(Event_data& evt) const
