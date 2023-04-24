@@ -269,9 +269,12 @@ void Generator::optimise_event_generation()
 
   } // end iter loop
 
+  // finalise
   proc.set_selection_weights_from_variances();
-
   proc.stop_optimisation();
+
+  // reset everything
+  proc.full_reset();
 
   VERBOSE("Done");
 }
