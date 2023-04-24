@@ -30,7 +30,9 @@ public:
   void reset_internal_currents(Event_data&);
   // Reset and mark only those currents that are affected by changing the
   // QED/EW propagator that attached the leptons to the QCD amplitude.
-  void reset_internal_currents_for_qed_dependants(Event_data&);
+  void reset_internal_currents_for_qed_dependants(Event_data&,
+                                                  const Permutations&,
+                                                  int perm_idx);
   void perform(Event_data&) const;
   void reset_matrix_elements(Event_data&, const Helicity_configurations&,
                              int qcd_perm_idx) const;

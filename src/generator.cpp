@@ -561,7 +561,8 @@ void Generator::perform_colour_sum(Event_data& _evt,
           bg.reset_internal_currents(_evt);
         }
         else {
-          bg.reset_internal_currents_for_qed_dependants(_evt);
+          bg.reset_internal_currents_for_qed_dependants(
+              _evt, proc.permutations(), perm_idx);
         }
         bg.perform(_evt);
         bg.update_matrix_elements(_evt, _hel_conf, proc.permutations(),
