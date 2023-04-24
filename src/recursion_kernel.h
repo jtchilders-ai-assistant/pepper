@@ -121,8 +121,6 @@ inline void reset_internal_currents_kernel(KERNEL_EVT_DATA_T& evt, int i,
   for (int block {0}; block < evt.n_helicity_blocks(); block++) {
     for (int m {1}; m < d.n; m++) {
       for (int k {0}; k < d.n - m - 1; k++) {
-        if (is_readonly(m, k, d.n, 0, 0))
-          continue;
         const int current {index(k, k + m, d.n)};
         evt.internal_ptcl(block, current) = NO_PTCL;
       }
