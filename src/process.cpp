@@ -447,7 +447,7 @@ void Process::update_particles(Event_data& evt) const
   // TODO: We should try to extract `Flavour_process_data` and `Batch_data` from
   // `Event_data`, perhaps even put them into shared memory when using
   // CUDA.
-  for (int i {0}; i < evt.n_ptcl(); ++i) {
+  for (int i {0}; i < evt.host.n_ptcl; ++i) {
     evt.host.ptcl(i) = procs[_current].particle_all_outgoing(i);
   }
   evt.push_particles_to_device();

@@ -316,7 +316,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_qgq_vertex_kernel(const event_data&
   const C j_minus {j.p_minus()};
   const C j_perp {j[1] + Complex::complex(0,1) * j[2]};
   const C j_perp_star {j[1] - Complex::complex(0,1) * j[2]};
-  CVecScl_cvec44 s_new;
+  Scl_cvec4 s_new;
   if (p > 0) {
     s_new[0] = s[2] * j_plus + s[3] * j_perp;
     s_new[1] = s[2] * j_perp_star + s[3] * j_minus;

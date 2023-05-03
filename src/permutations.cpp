@@ -92,11 +92,10 @@ Permutations::Permutations(const Flavour_process& proc): _perm_size {proc.n_ptcl
     } while (dyck_permutator.advance());
   } // end permutation loop
 
-  
   Kokkos::resize(d_permutations,permutations.size());
   Kokkos::View<int*,Kokkos::HostSpace> h_p(&permutations[0],permutations.size());
   Kokkos::deep_copy(d_permutations,h_p);
-};
+}
 
 void Permutations::append_full_permutations_for_melia_permuation(
     const Flavour_process& proc, const std::vector<int>& melia_perm)

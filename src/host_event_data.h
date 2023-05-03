@@ -51,6 +51,9 @@ struct Host_event_data {
       x1(Kokkos::ViewAllocateWithoutInitializing("x1"),0),
       x2(Kokkos::ViewAllocateWithoutInitializing("x2"),0),
 
+      mu2(Kokkos::ViewAllocateWithoutInitializing("mu2"),0),
+      alpha_s(Kokkos::ViewAllocateWithoutInitializing("alpha_s"),0),
+
       y(Kokkos::ViewAllocateWithoutInitializing("y"),0,0),
       phi(Kokkos::ViewAllocateWithoutInitializing("phi"),0,0),
 
@@ -103,6 +106,9 @@ struct Host_event_data {
 
       x1(Kokkos::create_mirror_view(lhs.x1)),
       x2(Kokkos::create_mirror_view(lhs.x2)),
+
+      mu2(Kokkos::create_mirror_view(lhs.mu2)),
+      alpha_s(Kokkos::create_mirror_view(alpha_s)),
 
       y(Kokkos::create_mirror_view(lhs.y)),
       phi(Kokkos::create_mirror_view(lhs.phi)),
@@ -163,6 +169,9 @@ struct Host_event_data {
 
       x1(Kokkos::ViewAllocateWithoutInitializing("x1"),0),
       x2(Kokkos::ViewAllocateWithoutInitializing("x2"),0),
+
+      mu2(Kokkos::ViewAllocateWithoutInitializing("mu2"),0),
+      alpha_s(Kokkos::ViewAllocateWithoutInitializing("alpha_s"),0),
 
       y(Kokkos::ViewAllocateWithoutInitializing("y"),0,0),
       phi(Kokkos::ViewAllocateWithoutInitializing("phi"),0,0),
@@ -252,10 +261,10 @@ struct Host_event_data {
   // Kokkos::vector<double> x2;
 
   // Scale factors
-  std::vector<double> mu2;
+  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> mu2;
 
   // Dynamic coupling factors
-  std::vector<double> alpha_s;
+  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> alpha_s;
 // #if !PEPPER_CUDA_FOUND
   // Rapidities and azimuthal angles of final-state particles
   Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> y;

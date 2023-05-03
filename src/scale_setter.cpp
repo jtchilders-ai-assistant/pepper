@@ -10,7 +10,7 @@
 std::unique_ptr<Scale_setter> create_scale_setter(const std::string& spec)
 {
   if (spec == "m_Z^2") {
-    return std::make_unique<Fixed_scale_setter>(square(mass(Z)));
+    return std::make_unique<Fixed_scale_setter>(square(sm_properties::getInstance().hmass(Z)));
   }
   if (spec == "H_Tp^2") {
     return std::make_unique<Htp2_scale_setter>();
@@ -25,7 +25,8 @@ Fixed_scale_setter::Fixed_scale_setter(double _mu2) : mu2 {_mu2} {}
 
 void Fixed_scale_setter::fill_scales(Event_data& evt) const
 {
-  RUN_KERNEL(fixed_scale_setter_kernel, evt, mu2);
+  const auto& _mu2 = mu2;
+  RUN_TEST2_KERNEL(fixed_scale_setter_kernel, evt, _mu2);
 }
 
 
@@ -33,5 +34,5 @@ void Fixed_scale_setter::fill_scales(Event_data& evt) const
 
 void Htp2_scale_setter::fill_scales(Event_data& evt) const
 {
-  RUN_KERNEL(htp2_scale_setter_kernel, evt);
+  RUN_TEST2_KERNEL(htp2_scale_setter_kernel, evt);
 }

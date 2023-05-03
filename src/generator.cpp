@@ -128,7 +128,7 @@ void Generator::find_active_helicity_configurations()
       for (size_t i {0}; i < me2.size(); ++i) {
         if (Msg::verbosity >= Msg::Verbosity::debug) {
           print(MARK_DEBUG, " - ", std::setw(3), i, " (");
-          for (int p {0}; p < evt.n_ptcl(); ++p) {
+          for (int p {0}; p < evt.host.n_ptcl; ++p) {
             print(calculate_helicity(i, p));
           }
           print(") = ", std::setw(12), std::left, me2[i], std::right);
@@ -188,7 +188,7 @@ void Generator::fill_rng(Event_data& _evt)
   // one accessed by Event_data::r_proc() and Event_data::r_flav_proc().
   // However, for now we are only interested in getting correct results.
 #if PEPPER_CUDA_FOUND
-  if (proc.n_procs() > 1 || pdf_and_alpha_s.enabled()) {
+  if (proc.n_procs() > 1 || pdf_and_alpha_s.pdf_enabled()) {
     WARN_ONCE("Pulling random numbers from device due to missing device "
               "implementation.");
     evt.pull_random_numbers_from_device();
@@ -206,7 +206,7 @@ void Generator::optimise_event_generation()
 
   proc.start_optimisation();
 
-  const int batch_size {evt.batch_size()};
+  const int batch_size {evt.host.batch_size};
   double n_nonzero_min {ps_settings.optimisation.n_nonzero_min};
 
   Timer timer;
@@ -287,7 +287,7 @@ void Generator::setup_and_optimise_event_unweighting()
   Process_integrator integrator{proc, diagnostic_output_enabled};
   integrator.start();
 
-  const int batch_size {evt.batch_size()};
+  const int batch_size {evt.host.batch_size};
   double n_nonzero_min {ps_settings.integration.n_nonzero_min};
 
   Timer timer;
@@ -368,7 +368,7 @@ void Generator::output_integration_info(const Timer& timer) const
 
 MC_result Generator::generate_batches(int n_batches)
 {
-  const int batch_size {evt.batch_size()};
+  const int batch_size {evt.host.batch_size};
   MC_result result;
 
   if (batch_size * n_batches == 0)
@@ -440,7 +440,7 @@ MC_result Generator::generate_batches(int n_batches)
         // Now the weights are correct and we can pass the event batch data to
         // the write.
         int n {batch_size};
-#if PEPPER_CUDA_FOUND
+// #if PEPPER_CUDA_FOUND
         if (event_writer->prints_zero_events()) {
           evt.pull_weights_from_device();
           evt.pull_me2_from_device();
@@ -450,7 +450,7 @@ MC_result Generator::generate_batches(int n_batches)
           evt.pull_nonzero_events_from_device();
           n = n_nonzero;
         }
-#endif
+// #endif
         // symmetrise the initial states if necessary
         if (evt.host.ptcl(0) != evt.host.ptcl(1))
           shuffle_z_direction_n(evt, rng, n);

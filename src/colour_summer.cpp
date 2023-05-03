@@ -12,14 +12,7 @@ Colour_summer::Colour_summer(const Flavour_process& flav_proc, int _n_perm,
 
 void Colour_summer::reset_me2(Event_data& evt) const
 {
-#if CUDA_FOUND
-  thrust::fill(evt.d->me2.begin(), evt.d->me2.end(), 0.0);
-#else
-  const int batch_size = evt.batch_size();
-  for (int evt_idx {0}; evt_idx < batch_size; ++evt_idx) {
-    evt.host.me2(evt_idx) = 0.0;
-  }
-#endif
+  Kokkos::deep_copy(evt.device.me2,0.0);
 }
 
 void Colour_summer::update_me2(Event_data& evt,

@@ -13,11 +13,11 @@ void Helicity_configurations_mask::update(Event_data& evt) const
     }
   }
   Kokkos::View<int const*,Kokkos::HostSpace> h_active_hels(&acthel[0],acthel.size());
-  Kokkos::resize(evt.h.active_hels,acthel.size());
-  Kokkos::deep_copy(evt.h.active_hels,h_active_hels);
-  evt.host.active_hels = Kokkos::create_mirror_view(Kokkos::HostSpace(),evt.h.active_hels);
+  Kokkos::resize(evt.device.active_hels,acthel.size());
+  Kokkos::deep_copy(evt.device.active_hels,h_active_hels);
+  evt.host.active_hels = Kokkos::create_mirror_view(Kokkos::HostSpace(),evt.device.active_hels);
   evt.host.n_active_helicities() = (mask.size() - n_disabled);
-  Kokkos::deep_copy(evt.h.n_active_helicities,evt.host.n_active_helicities);
+  Kokkos::deep_copy(evt.device.n_active_helicities,evt.host.n_active_helicities);
 }
 
 void Helicity_configurations_mask::debug_enabled_helicities(
@@ -28,7 +28,7 @@ void Helicity_configurations_mask::debug_enabled_helicities(
   DEBUG("Enabled helicity configurations:");
   for (size_t i {0}; i < mask.size(); ++i) {
     print(MARK_DEBUG, " - ", std::setw(3), i, " (");
-    for (int p {0}; p < evt.n_ptcl(); ++p) {
+    for (int p {0}; p < evt.host.n_ptcl; ++p) {
       print(calculate_helicity(i, p));
     }
     println(") = ", mask[i]);

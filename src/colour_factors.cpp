@@ -94,10 +94,10 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
       }
     }
 
-// #if CUDA_FOUND
-//     d->factors = factors;
-//     factors.clear();
-// #endif
+#if PEPPER_CUDA_FOUND
+    d->factors = factors;
+    factors.clear();
+#endif
   }
 
   Kokkos::resize(d_factors,n_entries);
@@ -107,9 +107,9 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
 }
 
 const Kokkos::View<double*>& Colour_factors::data() const {
-// #if CUDA_FOUND
-//   return thrust::raw_pointer_cast(&d->factors[0]);
-// #else
+#if PEPPER_CUDA_FOUND
+  return thrust::raw_pointer_cast(&d->factors[0]);
+#else
   return d_factors;
-// #endif
+#endif
 }

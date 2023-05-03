@@ -3,25 +3,29 @@
 #include "helicity_configurations.h"
 #include "print.h"
 #include "process.h"
+#include<KokkosBlas1_dot.hpp>
+#include<KokkosBlas1_nrm2_squared.hpp>
+#include<KokkosBlas1_scal.hpp>
 
 #include <array>
 #include <iomanip>
 
-Event_data::Event_data(const Event_data& evt)
-{
-  h = evt.h;
-  copy_device_data(evt);
-}
+// Event_data::Event_data(const Event_data& evt)
+// {
+//   h = evt.h;
+//   copy_device_data(evt);
+// }
 
-Event_data& Event_data::operator=(const Event_data& evt)
-{
-  h = evt.h;
-  copy_device_data(evt);
-  return *this;
-}
+// Event_data& Event_data::operator=(const Event_data& evt)
+// {
+//   h = evt.h;
+//   copy_device_data(evt);
+//   return *this;
+// }
 
 Event_data::Event_data(const Process& proc_group,
-                       const Helicity_settings& hel_settings, int _batch_size,
+                       const Helicity_settings& hel_settings,
+                       int _batch_size,
                        int n_phase_space_random_numbers)
 {
   host.batch_size = _batch_size;
@@ -51,7 +55,7 @@ Event_data::Event_data(const Process& proc_group,
   detail::configure_scale_storage(host);
   detail::configure_coupling_storage(host);
 
-  h = host;
+  device = host;
 
   // For now, flavour channels are only sampled on the host. Therefore we
   // allocate the storage here, unconditionally. Note that this will change
@@ -85,62 +89,58 @@ Event_data::Event_data(const Process& proc_group,
 
 // void Event_data::initialise_device_data(const Process&,
 //                                         const Helicity_settings&) {}
-void Event_data::copy_device_data(const Event_data&) {}
+// void Event_data::copy_device_data(const Event_data&) {}
 
 double Event_data::xs_sum() const
 {
-  double sum {0.0};
-  for (int i {0}; i < host.batch_size; ++i)
-    sum += host.w[i] * host.me2[i];
-  return sum;
+  return KokkosBlas::dot(device.w,device.me2);
 }
 
 double Event_data::xs2_sum() const
 {
   double sum {0.0};
-  for (int i {0}; i < host.batch_size; ++i)
-    sum += host.w[i] * host.w[i] * host.me2[i] * host.me2[i];
+  const auto& devdata = device;
+  Kokkos::parallel_reduce(__func__,devdata.w.extent(0), KOKKOS_LAMBDA(const int& i,double& local_sum){
+    local_sum += devdata.w(i) * devdata.w(i) * devdata.me2(i) * devdata.me2(i);
+  },sum);
   return sum;
 }
 
 int Event_data::n_nonzero() const
 {
-  // return std::count_if(host.w.begin(), host.w.end(), is_nonzero());
-  int counter = 0;
-  const auto& w = h.w;
-  Kokkos::parallel_reduce("nonzero",h.w.extent(0),KOKKOS_LAMBDA(const int& i, int& sum){
-    if(w[i] > 0){
-      sum += 1;
-    }
-  },counter);
-  Kokkos::fence();
-  return counter;
+  int num_nonzero = 0;
+  const auto& devdata = device;
+  Kokkos::parallel_reduce(__func__,devdata.w.extent(0), KOKKOS_LAMBDA(const int& i, int& sum) {
+    if(devdata.w(i) != 0 && devdata.me2(i) != 0) sum++;
+  },num_nonzero);
+  return num_nonzero;
 }
 
 void Event_data::apply_weight_prefactor(double fac)
 {
-  for (unsigned int i=0; i < host.w.extent(0);++i)
-    host.w[i] = host.w[i] * fac;
+  KokkosBlas::scal(device.w,fac,device.w);
 }
 
 void Event_data::reset_me(int perm)
-{
-  for (int evt_idx {0}; evt_idx < host.batch_size; ++evt_idx) {
-    if (host.w(evt_idx) == 0.0)
-      continue;
-    host.me_real(evt_idx, perm) =  0.0;
-    host.me_imag(evt_idx, perm) = 0.0;
-  }
+{ 
+  const auto& devdata = device;
+  Kokkos::parallel_for(__func__,device.me_real.extent(0),KOKKOS_LAMBDA(const int& evt_idx){
+    if(devdata.w(evt_idx) != 0){
+      devdata.me_real(evt_idx, perm) =  0.0;
+      devdata.me_imag(evt_idx, perm) = 0.0;
+    }
+  });
 }
 
 void Event_data::reset_alt_me(int perm)
 {
-  for (int evt_idx {0}; evt_idx < host.batch_size; ++evt_idx) {
-    if (host.w(evt_idx) == 0.0)
-      continue;
-    host.alt_me_real(evt_idx, perm, 0.0);
-    host.alt_me_imag(evt_idx, perm, 0.0);
-  }
+  const auto& devdata = device;
+  Kokkos::parallel_for(__func__,device.me_real.extent(0),KOKKOS_LAMBDA(const int& evt_idx){
+    if(devdata.w(evt_idx) != 0){
+      devdata.alt_me_real(evt_idx, perm, 0.0);
+      devdata.alt_me_real(evt_idx, perm, 0.0);
+    }
+  });
 }
 
 #endif

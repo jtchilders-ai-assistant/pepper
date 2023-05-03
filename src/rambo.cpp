@@ -48,11 +48,11 @@ void Rambo::fill_fixed_momenta(Event_data& evt) const
 {
   const size_t n {fixed_momenta.size()};
   for (size_t p {0}; p < n; ++p) {
-    for (int i {0}; i < evt.batch_size(); ++i) {
-      evt.host.e( i, p) = (fixed_momenta[p][0]);
-      evt.host.px( i, p) = (fixed_momenta[p][1]);
-      evt.host.py( i, p) = (fixed_momenta[p][2]);
-      evt.host.pz( i, p) = (fixed_momenta[p][3]);
+    for (int i {0}; i < evt.host.batch_size; ++i) {
+      evt.host.e(i, p) = fixed_momenta[p][0];
+      evt.host.px(i, p) = fixed_momenta[p][1];
+      evt.host.py(i, p) = fixed_momenta[p][2];
+      evt.host.pz(i, p) = fixed_momenta[p][3];
     }
   }
 }

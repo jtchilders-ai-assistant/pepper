@@ -69,13 +69,13 @@
   }
 #else
 
-#define RUN_TEST2_KERNEL(KERNEL, EVT, ...)                                      \
+#define RUN_TEST2_KERNEL(KERNEL, EVT, ...)                                     \
   {                                                                            \
-    const int batch_size {EVT.batch_size()};                                   \
-    const auto& _evt = EVT.h;                                                  \
+    const int batch_size {EVT.host.batch_size};                                \
+    const auto& _evt = EVT.device;                                             \
     Kokkos::RangePolicy policy(Kokkos::DefaultExecutionSpace(),0,batch_size);  \
-    Kokkos::parallel_for(__func__,policy, KOKKOS_LAMBDA(const int& i){    \
-      KERNEL(_evt, i, ##__VA_ARGS__);                                           \
+    Kokkos::parallel_for(__func__,policy, KOKKOS_LAMBDA(const int& i){         \
+      KERNEL(_evt, i, ##__VA_ARGS__);                                          \
     });                                                                        \
   }
 #endif
@@ -96,8 +96,8 @@
 #else
 #define RUN_TEST_HELICITY_BLOCK_KERNEL(KERNEL, EVT)                            \
   {                                                                            \
-    const int n_helicity_blocks {EVT.n_helicity_blocks()};                     \
-    const auto& _evt = EVT.h;                                                  \
+    const int n_helicity_blocks {EVT.host.n_helicity_blocks};                  \
+    const auto& _evt = EVT.device;                                             \
     Kokkos::RangePolicy policy(Kokkos::DefaultExecutionSpace(),0,n_helicity_blocks);  \
     Kokkos::parallel_for(__func__,policy, KOKKOS_LAMBDA(const int& block){     \
       KERNEL(_evt, block);                                                     \

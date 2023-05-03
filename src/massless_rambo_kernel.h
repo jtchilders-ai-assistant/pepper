@@ -15,14 +15,14 @@ void massless_rambo_fill_momenta_kernel(const event_data& evt, int i,
                                                double e_cms)
 {
   // Incoming particles
-  evt.e( i, 0) = ( -evt.x1(i) * e_cms / 2.0);
-  evt.px( i, 0) = (0.0);
-  evt.py( i, 0) = (0.0);
-  evt.pz( i, 0) = (-evt.x1(i) * e_cms / 2.0);
-  evt.e( i, 1) = (-evt.x2(i) * e_cms / 2.0);
-  evt.px( i, 1) = (0.0);
-  evt.py( i, 1) = (0.0);
-  evt.pz( i, 1) = (evt.x2(i) * e_cms / 2.0);
+  evt.e(i, 0) = -evt.x1(i) * e_cms / 2.0;
+  evt.px(i, 0) = 0.0;
+  evt.py(i, 0) = 0.0;
+  evt.pz(i, 0) = -evt.x1(i) * e_cms / 2.0;
+  evt.e(i, 1) = -evt.x2(i) * e_cms / 2.0;
+  evt.px(i, 1) = 0.0;
+  evt.py(i, 1) = 0.0;
+  evt.pz(i, 1) = evt.x2(i) * e_cms / 2.0;
 
   // In the cms frame, p1+p2 = (w,0,0,0).
   const double w = sqrt(evt.x1(i) * evt.x2(i)) * e_cms;
@@ -38,7 +38,7 @@ void massless_rambo_fill_momenta_kernel(const event_data& evt, int i,
     evt.px(i, p) = evt.e(i, p) * std::sqrt(1.0 - c * c) * std::cos(phi);
     evt.py(i, p) = evt.e(i, p) * std::sqrt(1.0 - c * c) * std::sin(phi);
     evt.pz(i, p) = evt.e(i, p) * c;
-    Q += Vec4 {evt.e(i, p), evt.px(i, p), evt.py(i, p), evt.pz(i, p)};
+    Q += Vec4 (evt.e(i, p), evt.px(i, p), evt.py(i, p), evt.pz(i, p));
   }
 
   // Apply trafo (2.5) in Computer Physics Communications 40 (1986) 359—373
@@ -53,10 +53,10 @@ void massless_rambo_fill_momenta_kernel(const event_data& evt, int i,
     const double bq =
         b[0] * evt.px(i, p) + b[1] * evt.py(i, p) + b[2] * evt.pz(i, p);
     const double q0 = evt.e(i, p);
-    evt.e( i, p) = (x * (gamma * q0 + bq));
-    evt.px( i, p) = (x * (evt.px(i, p) + b[0] * q0 + a * bq * b[0]));
-    evt.py( i, p) = (x * (evt.py(i, p) + b[1] * q0 + a * bq * b[1]));
-    evt.pz( i, p) = (x * (evt.pz(i, p) + b[2] * q0 + a * bq * b[2]));
+    evt.e(i, p) = x * (gamma * q0 + bq);
+    evt.px(i, p) = x * (evt.px(i, p) + b[0] * q0 + a * bq * b[0]);
+    evt.py(i, p) = x * (evt.py(i, p) + b[1] * q0 + a * bq * b[1]);
+    evt.pz(i, p) = x * (evt.pz(i, p) + b[2] * q0 + a * bq * b[2]);
   }
   // Boost the momenta in the respective rest frame
   const double beta = -(evt.x1(i) - evt.x2(i)) / (evt.x1(i) + evt.x2(i));
@@ -64,8 +64,8 @@ void massless_rambo_fill_momenta_kernel(const event_data& evt, int i,
   for (int p {2}; p < evt.n_ptcl; p++) {
     const double e = evt.e(i, p);
     const double pz = evt.pz(i, p);
-    evt.e( i, p) = (gamma_factor * (e - beta * pz));
-    evt.pz( i, p) = (gamma_factor * (pz - beta * e));
+    evt.e(i, p) = gamma_factor * (e - beta * pz);
+    evt.pz(i, p) = gamma_factor * (pz - beta * e);
   }
 }
 DEFINE_CUDA_KERNEL_NARGS_1(massless_rambo_fill_momenta_kernel, double, e_cms)
@@ -86,7 +86,7 @@ void massless_rambo_update_weights_kernel(const event_data& evt, int i,
       static_cast<double>(factorial(n - 3) * factorial(n - 4))};
   const double Vn =
       pow(M_PI / 2., n - 3) * pow(w, 2 * (n - 2) - 4) / gamma_product * dlips;
-  evt.w(i) = evt.w(i) * Vn;
+  evt.w(i) *= Vn;
 }
 DEFINE_CUDA_KERNEL_NARGS_1(massless_rambo_update_weights_kernel, double, e_cms)
 

@@ -63,7 +63,7 @@ void BG_recursion::reset_internal_currents(Event_data& evt)
   min_column = 0;
   const auto& dd = *d;
   RUN_TEST2_KERNEL(reset_internal_currents_kernel, evt, dd);
-  CUDA_CALL(cudaDeviceSynchronize());
+  Kokkos::fence();
 
   reset_internal_currents_duration += timer.elapsed();
 }

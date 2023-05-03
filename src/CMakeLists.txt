@@ -94,8 +94,9 @@ set(PEPPER_LIB_SOURCES
   bitmask/bitmask.h
 )
 
-# option(BUILD_SHARED_LIBS "Build using shared libraries" ON)
+option(BUILD_SHARED_LIBS "Build using shared libraries" ON)
 find_package(Kokkos REQUIRED)
+find_package(KokkosKernels REQUIRED)
 
 if (HepMC3_FOUND)
   set(PEPPER_LIB_SOURCES ${PEPPER_LIB_SOURCES}
@@ -172,7 +173,9 @@ add_executable(pepper main.cpp)
 
 target_link_libraries(pepper pepperlib)
 target_link_libraries(pepper Kokkos::kokkos)
+target_link_libraries(pepper Kokkos::kokkoskernels)
 target_link_libraries(pepperlib Kokkos::kokkos)
+target_link_libraries(pepperlib Kokkos::kokkoskernels)
 
 if (Filesystem_FOUND)
   target_link_libraries(pepper std::filesystem)
@@ -196,6 +199,7 @@ if (PEPPER_CUDA_FOUND)
 
   target_link_libraries(pepper peppercudalib ${CUDA_curand_LIBRARY})
   target_link_libraries(peppercudalib Kokkos::kokkos)
+  target_link_libraries(peppercudalib Kokkos::kokkoskernels)
 
   if (TARGET Thrust)
     # use modern method to add the include directory for Thrust

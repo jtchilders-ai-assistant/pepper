@@ -6,17 +6,17 @@
 #include "event_data.h"
 #include "kernel_macros.h"
 
-CUDA_CALLABLE
-inline void fixed_scale_setter_kernel(KERNEL_EVT_DATA_T& evt, int i, double mu2)
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void fixed_scale_setter_kernel(const event_data& evt, int i, double mu2)
 {
   evt.mu2(i) = mu2;
 }
 DEFINE_CUDA_KERNEL_NARGS_1(fixed_scale_setter_kernel, double, mu2)
 
-CUDA_CALLABLE
-inline void htp2_scale_setter_kernel(KERNEL_EVT_DATA_T& evt, int i)
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void htp2_scale_setter_kernel(const event_data& evt, int i)
 {
-  const int n_ptcl {evt.n_ptcl()};
+  const int n_ptcl {evt.n_ptcl};
   if (evt.w(i) == 0.0)
     return;
   double h_tp {0.0};

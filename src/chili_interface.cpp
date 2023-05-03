@@ -215,10 +215,10 @@ void Chili::fill_momenta(Event_data& evt) const
 {
   // construct container to store points
   // TODO: maybe promote these to class members to save init time
-  const size_t n = evt.n_ptcl();
+  const size_t n = evt.host.n_ptcl;
   std::vector<chili::FourVector> point(n);
 
-  for (int i {0}; i < evt.batch_size(); ++i) {
+  for (int i {0}; i < evt.host.batch_size; ++i) {
     // generate Chili point and remember which channel produced this point
     // TODO: when not in training, we do not need the channel information
     ichannel[i] = integrator.GeneratePoint(integrand, point);
@@ -237,10 +237,10 @@ void Chili::fill_momenta(Event_data& evt) const
 
 void Chili::update_weights(Event_data& evt) const
 {
-  const size_t n = evt.n_ptcl();
+  const size_t n = evt.host.n_ptcl;
   std::vector<chili::FourVector> point(n);
 
-  for (int i {0}; i < evt.batch_size(); ++i) {
+  for (int i {0}; i < evt.host.batch_size; ++i) {
     if (evt.w(i) == 0)
       continue;
 
@@ -297,7 +297,7 @@ void Chili::add_training_data(Event_data& evt)
     need_init = false;
   }
 
-  for (int i {0}; i < evt.batch_size(); ++i) {
+  for (int i {0}; i < evt.host.batch_size; ++i) {
     if (evt.w(i) == 0)
       continue;
     integrator.AddTrainData(integrand, ichannel[i], evt.w(i) * evt.me2(i),

@@ -1,11 +1,15 @@
 set(VCL_ENABLED FALSE)
-if (CUDA_FOUND)
-  message(STATUS "This build will not use vector instructions (CUDA is used instead).")
-elseif(CMAKE_SYSTEM_PROCESSOR MATCHES .*arm.*)
-  # NOTE: to use vector instructions on arm architectures, the VCL manual
-  # suggests to use the Highway library at https://github.com/google/highway
-  message(STATUS "This build will not use vector instructions (not supported for ${CMAKE_SYSTEM_PROCESSOR}).")
+if (NOT VCL_DISABLED)
+  if (PEPPER_CUDA_FOUND)
+    message(STATUS "This build will not use vector instructions (CUDA is used instead).")
+  elseif(CMAKE_SYSTEM_PROCESSOR MATCHES .*arm.*)
+    # NOTE: to use vector instructions on arm architectures, the VCL manual
+    # suggests to use the Highway library at https://github.com/google/highway
+    message(STATUS "This build will not use vector instructions (not supported for ${CMAKE_SYSTEM_PROCESSOR}).")
+  else()
+    set(VCL_ENABLED TRUE)
+    message(STATUS "This build will use vector instructions.")
+  endif()
 else()
-  set(VCL_ENABLED TRUE)
-  message(STATUS "This build will use vector instructions.")
+  message(STATUS "This build will not use vector instructions (disabled by user).")
 endif()

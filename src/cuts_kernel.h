@@ -43,7 +43,8 @@ void cuts_kernel(const evt_type& evt, int i,
     // the invariant mass cut below.
     if (!is_jet(evt.ptcl(p)))
       continue;
-    evt.y(i, p - 2) = 0.5 * std::log((evt.e(i, p) + evt.pz(i, p)) / (evt.e(i, p) - evt.pz(i, p)));
+    evt.y(i, p - 2) = 0.5 * std::log((evt.e(i, p) + evt.pz(i, p)) /
+                                     (evt.e(i, p) - evt.pz(i, p)));
     if (std::abs(evt.y(i, p - 2)) > cuts.nu_max) {
       evt.w(i) = 0.0;
       return;

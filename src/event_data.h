@@ -29,19 +29,6 @@ struct Device_event_data_deleter
 };
 #endif
 
-// struct CountNonzero {
-//   const Kokkos::View<double*>& array;
-//   int value_count = 0;
-//   CountNonzero(const Kokkos::View<double*>& inarray): array(inarray){};
-
-//   KOKKOS_INLINE_FUNCTION
-//   void operator() (const int& i, int& sum) const {
-//     if(array[i] > 0){
-//       sum += 1;
-//     }
-//   }
-// };
-
 class Process;
 
 class Event_data {
@@ -50,15 +37,15 @@ public:
   Event_data(const Process&, const Helicity_settings&, int batch_size,
              int n_phase_space_random_numbers);
 
-  Event_data(const Event_data&);
-  Event_data& operator=(const Event_data&);
+  Event_data(const Event_data& rhs){device = rhs.device; host = rhs.host; };
+  Event_data& operator=(const Event_data& rhs) {device= rhs.device;host=rhs.host; return (*this); };
 
   friend std::ostream& operator<<(std::ostream&, const Event_data&);
 
-  int batch_size() const { return h.batch_size; }
-  int n_helicity_blocks() const { return h.n_helicity_blocks; }
-  KOKKOS_INLINE_FUNCTION int n_ptcl() const { return h.n_ptcl; }
-  KOKKOS_INLINE_FUNCTION int n_active_helicities() const { return h.n_active_helicities(); }
+  // int batch_size() const { return h.batch_size; }
+  // int n_helicity_blocks() const { return h.n_helicity_blocks; }
+  // KOKKOS_INLINE_FUNCTION int n_ptcl() const { return h.n_ptcl; }
+  // KOKKOS_INLINE_FUNCTION int n_active_helicities() const { return h.n_active_helicities(); }
 
   double xs_sum() const;
   double xs2_sum() const;
@@ -383,8 +370,8 @@ public:
   // KOKKOS_INLINE_FUNCTION void me2(const int& evt,const double& val) const { h.me2[evt] = val; }
   void apply_me2_prefactor(const double& fac)
   {
-    const auto& me2 = h.me2;
-    Kokkos::parallel_for("apply_me2_prefactor",h.me2.extent(0),KOKKOS_LAMBDA(const int& i){
+    const auto& me2 = device.me2;
+    Kokkos::parallel_for("apply_me2_prefactor",device.me2.extent(0),KOKKOS_LAMBDA(const int& i){
       me2[i] = me2[i] * fac;
     });
   }
@@ -396,84 +383,164 @@ public:
   void debug_internal_c(const int& evt);
   void debug_me(const int& evt);
 
-  void pull_nonzero_events_from_device() {};
-  void pull_random_numbers_from_device() {Kokkos::deep_copy(host._r,h._r);};
-  void pull_weights_from_device() {Kokkos::deep_copy(host.w,h.w);};
+  void pull_nonzero_events_from_device() {
+    
+    // zero out host side arrays
+    Kokkos::deep_copy(host.e,0.);
+    Kokkos::deep_copy(host.px,0.);
+    Kokkos::deep_copy(host.py,0.);
+    Kokkos::deep_copy(host.pz,0.);
+    Kokkos::deep_copy(host.w,0.);
+    Kokkos::deep_copy(host.me2,0.);
+
+    // Remove events that have a zero weight and Copy over events with a non-zero
+    // weight. Note that the host data will be garbage beyond the number of
+    // non-zero events.
+
+    // count number of non-zero entries
+    int num_nonzero = n_nonzero();
+
+    // create buffers to hold non-zero values on device side
+    const int buffer_size = int(device.w.extent(0) * 0.05) + 1;
+    Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_me2(Kokkos::ViewAllocateWithoutInitializing("buffer_me2"),num_nonzero);
+    Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_w(Kokkos::ViewAllocateWithoutInitializing("buffer_w"),num_nonzero);
+    Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_e(Kokkos::ViewAllocateWithoutInitializing("buffer_e"),num_nonzero,host.e.extent(1));
+    Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_px(Kokkos::ViewAllocateWithoutInitializing("buffer_px"),num_nonzero,host.px.extent(1));
+    Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_py(Kokkos::ViewAllocateWithoutInitializing("buffer_py"),num_nonzero,host.py.extent(1));
+    Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_pz(Kokkos::ViewAllocateWithoutInitializing("buffer_pz"),num_nonzero,host.pz.extent(1));
+    
+    // counter for inside parallel reduce
+    Kokkos::View<int> counter("counter");
+    int num_elements = 0;
+    const auto& devdata = device;
+    // shared counter that returns sum
+    Kokkos::parallel_reduce(devdata.w.extent(0), KOKKOS_LAMBDA(const int& i, int& sum) {
+      if(devdata.w(i) != 0 && devdata.me2(i) != 0) {
+        unsigned int idx = Kokkos::atomic_fetch_add(&counter(),1);
+        if(idx<d_buffer_w.extent(0)) {
+          d_buffer_w(idx) = devdata.w(i);
+          d_buffer_me2(idx) = devdata.me2(i);
+          
+          for(unsigned int j=0;j<d_buffer_e.extent(1);++j){
+            d_buffer_e(idx,j)  = devdata.e(i,j);
+            d_buffer_px(idx,j) = devdata.px(i,j);
+            d_buffer_py(idx,j) = devdata.py(i,j);
+            d_buffer_pz(idx,j) = devdata.pz(i,j);
+          }
+        }
+        sum++;
+      }
+    }, num_elements);
+
+    const auto h_me2 = Kokkos::subview(host.me2,Kokkos::make_pair(0,num_nonzero));
+    Kokkos::deep_copy(h_me2,d_buffer_me2);
+    const auto h_w = Kokkos::subview(host.w,Kokkos::make_pair(0,num_nonzero));
+    Kokkos::deep_copy(h_w,d_buffer_w);
+
+    // option 1
+    const auto h_e  = Kokkos::subview(host.e,Kokkos::make_pair(0,num_nonzero),Kokkos::ALL);
+    const auto h_px = Kokkos::subview(host.px,Kokkos::make_pair(0,num_nonzero),Kokkos::ALL);
+    const auto h_py = Kokkos::subview(host.py,Kokkos::make_pair(0,num_nonzero),Kokkos::ALL);
+    const auto h_pz = Kokkos::subview(host.pz,Kokkos::make_pair(0,num_nonzero),Kokkos::ALL);
+    Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout, Kokkos::HostSpace> tmp_e("tmp_e",d_buffer_e.extent(0),d_buffer_e.extent(1));
+    Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout, Kokkos::HostSpace> tmp_px("tmp_px",d_buffer_px.extent(0),d_buffer_px.extent(1));
+    Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout, Kokkos::HostSpace> tmp_py("tmp_py",d_buffer_py.extent(0),d_buffer_py.extent(1));
+    Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout, Kokkos::HostSpace> tmp_pz("tmp_pz",d_buffer_pz.extent(0),d_buffer_pz.extent(1));
+    Kokkos::deep_copy(Kokkos::DefaultExecutionSpace(), tmp_e,  d_buffer_e);
+    Kokkos::deep_copy(Kokkos::DefaultExecutionSpace(), tmp_px, d_buffer_px);
+    Kokkos::deep_copy(Kokkos::DefaultExecutionSpace(), tmp_py, d_buffer_py);
+    Kokkos::deep_copy(Kokkos::DefaultExecutionSpace(), tmp_pz, d_buffer_pz);
+    Kokkos::DefaultExecutionSpace().fence();
+    Kokkos::deep_copy(h_e,  tmp_e);
+    Kokkos::deep_copy(h_px, tmp_px);
+    Kokkos::deep_copy(h_py, tmp_py);
+    Kokkos::deep_copy(h_pz, tmp_pz);
+
+    // option 2
+    // for(unsigned int j=0;j<data.hstdata.y.extent(1);++j){
+    //   const auto d_y = Kokkos::subview(d_buffer_y,Kokkos::make_pair(0,num_elements),j);
+    //   const auto h_y = Kokkos::subview(data.hstdata.y,Kokkos::make_pair(0,num_elements),j);
+    //   Kokkos::deep_copy(Kokkos::DefaultExecutionSpace(),h_y,d_y);
+    // }
+    // Kokkos::DefaultExecutionSpace().fence();
+  }
+  void pull_random_numbers_from_device() {Kokkos::deep_copy(host._r,device._r);};
+  void pull_weights_from_device() {Kokkos::deep_copy(host.w,device.w);};
   void pull_x12_from_device(){
-    Kokkos::deep_copy(host.x1,h.x1);
-    Kokkos::deep_copy(host.x2,h.x2);
+    Kokkos::deep_copy(host.x1,device.x1);
+    Kokkos::deep_copy(host.x2,device.x2);
   };
   void pull_momenta_from_device(){
-    Kokkos::deep_copy(host.e,h.e);
-    Kokkos::deep_copy(host.px,h.px);
-    Kokkos::deep_copy(host.py,h.py);
-    Kokkos::deep_copy(host.pz,h.pz);
+    Kokkos::deep_copy(host.e,device.e);
+    Kokkos::deep_copy(host.px,device.px);
+    Kokkos::deep_copy(host.py,device.py);
+    Kokkos::deep_copy(host.pz,device.pz);
   };
   void pull_internal_momenta_from_device(){
-    Kokkos::deep_copy(host.e,h.e);
-    Kokkos::deep_copy(host.px,h.px);
-    Kokkos::deep_copy(host.py,h.py);
-    Kokkos::deep_copy(host.pz,h.pz);
+    Kokkos::deep_copy(host.e,device.e);
+    Kokkos::deep_copy(host.px,device.px);
+    Kokkos::deep_copy(host.py,device.py);
+    Kokkos::deep_copy(host.pz,device.pz);
   };
   void pull_current_from_device(int c){(void)c;};
   void pull_currents_from_device() {
-    Kokkos::deep_copy(host._c0,h._c0);
-    Kokkos::deep_copy(host._c1,h._c1);
-    Kokkos::deep_copy(host._c2,h._c2);
-    Kokkos::deep_copy(host._c3,h._c3);
+    Kokkos::deep_copy(host._c0,device._c0);
+    Kokkos::deep_copy(host._c1,device._c1);
+    Kokkos::deep_copy(host._c2,device._c2);
+    Kokkos::deep_copy(host._c3,device._c3);
   };
   void pull_me2_from_device() {
-    Kokkos::deep_copy(host.me2,h.me2);
+    Kokkos::deep_copy(host.me2,device.me2);
   };
   void pull_internal_particles_from_device() {
-    Kokkos::deep_copy(host.ptcl,h.ptcl);
+    Kokkos::deep_copy(host.ptcl,device.ptcl);
   };
   void pull_helicities_from_device() {
-    Kokkos::deep_copy(host.hels,h.hels);
+    Kokkos::deep_copy(host.hels,device.hels);
   };
   void pull_active_helicity_configuration_indexes_from_device() {
-    Kokkos::deep_copy(host.active_hel_conf_idx,h.active_hel_conf_idx);
+    Kokkos::deep_copy(host.active_hel_conf_idx,device.active_hel_conf_idx);
   };
 
-  void push_random_numbers_to_device() {Kokkos::deep_copy(h._r,host._r);};
-  void push_weights_to_device() {Kokkos::deep_copy(h.w,host.w);};
+  void push_random_numbers_to_device() {Kokkos::deep_copy(device._r,host._r);};
+  void push_weights_to_device() {Kokkos::deep_copy(device.w,host.w);};
   void push_currents_to_device() {
-    Kokkos::deep_copy(h._c0,host._c0);
-    Kokkos::deep_copy(h._c1,host._c1);
-    Kokkos::deep_copy(h._c2,host._c2);
-    Kokkos::deep_copy(h._c3,host._c3);
+    Kokkos::deep_copy(device._c0,host._c0);
+    Kokkos::deep_copy(device._c1,host._c1);
+    Kokkos::deep_copy(device._c2,host._c2);
+    Kokkos::deep_copy(device._c3,host._c3);
   };
   void push_particles_to_device() {
-    Kokkos::deep_copy(h.ptcl,host.ptcl);
+    Kokkos::deep_copy(device.ptcl,host.ptcl);
   };
   void push_internal_particles_to_device() {};
   void push_helicities_to_device() {
-    Kokkos::deep_copy(h.hels,host.hels);
+    Kokkos::deep_copy(device.hels,host.hels);
   };
   void push_helicity_configurations_to_device() {
-    Kokkos::deep_copy(h.hel_conf_idx,host.hel_conf_idx);
+    Kokkos::deep_copy(device.hel_conf_idx,host.hel_conf_idx);
   };
   void push_active_helicities_to_device() {
-    Kokkos::deep_copy(h.active_hels,host.active_hels);
-    Kokkos::deep_copy(h.n_active_helicities,host.n_active_helicities);
+    Kokkos::deep_copy(device.active_hels,host.active_hels);
+    Kokkos::deep_copy(device.n_active_helicities,host.n_active_helicities);
   };
   void push_helicity_selection_weights_to_device() {
-    Kokkos::deep_copy(h.hel_selection_weights,host.hel_selection_weights);
+    Kokkos::deep_copy(device.hel_selection_weights,host.hel_selection_weights);
   };
 
   int proc_idx {0};
 
-  Host_event_data<Kokkos::DefaultExecutionSpace::memory_space> h;
+  Host_event_data<Kokkos::DefaultExecutionSpace::memory_space> device;
   Host_event_data<Kokkos::HostSpace> host;
 #if PEPPER_CUDA_FOUND
   std::unique_ptr<Device_event_data, Device_event_data_deleter> d;
 #endif
 
 private:
-  void initialise_host_data(const Process&, const Helicity_settings&,
-                            int _batch_size, int n_phase_space_random_numbers);
-  void initialise_device_data(const Process&, const Helicity_settings&);
-  void copy_device_data(const Event_data&);
+  // void initialise_host_data(const Process&, const Helicity_settings&,
+  //                           int _batch_size, int n_phase_space_random_numbers);
+  // void initialise_device_data(const Process&, const Helicity_settings&);
+  // void copy_device_data(const Event_data&);
 
   // Flavour channels (host only)
   std::vector<int> flav_channels;
@@ -508,13 +575,15 @@ void configure_weight_and_me2_storage(T& data)
 template <typename T>
 void configure_scale_storage(T& data)
 {
-  data.mu2.resize(data.batch_size, 1.0);
+  Kokkos::resize(data.mu2,data.batch_size);
+  Kokkos::deep_copy(data.mu2,1.0);
 }
 
 template <typename T>
 void configure_coupling_storage(T& data)
 {
-  data.alpha_s.resize(data.batch_size, 1.0);
+  Kokkos::resize(data.alpha_s,data.batch_size);
+  Kokkos::deep_copy(data.alpha_s,1.0);
 }
 
 template <typename T>

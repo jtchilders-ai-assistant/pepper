@@ -28,6 +28,8 @@ struct Scl_vec4 : std::array<double, 4> {
   // used to print the invariant mass of four vectors. Negative values then
   // mean that the invariant mass squared is negative (which is usually due to
   // numerics).
+
+  KOKKOS_INLINE_FUNCTION Scl_vec4(double e, double px, double py, double pz) {(*this)[0] = e;(*this)[1]=px;(*this)[2]=py;(*this)[3]=pz;};
   KOKKOS_FUNCTION
   double signed_abs() const
   {
@@ -42,19 +44,19 @@ struct Scl_vec4 : std::array<double, 4> {
   double p_plus() const { return (*this)[0] + (*this)[3]; }
   KOKKOS_INLINE_FUNCTION 
   double p_minus() const { return (*this)[0] - (*this)[3]; }
-  CUDA_CALLABLE 
+  KOKKOS_INLINE_FUNCTION 
   double p_perp() const { return std::sqrt(p_perp2()); };
-  CUDA_CALLABLE 
+  KOKKOS_INLINE_FUNCTION 
   double p_perp2() const {
     return (*this)[1] * (*this)[1] + (*this)[2] * (*this)[2];
   }
-  CUDA_CALLABLE 
+  KOKKOS_INLINE_FUNCTION 
   double m_perp() const { return std::sqrt(m_perp2()); };
-  CUDA_CALLABLE 
+  KOKKOS_INLINE_FUNCTION 
   double m_perp2() const {
     return p_plus() * p_minus();
   }
-  CUDA_CALLABLE
+  KOKKOS_INLINE_FUNCTION
   Scl_vec4 operator-()
   {
     return {-(*this)[0], -(*this)[1], -(*this)[2], -(*this)[3]};

@@ -143,7 +143,7 @@ void Helicity_configurations::construct_external_state(Event_data& evt,
                                                        Helicity helicity) const
 {
   Timer timer;
-  const int n_ptcl = evt.n_ptcl();
+  const int n_ptcl = evt.host.n_ptcl;
   const auto& smprop = sm_properties::getInstance();
   for (int p {0}; p < n_ptcl; ++p) {
     const Ptcl_num ptcl {evt.host.ptcl(p)};
@@ -156,10 +156,10 @@ void Helicity_configurations::debug_current(const Event_data& evt) const
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
-  for (int i {0}; i < evt.n_helicity_blocks(); ++i) {
+  for (int i {0}; i < evt.host.n_helicity_blocks; ++i) {
     print(MARK_DEBUG, "Helicity configuration for block ", std::setw(3), i,
           ": ", std::setw(3), evt.host.hel_conf_idx(i), " = (");
-    for (int p {0}; p < evt.n_ptcl(); ++p) {
+    for (int p {0}; p < evt.host.n_ptcl; ++p) {
       print(evt.host.helicity(i, p));
     }
     println(")");

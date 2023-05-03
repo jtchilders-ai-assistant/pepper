@@ -42,8 +42,8 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
     const double fac {
         flav_proc.coupling_factor(alpha_to_g(fixed_alpha_s), g_em)};
     evt.apply_weight_prefactor(fac);
-    for (int i {0}; i < evt.batch_size(); ++i) {
-      evt.alpha_s(i) = fixed_alpha_s;
+    for (int i {0}; i < evt.host.batch_size; ++i) {
+      evt.host.alpha_s(i) = fixed_alpha_s;
     }
     // if a fixed alpha_s is applied, and there should be no PDF, we can return
     if (!_pdf_enabled)
@@ -65,7 +65,7 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
   if (fixed_mu2 == -1.0)
     evt.pull_scales_from_device();
   evt.pull_weights_from_device();
-  for (int i {0}; i < evt.batch_size(); ++i) {
+  for (int i {0}; i < evt.host.batch_size; ++i) {
     if (evt.w(i) == 0.0)
       continue;
 

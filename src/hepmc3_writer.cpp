@@ -56,7 +56,7 @@ void Hepmc3_writer::write_n(const Event_data& evt, int n,
                             const Flavour_process& flav_proc)
 {
   assert(initialised);
-  const int batch_size {evt.batch_size()};
+  const int batch_size {evt.host.batch_size};
   for (int i {0}, i_nonzero {mc_result.n_nonzero - n_nonzero}; i < n; ++i) {
 
     if (evt.w(i) == 0.0)
@@ -74,7 +74,7 @@ void Hepmc3_writer::write_n(const Event_data& evt, int n,
     gen_evt.weights() = {evt.w(i) * evt.me2(i), static_cast<double>(n_evt_trials)};
 
     GenVertexPtr gen_vertex = std::make_shared<GenVertex>();
-    for (int p {0}; p < evt.n_ptcl(); ++p) {
+    for (int p {0}; p < evt.host.n_ptcl; ++p) {
       FourVector hepmc3_mom {evt.px(i, p), evt.py(i, p), evt.pz(i, p),
                              evt.e(i, p)};
 
