@@ -79,23 +79,24 @@
 
 // Now, do the same, but to dispatch over helicity blocks.
 #if CUDA_FOUND
-#define RUN_HELICITY_BLOCK_KERNEL(KERNEL, EVT)                                 \
+#define RUN_HELICITY_BLOCK_KERNEL(KERNEL, EVT, ...)                            \
   {                                                                            \
     if (EVT.n_helicity_blocks() >= 256) {                                      \
-      PREPEND_D(KERNEL)<<<EVT.n_helicity_blocks() / 256, 256>>>(*EVT.d->d, 0); \
+      PREPEND_D(KERNEL)<<<EVT.n_helicity_blocks() / 256, 256>>>(               \
+          *EVT.d->d, 0, ##__VA_ARGS__);                                        \
     }                                                                          \
     if (EVT.n_helicity_blocks() % 256 != 0) {                                  \
       const int offset {256 * (EVT.n_helicity_blocks() / 256)};                \
-      PREPEND_D(KERNEL)<<<1, EVT.n_helicity_blocks() % 256>>>(*EVT.d->d,       \
-                                                              offset);         \
+      PREPEND_D(KERNEL)<<<1, EVT.n_helicity_blocks() % 256>>>(                 \
+          *EVT.d->d, offset, ##__VA_ARGS__);                                   \
     }                                                                          \
   }
 #else
-#define RUN_HELICITY_BLOCK_KERNEL(KERNEL, EVT)                                 \
+#define RUN_HELICITY_BLOCK_KERNEL(KERNEL, EVT, ...)                            \
   {                                                                            \
     const int n_helicity_blocks {EVT.n_helicity_blocks()};                     \
     for (int block {0}; block < n_helicity_blocks; ++block) {                  \
-      KERNEL(EVT, block);                                                      \
+      KERNEL(EVT, block, ##__VA_ARGS__);                                       \
     }                                                                          \
   }
 #endif
