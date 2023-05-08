@@ -98,6 +98,19 @@ struct MC_result {
   Raw_printer raw() { return Raw_printer {*this}; }
 };
 
+struct Value_with_error {
+  double value {0.0};
+  double error {0.0};
+  void clear() {
+    value = 0.0;
+    error = 0.0;
+  }
+  friend std::ostream& operator<<(std::ostream& os, const Value_with_error& res)
+  {
+    return os << res.value << " +- " << res.error;
+  }
+};
+
 template <typename T> CUDA_CALLABLE T square(T x) { return x * x; }
 
 CUDA_CALLABLE
