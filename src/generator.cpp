@@ -522,10 +522,21 @@ void Generator::evaluate_points(Event_data& _evt)
 {
   scale_setter->fill_scales(_evt);
 
+  if (proc.ps_generator().is_host_only()) {
+    // For now, Chili is run on the host only, so we need to pull the weights
+    // first, which have been updated on the device e.g. when applying the
+    // phase-space cuts.
+    // Note that we do this regardless of me2_only, because we need the weights
+    // also for applying PDF/AlphaS below, which is also host-only for now.
+    evt.pull_weights_from_device();
+  }
   if (!me2_only) {
     proc.ps_generator().update_weights(_evt);
   }
-  pdf_and_alpha_s.update_weights(_evt, proc.current_flavour_process());
+  pdf_and_alpha_s.update_weights(_evt, proc);
+  if (proc.ps_generator().is_host_only()) {
+    evt.push_weights_to_device();
+  }
 
   if (should_precalculate_all_external_states) {
     hel_conf.precalculate_all_external_states(_evt);

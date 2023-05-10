@@ -483,6 +483,14 @@ void configure_momentum_storage(T& data)
 }
 
 template <typename T>
+void configure_x12_storage(T& data)
+{
+  // Longitudinal momentum fractions
+  data.x1.resize(data.batch_size, 1.0);
+  data.x2.resize(data.batch_size, 1.0);
+}
+
+template <typename T>
 void configure_current_storage(T& data)
 {
   data.c0.resize(data.batch_size *
@@ -515,10 +523,7 @@ void configure_storage(T& data, const Helicity_treatment hel_treatment)
   data.r.resize(n_random_numbers, -1.0);
 
   configure_momentum_storage(data);
-
-  // Longitudinal momentum fractions
-  data.x1.resize(data.batch_size, 1.0);
-  data.x2.resize(data.batch_size, 1.0);
+  configure_x12_storage(data);
 
   // Kinematic information (redundant, but we need some scratch storage for
   // calculations)
