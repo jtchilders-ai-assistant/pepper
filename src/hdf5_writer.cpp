@@ -7,6 +7,11 @@
 #include "sm.h"
 #include "timing.h"
 
+// Sherpa might expect us to use a single process, which we emulate by labelling
+// all processes with the same index ("1"), and adding a single proc to the
+// "procInfo" data, with the summed cross section of all procs
+#define SHERPA_READIN_COMPAT_MODE 1
+
 #if MPI_FOUND && H5_HAVE_PARALLEL
 #include <mpi.h>
 #endif
@@ -107,6 +112,25 @@ void Hdf5_writer::write_header(const Process& proc)
   // write process data and find n_ptcl_max
   const std::vector<std::string> proc_data_keys {
       "procId", "npLO", "npNLO", "xSection", "error", "unitWeight"};
+#if SHERPA_READIN_COMPAT_MODE
+  std::vector<std::vector<double>> proc_data(1, std::vector<double>(6, 0));
+  proc_data[0][0] = 1;
+  proc_data[0][1] = proc.n_ptcl();
+  // We do not support NLO processes yet.
+  proc_data[0][2] = -1;
+  Value_with_error xs;
+  for (int i {0}; i < n_procs; i++) {
+    xs.value += proc.partial_results[i].mean();
+    xs.error += square(proc.partial_results[i].stddev());
+  }
+  xs.error = std::sqrt(xs.error);
+  proc_data[0][3] = xs.value;
+  proc_data[0][4] = xs.error;
+  // In this compatibility mode, where we emulate that there is just a single
+  // process, we can not fill a meaningfull max weight.
+  proc_data[0][5] = -1.0;
+  n_ptcl_max = proc.n_ptcl();
+#else
   std::vector<std::vector<double>> proc_data(n_procs,
                                              std::vector<double>(6, 0));
   for (int i {0}; i < n_procs; i++) {
@@ -119,6 +143,7 @@ void Hdf5_writer::write_header(const Process& proc)
     proc_data[i][5] = proc.partial_max_weights[i];
     n_ptcl_max = std::max(n_ptcl_max, proc.n_ptcl());
   }
+#endif
   auto proc_info_data_set =
       file->createDataSet<double>("procInfo", DataSpace::From(proc_data));
   proc_info_data_set.write(proc_data, transfer_props);
@@ -188,7 +213,11 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
 
     // fill event information
     evt_cache.push_back({
+#if SHERPA_READIN_COMPAT_MODE
+         static_cast<double>(1),
+#else
          static_cast<double>(evt.proc_idx + 1),
+#endif
          static_cast<double>(evt.n_ptcl()),
          // start index of associated particles:
          static_cast<double>((n_written + evt_cache.size()) * n_ptcl_max),
