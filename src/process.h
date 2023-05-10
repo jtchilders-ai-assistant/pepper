@@ -32,7 +32,7 @@ public:
 
   Phase_space_generator& ps_generator() const
   {
-    const int id = _current ? _current != -1 : 0;
+    const int id = (_current != -1) ? _current : 0;
     return *ps_gens[id];
   }
   Phase_space_generator& ps_generator(int i) const { return *ps_gens[i]; }
