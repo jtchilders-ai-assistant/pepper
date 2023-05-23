@@ -55,8 +55,8 @@ DEFINE_CUDA_KERNEL_NARGS_4(prepare_momenta_kernel, int, perm_idx,
 
 template<typename Permutations_t,typename event_data>
 KOKKOS_INLINE_FUNCTION void
-prepare_currents_kernel(const event_data& evt, int i, int perm_idx,
-                        bool should_resolve_helicity,
+prepare_currents_kernel(const event_data& evt, const int& i,const int& perm_idx,
+                        const bool& should_resolve_helicity,
                         const Permutations_t& perm,
                         const int& perm_size,
                         const detail::BG_recursion_data& d,
@@ -104,13 +104,13 @@ prepare_currents_kernel(const event_data& evt, int i, int perm_idx,
   }
 }
 
-DEFINE_CUDA_KERNEL_NARGS_6(prepare_currents_kernel, int, perm_idx,
-                           bool, should_resolve_helicity, const Permutations_t&,
+DEFINE_CUDA_KERNEL_NARGS_6(prepare_currents_kernel, const int&, perm_idx,
+                           const bool&, should_resolve_helicity, const Permutations_t&,
                            perm, const int&, perm_size, const detail::BG_recursion_data&, d,
                            const sm_properties&, smprops)
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void reset_internal_currents_kernel(const event_data& evt, int i,
+KOKKOS_INLINE_FUNCTION void reset_internal_currents_kernel(const event_data& evt, const int& i,
                                            const detail::BG_recursion_data& d)
 {
   if (evt.w(i) == 0.0)

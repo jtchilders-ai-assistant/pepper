@@ -37,7 +37,7 @@ BG_recursion::~BG_recursion()
 
 void BG_recursion::prepare(Event_data& evt,
                            const Helicity_configurations& hel_conf,
-                           const Permutations& perm, int perm_idx) const
+                           const Permutations& perm, const int& perm_idx) const
 {
   Timer timer;
   const bool should_resolve_helicity {hel_conf.settings().treatment ==

@@ -25,7 +25,7 @@ public:
   BG_recursion(int n_ptcl, const SM_parameters&);
   ~BG_recursion();
   void prepare(Event_data&, const Helicity_configurations&,
-               const Permutations&, int perm_idx) const;
+               const Permutations&,const int& perm_idx) const;
   // Reset all currents to zero and mark them for re-calculation.
   void reset_internal_currents(Event_data&);
   // Reset and mark only those currents that are affected by changing the
