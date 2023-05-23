@@ -65,31 +65,7 @@ Event_data::Event_data(const Process& proc_group,
 }
 
 #if !PEPPER_CUDA_FOUND
-// void Event_data::pull_nonzero_events_from_device() {}
-// void Event_data::pull_random_numbers_from_device() {}
-// void Event_data::pull_weights_from_device() {}
-// void Event_data::pull_x12_from_device() {}
-// void Event_data::pull_momenta_from_device() {}
-// void Event_data::pull_internal_momenta_from_device() {}
-// void Event_data::pull_current_from_device(int) {}
-// void Event_data::pull_currents_from_device() {}
-// void Event_data::pull_me2_from_device() {}
-// void Event_data::pull_internal_particles_from_device() {}
-// void Event_data::pull_helicities_from_device() {}
-// void Event_data::pull_active_helicity_configuration_indexes_from_device() {}
 
-// void Event_data::push_weights_to_device() {}
-// void Event_data::push_currents_to_device() {}
-// void Event_data::push_particles_to_device() {}
-// void Event_data::push_internal_particles_to_device() {}
-// void Event_data::push_helicities_to_device() {}
-// void Event_data::push_helicity_configurations_to_device() {}
-// void Event_data::push_active_helicities_to_device() {}
-// void Event_data::push_helicity_selection_weights_to_device() {}
-
-// void Event_data::initialise_device_data(const Process&,
-//                                         const Helicity_settings&) {}
-// void Event_data::copy_device_data(const Event_data&) {}
 
 double Event_data::xs_sum() const
 {
@@ -111,7 +87,7 @@ int Event_data::n_nonzero() const
   int num_nonzero = 0;
   const auto& devdata = device;
   Kokkos::parallel_reduce(__func__,devdata.w.extent(0), KOKKOS_LAMBDA(const int& i, int& sum) {
-    if(devdata.w(i) != 0 && devdata.me2(i) != 0) sum++;
+    if(devdata.w(i) != 0) sum++;
   },num_nonzero);
   return num_nonzero;
 }
