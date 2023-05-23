@@ -150,82 +150,47 @@ struct Host_event_data {
       batch_size(lhs.batch_size),
       n_phase_space_random_numbers(lhs.n_phase_space_random_numbers),
       n_helicity_blocks(lhs.n_helicity_blocks),
-      n_active_helicities("n_active_helicities"),
+      n_active_helicities(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.n_active_helicities)),
       n_ptcl(lhs.n_ptcl),
       n_perm(lhs.n_perm),
       n_internal_states(lhs.n_internal_states),
       n_external_states(lhs.n_external_states),
       n_external_helicity_states(lhs.n_external_helicity_states),
       n_me(lhs.n_me),
-      w(Kokkos::ViewAllocateWithoutInitializing("w"),0),
+      w(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.w)),
       n_overweight("n_overweight"),
-      max_overweight(Kokkos::ViewAllocateWithoutInitializing("max_overweight")),
-      _r(Kokkos::ViewAllocateWithoutInitializing("r"),0),
+      max_overweight(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.max_overweight)),
+      _r(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs._r)),
 
-      e(Kokkos::ViewAllocateWithoutInitializing("e"),0,0),
-      px(Kokkos::ViewAllocateWithoutInitializing("px"),0,0),
-      py(Kokkos::ViewAllocateWithoutInitializing("py"),0,0),
-      pz(Kokkos::ViewAllocateWithoutInitializing("pz"),0,0),
+      e(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.e)),
+      px(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.px)),
+      py(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.py)),
+      pz(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.pz)),
 
-      x1(Kokkos::ViewAllocateWithoutInitializing("x1"),0),
-      x2(Kokkos::ViewAllocateWithoutInitializing("x2"),0),
+      x1(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.x1)),
+      x2(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.x2)),
 
-      mu2(Kokkos::ViewAllocateWithoutInitializing("mu2"),0),
-      alpha_s(Kokkos::ViewAllocateWithoutInitializing("alpha_s"),0),
+      mu2(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.mu2)),
+      alpha_s(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.alpha_s)),
 
-      y(Kokkos::ViewAllocateWithoutInitializing("y"),0,0),
-      phi(Kokkos::ViewAllocateWithoutInitializing("phi"),0,0),
+      y(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.y)),
+      phi(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.phi)),
 
-      _c0(Kokkos::ViewAllocateWithoutInitializing("c0"),0,0),
-      _c1(Kokkos::ViewAllocateWithoutInitializing("c1"),0,0),
-      _c2(Kokkos::ViewAllocateWithoutInitializing("c2"),0,0),
-      _c3(Kokkos::ViewAllocateWithoutInitializing("c3"),0,0),
+      _c0(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs._c0)),
+      _c1(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs._c1)),
+      _c2(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs._c2)),
+      _c3(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs._c3)),
 
-      ptcl(Kokkos::ViewAllocateWithoutInitializing("ptcl"),0),
-      hels(Kokkos::ViewAllocateWithoutInitializing("hels"),0),
-      hel_conf_idx(Kokkos::ViewAllocateWithoutInitializing("hel_conf_idx"),0),
-      active_hel_conf_idx(Kokkos::ViewAllocateWithoutInitializing("active_hel_conf_idx"),0),
-      active_hels(Kokkos::ViewAllocateWithoutInitializing("active_hels"),0),
-      hel_selection_weights(Kokkos::ViewAllocateWithoutInitializing("hel_selection_weights"),0),
+      ptcl(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.ptcl)),
+      hels(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.hels)),
+      hel_conf_idx(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.hel_conf_idx)),
+      active_hel_conf_idx(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.active_hel_conf_idx)),
+      active_hels(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.active_hels)),
+      hel_selection_weights(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.hel_selection_weights)),
 
-      me_real(Kokkos::ViewAllocateWithoutInitializing("me_real"),0,0),
-      me_imag(Kokkos::ViewAllocateWithoutInitializing("me_imag"),0,0),
-      me2(Kokkos::ViewAllocateWithoutInitializing("me2"),0)
-  {
-    Kokkos::deep_copy(n_active_helicities,lhs.n_active_helicities);
-    deep_copy_1d(lhs.w,w);
-    Kokkos::deep_copy(n_overweight,lhs.n_overweight);
-    Kokkos::deep_copy(max_overweight,lhs.max_overweight);
-    deep_copy_1d(lhs._r,_r);
-
-    deep_copy_2d(lhs.e,e);
-    deep_copy_2d(lhs.px,px);
-    deep_copy_2d(lhs.py,py);
-    deep_copy_2d(lhs.pz,pz);
-
-    deep_copy_1d(lhs.x1,x1);
-    deep_copy_1d(lhs.x2,x2);
-
-    deep_copy_2d(lhs.y,y);
-    deep_copy_2d(lhs.phi,phi);
-
-    deep_copy_2d(lhs._c0,_c0);
-    deep_copy_2d(lhs._c1,_c1);
-    deep_copy_2d(lhs._c2,_c2);
-    deep_copy_2d(lhs._c3,_c3);
-
-    deep_copy_1d(lhs.ptcl,ptcl);
-    deep_copy_1d(lhs.hels,hels);
-    deep_copy_1d(lhs.hel_conf_idx,hel_conf_idx);
-    deep_copy_1d(lhs.active_hel_conf_idx,active_hel_conf_idx);
-    deep_copy_1d(lhs.active_hels,active_hels);
-    deep_copy_1d(lhs.hel_selection_weights,hel_selection_weights);
-
-    deep_copy_2d(lhs.me_real,me_real);
-    deep_copy_2d(lhs.me_imag,me_imag);
-
-    deep_copy_1d(lhs.me2,me2);
-  }
+      me_real(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.me_real)),
+      me_imag(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.me_imag)),
+      me2(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.me2)) {};
 
   int batch_size;
   int n_phase_space_random_numbers;
