@@ -37,14 +37,14 @@ create_phase_space_generator(const Settings& s, const Flavour_process& proc)
   }
 }
 
-void Phase_space_generator::update_weights_and_train(Event_data& evt)
+void Phase_space_generator::update_weights_and_train(Event_handle& evt)
 {
   update_weights(evt);
 }
 
 void Phase_space_generator::optimise() { return; }
 
-void Phase_space_generator::add_training_data(Event_data& evt)
+void Phase_space_generator::add_training_data(Event_handle& evt)
 {
   (void)evt;
 }

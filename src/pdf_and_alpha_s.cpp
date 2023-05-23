@@ -34,7 +34,7 @@ void Pdf_and_alpha_s::set_fixed_mu2(double mu2)
 #endif
 }
 
-void Pdf_and_alpha_s::update_weights(Event_data& evt,
+void Pdf_and_alpha_s::update_weights(Event_handle& evt,
                                      Flavour_process& flav_proc) const
 {
   if (fixed_alpha_s != -1.0) {

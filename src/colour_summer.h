@@ -3,7 +3,7 @@
 
 #include "colour_factors.h"
 
-class Event_data;
+class Event_handle;
 class Flavour_process;
 struct Helicity_settings;
 
@@ -11,8 +11,8 @@ class Colour_summer {
 public:
   Colour_summer(const Flavour_process&, int _n_perm, const Settings&);
 
-  void reset_me2(Event_data& evt) const;
-  void update_me2(Event_data& evt, const Helicity_settings& hel_settings,
+  void reset_me2(Event_handle& evt) const;
+  void update_me2(Event_handle& evt, const Helicity_settings& hel_settings,
                   double prefactor) const;
 
 private:

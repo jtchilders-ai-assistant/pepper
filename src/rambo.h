@@ -15,8 +15,8 @@ public:
     Timing::register_duration("Rambo massless weight update",
                               update_weights_duration);
   }
-  void fill_momenta (Event_data &) const override;
-  void update_weights (Event_data &) const override;
+  void fill_momenta (Event_handle &) const override;
+  void update_weights (Event_handle &) const override;
   int n_random_numbers() const override { return 4 * (_n_ptcl - 2); }
 
 private:
@@ -39,8 +39,8 @@ class Mass_dresser {
 public:
   Mass_dresser(const Flavour_process&, double e_cms);
   ~Mass_dresser();
-  void transform_momenta(Event_data&) const;
-  void update_weights(Event_data&) const;
+  void transform_momenta(Event_handle&) const;
+  void update_weights(Event_handle&) const;
 
 private:
 
@@ -59,8 +59,8 @@ class Rambo : public Phase_space_generator {
 public:
   Rambo(const Flavour_process&, double e_cms);
 
-  void fill_momenta (Event_data &) const override;
-  void update_weights (Event_data &) const override;
+  void fill_momenta (Event_handle &) const override;
+  void update_weights (Event_handle &) const override;
 
   // This is only useful for testing purposes.
   void set_fixed_momenta(std::vector<Vec4> mom) override
@@ -74,7 +74,7 @@ public:
   }
 
 private:
-  void fill_fixed_momenta(Event_data&) const;
+  void fill_fixed_momenta(Event_handle&) const;
   Massless_rambo massless_rambo;
   Mass_dresser mass_dresser;
   bool is_massive_case;

@@ -20,7 +20,7 @@ PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 #endif
 
-class Event_data;
+class Event_handle;
 
 // Transform a given random number to an integer between min and max,
 // inclusively.
@@ -32,7 +32,7 @@ public:
   ~Rng();
 
   // fill random number storage on the host or device
-  void fill(Event_data&);
+  void fill(Event_handle&);
 
   // generate random number in [0.0, 1.0) on the host
   double d();

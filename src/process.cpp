@@ -410,7 +410,7 @@ void Process::update_iter_weights(double summed_weight)
   }
 }
 
-void Process::update_helicity_weights(Event_data& evt) const
+void Process::update_helicity_weights(Event_handle& evt) const
 {
   RUN_TEST2_KERNEL(update_helicity_weights_kernel, evt);
 }
@@ -442,10 +442,10 @@ int Process::max_n_active_helicities() const
   return max_n;
 }
 
-void Process::update_particles(Event_data& evt) const
+void Process::update_particles(Event_handle& evt) const
 {
   // TODO: We should try to extract `Flavour_process_data` and `Batch_data` from
-  // `Event_data`, perhaps even put them into shared memory when using
+  // `Event_handle`, perhaps even put them into shared memory when using
   // CUDA.
   for (int i {0}; i < evt.host.n_ptcl; ++i) {
     evt.host.ptcl(i) = procs[_current].particle_all_outgoing(i);
@@ -453,12 +453,12 @@ void Process::update_particles(Event_data& evt) const
   evt.push_particles_to_device();
 }
 
-void Process::update_enabled_helicities(Event_data& evt) const
+void Process::update_enabled_helicities(Event_handle& evt) const
 {
   helicities_masks[_current].update(evt);
 }
 
-void Process::update_helicity_selection_weights(Event_data& evt) const
+void Process::update_helicity_selection_weights(Event_handle& evt) const
 {
   for (int i {0}; i < n_active_helicities(); ++i) {
     evt.host.hel_selection_weights(i) = procs[_current].helicity_selection_weight(i);
@@ -479,7 +479,7 @@ void Process::reset()
   needs_reset = false;
 }
 
-bool Process::advance(Event_data& evt)
+bool Process::advance(Event_handle& evt)
 {
   if (needs_reset)
     return false;

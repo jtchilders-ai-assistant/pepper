@@ -10,20 +10,20 @@
 #include <array>
 #include <iomanip>
 
-// Event_data::Event_data(const Event_data& evt)
+// Event_handle::Event_handle(const Event_handle& evt)
 // {
 //   h = evt.h;
 //   copy_device_data(evt);
 // }
 
-// Event_data& Event_data::operator=(const Event_data& evt)
+// Event_handle& Event_handle::operator=(const Event_handle& evt)
 // {
 //   h = evt.h;
 //   copy_device_data(evt);
 //   return *this;
 // }
 
-Event_data::Event_data(const Process& proc_group,
+Event_handle::Event_handle(const Process& proc_group,
                        const Helicity_settings& hel_settings,
                        int _batch_size,
                        int n_phase_space_random_numbers)
@@ -67,12 +67,12 @@ Event_data::Event_data(const Process& proc_group,
 #if !PEPPER_CUDA_FOUND
 
 
-double Event_data::xs_sum() const
+double Event_handle::xs_sum() const
 {
   return KokkosBlas::dot(device.w,device.me2);
 }
 
-double Event_data::xs2_sum() const
+double Event_handle::xs2_sum() const
 {
   double sum {0.0};
   const auto& devdata = device;
@@ -82,7 +82,7 @@ double Event_data::xs2_sum() const
   return sum;
 }
 
-int Event_data::n_nonzero() const
+int Event_handle::n_nonzero() const
 {
   int num_nonzero = 0;
   const auto& devdata = device;
@@ -92,12 +92,12 @@ int Event_data::n_nonzero() const
   return num_nonzero;
 }
 
-void Event_data::apply_weight_prefactor(double fac)
+void Event_handle::apply_weight_prefactor(double fac)
 {
   KokkosBlas::scal(device.w,fac,device.w);
 }
 
-void Event_data::reset_me(int perm)
+void Event_handle::reset_me(int perm)
 { 
   const auto& devdata = device;
   Kokkos::parallel_for(__func__,device.me_real.extent(0),KOKKOS_LAMBDA(const int& evt_idx){
@@ -108,7 +108,7 @@ void Event_data::reset_me(int perm)
   });
 }
 
-void Event_data::reset_alt_me(int perm)
+void Event_handle::reset_alt_me(int perm)
 {
   const auto& devdata = device;
   Kokkos::parallel_for(__func__,device.me_real.extent(0),KOKKOS_LAMBDA(const int& evt_idx){
@@ -121,7 +121,7 @@ void Event_data::reset_alt_me(int perm)
 
 #endif
 
-void Event_data::debug_w(const int& evt)
+void Event_handle::debug_w(const int& evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
@@ -132,7 +132,7 @@ void Event_data::debug_w(const int& evt)
 #endif
 }
 
-void Event_data::debug_r(const int& evt)
+void Event_handle::debug_r(const int& evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
@@ -152,7 +152,7 @@ void Event_data::debug_r(const int& evt)
 #endif
 }
 
-void Event_data::debug_p(const int& evt)
+void Event_handle::debug_p(const int& evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
@@ -166,7 +166,7 @@ void Event_data::debug_p(const int& evt)
 #endif
 }
 
-void Event_data::debug_c(const int& evt)
+void Event_handle::debug_c(const int& evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
@@ -199,7 +199,7 @@ void Event_data::debug_c(const int& evt)
 #endif
 }
 
-void Event_data::debug_internal_c(const int& evt)
+void Event_handle::debug_internal_c(const int& evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
@@ -212,7 +212,7 @@ void Event_data::debug_internal_c(const int& evt)
   // }
 }
 
-void Event_data::debug_me(const int& evt)
+void Event_handle::debug_me(const int& evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
@@ -227,7 +227,7 @@ void Event_data::debug_me(const int& evt)
 #endif
 }
 
-std::ostream& operator<<(std::ostream& os, const Event_data& evt)
+std::ostream& operator<<(std::ostream& os, const Event_handle& evt)
 {
   os << "{\n";
   os << "  batch_size: " << evt.host.batch_size << '\n';

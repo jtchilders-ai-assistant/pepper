@@ -16,10 +16,10 @@ class Process {
 public:
   Process(Settings&, const SM_parameters&);
 
-  void update_enabled_helicities(Event_data&) const;
-  void update_helicity_selection_weights(Event_data&) const;
-  void update_particles(Event_data&) const;
-  void update_helicity_weights(Event_data&) const;
+  void update_enabled_helicities(Event_handle&) const;
+  void update_helicity_selection_weights(Event_handle&) const;
+  void update_particles(Event_handle&) const;
+  void update_helicity_weights(Event_handle&) const;
 
   // selection weights
   void set_selection_weights_from_means();
@@ -94,14 +94,14 @@ public:
     return fac;
   }
 
-  void reset_me2(Event_data& evt) const
+  void reset_me2(Event_handle& evt) const
   {
     colour_summers[_current].reset_me2(evt);
   }
 
   void full_reset();
   void reset();
-  bool advance(Event_data&);
+  bool advance(Event_handle&);
 
   bool summing_enabled() const { return _summing_enabled; }
   void set_summing_enabled(bool flag) { _summing_enabled = flag; }

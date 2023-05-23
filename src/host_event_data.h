@@ -34,9 +34,9 @@
 // };
 
 template <typename MemSpace> 
-struct Host_event_data {
+struct Event_data {
 
-  Host_event_data():
+  Event_data():
       n_active_helicities("n_active_helicities"),
       w(Kokkos::ViewAllocateWithoutInitializing("w"),0),
       n_overweight("n_overweight"),
@@ -82,7 +82,7 @@ struct Host_event_data {
   // copy constructor for like-memory spaces
   template<typename T,
           typename std::enable_if<std::is_same<MemSpace,T>::value,T>::type* = nullptr>
-  Host_event_data(const Host_event_data<T>& lhs):
+  Event_data(const Event_data<T>& lhs):
       batch_size(lhs.batch_size),
       n_phase_space_random_numbers(lhs.n_phase_space_random_numbers),
       n_helicity_blocks(lhs.n_helicity_blocks),
@@ -146,7 +146,7 @@ struct Host_event_data {
   // copy constructor for unlike-memory spaces
   template<typename T,
           typename std::enable_if<!std::is_same<MemSpace,T>::value,T>::type* = nullptr>
-  Host_event_data(const Host_event_data<T>& lhs):
+  Event_data(const Event_data<T>& lhs):
       batch_size(lhs.batch_size),
       n_phase_space_random_numbers(lhs.n_phase_space_random_numbers),
       n_helicity_blocks(lhs.n_helicity_blocks),

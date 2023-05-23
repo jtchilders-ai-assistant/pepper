@@ -6,7 +6,7 @@
 #include "sm.h"
 #include <memory>
 
-class Event_data;
+class Event_handle;
 class Permutations;
 class Helicity_configurations;
 struct SM_parameters;
@@ -24,17 +24,17 @@ class BG_recursion {
 public:
   BG_recursion(int n_ptcl, const SM_parameters&);
   ~BG_recursion();
-  void prepare(Event_data&, const Helicity_configurations&,
+  void prepare(Event_handle&, const Helicity_configurations&,
                const Permutations&,const int& perm_idx) const;
   // Reset all currents to zero and mark them for re-calculation.
-  void reset_internal_currents(Event_data&);
+  void reset_internal_currents(Event_handle&);
   // Reset and mark only those currents that are affected by changing the
   // QED/EW propagator that attached the leptons to the QCD amplitude.
-  void reset_internal_currents_for_qed_dependants(Event_data&);
-  void perform(Event_data&) const;
-  void reset_matrix_elements(Event_data&, const Helicity_configurations&,
+  void reset_internal_currents_for_qed_dependants(Event_handle&);
+  void perform(Event_handle&) const;
+  void reset_matrix_elements(Event_handle&, const Helicity_configurations&,
                              int qcd_perm_idx) const;
-  void update_matrix_elements(Event_data&, const Helicity_configurations&,
+  void update_matrix_elements(Event_handle&, const Helicity_configurations&,
                               const Permutations&, int qcd_perm_idx) const;
   void set_active_neutral_gauge_boson(Ptcl_num p)
   {

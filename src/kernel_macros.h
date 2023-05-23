@@ -43,7 +43,7 @@
 #if PEPPER_CUDA_FOUND
 #define KERNEL_EVT_DATA_T D_device_event_data
 #else
-#define KERNEL_EVT_DATA_T Event_data
+#define KERNEL_EVT_DATA_T Event_handle
 #endif
 
 // Now, we define a dispatch-over-events macros, which will usually just

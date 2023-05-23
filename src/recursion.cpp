@@ -35,7 +35,7 @@ BG_recursion::~BG_recursion()
   Timing::register_duration("Recursion ME update", update_me_duration);
 }
 
-void BG_recursion::prepare(Event_data& evt,
+void BG_recursion::prepare(Event_handle& evt,
                            const Helicity_configurations& hel_conf,
                            const Permutations& perm, const int& perm_idx) const
 {
@@ -54,7 +54,7 @@ void BG_recursion::prepare(Event_data& evt,
   prepare_duration += timer.elapsed();
 }
 
-void BG_recursion::reset_internal_currents(Event_data& evt)
+void BG_recursion::reset_internal_currents(Event_handle& evt)
 {
   Timer timer;
 
@@ -68,7 +68,7 @@ void BG_recursion::reset_internal_currents(Event_data& evt)
   reset_internal_currents_duration += timer.elapsed();
 }
 
-void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
+void BG_recursion::reset_internal_currents_for_qed_dependants(Event_handle& evt)
 {
   Timer timer;
 
@@ -103,7 +103,7 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(Event_data& evt)
   reset_internal_currents_duration += timer.elapsed();
 }
 
-void BG_recursion::perform(Event_data& evt) const
+void BG_recursion::perform(Event_handle& evt) const
 {
   Timer timer;
   const auto& dd = *d;
@@ -119,7 +119,7 @@ void BG_recursion::perform(Event_data& evt) const
 }
 
 void BG_recursion::reset_matrix_elements(
-    Event_data& evt, const Helicity_configurations& hel_conf,
+    Event_handle& evt, const Helicity_configurations& hel_conf,
     int qcd_perm_idx) const
 {
   Timer timer;
@@ -133,7 +133,7 @@ void BG_recursion::reset_matrix_elements(
 }
 
 void BG_recursion::update_matrix_elements(
-    Event_data& evt, const Helicity_configurations& hel_conf,
+    Event_handle& evt, const Helicity_configurations& hel_conf,
     const Permutations& perm, int qcd_perm_idx) const
 {
   Timer timer;

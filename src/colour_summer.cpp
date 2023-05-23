@@ -10,12 +10,12 @@ Colour_summer::Colour_summer(const Flavour_process& flav_proc, int _n_perm,
 {
 }
 
-void Colour_summer::reset_me2(Event_data& evt) const
+void Colour_summer::reset_me2(Event_handle& evt) const
 {
   Kokkos::deep_copy(evt.device.me2,0.0);
 }
 
-void Colour_summer::update_me2(Event_data& evt,
+void Colour_summer::update_me2(Event_handle& evt,
                                const Helicity_settings& hel_settings,
                                double prefactor) const
 {

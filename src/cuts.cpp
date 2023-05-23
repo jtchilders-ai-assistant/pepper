@@ -23,7 +23,7 @@ Cuts::~Cuts()
   Timing::register_duration("Phase-space cuts", kernel_duration);
 }
 
-void Cuts::fill(Event_data& evt) const
+void Cuts::fill(Event_handle& evt) const
 {
   Timer timer;
   const auto& dd = *data;

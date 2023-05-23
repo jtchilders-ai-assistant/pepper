@@ -1,7 +1,7 @@
 #include "event_data.h"
 #include "rng.h"
 
-void shuffle_z_direction_n(Event_data& evt, Rng& rng, int n)
+void shuffle_z_direction_n(Event_handle& evt, Rng& rng, int n)
 {
   for (int i {0}; i < n; ++i) {
     if (evt.host.w(i) == 0)

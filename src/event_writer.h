@@ -4,7 +4,7 @@
 #include <memory>
 #include <string>
 
-class Event_data;
+class Event_handle;
 class Flavour_process;
 class Process;
 struct MC_result;
@@ -24,11 +24,11 @@ public:
   virtual void initialise(const Process&) {};
   virtual void finalise() {};
 
-  // Write the first n events from Event_data, taking into account the full
+  // Write the first n events from Event_handle, taking into account the full
   // event generation's MC_result, the number of non-zero events in the batch,
   // and the number of trials of this batch (potentially including previous
   // all-zero batches).
-  virtual void write_n(const Event_data&, int n, const MC_result&,
+  virtual void write_n(const Event_handle&, int n, const MC_result&,
                        int n_nonzero, int n_trials, const Flavour_process&) = 0;
 
   virtual bool prints_zero_events() = 0;

@@ -30,7 +30,7 @@ public:
   void optimise();
   void setup_and_optimise_event_unweighting();
   MC_result generate_batches(int);
-  const Event_data& event_data() const { return evt; }
+  const Event_handle& event_data() const { return evt; }
   const BG_recursion& bg_recursion() const { return bg; }
   Process& process_group() { return proc; }
   Helicity_configurations& helicity_configurations() { return hel_conf; }
@@ -42,17 +42,17 @@ private:
   void output_integration_info(const Timer&) const;
 
   // event-generation helpers
-  void evaluate_points(Event_data&);
-  void perform_colour_sum(Event_data&, Helicity_configurations&);
+  void evaluate_points(Event_handle&);
+  void perform_colour_sum(Event_handle&, Helicity_configurations&);
   double prefactor() const;
-  void fill_rng(Event_data&);
+  void fill_rng(Event_handle&);
 
   Process proc;
   Rng rng;
   Cuts cuts;
   Helicity_configurations hel_conf;
   bool should_precalculate_all_external_states;
-  Event_data evt;
+  Event_handle evt;
   BG_recursion bg;
 
   bool me2_only;

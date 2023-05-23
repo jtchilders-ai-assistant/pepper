@@ -23,7 +23,7 @@ Rambo::Rambo(const Flavour_process& proc, double _e_cms)
   }
 }
 
-void Rambo::fill_momenta(Event_data& evt) const
+void Rambo::fill_momenta(Event_handle& evt) const
 {
   if (!fixed_momenta.empty()) {
     fill_fixed_momenta(evt);
@@ -35,7 +35,7 @@ void Rambo::fill_momenta(Event_data& evt) const
   CUDA_CALL(cudaDeviceSynchronize());
 }
 
-void Rambo::update_weights(Event_data& evt) const
+void Rambo::update_weights(Event_handle& evt) const
 {
   massless_rambo.update_weights(evt);
   if (is_massive_case)
@@ -44,7 +44,7 @@ void Rambo::update_weights(Event_data& evt) const
 
 #if !PEPPER_CUDA_FOUND
 
-void Rambo::fill_fixed_momenta(Event_data& evt) const
+void Rambo::fill_fixed_momenta(Event_handle& evt) const
 {
   const size_t n {fixed_momenta.size()};
   for (size_t p {0}; p < n; ++p) {
@@ -65,7 +65,7 @@ Massless_rambo::Massless_rambo(const Flavour_process& proc, double _e_cms)
 {
 }
 
-void Massless_rambo::fill_momenta(Event_data& evt) const
+void Massless_rambo::fill_momenta(Event_handle& evt) const
 {
   Timer timer;
   const auto& _e_cms = e_cms;
@@ -73,7 +73,7 @@ void Massless_rambo::fill_momenta(Event_data& evt) const
   fill_momenta_duration += timer.elapsed();
 }
 
-void Massless_rambo::update_weights(Event_data& evt) const
+void Massless_rambo::update_weights(Event_handle& evt) const
 {
   Timer timer;
   const auto& _e_cms = e_cms;
@@ -109,7 +109,7 @@ Mass_dresser::~Mass_dresser()
                             update_weights_duration);
 }
 
-void Mass_dresser::transform_momenta(Event_data& evt) const
+void Mass_dresser::transform_momenta(Event_handle& evt) const
 {
   Timer timer;
   const auto& dd = *data;
@@ -118,7 +118,7 @@ void Mass_dresser::transform_momenta(Event_data& evt) const
   transform_momenta_duration += timer.elapsed();
 }
 
-void Mass_dresser::update_weights(Event_data& evt) const
+void Mass_dresser::update_weights(Event_handle& evt) const
 {
   Timer timer;
   const auto& dd = *data;

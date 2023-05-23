@@ -5,7 +5,7 @@
 #include <memory>
 #include <vector>
 
-class Event_data;
+class Event_handle;
 class Flavour_process;
 struct Settings;
 
@@ -22,15 +22,15 @@ public:
   double flux_factor() const { return _flux_factor; }
 
   // functions that must be overridden by derived classes
-  virtual void fill_momenta(Event_data&) const = 0;
-  virtual void update_weights(Event_data&) const = 0;
+  virtual void fill_momenta(Event_handle&) const = 0;
+  virtual void update_weights(Event_handle&) const = 0;
 
   // Optional optimisation function that can be overridden by derived classes.
   // The default implementation does nothing.
   // TODO: We use both optimise and train to indicate the same thing, do we not?
   // Let's unify that nomenclature.
-  virtual void update_weights_and_train(Event_data&);
-  virtual void add_training_data(Event_data& evt);
+  virtual void update_weights_and_train(Event_handle&);
+  virtual void add_training_data(Event_handle& evt);
   virtual void optimise();
   virtual void stop_optimisation();
 

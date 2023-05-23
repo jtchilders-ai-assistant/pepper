@@ -73,19 +73,19 @@ Helicity_configurations::~Helicity_configurations()
   Timing::register_duration("External states construction", kernel_duration);
 }
 
-void Helicity_configurations::reset(Event_data& evt)
+void Helicity_configurations::reset(Event_handle& evt)
 {
   evt.host.hel_conf_idx(0) = -1;
   needs_reset = false;
 }
 
-bool Helicity_configurations::advance(Event_data& evt,
+bool Helicity_configurations::advance(Event_handle& evt,
                                       const Helicity_configurations_mask& mask)
 {
   if (needs_reset)
     return false;
   // We use the first helicity configuration index to decide if we are in a
-  // state after being reset or not, see reset(Event_data&). Also, for
+  // state after being reset or not, see reset(Event_handle&). Also, for
   // non-sampled helicity treatments, we only have one entry anyway.
   switch (_settings.treatment) {
   case Helicity_treatment::summed: {
@@ -126,7 +126,7 @@ double Helicity_configurations::sampling_factor(int n_active) const
 }
 
 void Helicity_configurations::precalculate_all_external_states(
-    Event_data& evt) const
+    Event_handle& evt) const
 {
   for (int h {0}; h < 2; ++h) {
     construct_external_state(evt, static_cast<Helicity>(h));
@@ -134,12 +134,12 @@ void Helicity_configurations::precalculate_all_external_states(
 }
 
 void Helicity_configurations::precalculate_external_states(
-    Event_data& evt) const
+    Event_handle& evt) const
 {
   construct_external_state(evt);
 }
 
-void Helicity_configurations::construct_external_state(Event_data& evt,
+void Helicity_configurations::construct_external_state(Event_handle& evt,
                                                        Helicity helicity) const
 {
   Timer timer;
@@ -152,7 +152,7 @@ void Helicity_configurations::construct_external_state(Event_data& evt,
   kernel_duration += timer.elapsed();
 }
 
-void Helicity_configurations::debug_current(const Event_data& evt) const
+void Helicity_configurations::debug_current(const Event_handle& evt) const
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;

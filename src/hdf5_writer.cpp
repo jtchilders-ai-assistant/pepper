@@ -158,7 +158,7 @@ void Hdf5_writer::write_header(const Process& proc)
       .createAttribute("properties", ptcl_data_keys);
 }
 
-void Hdf5_writer::write_n(const Event_data& evt, int n,
+void Hdf5_writer::write_n(const Event_handle& evt, int n,
                           const MC_result& mc_result, int n_nonzero,
                           int n_trials,
                           const Flavour_process& flav_proc)

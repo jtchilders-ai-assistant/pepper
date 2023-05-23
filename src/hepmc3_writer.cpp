@@ -50,7 +50,7 @@ void Hepmc3_writer::finalise()
   gen_run_info.reset();
 }
 
-void Hepmc3_writer::write_n(const Event_data& evt, int n,
+void Hepmc3_writer::write_n(const Event_handle& evt, int n,
                             const MC_result& mc_result, int n_nonzero,
                             int n_trials,
                             const Flavour_process& flav_proc)

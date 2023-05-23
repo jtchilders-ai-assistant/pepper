@@ -5,7 +5,7 @@
 #include "math.h"
 #include <memory>
 
-class Event_data;
+class Event_handle;
 
 namespace detail {
 struct Cuts_data {
@@ -23,7 +23,7 @@ struct Cuts {
   Cuts(detail::Cuts_data);
   ~Cuts();
 
-  void fill(Event_data&) const;
+  void fill(Event_handle&) const;
 
 private:
 #if PEPPER_CUDA_FOUND

@@ -4,7 +4,7 @@
 #include "print.h"
 #include <iomanip>
 
-void Helicity_configurations_mask::update(Event_data& evt) const
+void Helicity_configurations_mask::update(Event_handle& evt) const
 {
   std::vector<int> acthel;
   for (size_t i {0}; i < mask.size(); i++) {
@@ -21,7 +21,7 @@ void Helicity_configurations_mask::update(Event_data& evt) const
 }
 
 void Helicity_configurations_mask::debug_enabled_helicities(
-    const Event_data& evt) const
+    const Event_handle& evt) const
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;

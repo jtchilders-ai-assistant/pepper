@@ -211,7 +211,7 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
   densities.resize(s.batch_size, std::vector<double>(nchannels));
 }
 
-void Chili::fill_momenta(Event_data& evt) const
+void Chili::fill_momenta(Event_handle& evt) const
 {
   // construct container to store points
   // TODO: maybe promote these to class members to save init time
@@ -235,7 +235,7 @@ void Chili::fill_momenta(Event_data& evt) const
   }
 }
 
-void Chili::update_weights(Event_data& evt) const
+void Chili::update_weights(Event_handle& evt) const
 {
   const size_t n = evt.host.n_ptcl;
   std::vector<chili::FourVector> point(n);
@@ -281,7 +281,7 @@ void Chili::optimise()
   need_init = true;
 }
 
-void Chili::add_training_data(Event_data& evt)
+void Chili::add_training_data(Event_handle& evt)
 {
   // this should only be called when the integrator has not been frozen
   if (!should_optimise) {

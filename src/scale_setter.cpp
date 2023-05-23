@@ -23,7 +23,7 @@ std::unique_ptr<Scale_setter> create_scale_setter(const std::string& spec)
 
 Fixed_scale_setter::Fixed_scale_setter(double _mu2) : mu2 {_mu2} {}
 
-void Fixed_scale_setter::fill_scales(Event_data& evt) const
+void Fixed_scale_setter::fill_scales(Event_handle& evt) const
 {
   const auto& _mu2 = mu2;
   RUN_TEST2_KERNEL(fixed_scale_setter_kernel, evt, _mu2);
@@ -32,7 +32,7 @@ void Fixed_scale_setter::fill_scales(Event_data& evt) const
 
 /// H_Tp^2 scale setter implementation {{{
 
-void Htp2_scale_setter::fill_scales(Event_data& evt) const
+void Htp2_scale_setter::fill_scales(Event_handle& evt) const
 {
   RUN_TEST2_KERNEL(htp2_scale_setter_kernel, evt);
 }

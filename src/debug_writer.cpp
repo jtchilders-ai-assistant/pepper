@@ -10,7 +10,7 @@ Debug_writer::Debug_writer(const std::string& filepath, const Settings& s)
 {
 }
 
-void Debug_writer::write_n(const Event_data& evt, int n,
+void Debug_writer::write_n(const Event_handle& evt, int n,
                            const MC_result& mc_result, int n_nonzero,
                            int n_trials,
                            const Flavour_process& flav_proc)
@@ -30,9 +30,9 @@ void Debug_writer::write_n(const Event_data& evt, int n,
     prints_currents = false;
   }
   else {
-    const_cast<Event_data&>(evt).pull_random_numbers_from_device();
-    const_cast<Event_data&>(evt).pull_internal_momenta_from_device();
-    const_cast<Event_data&>(evt).pull_currents_from_device();
+    const_cast<Event_handle&>(evt).pull_random_numbers_from_device();
+    const_cast<Event_handle&>(evt).pull_internal_momenta_from_device();
+    const_cast<Event_handle&>(evt).pull_currents_from_device();
   }
 #endif
 

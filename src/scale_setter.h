@@ -4,7 +4,7 @@
 #include <memory>
 #include <string>
 
-class Event_data;
+class Event_handle;
 
 /// Abstract class defining the interface for setting scales.
 class Scale_setter {
@@ -13,7 +13,7 @@ public:
 
   /// Calculate (potentially phase-space dependent) scales for each event in a
   /// batch.
-  virtual void fill_scales(Event_data&) const = 0;
+  virtual void fill_scales(Event_handle&) const = 0;
 
   /// Indicate if the scale is fixed, i.e. not phase-space dependent.
   /// Override in derived classes and return true if this is the case.
@@ -29,7 +29,7 @@ std::unique_ptr<Scale_setter> create_scale_setter(const std::string& spec);
 class Fixed_scale_setter : public Scale_setter {
 public:
   Fixed_scale_setter(double mu2);
-  void fill_scales(Event_data&) const override;
+  void fill_scales(Event_handle&) const override;
   bool is_fixed() const override { return true; }
   double fixed_mu2() const override { return mu2; }
 
@@ -40,7 +40,7 @@ private:
 /// Implement mu2 = H_T'^2 = (m_perp_ll + sum_jets p_perp_jet)^2.
 class Htp2_scale_setter : public Scale_setter {
 public:
-  void fill_scales(Event_data&) const override;
+  void fill_scales(Event_handle&) const override;
 };
 
 #endif

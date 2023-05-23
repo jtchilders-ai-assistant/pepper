@@ -40,7 +40,7 @@ struct Helicity_settings {
   }
 };
 
-class Event_data;
+class Event_handle;
 class Permutations;
 class Flavour_process;
 
@@ -52,22 +52,22 @@ public:
 
   const Helicity_settings& settings() const { return _settings; };
 
-  void reset(Event_data&);
-  bool advance(Event_data&, const Helicity_configurations_mask&);
+  void reset(Event_handle&);
+  bool advance(Event_handle&, const Helicity_configurations_mask&);
 
-  void precalculate_all_external_states(Event_data&) const;
-  void precalculate_external_states(Event_data&) const;
+  void precalculate_all_external_states(Event_handle&) const;
+  void precalculate_external_states(Event_handle&) const;
 
   int n_helicities() const { return _n_helicities; }
   double sampling_factor(int n_active) const;
 
-  void debug_current(const Event_data& evt) const;
+  void debug_current(const Event_handle& evt) const;
 
-  void add_training_data(Event_data& evt);
+  void add_training_data(Event_handle& evt);
   void optimise();
   void stop_optimisation() { should_optimise = false; }
 
-  void construct_external_state(Event_data&,
+  void construct_external_state(Event_handle&,
                                 Helicity helicity = Helicity::unset) const;
 private:
   Helicity_settings _settings;

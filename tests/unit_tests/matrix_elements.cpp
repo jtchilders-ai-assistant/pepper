@@ -43,7 +43,7 @@ DOCTEST_TEST_CASE("gggg event")
   gen.process_group().set_fixed_momenta(phase_space_points_n4[0]);
   MC_result mc_result = gen.generate_batches(s.n_batches);
 
-  Event_data evt {gen.event_data()};
+  Event_handle evt {gen.event_data()};
   evt.debug_p(0);
   evt.pull_momenta_from_device();
   DOCTEST_CHECK(evt.host.e(0, 0) == doctest::Approx(-7000));

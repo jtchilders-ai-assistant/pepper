@@ -10,7 +10,7 @@ KOKKOS_INLINE_FUNCTION int ri(double r, int min, int max)
 
 #if !PEPPER_CUDA_FOUND
 
-void Rng::fill(Event_data& evt)
+void Rng::fill(Event_handle& evt)
 {
   fill_d(evt.host._r);
   evt.push_random_numbers_to_device();

@@ -3,7 +3,7 @@
 
 #include <vector>
 
-class Event_data;
+class Event_handle;
 
 class Helicity_configurations_mask {
 public:
@@ -20,8 +20,8 @@ public:
     }
   }
   int n_enabled() const { return mask.size() - n_disabled; }
-  void update(Event_data& evt) const;
-  void debug_enabled_helicities(const Event_data& evt) const;
+  void update(Event_handle& evt) const;
+  void debug_enabled_helicities(const Event_handle& evt) const;
 
 private:
   std::vector<int> mask;

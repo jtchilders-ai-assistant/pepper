@@ -85,7 +85,7 @@ void Generator::find_active_helicity_configurations()
   // consisting of a single event only, to find all helicities
   // that are zero anyway.
   Helicity_configurations _hel_conf {hel_settings, proc.n_ptcl()};
-  Event_data _evt {proc, hel_settings, 1,
+  Event_handle _evt {proc, hel_settings, 1,
                    proc.ps_generator().n_random_numbers()};
 
   const bool was_process_summing_enabled {proc.summing_enabled()};
@@ -175,7 +175,7 @@ void Generator::find_active_helicity_configurations()
   VERBOSE("Done");
 }
 
-void Generator::fill_rng(Event_data& _evt)
+void Generator::fill_rng(Event_handle& _evt)
 {
   rng.fill(_evt);
   // FIXME: This is a temporary workaround, until we properly implemented
@@ -185,7 +185,7 @@ void Generator::fill_rng(Event_data& _evt)
   // When this is done Generator::fill_rng can be deleted and the calls to it
   // replaced with a direct `rng.fill(evt)`.
   // Of course, pulling all random numbers is overkill, since we only need the
-  // one accessed by Event_data::r_proc() and Event_data::r_flav_proc().
+  // one accessed by Event_handle::r_proc() and Event_handle::r_flav_proc().
   // However, for now we are only interested in getting correct results.
 #if PEPPER_CUDA_FOUND
   if (proc.n_procs() > 1 || pdf_and_alpha_s.pdf_enabled()) {
@@ -515,7 +515,7 @@ MC_result Generator::generate_batches(int n_batches)
   return result;
 }
 
-void Generator::evaluate_points(Event_data& _evt)
+void Generator::evaluate_points(Event_handle& _evt)
 {
   scale_setter->fill_scales(_evt);
 
@@ -542,7 +542,7 @@ void Generator::evaluate_points(Event_data& _evt)
   }
 }
 
-void Generator::perform_colour_sum(Event_data& _evt,
+void Generator::perform_colour_sum(Event_handle& _evt,
                                    Helicity_configurations& _hel_conf)
 {
   for (int qcd_perm_idx {0}, perm_idx {0};
