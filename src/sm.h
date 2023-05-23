@@ -121,16 +121,16 @@ struct sm_properties {
   {
       if(! instanceFlag)
       {
-          single = new sm_properties();
-          instanceFlag = true;
-          return *single;
+        single = new sm_properties();
+        instanceFlag = true;
+        return *single;
       }
       else
       {
-          return *single;
+        return *single;
       }
   }
-  ~sm_properties(){instanceFlag=false;};
+  // ~sm_properties(){instanceFlag=false;};
   sm_properties():
     MASSES(make_masses()),
     WIDTHS(make_widths()),
