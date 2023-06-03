@@ -82,6 +82,8 @@ set(PEPPER_LIB_SOURCES
   recursion_kernel.h
   rng.cpp
   rng.h
+  run_statistics.cpp
+  run_statistics.h
   scale_setter.h
   scale_setter.cpp
   scale_setter_kernels.h

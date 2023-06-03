@@ -1,6 +1,7 @@
 #include "src/sm.h"
 
 #include <iostream>
+#include <sstream>
 
 std::vector<double> detail::make_masses()
 {
@@ -243,4 +244,20 @@ std::string string_from_particle(Ptcl_num i)
       s += "b";
   }
   return s;
+}
+
+std::string particles_to_process_spec(const std::vector<Ptcl_num>& particles)
+{
+  std::stringstream s;
+  const size_t n_ptcl {particles.size()};
+  for (size_t i {0}; i < n_ptcl; ++i) {
+    s << string_from_particle(particles[i]);
+    if (i == n_ptcl - 1)
+      break;
+    if (i == 1)
+      s << " -> ";
+    else
+      s << ' ';
+  }
+  return s.str();
 }

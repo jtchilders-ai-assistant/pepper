@@ -90,10 +90,11 @@ void print_right_facing_bee();
     static bool did_warn {false};                                              \
     if (did_warn)                                                              \
       break;                                                                   \
-    else                                                                       \
-      did_warn = true;                                                         \
-    if (Msg::verbosity >= Msg::Verbosity::warn)                                \
+    did_warn = true;                                                           \
+    if (Msg::verbosity >= Msg::Verbosity::warn) {                              \
       println(Msg::yellow, "WARNING: ", Msg::reset, __VA_ARGS__);              \
+      println("Further such warnings will be suppressed.");                    \
+    }                                                                          \
   } while (false)
 
 #define WARN(...)                                                              \

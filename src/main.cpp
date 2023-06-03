@@ -3,6 +3,7 @@
 #include "mpi.h"
 #include "paths.h"
 #include "print.h"
+#include "run_statistics.h"
 #include "settings.h"
 #include "sm.h"
 #include "timing.h"
@@ -69,6 +70,8 @@ int main(int argc, char* argv[])
 
   run_generator(s);
 
+  if (Msg::verbosity >= Msg::Verbosity::info)
+    Run_statistics::print_occurrences(std::cerr);
   if (Mpi::is_main_rank() && s.diagnostic_output_enabled) {
     s.write_resolved_settings();
     std::ofstream file {Paths::diagnostics + "/timers.csv"};
