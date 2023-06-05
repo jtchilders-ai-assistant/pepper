@@ -31,6 +31,7 @@ bool stob(const std::string& s)
 Settings::Settings()
 {
   data_path = get_environment_variable("PEPPER_DATA_PATH", data_path);
+  device_id = std::stoi(get_environment_variable("PEPPER_DEVICE_ID", "0"));
 }
 
 void Settings::read(int argc, char** argv)
