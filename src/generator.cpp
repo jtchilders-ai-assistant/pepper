@@ -310,7 +310,9 @@ void Generator::setup_and_optimise_event_unweighting()
   double n_nonzero_min {ps_settings.integration.n_nonzero_min};
 
   Timer timer;
-  for (int n_iter {0}; n_iter < ps_settings.integration.n_iter; n_iter++) {
+  for (int n_iter {0};
+       n_iter < ps_settings.integration.n_iter || !integrator.has_saturated();
+       n_iter++) {
 
     proc.start_iteration();
 

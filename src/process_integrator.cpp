@@ -108,3 +108,12 @@ void Process_integrator::add_weight(double weight)
 
   proc.update_iter_weights(weight);
 }
+
+bool Process_integrator::has_saturated() const
+{
+  for (const auto& res : proc.partial_results) {
+    if (res.sum == 0.0)
+      return false;
+  }
+  return true;
+}
