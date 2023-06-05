@@ -66,6 +66,16 @@ void print_right_facing_bee();
             " = ", (a));                                                       \
   } while (false)
 
+// Define a FUNC macro to print the name of the current function. This is
+// not bound to a specific verbosity and can thus be used to quickly print
+// extra information during development. A FUNC statement should never appear
+// in code on a production branch.
+#define FUNC()                                                                 \
+  do {                                                                         \
+    if (Mpi::is_main_rank())                                                   \
+      println(Msg::cyan, "[FUNC] ", Msg::reset, __func__);                     \
+  } while (false)
+
 #define ERROR(...)                                                             \
   do {                                                                         \
     if (!Mpi::is_main_rank())                                                  \

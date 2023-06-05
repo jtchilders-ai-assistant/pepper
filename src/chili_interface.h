@@ -34,6 +34,7 @@ public:
   void optimise() override;
   void stop_optimisation() override;
 
+  bool is_host_only() const override { return true; }
   void reset_rng() override;
 
   void write_to_cache(const std::string& procname) override;

@@ -42,6 +42,10 @@ public:
   // The default implementation does nothing and returns 0.
   virtual int n_random_numbers() const { return 0; }
 
+  // Optionally declare that the generator does not support running on device.
+  // The default implementation returns false.
+  virtual bool is_host_only() const { return false; }
+
   // Optionally reset random number generator if the phasespace uses its own.
   // The default implementation does nothing.
   virtual void reset_rng() {}

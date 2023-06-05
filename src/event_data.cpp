@@ -55,6 +55,13 @@ void Event_data::initialise_host_data(const Process& proc_group,
 
 #if !CUDA_FOUND
   detail::configure_storage(h, hel_settings.treatment);
+#else
+  // for now, Chili is run on the host only, so we need momentum storage on the
+  // host even if we otherwise run on the device
+  if (proc_group.ps_generator().is_host_only()) {
+    detail::configure_momentum_storage(h);
+    detail::configure_x12_storage(h);
+  }
 #endif
   detail::configure_particle_and_helicity_storage(h, hel_settings.treatment);
   detail::configure_weight_and_me2_storage(h);
@@ -84,6 +91,8 @@ void Event_data::pull_helicities_from_device() {}
 void Event_data::pull_active_helicity_configuration_indexes_from_device() {}
 
 void Event_data::push_weights_to_device() {}
+void Event_data::push_x12_to_device() {}
+void Event_data::push_momenta_to_device() {}
 void Event_data::push_currents_to_device() {}
 void Event_data::push_particles_to_device() {}
 void Event_data::push_internal_particles_to_device() {}
