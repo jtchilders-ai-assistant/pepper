@@ -91,6 +91,7 @@ void Event_data::pull_helicities_from_device() {}
 void Event_data::pull_active_helicity_configuration_indexes_from_device() {}
 
 void Event_data::push_weights_to_device() {}
+void Event_data::push_x12_to_device() {}
 void Event_data::push_momenta_to_device() {}
 void Event_data::push_currents_to_device() {}
 void Event_data::push_particles_to_device() {}

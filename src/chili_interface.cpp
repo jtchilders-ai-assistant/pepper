@@ -233,10 +233,6 @@ void Chili::fill_momenta(Event_data& evt) const
     evt.x1(i) = std::abs(point[0][0] / (e_cms / 2));
     evt.x2(i) = std::abs(point[1][0] / (e_cms / 2));
   }
-
-  // for now, Chili is run on the CPU, so we need to push the momenta
-  // to the device (where they are used by the cuts kernel next in the pipeline)
-  evt.push_momenta_to_device();
 }
 
 void Chili::update_weights(Event_data& evt) const
