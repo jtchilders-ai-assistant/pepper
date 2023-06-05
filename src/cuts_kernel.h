@@ -6,6 +6,9 @@
 #include "device_event_data.cuh"
 #include "event_data.h"
 #include "kernel_macros.h"
+#if !CUDA_FOUND
+#include "print.h"
+#endif
 #include "sm.h"
 #include <cmath>
 
@@ -15,12 +18,27 @@ inline void cuts_kernel(KERNEL_EVT_DATA_T& evt, int i,
 {
   evt.w(i) = 1.0;
 
-  // check if momentum is valid
-  // TODO: We must check with the Chili authors, if we should discard such
-  // points, or count them as zeros (as we do here).
-  if (std::isnan(evt.e(i, 0))) {
-    evt.w(i) = 0.0;
-    return;
+  const int n_ptcl {evt.n_ptcl()};
+
+  // check if momenta are valid
+  for (int p {0}; p < n_ptcl; p++) {
+    if (std::isnan(evt.e(i, p))) {
+      evt.w(i) = 0.0;
+#if !CUDA_FOUND
+      if (p < 2) {
+        // TODO: We must check with the Chili authors, if we should discard such
+        // points, or count them as zeros (as we do here).
+        WARN_ONCE("Found an incoming particle with an energy = NaN. "
+                  "Will set event weight to 0.0 and continue.");
+      }
+      else {
+        // see https://gitlab.com/spice-mc/Chili/-/issues/5
+        WARN_ONCE("Found an outgoing particle with an energy = NaN. "
+                  "Will set event weight to 0.0 and continue.");
+      }
+#endif
+      return;
+    }
   }
   // check if invariant masses of incoming partons is "small" enough
   double m2 = evt.e(i, 0) * evt.e(i, 1) - evt.px(i, 0) * evt.px(i, 1) -
@@ -30,8 +48,6 @@ inline void cuts_kernel(KERNEL_EVT_DATA_T& evt, int i,
     evt.w(i) = 0.0;
     return;
   }
-
-  const int n_ptcl {evt.n_ptcl()};
 
   // check (pseudo-)rapidity, which are the same in the massless case we
   // consider here
