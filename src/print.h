@@ -137,6 +137,13 @@ void print_right_facing_bee();
     if (Msg::verbosity >= Msg::Verbosity::debug)                               \
       println(MARK_DEBUG, __VA_ARGS__);                                        \
   } while (false)
+#define DEBUG_ALL(...)                                                         \
+  do {                                                                         \
+    if (Msg::verbosity >= Msg::Verbosity::debug)                               \
+    println(Msg::magenta, "[DEBUG (Rank ", Mpi::rank(), ") ", Msg::reset,      \
+            __VA_ARGS__);                                                      \
+  } while (false)
+
 
 // Cf. https://cppbyexample.com/print_std_containers.html
 template <typename T>
