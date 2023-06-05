@@ -28,6 +28,7 @@ inline bool has_workers() { return n_ranks() > 1; }
 
 void cast_d(double&);
 void max_d(double&);
+bool equal_i(int);
 
 // calculating sums
 void all_sum_d(double&);
