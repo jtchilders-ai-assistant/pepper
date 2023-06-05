@@ -544,14 +544,14 @@ void Generator::evaluate_points(Event_data& _evt)
     // phase-space cuts.
     // Note that we do this regardless of me2_only, because we need the weights
     // also for applying PDF/AlphaS below, which is also host-only for now.
-    evt.pull_weights_from_device();
+    _evt.pull_weights_from_device();
   }
   if (!me2_only) {
     proc.ps_generator().update_weights(_evt);
   }
   pdf_and_alpha_s.update_weights(_evt, proc);
   if (proc.ps_generator().is_host_only()) {
-    evt.push_weights_to_device();
+    _evt.push_weights_to_device();
   }
 
   if (should_precalculate_all_external_states) {
