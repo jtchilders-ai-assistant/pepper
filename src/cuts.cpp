@@ -27,7 +27,7 @@ void Cuts::fill(Event_handle& evt) const
 {
   Timer timer;
   const auto& dd = *data;
-  RUN_TEST2_KERNEL(cuts_kernel, evt, dd);
+  RUN_KERNEL(cuts_kernel, evt, dd);
   CUDA_CALL(cudaDeviceSynchronize());
   kernel_duration += timer.elapsed();
 }

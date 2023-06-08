@@ -69,7 +69,7 @@
   }
 #else
 
-#define RUN_TEST2_KERNEL(KERNEL, EVT, ...)                                     \
+#define RUN_KERNEL(KERNEL, EVT, ...)                                           \
   {                                                                            \
     const int batch_size {EVT.host.batch_size};                                \
     const auto& _evt = EVT.device;                                             \
@@ -94,7 +94,7 @@
     }                                                                          \
   }
 #else
-#define RUN_TEST_HELICITY_BLOCK_KERNEL(KERNEL, EVT)                            \
+#define RUN_HELICITY_BLOCK_KERNEL(KERNEL, EVT)                                 \
   {                                                                            \
     const int n_helicity_blocks {EVT.host.n_helicity_blocks};                  \
     const auto& _evt = EVT.device;                                             \

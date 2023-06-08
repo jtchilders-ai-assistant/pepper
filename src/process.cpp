@@ -412,7 +412,7 @@ void Process::update_iter_weights(double summed_weight)
 
 void Process::update_helicity_weights(Event_handle& evt) const
 {
-  RUN_TEST2_KERNEL(update_helicity_weights_kernel, evt);
+  RUN_KERNEL(update_helicity_weights_kernel, evt);
 }
 
 void Process::add_helicity_training_data_to_flavour_process(int helicity,

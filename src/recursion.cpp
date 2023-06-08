@@ -47,8 +47,8 @@ void BG_recursion::prepare(Event_handle& evt,
   const auto& perm_size = perm.perm_size();
   const auto& dd = *d;
   const auto& smprops = sm_properties::getInstance();
-  RUN_TEST2_KERNEL(prepare_momenta_kernel, evt, perm_idx, _perm, perm_size, dd);
-  RUN_TEST2_KERNEL(prepare_currents_kernel, evt, perm_idx,
+  RUN_KERNEL(prepare_momenta_kernel, evt, perm_idx, _perm, perm_size, dd);
+  RUN_KERNEL(prepare_currents_kernel, evt, perm_idx,
              should_resolve_helicity, _perm, perm_size, dd, smprops);
   CUDA_CALL(cudaDeviceSynchronize());
   prepare_duration += timer.elapsed();
@@ -62,7 +62,7 @@ void BG_recursion::reset_internal_currents(Event_handle& evt)
   min_row = 0;
   min_column = 0;
   const auto& dd = *d;
-  RUN_TEST2_KERNEL(reset_internal_currents_kernel, evt, dd);
+  RUN_KERNEL(reset_internal_currents_kernel, evt, dd);
   Kokkos::fence();
 
   reset_internal_currents_duration += timer.elapsed();
@@ -97,7 +97,7 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(Event_handle& evt)
   const auto& dd = *d;
   const auto& _min_row = min_row;
   const auto& _min_column = min_column;
-  RUN_TEST2_KERNEL(reset_internal_currents_kernel, evt, dd, _min_row, _min_column);
+  RUN_KERNEL(reset_internal_currents_kernel, evt, dd, _min_row, _min_column);
   CUDA_CALL(cudaDeviceSynchronize());
 
   reset_internal_currents_duration += timer.elapsed();
@@ -111,7 +111,7 @@ void BG_recursion::perform(Event_handle& evt) const
   const auto& _min_row = min_row;
   const auto& _min_column = min_column;
   const auto& _active_neutral_gauge_boson = active_neutral_gauge_boson;
-  RUN_TEST2_KERNEL(perform_kernel, evt, dd, _min_row, _min_column,
+  RUN_KERNEL(perform_kernel, evt, dd, _min_row, _min_column,
              _active_neutral_gauge_boson,smprops);
   CUDA_CALL(cudaDeviceSynchronize());
 
@@ -145,7 +145,7 @@ void BG_recursion::update_matrix_elements(
   if (hel_conf.settings().cached_summing()) {
     const auto& dd = *d;
     const auto& smprops = sm_properties::getInstance();
-    RUN_TEST2_KERNEL(update_matrix_element_with_cached_summing_kernel, evt,
+    RUN_KERNEL(update_matrix_element_with_cached_summing_kernel, evt,
                qcd_perm_idx, perm_sign, final_idx, pb, dd, smprops);
   }
   else {
@@ -153,7 +153,7 @@ void BG_recursion::update_matrix_elements(
                                         Helicity_treatment::summed};
     const auto& dd = *d;
     const auto& smprops = sm_properties::getInstance();
-    RUN_TEST2_KERNEL(update_matrix_element_kernel, evt, qcd_perm_idx, perm_sign,
+    RUN_KERNEL(update_matrix_element_kernel, evt, qcd_perm_idx, perm_sign,
                final_idx, pb, should_resolve_helicity, dd, smprops);
   }
 

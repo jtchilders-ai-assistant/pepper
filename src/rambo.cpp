@@ -69,7 +69,7 @@ void Massless_rambo::fill_momenta(Event_handle& evt) const
 {
   Timer timer;
   const auto& _e_cms = e_cms;
-  RUN_TEST2_KERNEL(massless_rambo_fill_momenta_kernel, evt, _e_cms);
+  RUN_KERNEL(massless_rambo_fill_momenta_kernel, evt, _e_cms);
   fill_momenta_duration += timer.elapsed();
 }
 
@@ -77,7 +77,7 @@ void Massless_rambo::update_weights(Event_handle& evt) const
 {
   Timer timer;
   const auto& _e_cms = e_cms;
-  RUN_TEST2_KERNEL(massless_rambo_update_weights_kernel, evt, _e_cms);
+  RUN_KERNEL(massless_rambo_update_weights_kernel, evt, _e_cms);
   update_weights_duration += timer.elapsed();
 }
 
@@ -114,7 +114,7 @@ void Mass_dresser::transform_momenta(Event_handle& evt) const
   Timer timer;
   const auto& dd = *data;
   const auto& smprop = sm_properties::getInstance();
-  RUN_TEST2_KERNEL(mass_dresser_transform_momenta_kernel, evt, dd, smprop);
+  RUN_KERNEL(mass_dresser_transform_momenta_kernel, evt, dd, smprop);
   transform_momenta_duration += timer.elapsed();
 }
 
@@ -122,6 +122,6 @@ void Mass_dresser::update_weights(Event_handle& evt) const
 {
   Timer timer;
   const auto& dd = *data;
-  RUN_TEST2_KERNEL(mass_dresser_update_weights_kernel, evt, dd);
+  RUN_KERNEL(mass_dresser_update_weights_kernel, evt, dd);
   update_weights_duration += timer.elapsed();
 }

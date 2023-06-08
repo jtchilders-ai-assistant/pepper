@@ -22,6 +22,6 @@ void Colour_summer::update_me2(Event_handle& evt,
   const auto& cf_data = cf.data();
   const bool cached_summing = hel_settings.cached_summing();
   const auto& _n_perm = n_perm;
-  RUN_TEST2_KERNEL(update_me2_kernel, evt, _n_perm, cf_data, cached_summing, prefactor);
+  RUN_KERNEL(update_me2_kernel, evt, _n_perm, cf_data, cached_summing, prefactor);
   
 }

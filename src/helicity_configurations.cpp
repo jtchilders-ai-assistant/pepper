@@ -102,7 +102,7 @@ bool Helicity_configurations::advance(Event_handle& evt,
     }
   }
   case Helicity_treatment::sampled: {
-    RUN_TEST_HELICITY_BLOCK_KERNEL(set_random_helicities_kernel, evt);
+    RUN_HELICITY_BLOCK_KERNEL(set_random_helicities_kernel, evt);
     needs_reset = true;
     return true;
   }
@@ -147,7 +147,7 @@ void Helicity_configurations::construct_external_state(Event_handle& evt,
   const auto& smprop = sm_properties::getInstance();
   for (int p {0}; p < n_ptcl; ++p) {
     const Ptcl_num ptcl {evt.host.ptcl(p)};
-    RUN_TEST2_KERNEL(construct_external_state_kernel, evt, p, ptcl, helicity, smprop);
+    RUN_KERNEL(construct_external_state_kernel, evt, p, ptcl, helicity, smprop);
   }
   kernel_duration += timer.elapsed();
 }
