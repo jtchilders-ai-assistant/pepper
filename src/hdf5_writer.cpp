@@ -222,9 +222,12 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
          // start index of associated particles:
          static_cast<double>((n_written + evt_cache.size()) * n_ptcl_max),
          static_cast<double>(n_evt_trials),
-         mass(Z), // muq
-         mass(Z), // muf
-         mass(Z), // mur
+         // TODO: Make sure mu2 and alpha_s is stored in evt in the correct
+         // order when using GPU, i.e. double-check the pulling of (non-zero)
+         // events before the write-out.
+         std::sqrt(evt.mu2(i)), // muq
+         std::sqrt(evt.mu2(i)), // muf
+         std::sqrt(evt.mu2(i)), // mur
          ew_alpha,
          evt.alpha_s(i),
          evt.w(i) * evt.me2(i)
