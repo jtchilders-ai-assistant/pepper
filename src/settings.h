@@ -57,6 +57,7 @@ struct Settings {
   int seed_offset {0};
   std::string scale2_spec {"m_Z^2"};
   double fixed_alpha_s {-1.0}; /// "-1.0" -> dynamically set using LHAPDF
+  double e_cms {14000};
 
   // dev settings
   bool me2_only {false};
@@ -82,7 +83,6 @@ struct Settings {
 
   // other settings
   std::string data_path {"."};
-  double e_cms {14000};
 
 private:
   std::shared_ptr<mINI::INIFile> ini_file;

@@ -4,7 +4,8 @@ pepper(1) -- efficiently generate simulated parton-level events
 ## SYNOPSIS
 
 `pepper` [-h | -v] [-pbn] [-q | -V | -d] [--color | --no-color]
-         [-D <uid>] [-s <seed>] [-S[O <helicity_summing_options>]]
+         [-D <uid>] [-s <seed>] [-e <collision_energy>]
+         [-S[O <helicity_summing_options>]]
          [-zw] [-Q | -o <event_output_file>]
          [-P <phasespace_generator>]
          [<ini-file>]
@@ -71,6 +72,10 @@ high-energy physics collider such as the LHC.
 
 * `-s`, `--seed` <seed>:
   Set the random seed for the Monte-Carlo simulation.
+
+* `-e`, `--collision-energy` <energy>:
+  Set the collision energy in GeV. Each incoming beam/particle
+  will carry half of the given value.
 
 * `-S`, `--helicity-summing`:
   Use helicity summing instead of helicity sampling.

@@ -112,6 +112,8 @@ void Settings::read(int argc, char** argv)
       .help("select GPU device ID");
   parser.add_argument("-s", "--seed")
       .help("select random generator seed (offset)");
+  parser.add_argument("-e", "--collision-energy")
+      .help("set collision energy (GeV)");
   parser.add_argument("-S", "--helicity-summing")
       .help("enable helicity summing")
       .implicit_value(true);
@@ -223,6 +225,9 @@ void Settings::read(int argc, char** argv)
   if (auto fn = parser.present("--seed")) {
     ini_structure["main"]["seed"] = *fn;
   }
+  if (auto fn = parser.present("--collision-energy")) {
+    ini_structure["main"]["collision_energy"] = *fn;
+  }
   if (parser.is_used("--helicity-summing")) {
     ini_structure["main"]["helicity_summing"] = "true";
   }
@@ -297,6 +302,10 @@ void Settings::read(int argc, char** argv)
           device_id = std::stoi(value);
         else if (key == "seed")
           seed_offset = std::stoi(value);
+        else if (key == "collision_energy") {
+          e_cms = std::stod(value);
+          cuts.e_cms = e_cms;
+        }
         else if (key == "helicity_summing") {
           if(stob(value))
             helicity_settings.treatment = Helicity_treatment::summed;
