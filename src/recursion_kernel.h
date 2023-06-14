@@ -26,11 +26,11 @@ prepare_momenta_kernel(const event_data& evt, int i, int perm_idx,
   // to the permutation, leaving out the momentum of the particle which takes
   // part in the final contraction only. Then calculate all partial sums.
   for (int to {0}; to < d.n - 1; ++to) {
-    const int from {perm(perm_size * perm_idx + to + 1)};
-    evt.internal_e( i, to, evt.e(i, from));
-    evt.internal_px( i, to, evt.px(i, from));
-    evt.internal_py( i, to, evt.py(i, from));
-    evt.internal_pz( i, to, evt.pz(i, from));
+    const int from {perm(perm_idx * perm_size + (to + 1))};
+    evt.internal_e(i, to, evt.e(i, from));
+    evt.internal_px(i, to, evt.px(i, from));
+    evt.internal_py(i, to, evt.py(i, from));
+    evt.internal_pz(i, to, evt.pz(i, from));
   }
 
   // Calculate internal momenta sums.
@@ -39,10 +39,10 @@ prepare_momenta_kernel(const event_data& evt, int i, int perm_idx,
     // diagonal, 1 the first side diagonal, etc.
     // Pick first index from main diagonal.
     for (int from1 {0}; from1 < d.n - 2 - diag; from1++, from2++, to++) {
-      evt.internal_e( i, to, evt.internal_e(i, from1) + evt.internal_e(i, from2));
-      evt.internal_px( i, to, evt.internal_px(i, from1) + evt.internal_px(i, from2));
-      evt.internal_py( i, to, evt.internal_py(i, from1) + evt.internal_py(i, from2));
-      evt.internal_pz( i, to, evt.internal_pz(i, from1) + evt.internal_pz(i, from2));
+      evt.internal_e(i, to, evt.internal_e(i, from1) + evt.internal_e(i, from2));
+      evt.internal_px(i, to, evt.internal_px(i, from1) + evt.internal_px(i, from2));
+      evt.internal_py(i, to, evt.internal_py(i, from1) + evt.internal_py(i, from2));
+      evt.internal_pz(i, to, evt.internal_pz(i, from1) + evt.internal_pz(i, from2));
     }
     from2++;
   }
@@ -73,16 +73,16 @@ prepare_currents_kernel(const event_data& evt, const int& i,const int& perm_idx,
   // configuration. Also copy the particle type.
   const int block {i / HELICITY_BLOCK_SIZE};
   for (int to {0}; to < d.n - 1; ++to) {
-    const int from {perm(perm_size * perm_idx + to + 1)};
+    const int from {perm(perm_idx * perm_size + (to + 1))};
     const Helicity hel {evt.helicity(block, from)};
-    evt.internal_helicity( block, to, hel);
+    evt.internal_helicity(block, to, hel);
     Helicity h_for_access {hel};
     if (!should_resolve_helicity) {
       // To access currents with sampled helicities, we need to use unset.
       h_for_access = Helicity::unset;
     }
     const Ptcl_num ptcl {evt.ptcl(from)};
-    evt.internal_ptcl( block, to, ptcl);
+    evt.internal_ptcl(block, to, ptcl);
     if (ptcl == GLUON) {
       evt.set_internal_c(i, to, evt.c(i, from, h_for_access));
     }
@@ -90,15 +90,15 @@ prepare_currents_kernel(const event_data& evt, const int& i,const int& perm_idx,
       // For efficiency reasons, massless non-zero spinor components are
       // always stored in the first two components (then we do never need to
       // access the other components).
-      evt.internal_c0( i, to, evt.c0(i, from, h_for_access));
-      evt.internal_c1( i, to, evt.c1(i, from, h_for_access));
+      evt.internal_c0(i, to, evt.c0(i, from, h_for_access));
+      evt.internal_c1(i, to, evt.c1(i, from, h_for_access));
       if (smprops.mass(ptcl) == 0.0) {
-        evt.internal_c2( i, to, 0.0);
-        evt.internal_c3( i, to, 0.0);
+        evt.internal_c2(i, to, 0.0);
+        evt.internal_c3(i, to, 0.0);
       }
       else {
-        evt.internal_c2( i, to, evt.c2(i, from, h_for_access));
-        evt.internal_c3( i, to, evt.c3(i, from, h_for_access));
+        evt.internal_c2(i, to, evt.c2(i, from, h_for_access));
+        evt.internal_c3(i, to, evt.c3(i, from, h_for_access));
       }
     }
   }
@@ -115,28 +115,28 @@ KOKKOS_INLINE_FUNCTION void reset_internal_currents_kernel(const event_data& evt
 {
   if (evt.w(i) == 0.0)
     return;
-  constexpr auto _NO_PTCL = NO_PTCL;
   for (int to {d.n - 1}; to < d.n * (d.n - 1) / 2; ++to) {
-    evt.internal_c0( i, to, 0.0);
-    evt.internal_c1( i, to, 0.0);
-    evt.internal_c2( i, to, 0.0);
-    evt.internal_c3( i, to, 0.0);
-  }
-
-  for (int block {0}; block < evt.n_helicity_blocks; block++) {
-    for (int m {1}; m < d.n; m++) {
-      for (int k {0}; k < d.n - m - 1; k++) {
-        if (is_readonly(m, k, d.n, 0, 0))
-          continue;
-        const int current {index(k, k + m, d.n)};
-        evt.internal_ptcl( block, current, _NO_PTCL);
-      }
-    }
+    evt.internal_c0(i, to, 0.0);
+    evt.internal_c1(i, to, 0.0);
+    evt.internal_c2(i, to, 0.0);
+    evt.internal_c3(i, to, 0.0);
   }
 }
 DEFINE_CUDA_KERNEL_NARGS_1(reset_internal_currents_kernel,
                            detail::BG_recursion_data&, d)
 
+
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void reset_internal_particles_kernel(const event_data& evt,const int& b,
+                                            const detail::BG_recursion_data& d)
+{
+  constexpr auto _NO_PTCL = NO_PTCL;
+  for (int to {d.n - 1}; to < d.n * (d.n - 1) / 2; ++to) {
+    evt.internal_ptcl(b, to, _NO_PTCL);
+  }
+}
+DEFINE_CUDA_KERNEL_NARGS_1(reset_internal_particles_kernel,
+                           detail::BG_recursion_data&, d)
 
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION void reset_internal_currents_kernel(const event_data& evt, int i,
@@ -146,7 +146,6 @@ KOKKOS_INLINE_FUNCTION void reset_internal_currents_kernel(const event_data& evt
   if (evt.w(i) == 0.0)
     return;
   
-  constexpr auto _NO_PTCL = NO_PTCL;
   // Iterate diagonals of the current matrix.
   for (int m {1}; m < d.n; m++) {
 
@@ -155,26 +154,35 @@ KOKKOS_INLINE_FUNCTION void reset_internal_currents_kernel(const event_data& evt
       if (is_readonly(m, k, d.n, min_row, min_column))
         continue;
       const int current {index(k, k + m, d.n)};
-      evt.internal_c0( i, current, 0.0);
-      evt.internal_c1( i, current, 0.0);
-      evt.internal_c2( i, current, 0.0);
-      evt.internal_c3( i, current, 0.0);
-    }
-  }
-  
-  for (int block {0}; block < evt.n_helicity_blocks; block++) {
-    for (int m {1}; m < d.n; m++) {
-      for (int k {0}; k < d.n - m - 1; k++) {
-        if (is_readonly(m, k, d.n, min_row, min_column))
-          continue;
-        const int current {index(k, k + m, d.n)};
-        evt.internal_ptcl( block, current, _NO_PTCL);
-      }
+      evt.internal_c0(i, current, 0.0);
+      evt.internal_c1(i, current, 0.0);
+      evt.internal_c2(i, current, 0.0);
+      evt.internal_c3(i, current, 0.0);
     }
   }
 }
 DEFINE_CUDA_KERNEL_NARGS_3(reset_internal_currents_kernel,
                            detail::BG_recursion_data&, d, int, min_row, int,
+                           min_column)
+  
+
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void reset_internal_particles_kernel(const event_data& evt, const int& b,
+                                            const detail::BG_recursion_data& d,
+                                            int min_row, int min_column)
+{
+  constexpr auto _NO_PTCL = NO_PTCL;
+  for (int m {1}; m < d.n; m++) {
+    for (int k {0}; k < d.n - m - 1; k++) {
+      if (is_readonly(m, k, d.n, min_row, min_column))
+        continue;
+      const int current {index(k, k + m, d.n)};
+      evt.internal_ptcl(b, current, _NO_PTCL);
+    }
+  }
+}
+DEFINE_CUDA_KERNEL_NARGS_3(reset_internal_particles_kernel,
+                           const detail::BG_recursion_data&, d, int, min_row, int,
                            min_column)
 
 template<typename event_data>
@@ -187,20 +195,19 @@ KOKKOS_INLINE_FUNCTION void evaluate_ggg_vertex_kernel(const event_data& evt, in
   Vec4 pb {evt.internal_p(i, i2)};
 
   constexpr auto _GLUON = GLUON;
-  
   Vec4 pab {pa + pb};
   CVec4 jc =
       (ja * (pb + pab)) * jb + (ja * jb) * (pa - pb) - (jb * (pa + pab)) * ja;
   jc *= -1.0;
 
-  evt.internal_c0( i, i3, evt.internal_c0( i, i3) + jc[0]);
-  evt.internal_c1( i, i3, evt.internal_c1( i, i3) + jc[1]);
-  evt.internal_c2( i, i3, evt.internal_c2( i, i3) + jc[2]);
-  evt.internal_c3( i, i3, evt.internal_c3( i, i3) + jc[3]);
+  evt.internal_c0(i, i3, evt.internal_c0(i, i3) + jc[0]);
+  evt.internal_c1(i, i3, evt.internal_c1(i, i3) + jc[1]);
+  evt.internal_c2(i, i3, evt.internal_c2(i, i3) + jc[2]);
+  evt.internal_c3(i, i3, evt.internal_c3(i, i3) + jc[3]);
 
   const int block {i / HELICITY_BLOCK_SIZE};
-  evt.internal_helicity( block, i3, Helicity::unset);
-  evt.internal_ptcl( block, i3, _GLUON);
+  evt.internal_helicity(block, i3, Helicity::unset);
+  evt.internal_ptcl(block, i3, _GLUON);
 }
 
 template<typename event_data>
@@ -246,11 +253,11 @@ KOKKOS_INLINE_FUNCTION void evaluate_fzf_vertex_kernel(const event_data& evt, in
 
   upper *= coupling;
   lower *= coupling;
-  evt.internal_c0( i, i3, evt.internal_c0( i, i3) + upper);
-  evt.internal_c1( i, i3, evt.internal_c1( i, i3) + lower);
+  evt.internal_c0(i, i3, evt.internal_c0(i, i3) + upper);
+  evt.internal_c1(i, i3, evt.internal_c1(i, i3) + lower);
 
-  evt.internal_helicity( block, i3, h);
-  evt.internal_ptcl( block, i3, p);
+  evt.internal_helicity(block, i3, h);
+  evt.internal_ptcl(block, i3, p);
 }
 
 template<typename event_data>
@@ -330,14 +337,14 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_qgq_vertex_kernel(const event_data&
     s_new[3] = s[0] * j_perp + s[1] * j_minus;
   }
   s_new *= coupling;
-  evt.internal_c0( i, i3, evt.internal_c0( i, i3) + s_new[0]);
-  evt.internal_c1( i, i3, evt.internal_c1( i, i3) + s_new[1]);
-  evt.internal_c2( i, i3, evt.internal_c2( i, i3) + s_new[2]);
-  evt.internal_c3( i, i3, evt.internal_c3( i, i3) + s_new[3]);
+  evt.internal_c0(i, i3, evt.internal_c0(i, i3) + s_new[0]);
+  evt.internal_c1(i, i3, evt.internal_c1(i, i3) + s_new[1]);
+  evt.internal_c2(i, i3, evt.internal_c2(i, i3) + s_new[2]);
+  evt.internal_c3(i, i3, evt.internal_c3(i, i3) + s_new[3]);
 
   const int block {i / HELICITY_BLOCK_SIZE};
-  evt.internal_helicity( block, i3, Helicity::unset);
-  evt.internal_ptcl( block, i3, p);
+  evt.internal_helicity(block, i3, Helicity::unset);
+  evt.internal_ptcl(block, i3, p);
 }
 
 template<typename event_data>
@@ -375,14 +382,14 @@ KOKKOS_INLINE_FUNCTION void evaluate_ffz_vertex_kernel(const event_data& evt, in
 
   j *= coupling;
 
-  evt.internal_c0( i, i3, evt.internal_c0( i, i3) + j[0]);
-  evt.internal_c1( i, i3, evt.internal_c1( i, i3) + j[1]);
-  evt.internal_c2( i, i3, evt.internal_c2( i, i3) + j[2]);
-  evt.internal_c3( i, i3, evt.internal_c3( i, i3) + j[3]);
+  evt.internal_c0(i, i3, evt.internal_c0(i, i3) + j[0]);
+  evt.internal_c1(i, i3, evt.internal_c1(i, i3) + j[1]);
+  evt.internal_c2(i, i3, evt.internal_c2(i, i3) + j[2]);
+  evt.internal_c3(i, i3, evt.internal_c3(i, i3) + j[3]);
 
   constexpr auto _Z = Z;
-  evt.internal_helicity( block, i3, Helicity::unset);
-  evt.internal_ptcl( block, i3, _Z);
+  evt.internal_helicity(block, i3, Helicity::unset);
+  evt.internal_ptcl(block, i3, _Z);
 }
 
 template<typename event_data>
@@ -419,13 +426,13 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_ffv_vertex_kernel(const event_data
 
   // NOTE: No additional coupling factor present.
 
-  evt.internal_c0( i, i3, evt.internal_c0( i, i3) + j[0]);
-  evt.internal_c1( i, i3, evt.internal_c1( i, i3) + j[1]);
-  evt.internal_c2( i, i3, evt.internal_c2( i, i3) + j[2]);
-  evt.internal_c3( i, i3, evt.internal_c3( i, i3) + j[3]);
+  evt.internal_c0(i, i3, evt.internal_c0(i, i3) + j[0]);
+  evt.internal_c1(i, i3, evt.internal_c1(i, i3) + j[1]);
+  evt.internal_c2(i, i3, evt.internal_c2(i, i3) + j[2]);
+  evt.internal_c3(i, i3, evt.internal_c3(i, i3) + j[3]);
 
-  evt.internal_helicity( block, i3, Helicity::unset);
-  evt.internal_ptcl( block, i3, p3);
+  evt.internal_helicity(block, i3, Helicity::unset);
+  evt.internal_ptcl(block, i3, p3);
 }
 
 template<typename event_data>
@@ -454,14 +461,14 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_ffv_vertex_kernel(const event_data&
 
   // NOTE: No additional coupling factor present.
 
-  evt.internal_c0( i, i3, evt.internal_c0( i, i3) + j[0]);
-  evt.internal_c1( i, i3, evt.internal_c1( i, i3) + j[1]);
-  evt.internal_c2( i, i3, evt.internal_c2( i, i3) + j[2]);
-  evt.internal_c3( i, i3, evt.internal_c3( i, i3) + j[3]);
+  evt.internal_c0(i, i3, evt.internal_c0(i, i3) + j[0]);
+  evt.internal_c1(i, i3, evt.internal_c1(i, i3) + j[1]);
+  evt.internal_c2(i, i3, evt.internal_c2(i, i3) + j[2]);
+  evt.internal_c3(i, i3, evt.internal_c3(i, i3) + j[3]);
 
   const int block {i / HELICITY_BLOCK_SIZE};
-  evt.internal_helicity( block, i3, Helicity::unset);
-  evt.internal_ptcl( block, i3, p3);
+  evt.internal_helicity(block, i3, Helicity::unset);
+  evt.internal_ptcl(block, i3, p3);
 }
 
 template<typename event_data>
@@ -476,15 +483,15 @@ KOKKOS_INLINE_FUNCTION void evaluate_gggg_vertex_kernel(const event_data& evt, i
 
   // NOTE: No additional coupling factor present.
 
-  evt.internal_c0( i, i4, evt.internal_c0( i, i4) + j[0]);
-  evt.internal_c1( i, i4, evt.internal_c1( i, i4) + j[1]);
-  evt.internal_c2( i, i4, evt.internal_c2( i, i4) + j[2]);
-  evt.internal_c3( i, i4, evt.internal_c3( i, i4) + j[3]);
+  evt.internal_c0(i, i4, evt.internal_c0(i, i4) + j[0]);
+  evt.internal_c1(i, i4, evt.internal_c1(i, i4) + j[1]);
+  evt.internal_c2(i, i4, evt.internal_c2(i, i4) + j[2]);
+  evt.internal_c3(i, i4, evt.internal_c3(i, i4) + j[3]);
 
   constexpr auto _GLUON = GLUON;
   const int block {i / HELICITY_BLOCK_SIZE};
-  evt.internal_helicity( block, i4, Helicity::unset);
-  evt.internal_ptcl( block, i4, _GLUON);
+  evt.internal_helicity(block, i4, Helicity::unset);
+  evt.internal_ptcl(block, i4, _GLUON);
 }
 
 template<typename event_data>
@@ -493,10 +500,10 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_boson_propagator_kernel(const even
 {
   Vec4 mom {evt.internal_p(i, i1)};
   double prop {1.0 / mom.abs2()};
-  evt.internal_c0( i, i1, evt.internal_c0( i, i1) * prop);
-  evt.internal_c1( i, i1, evt.internal_c1( i, i1) * prop);
-  evt.internal_c2( i, i1, evt.internal_c2( i, i1) * prop);
-  evt.internal_c3( i, i1, evt.internal_c3( i, i1) * prop);
+  evt.internal_c0(i, i1, evt.internal_c0(i, i1) * prop);
+  evt.internal_c1(i, i1, evt.internal_c1(i, i1) * prop);
+  evt.internal_c2(i, i1, evt.internal_c2(i, i1) * prop);
+  evt.internal_c3(i, i1, evt.internal_c3(i, i1) * prop);
 }
 
 template<typename event_data>
@@ -506,10 +513,10 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_boson_propagator_kernel(const event
 {
   const Vec4 mom {evt.internal_p(i, i1)};
   const C prop {1.0 / (mom.abs2() - complex_mass2)};
-  evt.internal_c0( i, i1, evt.internal_c0( i, i1) * prop);
-  evt.internal_c1( i, i1, evt.internal_c1( i, i1) * prop);
-  evt.internal_c2( i, i1, evt.internal_c2( i, i1) * prop);
-  evt.internal_c3( i, i1, evt.internal_c3( i, i1) * prop);
+  evt.internal_c0(i, i1, evt.internal_c0(i, i1) * prop);
+  evt.internal_c1(i, i1, evt.internal_c1(i, i1) * prop);
+  evt.internal_c2(i, i1, evt.internal_c2(i, i1) * prop);
+  evt.internal_c3(i, i1, evt.internal_c3(i, i1) * prop);
 }
 
 template<typename event_data>
@@ -715,7 +722,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_fvf_vertex(const event_data& evt, int i, in
   // an artifact of colour ordering.
   C coupling {0.0, 1.0};
   bool should_swap {false};
-  if (p2 == GLUON) {
+    if (p2 == GLUON) {
     if (p1 > 0)
       coupling *= -1.0;
   }
@@ -748,7 +755,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_fvf_vertex(const event_data& evt, int i, in
     }
     else {
       evaluate_massive_qgq_vertex_kernel(evt, i, i1, i2, i3, p1, coupling);
-    }
+  }
   }
 }
 
@@ -762,7 +769,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_ffz_vertex(const event_data& evt, int i,
   const Helicity h1 {evt.internal_helicity(block, i1)};
   const Helicity h2 {evt.internal_helicity(block, i2)};
   if (h1 == h2) {
-    evt.internal_ptcl( block, i3, _NO_PTCL);
+    evt.internal_ptcl(block, i3, _NO_PTCL);
     return;
   }
 
@@ -792,7 +799,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_ffv_vertex(const event_data& evt,
   const Helicity h1 {evt.internal_helicity(block, i1)};
   const Helicity h2 {evt.internal_helicity(block, i2)};
   if (h1 == h2) {
-    evt.internal_ptcl( block, i3, _NO_PTCL);
+    evt.internal_ptcl(block, i3, _NO_PTCL);
     return;
   }
   evaluate_massless_ffv_vertex_kernel(evt, i, i1, i2, i3, p3);
@@ -909,10 +916,10 @@ KOKKOS_INLINE_FUNCTION void perform_kernel(const event_data& evt, const int& i,
       for (int i1 {k}; i1 < k + m; i1++) {
         evaluate_3_vertex(evt, i, index(k, i1, d.n), index(i1 + 1, k + m, d.n),
                           current, active_neutral_gauge_boson, d, smprops);
-
+        
         // Iterate possible four vertices.
         for (int i2 {i1 + 1}; i2 < k + m; i2++) {
-          evaluate_4_vertex(evt, i, index(k, i1, d.n), index(i1 + 1, i2, d.n),
+        evaluate_4_vertex(evt, i, index(k, i1, d.n), index(i1 + 1, i2, d.n),
                             index(i2 + 1, k + m, d.n), current);
         }
       }
