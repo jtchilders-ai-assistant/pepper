@@ -14,14 +14,14 @@ PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 #endif
 
-class Flavour_process;
+class Process;
 
 class Pdf_and_alpha_s {
 public:
   Pdf_and_alpha_s(const Settings&, const SM_parameters&);
   bool pdf_enabled() const { return _pdf_enabled; }
   void set_fixed_mu2(double mu2);
-  void update_weights(Event_handle&, Flavour_process&) const;
+  void update_weights(Event_handle&, Process&) const;
 
 private:
   /// (always) constant coupling factors

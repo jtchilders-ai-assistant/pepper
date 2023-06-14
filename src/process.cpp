@@ -508,11 +508,9 @@ bool Process::advance(Event_handle& evt)
     }
   }
 
-  // TODO: Is this really the right place here?
-  update_helicity_selection_weights(evt);
-
   if (_current != _last) {
     evt.proc_idx = _current;
+    update_helicity_selection_weights(evt);
     update_enabled_helicities(evt);
     update_particles(evt);
     _last = _current;

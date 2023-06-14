@@ -8,7 +8,7 @@ void shuffle_z_direction_n(Event_handle& evt, Rng& rng, int n)
       continue;
     if (rng.d() < 0.5) {
       for (int p {0}; p < evt.host.n_ptcl; p++) {
-        evt.host.pz( i, p) =  evt.host.pz( i, p) * -1.0;
+        evt.host.pz(i, p) =  evt.host.pz(i, p) * -1.0;
         // Uncommenting the following line would make this into a 180° rotation
         // about the y axis; however, this should only be relevant for
         // polarised beams. We currently do not support this anyway.

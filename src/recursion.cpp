@@ -56,28 +56,25 @@ void BG_recursion::prepare(Event_handle& evt,
 
 void BG_recursion::reset_internal_currents(Event_handle& evt)
 {
-  Timer timer;
+  Timer currents_timer;
+  const auto& dd = *d;
+  RUN_KERNEL(reset_internal_currents_kernel, evt, dd);
+  reset_internal_currents_duration += currents_timer.elapsed();
+
+  Timer ptcl_timer;
+  RUN_HELICITY_BLOCK_KERNEL(reset_internal_particles_kernel, evt, dd);
+  reset_internal_particle_information_duration += ptcl_timer.elapsed();
+
+  Kokkos::fence();
 
   // After resetting everything to zero, there will be nothing left to re-use.
   min_row = 0;
   min_column = 0;
-  const auto& dd = *d;
-  RUN_KERNEL(reset_internal_currents_kernel, evt, dd);
-  Kokkos::fence();
-
-  reset_internal_currents_duration += timer.elapsed();
 }
 
-void BG_recursion::reset_internal_currents_for_qed_dependants(Event_handle& evt)
+void BG_recursion::reset_internal_currents_for_qed_dependants(
+    Event_handle& evt, const Permutations& perm, int perm_idx)
 {
-  Timer timer;
-
-  // TODO: We only need the particles on the diagonal, perhaps we can get the
-  // information elsewhere (it's just external particle designations with the
-  // permutation applied) instead of triggering a D->H copy here. At least copy
-  // only what we need.
-  evt.pull_internal_particles_from_device();
-
   // We can re-use everything that is not directly affected by the EW
   // propagator; find where that propagator enters the recursion and adapt
   // min_row and min_column accordingly to restrict the recursion to the
@@ -85,7 +82,8 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(Event_handle& evt)
   min_row = 0;
   min_column = 0;
   for (int to {0}; to < h.n - 1; ++to) {
-    const Ptcl_num ptcl {evt.host.internal_ptcl(to)};
+    const int from {perm.get(perm_idx, to + 1)};
+    const Ptcl_num ptcl {evt.host.ptcl(from)};
     if (!is_lepton(ptcl))
       continue;
     min_row = row(to, h.n);
@@ -94,13 +92,18 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(Event_handle& evt)
   }
 
   // Now set everything to zero which has to be recalculated.
+  Timer currents_timer;
   const auto& dd = *d;
   const auto& _min_row = min_row;
   const auto& _min_column = min_column;
   RUN_KERNEL(reset_internal_currents_kernel, evt, dd, _min_row, _min_column);
-  CUDA_CALL(cudaDeviceSynchronize());
+  reset_internal_currents_duration += currents_timer.elapsed();
+  
+  Timer ptcl_timer;
+  RUN_HELICITY_BLOCK_KERNEL(reset_internal_particles_kernel, evt, dd, _min_row, _min_column);
+  reset_internal_particle_information_duration += ptcl_timer.elapsed();
 
-  reset_internal_currents_duration += timer.elapsed();
+  Kokkos::fence();
 }
 
 void BG_recursion::perform(Event_handle& evt) const
@@ -157,6 +160,6 @@ void BG_recursion::update_matrix_elements(
                final_idx, pb, should_resolve_helicity, dd, smprops);
   }
 
-  CUDA_CALL(cudaDeviceSynchronize());
+  Kokkos::fence();
   update_me_duration += timer.elapsed();
 }

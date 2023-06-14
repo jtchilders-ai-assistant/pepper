@@ -10,7 +10,8 @@
 #include <numeric>
 #include <stack>
 
-Permutations::Permutations(const Flavour_process& proc): _perm_size {proc.n_ptcl()},
+Permutations::Permutations(const Flavour_process& proc):
+    _perm_size {proc.n_ptcl()},
     d_permutations(Kokkos::ViewAllocateWithoutInitializing("d_permutations"),0)
 {
   Melia_dyck_words dyck_words {proc};

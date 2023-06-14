@@ -87,12 +87,13 @@ bool Helicity_configurations::advance(Event_handle& evt,
   // We use the first helicity configuration index to decide if we are in a
   // state after being reset or not, see reset(Event_handle&). Also, for
   // non-sampled helicity treatments, we only have one entry anyway.
+  int& main_idx {evt.host.hel_conf_idx(0)};
   switch (_settings.treatment) {
   case Helicity_treatment::summed: {
     do {
-      evt.host.hel_conf_idx(0) = evt.host.hel_conf_idx(0) + 1;
-    } while (evt.host.hel_conf_idx(0) < _n_helicities && !mask.enabled(evt.host.hel_conf_idx(0)));
-    if (evt.host.hel_conf_idx(0) < _n_helicities) {
+      main_idx++;
+    } while (main_idx < _n_helicities && !mask.enabled(main_idx));
+    if (main_idx < _n_helicities) {
       evt.push_helicity_configurations_to_device();
       return true;
     }
@@ -107,7 +108,7 @@ bool Helicity_configurations::advance(Event_handle& evt,
     return true;
   }
   case Helicity_treatment::fixed: {
-    evt.host.hel_conf_idx(0) = fixed_current;
+    main_idx = fixed_current;
     evt.push_helicity_configurations_to_device();
     needs_reset = true;
     return true;

@@ -11,7 +11,6 @@
 
 #if PEPPER_CUDA_FOUND && !FORCE_HOST_RNG
 #include "cuda_utilities.h"
-#include "Kokkos_Core.hpp"
 #include <cuda.h>
 #include <curand.h>
 #include "compiler_warning_macros.h"

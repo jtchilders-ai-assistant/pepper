@@ -1,6 +1,6 @@
 #include "pdf_and_alpha_s.h"
 
-#include "flavour_process.h"
+#include "process.h"
 
 Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
     : g_em {sm.ew.g()},
@@ -35,16 +35,29 @@ void Pdf_and_alpha_s::set_fixed_mu2(double mu2)
 }
 
 void Pdf_and_alpha_s::update_weights(Event_handle& evt,
-                                     Flavour_process& flav_proc) const
+                                     Process& proc) const
 {
+  const auto& flav_proc {proc.current_flavour_process()};
   if (fixed_alpha_s != -1.0) {
     // calculate a fixed alpha_s once and apply to all events in the batch
     const double fac {
         flav_proc.coupling_factor(alpha_to_g(fixed_alpha_s), g_em)};
-    evt.apply_weight_prefactor(fac);
+    // If Chili is used, we will push weights to device later, so we update
+    // them on the host for now; if it is not used, we will use
+    // apply_weight_prefactor, which will dispatch to host/device as
+    // appropriate.
+    // Note that this is a workaround for now, while Chili can not be
+    // be run on the device.
+    if (proc.ps_generator().is_host_only()) {
+      for(int i=0;i<(int)evt.host.w.extent(0);++i)
+        evt.host.w(i) *= fac;
+    }
+    else {
+      evt.apply_weight_prefactor(fac);
+    }
     for (int i {0}; i < evt.host.batch_size; ++i) {
       evt.host.alpha_s(i) = fixed_alpha_s;
-    }
+  }
     // if a fixed alpha_s is applied, and there should be no PDF, we can return
     if (!_pdf_enabled)
       return;
@@ -61,12 +74,16 @@ void Pdf_and_alpha_s::update_weights(Event_handle& evt,
   // correct results, as long as we pull all the data required (and below push
   // back the modified weights).
   // Note that the random numbers should already have been pulled by Generator.
-  evt.pull_x12_from_device();
+  // Note also, if Chili is used, x12 and w is already present on the host and
+  // do not need to be pulled again.
+  if (!proc.ps_generator().is_host_only()) {
+    evt.pull_x12_from_device();
+    evt.pull_weights_from_device();
+  }
   if (fixed_mu2 == -1.0)
     evt.pull_scales_from_device();
-  evt.pull_weights_from_device();
-  for (int i {0}; i < evt.host.batch_size; ++i) {
-    if (evt.w(i) == 0.0)
+  for (int i {0}; i < evt.batch_size(); ++i) {
+    if (evt.host.w(i) == 0.0)
       continue;
 
     // get dynamic or fixed mu2 value
@@ -116,7 +133,10 @@ void Pdf_and_alpha_s::update_weights(Event_handle& evt,
   // Note that we do not push the flav_channel data, because it anyway is only
   // read on the host at this point, specifically by the event writers, that
   // need to know which initial-state flavours to write out.
-  evt.push_weights_to_device();
+  // Note that if Chili is used, we will push later anyway.
+  if (!proc.ps_generator().is_host_only()) {
+    evt.push_weights_to_device();
+  }
 #endif
 }
 

@@ -68,7 +68,6 @@
     }                                                                          \
   }
 #else
-
 #define RUN_KERNEL(KERNEL, EVT, ...)                                           \
   {                                                                            \
     const int batch_size {EVT.host.batch_size};                                \
@@ -82,7 +81,7 @@
 
 // Now, do the same, but to dispatch over helicity blocks.
 #if PEPPER_CUDA_FOUND
-#define RUN_HELICITY_BLOCK_KERNEL(KERNEL, EVT)                                 \
+#define RUN_HELICITY_BLOCK_KERNEL(KERNEL, EVT, ...)                            \
   {                                                                            \
     if (EVT.n_helicity_blocks() >= 256) {                                      \
       PREPEND_D(KERNEL)<<<EVT.n_helicity_blocks() / 256, 256>>>(*EVT.d->d, 0); \
@@ -94,13 +93,13 @@
     }                                                                          \
   }
 #else
-#define RUN_HELICITY_BLOCK_KERNEL(KERNEL, EVT)                                 \
+#define RUN_HELICITY_BLOCK_KERNEL(KERNEL, EVT, ...)                            \
   {                                                                            \
     const int n_helicity_blocks {EVT.host.n_helicity_blocks};                  \
     const auto& _evt = EVT.device;                                             \
     Kokkos::RangePolicy policy(Kokkos::DefaultExecutionSpace(),0,n_helicity_blocks);  \
     Kokkos::parallel_for(__func__,policy, KOKKOS_LAMBDA(const int& block){     \
-      KERNEL(_evt, block);                                                     \
+      KERNEL(_evt, block, ##__VA_ARGS__);                                      \
     });                                                                        \
   }
 #endif

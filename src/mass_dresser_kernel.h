@@ -10,15 +10,16 @@
 #include <vector>
 
 template<typename event_type>
-KOKKOS_INLINE_FUNCTION
-void
+KOKKOS_INLINE_FUNCTION void
 mass_dresser_transform_momenta_kernel(const event_type& evt, int i,
                                       const detail::Mass_dresser_data& data,
                                       const sm_properties& smprop)
 {
   // Transform initial-state momenta
-  evt.pz( i, 0) = (-std::sqrt(evt.pz(i, 0) * evt.pz(i, 0) - smprop.mass(evt.ptcl(0)) * smprop.mass(evt.ptcl(0))));
-  evt.pz( i, 1) = (std::sqrt(evt.pz(i, 1) * evt.pz(i, 1) - smprop.mass(evt.ptcl(1)) * smprop.mass(evt.ptcl(1))));
+  evt.pz(i, 0) = -std::sqrt(evt.pz(i, 0) * evt.pz(i, 0) - 
+                            smprop.mass(evt.ptcl(0)) * smprop.mass(evt.ptcl(0)));
+  evt.pz(i, 1) = std::sqrt(evt.pz(i, 1) * evt.pz(i, 1) - 
+                           smprop.mass(evt.ptcl(1)) * smprop.mass(evt.ptcl(1)));
 
 
   // NOTE: Use final-state rapidity data to store the original energies
@@ -55,9 +56,9 @@ mass_dresser_transform_momenta_kernel(const event_type& evt, int i,
   // Transform massless momenta to massive momenta according to (4.2) in
   // Computer Physics Communications 40 (1986) 359—373
   for (int p {2}; p < evt.n_ptcl; p++) {
-    evt.px(i, p) = (evt.px(i, p)*chi);
-    evt.py(i, p) = (evt.py(i, p)*chi);
-    evt.pz(i, p) = (evt.pz(i, p)*chi);
+    evt.px(i, p) = evt.px(i, p)*chi;
+    evt.py(i, p) = evt.py(i, p)*chi;
+    evt.pz(i, p) = evt.pz(i, p)*chi;
   }
 }
 DEFINE_CUDA_KERNEL_NARGS_2(mass_dresser_transform_momenta_kernel,
@@ -66,8 +67,7 @@ DEFINE_CUDA_KERNEL_NARGS_2(mass_dresser_transform_momenta_kernel,
 
 
 template<typename event_type>
-KOKKOS_INLINE_FUNCTION
-void
+KOKKOS_INLINE_FUNCTION void
 mass_dresser_update_weights_kernel(const event_type& evt, int i,
                                    const detail::Mass_dresser_data& data)
 {
