@@ -82,23 +82,23 @@ void Pdf_and_alpha_s::update_weights(Event_handle& evt,
   }
   if (fixed_mu2 == -1.0)
     evt.pull_scales_from_device();
-  for (int i {0}; i < evt.batch_size(); ++i) {
+  for (int i {0}; i < evt.host.batch_size; ++i) {
     if (evt.host.w(i) == 0.0)
       continue;
 
     // get dynamic or fixed mu2 value
-    const double mu2 {(fixed_mu2 == -1.0) ? evt.mu2(i) : fixed_mu2};
+    const double mu2 {(fixed_mu2 == -1.0) ? evt.host.mu2(i) : fixed_mu2};
 
     if (fixed_alpha_s == -1.0) {
       // evaluate alpha_s and apply
       const double alpha_s {gridpdf->alphasQ2(mu2)};
       const double fac {flav_proc.coupling_factor(alpha_to_g(alpha_s), g_em)};
-      evt.w(i) *= fac;
-      evt.alpha_s(i) = alpha_s;
+      evt.host.w(i) *= fac;
+      evt.host.alpha_s(i) = alpha_s;
     }
 
-    const double x1 {evt.x1(i)};
-    const double x2 {evt.x2(i)};
+    const double x1 {evt.host.x1(i)};
+    const double x2 {evt.host.x2(i)};
 
     if (!_pdf_enabled || (x1 == 1.0 && x2 == 1.0))
       continue;
@@ -113,10 +113,10 @@ void Pdf_and_alpha_s::update_weights(Event_handle& evt,
       xfx_products_sum += xfx_products[j];
     }
 
-    evt.w(i) *= (xfx_products_sum) / (x1 * x1 * x2 * x2);
+    evt.host.w(i) *= (xfx_products_sum) / (x1 * x1 * x2 * x2);
 
     // select flavour process channel according to their PDF weight
-    const double r {evt.r_flav_proc()};
+    const double r {evt.host.r_flav_proc()};
     double selector {0.0};
     for (int j {0}; j < n_channels; ++j) {
       selector += xfx_products[j] / xfx_products_sum;
