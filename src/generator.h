@@ -46,6 +46,9 @@ private:
   void perform_colour_sum(Event_handle&, Helicity_configurations&);
   double prefactor() const;
   void fill_rng(Event_handle&);
+public:
+  void fill_momenta_and_apply_cuts(Event_handle&);
+private:
 
   Process proc;
   Rng rng;
