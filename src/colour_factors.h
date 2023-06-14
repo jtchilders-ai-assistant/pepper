@@ -7,15 +7,15 @@
 #include <string>
 #include <vector>
 
-// #if CUDA_FOUND
-// // see notes on Device_event_data_deleter in event_data.h on why the following
-// // is necessary
-// class Device_colour_factors_data;
-// struct Device_colour_factors_data_deleter
-// {
-//   void operator()(Device_colour_factors_data*);
-// };
-// #endif
+#if PEPPER_CUDA_FOUND
+// see notes on Device_event_data_deleter in event_data.h on why the following
+// is necessary
+class Device_colour_factors_data;
+struct Device_colour_factors_data_deleter
+{
+  void operator()(Device_colour_factors_data*);
+};
+#endif
 
 class Flavour_process;
 struct Settings;
@@ -29,10 +29,10 @@ public:
 private:
   std::vector<double> factors;
   Kokkos::View<double*> d_factors;
-// #if CUDA_FOUND
-//   std::unique_ptr<Device_colour_factors_data,
-//                   Device_colour_factors_data_deleter> d;
-// #endif
+#if PEPPER_CUDA_FOUND
+  std::unique_ptr<Device_colour_factors_data,
+                  Device_colour_factors_data_deleter> d;
+#endif
 };
 
 #endif

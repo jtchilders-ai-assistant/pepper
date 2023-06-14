@@ -69,7 +69,7 @@ void cuts_kernel(const evt_type& evt, int i,
   for (int p {2}; p < n_ptcl; p++) {
     for (int other_p {p + 1}; other_p < n_ptcl; other_p++) {
       // only check dR between jets
-      if (!(is_jet(evt.ptcl(p)) && is_jet(evt.ptcl(other_p - 2))))
+      if (!(is_jet(evt.ptcl(p)) && is_jet(evt.ptcl(other_p))))
         continue;
       const double dy = evt.y(i, p - 2) - evt.y(i, other_p - 2);
       // calculate dphi (wrapping around the circle, i.e. the absolute

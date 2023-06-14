@@ -28,6 +28,6 @@ void Cuts::fill(Event_handle& evt) const
   Timer timer;
   const auto& dd = *data;
   RUN_KERNEL(cuts_kernel, evt, dd);
-  CUDA_CALL(cudaDeviceSynchronize());
+  Kokkos::fence();
   kernel_duration += timer.elapsed();
 }
