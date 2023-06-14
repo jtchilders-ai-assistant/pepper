@@ -102,8 +102,7 @@ void Generator::find_active_helicity_configurations()
     // process. Hence let's fill it and check cuts once for all of them.
     proc.reset();
     proc.advance(_evt);
-    proc.ps_generator().fill_momenta(_evt);
-    cuts.fill(_evt);
+    fill_momenta_and_apply_cuts(_evt);
     const int n_passed = _evt.n_nonzero();
     if (!n_passed) {
       b--;
@@ -196,6 +195,24 @@ void Generator::fill_rng(Event_handle& _evt)
 #endif
 }
 
+void Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
+{
+  proc.ps_generator().fill_momenta(_evt);
+  if (proc.ps_generator().is_host_only()) {
+    // For now, Chili is run on the CPU, so we need to push the momenta
+    // to the device (where they are used by the cuts kernel next in the
+    // pipeline).
+    _evt.push_momenta_to_device();
+    // For now, x1 and x2 are probably never used on the device,
+    // since we still evaluate PDFs on the host, exclusively.
+    // So strictly speaking, it is not necessary to push them.
+    // However, it will be necessary when we get there,
+    // so let's keep it to prevent surprises.
+    _evt.push_x12_to_device();
+  }
+  cuts.fill(_evt);
+}
+
 void Generator::optimise_event_generation()
 {
   if (proc.is_optimised_for_event_generation())
@@ -219,8 +236,7 @@ void Generator::optimise_event_generation()
       proc.reset_me2(evt);
 
       for (proc.reset(); proc.advance(evt);) {
-        proc.ps_generator().fill_momenta(evt);
-        cuts.fill(evt);
+        fill_momenta_and_apply_cuts(evt);
         int n_passed = evt.n_nonzero();
         // TODO: Add shortcut in case there are zero events that passed the cuts.
         if (n_passed != 0) {
@@ -269,9 +285,12 @@ void Generator::optimise_event_generation()
 
   } // end iter loop
 
+  // finalise
   proc.set_selection_weights_from_variances();
-
   proc.stop_optimisation();
+
+  // reset everything
+  proc.full_reset();
 
   VERBOSE("Done");
 }
@@ -291,7 +310,9 @@ void Generator::setup_and_optimise_event_unweighting()
   double n_nonzero_min {ps_settings.integration.n_nonzero_min};
 
   Timer timer;
-  for (int n_iter {0}; n_iter < ps_settings.integration.n_iter; n_iter++) {
+  for (int n_iter {0};
+       n_iter < ps_settings.integration.n_iter || !integrator.has_saturated();
+       n_iter++) {
 
     proc.start_iteration();
 
@@ -300,8 +321,7 @@ void Generator::setup_and_optimise_event_unweighting()
       proc.reset_me2(evt);
 
       for (proc.reset(); proc.advance(evt);) {
-        proc.ps_generator().fill_momenta(evt);
-        cuts.fill(evt);
+        fill_momenta_and_apply_cuts(evt);
         int n_passed = evt.n_nonzero();
         if (n_passed != 0) {
           evaluate_points(evt);
@@ -393,8 +413,7 @@ MC_result Generator::generate_batches(int n_batches)
 
     for (proc.reset(); proc.advance(evt);) {
 
-      proc.ps_generator().fill_momenta(evt);
-      cuts.fill(evt);
+      fill_momenta_and_apply_cuts(evt);
       n_passed = evt.n_nonzero();
       n_nonzero = n_passed;
       if (n_passed != 0) {
@@ -519,10 +538,21 @@ void Generator::evaluate_points(Event_handle& _evt)
 {
   scale_setter->fill_scales(_evt);
 
+  if (proc.ps_generator().is_host_only()) {
+    // For now, Chili is run on the host only, so we need to pull the weights
+    // first, which have been updated on the device e.g. when applying the
+    // phase-space cuts.
+    // Note that we do this regardless of me2_only, because we need the weights
+    // also for applying PDF/AlphaS below, which is also host-only for now.
+    _evt.pull_weights_from_device();
+  }
   if (!me2_only) {
     proc.ps_generator().update_weights(_evt);
   }
-  pdf_and_alpha_s.update_weights(_evt, proc.current_flavour_process());
+  pdf_and_alpha_s.update_weights(_evt, proc);
+  if (proc.ps_generator().is_host_only()) {
+    _evt.push_weights_to_device();
+  }
 
   if (should_precalculate_all_external_states) {
     hel_conf.precalculate_all_external_states(_evt);
@@ -558,7 +588,8 @@ void Generator::perform_colour_sum(Event_handle& _evt,
           bg.reset_internal_currents(_evt);
         }
         else {
-          bg.reset_internal_currents_for_qed_dependants(_evt);
+          bg.reset_internal_currents_for_qed_dependants(
+              _evt, proc.permutations(), perm_idx);
         }
         bg.perform(_evt);
         bg.update_matrix_elements(_evt, _hel_conf, proc.permutations(),
