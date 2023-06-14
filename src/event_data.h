@@ -49,7 +49,7 @@ public:
   void apply_weight_prefactor(double);
 
   KOKKOS_INLINE_FUNCTION int flav_channel(const int& evt) const { return flav_channels[evt]; }
-  KOKKOS_INLINE_FUNCTION void set_flav_channel(const int& evt, const int& i) { flav_channels[evt] = i; }
+  void set_flav_channel(const int& evt, const int& i) { flav_channels[evt] = i; }
 
   void reset_me(int perm);
   void reset_alt_me(int perm);
@@ -86,7 +86,7 @@ public:
     int num_nonzero = n_nonzero();
 
     // create buffers to hold non-zero values on device side
-    const int buffer_size = int(device.w.extent(0) * 0.05) + 1;
+    // const int buffer_size = int(device.w.extent(0) * 0.05) + 1;
     Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_me2(Kokkos::ViewAllocateWithoutInitializing("buffer_me2"),num_nonzero);
     Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_w(Kokkos::ViewAllocateWithoutInitializing("buffer_w"),num_nonzero);
     Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_e(Kokkos::ViewAllocateWithoutInitializing("buffer_e"),num_nonzero,host.e.extent(1));
@@ -155,6 +155,9 @@ public:
     Kokkos::deep_copy(host.x1,device.x1);
     Kokkos::deep_copy(host.x2,device.x2);
   };
+  void pull_scales_from_device(){
+    Kokkos::deep_copy(host.mu2,device.mu2);
+  };
   void pull_momenta_from_device(){
     Kokkos::deep_copy(host.e,device.e);
     Kokkos::deep_copy(host.px,device.px);
@@ -189,6 +192,16 @@ public:
 
   void push_random_numbers_to_device() {Kokkos::deep_copy(device._r,host._r);};
   void push_weights_to_device() {Kokkos::deep_copy(device.w,host.w);};
+  void push_x12_to_device(){
+    Kokkos::deep_copy(device.x1,host.x1);
+    Kokkos::deep_copy(device.x2,host.x2);
+  };
+  void push_momenta_to_device(){
+    Kokkos::deep_copy(device.e,host.e);
+    Kokkos::deep_copy(device.px,host.px);
+    Kokkos::deep_copy(device.py,host.py);
+    Kokkos::deep_copy(device.pz,host.pz);
+  };
   void push_currents_to_device() {
     Kokkos::deep_copy(device._c0,host._c0);
     Kokkos::deep_copy(device._c1,host._c1);
@@ -198,7 +211,9 @@ public:
   void push_particles_to_device() {
     Kokkos::deep_copy(device.ptcl,host.ptcl);
   };
-  void push_internal_particles_to_device() {};
+  void push_internal_particles_to_device() {
+    Kokkos::deep_copy(device.ptcl,host.ptcl);
+  };
   void push_helicities_to_device() {
     Kokkos::deep_copy(device.hels,host.hels);
   };
