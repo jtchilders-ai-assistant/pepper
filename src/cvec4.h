@@ -110,6 +110,15 @@ struct Scl_cvec4 : std::array<C, 4> {
   {
     return o << "(" << v[0] << ", " << v[1] << ", " << v[2] << ", " << v[3] << ")";
   }
+
+  KOKKOS_INLINE_FUNCTION void print() const{
+    printf("( {%10.3g,%10.3g}, {%10.3g,%10.3g}, {%10.3g,%10.3g}, {%10.3g,%10.3g} )",
+      (*this)[0].real(),(*this)[0].imag(),
+      (*this)[1].real(),(*this)[1].imag(),
+      (*this)[2].real(),(*this)[2].imag(),
+      (*this)[3].real(),(*this)[3].imag()
+    );
+  }
   
 };
 
