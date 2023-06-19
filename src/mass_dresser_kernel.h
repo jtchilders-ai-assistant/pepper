@@ -28,7 +28,7 @@ mass_dresser_transform_momenta_kernel(const event_type& evt, int i,
   // can also be sure that a cudaDeviceSynchronize will happen in between,
   // because the cuts kernel will need this to access the final momenta.
   for (int p {2}; p < evt.n_ptcl; p++) {
-    evt.y(i, p) = evt.e(i, p) * evt.e(i, p);
+    evt.y(i, p - 2) = evt.e(i, p) * evt.e(i, p);
   }
 
   // Numerically determine chi of (4.2) in Computer Physics Communications 40
@@ -41,9 +41,9 @@ mass_dresser_transform_momenta_kernel(const event_type& evt, int i,
     const double chi2 {chi * chi};
     for (int p {2}; p < evt.n_ptcl; p++) {
       evt.e(i, p) =
-          std::sqrt(smprop.mass(evt.ptcl(p)) * smprop.mass(evt.ptcl(p)) + chi2 * evt.y(i, p));
+          std::sqrt(smprop.mass(evt.ptcl(p)) * smprop.mass(evt.ptcl(p)) + chi2 * evt.y(i, p - 2));
       f0 += evt.e(i, p);
-      g0 += evt.y(i, p) / evt.e(i, p);
+      g0 += evt.y(i, p - 2) / evt.e(i, p);
     }
     if (std::abs(f0) < data.accuracy)
       break;
@@ -56,9 +56,9 @@ mass_dresser_transform_momenta_kernel(const event_type& evt, int i,
   // Transform massless momenta to massive momenta according to (4.2) in
   // Computer Physics Communications 40 (1986) 359—373
   for (int p {2}; p < evt.n_ptcl; p++) {
-    evt.px(i, p) = evt.px(i, p)*chi;
-    evt.py(i, p) = evt.py(i, p)*chi;
-    evt.pz(i, p) = evt.pz(i, p)*chi;
+    evt.px(i, p) *= chi;
+    evt.py(i, p) *= chi;
+    evt.pz(i, p) *= chi;
   }
 }
 DEFINE_CUDA_KERNEL_NARGS_2(mass_dresser_transform_momenta_kernel,
