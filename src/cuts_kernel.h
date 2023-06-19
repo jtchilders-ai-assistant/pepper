@@ -7,11 +7,12 @@
 #include "sm.h"
 #include <cmath>
 
-template <typename evt_type>
+template <typename evt_type, typename cuts_type>
 KOKKOS_INLINE_FUNCTION
 void cuts_kernel(const evt_type& evt, int i,
-                        const detail::Cuts_data& cuts)
-{
+                        const cuts_type& in_cuts)
+{ 
+  const auto& cuts = in_cuts();
   evt.w(i) = 1.0;
 
   // check if momentum is valid

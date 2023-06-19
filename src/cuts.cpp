@@ -6,15 +6,11 @@
 #include "kernel_macros.h"
 #include "timing.h"
 
-Cuts::Cuts(detail::Cuts_data _data)
-{
-#if PEPPER_CUDA_FOUND
-  CUDA_CALL(cudaMalloc((void**)&data, sizeof(detail::Cuts_data)));
-  CUDA_CALL(cudaMemcpy(data, &_data, sizeof(detail::Cuts_data),
-                       cudaMemcpyHostToDevice));
-#else
-  data = std::make_unique<detail::Cuts_data>(_data);
-#endif
+Cuts::Cuts(detail::Cuts_data _data):
+    d_data(Kokkos::ViewAllocateWithoutInitializing("cuts_data")),
+    h_data(Kokkos::create_mirror_view(d_data)) {
+  h_data() = _data;
+  Kokkos::deep_copy(d_data,h_data);
 }
 
 Cuts::~Cuts()
@@ -25,8 +21,8 @@ Cuts::~Cuts()
 void Cuts::fill(Event_handle& evt) const
 {
   Timer timer;
-  const auto& dd = *data;
-  RUN_KERNEL(cuts_kernel, evt, dd);
+  const auto& data = d_data;
+  RUN_KERNEL(cuts_kernel, evt, data);
   Kokkos::fence();
   kernel_duration += timer.elapsed();
 }

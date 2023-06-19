@@ -2,6 +2,7 @@
 #define PEPPER_CUTS_H
 
 #include "config.h"
+#include "Kokkos_Core.hpp"
 #include "math.h"
 #include <memory>
 
@@ -26,11 +27,9 @@ struct Cuts {
   void fill(Event_handle&) const;
 
 private:
-#if PEPPER_CUDA_FOUND
-  detail::Cuts_data* data;
-#else
-  std::unique_ptr<detail::Cuts_data> data;
-#endif
+  // std::unique_ptr<detail::Cuts_data> data;
+  Kokkos::View<detail::Cuts_data> d_data;
+  Kokkos::View<detail::Cuts_data,Kokkos::HostSpace> h_data;
 
   mutable double kernel_duration {0};
 };
