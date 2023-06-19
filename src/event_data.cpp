@@ -47,9 +47,7 @@ Event_handle::Event_handle(const Process& proc_group,
 
   detail::configure_matrix_element_counts(host, hel_settings);
 
-#if !PEPPER_CUDA_FOUND
   detail::configure_storage(host, hel_settings.treatment);
-#endif
   detail::configure_particle_and_helicity_storage(host, hel_settings.treatment);
   detail::configure_weight_and_me2_storage(host);
   detail::configure_scale_storage(host);
@@ -63,9 +61,6 @@ Event_handle::Event_handle(const Process& proc_group,
   // device.
   flav_channels.resize(_batch_size, 0);
 }
-
-#if !PEPPER_CUDA_FOUND
-
 
 double Event_handle::xs_sum() const
 {
@@ -119,26 +114,17 @@ void Event_handle::reset_alt_me(int perm)
   });
 }
 
-#endif
-
 void Event_handle::debug_w(const int& evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
-#if PEPPER_CUDA_FOUND
-  DEBUG("Weight for evt ", evt + 1, "/", host.batch_size, " is on device");
-#else
   DEBUG("Weight for evt ", evt + 1, "/", host.batch_size, " = ", host.w(evt));
-#endif
 }
 
 void Event_handle::debug_r(const int& evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
-#if PEPPER_CUDA_FOUND
-  DEBUG("Random numbers for evt ", evt + 1, "/", host.batch_size, " are on device");
-#else
   DEBUG("Random numbers for evt ", evt + 1, "/", host.batch_size, ':');
   for (int ptcl {2}; ptcl < host.n_ptcl; ++ptcl) {
     DEBUG("p #", ptcl, " = ", host.r_rambo(evt, ptcl, 0));
@@ -149,30 +135,22 @@ void Event_handle::debug_r(const int& evt)
   for (int i {0}; i < host.n_helicity_blocks; ++i) {
     DEBUG("h #", i, " = ", host.r_hel(i));
   }
-#endif
 }
 
 void Event_handle::debug_p(const int& evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
-#if PEPPER_CUDA_FOUND
-  DEBUG("Momenta for evt ", evt + 1, "/", host.batch_size, " are on device");
-#else
   DEBUG("External momenta for evt ", evt + 1, "/", host.batch_size, ':');
   for (int ptcl {0}; ptcl < host.n_ptcl; ++ptcl) {
     DEBUG("p #", ptcl, " = ", host.p(evt, ptcl), ", m = ", host.p(evt, ptcl).signed_abs());
   }
-#endif
 }
 
 void Event_handle::debug_c(const int& evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
-#if PEPPER_CUDA_FOUND
-  DEBUG("Currents for evt ", evt + 1, "/", host.batch_size, " are on device");
-#else
   if (host.n_external_helicity_states == host.n_ptcl) {
     // For each particle, only a single helicity has been stored. This means
     // that we are dealing with a random sample of helicities or a fixed
@@ -196,7 +174,6 @@ void Event_handle::debug_c(const int& evt)
       }
     }
   }
-#endif
 }
 
 void Event_handle::debug_internal_c(const int& evt)
@@ -216,15 +193,11 @@ void Event_handle::debug_me(const int& evt)
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
-#if PEPPER_CUDA_FOUND
-  DEBUG("Matrix elements for evt ", evt + 1, "/", host.batch_size, " are on device");
-#else
   DEBUG("Matrix elements:");
   for (int p {0}; p < host.n_perm; ++p) {
     C me {host.me_real(evt, p), host.me_imag(evt, p)};
     DEBUG("perm #", p, " = ", me);
   }
-#endif
 }
 
 std::ostream& operator<<(std::ostream& os, const Event_handle& evt)
@@ -247,10 +220,8 @@ std::ostream& operator<<(std::ostream& os, const Event_handle& evt)
   // os << "   pz: " << evt.host.pz << '\n';
   // os << "   x1: " << evt.host.x1 << '\n';
   // os << "   x2: " << evt.host.x2 << '\n';
-#if !PEPPER_CUDA_FOUND
   // os << "    y: " << evt.host.y << '\n';
   // os << "  phi: " << evt.host.phi << '\n';
-#endif
   // os << "   c0: " << evt.host.c0 << '\n';
   // os << "   c1: " << evt.host.c1 << '\n';
   // os << "   c2: " << evt.host.c2 << '\n';

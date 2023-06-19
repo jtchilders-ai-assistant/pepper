@@ -13,22 +13,6 @@
 
 #define HELICITY_BLOCK_SIZE 32
 
-#if PEPPER_CUDA_FOUND
-// We are trying to get away with a unique_ptr to a forward declaration Device_event_data,
-// because it requires a CUDA compiler to compile,
-// and we prefer to compile as much with the host compiler as possible.
-// We an use example code for the PIMPL idiom to make this work:
-// https://en.cppreference.com/w/cpp/language/pimpl
-// However, for GCC < 9.2 this does not work due to a compiler bug.
-// The workaround is to define a custom deleter function, see:
-// https://stackoverflow.com/questions/58375922/compile-error-with-gcc-when-in-class-initializing-unique-ptr-of-incomplete-type?rq=1
-class Device_event_data;
-struct Device_event_data_deleter
-{
-  void operator()(Device_event_data*);
-};
-#endif
-
 class Process;
 
 class Event_handle {
@@ -231,9 +215,6 @@ public:
 
   Event_data<Kokkos::DefaultExecutionSpace::memory_space> device;
   Event_data<Kokkos::HostSpace> host;
-#if PEPPER_CUDA_FOUND
-  std::unique_ptr<Device_event_data, Device_event_data_deleter> d;
-#endif
 
 private:
   // void initialise_host_data(const Process&, const Helicity_settings&,
