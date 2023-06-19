@@ -9,30 +9,6 @@
 #include <vector>
 #include <type_traits>
 
-
-// template <typename MemSpace> 
-// struct Local_event_data{
-//     Kokkos::View<int*, MemSpace> x;
-//     Kokkos::View<double*, MemSpace> y;
-
-//     Local_event_data(const int N): x(Kokkos::ViewAllocateWithoutInitializing("x"),N),
-//     	        y(Kokkos::ViewAllocateWithoutInitializing("y"),N){};
-//     template <typename T>
-//     Local_event_data(const Local_event_data<T>& lh):
-//     	        x(Kokkos::create_mirror_view(T(),lh.x)),
-//     	        y(Kokkos::create_mirror_view(T(),lh.y)){};
-// };
-
-// class EventData{
-//     Local_event_data<Kokkos::DefaultExecutionSpace::memory_space> devdata;
-//     Local_event_data<Kokkos::HostSpace> hstdata;
-
-//     EventData(): devdata(10), hstdata(devdata) {};
-
-//     void push_x_to_device(){Kokkos::deep_copy(devdata.x,hstdata.x);};
-//     void pull_x_to_host(){Kokkos::deep_copy(devdata.y,hstdata.y);};
-// };
-
 template <typename MemSpace> 
 struct Event_data {
 
@@ -73,7 +49,6 @@ struct Event_data {
       me_imag(Kokkos::ViewAllocateWithoutInitializing("me_imag"),0,0),
       me2(Kokkos::ViewAllocateWithoutInitializing("me2"),0)
 
-  // flav_channels(Kokkos::ViewAllocateWithoutInitializing("flav_channels"),0)
   {
     Kokkos::deep_copy(max_overweight,1.0);
     
@@ -205,10 +180,8 @@ struct Event_data {
 
   // Weights
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> w;
-// #if !PEPPER_CUDA_FOUND
   Kokkos::View<int,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> n_overweight;
   Kokkos::View<double,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> max_overweight;
-// #endif
 
   // Random numbers
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> _r;
@@ -222,39 +195,21 @@ struct Event_data {
   // Longitudinal momentum fractions
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> x1;
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> x2;
-  // Kokkos::vector<double> x1;
-  // Kokkos::vector<double> x2;
 
   // Scale factors
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> mu2;
 
   // Dynamic coupling factors
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> alpha_s;
-// #if !PEPPER_CUDA_FOUND
   // Rapidities and azimuthal angles of final-state particles
   Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> y;
   Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> phi;
-  // Kokkos::vector<double> y;
-  // Kokkos::vector<double> phi;
-// #endif
 
   // Currents
   Kokkos::View<C**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> _c0;
   Kokkos::View<C**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> _c1;
   Kokkos::View<C**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> _c2;
   Kokkos::View<C**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> _c3;
-  // Kokkos::vector<C> c0;
-  // Kokkos::vector<C> c1;
-  // Kokkos::vector<C> c2;
-  // Kokkos::vector<C> c3;
-
-  // Particle types and helicities
-  // Kokkos::vector<Ptcl_num> ptcl;
-  // Kokkos::vector<Helicity> hels;
-  // Kokkos::vector<int> hel_conf_idx;
-  // Kokkos::vector<int> active_hel_conf_idx;
-  // Kokkos::vector<int> active_hels;
-  // Kokkos::vector<double> hel_selection_weights;
   Kokkos::View<Ptcl_num*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> ptcl;
   Kokkos::View<Helicity*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> hels;
   Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> hel_conf_idx;
@@ -264,11 +219,8 @@ struct Event_data {
   
 
   // Matrix elements
-  // Kokkos::vector<double> me_real;
-  // Kokkos::vector<double> me_imag;
   Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> me_real;
   Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> me_imag;
-  // Kokkos::vector<double> me2;
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> me2;
 
 
