@@ -6,24 +6,18 @@
 #include <cassert>
 #include <vector>
 
-#if PEPPER_CUDA_FOUND
-#include "compiler_warning_macros.h"
-PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
-#include <thrust/complex.h>
-#include <thrust/swap.h>
-PEPPER_SUPPRESS_COMMON_WARNINGS_POP
-namespace Complex = thrust;
-#pragma GCC diagnostic ignored "-Wliteral-suffix"
-KOKKOS_INLINE_FUNCTION Complex::complex<double> operator""i(unsigned long long d)
-{
-  return Complex::complex<double> {0.0, static_cast<double>(d)};
-}
-KOKKOS_INLINE_FUNCTION Complex::complex<double> operator""i(long double d)
-{
-  return Complex::complex<double> {0.0, static_cast<double>(d)};
-}
-#pragma GCC diagnostic pop
-#else
+// TODO: Can these be used with Kokkos::complex?
+// #pragma GCC diagnostic ignored "-Wliteral-suffix"
+// KOKKOS_INLINE_FUNCTION Complex::complex<double> operator""i(unsigned long long d)
+// {
+//   return Complex::complex<double> {0.0, static_cast<double>(d)};
+// }
+// KOKKOS_INLINE_FUNCTION Complex::complex<double> operator""i(long double d)
+// {
+//   return Complex::complex<double> {0.0, static_cast<double>(d)};
+// }
+// #pragma GCC diagnostic pop
+
 #include "Kokkos_Complex.hpp"
 namespace Complex = Kokkos;
 using namespace std::complex_literals;
@@ -35,7 +29,7 @@ namespace Kokkos{
     b = aa;
   }
 }
-#endif
+
 using C = Complex::complex<double>;
 
 struct MC_result {

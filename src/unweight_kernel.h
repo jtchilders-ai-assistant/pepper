@@ -16,10 +16,8 @@ KOKKOS_INLINE_FUNCTION void unweight_kernel(const event_data& evt, int i,
   double rel_w {evt.w(i) * evt.me2(i) / w_max};
   double sign {rel_w < 0.0 ? -1.0 : 1.0};
   rel_w = std::abs(rel_w);
-#if !PEPPER_CUDA_FOUND
   if (rel_w > 1.0)
     evt.record_overweight(rel_w);
-#endif
   if (evt.r_unweighting(i) < rel_w) {
     // TODO: Because w_max and me2 include the selection weight factor from the
     // process selection, we can not set w = w_max / me2, because this factor
