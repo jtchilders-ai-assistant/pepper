@@ -43,13 +43,20 @@ private:
   template <typename T> void fill_d(T& v)
   {
     Timer timer;
-#if CUDA_FOUND && !FORCE_HOST_RNG
     const size_t n = v.size();
+#if CUDA_FOUND && !FORCE_HOST_RNG
     double* devData = thrust::raw_pointer_cast(&v[0]);
     CURAND_CALL(curandGenerateUniformDouble(curand_gen, devData, n));
     CUDA_CALL(cudaDeviceSynchronize());
+#elif CUDA_FOUND && FORCE_HOST_RNG
+    // first fill a host vector to avoid an element-wise copying of random
+    // numbers to the device
+    std::vector<double> v_h(n);
+    for (size_t i {0}; i < n; ++i) {
+      v_h[i] = d();
+    }
+    v = v_h;
 #else
-    const size_t n = v.size();
     for (size_t i {0}; i < n; ++i) {
       v[i] = d();
     }
