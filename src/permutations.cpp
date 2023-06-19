@@ -163,7 +163,3 @@ void Permutations::append_full_permutations_for_melia_permuation(
   qed_permutation_counts.push_back(insertion_points.size());
 }
 
-// #if !PEPPER_CUDA_FOUND
-// const Permutations_t* Permutations::h_or_d() const { return this; }
-// void Permutations::initialise_device_data() {}
-// #endif
