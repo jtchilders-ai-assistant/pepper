@@ -3,7 +3,6 @@
 
 #include "cuda_utilities.h"
 #include "cuts.h"
-#include "device_event_data.cuh"
 #include "event_data.h"
 #include "kernel_macros.h"
 #include "sm.h"

@@ -2,7 +2,6 @@
 #define PEPPER_COLOUR_SUMMER_KERNEL_H
 
 #include "cuda_utilities.h"
-#include "device_event_data.cuh"
 #include "event_data.h"
 #include "kernel_macros.h"
 

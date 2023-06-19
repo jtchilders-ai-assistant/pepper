@@ -1,8 +1,6 @@
 #ifndef PEPPER_MASSLESS_RAMBO_KERNEL_H
 #define PEPPER_MASSLESS_RAMBO_KERNEL_H
 
-#include "cuda_utilities.h"
-#include "device_event_data.cuh"
 #include "event_data.h"
 #include "kernel_macros.h"
 #include "math.h"

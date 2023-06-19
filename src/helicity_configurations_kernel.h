@@ -2,7 +2,6 @@
 #define PEPPER_HELICITY_CONFIGURATIONS_KERNEL_H
 
 #include "cuda_utilities.h"
-#include "device_event_data.cuh"
 #include "event_data.h"
 #include "external_state_builders.h"
 #include "helicity.h"
