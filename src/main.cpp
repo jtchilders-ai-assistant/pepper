@@ -53,7 +53,7 @@ int main(int argc, char* argv[])
     Settings s;
     s.read(argc, argv);
     Msg::configure(s);
-    cuda_set_device(s.device_id);
+    // cuda_set_device(s.device_id);
 
     if (Mpi::is_main_rank())
       Msg::print_banner();
