@@ -1,7 +1,7 @@
 #ifndef PEPPER_FLOATING_POINT_COMPARISONS_H
 #define PEPPER_FLOATING_POINT_COMPARISONS_H
 
-#include "cuda_utilities.h"
+
 #include "math.h"
 
 struct is_nonzero {

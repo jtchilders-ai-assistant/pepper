@@ -2,7 +2,7 @@
 #define PEPPER_HELICITY_H
 
 #include "Kokkos_Core.hpp"
-#include "cuda_utilities.h"
+
 #include <cassert>
 #include <iostream>
 

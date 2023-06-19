@@ -7,7 +7,7 @@
 
 #include "Kokkos_Core.hpp"
 #include "config.h"
-#include "cuda_utilities.h"
+
 #include "math.h"
 
 constexpr inline int QCD_NC {3};

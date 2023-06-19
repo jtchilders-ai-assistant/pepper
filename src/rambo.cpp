@@ -1,5 +1,5 @@
 #include "rambo.h"
-#include "cuda_utilities.h"
+
 #include "event_data.h"
 #include "kernel_macros.h"
 #include "mass_dresser_kernel.h"

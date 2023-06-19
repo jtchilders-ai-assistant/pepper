@@ -1,7 +1,7 @@
 #ifndef PEPPER_MASS_DRESSER_KERNEL_H
 #define PEPPER_MASS_DRESSER_KERNEL_H
 
-#include "cuda_utilities.h"
+
 #include "event_data.h"
 #include "kernel_macros.h"
 #include "rambo.h"

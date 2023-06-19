@@ -15,7 +15,7 @@ using Vec4 = Scl_vec4;
 
 #endif
 
-#include "cuda_utilities.h"
+
 #include "vec3.h"
 #include <array>
 #include <cmath>

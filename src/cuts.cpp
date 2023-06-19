@@ -1,6 +1,6 @@
 #include "cuts.h"
 #include "config.h"
-#include "cuda_utilities.h"
+
 #include "cuts_kernel.h"
 #include "event_data.h"
 #include "kernel_macros.h"

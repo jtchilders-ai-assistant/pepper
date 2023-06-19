@@ -1,7 +1,7 @@
 #ifndef PEPPER_RECURSION_KERNEL_H
 #define PEPPER_RECURSION_KERNEL_H
 
-#include "cuda_utilities.h"
+
 // #include "device_event_data.cuh"
 // #include "device_permutations.cuh"
 #include "event_data.h"

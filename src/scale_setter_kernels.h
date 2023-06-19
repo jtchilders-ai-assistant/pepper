@@ -1,7 +1,7 @@
 #ifndef SCALE_SETTER_KERNEL_H
 #define SCALE_SETTER_KERNEL_H
 
-#include "cuda_utilities.h"
+
 #include "event_data.h"
 #include "kernel_macros.h"
 

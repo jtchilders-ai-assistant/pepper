@@ -2,7 +2,7 @@
 #define GENERATOR_KERNEL_H
 
 #include "config.h"
-#include "cuda_utilities.h"
+
 #include "event_data.h"
 #include "kernel_macros.h"
 

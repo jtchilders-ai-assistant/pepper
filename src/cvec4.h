@@ -15,7 +15,7 @@ using CVec4 = Scl_cvec4;
 
 #endif
 
-#include "cuda_utilities.h"
+
 #include "math.h"
 #include "vec4.h"
 #include "weyl.h"

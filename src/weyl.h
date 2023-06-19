@@ -2,7 +2,7 @@
 #define PEPPER_WEYL_H
 
 #include "helicity.h"
-#include "cuda_utilities.h"
+
 #include "vec4.h"
 #include "floating_point_comparisons.h"
 #include <cassert>

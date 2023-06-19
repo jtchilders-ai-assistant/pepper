@@ -2,7 +2,7 @@
 #define PEPPER_EVENT_DATA_H
 
 #include "config.h"
-#include "cuda_utilities.h"
+
 #include "cvec4.h"
 #include "helicity_configurations.h"
 #include "host_event_data.h"

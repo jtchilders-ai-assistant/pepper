@@ -2,7 +2,7 @@
 #define PEPPER_VEC3_H
 
 #include "Kokkos_Core.hpp"
-#include "cuda_utilities.h"
+
 #include <array>
 #include <cmath>
 

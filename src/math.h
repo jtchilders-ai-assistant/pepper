@@ -2,7 +2,7 @@
 #define PEPPER_MATH_H
 
 #include "config.h"
-#include "cuda_utilities.h"
+
 #include <cassert>
 #include <vector>
 

@@ -1,7 +1,6 @@
 #ifndef PEPPER_CUTS_KERNEL_H
 #define PEPPER_CUTS_KERNEL_H
 
-#include "cuda_utilities.h"
 #include "cuts.h"
 #include "event_data.h"
 #include "kernel_macros.h"

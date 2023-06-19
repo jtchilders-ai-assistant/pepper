@@ -1,7 +1,7 @@
 #ifndef PEPPER_HELICITY_CONFIGURATIONS_KERNEL_H
 #define PEPPER_HELICITY_CONFIGURATIONS_KERNEL_H
 
-#include "cuda_utilities.h"
+
 #include "host_event_data.h"
 #include "kernel_macros.h"
 

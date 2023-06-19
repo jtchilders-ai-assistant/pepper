@@ -1,4 +1,4 @@
-#include "cuda_utilities.h"
+
 #include "generator.h"
 #include "mpi.h"
 #include "paths.h"
