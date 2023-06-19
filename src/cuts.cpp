@@ -19,7 +19,6 @@ Cuts::Cuts(detail::Cuts_data _data)
 
 Cuts::~Cuts()
 {
-  CUDA_CALL(cudaFree(data));
   Timing::register_duration("Phase-space cuts", kernel_duration);
 }
 
