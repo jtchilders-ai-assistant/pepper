@@ -50,7 +50,7 @@ void BG_recursion::prepare(Event_handle& evt,
   RUN_KERNEL(prepare_momenta_kernel, evt, perm_idx, _perm, perm_size, dd);
   RUN_KERNEL(prepare_currents_kernel, evt, perm_idx,
              should_resolve_helicity, _perm, perm_size, dd, smprops);
-  CUDA_CALL(cudaDeviceSynchronize());
+  Kokkos::fence();
   prepare_duration += timer.elapsed();
 }
 
@@ -116,7 +116,7 @@ void BG_recursion::perform(Event_handle& evt) const
   const auto& _active_neutral_gauge_boson = active_neutral_gauge_boson;
   RUN_KERNEL(perform_kernel, evt, dd, _min_row, _min_column,
              _active_neutral_gauge_boson,smprops);
-  CUDA_CALL(cudaDeviceSynchronize());
+  Kokkos::fence();
 
   perform_duration += timer.elapsed();
 }
