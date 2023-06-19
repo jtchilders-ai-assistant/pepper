@@ -102,7 +102,6 @@ Mass_dresser::Mass_dresser(const Flavour_process& proc, double e_cms)
 
 Mass_dresser::~Mass_dresser()
 {
-  CUDA_CALL(cudaFree(data));
   Timing::register_duration("Rambo massive momenta transformation",
                             transform_momenta_duration);
   Timing::register_duration("Rambo massive weight update",

@@ -24,7 +24,6 @@ BG_recursion::BG_recursion(int n_ptcl, const SM_parameters& sm)
 
 BG_recursion::~BG_recursion()
 {
-  CUDA_CALL(cudaFree(d));
   Timing::register_duration("Recursion preparation", prepare_duration);
   Timing::register_duration("Recursion internal currents reset",
                             reset_internal_currents_duration);
