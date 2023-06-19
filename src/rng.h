@@ -44,13 +44,12 @@ private:
   template <typename T> void fill_d(T& v)
   {
     Timer timer;
+    const size_t n = v.extent(0);
 #if PEPPER_CUDA_FOUND && !FORCE_HOST_RNG
-    const size_t n = v.size();
     double* devData = thrust::raw_pointer_cast(&v[0]);
     CURAND_CALL(curandGenerateUniformDouble(curand_gen, devData, n));
     CUDA_CALL(cudaDeviceSynchronize());
 #else
-    const size_t n = v.extent(0);
     for (size_t i {0}; i < n; ++i) {
       v[i] = d();
     }
