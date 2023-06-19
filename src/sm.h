@@ -184,79 +184,41 @@ struct sm_properties {
 
 KOKKOS_INLINE_FUNCTION double mass(Ptcl_num p) const 
 {
-#if __CUDA_ARCH__ && PEPPER_CUDA_FOUND
-  return D_MASSES[std::abs(p)];
-#else
   return MASSES[std::abs(p)];
-#endif
 }
 
 double hmass(Ptcl_num p) const 
 {
-#if __CUDA_ARCH__ && PEPPER_CUDA_FOUND
-  return D_MASSES[std::abs(p)];
-#else
   return H_MASSES[std::abs(p)];
-#endif
 }
 
 KOKKOS_INLINE_FUNCTION double width(Ptcl_num p) const 
 {
-#if __CUDA_ARCH__ && PEPPER_CUDA_FOUND
-  return D_WIDTHS[std::abs(p)];
-#else
   return WIDTHS[std::abs(p)];
-#endif
 }
 
 double hwidth(Ptcl_num p) const 
 {
-#if __CUDA_ARCH__ && PEPPER_CUDA_FOUND
-  return D_WIDTHS[std::abs(p)];
-#else
   return H_WIDTHS[std::abs(p)];
-#endif
 }
 
 KOKKOS_INLINE_FUNCTION double charge(Ptcl_num p) const
 {
-#if __CUDA_ARCH__ && PEPPER_CUDA_FOUND
-  if (p < 0)
-    return -D_CHARGES[-p];
-  else
-    return D_CHARGES[p];
-#else
   if (p < 0)
     return -CHARGES[-p];
   else
     return CHARGES[p];
-#endif
 }
 
 double hcharge(Ptcl_num p) const
 {
-#if __CUDA_ARCH__ && PEPPER_CUDA_FOUND
-  if (p < 0)
-    return -D_CHARGES[-p];
-  else
-    return D_CHARGES[p];
-#else
   if (p < 0)
     return -H_CHARGES[-p];
   else
     return H_CHARGES[p];
-#endif
 }
 
 };
-
-
-
-#if PEPPER_CUDA_FOUND
-extern __constant__ double D_MASSES[LAST_PTCL + 1];
-extern __constant__ double D_WIDTHS[LAST_PTCL + 1];
-extern __constant__ double D_CHARGES[LAST_PTCL + 1];
-#endif
 
 // Query particle properties
 bool is_antiparticle(Ptcl_num) noexcept;

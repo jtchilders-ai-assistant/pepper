@@ -6,9 +6,7 @@
 bool sm_properties::instanceFlag = false;
 sm_properties* sm_properties::single = NULL;
 
-#if !PEPPER_CUDA_FOUND
 void push_particle_properties_to_device() {};
-#endif
 
 Ptcl_num antiparticle(Ptcl_num p) noexcept
 {

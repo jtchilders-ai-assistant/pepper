@@ -328,18 +328,6 @@ void Settings::read(int argc, char** argv)
         }
       }
 
-#if PEPPER_CUDA_FOUND
-      if (section == "main.gpu") {
-        if (key == "batch_size")
-          batch_size = std::stoi(value);
-      }
-#else
-      if (section == "main.cpu") {
-        if (key == "batch_size")
-          batch_size = std::stoi(value);
-      }
-#endif
-
       else if (section == "events") {
         if (key == "output_disabled")
           event_output_disabled = stob(value);

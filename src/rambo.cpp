@@ -42,8 +42,6 @@ void Rambo::update_weights(Event_handle& evt) const
     mass_dresser.update_weights(evt);
 }
 
-#if !PEPPER_CUDA_FOUND
-
 void Rambo::fill_fixed_momenta(Event_handle& evt) const
 {
   const size_t n {fixed_momenta.size()};
@@ -56,8 +54,6 @@ void Rambo::fill_fixed_momenta(Event_handle& evt) const
     }
   }
 }
-
-#endif
 
 Massless_rambo::Massless_rambo(const Flavour_process& proc, double _e_cms)
     : Phase_space_generator {_e_cms},
