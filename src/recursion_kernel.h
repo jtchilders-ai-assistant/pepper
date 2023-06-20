@@ -12,13 +12,14 @@
 #include "recursion.h"
 #include "sm.h"
 
-template<typename Permutations_t,typename event_data>
+template<typename Permutations_t,typename event_data,typename data_type>
 KOKKOS_INLINE_FUNCTION void
 prepare_momenta_kernel(const event_data& evt, int i, int perm_idx,
                        const Permutations_t& perm,
                        const int& perm_size,
-                       const detail::BG_recursion_data& d)
+                       const data_type& in_d)
 {
+  const auto& d = in_d();
   if (evt.w(i) == 0.0)
     return;
 
@@ -51,17 +52,18 @@ prepare_momenta_kernel(const event_data& evt, int i, int perm_idx,
 DEFINE_CUDA_KERNEL_NARGS_4(prepare_momenta_kernel, int, perm_idx,
                            const Permutations_t&, perm,
                            const int&, perm_size,
-                           const detail::BG_recursion_data&, d)
+                           const event_data&, in_d)
 
-template<typename Permutations_t,typename event_data>
+template<typename Permutations_t,typename event_data,typename data_type>
 KOKKOS_INLINE_FUNCTION void
 prepare_currents_kernel(const event_data& evt, const int& i,const int& perm_idx,
                         const bool& should_resolve_helicity,
                         const Permutations_t& perm,
                         const int& perm_size,
-                        const detail::BG_recursion_data& d,
+                        const data_type& in_d,
                         const sm_properties& smprops)
 {
+  const auto& d = in_d();
   if (evt.w(i) == 0.0)
     return;
 
@@ -106,13 +108,14 @@ prepare_currents_kernel(const event_data& evt, const int& i,const int& perm_idx,
 
 DEFINE_CUDA_KERNEL_NARGS_6(prepare_currents_kernel, const int&, perm_idx,
                            const bool&, should_resolve_helicity, const Permutations_t&,
-                           perm, const int&, perm_size, const detail::BG_recursion_data&, d,
+                           perm, const int&, perm_size, const data_type&, in_d,
                            const sm_properties&, smprops)
 
-template<typename event_data>
+template<typename event_data, typename data_type>
 KOKKOS_INLINE_FUNCTION void reset_internal_currents_kernel(const event_data& evt, const int& i,
-                                           const detail::BG_recursion_data& d)
+                                           const data_type& in_d)
 {
+  const auto& d = in_d();
   if (evt.w(i) == 0.0)
     return;
   for (int to {d.n - 1}; to < d.n * (d.n - 1) / 2; ++to) {
@@ -123,26 +126,28 @@ KOKKOS_INLINE_FUNCTION void reset_internal_currents_kernel(const event_data& evt
   }
 }
 DEFINE_CUDA_KERNEL_NARGS_1(reset_internal_currents_kernel,
-                           detail::BG_recursion_data&, d)
+                           const data_type&, in_d)
 
 
-template<typename event_data>
+template<typename event_data, typename data_type>
 KOKKOS_INLINE_FUNCTION void reset_internal_particles_kernel(const event_data& evt,const int& b,
-                                            const detail::BG_recursion_data& d)
+                                            const data_type& in_d)
 {
+  const auto& d = in_d();
   constexpr auto _NO_PTCL = NO_PTCL;
   for (int to {d.n - 1}; to < d.n * (d.n - 1) / 2; ++to) {
     evt.internal_ptcl(b, to, _NO_PTCL);
   }
 }
 DEFINE_CUDA_KERNEL_NARGS_1(reset_internal_particles_kernel,
-                           detail::BG_recursion_data&, d)
+                           const data_type&, in_d)
 
-template<typename event_data>
+template<typename event_data,typename data_type>
 KOKKOS_INLINE_FUNCTION void reset_internal_currents_kernel(const event_data& evt, int i,
-                                           const detail::BG_recursion_data& d,
+                                           const data_type& in_d,
                                            int min_row, int min_column)
 {
+  const auto& d = in_d();
   if (evt.w(i) == 0.0)
     return;
   
@@ -162,15 +167,16 @@ KOKKOS_INLINE_FUNCTION void reset_internal_currents_kernel(const event_data& evt
   }
 }
 DEFINE_CUDA_KERNEL_NARGS_3(reset_internal_currents_kernel,
-                           detail::BG_recursion_data&, d, int, min_row, int,
+                           const data_type&, in_d, int, min_row, int,
                            min_column)
   
 
-template<typename event_data>
+template<typename event_data,typename data_type>
 KOKKOS_INLINE_FUNCTION void reset_internal_particles_kernel(const event_data& evt, const int& b,
-                                            const detail::BG_recursion_data& d,
+                                            const data_type& in_d,
                                             int min_row, int min_column)
 {
+  const auto& d = in_d();
   constexpr auto _NO_PTCL = NO_PTCL;
   for (int m {1}; m < d.n; m++) {
     for (int k {0}; k < d.n - m - 1; k++) {
@@ -182,7 +188,7 @@ KOKKOS_INLINE_FUNCTION void reset_internal_particles_kernel(const event_data& ev
   }
 }
 DEFINE_CUDA_KERNEL_NARGS_3(reset_internal_particles_kernel,
-                           const detail::BG_recursion_data&, d, int, min_row, int,
+                           const data_type&, in_d, int, min_row, int,
                            min_column)
 
 template<typename event_data>
@@ -593,14 +599,15 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_quark_propagator_kernel(const event
   evt.set_internal_c(i, i1, (j + complex_mass * s) * prefac);
 }
 
-template<typename event_data>
+template<typename event_data,typename data_type>
 KOKKOS_INLINE_FUNCTION void update_matrix_element_kernel(const event_data& evt, int i,
                                          int qcd_perm_idx, double perm_sign,
                                          int final_idx, Ptcl_num pb,
                                          bool should_resolve_helicity,
-                                         const detail::BG_recursion_data& d,
+                                         const data_type& in_d,
                                          const sm_properties& smprops)
 {
+  const auto& d = in_d();
   if (evt.w(i) == 0.0)
     return;
 
@@ -636,15 +643,16 @@ KOKKOS_INLINE_FUNCTION void update_matrix_element_kernel(const event_data& evt, 
 DEFINE_CUDA_KERNEL_NARGS_6(update_matrix_element_kernel, int, qcd_perm_idx,
                            double, perm_sign, int, final_idx, Ptcl_num, pb,
                            bool, should_resolve_helicity,
-                           detail::BG_recursion_data&, d)
+                           const data_type&, in_d)
 
-template<typename event_data>
+template<typename event_data,typename data_type>
 KOKKOS_INLINE_FUNCTION void update_matrix_element_with_cached_summing_kernel(
     const event_data& evt, int i, int qcd_perm_idx, double perm_sign,
     int final_idx, Ptcl_num pb,
-    const detail::BG_recursion_data& d,
+    const data_type& in_d,
     const sm_properties& smprops)
 {
+  const auto d = in_d();
   if (evt.w(i) == 0.0)
     return;
 
@@ -684,7 +692,7 @@ KOKKOS_INLINE_FUNCTION void update_matrix_element_with_cached_summing_kernel(
 }
 DEFINE_CUDA_KERNEL_NARGS_6(update_matrix_element_with_cached_summing_kernel,
                            int, qcd_perm_idx, double, perm_sign, int, final_idx,
-                           Ptcl_num, pb, detail::BG_recursion_data&, d,
+                           Ptcl_num, pb, const data_type&, in_d,
                            const sm_properties&, smprops)
 
 template<typename event_data>
@@ -891,12 +899,13 @@ KOKKOS_INLINE_FUNCTION void evaluate_propagator(const event_data& evt, int i,
     }
   }
 }
-template<typename event_data>
+template<typename event_data,typename data_type>
 KOKKOS_INLINE_FUNCTION void perform_kernel(const event_data& evt, const int& i,
-                           const detail::BG_recursion_data& d, const int& min_row,
+                           const data_type& in_d, const int& min_row,
                            const int& min_column, const Ptcl_num& active_neutral_gauge_boson,
                            const sm_properties& smprops)
 {
+  const auto& d = in_d();
   if (evt.w(i) == 0.0)
     return;
 
@@ -932,7 +941,7 @@ KOKKOS_INLINE_FUNCTION void perform_kernel(const event_data& evt, const int& i,
     }
   }
 }
-DEFINE_CUDA_KERNEL_NARGS_5(perform_kernel, detail::BG_recursion_data&, d, int,
+DEFINE_CUDA_KERNEL_NARGS_5(perform_kernel, const data_type&, in_d, int,
                            min_row, int, min_column, Ptcl_num, active_neutral_gauge_boson,
                            const sm_properties&, smprops)
 

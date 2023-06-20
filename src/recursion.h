@@ -2,6 +2,7 @@
 #define PEPPER_RECURSION_H
 
 #include "math.h"
+#include "Kokkos_Core.hpp"
 #include "print.h"
 #include "sm.h"
 #include <memory>
@@ -45,8 +46,9 @@ public:
 
 private:
 
-  detail::BG_recursion_data h;
-  detail::BG_recursion_data* d;
+  Kokkos::View<detail::BG_recursion_data> d_data;
+  Kokkos::View<detail::BG_recursion_data,Kokkos::HostSpace> h_data;
+  
 
   // The neutral gauge boson used to combine lepton-antilepton pairs.
   Ptcl_num active_neutral_gauge_boson {PHOTON};

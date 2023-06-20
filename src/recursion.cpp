@@ -10,16 +10,13 @@
 #include "vec4.h"
 
 BG_recursion::BG_recursion(int n_ptcl, const SM_parameters& sm)
-    : h {n_ptcl, sm.ew.g_right() / sm.ew.g(), sm.ew.g_left_1() / sm.ew.g(),
-         sm.ew.g_left_2() / sm.ew.g()}
+    : d_data(Kokkos::ViewAllocateWithoutInitializing("d_gb_data")),
+      h_data(Kokkos::create_mirror_view(d_data))
 {
-#if PEPPER_CUDA_FOUND
-  CUDA_CALL(cudaMalloc((void**)&d, sizeof(detail::BG_recursion_data)));
-  CUDA_CALL(cudaMemcpy(d, &h, sizeof(detail::BG_recursion_data),
-                       cudaMemcpyHostToDevice));
-#else
-  d = &h;
-#endif
+  detail::BG_recursion_data tmp {n_ptcl, sm.ew.g_right() / sm.ew.g(), sm.ew.g_left_1() / sm.ew.g(),
+         sm.ew.g_left_2() / sm.ew.g()};
+  h_data() = tmp;
+  Kokkos::deep_copy(d_data,h_data);
 }
 
 BG_recursion::~BG_recursion()
@@ -44,7 +41,7 @@ void BG_recursion::prepare(Event_handle& evt,
   
   const auto& _perm = perm.h_or_d();
   const auto& perm_size = perm.perm_size();
-  const auto& dd = *d;
+  const auto& dd = d_data;
   const auto& smprops = sm_properties::getInstance();
   RUN_KERNEL(prepare_momenta_kernel, evt, perm_idx, _perm, perm_size, dd);
   RUN_KERNEL(prepare_currents_kernel, evt, perm_idx,
@@ -56,7 +53,7 @@ void BG_recursion::prepare(Event_handle& evt,
 void BG_recursion::reset_internal_currents(Event_handle& evt)
 {
   Timer currents_timer;
-  const auto& dd = *d;
+  const auto& dd = d_data;
   RUN_KERNEL(reset_internal_currents_kernel, evt, dd);
   reset_internal_currents_duration += currents_timer.elapsed();
 
@@ -80,19 +77,19 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(
   // currents that are directly affected.
   min_row = 0;
   min_column = 0;
-  for (int to {0}; to < h.n - 1; ++to) {
+  for (int to {0}; to < h_data().n - 1; ++to) {
     const int from {perm.get(perm_idx, to + 1)};
     const Ptcl_num ptcl {evt.host.ptcl(from)};
     if (!is_lepton(ptcl))
       continue;
-    min_row = row(to, h.n);
+    min_row = row(to, h_data().n);
     min_column = column(to, 0) + 1;
     break;
   }
 
   // Now set everything to zero which has to be recalculated.
   Timer currents_timer;
-  const auto& dd = *d;
+  const auto& dd = d_data;
   const auto& _min_row = min_row;
   const auto& _min_column = min_column;
   RUN_KERNEL(reset_internal_currents_kernel, evt, dd, _min_row, _min_column);
@@ -108,7 +105,7 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(
 void BG_recursion::perform(Event_handle& evt) const
 {
   Timer timer;
-  const auto& dd = *d;
+  const auto& dd = d_data;
   const auto& smprops = sm_properties::getInstance();
   const auto& _min_row = min_row;
   const auto& _min_column = min_column;
@@ -145,7 +142,7 @@ void BG_recursion::update_matrix_elements(
   const double perm_sign {perm.sign(qcd_perm_idx)};
 
   if (hel_conf.settings().cached_summing()) {
-    const auto& dd = *d;
+    const auto& dd = d_data;
     const auto& smprops = sm_properties::getInstance();
     RUN_KERNEL(update_matrix_element_with_cached_summing_kernel, evt,
                qcd_perm_idx, perm_sign, final_idx, pb, dd, smprops);
@@ -153,7 +150,7 @@ void BG_recursion::update_matrix_elements(
   else {
     const bool should_resolve_helicity {hel_conf.settings().treatment ==
                                         Helicity_treatment::summed};
-    const auto& dd = *d;
+    const auto& dd = d_data;
     const auto& smprops = sm_properties::getInstance();
     RUN_KERNEL(update_matrix_element_kernel, evt, qcd_perm_idx, perm_sign,
                final_idx, pb, should_resolve_helicity, dd, smprops);
