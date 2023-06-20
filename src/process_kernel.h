@@ -2,7 +2,7 @@
 #define PEPPER_HELICITY_CONFIGURATIONS_KERNEL_H
 
 
-#include "host_event_data.h"
+#include "event_data.h"
 #include "kernel_macros.h"
 
 template <typename event_type>

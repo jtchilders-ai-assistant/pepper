@@ -4,7 +4,7 @@
 
 // #include "device_event_data.cuh"
 // #include "device_permutations.cuh"
-#include "event_data.h"
+#include "event_handle.h"
 #include "helicity.h"
 #include "kernel_macros.h"
 #include "math.h"

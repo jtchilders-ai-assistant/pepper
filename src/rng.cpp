@@ -1,5 +1,5 @@
 #include "rng.h"
-#include "event_data.h"
+#include "event_handle.h"
 #include "mpi.h"
 
 KOKKOS_INLINE_FUNCTION int ri(double r, int min, int max)

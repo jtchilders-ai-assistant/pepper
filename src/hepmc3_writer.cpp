@@ -1,5 +1,5 @@
 #include "hepmc3_writer.h"
-#include "event_data.h"
+#include "event_handle.h"
 #include "flavour_process.h"
 #include "utilities.h"
 

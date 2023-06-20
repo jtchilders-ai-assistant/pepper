@@ -2,7 +2,7 @@
 #define PEPPER_HELICITY_CONFIGURATIONS_KERNEL_H
 
 
-#include "event_data.h"
+#include "event_handle.h"
 #include "external_state_builders.h"
 #include "helicity.h"
 #include "kernel_macros.h"

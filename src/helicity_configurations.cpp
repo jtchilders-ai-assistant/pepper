@@ -1,5 +1,5 @@
 #include "helicity_configurations.h"
-#include "event_data.h"
+#include "event_handle.h"
 #include "helicity_configurations_kernel.h"
 #include "helicity_configurations_mask.h"
 #include "permutations.h"

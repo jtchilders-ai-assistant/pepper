@@ -1,6 +1,6 @@
 #include "debug_writer.h"
 #include "config.h"
-#include "event_data.h"
+#include "event_handle.h"
 #include "settings.h"
 
 Debug_writer::Debug_writer(const std::string& filepath, const Settings& s)

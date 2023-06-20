@@ -2,7 +2,7 @@
 #include "config.h"
 
 #include "cuts_kernel.h"
-#include "event_data.h"
+#include "event_handle.h"
 #include "kernel_macros.h"
 #include "timing.h"
 

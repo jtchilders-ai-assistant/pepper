@@ -1,7 +1,7 @@
 #ifndef PEPPER_MASSLESS_RAMBO_KERNEL_H
 #define PEPPER_MASSLESS_RAMBO_KERNEL_H
 
-#include "event_data.h"
+#include "event_handle.h"
 #include "kernel_macros.h"
 #include "math.h"
 #include "vec3.h"

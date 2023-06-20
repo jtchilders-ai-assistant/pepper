@@ -1,8 +1,8 @@
 set(PEPPER_LIB_SOURCES
   compiler_warning_macros.h
-  host_event_data.h
-  event_data.cpp
   event_data.h
+  event_handle.cpp
+  event_handle.h
   event_writer.h
   event_writer.cpp
   debug_writer.h

@@ -2,7 +2,7 @@
 #define SCALE_SETTER_KERNEL_H
 
 
-#include "event_data.h"
+#include "event_handle.h"
 #include "kernel_macros.h"
 
 template<typename event_data>

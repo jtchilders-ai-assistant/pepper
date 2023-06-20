@@ -1,5 +1,5 @@
 #include "unweighter.h"
-#include "event_data.h"
+#include "event_handle.h"
 #include "unweight_kernel.h"
 
 void Unweighter::unweight(Event_handle& evt) const
