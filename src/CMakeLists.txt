@@ -74,9 +74,7 @@ set(PEPPER_LIB_SOURCES
   vec3.h
   vec4.h
   cvec4.h
-  # cvec4.cpp
   weyl.h
-  # weyl.cpp
   recursion.h
   recursion.cpp
   recursion_kernel.h
@@ -144,7 +142,6 @@ if (PEPPER_CUDA_FOUND)
     colour_summer.cpp
     cuda_utilities.cpp
     cuts.cpp
-    cvec4.cpp
     helicity_configurations.cpp
     main.cpp
     process.cpp
@@ -153,7 +150,6 @@ if (PEPPER_CUDA_FOUND)
     rng.cpp
     scale_setter.cpp
     unweighter.cpp
-    weyl.cpp
     PROPERTIES LANGUAGE CUDA)
   # The following is a workaround. Currently, we need to compile generator.cpp
   # with the host compiler. But since it includes Thrust headers (via rng.h),
