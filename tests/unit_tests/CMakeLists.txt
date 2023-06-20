@@ -1,10 +1,3 @@
-if (CUDA_FOUND)
-  set_source_files_properties(
-    main.cpp
-    cache.cpp
-    matrix_elements.cpp
-    PROPERTIES LANGUAGE CUDA)
-endif()
 
 set(PEPPER_TEST_SOURCES
   # infrastructure
@@ -32,15 +25,6 @@ target_link_libraries(pepper_test pepperlib)
 
 if (Filesystem_FOUND)
   target_link_libraries(pepper_test std::filesystem)
-endif()
-
-if (CUDA_FOUND)
-  target_link_libraries(pepper_test peppercudalib ${CUDA_curand_LIBRARY})
-  if (TARGET Thrust)
-    target_link_libraries(pepper_test Thrust)
-  else()
-    target_include_directories(pepper_test PUBLIC ${THRUST_INCLUDE_DIR})
-  endif()
 endif()
 
 if (HepMC3_FOUND)

@@ -25,8 +25,6 @@ set(PEPPER_LIB_SOURCES
   process_kernel.h
   process_integrator.h
   process_integrator.cpp
-  cuda_utilities.h
-  cuda_utilities.cpp
   utilities.h
   utilities.cpp
   math.h
@@ -136,33 +134,6 @@ if (HDF5_FOUND)
   target_link_libraries(pepperlib HighFive)
 endif()
 
-if (PEPPER_CUDA_FOUND)
-  set_source_files_properties(
-    colour_factors.cpp
-    colour_summer.cpp
-    cuda_utilities.cpp
-    cuts.cpp
-    helicity_configurations.cpp
-    main.cpp
-    process.cpp
-    rambo.cpp
-    recursion.cpp
-    rng.cpp
-    scale_setter.cpp
-    unweighter.cpp
-    PROPERTIES LANGUAGE CUDA)
-  # The following is a workaround. Currently, we need to compile generator.cpp
-  # with the host compiler. But since it includes Thrust headers (via rng.h),
-  # which include pragmas unknown to the host compiler, an unknown pragma
-  # warning is issued (at least by GCC). Usually, we would anyway suppress
-  # common warnings from Thrust headers, but suppressing the "unknown-pragmas"
-  # warnings does not work on some compilers (namely, GCC v12 or below). So, we
-  # disable it via command line instead, for this source file only.
-  set_source_files_properties(
-    generator.cpp
-    PROPERTIES COMPILE_FLAGS "-Wno-unknown-pragmas")
-endif()
-
 target_compile_features(pepperlib PUBLIC cxx_std_17)
 
 add_executable(pepper main.cpp)
@@ -177,52 +148,12 @@ if (Filesystem_FOUND)
   target_link_libraries(pepper std::filesystem)
 endif()
 
-if (PEPPER_CUDA_FOUND)
-
-  add_library(peppercudalib
-    # device_colour_factors_data.cu
-    # device_colour_factors_data.cuh
-    # device_event_data.cu
-    # device_event_data.cuh
-    # event_data.cu
-    # device_permutations.cu
-    # device_permutations.cuh
-    # permutations.cu
-    rambo.cu
-    rng.cu
-    sm.cu
-  )
-
-  target_link_libraries(pepper peppercudalib ${CUDA_curand_LIBRARY})
-  target_link_libraries(peppercudalib Kokkos::kokkos)
-  target_link_libraries(peppercudalib Kokkos::kokkoskernels)
-
-  if (TARGET Thrust)
-    # use modern method to add the include directory for Thrust
-    target_link_libraries(pepperlib Thrust)
-    target_link_libraries(peppercudalib Thrust)
-    target_link_libraries(pepper Thrust)
-    target_link_libraries(pepperlib Thrust)
-  else()
-    # fall back to legacy method to add the include directory for Thrust
-    target_include_directories(pepperlib PUBLIC ${THRUST_INCLUDE_DIR})
-    target_include_directories(peppercudalib PUBLIC ${THRUST_INCLUDE_DIR})
-    target_include_directories(pepper PUBLIC ${THRUST_INCLUDE_DIR})
-  endif()
-
-  target_compile_features(peppercudalib PUBLIC cxx_std_17)
-
-endif()
-
 if (HepMC3_FOUND)
   target_link_libraries(pepper ${HEPMC3_LIBRARIES})
 endif()
 
 if (NOT MPI_DISABLED)
   target_link_libraries(pepperlib MPI::MPI_CXX)
-  if (PEPPER_CUDA_FOUND)
-    target_link_libraries(peppercudalib MPI::MPI_CXX)
-  endif()
 endif()
 
 if (Chili_FOUND)

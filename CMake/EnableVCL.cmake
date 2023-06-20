@@ -1,6 +1,6 @@
 set(VCL_ENABLED FALSE)
 if (NOT VCL_DISABLED)
-  if (PEPPER_CUDA_FOUND)
+  if (Kokkos_ENABLE_CUDA)
     message(STATUS "This build will not use vector instructions (CUDA is used instead).")
   elseif(CMAKE_SYSTEM_PROCESSOR MATCHES .*arm.*)
     # NOTE: to use vector instructions on arm architectures, the VCL manual

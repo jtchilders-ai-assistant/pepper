@@ -1,7 +1,6 @@
 #include "tests.h"
 
 #include "config.h"
-#include "src/cuda_utilities.h"
 #include "src/cuts.h"
 #include "src/event_data.h"
 #include "src/flavour_process.h"

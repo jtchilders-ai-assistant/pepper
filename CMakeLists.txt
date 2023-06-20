@@ -1,7 +1,6 @@
 cmake_minimum_required(VERSION 3.17.0)
 project(Pepper VERSION 0.0.2)
 
-option(CUDA_DISABLED   "Disables CUDA support."   FALSE)
 option(HepMC3_DISABLED "Disables HepMC3 support." FALSE)
 option(HDF5_DISABLED   "Disables HDF5 support."   FALSE)
 option(MPI_DISABLED    "Disables MPI support."    FALSE)
@@ -35,12 +34,11 @@ set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/CMake")
 
 include(CMake/EnableGit.cmake)
-include(CMake/EnableCUDAAndThrust.cmake)
 include(CMake/EnableHepMC3.cmake)
 include(CMake/EnableHDF5.cmake)
 include(CMake/EnableChili.cmake)
 include(CMake/EnableLHAPDF.cmake)
-include(CMake/EnableVCL.cmake)  # this must come after EnableCUDAAndThrust
+include(CMake/EnableVCL.cmake)
 include(CMake/EnableCppCheck.cmake)
 
 add_subdirectory(extern/argparse)
