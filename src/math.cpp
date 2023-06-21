@@ -23,14 +23,14 @@ double MC_result::stddev() const
 {
   const double _mean {mean()};
   if (n_trials < 2)
-    return _mean;
+    return std::abs(_mean);
   return std::sqrt((sum2 / n_trials - _mean * _mean) / (n_trials - 1));
 }
 
 double MC_result::integrand_variance() const
 {
   const double _mean {mean()};
-  if (n_trials < 1)
+  if (n_trials < 2)
     return _mean * _mean;
   return sum2 / n_trials - _mean * _mean;
 }
@@ -38,8 +38,8 @@ double MC_result::integrand_variance() const
 double MC_result::integrand_stddev() const
 {
   const double _mean {mean()};
-  if (n_trials < 1)
-    return _mean;
+  if (n_trials < 2)
+    return std::abs(_mean);
   return std::sqrt(sum2 / n_trials - _mean * _mean);
 }
 

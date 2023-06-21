@@ -202,6 +202,7 @@ int pdf_id(Ptcl_num) noexcept;
 // Translate between particle numbers and string representations
 Ptcl_num particle_from_string(const std::string&);
 std::string string_from_particle(Ptcl_num);
+std::string particles_to_process_spec(const std::vector<Ptcl_num>&);
 
 void push_particle_properties_to_device();
 

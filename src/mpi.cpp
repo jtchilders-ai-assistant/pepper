@@ -77,6 +77,17 @@ void Mpi::max_d(double& d)
 #endif
 }
 
+bool Mpi::equal_i(int i)
+{
+#if MPI_FOUND
+  std::array<int, 2> p {-i, i};
+  MPI_Allreduce(MPI_IN_PLACE, p.data(), 2, MPI_INT, MPI_MIN, MPI_COMM_WORLD);
+  return (p[0] == -p[1]);
+#else
+  return true;
+#endif
+}
+
 void Mpi::all_sum_d(double& d)
 {
 #if MPI_FOUND

@@ -90,10 +90,11 @@ void print_right_facing_bee();
     static bool did_warn {false};                                              \
     if (did_warn)                                                              \
       break;                                                                   \
-    else                                                                       \
-      did_warn = true;                                                         \
-    if (Msg::verbosity >= Msg::Verbosity::warn)                                \
+    did_warn = true;                                                           \
+    if (Msg::verbosity >= Msg::Verbosity::warn) {                              \
       println(Msg::yellow, "WARNING: ", Msg::reset, __VA_ARGS__);              \
+      println("Further such warnings will be suppressed.");                    \
+    }                                                                          \
   } while (false)
 
 #define WARN(...)                                                              \
@@ -136,6 +137,13 @@ void print_right_facing_bee();
     if (Msg::verbosity >= Msg::Verbosity::debug)                               \
       println(MARK_DEBUG, __VA_ARGS__);                                        \
   } while (false)
+#define DEBUG_ALL(...)                                                         \
+  do {                                                                         \
+    if (Msg::verbosity >= Msg::Verbosity::debug)                               \
+    println(Msg::magenta, "[DEBUG (Rank ", Mpi::rank(), ") ", Msg::reset,      \
+            __VA_ARGS__);                                                      \
+  } while (false)
+
 
 // Cf. https://cppbyexample.com/print_std_containers.html
 template <typename T>

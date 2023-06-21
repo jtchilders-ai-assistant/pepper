@@ -1,9 +1,11 @@
 #include "flavour_process.h"
+#include "config.h"
 #include "helicity_configurations.h"
 #include "math.h"
 #include "print.h"
 #include "settings.h"
 #include "utilities.h"
+#include <cassert>
 #include <iterator>
 #include <sstream>
 #include <vector>
@@ -183,10 +185,23 @@ void Flavour_process::set_selection_weights_from_variances()
     _hel_selection_weights.resize(n_active_hels);
   }
 
+#if MPI_FOUND
+  auto unsummed_per_helicity_results = per_helicity_results;
+  for (size_t i {0}; i < n_active_hels; ++i) {
+    per_helicity_results[i].all_mpi_sum();
+  }
+#endif
+
   // Check if every helicity weight has been reached; if not, skip the
   // optimisation and wait for more points.
   for (size_t i {0}; i < n_active_hels; ++i) {
     if (per_helicity_results[i].n_nonzero == 0) {
+#if MPI_FOUND
+      // reset results to the ones obtained on this rank only,
+      // such that subsequent calls to all_mpi_sum() do not introduce
+      // double-counting
+      per_helicity_results = unsummed_per_helicity_results;
+#endif
       return;
     }
   }
@@ -196,6 +211,7 @@ void Flavour_process::set_selection_weights_from_variances()
   for (size_t i {0}; i < n_active_hels; ++i) {
     const auto& res {per_helicity_results[i]};
     const double new_weight {std::pow(res.integrand_stddev(), 2.0 / 3.0)};
+    assert(std::isfinite(new_weight));
     _hel_selection_weights[i] = new_weight;
     per_helicity_results[i].clear();
     sum += new_weight;
