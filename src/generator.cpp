@@ -366,16 +366,16 @@ int Generator::rescaled_n_nonzero_min(int n_nonzero_min) const
   if (ps_settings.helicity_integrator_enabled &&
       hel_conf.settings().treatment == Helicity_treatment::sampled) {
     const int total_n_active_helicities {proc.total_n_active_helicities()};
-    INFO("Rescale n_nonzero_min by total number of distinct flavour and "
-         "helicity configurations (",
-         total_n_active_helicities, "): ", n_nonzero_min, " -> ",
-         n_nonzero_min * total_n_active_helicities);
+    VERBOSE("Rescale n_nonzero_min by total number of distinct flavour and "
+            "helicity configurations (",
+            total_n_active_helicities, "): ", n_nonzero_min, " -> ",
+            n_nonzero_min * total_n_active_helicities);
     n_nonzero_min *= total_n_active_helicities;
   }
   else {
     const int n_procs {proc.n_procs()};
-    INFO("Rescale n_nonzero_min by number of distinct flavour configurations (",
-         n_procs, "): ", n_nonzero_min, " -> ", n_nonzero_min * n_procs);
+    VERBOSE("Rescale n_nonzero_min by number of distinct flavour configurations (",
+            n_procs, "): ", n_nonzero_min, " -> ", n_nonzero_min * n_procs);
     n_nonzero_min *= n_procs;
   }
   return n_nonzero_min;

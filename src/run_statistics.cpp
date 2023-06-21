@@ -5,6 +5,17 @@ std::map<std::string, int> Run_statistics::detail::occurrences;
 
 void Run_statistics::print_occurrences(std::ostream& out)
 {
+  // check if there are any entries, otherwise return early
+  bool nonzero_found {false};
+  for (auto& kv : detail::occurrences) {
+    if (kv.second == 0)
+      continue;
+    nonzero_found = true;
+    break;
+  }
+  if (!nonzero_found)
+    return;
+
   // find appropriate label column width
   size_t label_column_width {0};
   for (auto& kv : detail::occurrences)

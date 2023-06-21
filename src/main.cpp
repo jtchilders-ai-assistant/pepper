@@ -70,7 +70,7 @@ int main(int argc, char* argv[])
 
   run_generator(s);
 
-  if (Msg::verbosity >= Msg::Verbosity::info)
+  if (Mpi::is_main_rank() && Msg::verbosity >= Msg::Verbosity::info)
     Run_statistics::print_occurrences(std::cerr);
   if (Mpi::is_main_rank() && s.diagnostic_output_enabled) {
     s.write_resolved_settings();
