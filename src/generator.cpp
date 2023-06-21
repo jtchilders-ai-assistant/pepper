@@ -378,6 +378,8 @@ int Generator::rescaled_n_nonzero_min(int n_nonzero_min) const
             n_procs, "): ", n_nonzero_min, " -> ", n_nonzero_min * n_procs);
     n_nonzero_min *= n_procs;
   }
+  // rescale n_nonzero_min by the inverse of the number of ranks
+  n_nonzero_min /= Mpi::n_ranks();
   return n_nonzero_min;
 }
 
