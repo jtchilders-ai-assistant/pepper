@@ -442,6 +442,14 @@ int Process::max_n_active_helicities() const
   return max_n;
 }
 
+int Process::total_n_active_helicities() const
+{
+  int total_n {0};
+  for (const auto& mask : helicities_masks)
+    total_n += mask.n_enabled();
+  return total_n;
+}
+
 void Process::update_particles(Event_data& evt) const
 {
   // TODO: We should try to extract `Flavour_process_data` and `Batch_data` from

@@ -196,8 +196,6 @@ void Flavour_process::set_selection_weights_from_variances()
   // optimisation and wait for more points.
   for (size_t i {0}; i < n_active_hels; ++i) {
     if (per_helicity_results[i].n_nonzero == 0) {
-      WARN("There is a helicity configuration not generated during "
-           "optimisation,\nskipping this optimisation phase.");
 #if MPI_FOUND
       // reset results to the ones obtained on this rank only,
       // such that subsequent calls to all_mpi_sum() do not introduce
