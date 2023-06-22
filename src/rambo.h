@@ -1,6 +1,7 @@
 #ifndef PEPPER_MASSLESS_RAMBO_H
 #define PEPPER_MASSLESS_RAMBO_H
 
+#include "Kokkos_Core.hpp"
 #include "phase_space.h"
 #include "timing.h"
 
@@ -43,12 +44,8 @@ public:
   void update_weights(Event_handle&) const;
 
 private:
-
-#if PEPPER_CUDA_FOUND
-  detail::Mass_dresser_data* data;
-#else
-  std::unique_ptr<detail::Mass_dresser_data> data;
-#endif
+  Kokkos::View<detail::Mass_dresser_data> d_data;
+  Kokkos::View<detail::Mass_dresser_data,Kokkos::HostSpace> h_data;
 
   mutable double transform_momenta_duration {0};
   mutable double update_weights_duration {0};

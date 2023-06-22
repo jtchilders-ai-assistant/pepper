@@ -77,23 +77,18 @@ void Massless_rambo::update_weights(Event_handle& evt) const
   update_weights_duration += timer.elapsed();
 }
 
-Mass_dresser::Mass_dresser(const Flavour_process& proc, double e_cms)
+Mass_dresser::Mass_dresser(const Flavour_process& proc, double e_cms):
+    d_data("massdresser_data"),
+    h_data(Kokkos::create_mirror_view(d_data))
 {
-  detail::Mass_dresser_data _data;
   double m_total {0.0};
   for (int p {2}; p < proc.n_ptcl(); p++) {
     m_total += sm_properties::getInstance().hmass(proc[p]);
   }
-  _data.e_cms = e_cms;
-  _data.chi_start = std::sqrt(1.0 - (m_total / e_cms) * (m_total / e_cms));
-  _data.accuracy = 1e-14 * e_cms;
-#if PEPPER_CUDA_FOUND
-  CUDA_CALL(cudaMalloc((void**)&data, sizeof(detail::Mass_dresser_data)));
-  CUDA_CALL(cudaMemcpy(data, &_data, sizeof(detail::Mass_dresser_data),
-                       cudaMemcpyHostToDevice));
-#else
-  data = std::make_unique<detail::Mass_dresser_data>(_data);
-#endif
+  h_data().e_cms = e_cms;
+  h_data().chi_start = std::sqrt(1.0 - (m_total / e_cms) * (m_total / e_cms));
+  h_data().accuracy = 1e-14 * e_cms;
+  Kokkos::deep_copy(d_data,h_data);
 }
 
 Mass_dresser::~Mass_dresser()
@@ -107,7 +102,7 @@ Mass_dresser::~Mass_dresser()
 void Mass_dresser::transform_momenta(Event_handle& evt) const
 {
   Timer timer;
-  const auto& dd = *data;
+  const auto& dd = d_data;
   const auto& smprop = sm_properties::getInstance();
   RUN_KERNEL(mass_dresser_transform_momenta_kernel, evt, dd, smprop);
   transform_momenta_duration += timer.elapsed();
@@ -116,7 +111,7 @@ void Mass_dresser::transform_momenta(Event_handle& evt) const
 void Mass_dresser::update_weights(Event_handle& evt) const
 {
   Timer timer;
-  const auto& dd = *data;
+  const auto& dd = d_data;
   RUN_KERNEL(mass_dresser_update_weights_kernel, evt, dd);
   update_weights_duration += timer.elapsed();
 }

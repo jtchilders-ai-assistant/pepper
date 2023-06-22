@@ -8,12 +8,13 @@
 #include <cmath>
 #include <vector>
 
-template<typename event_type>
+template<typename event_type,typename data_type>
 KOKKOS_INLINE_FUNCTION void
 mass_dresser_transform_momenta_kernel(const event_type& evt, int i,
-                                      const detail::Mass_dresser_data& data,
+                                      const data_type& in_data,
                                       const sm_properties& smprop)
 {
+  const auto& data = in_data();
   // Transform initial-state momenta
   evt.pz(i, 0) = -std::sqrt(evt.pz(i, 0) * evt.pz(i, 0) - 
                             smprop.mass(evt.ptcl(0)) * smprop.mass(evt.ptcl(0)));
@@ -65,11 +66,12 @@ DEFINE_CUDA_KERNEL_NARGS_2(mass_dresser_transform_momenta_kernel,
                            const sm_properties&, smprop)
 
 
-template<typename event_type>
+template<typename event_type,typename data_type>
 KOKKOS_INLINE_FUNCTION void
 mass_dresser_update_weights_kernel(const event_type& evt, int i,
-                                   const detail::Mass_dresser_data& data)
+                                   const data_type& in_data)
 {
+  const auto& data = in_data();
   if (evt.w(i) == 0.0)
     return;
   // Calculate terms of (4.11) in Computer Physics Communications 40 (1986)
