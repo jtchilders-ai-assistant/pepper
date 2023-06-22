@@ -2,10 +2,13 @@
 #include "config.h"
 #include "event_data.h"
 #include "mpi.h"
+#include "pdf_and_alpha_s.h"
 #include "process.h"
 #include "settings.h"
 #include "sm.h"
 #include "timing.h"
+
+#include <array>
 
 // Sherpa might expect us to use a single process, which we emulate by labelling
 // all processes with the same index ("1"), and adding a single proc to the
@@ -37,7 +40,8 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
 #endif
 }
 
-void Hdf5_writer::initialise(const Process& proc)
+void Hdf5_writer::initialise(const Process& proc,
+                             const Pdf_and_alpha_s& pdf_and_alphas)
 {
 #if MPI_FOUND && H5_HAVE_PARALLEL
   set_expected_n_nonzero_per_batch(batch_size);
@@ -46,7 +50,7 @@ void Hdf5_writer::initialise(const Process& proc)
   evt_cache.reserve(100);
   ptcl_cache.reserve(100);
 #endif
-  write_header(proc);
+  write_header(proc, pdf_and_alphas);
   initialised = true;
 }
 
@@ -80,8 +84,26 @@ Hdf5_writer::~Hdf5_writer()
   Timing::register_duration("Event output (HDF5 close)", timer.elapsed());
 }
 
-void Hdf5_writer::write_header(const Process& proc)
+void Hdf5_writer::write_header(const Process& proc,
+                               const Pdf_and_alpha_s& pdf_and_alphas)
 {
+  const int n_procs {proc.n_procs()};
+
+  // determine beam particles via a heuristic approach
+  std::array<int, 2> beams {-1, -1};
+  if (pdf_and_alphas.pdf_enabled()) {
+    // PDF use is enabled, for now we assume that this means that we are doing
+    // proton-proton collisions
+    beams[0] = 2212;
+    beams[1] = 2212;
+  }
+  else if (n_procs == 1) {
+    // no PDF is used, but there is only a single process, so let's use its
+    // initial-state particles as pure partonic beams in this case
+    beams[0] = proc[0][0];
+    beams[1] = proc[0][1];
+  }
+
   // write version
   const auto version_data = std::array<int, 3> {2, 0, 0};
   auto version_data_set =
@@ -89,13 +111,11 @@ void Hdf5_writer::write_header(const Process& proc)
   version_data_set.write(version_data, transfer_props);
 
   // write init data
-  const int n_procs {proc.n_procs()};
   const std::vector<std::string> init_data_keys {
       "beamA",     "beamB",   "energyA", "energyB",           "PDFgroupA",
       "PDFgroupB", "PDFsetA", "PDFsetB", "weightingStrategy", "numProcesses"};
-  // TODO: only use 2212 if appropriate (not for leptons, not if PDFs disabled)
-  const std::vector<double> init_data {static_cast<double>(2212),
-                                       static_cast<double>(2212),
+  const std::vector<double> init_data {static_cast<double>(beams[0]),
+                                       static_cast<double>(beams[1]),
                                        e_cms / 2.0,
                                        e_cms / 2.0,
                                        0,

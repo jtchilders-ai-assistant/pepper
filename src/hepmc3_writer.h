@@ -17,7 +17,7 @@ public:
   Hepmc3_writer(const std::string& filepath);
   Hepmc3_writer(std::ostream&);
 
-  void initialise(const Process&) override;
+  void initialise(const Process&, const Pdf_and_alpha_s&) override;
   void finalise() override;
 
   void write_n(const Event_data&, int n, const MC_result&, int n_nonzero,

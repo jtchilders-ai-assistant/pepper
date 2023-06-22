@@ -424,7 +424,7 @@ MC_result Generator::generate_batches(int n_batches)
   STATUS("Begin generating ", n_batches, " event batch(es) ...");
 
   if (event_writer)
-    event_writer->initialise(proc);
+    event_writer->initialise(proc, pdf_and_alpha_s);
 
   rng.reset();
   proc.ps_generator().reset_rng();

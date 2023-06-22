@@ -15,7 +15,7 @@ public:
               const SM_parameters&);
   ~Hdf5_writer();
 
-  void initialise(const Process& proc) override;
+  void initialise(const Process&, const Pdf_and_alpha_s&) override;
 
   void write_n(const Event_data&, int n, const MC_result&, int n_nonzero,
                int n_trials, const Flavour_process&) override;
@@ -24,7 +24,7 @@ public:
 
 
 private:
-  void write_header(const Process&);
+  void write_header(const Process&, const Pdf_and_alpha_s&);
   void set_expected_n_nonzero_per_batch(double);
   void flush_cache();
   void write_cache();

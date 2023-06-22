@@ -26,7 +26,7 @@ Hepmc3_writer::Hepmc3_writer(std::ostream& _stream)
   stream = &_stream;
 }
 
-void Hepmc3_writer::initialise(const Process&)
+void Hepmc3_writer::initialise(const Process&, const Pdf_and_alpha_s&)
 {
   assert(stream != nullptr || !filepath.empty());
   if (stream != nullptr) {
