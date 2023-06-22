@@ -7,4 +7,6 @@ Checks: >-
   mpi-*,
   performance-*,
   portability-*,
-  readability-*,-readability-identifier-length,-readability-braces-around-statements,-readability-isolate-declaration,-readability-magic-numbers
+  readability-*,-readability-identifier-length,
+  -readability-braces-around-statements,-readability-isolate-declaration,
+  -readability-magic-numbers,-readability-named-parameter
