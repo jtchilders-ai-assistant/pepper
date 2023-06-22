@@ -459,7 +459,6 @@ MC_result Generator::generate_batches(int n_batches)
         // Now the weights are correct and we can pass the event batch data to
         // the write.
         int n {batch_size};
-// #if PEPPER_CUDA_FOUND
         if (event_writer->prints_zero_events()) {
           evt.pull_weights_from_device();
           evt.pull_me2_from_device();
@@ -469,7 +468,6 @@ MC_result Generator::generate_batches(int n_batches)
           evt.pull_nonzero_events_from_device();
           n = n_nonzero;
         }
-// #endif
         // symmetrise the initial states if necessary
         if (evt.host.ptcl(0) != evt.host.ptcl(1))
           shuffle_z_direction_n(evt, rng, n);

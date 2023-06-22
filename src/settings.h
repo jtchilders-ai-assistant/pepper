@@ -63,6 +63,7 @@ struct Settings {
   bool me2_only {false};
   bool dummy_colour_factors_allowed {false};
   bool diagnostic_output_enabled {false};
+  std::string diagnostic_path {"pepper_diagnostics"};
 
   // events settings
   std::string event_output_path {""};

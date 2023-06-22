@@ -23,7 +23,7 @@ void create_paths(const Settings& s, const Process& proc)
   fs::create_directories({cache});
 
   if (s.diagnostic_output_enabled) {
-    diagnostics = "pepper_diagnostics/" + process_uid;
+    diagnostics = s.diagnostic_path + "/" + process_uid;
     DEBUG("Create diagnostics directory: " + diagnostics);
     fs::create_directories({diagnostics});
   }

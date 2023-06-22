@@ -2,7 +2,6 @@
 #cmakedefine PROJECT_VERSION "@PROJECT_VERSION@"
 #cmakedefine PACKAGE_GIT_VERSION "@PACKAGE_GIT_VERSION@"
 
-#cmakedefine01 PEPPER_CUDA_FOUND
 #cmakedefine01 HDF5_FOUND
 #cmakedefine01 HepMC3_FOUND
 #cmakedefine01 MPI_FOUND
