@@ -13,7 +13,7 @@ class Hdf5_writer : public Event_writer {
 public:
   Hdf5_writer(const std::string& filename, const Settings&,
               const SM_parameters&);
-  ~Hdf5_writer();
+  ~Hdf5_writer() override;
 
   void initialise(const Process&, const Pdf_and_alpha_s&) override;
 
