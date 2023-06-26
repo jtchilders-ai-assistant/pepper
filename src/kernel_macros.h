@@ -54,7 +54,7 @@
   {                                                                            \
     const int batch_size {EVT.host.batch_size};                                \
     const auto& _evt = EVT.device;                                             \
-    Kokkos::RangePolicy policy(Kokkos::DefaultExecutionSpace(),0,batch_size);  \
+    Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy(0,batch_size);   \
     Kokkos::parallel_for(__func__,policy, KOKKOS_LAMBDA(const int& i){         \
       KERNEL(_evt, i, ##__VA_ARGS__);                                          \
     });                                                                        \
@@ -65,7 +65,7 @@
   {                                                                            \
     const int n_helicity_blocks {EVT.host.n_helicity_blocks};                  \
     const auto& _evt = EVT.device;                                             \
-    Kokkos::RangePolicy policy(Kokkos::DefaultExecutionSpace(),0,n_helicity_blocks);  \
+    Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy(0,n_helicity_blocks);  \
     Kokkos::parallel_for(__func__,policy, KOKKOS_LAMBDA(const int& block){     \
       KERNEL(_evt, block, ##__VA_ARGS__);                                      \
     });                                                                        \
