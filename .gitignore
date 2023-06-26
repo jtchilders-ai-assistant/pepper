@@ -3,6 +3,7 @@ install*
 *.cobaltlog
 *.error
 *.output
+*.png
 .vscode*
 pepper_cache
 tmp
