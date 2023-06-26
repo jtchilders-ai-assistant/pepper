@@ -20,6 +20,7 @@ class PepperProcess:
         }
         self.proc_id = proc_id
         self.dev_id = -1
+        self.openmp = False
         self.config.update(kwargs)
         self.config_filename = 'config.ini'
         self.stdout = ''
@@ -67,16 +68,25 @@ diagnostic_path = {diagnostic_path}
         subenv = os.environ
         if self.dev_id >= 0:
             subenv['CUDA_VISIBLE_DEVICES'] = str(self.dev_id)
-        logger.debug("launching pepper process '%s' with cuda_index: %d",self.config['process'],self.dev_id)
+        elif self.openmp:
+            subenv['OMP_NUM_THREADS'] = str(self.config['batch_size'])
+            subenv['OMP_PROC_BIND'] = 'spread'
+            subenv['OMP_PLACES'] = 'threads'
+        logger.info("launching pepper process '%s' with dev_id: %d",self.config['process'],self.dev_id)
         self.start_time = time.time()
         self.process = subprocess.Popen(['./src/pepper', self.config_filename],env=subenv, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         return self.process
 
-    def check(self):
+    def check(self,run_limit = 600):
         # Check if the process is done
         if self.process.poll() is None:
             # Process is still running
-            return False, []
+            # check if run limit has been reached
+            if time.time() - self.start_time > run_limit:
+                self.process.terminate()
+                logger.info('killing %d for running too long',self.proc_id)
+            else:
+                return False, []
 
         # Get stdout, stderr, and return code
         stdout, stderr = self.process.communicate()
@@ -106,10 +116,12 @@ diagnostic_path = {diagnostic_path}
 
         output.update(self.config)
         output['run_time'] = self.duration
-
-        timers_filename = glob.glob(self.config['diagnostic_path'] + "/*/timers.csv")[0]
-
-        output.update(PepperProcess.read_timers_csv(timers_filename))
+        output['return_code'] = self.return_code
+        try:
+            timers_filename = glob.glob(self.config['diagnostic_path'] + "/*/timers.csv")[0]
+            output.update(PepperProcess.read_timers_csv(timers_filename))
+        except:
+            logger.warning('failed to get timers.csv for %d',self.proc_id)
 
         self.parsed_output = output
 
@@ -145,7 +157,7 @@ class DataLogger:
         
 
 
-def run_multiple_kokkos_apps(process_strings, batch_sizes, num_concurrent, enable_cuda=False, output_file = 'output.csv'):
+def run_multiple_kokkos_apps(process_strings, batch_sizes, num_concurrent, run_limit, enable_cuda=False, openmp=False, output_file = 'output.csv'):
 
     if enable_cuda:
         device = DeviceManager(num_concurrent)
@@ -154,7 +166,10 @@ def run_multiple_kokkos_apps(process_strings, batch_sizes, num_concurrent, enabl
     proc_id = 0
     for process_string in process_strings:
         for batch_size in batch_sizes:
-            pepper_procs.append(PepperProcess(proc_id,process=process_string,batch_size=batch_size))
+            tmp_proc = PepperProcess(proc_id,process=process_string,batch_size=batch_size)
+            if openmp:
+                tmp_proc.openmp = True
+            pepper_procs.append(tmp_proc)
             proc_id +=1
     
     running_processes = []
@@ -166,7 +181,7 @@ def run_multiple_kokkos_apps(process_strings, batch_sizes, num_concurrent, enabl
         # Launch new processes until reaching the maximum concurrency
         while len(running_processes) >= num_concurrent:
             for process in running_processes:
-                is_done, results = process.check()
+                is_done, results = process.check(run_limit)
                 if is_done:
                     done_process_string = process.config['process']
                     logger.info("%25s exited with %5d and ran for %5f seconds",done_process_string,results[2],process.duration)
@@ -194,7 +209,7 @@ def run_multiple_kokkos_apps(process_strings, batch_sizes, num_concurrent, enabl
    # Wait for the remaining processes to complete
     while len(running_processes) > 0:
         for process in running_processes:
-            is_done, results = process.check()
+            is_done, results = process.check(run_limit)
             if is_done:
                 done_process_string = process.config['process']
                 logger.info("%15s exited with %5d and ran for %5f seconds",done_process_string,results[2],process.duration)
@@ -239,8 +254,6 @@ processes = [
    "d db -> e- e+ d d db db",
 ]
 
-batch_sizes = [ 2 ** i for i in range(7,19)]
-
 def main():
    ''' simple starter program that can be copied for use when starting a new script. '''
    logging_format = '%(asctime)s %(levelname)s:%(name)s:%(message)s'
@@ -249,10 +262,12 @@ def main():
    
    parser = argparse.ArgumentParser(description='')
    parser.add_argument('-c','--concur',help='number of concurrent processes',type=int,required=True)
+   parser.add_argument('-r','--run-limit',help='limit each app to only run for this number of sections',type=int,default=600)
 
    parser.add_argument('-o','--output',help='output csv file',default='pepper_runs.csv')
 
    parser.add_argument('--cuda', default=False, action='store_true', help="enable cuda")
+   parser.add_argument('--openmp', default=False, action='store_true', help="enable openmp")
 
    parser.add_argument('--debug', dest='debug', default=False, action='store_true', help="Set Logger to DEBUG")
    parser.add_argument('--error', dest='error', default=False, action='store_true', help="Set Logger to ERROR")
@@ -271,8 +286,16 @@ def main():
                        format=logging_format,
                        datefmt=logging_datefmt,
                        filename=args.logfilename)
-   
-   run_multiple_kokkos_apps(processes,batch_sizes,args.concur,args.cuda,args.output)
+
+   # for V100
+   if args.cuda:
+      batch_sizes = [ 2 ** i for i in range(7,19)]
+   elif args.openmp:
+      # for 2x Skylake 8180
+      batch_sizes = [8,16,32,48,56,64,128]
+
+   run_multiple_kokkos_apps(processes,batch_sizes,args.concur, args.run_limit, 
+                            args.cuda,args.openmp,args.output)
 
 
 
