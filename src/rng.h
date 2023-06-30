@@ -9,14 +9,8 @@
 #include <random>
 #include <vector>
 
-#if PEPPER_CUDA_FOUND && !FORCE_HOST_RNG
-
-#include <cuda.h>
-#include <curand.h>
-#include "compiler_warning_macros.h"
-PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
-#include <thrust/device_ptr.h>
-PEPPER_SUPPRESS_COMMON_WARNINGS_POP
+#if !FORCE_HOST_RNG
+#include "Kokkos_Random.hpp"
 #endif
 
 class Event_handle;
@@ -38,31 +32,39 @@ public:
 
   void reset();
 
-private:
-
   // helper function for fill()
   template <typename T> void fill_d(T& v)
   {
     Timer timer;
     const size_t n = v.extent(0);
-#if PEPPER_CUDA_FOUND && !FORCE_HOST_RNG
-    double* devData = thrust::raw_pointer_cast(&v[0]);
-    CURAND_CALL(curandGenerateUniformDouble(curand_gen, devData, n));
-    CUDA_CALL(cudaDeviceSynchronize());
+#if !FORCE_HOST_RNG
+    const auto& rp = random_pool;
+    Kokkos::parallel_for("rng::fill_d",n,KOKKOS_LAMBDA(const int& i){
+      // acquire the state of the random number generator engine
+      auto generator = rp.get_state();
+      v[i] = generator.drand();
+      // do not forget to release the state of the engine
+      rp.free_state(generator);
+    });
+    Kokkos::fence();
 #else
     for (size_t i {0}; i < n; ++i) {
       v[i] = d();
     }
 #endif
     fill_d_duration += timer.elapsed();
-  }
+  };
 
+private:
+
+#if !FORCE_HOST_RNG
+  // Kokkos Random needs
+  Kokkos::Random_XorShift64_Pool<> random_pool;
+#endif
+
+  // C++ random needs
   std::mt19937_64 gen;
   std::uniform_real_distribution<double> dis {0.0, 1.0};
-
-#if PEPPER_CUDA_FOUND && !FORCE_HOST_RNG
-  curandGenerator_t curand_gen;
-#endif
 
   int seed_offset {0};
   mutable double fill_d_duration {0.0};

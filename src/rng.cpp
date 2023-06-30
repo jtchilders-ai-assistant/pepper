@@ -8,19 +8,22 @@ KOKKOS_INLINE_FUNCTION int ri(double r, int min, int max)
   return (int)((diff + 1.0) * r) + min;
 }
 
-#if !PEPPER_CUDA_FOUND
 
 void Rng::fill(Event_handle& evt)
 {
+#if !FORCE_HOST_RNG
+  fill_d(evt.device._r);
+#else
   fill_d(evt.host._r);
   evt.push_random_numbers_to_device();
+#endif
 }
 
-#endif
-
-#if !PEPPER_CUDA_FOUND || FORCE_HOST_RNG
-
+#if !FORCE_HOST_RNG
+Rng::Rng(int _seed_offset) : seed_offset {_seed_offset}, random_pool(5489ULL + seed_offset + Mpi::rank()) { reset(); }
+#else
 Rng::Rng(int _seed_offset) : seed_offset {_seed_offset} { reset(); }
+#endif
 
 Rng::~Rng()
 {
@@ -29,8 +32,8 @@ Rng::~Rng()
 
 // It should be sufficient to use subsequent seeds, cf.
 // http://dx.doi.org/10.5194/ars-12-75-2014
-void Rng::reset() { gen.seed(5489ULL + seed_offset + Mpi::rank()); }
-
-#endif
+void Rng::reset() { 
+  gen.seed(5489ULL + seed_offset + Mpi::rank());
+}
 
 double Rng::d() { return dis(gen); }
