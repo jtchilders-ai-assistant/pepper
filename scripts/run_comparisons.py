@@ -1,230 +1,9 @@
 #!/gpfs/jlse-fs0/projects/datascience/parton/conda/2022-03/bin/python
 import argparse,logging
-import subprocess,time,os,glob
+import subprocess,time,os,glob,sys
 import pandas as pd
 logger = logging.getLogger(__name__)
 
-
-class PepperProcess:
-    def __init__(self,proc_id: int,**kwargs) -> None:
-        self.config = {
-            'process': 'g g -> t tb g g',
-            'batch_size': 256000,
-            'n_batches': 20,
-            'seed': 12345,
-            'verbosity': 'info',
-            'collision_energy': 14000,
-            'use_cached_results': False,
-            'diagnostic_output_enabled': True,
-            'diagnostic_path': 'pepper_diagnostics',
-        }
-        self.proc_id = proc_id
-        self.dev_id = -1
-        self.openmp = False
-        self.config.update(kwargs)
-        self.config_filename = 'config.ini'
-        self.stdout = ''
-        self.stderr = ''
-        self.return_code = None
-        self.start_time = None
-        self.end_time = None
-        self.parsed_output = None
-
-        if '-> e- e+' in self.config['process']:
-            self.config['collision_energy'] = 1000
-        
-        self.config['diagnostic_path'] += "/" + ("%05d" % proc_id)
-        
-    
-    def write_config_file(self):
-
-        if self.dev_id >= 0:
-            self.config_filename = 'config_%03d.ini' % self.dev_id
-        
-        # Generate the configuration file content
-        config_file_content = '''[main]
-process = {process}
-batch_size = {batch_size}
-n_batches = {n_batches}
-seed = {seed}
-collision_energy = {collision_energy}
-verbosity = {verbosity}
-
-[phase_space]
-use_cached_results = {use_cached_results}
-
-[dev]
-diagnostic_output_enabled = {diagnostic_output_enabled}
-diagnostic_path = {diagnostic_path}
-    '''.format(**self.config)
-        
-        # Write the configuration file
-        with open(self.config_filename, 'w') as f:
-            f.write(config_file_content)
-    
-    def launch(self) -> subprocess.Popen:
-        self.write_config_file()
-        # Run the Kokkos application as a subprocess
-        subenv = os.environ
-        if self.dev_id >= 0:
-            subenv['CUDA_VISIBLE_DEVICES'] = str(self.dev_id)
-        elif self.openmp:
-            subenv['OMP_NUM_THREADS'] = str(self.config['batch_size'])
-            subenv['OMP_PROC_BIND'] = 'spread'
-            subenv['OMP_PLACES'] = 'threads'
-        logger.info("launching pepper process '%s' with dev_id: %d",self.config['process'],self.dev_id)
-        self.start_time = time.time()
-        self.process = subprocess.Popen(['./src/pepper', self.config_filename],env=subenv, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        return self.process
-
-    def check(self,run_limit = 600):
-        # Check if the process is done
-        if self.process.poll() is None:
-            # Process is still running
-            # check if run limit has been reached
-            if time.time() - self.start_time > run_limit:
-                self.process.terminate()
-                logger.info('killing %d for running too long',self.proc_id)
-            else:
-                return False, []
-
-        # Get stdout, stderr, and return code
-        stdout, stderr = self.process.communicate()
-        return_code = self.process.returncode
-        self.end_time = time.time()
-        self.duration = self.end_time - self.start_time
-
-        self.stdout = stdout
-        self.stderr = stderr
-        self.return_code = return_code
-
-        self.parse_output()
-
-        # Return True and the results
-        return True, [stdout.decode('utf-8'), stderr.decode('utf-8'), return_code]
-
-
-    #     return result
-    def read_timers_csv(csv_filename):
-        df = pd.read_csv(csv_filename, skiprows=1, index_col=0, header=None, names=["Task", "Duration [s]"])
-        timers_dict = df.to_dict()["Duration [s]"]
-        return timers_dict
-
-    def parse_output(self):
-        # combine config and output info 
-        output = {}
-
-        output.update(self.config)
-        output['run_time'] = self.duration
-        output['return_code'] = self.return_code
-        try:
-            timers_filename = glob.glob(self.config['diagnostic_path'] + "/*/timers.csv")[0]
-            output.update(PepperProcess.read_timers_csv(timers_filename))
-        except:
-            logger.warning('failed to get timers.csv for %d',self.proc_id)
-
-        self.parsed_output = output
-
-
-
-class DeviceManager:
-    def __init__(self,num_concurrent: int) -> None:
-        self.num_concurrent = num_concurrent
-        self.available_devices = list(range(num_concurrent))
-    def append(self,process: PepperProcess):
-        index = self.available_devices.pop()
-        process.dev_id = index
-    def pop(self,process: PepperProcess):
-        self.available_devices.append(process.dev_id)
-
-# from ChatGPT
-class DataLogger:
-    def __init__(self, filename):
-        self.filename = filename
-        self.dataframe = None
-
-    def append(self, data_dict):
-        # If dataframe is not yet initialized, create a new one
-        if self.dataframe is None:
-            self.dataframe = pd.DataFrame([data_dict])
-        else:
-            # Append the data_dict to the existing dataframe
-            new_row = pd.DataFrame([data_dict])
-            self.dataframe = pd.concat([self.dataframe, new_row], ignore_index=True)
-
-        # Write the updated dataframe to the CSV file
-        self.dataframe.to_csv(self.filename, index=False)
-        
-
-
-def run_multiple_kokkos_apps(process_strings, batch_sizes, num_concurrent, run_limit, enable_cuda=False, openmp=False, output_file = 'output.csv'):
-
-    if enable_cuda:
-        device = DeviceManager(num_concurrent)
-    # populate process objects:
-    pepper_procs = []
-    proc_id = 0
-    for process_string in process_strings:
-        for batch_size in batch_sizes:
-            tmp_proc = PepperProcess(proc_id,process=process_string,batch_size=batch_size)
-            if openmp:
-                tmp_proc.openmp = True
-            pepper_procs.append(tmp_proc)
-            proc_id +=1
-    
-    running_processes = []
-    completed_processes = []
-
-    datalog = DataLogger(output_file)
-    
-    for pepper_proc in pepper_procs:
-        # Launch new processes until reaching the maximum concurrency
-        while len(running_processes) >= num_concurrent:
-            for process in running_processes:
-                is_done, results = process.check(run_limit)
-                if is_done:
-                    done_process_string = process.config['process']
-                    logger.info("%25s exited with %5d and ran for %5f seconds",done_process_string,results[2],process.duration)
-                    completed_processes.append(results)
-                    running_processes.remove(process)
-                    logger.info("completed %5d out of %5d processes.",len(completed_processes),len(pepper_procs))
-
-                    if enable_cuda:
-                        device.pop(process)
-                    
-                    datalog.append(process.parsed_output)
-                    break
-                else:
-                    logger.debug("%s still running",process.proc_id)
-            else:
-                time.sleep(1)  # Wait for a second before checking again
-
-        # Launch the application subprocess
-        cuda_index = -1
-        if enable_cuda:
-            device.append(pepper_proc)
-        pepper_proc.launch()
-        running_processes.append(pepper_proc)
-    
-   # Wait for the remaining processes to complete
-    while len(running_processes) > 0:
-        for process in running_processes:
-            is_done, results = process.check(run_limit)
-            if is_done:
-                done_process_string = process.config['process']
-                logger.info("%15s exited with %5d and ran for %5f seconds",done_process_string,results[2],process.duration)
-                logger.info("completed %5d out of %5d processes.",len(completed_processes),len(pepper_procs))
-                completed_processes.append(results)
-                running_processes.remove(process)
-
-                if enable_cuda:
-                    device.pop(process)
-                break
-            else:
-                logger.debug("%s still running",process.proc_id)
-        else:
-            time.sleep(1)  # Wait for a second before checking again
-    
 
 processes = [
    "g g -> t tb",
@@ -254,6 +33,295 @@ processes = [
    "d db -> e- e+ d d db db",
 ]
 
+
+class PepperProcess:
+   def __init__(self,proc_id: int,**kwargs) -> None:
+      self.config = {
+            'process': 'g g -> t tb g g',
+            'batch_size': 256000,
+            'n_batches': 100,
+            'seed': 12345,
+            'verbosity': 'info',
+            'collision_energy': 14000,
+            'use_cached_results': False,
+            'diagnostic_output_enabled': True,
+            'diagnostic_path': 'pepper_diagnostics',
+      }
+      self.proc_id = proc_id
+      self.dev_id = -1
+      self.openmp = False
+      self.cuda = False
+      self.rocm = False
+      self.config.update(kwargs)
+      self.config_filename = 'config.ini'
+      self.stdout = ''
+      self.stderr = ''
+      self.return_code = None
+      self.start_time = None
+      self.end_time = None
+      self.parsed_output = None
+
+      if '-> e- e+' in self.config['process']:
+         self.config['collision_energy'] = 1000
+
+      self.config['diagnostic_path'] += "/" + ("%05d" % proc_id)
+    
+   def set_arch(self,cuda,openmp,rocm):
+      self.cuda = cuda
+      self.openmp = openmp
+      self.rocm = rocm
+    
+   def write_config_file(self):
+
+      if self.dev_id >= 0:
+         self.config_filename = 'config_%03d.ini' % self.dev_id
+      
+      # Generate the configuration file content
+      config_file_content = '''[main]
+process = {process}
+batch_size = {batch_size}
+n_batches = {n_batches}
+seed = {seed}
+collision_energy = {collision_energy}
+verbosity = {verbosity}
+
+[phase_space]
+use_cached_results = {use_cached_results}
+
+[dev]
+diagnostic_output_enabled = {diagnostic_output_enabled}
+diagnostic_path = {diagnostic_path}
+'''.format(**self.config)
+        
+      # Write the configuration file
+      with open(self.config_filename, 'w') as f:
+         f.write(config_file_content)
+
+   def launch(self) -> subprocess.Popen:
+      self.write_config_file()
+      # Run the Kokkos application as a subprocess
+      subenv = os.environ
+      if self.dev_id >= 0 and self.cuda:
+         subenv['CUDA_VISIBLE_DEVICES'] = str(self.dev_id)
+      elif self.dev_id >= 0 and self.rocm:
+         subenv['ROCR_VISIBLE_DEVICES'] = str(self.dev_id)
+      elif self.openmp:
+         subenv['OMP_NUM_THREADS'] = str(self.config['batch_size'])
+         subenv['OMP_PROC_BIND'] = 'spread'
+         subenv['OMP_PLACES'] = 'threads'
+      logger.info("launching pepper process '%s' with dev_id: %d",self.config['process'],self.dev_id)
+      self.start_time = time.time()
+      self.process = subprocess.Popen(['./src/pepper', self.config_filename],env=subenv, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+      return self.process
+
+   def check(self,run_limit = 600):
+      # Check if the process is done
+      if self.process.poll() is None:
+         # Process is still running
+         # check if run limit has been reached
+         if time.time() - self.start_time > run_limit:
+            self.process.terminate()
+            logger.info('killing %d for running too long',self.proc_id)
+         else:
+            return False, []
+
+      # Get stdout, stderr, and return code
+      stdout, stderr = self.process.communicate()
+      return_code = self.process.returncode
+      self.end_time = time.time()
+      self.duration = self.end_time - self.start_time
+
+      self.stdout = stdout.decode('utf-8')
+      self.stderr = stderr.decode('utf-8')
+      self.return_code = return_code
+
+      self.parse_output()
+
+      # Return True and the results
+      return True, [self.stdout, self.stderr, return_code]
+
+
+   #     return result
+   def read_timers_csv(csv_filename):
+      df = pd.read_csv(csv_filename, skiprows=1, index_col=0, header=None, names=["Task", "Duration [s]"])
+      timers_dict = df.to_dict()["Duration [s]"]
+      return timers_dict
+
+   def parse_output(self):
+      # combine config and output info 
+      output = {}
+
+      output.update(self.config)
+      output['run_time'] = self.duration
+      output['return_code'] = self.return_code
+      try:
+         timers_filename = glob.glob(self.config['diagnostic_path'] + "/*/timers.csv")[0]
+         output.update(PepperProcess.read_timers_csv(timers_filename))
+      except:
+         logger.warning('failed to get timers.csv for %d',self.proc_id)
+      
+      # parse final xs:
+      # Final cross section:
+      # 135.539 +- 16.9553 pb (12.5096 %)
+      # 118 of 26214400 events are non-zero (0.000450134 %)
+      try:
+         str_find = 'Final cross section:'
+         start_index = self.stderr.find(str_find) + len(str_find) + 1
+         end_index = self.stderr.find('pb',start_index)
+         substr = self.stderr[start_index:end_index]
+         parts = substr.split("+-")
+         output["cross_section"] = float(parts[0])
+         output["cross_section_uncertainty"] = float(parts[1])
+      except:
+         logger.warning('failed to get cross section for %d',self.proc_id)
+
+      self.parsed_output = output
+
+
+
+class DeviceManager:
+   def __init__(self,num_concurrent: int) -> None:
+      self.num_concurrent = num_concurrent
+      self.available_devices = list(range(num_concurrent))
+   def append(self,process: PepperProcess):
+      index = self.available_devices.pop()
+      process.dev_id = index
+   def pop(self,process: PepperProcess):
+      self.available_devices.append(process.dev_id)
+
+# from ChatGPT
+class DataLogger:
+   def __init__(self, filename):
+      self.filename = filename
+      if os.path.exists(self.filename):
+         self.dataframe = pd.read_csv(self.filename)
+      else:
+         self.dataframe = None
+
+   def append(self, data_dict):
+      # If dataframe is not yet initialized, create a new one
+      if self.dataframe is None:
+         self.dataframe = pd.DataFrame([data_dict])
+      else:
+         # Append the data_dict to the existing dataframe
+         new_row = pd.DataFrame([data_dict])
+         self.dataframe = pd.concat([self.dataframe, new_row], ignore_index=True)
+
+      # Write the updated dataframe to the CSV file
+      self.dataframe.to_csv(self.filename, index=False)
+   
+   def remove_duplicates(self,proc_list):
+      attr_to_check = [
+            'process',
+            'batch_size',
+            'n_batches',
+            'seed',
+            'collision_energy',
+      ]
+      pruned_list = []
+      for proc in proc_list:
+         print("checking process:",proc.config['process'],proc.config['diagnostic_path'])
+         # check that all attributes are present
+         all_attr_present = True
+         for attr in attr_to_check:
+            if attr not in proc.config.keys():
+               all_attr_present = False
+         
+         combined_or = self.dataframe[attr_to_check[0]] == proc.config[attr_to_check[0]]
+         print(attr_to_check[0],combined_or.any())
+         for attr in attr_to_check:
+            print(attr,combined_or.any())
+            combined_or = combined_or & (self.dataframe[attr] == proc.config[attr])
+
+         if not combined_or.any():
+            pruned_list.append(proc)
+      
+      return pruned_list
+
+
+def run_multiple_kokkos_apps(process_strings, batch_sizes, num_concurrent, run_limit, 
+                             enable_cuda=False, openmp=False, enable_rocm=False, output_file = 'output.csv',
+                             retry=False, skip_done=False):
+
+   if enable_cuda or enable_rocm:
+      device = DeviceManager(num_concurrent)
+
+   datalog = DataLogger(output_file)
+   pepper_procs = []
+
+   if retry:
+      failed = datalog.dataframe[datalog.dataframe['return_code'] != 0]
+      for index,row in failed.iterrows():
+         proc_id = int(row['diagnostic_path'].split('/')[1])
+         tmp_proc = PepperProcess(proc_id,process=row['process'],batch_size=row['batch_size'])
+         tmp_proc.set_arch(enable_cuda,openmp,enable_rocm)
+         pepper_procs.append(tmp_proc)
+   else:
+      # populate process objects:
+      proc_id = 0
+      for process_string in process_strings:
+         for batch_size in batch_sizes:
+               tmp_proc = PepperProcess(proc_id,process=process_string,batch_size=batch_size)
+               tmp_proc.set_arch(enable_cuda,openmp,enable_rocm)
+               pepper_procs.append(tmp_proc)
+               proc_id += 1
+   
+   if skip_done:
+      pepper_procs = datalog.remove_duplicates(pepper_procs)
+
+   running_processes = []
+   completed_processes = []
+    
+   for pepper_proc in pepper_procs:
+      # Launch new processes until reaching the maximum concurrency
+      while len(running_processes) >= num_concurrent:
+         for process in running_processes:
+            is_done, results = process.check(run_limit)
+            if is_done:
+               done_process_string = process.config['process']
+               logger.info("%25s exited with %5d and ran for %5f seconds",done_process_string,results[2],process.duration)
+               completed_processes.append(results)
+               running_processes.remove(process)
+               logger.info("completed %5d out of %5d processes.",len(completed_processes),len(pepper_procs))
+
+               if enable_cuda or enable_rocm:
+                  device.pop(process)
+               
+               datalog.append(process.parsed_output)
+               break
+            else:
+               logger.debug("%s still running",process.proc_id)
+         else:
+            time.sleep(1)  # Wait for a second before checking again
+
+      # Launch the application subprocess
+      cuda_index = -1
+      if enable_cuda or enable_rocm:
+         device.append(pepper_proc)
+      pepper_proc.launch()
+      running_processes.append(pepper_proc)
+    
+   # Wait for the remaining processes to complete
+   while len(running_processes) > 0:
+      for process in running_processes:
+         is_done, results = process.check(run_limit)
+         if is_done:
+            done_process_string = process.config['process']
+            logger.info("%15s exited with %5d and ran for %5f seconds",done_process_string,results[2],process.duration)
+            logger.info("completed %5d out of %5d processes.",len(completed_processes),len(pepper_procs))
+            completed_processes.append(results)
+            running_processes.remove(process)
+
+            if enable_cuda or enable_rocm:
+               device.pop(process)
+            datalog.append(process.parsed_output)
+            break
+         else:
+            logger.debug("%s still running",process.proc_id)
+      else:
+         time.sleep(1)  # Wait for a second before checking again
+    
+
 def main():
    ''' simple starter program that can be copied for use when starting a new script. '''
    logging_format = '%(asctime)s %(levelname)s:%(name)s:%(message)s'
@@ -268,6 +336,11 @@ def main():
 
    parser.add_argument('--cuda', default=False, action='store_true', help="enable cuda")
    parser.add_argument('--openmp', default=False, action='store_true', help="enable openmp")
+   parser.add_argument('--rocm', default=False, action='store_true', help="enable rocm")
+
+   parser.add_argument('--retry', default=False, action='store_true', help="retry entries in output file with nonzero return codes")
+   parser.add_argument('--skip-done', default=False, action='store_true', help="run again but skip processes that have already run")
+   
 
    parser.add_argument('--debug', dest='debug', default=False, action='store_true', help="Set Logger to DEBUG")
    parser.add_argument('--error', dest='error', default=False, action='store_true', help="Set Logger to ERROR")
@@ -288,14 +361,19 @@ def main():
                        filename=args.logfilename)
 
    # for V100
-   if args.cuda:
+   if args.cuda or args.rocm:
       batch_sizes = [ 2 ** i for i in range(7,19)]
    elif args.openmp:
       # for 2x Skylake 8180
-      batch_sizes = [8,16,32,48,56,64,128]
+    #   batch_sizes = [8,16,32,48,56,64,128]
+      batch_sizes = [48,56,64,128]
+   
+   global processes
+   processes = sorted(processes)
 
    run_multiple_kokkos_apps(processes,batch_sizes,args.concur, args.run_limit, 
-                            args.cuda,args.openmp,args.output)
+                            args.cuda,args.openmp,args.rocm,args.output,
+                            args.retry,args.skip_done)
 
 
 
