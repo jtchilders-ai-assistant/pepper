@@ -55,7 +55,7 @@ def plot_event_generation(csv_kokkos, csv_cuda):
 
             # Plot the ratio in the second subplot
             ax2.plot(ratio_df["batch_size"], ratio_df["Ratio (Kokkos / CUDA)"])
-            ax2.set_ylim(0.8,2)
+            ax2.set_ylim(0.8,3)
 
             # Set log scale for the x-axis of the second plot
             ax2.set_xscale("log")
@@ -90,7 +90,7 @@ from pptx.util import Inches
 
 def create_ppt_from_images(glob_string, output_file):
     # Get a list of PNG files matching the glob string
-    image_files = glob.glob(glob_string)
+    image_files = sorted(glob.glob(glob_string))
     
     # Calculate the number of images per slide (4 images in a 2x2 grid)
     images_per_slide = 4
