@@ -31,14 +31,15 @@ def analyze_csv_files(filenames, labels, output_filename):
       minidx = by_label['Event generation (per event)'].idxmin(skipna=True)
       # print(minidx)
 
-      # print(df_proc.loc[minidx][['label','batch_size','Event generation (per event)']])
+      print(df_proc.loc[minidx][['label','batch_size','Event generation (per event)']])
       # print(df_proc[df_proc["label"] == "MI250"][['label','batch_size','Event generation (per event)']])
-      for idx in minidx:
-         if not math.isnan(idx):
-            print(df_proc.loc[idx]['label'],df_proc.loc[idx]['batch_size'],df_proc.loc[idx]['Event generation (per event)'])
-      # mindf = df_proc.loc[minidx][['label','batch_size','Event generation (per event)']]
-
-      plt.bar(minval.index.to_list(), minval.values)
+      # minvalues = {}
+      # for idx in minidx:
+      #    if not math.isnan(idx):
+      #       print(df_proc.loc[idx]['label'],df_proc.loc[idx]['batch_size'],df_proc.loc[idx]['Event generation (per event)'])
+      #       minvalues[df_proc.loc[idx]['label']] = df_proc.loc[idx]['batch_size']
+      
+      bars = plt.bar(minval.index.to_list(), minval.values)
       plt.xlabel('Computing Architecture', fontsize=18)
       plt.ylabel('event generation (per event)', fontsize=18)
       plt.title(process_name, fontsize=18)
@@ -51,6 +52,14 @@ def analyze_csv_files(filenames, labels, output_filename):
       ax.grid(which='minor',axis='y',visible=True,alpha=0.35,linestyle='-.')
 
       plt.tight_layout()
+
+      # Add the values above the bars
+      for bar, value in zip(bars, df_proc.loc[minidx]['batch_size']):
+         x = bar.get_x() + bar.get_width() / 2
+         y = bar.get_height()
+         ax.text(x, y, value, ha='center', va='bottom', fontsize=10)
+
+
       tmp_output_filename = output_filename.replace('.png','')
       tmp_output_filename = tmp_output_filename + '_' + process_name.replace(' ','_') + '.png'
       print('saving: ',tmp_output_filename)
