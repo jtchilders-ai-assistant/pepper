@@ -46,7 +46,7 @@ void run_generator(Settings& s)
 
 int main(int argc, char* argv[])
 {
-  Kokkos::initialize();
+  Kokkos::ScopeGuard kokkos(argc, argv);
   {
     Mpi::initialise();
 
@@ -77,7 +77,6 @@ int main(int argc, char* argv[])
 
     Mpi::finalise();
   }
-  Kokkos::finalize();
 
   return EXIT_SUCCESS;
 }
