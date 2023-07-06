@@ -46,7 +46,7 @@ namespace Form{
     "* color structures\n"
     "\n"
     "c T, F(c);\n"
-    "i i1, ..., i100, j1, ..., j100, a1, ..., a200, b1, ..., b100;\n";
+    "i i1, ..., i200, j1, ..., j200, a1, ..., a200, b1, ..., b200;\n";
 
   std::string form_set_nc = "$NC=3;\n";
 
