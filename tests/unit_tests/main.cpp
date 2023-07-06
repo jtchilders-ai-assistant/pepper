@@ -1,7 +1,7 @@
 #define DOCTEST_CONFIG_IMPLEMENT
 #define DOCTEST_CONFIG_NO_UNPREFIXED_OPTIONS
 #include "tests.h"
-
+#include "Kokkos_Core.hpp"
 #include "src/mpi.h"
 
 // Cf.
@@ -23,6 +23,7 @@ public:
 
 int main(int argc, char** argv)
 {
+  Kokkos::ScopeGuard kokkos(argc, argv);
   Mpi::initialise();
   doctest::Context context(argc, argv);
   dt_removed args(argv);
