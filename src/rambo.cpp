@@ -53,6 +53,7 @@ void Rambo::fill_fixed_momenta(Event_handle& evt) const
       evt.host.pz(i, p) = fixed_momenta[p][3];
     }
   }
+  evt.push_momenta_to_device();
 }
 
 Massless_rambo::Massless_rambo(const Flavour_process& proc, double _e_cms)
