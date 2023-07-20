@@ -46,7 +46,7 @@ public:
       // do not forget to release the state of the engine
       rp.free_state(generator);
     });
-    Kokkos::fence();
+    Kokkos::fence("Rng::fill_d");
 #else
     for (size_t i {0}; i < n; ++i) {
       v[i] = d();

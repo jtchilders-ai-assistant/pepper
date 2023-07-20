@@ -46,7 +46,7 @@ void BG_recursion::prepare(Event_handle& evt,
   RUN_KERNEL(prepare_momenta_kernel, evt, perm_idx, _perm, perm_size, dd);
   RUN_KERNEL(prepare_currents_kernel, evt, perm_idx,
              should_resolve_helicity, _perm, perm_size, dd, smprops);
-  Kokkos::fence();
+  Kokkos::fence("BG_recursion::prepare");
   prepare_duration += timer.elapsed();
 }
 
@@ -61,7 +61,7 @@ void BG_recursion::reset_internal_currents(Event_handle& evt)
   RUN_HELICITY_BLOCK_KERNEL(reset_internal_particles_kernel, evt, dd);
   reset_internal_particle_information_duration += ptcl_timer.elapsed();
 
-  Kokkos::fence();
+  Kokkos::fence("BG_recursion::reset_internal_currents");
 
   // After resetting everything to zero, there will be nothing left to re-use.
   min_row = 0;
@@ -99,7 +99,7 @@ void BG_recursion::reset_internal_currents_for_qed_dependants(
   RUN_HELICITY_BLOCK_KERNEL(reset_internal_particles_kernel, evt, dd, _min_row, _min_column);
   reset_internal_particle_information_duration += ptcl_timer.elapsed();
 
-  Kokkos::fence();
+  Kokkos::fence("BG_recursion::reset_internal_currents_for_qed_dependants");
 }
 
 void BG_recursion::perform(Event_handle& evt) const
@@ -112,7 +112,7 @@ void BG_recursion::perform(Event_handle& evt) const
   const auto& _active_neutral_gauge_boson = active_neutral_gauge_boson;
   RUN_KERNEL(perform_kernel, evt, dd, _min_row, _min_column,
              _active_neutral_gauge_boson,smprops);
-  Kokkos::fence();
+  Kokkos::fence("BG_recursion::perform");
 
   perform_duration += timer.elapsed();
 }
@@ -156,6 +156,6 @@ void BG_recursion::update_matrix_elements(
                final_idx, pb, should_resolve_helicity, dd, smprops);
   }
 
-  Kokkos::fence();
+  Kokkos::fence("BG_recursion::update_matrix_elements");
   update_me_duration += timer.elapsed();
 }

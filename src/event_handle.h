@@ -118,7 +118,7 @@ public:
     Kokkos::deep_copy(Kokkos::DefaultExecutionSpace(), tmp_px, d_buffer_px);
     Kokkos::deep_copy(Kokkos::DefaultExecutionSpace(), tmp_py, d_buffer_py);
     Kokkos::deep_copy(Kokkos::DefaultExecutionSpace(), tmp_pz, d_buffer_pz);
-    Kokkos::DefaultExecutionSpace().fence();
+    Kokkos::DefaultExecutionSpace().fence("pull_nonzero_events_from_device");
     Kokkos::deep_copy(h_e,  tmp_e);
     Kokkos::deep_copy(h_px, tmp_px);
     Kokkos::deep_copy(h_py, tmp_py);

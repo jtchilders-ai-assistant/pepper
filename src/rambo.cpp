@@ -32,7 +32,7 @@ void Rambo::fill_momenta(Event_handle& evt) const
     if (is_massive_case)
       mass_dresser.transform_momenta(evt);
   }
-  Kokkos::fence();
+  Kokkos::fence("Rambo::fill_momenta");
 }
 
 void Rambo::update_weights(Event_handle& evt) const
