@@ -1,66 +1,32 @@
 set(PEPPER_LIB_SOURCES
+  bitmask/bitmask.h
+  blockgen_legacy/color.cpp
+  blockgen_legacy/color.h
+  blockgen_legacy/form_string.h
+  colour_factor_form_file_generator.cpp
+  colour_factor_form_file_generator.h
+  colour_factors.cpp
+  colour_factors.h
+  colour_summer_kernel.h
+  colour_summer.cpp
+  colour_summer.h
   compiler_warning_macros.h
+  cuts.cpp
+  cuts.h
+  cvec4.h
+  debug_writer.h
+  debug_writer.cpp
   event_data.h
   event_handle.cpp
   event_handle.h
   event_writer.h
   event_writer.cpp
-  debug_writer.h
-  debug_writer.cpp
-  settings.h
-  settings.cpp
-  system.h
-  system.cpp
+  external_state_builders.h
   generator.cpp
   generator.h
-  mpi.cpp
-  mpi.h
-  paths.cpp
-  paths.h
   flavour_process.h
   flavour_process.cpp
-  histogram.h
-  process.h
-  process.cpp
-  process_kernel.h
-  process_integrator.h
-  process_integrator.cpp
-  utilities.h
-  utilities.cpp
-  math.h
-  math.cpp
-  shuffle_z_direction.h
-  sm.h
-  sm.cpp
-  colour_summer.cpp
-  colour_summer.h
-  colour_summer_kernel.h
-  colour_factors.cpp
-  colour_factors.h
-  colour_factor_form_file_generator.cpp
-  colour_factor_form_file_generator.h
-  blockgen_legacy/color.cpp
-  blockgen_legacy/color.h
-  blockgen_legacy/form_string.h
-  kernel_macros.h
-  print.cpp
-  print.h
-  permutations.cpp
-  permutations.h
-  melia_dyck_permutator.cpp
-  melia_dyck_permutator.h
-  melia_dyck_words.cpp
-  melia_dyck_words.h
-  phase_space.cpp
-  phase_space.h
-  rambo.cpp
-  rambo.h
-  massless_rambo_kernel.h
-  mass_dresser_kernel.h
-  pdf_and_alpha_s.cpp
-  pdf_and_alpha_s.h
-  cuts.cpp
-  cuts.h
+  floating_point_comparisons.h
   helicity.cpp
   helicity.h
   helicity_configurations.cpp
@@ -68,26 +34,62 @@ set(PEPPER_LIB_SOURCES
   helicity_configurations_kernel.h
   helicity_configurations_mask.cpp
   helicity_configurations_mask.h
-  external_state_builders.h
-  vec3.h
-  vec4.h
-  cvec4.h
-  weyl.h
+  histogram.h
+  kernel_macros.h
+  massless_rambo_kernel.h
+  mass_dresser_kernel.h
+  math.h
+  math.cpp
+  melia_dyck_permutator.cpp
+  melia_dyck_permutator.h
+  melia_dyck_words.cpp
+  melia_dyck_words.h
+  mpi.cpp
+  mpi.h
+  paths.cpp
+  paths.h
+  pdf_and_alpha_s.cpp
+  pdf_and_alpha_s.h
+  permutations.cpp
+  permutations.h
+  phase_space.cpp
+  phase_space.h
+  print.cpp
+  print.h
+  process.cpp
+  process.h
+  process_kernel.h
+  process_integrator.h
+  process_integrator.cpp
+  rambo.cpp
+  rambo.h
   recursion.h
   recursion.cpp
   recursion_kernel.h
   rng.cpp
   rng.h
+  run_statistics.cpp
+  run_statistics.h
   scale_setter.h
   scale_setter.cpp
   scale_setter_kernels.h
+  settings.cpp
+  settings.h
+  shuffle_z_direction.h
+  sm.h
+  sm.cpp
+  system.cpp
+  system.h
   timing.h
   timing.cpp
-  floating_point_comparisons.h
   unweighter.h
   unweighter.cpp
   unweight_kernel.h
-  bitmask/bitmask.h
+  utilities.h
+  utilities.cpp
+  vec3.h
+  vec4.h
+  weyl.h
 )
 
 option(BUILD_SHARED_LIBS "Build using shared libraries" ON)

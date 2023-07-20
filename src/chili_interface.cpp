@@ -2,6 +2,7 @@
 #include "cuts.h"
 #include "mpi.h"
 #include "paths.h"
+#include "run_statistics.h"
 #include "settings.h"
 #include "sm.h"
 #include <filesystem>
@@ -69,8 +70,7 @@ void Chili::set_model_masses(chili::Model& model)
 }
 
 chili::Cuts Chili::init_cuts(const detail::Cuts_data& cuts,
-                           const std::vector<int>& particles,
-                           const chili::Model& model)
+                             const chili::Model& model)
 {
   // Initialise the internal cuts of the PS generator. Chili has internal dR
   // cuts, internal pt cuts and smin cuts for the internal propagators.
@@ -163,14 +163,13 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
   chili::Model model(combine);
   set_model_masses(model);
 
-  // create vector of particles we need for the Chili init
-  // TODO: we can probably use a reference to the proc particle container
-  std::vector<int> particles;
+  // fill vector of particles, which we need for the Chili init (and possibly
+  // later for printing diagnostics)
   for (int i {0}; i < proc.n_ptcl(); ++i)
     particles.push_back(proc.particle_all_outgoing(i));
 
   // // init Chili internal generation cuts
-  auto Chili_cuts = init_cuts(s.cuts, particles, model);
+  auto Chili_cuts = init_cuts(s.cuts, model);
 
   // init Chili settings
   auto settings = s.phase_space_settings.generator_settings;
@@ -209,6 +208,18 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
   ps_weight.resize(s.batch_size);
   rans.resize(s.batch_size, std::vector<double>(ndims));
   densities.resize(s.batch_size, std::vector<double>(nchannels));
+}
+
+Chili::~Chili()
+{
+  if (n_nonfinite_weight_occurrences > 0) {
+    particles[0] = antiparticle(particles[0]);
+    particles[1] = antiparticle(particles[1]);
+    Run_statistics::register_occurences(
+        "Non-finite Chili weights (" + particles_to_process_spec(particles) +
+            ")",
+        n_nonfinite_weight_occurrences);
+  }
 }
 
 void Chili::fill_momenta(Event_handle& evt) const
@@ -259,6 +270,12 @@ void Chili::update_weights(Event_handle& evt) const
     }
     else {
       wgt = integrator.GenerateWeight(integrand, point, -1);
+    }
+    if (!std::isfinite(wgt)) {
+      WARN_ONCE("Chili has returned a non-finite weight = " +
+                std::to_string(wgt) + ". Will set to 0.0 and continue. ");
+      n_nonfinite_weight_occurrences++;
+      wgt = 0.0;
     }
     ps_weight[i] = wgt;
     evt.w(i) = wgt;

@@ -223,6 +223,7 @@ void Generator::optimise_event_generation()
 
   const int batch_size {evt.host.batch_size};
   double n_nonzero_min {ps_settings.optimisation.n_nonzero_min};
+  n_nonzero_min = rescaled_n_nonzero_min(static_cast<int>(n_nonzero_min));
 
   Timer timer;
   for (int n_iter {0}; n_iter < ps_settings.optimisation.n_iter; n_iter++) {
@@ -306,6 +307,7 @@ void Generator::setup_and_optimise_event_unweighting()
 
   const int batch_size {evt.host.batch_size};
   double n_nonzero_min {ps_settings.integration.n_nonzero_min};
+  n_nonzero_min = rescaled_n_nonzero_min(static_cast<int>(n_nonzero_min));
 
   Timer timer;
   for (int n_iter {0};
@@ -355,6 +357,30 @@ void Generator::setup_and_optimise_event_unweighting()
   VERBOSE("Done");
 }
 
+int Generator::rescaled_n_nonzero_min(int n_nonzero_min) const
+{
+  // rescale n_nonzero_min by the number of distinct "buckets" of the
+  // Monte-Carlo
+  if (ps_settings.helicity_integrator_enabled &&
+      hel_conf.settings().treatment == Helicity_treatment::sampled) {
+    const int total_n_active_helicities {proc.total_n_active_helicities()};
+    VERBOSE("Rescale n_nonzero_min by total number of distinct flavour and "
+            "helicity configurations (",
+            total_n_active_helicities, "): ", n_nonzero_min, " -> ",
+            n_nonzero_min * total_n_active_helicities);
+    n_nonzero_min *= total_n_active_helicities;
+  }
+  else {
+    const int n_procs {proc.n_procs()};
+    VERBOSE("Rescale n_nonzero_min by number of distinct flavour configurations (",
+            n_procs, "): ", n_nonzero_min, " -> ", n_nonzero_min * n_procs);
+    n_nonzero_min *= n_procs;
+  }
+  // rescale n_nonzero_min by the inverse of the number of ranks
+  n_nonzero_min /= Mpi::n_ranks();
+  return n_nonzero_min;
+}
+
 void Generator::output_integration_info(const Timer& timer) const
 {
   if (Mpi::is_main_rank()) {
@@ -396,7 +422,7 @@ MC_result Generator::generate_batches(int n_batches)
   STATUS("Begin generating ", n_batches, " event batch(es) ...");
 
   if (event_writer)
-    event_writer->initialise(proc);
+    event_writer->initialise(proc, pdf_and_alpha_s);
 
   rng.reset();
   proc.ps_generator().reset_rng();

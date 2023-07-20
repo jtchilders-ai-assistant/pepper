@@ -3,6 +3,7 @@
 #include "mpi.h"
 #include "paths.h"
 #include "print.h"
+#include "run_statistics.h"
 #include "settings.h"
 #include "sm.h"
 #include "timing.h"
@@ -53,7 +54,6 @@ int main(int argc, char* argv[])
     Settings s;
     s.read(argc, argv);
     Msg::configure(s);
-    // cuda_set_device(s.device_id);
 
     if (Mpi::is_main_rank())
       Msg::print_banner();
@@ -68,7 +68,9 @@ int main(int argc, char* argv[])
 #endif
 
     run_generator(s);
-
+    
+    if (Mpi::is_main_rank() && Msg::verbosity >= Msg::Verbosity::info)
+      Run_statistics::print_occurrences(std::cerr);
     if (Mpi::is_main_rank() && s.diagnostic_output_enabled) {
       s.write_resolved_settings();
       std::ofstream file {Paths::diagnostics + "/timers.csv"};

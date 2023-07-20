@@ -6,6 +6,7 @@
 
 class Event_handle;
 class Flavour_process;
+class Pdf_and_alpha_s;
 class Process;
 struct MC_result;
 struct Settings;
@@ -21,7 +22,7 @@ public:
   // This is called right before and after event generation (i.e. any calls to
   // write_n are guaranteed to happen between these calls), and can be
   // optionally overridden by derived classes.
-  virtual void initialise(const Process&) {};
+  virtual void initialise(const Process&, const Pdf_and_alpha_s&) {};
   virtual void finalise() {};
 
   // Write the first n events from Event_handle, taking into account the full

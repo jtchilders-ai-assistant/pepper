@@ -41,6 +41,9 @@ private:
   void optimise_event_generation();
   void output_integration_info(const Timer&) const;
 
+  // warm-up helpers
+  int rescaled_n_nonzero_min(int n_nonzero_min) const;
+
   // event-generation helpers
   void evaluate_points(Event_handle&);
   void perform_colour_sum(Event_handle&, Helicity_configurations&);

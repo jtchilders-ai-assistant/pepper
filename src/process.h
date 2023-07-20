@@ -51,7 +51,10 @@ public:
   int n_ptcl() const { return n; };
   int n_lepton_pairs() const { return procs.front().n_lepton_pairs(); };
   int max_n_perm() const;
+  // max. no. of active helicities across all flavour process groups
   int max_n_active_helicities() const;
+  // no. of active helicity summed over all flavour process groups
+  int total_n_active_helicities() const;
   const Helicity_configurations_mask& helicity_mask() const
   {
     return helicities_masks[_current];

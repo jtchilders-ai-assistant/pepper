@@ -2,10 +2,18 @@
 #include "config.h"
 #include "event_handle.h"
 #include "mpi.h"
+#include "pdf_and_alpha_s.h"
 #include "process.h"
 #include "settings.h"
 #include "sm.h"
 #include "timing.h"
+
+#include <array>
+
+// Sherpa might expect us to use a single process, which we emulate by labelling
+// all processes with the same index ("1"), and adding a single proc to the
+// "procInfo" data, with the summed cross section of all procs
+#define SHERPA_READIN_COMPAT_MODE 1
 
 #if MPI_FOUND && H5_HAVE_PARALLEL
 #include <mpi.h>
@@ -32,7 +40,8 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
 #endif
 }
 
-void Hdf5_writer::initialise(const Process& proc)
+void Hdf5_writer::initialise(const Process& proc,
+                             const Pdf_and_alpha_s& pdf_and_alphas)
 {
 #if MPI_FOUND && H5_HAVE_PARALLEL
   set_expected_n_nonzero_per_batch(batch_size);
@@ -41,7 +50,7 @@ void Hdf5_writer::initialise(const Process& proc)
   evt_cache.reserve(100);
   ptcl_cache.reserve(100);
 #endif
-  write_header(proc);
+  write_header(proc, pdf_and_alphas);
   initialised = true;
 }
 
@@ -75,8 +84,26 @@ Hdf5_writer::~Hdf5_writer()
   Timing::register_duration("Event output (HDF5 close)", timer.elapsed());
 }
 
-void Hdf5_writer::write_header(const Process& proc)
+void Hdf5_writer::write_header(const Process& proc,
+                               const Pdf_and_alpha_s& pdf_and_alphas)
 {
+  const int n_procs {proc.n_procs()};
+
+  // determine beam particles via a heuristic approach
+  std::array<int, 2> beams {-1, -1};
+  if (pdf_and_alphas.pdf_enabled()) {
+    // PDF use is enabled, for now we assume that this means that we are doing
+    // proton-proton collisions
+    beams[0] = 2212;
+    beams[1] = 2212;
+  }
+  else if (n_procs == 1) {
+    // no PDF is used, but there is only a single process, so let's use its
+    // initial-state particles as pure partonic beams in this case
+    beams[0] = proc[0][0];
+    beams[1] = proc[0][1];
+  }
+
   // write version
   const auto version_data = std::array<int, 3> {2, 0, 0};
   auto version_data_set =
@@ -84,13 +111,11 @@ void Hdf5_writer::write_header(const Process& proc)
   version_data_set.write(version_data, transfer_props);
 
   // write init data
-  const int n_procs {proc.n_procs()};
   const std::vector<std::string> init_data_keys {
       "beamA",     "beamB",   "energyA", "energyB",           "PDFgroupA",
       "PDFgroupB", "PDFsetA", "PDFsetB", "weightingStrategy", "numProcesses"};
-  // TODO: only use 2212 if appropriate (not for leptons, not if PDFs disabled)
-  const std::vector<double> init_data {static_cast<double>(2212),
-                                       static_cast<double>(2212),
+  const std::vector<double> init_data {static_cast<double>(beams[0]),
+                                       static_cast<double>(beams[1]),
                                        e_cms / 2.0,
                                        e_cms / 2.0,
                                        0,
@@ -107,6 +132,25 @@ void Hdf5_writer::write_header(const Process& proc)
   // write process data and find n_ptcl_max
   const std::vector<std::string> proc_data_keys {
       "procId", "npLO", "npNLO", "xSection", "error", "unitWeight"};
+#if SHERPA_READIN_COMPAT_MODE
+  std::vector<std::vector<double>> proc_data(1, std::vector<double>(6, 0));
+  proc_data[0][0] = 1;
+  proc_data[0][1] = proc.n_ptcl();
+  // We do not support NLO processes yet.
+  proc_data[0][2] = -1;
+  Value_with_error xs;
+  double w_max {0.0};
+  for (int i {0}; i < n_procs; i++) {
+    xs.value += proc.partial_results[i].mean();
+    xs.error += square(proc.partial_results[i].stddev());
+    w_max += proc.partial_max_weights[i];
+  }
+  xs.error = std::sqrt(xs.error);
+  proc_data[0][3] = xs.value;
+  proc_data[0][4] = xs.error;
+  proc_data[0][5] = w_max;
+  n_ptcl_max = proc.n_ptcl();
+#else
   std::vector<std::vector<double>> proc_data(n_procs,
                                              std::vector<double>(6, 0));
   for (int i {0}; i < n_procs; i++) {
@@ -119,6 +163,7 @@ void Hdf5_writer::write_header(const Process& proc)
     proc_data[i][5] = proc.partial_max_weights[i];
     n_ptcl_max = std::max(n_ptcl_max, proc.n_ptcl());
   }
+#endif
   auto proc_info_data_set =
       file->createDataSet<double>("procInfo", DataSpace::From(proc_data));
   proc_info_data_set.write(proc_data, transfer_props);
@@ -158,7 +203,7 @@ void Hdf5_writer::write_header(const Process& proc)
       .createAttribute("properties", ptcl_data_keys);
 }
 
-void Hdf5_writer::write_n(const Event_handle& evt, int n,
+void Hdf5_writer::write_n(const Event_data& evt, int n,
                           const MC_result& mc_result, int n_nonzero,
                           int n_trials,
                           const Flavour_process& flav_proc)
@@ -188,20 +233,27 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
 
     // fill event information
     evt_cache.push_back({
+#if SHERPA_READIN_COMPAT_MODE
+         static_cast<double>(1),
+#else
          static_cast<double>(evt.proc_idx + 1),
-         static_cast<double>(evt.host.n_ptcl),
+#endif
+         static_cast<double>(evt.n_ptcl()),
          // start index of associated particles:
          static_cast<double>((n_written + evt_cache.size()) * n_ptcl_max),
          static_cast<double>(n_evt_trials),
-         mass(Z), // muq
-         mass(Z), // muf
-         mass(Z), // mur
+         // TODO: Make sure mu2 and alpha_s is stored in evt in the correct
+         // order when using GPU, i.e. double-check the pulling of (non-zero)
+         // events before the write-out.
+         std::sqrt(evt.mu2(i)), // muq
+         std::sqrt(evt.mu2(i)), // muf
+         std::sqrt(evt.mu2(i)), // mur
          ew_alpha,
          evt.alpha_s(i),
          evt.w(i) * evt.me2(i)
          });
 
-    for (int p {0}; p < evt.host.n_ptcl; ++p) {
+    for (int p {0}; p < evt.n_ptcl(); ++p) {
       Ptcl_num ptcl_num {flav_proc.unmapped_ptcl(evt.flav_channel(i), p)};
       int mother_p1 {0};
       int mother_p2 {0};
