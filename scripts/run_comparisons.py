@@ -2,6 +2,7 @@
 import argparse,logging
 import subprocess,time,os,glob,sys
 import pandas as pd
+from typing import List,Tuple,Dict,Any
 logger = logging.getLogger(__name__)
 
 
@@ -12,34 +13,37 @@ processes = [
    "g g -> t tb g g g",
    "g g -> t tb g g g g",
 
-   "d u  -> d u",
-   "g g  -> d d*",
+   # "d u  -> d u",
+   # "g g  -> d d*",
 
-   "d u  -> d u g",
-   "g g  -> g g g",
-   "d u* -> d u* g",
+   # "d u  -> d u g",
+   # "g g  -> g g g",
+   # "d u* -> d u* g",
 
-   "g g  -> g g g g",
-   "d db -> u s ub sb",
+   # "g g  -> g g g g",
+   # "d db -> u s ub sb",
 
-   "d db -> g u s ub sb",
-   "d d  -> g d d u ub",
+   # "d db -> g u s ub sb",
+   # "d d  -> g d d u ub",
 
-   "d db -> u ub s sb c cb",
+   # "d db -> u ub s sb c cb",
 
-   "d db -> e- e+ g",
-   "d db -> e- e+ d db",
-   "d db -> e- e+ g d db",
-   "d db -> e- e+ d d db db",
+   # "d db -> e- e+ g",
+   # "d db -> e- e+ d db",
+   # "d db -> e- e+ g d db",
+   # "d db -> e- e+ d d db db",
+   # # "d db -> e- e+ g d d db db",
+   # # "d db -> e- e+ u ub d d db db",
+   # # "d db -> e- e+ g u ub d d db db"
 ]
 
 
 class PepperProcess:
-   def __init__(self,proc_id: int,**kwargs) -> None:
+   def __init__(self,proc_id: int,**kwargs: Dict[str, Any]) -> None:
       self.config = {
             'process': 'g g -> t tb g g',
             'batch_size': 256000,
-            'n_batches': 100,
+            'n_batches': 1000,
             'seed': 12345,
             'verbosity': 'info',
             'collision_energy': 14000,
@@ -66,7 +70,7 @@ class PepperProcess:
 
       self.config['diagnostic_path'] += "/" + ("%05d" % proc_id)
     
-   def set_arch(self,cuda,openmp,rocm):
+   def set_arch(self,cuda: bool,openmp: bool,rocm: bool):
       self.cuda = cuda
       self.openmp = openmp
       self.rocm = rocm
@@ -109,12 +113,25 @@ diagnostic_path = {diagnostic_path}
          subenv['OMP_NUM_THREADS'] = str(self.config['batch_size'])
          subenv['OMP_PROC_BIND'] = 'spread'
          subenv['OMP_PLACES'] = 'threads'
-      logger.info("launching pepper process '%s' with dev_id: %d",self.config['process'],self.dev_id)
+      logger.info("launching pepper process '%s' / %d with dev_id: %d  directory: %s",self.config['process'],self.config['batch_size'],self.dev_id,self.config['diagnostic_path'])
       self.start_time = time.time()
       self.process = subprocess.Popen(['./src/pepper', self.config_filename],env=subenv, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
       return self.process
 
-   def check(self,run_limit = 600):
+   def check(self, run_limit: float) -> Tuple[bool, List[str]]:
+      """
+      Checks if the process is done and returns the results.
+
+      Args:
+         run_limit: The maximum amount of time (in seconds) to allow
+            the process to run before killing it.
+
+      Returns:
+         A tuple of (is_done, results). `is_done` is True if the process is done,
+         and False if the process is still running or was killed. `results` is a
+         list of the stdout, stderr, and return code of the process.
+      """
+
       # Check if the process is done
       if self.process.poll() is None:
          # Process is still running
@@ -239,9 +256,16 @@ class DataLogger:
       return pruned_list
 
 
-def run_multiple_kokkos_apps(process_strings, batch_sizes, num_concurrent, run_limit, 
-                             enable_cuda=False, openmp=False, enable_rocm=False, output_file = 'output.csv',
-                             retry=False, skip_done=False):
+def run_multiple_kokkos_apps(process_strings: List[str], 
+                             batch_sizes: List[int],
+                             num_concurrent: int,
+                             run_limit: int, 
+                             enable_cuda: bool = False,
+                             openmp: bool = False,
+                             enable_rocm: bool = False,
+                             output_file: str = 'output.csv',
+                             retry: bool = False,
+                             skip_done: bool = False) -> None:
 
    if enable_cuda or enable_rocm:
       device = DeviceManager(num_concurrent)
@@ -366,7 +390,7 @@ def main():
    elif args.openmp:
       # for 2x Skylake 8180
     #   batch_sizes = [8,16,32,48,56,64,128]
-      batch_sizes = [48,56,64,128]
+      batch_sizes = [32,48,56,112]
    
    global processes
    processes = sorted(processes)
