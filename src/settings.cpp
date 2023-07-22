@@ -428,6 +428,8 @@ void Settings::read(int argc, char** argv)
           dummy_colour_factors_allowed = stob(value);
         else if (key == "diagnostic_output_enabled")
           diagnostic_output_enabled = stob(value);
+        else if (key == "diagnostic_path")
+          diagnostic_path = value;
         else if (key == "fixed_helicities" && stob(value)) {
           helicity_settings.fixed_helicities = value;
           if (helicity_settings.fixed_helicities != "") {
