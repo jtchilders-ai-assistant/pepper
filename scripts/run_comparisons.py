@@ -39,23 +39,34 @@ processes = [
 
 
 class PepperProcess:
-   def __init__(self,proc_id: int,**kwargs: Dict[str, Any]) -> None:
+   def __init__(self,proc_id: int, 
+                exec: str, 
+                label: str = "",
+                form_data_path: str = '/projects/AtlasESP/data/blockgen',
+                openmp: bool = False,
+                cuda: bool = False,
+                rocm: bool = False,
+                thread_count = 0,
+                **kwargs: Dict[str, Any]) -> None:
       self.config = {
             'process': 'g g -> t tb g g',
             'batch_size': 256000,
-            'n_batches': 1000,
+            'n_batches': 100,
             'seed': 12345,
             'verbosity': 'info',
             'collision_energy': 14000,
-            'use_cached_results': False,
+            'use_cached_results': True,
             'diagnostic_output_enabled': True,
             'diagnostic_path': 'pepper_diagnostics',
       }
       self.proc_id = proc_id
+      self.exec = exec
+      self.label = label
+      self.form_data_path = form_data_path
       self.dev_id = -1
-      self.openmp = False
-      self.cuda = False
-      self.rocm = False
+      self.openmp = openmp
+      self.cuda = cuda
+      self.rocm = rocm
       self.config.update(kwargs)
       self.config_filename = 'config.ini'
       self.stdout = ''
@@ -64,16 +75,14 @@ class PepperProcess:
       self.start_time = None
       self.end_time = None
       self.parsed_output = None
+      self.thread_count = thread_count
 
       if '-> e- e+' in self.config['process']:
          self.config['collision_energy'] = 1000
 
+      if len(label) > 0:
+         self.config['diagnostic_path'] += "/" + label
       self.config['diagnostic_path'] += "/" + ("%05d" % proc_id)
-    
-   def set_arch(self,cuda: bool,openmp: bool,rocm: bool):
-      self.cuda = cuda
-      self.openmp = openmp
-      self.rocm = rocm
     
    def write_config_file(self):
 
@@ -110,12 +119,13 @@ diagnostic_path = {diagnostic_path}
       elif self.dev_id >= 0 and self.rocm:
          subenv['ROCR_VISIBLE_DEVICES'] = str(self.dev_id)
       elif self.openmp:
-         subenv['OMP_NUM_THREADS'] = str(self.config['batch_size'])
+         subenv['OMP_NUM_THREADS'] = str(self.thread_count)
          subenv['OMP_PROC_BIND'] = 'spread'
          subenv['OMP_PLACES'] = 'threads'
+      subenv['PEPPER_DATA_PATH'] = self.form_data_path
       logger.info("launching pepper process '%s' / %d with dev_id: %d  directory: %s",self.config['process'],self.config['batch_size'],self.dev_id,self.config['diagnostic_path'])
       self.start_time = time.time()
-      self.process = subprocess.Popen(['./src/pepper', self.config_filename],env=subenv, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+      self.process = subprocess.Popen([self.exec, self.config_filename],env=subenv, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
       return self.process
 
    def check(self, run_limit: float) -> Tuple[bool, List[str]]:
@@ -171,6 +181,7 @@ diagnostic_path = {diagnostic_path}
       output.update(self.config)
       output['run_time'] = self.duration
       output['return_code'] = self.return_code
+      output['thread_count'] = self.thread_count
       try:
          timers_filename = glob.glob(self.config['diagnostic_path'] + "/*/timers.csv")[0]
          output.update(PepperProcess.read_timers_csv(timers_filename))
@@ -192,8 +203,11 @@ diagnostic_path = {diagnostic_path}
       except:
          logger.warning('failed to get cross section for %d',self.proc_id)
 
+      output["label"] = self.label
       self.parsed_output = output
-
+   
+   def __str__(self):
+      return f"{self.proc_id} {self.config['process']} {self.thread_count} {self.config['batch_size']}"
 
 
 class DeviceManager:
@@ -237,7 +251,6 @@ class DataLogger:
       ]
       pruned_list = []
       for proc in proc_list:
-         print("checking process:",proc.config['process'],proc.config['diagnostic_path'])
          # check that all attributes are present
          all_attr_present = True
          for attr in attr_to_check:
@@ -245,9 +258,7 @@ class DataLogger:
                all_attr_present = False
          
          combined_or = self.dataframe[attr_to_check[0]] == proc.config[attr_to_check[0]]
-         print(attr_to_check[0],combined_or.any())
          for attr in attr_to_check:
-            print(attr,combined_or.any())
             combined_or = combined_or & (self.dataframe[attr] == proc.config[attr])
 
          if not combined_or.any():
@@ -257,7 +268,8 @@ class DataLogger:
 
 
 def run_multiple_kokkos_apps(process_strings: List[str], 
-                             batch_sizes: List[int],
+                             batch_sizes: List[Tuple[int, int]],
+                             exec: str,
                              num_concurrent: int,
                              run_limit: int, 
                              enable_cuda: bool = False,
@@ -265,7 +277,8 @@ def run_multiple_kokkos_apps(process_strings: List[str],
                              enable_rocm: bool = False,
                              output_file: str = 'output.csv',
                              retry: bool = False,
-                             skip_done: bool = False) -> None:
+                             skip_done: bool = False,
+                             label: str = '') -> None:
 
    if enable_cuda or enable_rocm:
       device = DeviceManager(num_concurrent)
@@ -277,18 +290,26 @@ def run_multiple_kokkos_apps(process_strings: List[str],
       failed = datalog.dataframe[datalog.dataframe['return_code'] != 0]
       for index,row in failed.iterrows():
          proc_id = int(row['diagnostic_path'].split('/')[1])
-         tmp_proc = PepperProcess(proc_id,process=row['process'],batch_size=row['batch_size'])
-         tmp_proc.set_arch(enable_cuda,openmp,enable_rocm)
+         tmp_proc = PepperProcess(proc_id,exec,label,
+                                  openmp=openmp,
+                                  cuda=enable_cuda,rocm=enable_rocm,
+                                  thread_count=row['thread_count'],
+                                  process=row['process'],
+                                  batch_size=row['batch_size'])
          pepper_procs.append(tmp_proc)
    else:
       # populate process objects:
       proc_id = 0
       for process_string in process_strings:
-         for batch_size in batch_sizes:
-               tmp_proc = PepperProcess(proc_id,process=process_string,batch_size=batch_size)
-               tmp_proc.set_arch(enable_cuda,openmp,enable_rocm)
-               pepper_procs.append(tmp_proc)
-               proc_id += 1
+         for thread_count,batch_size in batch_sizes:
+            tmp_proc = PepperProcess(proc_id,exec,label,
+                                       openmp=openmp,
+                                       cuda=enable_cuda,rocm=enable_rocm,
+                                       thread_count=thread_count,
+                                       process=process_string,
+                                       batch_size=batch_size)
+            pepper_procs.append(tmp_proc)
+            proc_id += 1
    
    if skip_done:
       pepper_procs = datalog.remove_duplicates(pepper_procs)
@@ -304,6 +325,8 @@ def run_multiple_kokkos_apps(process_strings: List[str],
             if is_done:
                done_process_string = process.config['process']
                logger.info("%25s exited with %5d and ran for %5f seconds",done_process_string,results[2],process.duration)
+               if results[2] != 0:
+                  print(results[1])
                completed_processes.append(results)
                running_processes.remove(process)
                logger.info("completed %5d out of %5d processes.",len(completed_processes),len(pepper_procs))
@@ -354,9 +377,12 @@ def main():
    
    parser = argparse.ArgumentParser(description='')
    parser.add_argument('-c','--concur',help='number of concurrent processes',type=int,required=True)
-   parser.add_argument('-r','--run-limit',help='limit each app to only run for this number of sections',type=int,default=600)
+   parser.add_argument('-r','--run-limit',help='limit each app to only run for this number of sections',type=int,default=10000)
 
    parser.add_argument('-o','--output',help='output csv file',default='pepper_runs.csv')
+   parser.add_argument('-e','--exec',help='path to executable to use',required=True)
+
+   parser.add_argument('-l','--label',help='hardware label like "V100" or "MI250" or "Skylake"',required=True)
 
    parser.add_argument('--cuda', default=False, action='store_true', help="enable cuda")
    parser.add_argument('--openmp', default=False, action='store_true', help="enable openmp")
@@ -384,20 +410,32 @@ def main():
                        datefmt=logging_datefmt,
                        filename=args.logfilename)
 
-   # for V100
+   # the batch sizes is a set ( thread_count, batch_size )
+   #  this was needed for OpenMP which needs OMP_NUM_THREADS
+   #  set to a hardware compatible value, while the batch_size
+   #  can be larger to save on data motion. 
+   #  For GPUs, I expect these values to be identical
+
+   # for CUDA
    if args.cuda or args.rocm:
-      batch_sizes = [ 2 ** i for i in range(7,19)]
+      batch_sizes = [ (2 ** i, 2 ** i) for i in range(7,19)]
+   # for OpenMP
    elif args.openmp:
       # for 2x Skylake 8180
-    #   batch_sizes = [8,16,32,48,56,64,128]
-      batch_sizes = [32,48,56,112]
+      #   batch_sizes = [8,16,32,48,56,64,128]
+      threads = [32,48,56,112]
+      batch_sizes = []
+      for i in range(0,9,2):
+         scaler = 2 ** i
+         for thread_count in threads:
+            batch_sizes.append((thread_count,thread_count*scaler))
    
    global processes
    processes = sorted(processes)
 
-   run_multiple_kokkos_apps(processes,batch_sizes,args.concur, args.run_limit, 
+   run_multiple_kokkos_apps(processes,batch_sizes,args.exec,args.concur, args.run_limit, 
                             args.cuda,args.openmp,args.rocm,args.output,
-                            args.retry,args.skip_done)
+                            args.retry,args.skip_done,args.label)
 
 
 
