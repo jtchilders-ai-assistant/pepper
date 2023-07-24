@@ -236,13 +236,13 @@ void Chili::fill_momenta(Event_handle& evt) const
 
     // fill point into data structure
     for (size_t p {0}; p < n; ++p) {
-      evt.e(i, p) = point[p][0];
-      evt.px(i, p) = point[p][1];
-      evt.py(i, p) = point[p][2];
-      evt.pz(i, p) = point[p][3];
+      evt.host.e(i, p) = point[p][0];
+      evt.host.px(i, p) = point[p][1];
+      evt.host.py(i, p) = point[p][2];
+      evt.host.pz(i, p) = point[p][3];
     }
-    evt.x1(i) = std::abs(point[0][0] / (e_cms / 2));
-    evt.x2(i) = std::abs(point[1][0] / (e_cms / 2));
+    evt.host.x1(i) = std::abs(point[0][0] / (e_cms / 2));
+    evt.host.x2(i) = std::abs(point[1][0] / (e_cms / 2));
   }
 }
 
@@ -252,15 +252,15 @@ void Chili::update_weights(Event_handle& evt) const
   std::vector<chili::FourVector> point(n);
 
   for (int i {0}; i < evt.host.batch_size; ++i) {
-    if (evt.w(i) == 0)
+    if (evt.host.w(i) == 0)
       continue;
 
     // fill point into data structure
     for (size_t p {0}; p < n; ++p) {
-      point[p][0] = evt.e(i, p);
-      point[p][1] = evt.px(i, p);
-      point[p][2] = evt.py(i, p);
-      point[p][3] = evt.pz(i, p);
+      point[p][0] = evt.host.e(i, p);
+      point[p][1] = evt.host.px(i, p);
+      point[p][2] = evt.host.py(i, p);
+      point[p][3] = evt.host.pz(i, p);
     }
 
     double wgt;
@@ -278,7 +278,7 @@ void Chili::update_weights(Event_handle& evt) const
       wgt = 0.0;
     }
     ps_weight[i] = wgt;
-    evt.w(i) = wgt;
+    evt.host.w(i) = wgt;
   }
 }
 
@@ -315,9 +315,9 @@ void Chili::add_training_data(Event_handle& evt)
   }
 
   for (int i {0}; i < evt.host.batch_size; ++i) {
-    if (evt.w(i) == 0)
+    if (evt.host.w(i) == 0)
       continue;
-    integrator.AddTrainData(integrand, ichannel[i], evt.w(i) * evt.me2(i),
+    integrator.AddTrainData(integrand, ichannel[i], evt.host.w(i) * evt.host.me2(i),
                             ps_weight[i], train_data, rans[i], densities[i]);
   }
 }
