@@ -87,7 +87,7 @@ class PepperProcess:
    def write_config_file(self):
 
       if self.dev_id >= 0:
-         self.config_filename = 'config_%03d.ini' % self.dev_id
+         self.config_filename = self.config['diagnostic_path'] + f'/config{self.dev_id:03d}.ini'
       
       # Generate the configuration file content
       config_file_content = '''[main]
