@@ -4,6 +4,7 @@ install*
 *.error
 *.output
 *.png
+*.csv
 .vscode*
 pepper_cache
 pepper_diagnostics
