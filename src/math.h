@@ -23,7 +23,7 @@ namespace Complex = Kokkos;
 using namespace std::complex_literals;
 namespace Kokkos{
   template<typename T>
-  KOKKOS_INLINE_FUNCTION void swap(T& a, T&b){
+  KOKKOS_INLINE_FUNCTION void swap(T& a, T& b){
     auto aa = a;
     a = b;
     b = aa;
