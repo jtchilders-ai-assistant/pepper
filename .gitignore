@@ -6,4 +6,6 @@ install*
 *.png
 .vscode*
 pepper_cache
+pepper_diagnostics
 tmp
+*.dat
