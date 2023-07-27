@@ -52,8 +52,8 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
       const fs::path temp_dir {Paths::temp};
       const fs::path logs_dir {Paths::logs};
       const fs::path log_file_name {stem + ".log"};
-      fs::rename(temp_dir / file_name, file_path);
-      fs::rename(temp_dir / log_file_name, logs_dir / log_file_name);
+      fs::copy(temp_dir / file_name, file_path);
+      fs::copy(temp_dir / log_file_name, logs_dir / log_file_name);
 
       // not try to read colour factor file again
       ifstream.open(file_path);
