@@ -83,6 +83,7 @@ class PepperProcess:
       if len(label) > 0:
          self.config['diagnostic_path'] += "/" + label
       self.config['diagnostic_path'] += "/" + ("%05d" % proc_id)
+      os.makedirs(self.config['diagnostic_path'])
     
    def write_config_file(self):
 
