@@ -139,16 +139,23 @@ void Hdf5_writer::write_header(const Process& proc,
   // We do not support NLO processes yet.
   proc_data[0][2] = -1;
   Value_with_error xs;
-  double w_max {0.0};
   for (int i {0}; i < n_procs; i++) {
     xs.value += proc.partial_results[i].mean();
     xs.error += square(proc.partial_results[i].stddev());
-    w_max += proc.partial_max_weights[i];
   }
   xs.error = std::sqrt(xs.error);
   proc_data[0][3] = xs.value;
   proc_data[0][4] = xs.error;
-  proc_data[0][5] = w_max;
+  if (unweighting_disabled) {
+    proc_data[0][5] = -1.0;
+  }
+  else {
+    double w_max {0.0};
+    for (int i {0}; i < n_procs; i++) {
+      w_max += proc.partial_max_weights[i];
+    }
+    proc_data[0][5] = w_max;
+  }
   n_ptcl_max = proc.n_ptcl();
 #else
   std::vector<std::vector<double>> proc_data(n_procs,
