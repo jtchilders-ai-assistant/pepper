@@ -17,9 +17,6 @@ include(GNUInstallDirs)
 
 if (CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
 
-  # ensure that -std=c++xx is used instead of -std=g++xx
-  set(CMAKE_CXX_EXTENSIONS OFF)
-
   # support folders in IDEs
   set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
