@@ -1,28 +1,48 @@
-if (NOT CUDA_DISABLED)
+set(CUDA_FOUND 0)
+if(CUDA_DISABLED)
 
-  find_package(CUDAToolkit QUIET)
+  message(STATUS "Disable CUDA support (CUDA_DISABLED=TRUE)")
+
+else()
+
+  message(CHECK_START "Finding the CUDA Toolkit")
+  list(APPEND CMAKE_MESSAGE_INDENT "  ")
+  find_package(CUDAToolkit)
   set(CUDA_FOUND ${CUDAToolkit_FOUND})
+  list(POP_BACK CMAKE_MESSAGE_INDENT)
 
-  if (CUDA_FOUND)
+  if(CUDA_FOUND)
+
+    message(CHECK_PASS "found")
 
     # enable CUDA as a language
-    message(STATUS "This build will use CUDA support.")
+    message(CHECK_START "Enabling the CUDA language")
+    list(APPEND CMAKE_MESSAGE_INDENT "  ")
     if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
       set(CMAKE_CUDA_ARCHITECTURES 70)
     endif()
     enable_language(CUDA)
+    list(POP_BACK CMAKE_MESSAGE_INDENT)
+    message(CHECK_PASS "done")
 
     # Now enable Thrust, first check if a config file is available ...
-    find_package(Thrust QUIET CONFIG)
-    if (Thrust_FOUND)
-      message(STATUS "Found the Thrust package via config mode.")
+    message(CHECK_START "Finding Thrust")
+    list(APPEND CMAKE_MESSAGE_INDENT "  ")
+    find_package(Thrust CONFIG)
+    if(Thrust_FOUND)
       thrust_create_target(Thrust)
+      list(POP_BACK CMAKE_MESSAGE_INDENT)
+      message(CHECK_PASS "found")
       # Now we can use target_link_libraries with "Thrust".
     else()
       # ... otherwise fall back to our "FindThrust.cmake" module file.
-      message(STATUS "Thrust package not found via config mode, will try find-module heuristics next.")
+      list(POP_BACK CMAKE_MESSAGE_INDENT)
+      message(CHECK_FAIL "not found, will try without config mode next")
+      message(CHECK_START "Finding Thrust via find-module heuristics")
+      list(APPEND CMAKE_MESSAGE_INDENT "  ")
       find_package(Thrust MODULE REQUIRED)
-      message(STATUS "Thrust package found via heuristics with include dir: ${THRUST_INCLUDE_DIR}.")
+      list(POP_BACK CMAKE_MESSAGE_INDENT)
+      message(CHECK_PASS "found with include dir: ${THRUST_INCLUDE_DIR}")
       # Now we can use target_include_directories with "${THRUST_INCLUDE_DIR}".
     endif()
 
@@ -36,13 +56,8 @@ if (NOT CUDA_DISABLED)
 
   else()
 
-    message(STATUS "This build will not use CUDA support (not found).")
+    message(CHECK_FAIL "not found, will build without CUDA support")
 
   endif()
-
-else()
-
-  message(STATUS "This build will not use CUDA support (disabled by user).")
-  set(CUDA_FOUND 0)
 
 endif()
