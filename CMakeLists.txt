@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.17.0)
 project(Pepper VERSION 0.0.2)
 
+# options to disable optional external packages
 option(CUDA_DISABLED   "Disables CUDA support."   FALSE)
 option(HepMC3_DISABLED "Disables HepMC3 support." FALSE)
 option(HDF5_DISABLED   "Disables HDF5 support."   FALSE)
@@ -8,14 +9,17 @@ option(MPI_DISABLED    "Disables MPI support."    FALSE)
 option(Chili_DISABLED  "Disables Chili support."  FALSE)
 option(LHAPDF_DISABLED "Disables LHAPDF support." FALSE)
 
+# options to disable optional targets
 option(DOCUMENTATION_DISABLED "Disables all documentation."      FALSE)
 option(MANPAGES_DISABLED      "Disables building man pages."     FALSE)
 option(MANUAL_DISABLED        "Disables building the manual."    TRUE)
 option(DOXYGEN_DISABLED       "Disables building doxygen pages." TRUE)
 
+# provide install directory variables as defined by the GNU Coding Standards
 include(GNUInstallDirs)
 
 if (CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
+  # we do not build this as an external dependency
 
   # support folders in IDEs
   set_property(GLOBAL PROPERTY USE_FOLDERS ON)
@@ -29,8 +33,8 @@ endif()
 # cf. https://gitlab.kitware.com/cmake/community/-/wikis/doc/cmake/RPATH-handling
 set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 
+# try to enable external dependencies and/or features
 set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/CMake")
-
 include(CMake/EnableGit.cmake)
 include(CMake/EnableCUDAAndThrust.cmake)
 include(CMake/EnableHepMC3.cmake)
