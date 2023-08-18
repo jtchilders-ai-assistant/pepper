@@ -33,9 +33,10 @@ endif()
 # cf. https://gitlab.kitware.com/cmake/community/-/wikis/doc/cmake/RPATH-handling
 set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 
-# try to enable external dependencies and/or features
 set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/CMake")
-include(CMake/EnableGit.cmake)
+include(CMake/DetermineGitVersionAndSetupSubmodules.cmake)
+
+# try to enable external dependencies and/or features
 include(CMake/EnableCUDAAndThrust.cmake)
 include(CMake/EnableHepMC3.cmake)
 include(CMake/EnableHDF5.cmake)
