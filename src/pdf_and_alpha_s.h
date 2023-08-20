@@ -22,6 +22,14 @@ public:
   bool pdf_enabled() const { return _pdf_enabled; }
   void set_fixed_mu2(double mu2);
   void update_weights(Event_data&, Process&) const;
+  int lhapdf_id() const
+  {
+#if LHAPDF_FOUND
+    return gridpdf->lhapdfID();
+#else
+    return -1;
+#endif
+  }
 
 private:
   /// (always) constant coupling factors
