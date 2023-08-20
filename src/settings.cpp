@@ -304,6 +304,10 @@ void Settings::read(int argc, char** argv)
           seed_offset = std::stoi(value);
         else if (key == "collision_energy") {
           e_cms = std::stod(value);
+          if (e_cms <= 0.0) {
+            ERROR("The collision energy must be a positive number.");
+            std::exit(1);
+          }
           cuts.e_cms = e_cms;
         }
         else if (key == "helicity_summing") {
