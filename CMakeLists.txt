@@ -1,23 +1,24 @@
 cmake_minimum_required(VERSION 3.17.0)
 project(Pepper VERSION 0.0.2)
 
+# options to disable optional external packages
 option(HepMC3_DISABLED "Disables HepMC3 support." FALSE)
 option(HDF5_DISABLED   "Disables HDF5 support."   FALSE)
 option(MPI_DISABLED    "Disables MPI support."    FALSE)
 option(Chili_DISABLED  "Disables Chili support."  FALSE)
 option(LHAPDF_DISABLED "Disables LHAPDF support." FALSE)
 
+# options to disable optional targets
 option(DOCUMENTATION_DISABLED "Disables all documentation."      FALSE)
 option(MANPAGES_DISABLED      "Disables building man pages."     FALSE)
 option(MANUAL_DISABLED        "Disables building the manual."    TRUE)
 option(DOXYGEN_DISABLED       "Disables building doxygen pages." TRUE)
 
+# provide install directory variables as defined by the GNU Coding Standards
 include(GNUInstallDirs)
 
 if (CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
-
-  # ensure that -std=c++xx is used instead of -std=g++xx
-  set(CMAKE_CXX_EXTENSIONS OFF)
+  # we do not build this as an external dependency
 
   # support folders in IDEs
   set_property(GLOBAL PROPERTY USE_FOLDERS ON)
@@ -32,13 +33,14 @@ endif()
 set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 
 set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/CMake")
+include(CMake/DetermineGitVersionAndSetupSubmodules.cmake)
 
-include(CMake/EnableGit.cmake)
+# try to enable external dependencies and/or features
 include(CMake/EnableHepMC3.cmake)
 include(CMake/EnableHDF5.cmake)
 include(CMake/EnableChili.cmake)
 include(CMake/EnableLHAPDF.cmake)
-include(CMake/EnableVCL.cmake)
+include(CMake/EnableVCL.cmake)  # this must come after EnableCUDAAndThrust
 include(CMake/EnableCppCheck.cmake)
 
 add_subdirectory(extern/argparse)
@@ -88,4 +90,3 @@ endif("${isSystemDir}" STREQUAL "-1")
 if((CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME) AND BUILD_TESTING)
   add_subdirectory(tests)
 endif()
-
