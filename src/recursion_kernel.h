@@ -563,10 +563,10 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_quark_propagator_kernel(const even
       lower = -s0 * p_perp - s1 * p_minus;
     }
   }
-  evt.internal_c0(i, i1) = prefac * upper;
-  evt.internal_c1(i, i1) = prefac * lower;
-  evt.internal_c2(i, i1) = 0.0;
-  evt.internal_c3(i, i1) = 0.0;
+  evt.internal_c0(i, i1,prefac * upper);
+  evt.internal_c1(i, i1,prefac * lower);
+  evt.internal_c2(i, i1,0.0);
+  evt.internal_c3(i, i1,0.0);
 }
 
 template<typename event_data>
