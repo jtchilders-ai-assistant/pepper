@@ -243,13 +243,13 @@ std::ostream& operator<<(std::ostream& os, const Event_handle& evt)
   os << "  active hels: " << evt.host.active_hels[0] << '\n';
   os << "  sel weights: " << evt.host.hel_selection_weights[0] << '\n';
   os << "  me_real: [";
-  for(int i=0;i<evt.host.me_real.extent(0);++i)
-   for(int j=0;j<evt.host.me_real.extent(1);++j)
+  for(int i=0;i<(int)evt.host.me_real.extent(0);++i)
+   for(int j=0;j<(int)evt.host.me_real.extent(1);++j)
       os << " " << evt.host.me_real(i,j);
   os << "]\n";
   os << "  me_imag: [";
-  for(int i=0;i<evt.host.me_imag.extent(0);++i)
-   for(int j=0;j<evt.host.me_imag.extent(1);++j)
+  for(int i=0;i<(int)evt.host.me_imag.extent(0);++i)
+   for(int j=0;j<(int)evt.host.me_imag.extent(1);++j)
       os << " " << evt.host.me_imag(i,j);
   os << "]\n";
   os << "  me2: " << evt.host.me2[0] << '\n';
