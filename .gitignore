@@ -7,6 +7,6 @@ install*
 *.csv
 .vscode*
 pepper_cache
-pepper_diagnostics
+pepper_diagnostics*
 tmp
 *.dat
