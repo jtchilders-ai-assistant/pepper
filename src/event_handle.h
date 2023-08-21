@@ -21,6 +21,9 @@ public:
   Event_handle(const Process&, const Helicity_settings&, int batch_size,
              int n_phase_space_random_numbers);
 
+  void reset(const Process&, const Helicity_settings&, int batch_size,
+             int n_phase_space_random_numbers);
+
   Event_handle(const Event_handle& rhs){device = rhs.device; host = rhs.host; };
   Event_handle& operator=(const Event_handle& rhs) {device= rhs.device;host=rhs.host; return (*this); };
 
@@ -45,14 +48,28 @@ public:
     });
   }
 
-  void debug_w(const int& evt);
-  void debug_r(const int& evt);
-  void debug_p(const int& evt);
-  void debug_c(const int& evt);
-  void debug_internal_c(const int& evt);
-  void debug_me(const int& evt);
+  void debug_w(const int& evt) const;
+  void debug_r(const int& evt) const;
+  void debug_p(const int& evt) const;
+  void debug_c(const int& evt) const;
+  void debug_internal_c(const int& evt) const;
+  void debug_me(const int& evt) const;
 
-  void pull_nonzero_events_from_device() {
+  void pull_evt() const {
+   pull_random_numbers_from_device();
+   pull_momenta_from_device();
+   pull_weights_from_device();
+   pull_currents_from_device();
+   pull_helicities_from_device();
+   pull_internal_momenta_from_device();
+   pull_internal_particles_from_device();
+   pull_me2_from_device();
+   pull_scales_from_device();
+   pull_active_helicity_configuration_indexes_from_device();
+   pull_x12_from_device();
+  }
+
+  void pull_nonzero_events_from_device()  const {
     
     // zero out host side arrays
     Kokkos::deep_copy(host.e,0.);
@@ -124,52 +141,45 @@ public:
     Kokkos::deep_copy(h_py, tmp_py);
     Kokkos::deep_copy(h_pz, tmp_pz);
 
-    // option 2
-    // for(unsigned int j=0;j<data.hstdata.y.extent(1);++j){
-    //   const auto d_y = Kokkos::subview(d_buffer_y,Kokkos::make_pair(0,num_elements),j);
-    //   const auto h_y = Kokkos::subview(data.hstdata.y,Kokkos::make_pair(0,num_elements),j);
-    //   Kokkos::deep_copy(Kokkos::DefaultExecutionSpace(),h_y,d_y);
-    // }
-    // Kokkos::DefaultExecutionSpace().fence();
   }
-  void pull_random_numbers_from_device() {Kokkos::deep_copy(host._r,device._r);};
-  void pull_weights_from_device() {Kokkos::deep_copy(host.w,device.w);};
-  void pull_x12_from_device(){
+  void pull_random_numbers_from_device() const  {Kokkos::deep_copy(host._r,device._r);};
+  void pull_weights_from_device() const  {Kokkos::deep_copy(host.w,device.w);};
+  void pull_x12_from_device() const {
     Kokkos::deep_copy(host.x1,device.x1);
     Kokkos::deep_copy(host.x2,device.x2);
   };
-  void pull_scales_from_device(){
+  void pull_scales_from_device() const {
     Kokkos::deep_copy(host.mu2,device.mu2);
   };
-  void pull_momenta_from_device(){
+  void pull_momenta_from_device() const {
     Kokkos::deep_copy(host.e,device.e);
     Kokkos::deep_copy(host.px,device.px);
     Kokkos::deep_copy(host.py,device.py);
     Kokkos::deep_copy(host.pz,device.pz);
   };
-  void pull_internal_momenta_from_device(){
+  void pull_internal_momenta_from_device() const {
     Kokkos::deep_copy(host.e,device.e);
     Kokkos::deep_copy(host.px,device.px);
     Kokkos::deep_copy(host.py,device.py);
     Kokkos::deep_copy(host.pz,device.pz);
   };
-  void pull_current_from_device(int c){(void)c;};
-  void pull_currents_from_device() {
+  void pull_current_from_device(int c) const {(void)c;};
+  void pull_currents_from_device() const  {
     Kokkos::deep_copy(host._c0,device._c0);
     Kokkos::deep_copy(host._c1,device._c1);
     Kokkos::deep_copy(host._c2,device._c2);
     Kokkos::deep_copy(host._c3,device._c3);
   };
-  void pull_me2_from_device() {
+  void pull_me2_from_device() const  {
     Kokkos::deep_copy(host.me2,device.me2);
   };
-  void pull_internal_particles_from_device() {
+  void pull_internal_particles_from_device() const  {
     Kokkos::deep_copy(host.ptcl,device.ptcl);
   };
-  void pull_helicities_from_device() {
+  void pull_helicities_from_device() const  {
     Kokkos::deep_copy(host.hels,device.hels);
   };
-  void pull_active_helicity_configuration_indexes_from_device() {
+  void pull_active_helicity_configuration_indexes_from_device() const  {
     Kokkos::deep_copy(host.active_hel_conf_idx,device.active_hel_conf_idx);
   };
 
@@ -280,17 +290,19 @@ void configure_momentum_storage(T& data)
 }
 
 template <typename T>
+void configure_x12_storage(T& data)
+{
+  // Longitudinal momentum fractions
+  Kokkos::resize(data.x1,data.batch_size);
+  Kokkos::deep_copy(data.x1,1.0);
+  Kokkos::resize(data.x2,data.batch_size);
+  Kokkos::deep_copy(data.x2,1.0);
+}
+
+
+template <typename T>
 void configure_current_storage(T& data)
 {
-  // data.c0.resize(data.batch_size *
-  //                (data.n_internal_states + data.n_external_helicity_states));
-  // data.c1.resize(data.batch_size *
-  //                (data.n_internal_states + data.n_external_helicity_states));
-  // data.c2.resize(data.batch_size *
-  //                (data.n_internal_states + data.n_external_helicity_states));
-  // data.c3.resize(data.batch_size *
-  //                (data.n_internal_states + data.n_external_helicity_states));
-
   Kokkos::resize(data._c0,data.batch_size,
                  (data.n_internal_states + data.n_external_helicity_states));
   Kokkos::resize(data._c1,data.batch_size,
@@ -324,12 +336,7 @@ void configure_storage(T& data, const Helicity_treatment hel_treatment)
   configure_momentum_storage(data);
 
   // Longitudinal momentum fractions
-  // data.x1.resize(data.batch_size,1.0);
-  // data.x2.resize(data.batch_size,1.0);
-  Kokkos::resize(data.x1,data.batch_size);
-  Kokkos::deep_copy(data.x1,1.0);
-  Kokkos::resize(data.x2,data.batch_size);
-  Kokkos::deep_copy(data.x2,1.0);
+  detail::configure_x12_storage(data);
 
   // Kinematic information (redundant, but we need some scratch storage for
   // calculations)
@@ -338,8 +345,6 @@ void configure_storage(T& data, const Helicity_treatment hel_treatment)
 
   configure_current_storage(data);
 
-  // data.me_real.resize(data.batch_size * data.n_me, 0.0);
-  // data.me_imag.resize(data.batch_size * data.n_me, 0.0);
   Kokkos::resize(data.me_real,data.batch_size,data.n_me);
   Kokkos::resize(data.me_imag,data.batch_size,data.n_me);
 }

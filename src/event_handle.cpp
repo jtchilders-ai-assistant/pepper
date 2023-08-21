@@ -28,6 +28,13 @@ Event_handle::Event_handle(const Process& proc_group,
                        int _batch_size,
                        int n_phase_space_random_numbers)
 {
+   reset(proc_group,hel_settings,_batch_size,n_phase_space_random_numbers);
+}
+
+void Event_handle::reset(const Process& proc_group,
+           const Helicity_settings& hel_settings,
+           int _batch_size,
+           int n_phase_space_random_numbers) {
   host.batch_size = _batch_size;
   host.n_phase_space_random_numbers = n_phase_space_random_numbers;
   host.n_active_helicities() = proc_group.max_n_active_helicities();
@@ -47,7 +54,9 @@ Event_handle::Event_handle(const Process& proc_group,
 
   detail::configure_matrix_element_counts(host, hel_settings);
 
+  // takes care of RNG, X12, Momenta, Currents, ME-real/imag
   detail::configure_storage(host, hel_settings.treatment);
+
   detail::configure_particle_and_helicity_storage(host, hel_settings.treatment);
   detail::configure_weight_and_me2_storage(host);
   detail::configure_scale_storage(host);
@@ -97,7 +106,7 @@ void Event_handle::reset_me(int perm)
   const auto& devdata = device;
   Kokkos::parallel_for(__func__,device.me_real.extent(0),KOKKOS_LAMBDA(const int& evt_idx){
     if(devdata.w(evt_idx) != 0){
-      devdata.me_real(evt_idx, perm) =  0.0;
+      devdata.me_real(evt_idx, perm) = 0.0;
       devdata.me_imag(evt_idx, perm) = 0.0;
     }
   });
@@ -109,19 +118,19 @@ void Event_handle::reset_alt_me(int perm)
   Kokkos::parallel_for(__func__,device.me_real.extent(0),KOKKOS_LAMBDA(const int& evt_idx){
     if(devdata.w(evt_idx) != 0){
       devdata.alt_me_real(evt_idx, perm, 0.0);
-      devdata.alt_me_real(evt_idx, perm, 0.0);
+      devdata.alt_me_imag(evt_idx, perm, 0.0);
     }
   });
 }
 
-void Event_handle::debug_w(const int& evt)
+void Event_handle::debug_w(const int& evt) const
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
   DEBUG("Weight for evt ", evt + 1, "/", host.batch_size, " = ", host.w(evt));
 }
 
-void Event_handle::debug_r(const int& evt)
+void Event_handle::debug_r(const int& evt) const
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
@@ -137,7 +146,7 @@ void Event_handle::debug_r(const int& evt)
   }
 }
 
-void Event_handle::debug_p(const int& evt)
+void Event_handle::debug_p(const int& evt) const
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
@@ -147,7 +156,7 @@ void Event_handle::debug_p(const int& evt)
   }
 }
 
-void Event_handle::debug_c(const int& evt)
+void Event_handle::debug_c(const int& evt) const
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
@@ -176,20 +185,21 @@ void Event_handle::debug_c(const int& evt)
   }
 }
 
-void Event_handle::debug_internal_c(const int& evt)
+void Event_handle::debug_internal_c(const int& evt) const
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
   DEBUG("Internal currents for evt ", evt + 1, "/", host.batch_size, ':');
-  // const int block {evt / HELICITY_BLOCK_SIZE};
-  // for (int c {0}; c < host.n_internal_states; ++c) {
-  //   CVec4 current {internal_c(evt, c)};
-  //   // DEBUG("j #", c, " (", std::setw(2), internal_ptcl(block, c), ' ',
-  //   //       internal_helicity(block, c), ") = ", current);
-  // }
+  const int block {evt / HELICITY_BLOCK_SIZE};
+  pull_currents_from_device();
+  for (int c {0}; c < host.n_internal_states; ++c) {
+    CVec4 current {host.internal_c(evt, c)};
+    DEBUG("j #", c, " (", std::setw(2), host.internal_ptcl(block, c), ' ',
+          host.internal_helicity(block, c), ") = ", current);
+  }
 }
 
-void Event_handle::debug_me(const int& evt)
+void Event_handle::debug_me(const int& evt) const
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
@@ -205,35 +215,44 @@ std::ostream& operator<<(std::ostream& os, const Event_handle& evt)
   os << "{\n";
   os << "  batch_size: " << evt.host.batch_size << '\n';
   os << "  n_helicity_blocks: " << evt.host.n_helicity_blocks << '\n';
-  // os << "  n_active_helicities: " << evt.host.n_active_helicities << '\n';
+  os << "  n_active_helicities: " << evt.host.n_active_helicities() << '\n';
   os << "  n_ptcl: " << evt.host.n_ptcl << '\n';
   os << "  n_perm: " << evt.host.n_perm << '\n';
   os << "  n_internal_states: " << evt.host.n_internal_states << '\n';
   os << "  n_external_states: " << evt.host.n_external_states << '\n';
   os << "  n_external_helicity_states: " << evt.host.n_external_helicity_states << '\n';
   os << "  n_me: " << evt.host.n_me << '\n';
-  // os << "  weights: " << evt.host.w << '\n';
-  // os << "  random numbers: " << evt.host.r << '\n';
-  // os << "   e: " << evt.host.e << '\n';
-  // os << "   px: " << evt.host.px << '\n';
-  // os << "   py: " << evt.host.py << '\n';
-  // os << "   pz: " << evt.host.pz << '\n';
-  // os << "   x1: " << evt.host.x1 << '\n';
-  // os << "   x2: " << evt.host.x2 << '\n';
-  // os << "    y: " << evt.host.y << '\n';
-  // os << "  phi: " << evt.host.phi << '\n';
-  // os << "   c0: " << evt.host.c0 << '\n';
-  // os << "   c1: " << evt.host.c1 << '\n';
-  // os << "   c2: " << evt.host.c2 << '\n';
-  // os << "   c2: " << evt.host.c3 << '\n';
-  // os << " ptcl: " << evt.host.ptcl << '\n';
-  // os << " hels: " << evt.host.hels << '\n';
-  // os << "  hel conf idx: " << evt.host.hel_conf_idx << '\n';
-  // os << "  active hel conf idx: " << evt.host.active_hel_conf_idx << '\n';
-  // os << "  active hels: " << evt.host.active_hels << '\n';
-  // os << "  me_real: " << evt.host.me_real << '\n';
-  // os << "  me_imag: " << evt.host.me_imag << '\n';
-  // os << "  me2: " << evt.host.me2 << '\n';
+  os << "  weights: " << evt.host.w[0] << '\n';
+  os << "  random numbers: " << evt.host._r(0) << '\n';
+  os << "   e: " << evt.host.e(0,2) << '\n';
+  os << "   px: " << evt.host.px(0,2) << '\n';
+  os << "   py: " << evt.host.py(0,2) << '\n';
+  os << "   pz: " << evt.host.pz(0,2) << '\n';
+  os << "   x1: " << evt.host.x1[0] << '\n';
+  os << "   x2: " << evt.host.x2[0] << '\n';
+  os << "    y: " << evt.host.y(0,0) << '\n';
+  os << "  phi: " << evt.host.phi(0,0) << '\n';
+  os << "   c0: " << evt.host._c0(0,2).real() << '\n';
+  os << "   c1: " << evt.host._c1(0,2).real() << '\n';
+  os << "   c2: " << evt.host._c2(0,2).real() << '\n';
+  os << "   c2: " << evt.host._c3(0,2).real() << '\n';
+  os << " ptcl: " << evt.host.ptcl[0] << '\n';
+  os << " hels: " << evt.host.hels[0] << '\n';
+  os << "  hel conf idx: " << evt.host.hel_conf_idx[0] << '\n';
+  os << "  active hel conf idx: " << evt.host.active_hel_conf_idx[0] << '\n';
+  os << "  active hels: " << evt.host.active_hels[0] << '\n';
+  os << "  sel weights: " << evt.host.hel_selection_weights[0] << '\n';
+  os << "  me_real: [";
+  for(int i=0;i<evt.host.me_real.extent(0);++i)
+   for(int j=0;j<evt.host.me_real.extent(1);++j)
+      os << " " << evt.host.me_real(i,j);
+  os << "]\n";
+  os << "  me_imag: [";
+  for(int i=0;i<evt.host.me_imag.extent(0);++i)
+   for(int j=0;j<evt.host.me_imag.extent(1);++j)
+      os << " " << evt.host.me_imag(i,j);
+  os << "]\n";
+  os << "  me2: " << evt.host.me2[0] << '\n';
   os << "}";
   return os;
 }

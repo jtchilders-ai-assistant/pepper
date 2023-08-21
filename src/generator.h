@@ -31,6 +31,10 @@ public:
   void setup_and_optimise_event_unweighting();
   MC_result generate_batches(int);
   const Event_handle& event_data() const { return evt; }
+  void reset_event_data(const int& batch_size) {
+         evt.reset(proc,hel_conf.settings(), batch_size,
+                   proc.ps_generator().n_random_numbers());
+  }
   const BG_recursion& bg_recursion() const { return bg; }
   Process& process_group() { return proc; }
   Helicity_configurations& helicity_configurations() { return hel_conf; }
