@@ -2,6 +2,8 @@
 
 #include "process.h"
 
+#include <cassert>
+
 Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
     : g_em {sm.ew.g()},
       fixed_alpha_s {s.fixed_alpha_s},
@@ -12,11 +14,28 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
       xfx2(13)
 #endif
 {
-  if (!_pdf_enabled && fixed_alpha_s != -1.0)
+  if (!_pdf_enabled && fixed_alpha_s != -1.0) {
+    VERBOSE("PDF: disabled");
     return;
+  }
 #if LHAPDF_FOUND
-  LHAPDF::setVerbosity(0);
-  gridpdf = std::make_unique<LHAPDF::GridPDF>(s.pdfset, s.pdfmember);
+  if (s.pdfset == "dummy") {
+    dummy_pdf_enabled = true;
+    std::fill(xfx1.begin(), xfx1.end(), 1.0);
+    std::fill(xfx2.begin(), xfx2.end(), 1.0);
+    VERBOSE("PDF: dummy, i.e. constant f(x, Q^2) = 1.0");
+    if (fixed_alpha_s == -1.0) {
+      WARN("A dummy PDF must be paired with a fixed value for alpha_s."
+           " Will use alpha_s = 0.118.");
+      fixed_alpha_s = 0.118;
+    }
+  }
+  else {
+    // since LHAPDF output can not be redirected to cerr, we can not allow it
+    LHAPDF::setVerbosity(0);
+    gridpdf = std::make_unique<LHAPDF::GridPDF>(s.pdfset, s.pdfmember);
+    VERBOSE("PDF: ", s.pdfset, "/", s.pdfmember);
+  }
 #else
   WARN("Disabling PDFs and using fixed alpha_s = 0.118,"
        " because LHAPDF is not available.");
@@ -28,9 +47,12 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
 void Pdf_and_alpha_s::set_fixed_mu2(double mu2)
 {
   fixed_mu2 = mu2;
+  VERBOSE("Scales: constant mu^2 = mu_F^2 = mu_R^2 = ", mu2);
 #if LHAPDF_FOUND
-  if (gridpdf)
+  if (gridpdf) {
     fixed_alpha_s = gridpdf->alphasQ2(mu2);
+    VERBOSE("Strong coupling: constant alpha_s(mu_R^2) = ", fixed_alpha_s);
+  }
 #endif
 }
 
@@ -103,8 +125,10 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
     if (!_pdf_enabled || (x1 == 1.0 && x2 == 1.0))
       continue;
 
-    update_xfx(flav_proc[0], x1, mu2, xfx1);
-    update_xfx(flav_proc[1], x2, mu2, xfx2);
+    if (!dummy_pdf_enabled) {
+      update_xfx(flav_proc[0], x1, mu2, xfx1);
+      update_xfx(flav_proc[1], x2, mu2, xfx2);
+    }
 
     double xfx_products_sum {0.0};
     for (int j {0}; j < n_channels; ++j) {
@@ -144,6 +168,7 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
 void Pdf_and_alpha_s::update_xfx(Ptcl_num p, double x, double mu2,
                                  std::vector<double>& xfx) const
 {
+  assert(gridpdf);
   /// fill xfx vectors in the PDF ID order [-6, -5, ..., -1, 21, 1, ... 5, 6],
   /// i.e. quark PDF values will be at vector index pid+6 and the gluon at
   /// index 6.

@@ -25,10 +25,10 @@ public:
   int lhapdf_id() const
   {
 #if LHAPDF_FOUND
-    return gridpdf->lhapdfID();
-#else
-    return -1;
+    if (!dummy_pdf_enabled)
+      return gridpdf->lhapdfID();
 #endif
+    return -1;
   }
 
 private:
@@ -44,6 +44,7 @@ private:
                   std::vector<double>& xfx) const;
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
   mutable std::vector<double> xfx1, xfx2, xfx_products;
+  bool dummy_pdf_enabled {false};
 #endif
 };
 
