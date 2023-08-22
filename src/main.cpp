@@ -48,37 +48,31 @@ void run_generator(Settings& s)
 int main(int argc, char* argv[])
 {
   Kokkos::ScopeGuard kokkos(argc, argv);
-  {
-    Mpi::initialise();
+  Mpi::initialise();
 
-    Settings s;
-    s.read(argc, argv);
-    Msg::configure(s);
+  Settings s;
+  s.read(argc, argv);
+  Msg::configure(s);
 
-    if (Mpi::is_main_rank())
-      Msg::print_banner();
+  if (Mpi::is_main_rank())
+    Msg::print_banner();
 
-#if MPI_FOUND || PEPPER_CUDA_FOUND
-    STATUS("Prepare parallel execution ...");
-#if MPI_FOUND
-    if (Mpi::n_ranks() > 1)
-      INFO(Mpi::n_ranks(), " MPI ranks join the swarm");
-#endif
-    VERBOSE("Done");
-#endif
+  STATUS("Prepare parallel execution ...");
+  if (Mpi::n_ranks() > 1)
+    INFO(Mpi::n_ranks(), " MPI ranks join the swarm");
+  VERBOSE("Done");
 
-    run_generator(s);
-    
-    if (Mpi::is_main_rank() && Msg::verbosity >= Msg::Verbosity::info)
-      Run_statistics::print_occurrences(std::cerr);
-    if (Mpi::is_main_rank() && s.diagnostic_output_enabled) {
-      s.write_resolved_settings();
-      std::ofstream file {Paths::diagnostics + "/timers.csv"};
-      Timing::print_durations(file);
-    }
+  run_generator(s);
 
-    Mpi::finalise();
+  if (Mpi::is_main_rank() && Msg::verbosity >= Msg::Verbosity::info)
+    Run_statistics::print_occurrences(std::cerr);
+  if (Mpi::is_main_rank() && s.diagnostic_output_enabled) {
+    s.write_resolved_settings();
+    std::ofstream file {Paths::diagnostics + "/timers.csv"};
+    Timing::print_durations(file);
   }
+
+  Mpi::finalise();
 
   return EXIT_SUCCESS;
 }
