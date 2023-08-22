@@ -1,0 +1,26 @@
+{
+    "configurations": [
+        {
+            "name": "Linux",
+            "includePath": [
+                "/soft/compilers/gcc/11.1.0/x86_64-suse-linux/lib/gcc/x86_64-pc-linux-gnu/11.1.0/include",
+                "/soft/compilers/gcc/11.1.0/x86_64-suse-linux/include",
+                "/soft/compilers/gcc/11.1.0/x86_64-suse-linux/include/c++/11.1.0/",
+                "/soft/compilers/gcc/11.1.0/x86_64-suse-linux/include/c++/11.1.0/x86_64-pc-linux-gnu",
+                "/soft/compilers/gcc/11.1.0/x86_64-suse-linux/lib/gcc/x86_64-pc-linux-gnu/11.1.0/include-fixed",
+                "/gpfs/jlse-fs0/projects/AtlasESP/cuda/cuda_11.6.2_510.47.03_linux/include",
+                "${workspaceFolder}/**",
+                "${workspaceFolder}/build_v100",
+                "/usr/local/include",
+                "/usr/include"
+            ],
+            "defines": ["PEPPER_CUDA_FOUND=0"],
+            "cStandard": "c17",
+            "intelliSenseMode": "linux-gcc-x64",
+            "compilerPath": "/soft/compilers/gcc/11.1.0/x86_64-suse-linux/bin/g++",
+            "compilerArgs": [],
+            "cppStandard": "c++17"
+        }
+    ],
+    "version": 4
+}
