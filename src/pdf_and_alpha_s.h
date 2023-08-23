@@ -9,12 +9,18 @@
 #if LHAPDF_FOUND
 #include "compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
-#include "LHAPDF/GridPDF.h"
 #include "LHAPDF/LHAPDF.h"
+#include "LHAPDF/GridPDF.h"
+
+#if CUDA_FOUND
+#include <thrust/device_vector.h>
+#endif
+
 PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 #endif
 
 class Process;
+class CuPDF;
 
 class Pdf_and_alpha_s {
 public:
@@ -32,6 +38,8 @@ public:
   }
 
 private:
+  void update_pdf_weights(Event_data&, Process&) const;
+  void update_couplings(Event_data&, Process&) const;
   /// (always) constant coupling factors
   double g_em;
   /// if fixed_mu2 is zero, event-specific mu2 will be read from event data
@@ -40,11 +48,27 @@ private:
   double fixed_alpha_s {-1.0};
   bool _pdf_enabled;
 #if LHAPDF_FOUND
-  void update_xfx(Ptcl_num, double x, double mu2,
-                  std::vector<double>& xfx) const;
+#if CUDA_FOUND
+
+  void update_xfx(Ptcl_num, double*, double*, double*) const;
+
+  // TODO: CuPDF should be in LHAPDF namespace
+  CuPDF *cuda_pdf;
+  std::unique_ptr<LHAPDF::GridPDF> gridpdf;
+  double *xfx1, *xfx2, *xfx_products;
+  double *x1, *x2, *scales;
+  bool dummy_pdf_enabled {false};
+
+#else
+
+  void update_xfx(Ptcl_num, double, double, std::vector<double>&) const;
+
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
   mutable std::vector<double> xfx1, xfx2, xfx_products;
+
   bool dummy_pdf_enabled {false};
+
+#endif
 #endif
 };
 

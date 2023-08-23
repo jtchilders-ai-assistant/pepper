@@ -2,6 +2,7 @@
 #include "config.h"
 #include "print.h"
 #include "rambo.h"
+#include "t_channel_integrator.h"
 #include "settings.h"
 #include "utilities.h"
 #include <stdexcept>
@@ -25,6 +26,9 @@ create_phase_space_generator(const Settings& s, const Flavour_process& proc)
 #else
     return std::make_unique<Chili>(proc, s);
 #endif
+  }
+  else if (case_insensitive_equal(s.phase_space_settings.generator, "TCHANNEL")) {
+    return std::make_unique<T_Channel>(proc, s);
   }
   else {
     throw std::invalid_argument {"Phase Space Generator " +

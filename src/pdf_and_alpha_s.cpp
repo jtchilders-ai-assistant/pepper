@@ -1,6 +1,14 @@
 #include "pdf_and_alpha_s.h"
 
 #include "process.h"
+#include "event_data.h"
+#if CUDA_FOUND
+#include "LHAPDF/CuPDF.h"
+#include <thrust/device_vector.h>
+#include "device_event_data.cuh"
+#include "pdf_and_alpha_s_kernel.h"
+#endif
+
 
 #include <cassert>
 
@@ -8,17 +16,28 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
     : g_em {sm.ew.g()},
       fixed_alpha_s {s.fixed_alpha_s},
       _pdf_enabled {!s.pdf_disabled && !s.me2_only}
-#if LHAPDF_FOUND
-      ,
-      xfx1(13),
-      xfx2(13)
-#endif
 {
   if (!_pdf_enabled && fixed_alpha_s != -1.0) {
     VERBOSE("PDF: disabled");
     return;
   }
 #if LHAPDF_FOUND
+#if CUDA_FOUND
+  LHAPDF::setVerbosity(0);
+  cuda_pdf = new CuPDF(s.pdfset, s.pdfmember);
+  gridpdf  = std::make_unique<LHAPDF::GridPDF>(s.pdfset, s.pdfmember);
+  VERBOSE("PDF: ", s.pdfset, "/", s.pdfmember);
+  cudaMalloc((void **) &xfx1, s.batch_size * sizeof(double));
+  cudaMalloc((void **) &xfx2, s.batch_size * sizeof(double));
+  cudaMalloc((void **) &xfx_products, s.batch_size * sizeof(double));
+
+  cudaMalloc((void **) &x1, s.batch_size * sizeof(double));
+  cudaMalloc((void **) &x2, s.batch_size * sizeof(double));
+  cudaMalloc((void **) &scales, s.batch_size * sizeof(double));
+
+#else
+  xfx1.resize(13);
+  xfx2.resize(13);
   if (s.pdfset == "dummy") {
     dummy_pdf_enabled = true;
     std::fill(xfx1.begin(), xfx1.end(), 1.0);
@@ -36,6 +55,7 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
     gridpdf = std::make_unique<LHAPDF::GridPDF>(s.pdfset, s.pdfmember);
     VERBOSE("PDF: ", s.pdfset, "/", s.pdfmember);
   }
+#endif // End CUDA_FOUND IF ELSE
 #else
   WARN("Disabling PDFs and using fixed alpha_s = 0.118,"
        " because LHAPDF is not available.");
@@ -56,14 +76,13 @@ void Pdf_and_alpha_s::set_fixed_mu2(double mu2)
 #endif
 }
 
-void Pdf_and_alpha_s::update_weights(Event_data& evt,
-                                     Process& proc) const
-{
+void Pdf_and_alpha_s::update_couplings(Event_data& evt,
+				       Process& proc) const {
   const auto& flav_proc {proc.current_flavour_process()};
   if (fixed_alpha_s != -1.0) {
     // calculate a fixed alpha_s once and apply to all events in the batch
     const double fac {
-        flav_proc.coupling_factor(alpha_to_g(fixed_alpha_s), g_em)};
+      flav_proc.coupling_factor(alpha_to_g(fixed_alpha_s), g_em)};
     // If Chili is used, we will push weights to device later, so we update
     // them on the host for now; if it is not used, we will use
     // apply_weight_prefactor, which will dispatch to host/device as
@@ -80,12 +99,76 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
     for (int i {0}; i < evt.batch_size(); ++i) {
       evt.alpha_s(i) = fixed_alpha_s;
     }
-    // if a fixed alpha_s is applied, and there should be no PDF, we can return
     if (!_pdf_enabled)
       return;
   }
 
+  if (fixed_mu2 == -1.0)
+    evt.pull_scales_from_device();
+
+  for (int i {0}; i < evt.batch_size(); ++i) {
+    if (evt.w(i) == 0.0)
+      continue;
+
+    // get dynamic or fixed mu2 value
+    const double mu2 {(fixed_mu2 == -1.0) ? evt.mu2(i) : fixed_mu2};
+
+    if (fixed_alpha_s == -1.0) {
+      // evaluate alpha_s and apply
+      const double alpha_s {gridpdf->alphasQ2(mu2)};
+      const double fac {flav_proc.coupling_factor(alpha_to_g(alpha_s), g_em)};
+      evt.w(i) *= fac;
+      evt.alpha_s(i) = alpha_s;
+    }
+  }
+
+}
+
+void Pdf_and_alpha_s::update_weights(Event_data& evt,
+                                     Process& proc) const
+{
+  const auto& flav_proc {proc.current_flavour_process()};
+  update_couplings(evt, proc);
+
+  // if a fixed alpha_s is applied, and there should be no PDF, we can return
+  if( fixed_alpha_s != -1 && !_pdf_enabled)
+    return;
+
 #if LHAPDF_FOUND
+#if CUDA_FOUND
+  // TODO: should create LHAPDF Flag indicating that there is CUDA version
+  const int n_ptcl {flav_proc.n_ptcl()};
+  const int n_channels {flav_proc.n_channels()};
+
+  // if (evt.w(i) == 0.0)
+  //   continue;
+
+  if (!_pdf_enabled)
+    return;
+
+  // get dynamic or fixed mu2 value
+  // const double mu2 {(fixed_mu2 == -1.0) ? evt.mu2(i) : fixed_mu2};
+
+  RUN_KERNEL(fill_pdf_data_kernel, evt, x1, x2, scales);
+  CUDA_CALL(cudaDeviceSynchronize());
+
+  RUN_KERNEL(reset_xfx_products, evt, xfx_products);
+  CUDA_CALL(cudaDeviceSynchronize());
+
+  for (int j {0}; j < n_channels; ++j) {
+    const auto f1 = pdf_id(flav_proc[j * n_ptcl]);
+    const auto f2 = pdf_id(flav_proc[j * n_ptcl + 1]);
+    cuda_pdf->xfxQ2(x1, scales, xfx1, f1, evt.batch_size());
+    cuda_pdf->xfxQ2(x2, scales, xfx2, f2, evt.batch_size());
+    RUN_KERNEL(combine_xfx_products, evt, xfx1, xfx2, xfx_products)
+  }
+  CUDA_CALL(cudaDeviceSynchronize());
+
+
+  RUN_KERNEL(apply_pdf_to_weight, evt, xfx_products);
+  CUDA_CALL(cudaDeviceSynchronize());
+
+#else
   const int n_ptcl {flav_proc.n_ptcl()};
   const int n_channels {flav_proc.n_channels()};
   xfx_products.resize(n_channels);
@@ -102,22 +185,13 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
     evt.pull_x12_from_device();
     evt.pull_weights_from_device();
   }
-  if (fixed_mu2 == -1.0)
-    evt.pull_scales_from_device();
+
   for (int i {0}; i < evt.batch_size(); ++i) {
     if (evt.w(i) == 0.0)
       continue;
 
     // get dynamic or fixed mu2 value
     const double mu2 {(fixed_mu2 == -1.0) ? evt.mu2(i) : fixed_mu2};
-
-    if (fixed_alpha_s == -1.0) {
-      // evaluate alpha_s and apply
-      const double alpha_s {gridpdf->alphasQ2(mu2)};
-      const double fac {flav_proc.coupling_factor(alpha_to_g(alpha_s), g_em)};
-      evt.w(i) *= fac;
-      evt.alpha_s(i) = alpha_s;
-    }
 
     const double x1 {evt.x1(i)};
     const double x2 {evt.x2(i)};
@@ -162,9 +236,17 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
     evt.push_weights_to_device();
   }
 #endif
+#endif
 }
 
 #if LHAPDF_FOUND
+#if CUDA_FOUND
+void Pdf_and_alpha_s::update_xfx(Ptcl_num p, double *x, double *mu2,
+                                 double* xfx) const
+{
+  return;
+}
+#else
 void Pdf_and_alpha_s::update_xfx(Ptcl_num p, double x, double mu2,
                                  std::vector<double>& xfx) const
 {
@@ -179,4 +261,5 @@ void Pdf_and_alpha_s::update_xfx(Ptcl_num p, double x, double mu2,
     gridpdf->xfxQ2(x, mu2, xfx);
   }
 }
+#endif
 #endif

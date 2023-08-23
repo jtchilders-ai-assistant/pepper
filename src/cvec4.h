@@ -104,7 +104,7 @@ struct Scl_cvec4 : std::array<C, 4> {
   {
     return o << "(" << v[0] << ", " << v[1] << ", " << v[2] << ", " << v[3] << ")";
   }
-  
+
 };
 
 CUDA_CALLABLE Scl_cvec4 operator*(const Scl_vec4&, const C&);

@@ -7,7 +7,7 @@
 #include "sm.h"
 #include <filesystem>
 
-namespace fs = std::filesystem;  
+namespace fs = std::filesystem;
 
 std::vector<int> combine(int i, int j)
 {
@@ -243,6 +243,7 @@ void Chili::fill_momenta(Event_data& evt) const
     }
     evt.x1(i) = std::abs(point[0][0] / (e_cms / 2));
     evt.x2(i) = std::abs(point[1][0] / (e_cms / 2));
+    evt.w(i) = 1;
   }
 }
 
