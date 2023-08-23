@@ -3,6 +3,7 @@
 
 #include "config.h"
 #include "event_writer.h"
+#include "sm.h"
 #include <array>
 #include <memory>
 #include <string>
@@ -37,8 +38,8 @@ private:
   }
   std::shared_ptr<HepMC3::GenRunInfo> gen_run_info;
   std::unique_ptr<HepMC3::WriterAscii> ascii_writer;
-  std::array<HepMC3::GenParticlePtr, 2> beam_particles;
   std::shared_ptr<HepMC3::GenPdfInfo> gen_pdf_info;
+  std::array<Ptcl_num, 2> beams {NO_PTCL, NO_PTCL};
   double e_cms;
   size_t n_written {0};
   bool initialised {false};
