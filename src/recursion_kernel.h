@@ -111,7 +111,7 @@ inline void reset_internal_currents_kernel(KERNEL_EVT_DATA_T& evt, int i,
   if (evt.w(i) == 0.0)
     return;
 
-  for (int to {d.n - 1}; to < d.n * (d.n - 1) / 2; ++to) {
+  for (int to {d.n - 1}; to < d.n * (d.n - 1) / 2 + 1; ++to) {
     evt.internal_c0(i, to) = 0.0;
     evt.internal_c1(i, to) = 0.0;
     evt.internal_c2(i, to) = 0.0;
@@ -429,6 +429,7 @@ inline void evaluate_massless_ffv_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
   evt.internal_ptcl(block, i3) = p3;
 }
 
+
 CUDA_CALLABLE
 inline void evaluate_massive_ffv_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i,
                                                int i1, int i2, int i3, Ptcl_num p3)
@@ -498,6 +499,21 @@ inline void evaluate_massless_boson_propagator_kernel(KERNEL_EVT_DATA_T& evt,
   evt.internal_c2(i, i1) *= prop;
   evt.internal_c3(i, i1) *= prop;
 }
+
+CUDA_CALLABLE
+inline void evaluate_massless_boson_propagator_kernel(KERNEL_EVT_DATA_T& evt,
+						      int i, int i_mom, int i_c)
+{
+  // Propagator that writes to a different current
+  // Used primarily for the Z/Gamma simultanious production
+  Vec4 mom {evt.internal_p(i, i_mom)};
+  double prop {1.0 / mom.abs2()};
+  evt.internal_c0(i, i_c) *= prop;
+  evt.internal_c1(i, i_c) *= prop;
+  evt.internal_c2(i, i_c) *= prop;
+  evt.internal_c3(i, i_c) *= prop;
+}
+
 
 CUDA_CALLABLE
 inline void evaluate_massive_boson_propagator_kernel(KERNEL_EVT_DATA_T& evt,
@@ -726,7 +742,21 @@ inline void evaluate_fvf_vertex(KERNEL_EVT_DATA_T& evt, int i, int i1, int i2,
     Complex::swap(i1, i2);
     Complex::swap(p1, p2);
   }
-  if (p2 == Z) {
+  if (p2 == Zg) {
+    // TODO: extend to massive fermions
+    // trivial for the photon vertex, but we are missing an implementation for
+    // the Z vertex
+
+    // Simultaniously compute Z/Gamma channel
+    // Z first
+    evaluate_fzf_vertex(evt, i, i1, i2, i3, p1, d);
+
+    // Photon next
+    coupling *= charge(std::abs(p1));
+    const int i4 {d.n * (d.n - 1) / 2 - 1 + 1};
+    evaluate_massless_qgq_vertex_kernel(evt, i, i1, i4, i3, p1, coupling);
+  }
+  else if (p2 == Z) {
     evaluate_fzf_vertex(evt, i, i1, i2, i3, p1, d);
   }
   else {
@@ -794,7 +824,17 @@ evaluate_ffv_vertex(KERNEL_EVT_DATA_T& evt, int i, int i1, int i2, int i3,
                     detail::BG_recursion_data& d)
 {
   Ptcl_num p3 {is_quark(p) ? GLUON : active_neutral_gauge_boson};
-  if (p3 == Z) {
+  if (p3 == Zg) {
+    // this should be the very last entry
+    const int i4 {d.n * (d.n - 1) / 2 - 1 + 1};
+    evaluate_ffz_vertex(evt, i, i1, i2, i3, d);
+    evaluate_massless_ffv_vertex(evt, i, i1, i2, i4, PHOTON);
+    evaluate_massless_boson_propagator_kernel(evt, i, i3, i4);
+    const int block {i / HELICITY_BLOCK_SIZE};
+    evt.internal_ptcl(block, i3) = Zg;
+    evt.internal_ptcl(block, i4) = Zg;
+  }
+  else if (p3 == Z) {
     evaluate_ffz_vertex(evt, i, i1, i2, i3, d);
   }
   else {
@@ -848,7 +888,9 @@ CUDA_CALLABLE inline void evaluate_propagator(KERNEL_EVT_DATA_T& evt, int i,
                                               int i1)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
-  const Ptcl_num p {evt.internal_ptcl(block, i1)};
+  Ptcl_num p {evt.internal_ptcl(block, i1)};
+  if(p == Zg)
+    p = Z;
   const double m {mass(p)};
   if (m == 0.0) {
     if (is_boson(p)) {
@@ -876,7 +918,6 @@ inline void perform_kernel(KERNEL_EVT_DATA_T& evt, int i,
 {
   if (evt.w(i) == 0.0)
     return;
-
   // Iterate diagonals of the current matrix.
   for (int m {1}; m < d.n; m++) {
 

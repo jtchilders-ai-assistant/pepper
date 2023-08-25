@@ -100,10 +100,13 @@ constexpr inline Ptcl_num TAU_NEUTRINO      {16};
 constexpr inline Ptcl_num GLUON             {21};
 constexpr inline Ptcl_num PHOTON            {22};
 constexpr inline Ptcl_num Z                 {23};
+// Pseudoparticle-id we use for the computation of combined 22/23
+// amplitudes
+constexpr inline Ptcl_num Zg                {22023};
 // NOTE: Remember to update LAST_PTCL below after adding a new particle here.
 
 // Mark largest particle identifier, such that it can be used to size
-// arrays/vectors.
+// arrays/vectors. Don't need to consider the Z/Gamma combination
 constexpr inline Ptcl_num LAST_PTCL {Z};
 
 namespace detail {
@@ -149,11 +152,11 @@ CUDA_CALLABLE inline bool is_fermion(Ptcl_num p) noexcept
 }
 CUDA_CALLABLE inline bool is_boson(Ptcl_num p) noexcept
 {
-  return (p == GLUON || p == PHOTON || p == Z);
+  return ((p == GLUON || p == PHOTON) || (p == Z || p == Zg));
 }
 CUDA_CALLABLE inline bool is_neutral_gauge_boson(Ptcl_num p) noexcept
 {
-  return (p == PHOTON || p == Z);
+  return (p == PHOTON || p == Z || p == Zg);
 }
 bool is_colour_charged(Ptcl_num) noexcept;
 double n_colour_states(Ptcl_num) noexcept;

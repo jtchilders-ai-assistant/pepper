@@ -491,8 +491,7 @@ void configure_x12_storage(T& data)
   data.x2.resize(data.batch_size, 1.0);
 }
 
-template <typename T>
-void configure_current_storage(T& data)
+template <typename T> void configure_current_storage(T& data)
 {
   data.c0.resize(data.batch_size *
                  (data.n_internal_states + data.n_external_helicity_states));
@@ -569,7 +568,10 @@ void configure_particle_and_helicity_storage(
 
 template <typename T> void configure_internal_state_count(T& data)
 {
-  data.n_internal_states = (data.n_ptcl * (data.n_ptcl - 1)) / 2;
+  // we add one additional current for the simultanious computation
+  // of Z / Photon production
+  // TODO: Could we do this process dependant?
+  data.n_internal_states = (data.n_ptcl * (data.n_ptcl - 1)) / 2 + 1;
 }
 
 template <typename T>
