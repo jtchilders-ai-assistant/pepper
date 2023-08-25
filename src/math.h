@@ -35,9 +35,9 @@ using C = Complex::complex<double>;
 struct MC_result {
   double sum {0.0};
   double sum2 {0.0};
-  int n_trials {0};
-  int n_nonzero_after_cuts {0};
-  int n_nonzero {0};
+  long n_trials {0};
+  long n_nonzero_after_cuts {0};
+  long n_nonzero {0};
 
   double mean() const;
   double kish_sample_size() const;
