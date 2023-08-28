@@ -27,11 +27,6 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
       ps_settings {s.phase_space_settings},
       diagnostic_output_enabled {s.diagnostic_output_enabled}
 {
-  // Only when an external lepton pair is present, we need to do another
-  // recursion pass with the Z as a propagator (instead of the photon).
-  if (proc.n_lepton_pairs() > 0 && sm.ew.z_enabled)
-    active_neutral_gauge_bosons.push_back(Z);
-
   if (s.batch_size * s.n_batches > 0)
     event_writer = create_event_writer(s, sm);
 
@@ -608,30 +603,10 @@ void Generator::perform_colour_sum(Event_data& _evt,
          qed_perm_idx < proc.permutations().n_qed(qcd_perm_idx);
          ++qed_perm_idx, ++perm_idx) {
       bg.prepare(_evt, _hel_conf, proc.permutations(), perm_idx);
-
-      // In case we cant to compute the sum of Z/Gamme production
-      // we can compute both at the same time
-      // TODO: move this somewhere else?
-      if(active_neutral_gauge_bosons.size() == 2) {
-	if(active_neutral_gauge_bosons[0] == PHOTON &&
-	   active_neutral_gauge_bosons[1] == Z) {
-	  active_neutral_gauge_bosons.resize(1);
-	  active_neutral_gauge_bosons[0] = Zg;
-	}
-      }
-      for (Ptcl_num boson : active_neutral_gauge_bosons) {
-        bg.set_active_neutral_gauge_boson(boson);
-        if (boson == PHOTON || boson == Zg) {
-          bg.reset_internal_currents(_evt);
-        }
-        else {
-          bg.reset_internal_currents_for_qed_dependants(
-              _evt, proc.permutations(), perm_idx);
-        }
-        bg.perform(_evt);
-        bg.update_matrix_elements(_evt, _hel_conf, proc.permutations(),
-                                  qcd_perm_idx);
-      }
+      bg.reset_internal_currents(_evt);
+      bg.perform(_evt);
+      bg.update_matrix_elements(_evt, _hel_conf, proc.permutations(),
+                                qcd_perm_idx);
     }
   }
   proc.colour_summer().update_me2(_evt, _hel_conf.settings(), prefactor());

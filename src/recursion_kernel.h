@@ -742,7 +742,7 @@ inline void evaluate_fvf_vertex(KERNEL_EVT_DATA_T& evt, int i, int i1, int i2,
     Complex::swap(i1, i2);
     Complex::swap(p1, p2);
   }
-  if (p2 == Zg) {
+  if (p2 == PHOTON_AND_Z) {
     // TODO: extend to massive fermions
     // trivial for the photon vertex, but we are missing an implementation for
     // the Z vertex
@@ -824,15 +824,15 @@ evaluate_ffv_vertex(KERNEL_EVT_DATA_T& evt, int i, int i1, int i2, int i3,
                     detail::BG_recursion_data& d)
 {
   Ptcl_num p3 {is_quark(p) ? GLUON : active_neutral_gauge_boson};
-  if (p3 == Zg) {
+  if (p3 == PHOTON_AND_Z) {
     // this should be the very last entry
     const int i4 {d.n * (d.n - 1) / 2 - 1 + 1};
     evaluate_ffz_vertex(evt, i, i1, i2, i3, d);
     evaluate_massless_ffv_vertex(evt, i, i1, i2, i4, PHOTON);
     evaluate_massless_boson_propagator_kernel(evt, i, i3, i4);
     const int block {i / HELICITY_BLOCK_SIZE};
-    evt.internal_ptcl(block, i3) = Zg;
-    evt.internal_ptcl(block, i4) = Zg;
+    evt.internal_ptcl(block, i3) = PHOTON_AND_Z;
+    evt.internal_ptcl(block, i4) = PHOTON_AND_Z;
   }
   else if (p3 == Z) {
     evaluate_ffz_vertex(evt, i, i1, i2, i3, d);
@@ -889,7 +889,7 @@ CUDA_CALLABLE inline void evaluate_propagator(KERNEL_EVT_DATA_T& evt, int i,
 {
   const int block {i / HELICITY_BLOCK_SIZE};
   Ptcl_num p {evt.internal_ptcl(block, i1)};
-  if(p == Zg)
+  if(p == PHOTON_AND_Z)
     p = Z;
   const double m {mass(p)};
   if (m == 0.0) {
