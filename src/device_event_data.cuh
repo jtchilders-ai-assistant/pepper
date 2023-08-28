@@ -67,7 +67,7 @@ struct D_device_event_data {
   int _n_active_helicities;
   int _n_ptcl;
   int n_perm;
-  int n_internal_states;
+  int _n_internal_states;
   int n_external_states;
   int n_external_helicity_states;
   double* _w;
@@ -98,6 +98,7 @@ struct D_device_event_data {
   CUDA_CALLABLE int n_helicity_blocks() const { return _n_helicity_blocks; }
   CUDA_CALLABLE int n_ptcl() const { return _n_ptcl; }
   CUDA_CALLABLE int n_active_helicities() const { return _n_active_helicities; }
+  CUDA_CALLABLE int n_internal_states() const { return _n_internal_states; }
 
   CUDA_CALLABLE double& w(int evt) { return _w[evt]; }
   CUDA_CALLABLE double w(int evt) const { return _w[evt]; }
@@ -339,12 +340,12 @@ struct D_device_event_data {
   CUDA_CALLABLE Ptcl_num& internal_ptcl(int block, int p)
   {
     block = std::min(block, _n_helicity_blocks - 1);
-    return _ptcl[n_external_states + n_internal_states * _active_hel_conf_idx[block] + p];
+    return _ptcl[n_external_states + _n_internal_states * _active_hel_conf_idx[block] + p];
   }
   CUDA_CALLABLE Ptcl_num internal_ptcl(int block, int p) const
   {
     block = std::min(block, _n_helicity_blocks - 1);
-    return _ptcl[n_external_states + n_internal_states * _active_hel_conf_idx[block] + p];
+    return _ptcl[n_external_states + _n_internal_states * _active_hel_conf_idx[block] + p];
   }
 
   CUDA_CALLABLE Helicity helicity(int block, int p) const
@@ -356,12 +357,12 @@ struct D_device_event_data {
   CUDA_CALLABLE Helicity& internal_helicity(int block, int p)
   {
     block = std::min(block, _n_helicity_blocks - 1);
-    return _hels[n_internal_states * _active_hel_conf_idx[block] + p];
+    return _hels[_n_internal_states * _active_hel_conf_idx[block] + p];
   }
   CUDA_CALLABLE Helicity internal_helicity(int block, int p) const
   {
     block = std::min(block, _n_helicity_blocks - 1);
-    return _hels[n_internal_states * _active_hel_conf_idx[block] + p];
+    return _hels[_n_internal_states * _active_hel_conf_idx[block] + p];
   }
 
   CUDA_CALLABLE void set_hel_conf_idx(int block, int idx)

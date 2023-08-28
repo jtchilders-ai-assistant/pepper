@@ -111,7 +111,7 @@ inline void reset_internal_currents_kernel(KERNEL_EVT_DATA_T& evt, int i,
   if (evt.w(i) == 0.0)
     return;
 
-  for (int to {d.n - 1}; to < d.n * (d.n - 1) / 2 + 1; ++to) {
+  for (int to {d.n - 1}; to < evt.n_internal_states(); ++to) {
     evt.internal_c0(i, to) = 0.0;
     evt.internal_c1(i, to) = 0.0;
     evt.internal_c2(i, to) = 0.0;

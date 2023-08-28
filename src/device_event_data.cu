@@ -22,7 +22,7 @@ Device_event_data::Device_event_data(const Process& proc_group,
   n_ptcl = proc_group.n_ptcl();
   n_perm = proc_group.max_n_perm();
 
-  detail::configure_internal_state_count(*this);
+  detail::configure_internal_state_count(*this, proc_group.n_lepton_pairs());
   n_external_states = n_ptcl;
 
   detail::configure_helicity_state_counts(*this, hel_settings.treatment);
@@ -112,7 +112,7 @@ void Device_event_data::update_device_data()
   data._n_active_helicities = n_active_helicities;
   data._n_ptcl = n_ptcl;
   data.n_perm = n_perm;
-  data.n_internal_states = n_internal_states;
+  data._n_internal_states = n_internal_states;
   data.n_external_states = n_external_states;
   data.n_external_helicity_states = n_external_helicity_states;
   data._w = thrust::raw_pointer_cast(&w[0]);
