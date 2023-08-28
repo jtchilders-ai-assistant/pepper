@@ -47,6 +47,7 @@ public:
   int n_ptcl() const { return h.n_ptcl; }
   int n_active_helicities() const { return h.n_active_helicities; }
   int n_internal_states() const { return h.n_internal_states; }
+  int auxiliary_photon_current_idx() const { return h.n_internal_states - 1; }
 
   double xs_sum() const;
   double xs2_sum() const;

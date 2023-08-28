@@ -99,6 +99,10 @@ struct D_device_event_data {
   CUDA_CALLABLE int n_ptcl() const { return _n_ptcl; }
   CUDA_CALLABLE int n_active_helicities() const { return _n_active_helicities; }
   CUDA_CALLABLE int n_internal_states() const { return _n_internal_states; }
+  CUDA_CALLABLE int auxiliary_photon_current_idx() const
+  {
+    return _n_internal_states - 1;
+  }
 
   CUDA_CALLABLE double& w(int evt) { return _w[evt]; }
   CUDA_CALLABLE double w(int evt) const { return _w[evt]; }
