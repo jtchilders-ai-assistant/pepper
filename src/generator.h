@@ -60,7 +60,6 @@ private:
   BG_recursion bg;
 
   bool me2_only;
-  std::vector<Ptcl_num> active_neutral_gauge_bosons {PHOTON};
   std::unique_ptr<Event_writer> event_writer;
   std::unique_ptr<Scale_setter> scale_setter;
 

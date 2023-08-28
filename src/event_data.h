@@ -8,6 +8,7 @@
 #include "host_event_data.h"
 #include "vec4.h"
 #include <algorithm>
+#include <cassert>
 #include <memory>
 
 #define HELICITY_BLOCK_SIZE 32
@@ -45,6 +46,8 @@ public:
   int n_helicity_blocks() const { return h.n_helicity_blocks; }
   int n_ptcl() const { return h.n_ptcl; }
   int n_active_helicities() const { return h.n_active_helicities; }
+  int n_internal_states() const { return h.n_internal_states; }
+  int auxiliary_photon_current_idx() const { return h.n_internal_states - 1; }
 
   double xs_sum() const;
   double xs2_sum() const;
@@ -491,8 +494,7 @@ void configure_x12_storage(T& data)
   data.x2.resize(data.batch_size, 1.0);
 }
 
-template <typename T>
-void configure_current_storage(T& data)
+template <typename T> void configure_current_storage(T& data)
 {
   data.c0.resize(data.batch_size *
                  (data.n_internal_states + data.n_external_helicity_states));
@@ -567,9 +569,15 @@ void configure_particle_and_helicity_storage(
   }
 }
 
-template <typename T> void configure_internal_state_count(T& data)
+template <typename T>
+void configure_internal_state_count(T& data, int n_lepton_pairs)
 {
+  assert(n_lepton_pairs > -1 && n_lepton_pairs < 2);
   data.n_internal_states = (data.n_ptcl * (data.n_ptcl - 1)) / 2;
+  // add one additional current for the simultaneous computation
+  // of Z/photon currents
+  if (n_lepton_pairs == 1)
+    data.n_internal_states++;
 }
 
 template <typename T>

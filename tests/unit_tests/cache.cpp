@@ -24,7 +24,11 @@ void run_cache_test(const std::string& psi)
   // make sure there are some non-zero events (this requires a lot
   // of events since this test uses Rambo)
   s.n_batches = 1000;
-  s.batch_size = 96;
+#if CUDA_FOUND
+  s.batch_size = 9216;
+#else
+  s.batch_size = 100;
+#endif
 
   // run making sure that there is no cache to be read in
   Paths::erase_cache();

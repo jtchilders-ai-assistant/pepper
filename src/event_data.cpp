@@ -46,7 +46,7 @@ void Event_data::initialise_host_data(const Process& proc_group,
   h.n_ptcl = proc_group.n_ptcl();
   h.n_perm = proc_group.max_n_perm();
 
-  detail::configure_internal_state_count(h);
+  detail::configure_internal_state_count(h, proc_group.n_lepton_pairs());
   h.n_external_states = h.n_ptcl;
 
   detail::configure_helicity_state_counts(h, hel_settings.treatment);
