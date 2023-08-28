@@ -227,7 +227,8 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
     n_zero_events += n_trials;
   }
   else {
-  for (int i {0}, i_nonzero {mc_result.n_nonzero - n_nonzero}; i < n; ++i) {
+  long i_nonzero {static_cast<int>(mc_result.n_nonzero - n_nonzero)};
+  for (int i {0}; i < n; ++i) {
 
     if (evt.w(i) == 0.0)
         continue;
