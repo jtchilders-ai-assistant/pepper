@@ -84,6 +84,7 @@ bool Mpi::equal_i(int i)
   MPI_Allreduce(MPI_IN_PLACE, p.data(), 2, MPI_INT, MPI_MIN, MPI_COMM_WORLD);
   return (p[0] == -p[1]);
 #else
+  (void)i;
   return true;
 #endif
 }
