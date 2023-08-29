@@ -12,7 +12,8 @@
                 "${workspaceFolder}/**",
                 "${workspaceFolder}/build_v100",
                 "/usr/local/include",
-                "/usr/include"
+                "/usr/include",
+                "home/jchilders/git/Chili/include"
             ],
             "defines": ["PEPPER_CUDA_FOUND=0"],
             "cStandard": "c17",
