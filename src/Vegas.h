@@ -1,0 +1,24 @@
+#pragma once
+
+#include <string>
+#include <vector>
+#include "event_data.h"
+
+class Vegas {
+private:
+  int m_nd, m_dim;
+  double m_alpha, m_nc;
+  std::vector<std::vector<double> > p_xi, p_d, p_di, p_hit;
+  void Rebin(const double rc,
+	     std::vector<double> &xi,
+	     const std::vector<double> &r);
+public:
+  Vegas(int dim,int ndx,double alpha);
+  void GeneratePoint(Event_data& evt);
+  void GenerateWeight(Event_data& evt) const;
+  void AddPoint(Event_data& evt);
+  void Optimize();
+  void Reset();
+  void WriteOut(const std::string &pid);
+  void ReadIn(const std::string &pid);
+};// end of namespace Vegas

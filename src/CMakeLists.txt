@@ -102,6 +102,8 @@ set(PEPPER_LIB_SOURCES
   timing.h
   timing.cpp
   floating_point_comparisons.h
+  Vegas.cpp
+  Vegas.h
   unweighter.h
   unweighter.cpp
   unweight_kernel.h

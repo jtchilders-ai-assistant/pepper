@@ -1,0 +1,195 @@
+#include "Vegas.h"
+
+#include <iostream>
+#include <fstream>
+#include <cmath>
+
+Vegas::Vegas(int dim,int ndx,double alpha):
+  m_dim(dim), m_nd(ndx), m_alpha(alpha)
+{
+  p_xi.resize(m_dim,std::vector<double>(m_nd,1.));
+  p_d.resize(m_dim,std::vector<double>(m_nd,0.));
+  p_di.resize(m_dim,std::vector<double>(m_nd,0.));
+  p_hit.resize(m_dim,std::vector<double>(m_nd,0.));
+  std::vector<double> r(m_nd,1.0);
+  for (int i=0;i<m_dim;i++)
+    Rebin(1./double(m_nd),p_xi[i],r);
+  m_nc = pow(double(m_nd),double(m_dim));
+  Reset();
+}
+
+void Vegas::Rebin(const double rc,
+		  std::vector<double> &xi,
+		  const std::vector<double> &p_r)
+{
+  int i, k=-1;
+  double dr=0., xn=0., xo=0.;
+  std::vector<double> xin(m_nd,1.);
+  for (i=0;i<m_nd-1;++i) {
+    while (rc > dr) {
+      dr+=p_r[++k];
+      xo=xn;
+      xn=xi[k];
+    }
+    dr-=rc;
+    xin[i]=xn-(xn-xo)*dr/p_r[k];
+  }
+  for (i=0;i<m_nd;i++) xi[i]=xin[i];
+}
+
+void Vegas::GeneratePoint(Event_data& evt)
+{
+  // std::cout << "before:\n";
+  // for (int i=0;i<m_dim;++i)
+  //   std::cout << ran[i] << " ";
+  //   std::cout << std::endl;
+
+  for(int e{0}; e<evt.batch_size(); ++e) {
+    for (int i=0;i<m_dim;++i) {
+      double xx = evt.r(e,i)*(double)m_nd;
+      int ia = (int)xx;
+      if (ia>=m_nd) ia=m_nd-1;
+      if (ia==0) evt.set_r(e,i,xx*p_xi[i][0]);
+      else evt.set_r(e,i,p_xi[i][ia-1]
+		 +(xx-ia)*(p_xi[i][ia]-p_xi[i][ia-1]));
+    }
+  }
+  // std::cout << "after:\n";
+  // for (int i=0;i<m_dim;++i)
+  //   std::cout << ran[i] << " ";
+  //   std::cout << std::endl;
+}
+
+void Vegas::GenerateWeight
+(Event_data& evt) const
+{
+  for(int e{0}; e<evt.batch_size(); ++e) {
+
+    evt.w(e) *= m_nc;
+    for (int i=0;i<m_dim;++i) {
+      size_t l(0), r(m_nd-1), c((l+r)/2);
+      double a(p_xi[i][c]);
+      while (r-l>1) {
+	if (evt.r(e,i)<a) r=c;
+	else l=c;
+	c=(l+r)/2;
+	a=p_xi[i][c];
+      }
+      if (evt.r(e,i)<p_xi[i][l]) r=l;
+      int k(r);
+      if (k==0) evt.w(e)*=p_xi[i][k];
+      else evt.w(e)*=p_xi[i][k]-p_xi[i][k-1];
+    }
+  }
+}
+
+void Vegas::AddPoint
+(Event_data& evt)
+{
+  for(int e{0}; e<evt.batch_size(); ++e) {
+
+    double v2=evt.w(e)*evt.w(e);
+    for (int i=0;i<m_dim;i++) {
+      size_t l(0), r(m_nd-1), c((l+r)/2);
+      double a(p_xi[i][c]);
+      while (r-l>1) {
+	if (evt.r(e,i)<a) r=c;
+	else l=c;
+	c=(l+r)/2;
+	a=p_xi[i][c];
+      }
+      if (evt.r(e,i)<p_xi[i][l]) r=l;
+      int k(r);
+      p_d[i][k]+=v2;
+      p_di[i][k]+=v2*v2;
+      p_hit[i][k]++;
+    }
+  }
+}
+
+void Vegas::Reset()
+{
+  for (int i=0;i<m_dim;++i) {
+    for (int j=0;j<m_nd;++j) {
+      p_d[i][j]=p_di[i][j]=0.;
+      p_hit[i][j]=0;
+    }
+  }
+}
+
+void Vegas::Optimize()
+{ 
+  for (int j=0;j<m_dim;++j) {
+    for (int i=0;i<m_nd;++i) {
+      if (p_hit[j][i]) p_d[j][i]/=p_hit[j][i];
+      if (p_hit[j][i]<2) p_hit[j][i]=2;
+    }
+  }
+  double xo,xn,rc;
+  std::vector<double> p_dt(m_dim,0.);
+  for (int j=0;j<m_dim;j++) {
+    xo=p_d[j][0];
+    xn=p_d[j][1];
+    p_d[j][0]=(xo+xn)/2.0;
+    p_dt[j]=p_d[j][0];
+    for (int i=1;i<m_nd-1;i++) {
+      rc=xo+xn;
+      xo=xn;
+      xn=p_d[j][i+1];
+      p_d[j][i] = (rc+xn)/3.0;
+      p_dt[j] += p_d[j][i];
+    }
+    p_d[j][m_nd-1]=(xo+xn)/2.0;
+    p_dt[j] += p_d[j][m_nd-1];
+  }
+  std::vector<double> p_r(m_nd);
+  for (int j=0;j<m_dim;j++) {
+    rc=0.0;
+    for (int i=0;i<m_nd;i++) {
+     if (p_d[j][i] < p_dt[j]*1.e-10) p_d[j][i]=p_dt[j]*1.e-10;
+      p_r[i]=pow((1.0-p_d[j][i]/p_dt[j])/
+	       (log(p_dt[j])-log(p_d[j][i])),m_alpha);
+      rc += p_r[i];
+    }
+    Rebin(rc/double(m_nd),p_xi[j],p_r);
+  }
+  Reset();
+}
+
+void Vegas::WriteOut(const std::string &pid)
+{
+  std::ofstream ofile(pid);
+  ofile<<m_dim<<" "<<m_nd<<std::endl;
+  ofile.precision(12);
+  for (int i=0;i<m_dim;i++) {
+    ofile<<"(";
+    for (int j=0;j<m_nd;j++) {
+      if (j!=0) ofile<<",";
+      ofile<<p_xi[i][j];
+    }
+    ofile<<")"<<std::endl;
+  }
+}
+
+void Vegas::ReadIn(const std::string &pid)
+{
+  std::ifstream ifile(pid);
+  int dim, nd;
+  ifile>>dim>>nd;
+  if (dim!=m_dim || nd!=m_nd) return;
+  std::string buffer;
+  getline(ifile,buffer);
+  for (int i=0;i<m_dim;++i) {
+    getline(ifile,buffer);
+    size_t  a=buffer.find("(")+1;
+    size_t  b=buffer.find(")");
+    char * err;
+    buffer=buffer.substr(a,b-a);
+    for (int j=0;j<m_nd;++j) {
+      size_t c=buffer.find(",");
+      p_xi[i][j]=strtod(buffer.substr(0,c).c_str(),&err);
+      buffer=buffer.substr(c+1);
+    }
+  }
+  Reset();
+}

@@ -6,7 +6,7 @@
 #include "event_data.h"
 #include "phase_space.h"
 #include "flavour_process.h"
-
+#include "Vegas.h"
 // Chili includes
 #include "compiler_warning_macros.h"
 
@@ -28,10 +28,15 @@ public:
   }
 
   bool is_host_only() const override { return false; }
+  void stop_optimisation();
+  void optimise();
+  void add_training_data(Event_data& evt);
+
   /* void reset_rng() override; */
 
 private:
   int n_ptcl;
+  mutable Vegas vegas;
 #if CUDA_FOUND
   detail::Cuts_data* data;
 #else

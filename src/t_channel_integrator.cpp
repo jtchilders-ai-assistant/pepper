@@ -8,9 +8,11 @@
 
 T_Channel::T_Channel(const Flavour_process& proc, const Settings& s)
   : Phase_space_generator {s.e_cms},
-    n_ptcl {proc.n_ptcl()}
+    n_ptcl {proc.n_ptcl()},
+    vegas {n_random_numbers(), 1000, 1}
 {
   init_cuts(s.cuts);
+  should_optimise = true;
 }
 
 T_Channel::~T_Channel() {
@@ -28,12 +30,28 @@ void T_Channel::init_cuts(const detail::Cuts_data& _data) {
 }
 
 void T_Channel::fill_momenta(Event_data& evt) const {
+  vegas.GeneratePoint(evt);
+
   RUN_KERNEL(t_channel_fill_momenta_kernel, evt, e_cms, *data);
   CUDA_CALL(cudaDeviceSynchronize());
   return;
 }
 
+void T_Channel::add_training_data(Event_data& evt) {
+  vegas.AddPoint(evt);
+}
 
-void T_Channel::update_weights(Event_data&) const {
-  return;
+void T_Channel::optimise() {
+  std::cout << "void T_Channel::optimise()" << std::endl;
+  vegas.Optimize();
+  vegas.WriteOut("vegas.txt");
+}
+
+void T_Channel::update_weights(Event_data& evt) const {
+  vegas.GenerateWeight(evt);
+}
+
+void T_Channel::stop_optimisation()
+{
+  should_optimise = false;
 }
