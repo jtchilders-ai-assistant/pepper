@@ -9,3 +9,4 @@ pepper_cache
 pepper_diagnostics*
 tmp
 *.dat
+logs/
