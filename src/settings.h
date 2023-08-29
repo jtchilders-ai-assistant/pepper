@@ -31,6 +31,7 @@ struct Phase_space_settings {
   Chili_settings generator_settings;
   bool write_cached_results {true};
   bool use_cached_results_if_possible {true};
+  std::string cache_path {"pepper_cache"};
   bool integration_info_output_enabled {false};
   bool helicity_integrator_enabled {true};
   Warmup_settings optimisation {10, 1e4, 1.0, true};

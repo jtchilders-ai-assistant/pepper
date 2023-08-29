@@ -368,6 +368,8 @@ void Settings::read(int argc, char** argv)
           phase_space_settings.generator = value;
         else if (key == "write_cached_results")
           phase_space_settings.write_cached_results = stob(value);
+        else if (key == "cache_path")
+          phase_space_settings.cache_path = value;
         else if (key == "use_cached_results")
           phase_space_settings.use_cached_results_if_possible = stob(value);
         else if (key == "integration_info_output_enabled")

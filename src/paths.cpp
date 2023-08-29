@@ -18,7 +18,7 @@ void create_paths(const Settings& s, const Process& proc)
 {
   const std::string process_uid {proc.uid()};
 
-  cache = "pepper_cache/" + process_uid;
+  cache = s.phase_space_settings.cache_path + "/" + process_uid;
   DEBUG("Create cache directory: " + cache);
   fs::create_directories({cache});
 
