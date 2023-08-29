@@ -53,7 +53,7 @@ void MC_result::all_mpi_sum()
   sum = sums[0];
   sum2 = sums[1];
 
-  std::array<int, 3> n_events {n_trials, n_nonzero_after_cuts, n_nonzero};
+  std::array<long, 3> n_events {n_trials, n_nonzero_after_cuts, n_nonzero};
   Mpi::all_sum_i(n_events);
   n_trials = n_events[0];
   n_nonzero_after_cuts = n_events[1];
