@@ -212,9 +212,9 @@ void Hdf5_writer::write_header(const Process& proc,
       .createAttribute("properties", ptcl_data_keys);
 }
 
-void Hdf5_writer::write_n(const Event_data& evt, int n,
-                          const MC_result& mc_result, int n_nonzero,
-                          int n_trials,
+void Hdf5_writer::write_n(const Event_handle& evt, int n,
+                          const MC_result& mc_result, long n_nonzero,
+                          long n_trials,
                           const Flavour_process& flav_proc)
 {
   assert(initialised);
@@ -229,7 +229,7 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
   else {
   for (int i {0}, i_nonzero {mc_result.n_nonzero - n_nonzero}; i < n; ++i) {
 
-    if (evt.w(i) == 0.0)
+    if (evt.host.w(i) == 0.0)
         continue;
 
     // The first (non-zero) event absorbs reports via its "trials" the number
@@ -247,26 +247,26 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
 #else
          static_cast<double>(evt.proc_idx + 1),
 #endif
-         static_cast<double>(evt.n_ptcl()),
+         static_cast<double>(evt.host.n_ptcl),
          // start index of associated particles:
          static_cast<double>((n_written + evt_cache.size()) * n_ptcl_max),
          static_cast<double>(n_evt_trials),
          // TODO: Make sure mu2 and alpha_s is stored in evt in the correct
          // order when using GPU, i.e. double-check the pulling of (non-zero)
          // events before the write-out.
-         std::sqrt(evt.mu2(i)), // muq
-         std::sqrt(evt.mu2(i)), // muf
-         std::sqrt(evt.mu2(i)), // mur
+         std::sqrt(evt.host.mu2(i)), // muq
+         std::sqrt(evt.host.mu2(i)), // muf
+         std::sqrt(evt.host.mu2(i)), // mur
          ew_alpha,
-         evt.alpha_s(i),
-         evt.w(i) * evt.me2(i)
+         evt.host.alpha_s(i),
+         evt.host.w(i) * evt.host.me2(i)
          });
 
-    for (int p {0}; p < evt.n_ptcl(); ++p) {
+    for (int p {0}; p < evt.host.n_ptcl; ++p) {
       Ptcl_num ptcl_num {flav_proc.unmapped_ptcl(evt.flav_channel(i), p)};
       int mother_p1 {0};
       int mother_p2 {0};
-      Vec4 mom {evt.p(i, p)};
+      Vec4 mom {evt.host.p(i, p)};
       if (mom[0] < 0.0) {
         mom *= -1;
       }
@@ -275,6 +275,7 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
         mother_p1 = 1;
         mother_p2 = 2;
       }
+      const auto& smprops = sm_properties::getInstance();
       ptcl_cache.push_back({
          static_cast<double>(ptcl_num),
          1,
@@ -286,7 +287,7 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
          mom[2],
          mom[3],
          mom[0],
-         mass(ptcl_num),
+         smprops.hmass(ptcl_num),
          0,
          2 * spin(ptcl_num)
       });

@@ -17,8 +17,8 @@ public:
 
   void initialise(const Process&, const Pdf_and_alpha_s&) override;
 
-  void write_n(const Event_data&, int n, const MC_result&, int n_nonzero,
-               int n_trials, const Flavour_process&) override;
+  void write_n(const Event_handle&, int n, const MC_result&, long n_nonzero,
+               long n_trials, const Flavour_process&) override;
 
   bool prints_zero_events() override { return true; }
 
