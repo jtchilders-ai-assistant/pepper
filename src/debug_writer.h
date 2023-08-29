@@ -12,8 +12,8 @@ class Debug_writer : public Event_writer {
 public:
   Debug_writer(const std::string& filepath, const Settings&);
 
-  void write_n(const Event_handle&, int n, const MC_result&, int n_nonzero,
-               int n_trials, const Flavour_process&) override;
+  void write_n(const Event_handle&, int n, const MC_result&, long n_nonzero,
+               long n_trials, const Flavour_process&) override;
 
   bool prints_zero_events() override
   {
@@ -21,7 +21,7 @@ public:
   }
 
 private:
-  int n_nonzero_written {0};
+  long n_nonzero_written {0};
   std::ofstream out;
   Helicity_treatment hel_treatment;
   bool zero_weight_event_output_enabled {false};

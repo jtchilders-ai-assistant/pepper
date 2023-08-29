@@ -30,7 +30,7 @@ public:
   // and the number of trials of this batch (potentially including previous
   // all-zero batches).
   virtual void write_n(const Event_handle&, int n, const MC_result&,
-                       int n_nonzero, int n_trials, const Flavour_process&) = 0;
+                       long n_nonzero, long n_trials, const Flavour_process&) = 0;
 
   virtual bool prints_zero_events() = 0;
 };

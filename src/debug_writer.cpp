@@ -11,8 +11,8 @@ Debug_writer::Debug_writer(const std::string& filepath, const Settings& s)
 }
 
 void Debug_writer::write_n(const Event_handle& evt, int n,
-                           const MC_result& mc_result, int n_nonzero,
-                           int n_trials,
+                           const MC_result& mc_result, long n_nonzero,
+                           long n_trials,
                            const Flavour_process& flav_proc)
 {
   (void)mc_result;
