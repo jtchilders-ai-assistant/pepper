@@ -190,7 +190,7 @@ void Generator::fill_rng(Event_data& _evt)
   if (proc.n_procs() > 1 || pdf_and_alpha_s.pdf_enabled()) {
     WARN_ONCE("Pulling random numbers from device due to missing device "
               "implementation.");
-    evt.pull_random_numbers_from_device();
+    //evt.pull_random_numbers_from_device();
   }
 #endif
 }

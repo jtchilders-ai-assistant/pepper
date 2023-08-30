@@ -2,6 +2,7 @@
 #define PEPPER_CUDA_UTILITIES_H
 
 #include "config.h"
+#include <stdio.h>
 
 #ifdef  __CUDA_ARCH__
 #define CUDA_CALLABLE __host__ __device__

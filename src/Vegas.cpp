@@ -39,11 +39,6 @@ void Vegas::Rebin(const double rc,
 
 void Vegas::GeneratePoint(Event_data& evt)
 {
-  // std::cout << "before:\n";
-  // for (int i=0;i<m_dim;++i)
-  //   std::cout << ran[i] << " ";
-  //   std::cout << std::endl;
-
   for(int e{0}; e<evt.batch_size(); ++e) {
     for (int i=0;i<m_dim;++i) {
       double xx = evt.r(e,i)*(double)m_nd;
@@ -54,10 +49,6 @@ void Vegas::GeneratePoint(Event_data& evt)
 		 +(xx-ia)*(p_xi[i][ia]-p_xi[i][ia-1]));
     }
   }
-  // std::cout << "after:\n";
-  // for (int i=0;i<m_dim;++i)
-  //   std::cout << ran[i] << " ";
-  //   std::cout << std::endl;
 }
 
 void Vegas::GenerateWeight

@@ -148,7 +148,8 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
 
   // get dynamic or fixed mu2 value
   // const double mu2 {(fixed_mu2 == -1.0) ? evt.mu2(i) : fixed_mu2};
-
+  Timer timer;
+  // combine into single prepare kernel
   RUN_KERNEL(fill_pdf_data_kernel, evt, x1, x2, scales);
   CUDA_CALL(cudaDeviceSynchronize());
 
@@ -156,18 +157,18 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
   CUDA_CALL(cudaDeviceSynchronize());
 
   for (int j {0}; j < n_channels; ++j) {
-    const auto f1 = pdf_id(flav_proc[j * n_ptcl]);
-    const auto f2 = pdf_id(flav_proc[j * n_ptcl + 1]);
+    const auto f1 = flav_proc[j * n_ptcl];
+    const auto f2 = flav_proc[j * n_ptcl + 1];
+    //std::cout << "channel["<<j<<"] = " << f1 << " " << f2 << std::endl;
     cuda_pdf->xfxQ2(x1, scales, xfx1, f1, evt.batch_size());
     cuda_pdf->xfxQ2(x2, scales, xfx2, f2, evt.batch_size());
     RUN_KERNEL(combine_xfx_products, evt, xfx1, xfx2, xfx_products)
   }
   CUDA_CALL(cudaDeviceSynchronize());
 
-
   RUN_KERNEL(apply_pdf_to_weight, evt, xfx_products);
   CUDA_CALL(cudaDeviceSynchronize());
-
+  fill_pdf_duration += timer.elapsed();
 #else
   const int n_ptcl {flav_proc.n_ptcl()};
   const int n_channels {flav_proc.n_channels()};

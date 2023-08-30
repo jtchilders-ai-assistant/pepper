@@ -30,7 +30,8 @@ DEFINE_CUDA_KERNEL_NARGS_3(combine_xfx_products, double*, xfx1, double*, xfx2, d
 CUDA_CALLABLE
 inline void apply_pdf_to_weight(KERNEL_EVT_DATA_T& evt, int i,
                                double* xfx_prods) {
-  evt.w(i) *= xfx_prods[i] / (evt.x1(i)*evt.x1(i)*evt.x2(i)*evt.x2(i));
+  if(evt.w(i) != 0)
+    evt.w(i) *= xfx_prods[i] / (evt.x1(i)*evt.x1(i)*evt.x2(i)*evt.x2(i));
 }
 DEFINE_CUDA_KERNEL_NARGS_1(apply_pdf_to_weight, double*, xfx_prods)
 

@@ -26,6 +26,10 @@ inline void t_channel_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int ii,
   Vec4 psum {0.,0.,0.,0.};
   int m_type {1};
 
+  /* if(ii == 5) { */
+  /*   for(int i{0}; i<4;++i) */
+  /*     printf("r[%d] = %f \n", i,evt.r(ii,i)); */
+  /* } */
   // Eventually move this to outside of method
   // this should be shared among threads
 
@@ -40,8 +44,8 @@ inline void t_channel_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int ii,
     etmin[i] = 0;
     ms[i] = 0;
   }
-  /* etmin[2] = 173.21; */
-  /* etmin[3] = 173.21; */
+  etmin[2] = 173.21;
+  etmin[3] = 173.21;
 
   for(int i{0}; i<nin+nout; ++i)
     ms[i] = etmin[i]*etmin[i];

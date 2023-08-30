@@ -4,6 +4,7 @@
 #include "event_data.h"
 #include "print.h"
 #include "settings.h"
+#include "timing.h"
 
 // LHAPDF
 #if LHAPDF_FOUND
@@ -25,6 +26,10 @@ class CuPDF;
 class Pdf_and_alpha_s {
 public:
   Pdf_and_alpha_s(const Settings&, const SM_parameters&);
+  ~Pdf_and_alpha_s() {
+    Timing::register_duration("PDF filling duration",
+                              fill_pdf_duration);
+  }
   bool pdf_enabled() const { return _pdf_enabled; }
   void set_fixed_mu2(double mu2);
   void update_weights(Event_data&, Process&) const;
@@ -38,6 +43,9 @@ public:
   }
 
 private:
+
+  mutable double fill_pdf_duration {0};
+
   void update_pdf_weights(Event_data&, Process&) const;
   void update_couplings(Event_data&, Process&) const;
   /// (always) constant coupling factors
@@ -58,7 +66,6 @@ private:
   double *xfx1, *xfx2, *xfx_products;
   double *x1, *x2, *scales;
   bool dummy_pdf_enabled {false};
-
 #else
 
   void update_xfx(Ptcl_num, double, double, std::vector<double>&) const;

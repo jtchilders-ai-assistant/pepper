@@ -101,11 +101,13 @@ void Event_data::pull_random_numbers_from_device()
 
 void Event_data::pull_weights_from_device()
 {
+  std::cout << "Copy weights, d->h\n";
   thrust::copy(d->w.begin(), d->w.end(), &w(0));
 }
 
 void Event_data::pull_x12_from_device()
 {
+  std::cout << "Copy weights, d->h\n";
   h.x1.resize(h.batch_size);
   thrust::copy(d->x1.begin(), d->x1.end(), &x1(0));
   h.x2.resize(h.batch_size);
@@ -114,11 +116,13 @@ void Event_data::pull_x12_from_device()
 
 void Event_data::pull_scales_from_device()
 {
+  std::cout << "Copy weights, d->h\n";
   thrust::copy(d->mu2.begin(), d->mu2.end(), &mu2(0));
 }
 
 void Event_data::pull_momenta_from_device()
 {
+  std::cout << "Copy weights, d->h\n";
   detail::configure_momentum_storage(h);
   thrust::copy(d->e.begin(), d->e.end(), &e(0, 0));
   thrust::copy(d->px.begin(), d->px.end(), &px(0, 0));
@@ -128,6 +132,7 @@ void Event_data::pull_momenta_from_device()
 
 void Event_data::pull_internal_momenta_from_device()
 {
+  std::cout << "Copy weights, d->h\n";
   detail::configure_momentum_storage(h);
   thrust::copy(d->e.begin() + h.n_external_helicity_states * h.batch_size,
                d->e.end(),
@@ -145,6 +150,7 @@ void Event_data::pull_internal_momenta_from_device()
 
 void Event_data::pull_current_from_device(int c)
 {
+  std::cout << "Copy weights, d->h\n";
   detail::configure_current_storage(h);
   thrust::copy(d->c0.begin() + (h.n_external_helicity_states + c) * h.batch_size,
                d->c0.begin() + (h.n_external_helicity_states + c + 1) * h.batch_size,
@@ -162,6 +168,7 @@ void Event_data::pull_current_from_device(int c)
 
 void Event_data::pull_currents_from_device()
 {
+  std::cout << "Copy weights, d->h\n";
   detail::configure_current_storage(h);
   thrust::copy(d->c0.begin(), d->c0.end(), &c0(0, 0));
   thrust::copy(d->c1.begin(), d->c1.end(), &c1(0, 0));
@@ -171,11 +178,13 @@ void Event_data::pull_currents_from_device()
 
 void Event_data::pull_me2_from_device()
 {
+  std::cout << "Copy weights, d->h\n";
   thrust::copy(d->me2.begin(), d->me2.end(), &me2(0));
 }
 
 void Event_data::pull_internal_particles_from_device()
 {
+  std::cout << "Copy weights, d->h\n";
   thrust::copy(d->ptcl.begin() + h.n_external_states,
                d->ptcl.end(),
                h.ptcl.begin() + h.n_external_states);
@@ -183,6 +192,7 @@ void Event_data::pull_internal_particles_from_device()
 
 void Event_data::pull_helicities_from_device()
 {
+  std::cout << "Copy weights, d->h\n";
   thrust::copy(d->hels.begin(), d->hels.end(), h.hels.begin());
 }
 
