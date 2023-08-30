@@ -338,6 +338,10 @@ void Hdf5_writer::write_cache()
 #if MPI_FOUND && H5_HAVE_PARALLEL
   const int rank {Mpi::rank()};
   std::vector<int> n_all(Mpi::n_ranks(), n);
+  // TODO: get rid of gather operations, which scale linearly with the number of
+  // nodes (note that Sherpa currently uses the same algorithm, i.e. suffers
+  // from the same problem, and the measurements seemed to indicate that this
+  // strategy is fine up to a few thousand ranks, but nonetheless ...)
   Mpi::all_gather_i(n_all);
   const size_t n_total = std::reduce(n_all.begin(), n_all.end());
   size_t relative_evt_idx = std::reduce(n_all.begin(), n_all.begin() + rank);
