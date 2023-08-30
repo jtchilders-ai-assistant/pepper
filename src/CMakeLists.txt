@@ -170,6 +170,7 @@ if (CUDA_FOUND)
     weyl.cpp
     t_channel_integrator.cpp
     pdf_and_alpha_s.cpp
+    Vegas.cpp
     PROPERTIES LANGUAGE CUDA)
   # The following is a workaround. Currently, we need to compile generator.cpp
   # with the host compiler. But since it includes Thrust headers (via rng.h),

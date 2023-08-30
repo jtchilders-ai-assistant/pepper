@@ -1,8 +1,25 @@
 #include "Vegas.h"
+#include "vegas_kernel.h"
 
 #include <iostream>
 #include <fstream>
 #include <cmath>
+
+#if CUDA_FOUND
+#include <thrust/fill.h>
+
+#define gpuErrchk(ans) { gpuAssert((ans), __FILE__, __LINE__); }
+inline void gpuAssert(cudaError_t code, const char *file, int line, bool abort=true)
+{
+   if (code != cudaSuccess)
+   {
+      fprintf(stderr,"GPUassert: %s %s %d\n", cudaGetErrorString(code), file, line);
+      if (abort) exit(code);
+   }
+}
+
+#endif
+
 
 Vegas::Vegas(int dim,int ndx,double alpha):
   m_dim(dim), m_nd(ndx), m_alpha(alpha)
@@ -16,7 +33,15 @@ Vegas::Vegas(int dim,int ndx,double alpha):
     Rebin(1./double(m_nd),p_xi[i],r);
   m_nc = pow(double(m_nd),double(m_dim));
   Reset();
+#if CUDA_FOUND
+  const int n_entries = m_nd*m_dim;
+  cudaMalloc((void **) &d_p_xi, n_entries * sizeof(double));
+  CUDA_CALL(cudaDeviceSynchronize());
+  Push_grid_to_device();
+#endif
 }
+
+
 
 void Vegas::Rebin(const double rc,
 		  std::vector<double> &xi,
@@ -39,6 +64,12 @@ void Vegas::Rebin(const double rc,
 
 void Vegas::GeneratePoint(Event_data& evt)
 {
+#if CUDA_FOUND
+  RUN_KERNEL(map_random_numbers, evt, d_p_xi, m_nd, m_dim);
+  gpuErrchk( cudaPeekAtLastError() );
+  gpuErrchk( cudaDeviceSynchronize() );
+
+#else
   for(int e{0}; e<evt.batch_size(); ++e) {
     for (int i=0;i<m_dim;++i) {
       double xx = evt.r(e,i)*(double)m_nd;
@@ -46,25 +77,28 @@ void Vegas::GeneratePoint(Event_data& evt)
       if (ia>=m_nd) ia=m_nd-1;
       if (ia==0) evt.set_r(e,i,xx*p_xi[i][0]);
       else evt.set_r(e,i,p_xi[i][ia-1]
-		 +(xx-ia)*(p_xi[i][ia]-p_xi[i][ia-1]));
+                     +(xx-ia)*(p_xi[i][ia]-p_xi[i][ia-1]));
     }
   }
+#endif
 }
 
 void Vegas::GenerateWeight
 (Event_data& evt) const
 {
+#if CUDA_FOUND
+  RUN_KERNEL(generate_weight, evt, d_p_xi, m_nd, m_dim, m_nc);
+#else
   for(int e{0}; e<evt.batch_size(); ++e) {
-
     evt.w(e) *= m_nc;
     for (int i=0;i<m_dim;++i) {
       size_t l(0), r(m_nd-1), c((l+r)/2);
       double a(p_xi[i][c]);
       while (r-l>1) {
-	if (evt.r(e,i)<a) r=c;
-	else l=c;
-	c=(l+r)/2;
-	a=p_xi[i][c];
+        if (evt.r(e,i)<a) r=c;
+        else l=c;
+        c=(l+r)/2;
+        a=p_xi[i][c];
       }
       if (evt.r(e,i)<p_xi[i][l]) r=l;
       int k(r);
@@ -72,6 +106,7 @@ void Vegas::GenerateWeight
       else evt.w(e)*=p_xi[i][k]-p_xi[i][k-1];
     }
   }
+#endif
 }
 
 void Vegas::AddPoint
@@ -109,7 +144,7 @@ void Vegas::Reset()
 }
 
 void Vegas::Optimize()
-{ 
+{
   for (int j=0;j<m_dim;++j) {
     for (int i=0;i<m_nd;++i) {
       if (p_hit[j][i]) p_d[j][i]/=p_hit[j][i];
@@ -183,4 +218,18 @@ void Vegas::ReadIn(const std::string &pid)
     }
   }
   Reset();
+  Push_grid_to_device();
+}
+
+void Vegas::Push_grid_to_device() {
+  // TODO: I'm sure this could be done nicely using thrust::vectors
+  // but I failed :(
+#if CUDA_FOUND
+  for (int i=0;i<m_dim;i++) {
+    double *src = &(p_xi[i][0]);
+    size_t size = p_xi[i].size();
+    double *dst = d_p_xi + i*size;
+    cudaMemcpy(dst, src, size*sizeof(double), cudaMemcpyHostToDevice);
+  }
+#endif
 }

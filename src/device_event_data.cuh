@@ -102,6 +102,7 @@ struct D_device_event_data {
   CUDA_CALLABLE double& w(int evt) { return _w[evt]; }
   CUDA_CALLABLE double w(int evt) const { return _w[evt]; }
 
+  CUDA_CALLABLE void set_r(int evt, int i, double v){ _r[i * batch_size + evt] = v; }
   CUDA_CALLABLE double r(int evt, int i) const { return _r[i * batch_size + evt]; }
 
   // Convenience methods to pick the appropriate random number for each purpose.

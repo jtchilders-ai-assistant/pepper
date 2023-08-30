@@ -32,7 +32,20 @@ public:
   void optimise();
   void add_training_data(Event_data& evt);
 
-  /* void reset_rng() override; */
+  void write_to_cache(const std::string& procname)
+  {
+    std::cout << "Writing to cache" << std::endl;
+    fs::path out_path {Paths::cache + "/t_channel/"};
+    fs::create_directories({out_path});
+    vegas.WriteOut(out_path.string() + procname + ".vegas");
+  }
+
+  void read_from_cache(const std::string& procname)
+  {
+    fs::path out_path {Paths::cache + "/t_channel/"};
+    fs::create_directories({out_path});
+    vegas.ReadIn(out_path.string() + procname + ".vegas");
+  }
 
 private:
   int n_ptcl;
@@ -42,7 +55,6 @@ private:
 #else
   std::unique_ptr<detail::Cuts_data> data;
 #endif
-  // all of this needs to get to the kernel
 };
 
 #endif

@@ -1,3 +1,6 @@
+#ifndef PDF_AND_ALPHA_S_KERNEL_H
+#define PDF_AND_ALPHA_S_KERNEL_H
+
 #include "device_event_data.cuh"
 #include "event_data.h"
 #include "compiler_warning_macros.h"
@@ -35,3 +38,4 @@ inline void apply_pdf_to_weight(KERNEL_EVT_DATA_T& evt, int i,
 }
 DEFINE_CUDA_KERNEL_NARGS_1(apply_pdf_to_weight, double*, xfx_prods)
 
+#endif

@@ -281,6 +281,7 @@ void Process::stop_optimisation()
     }
 
     // let the phasespace generator write to its cache (if any)
+    std::cout << "Writing to cache, process" << std::endl;
     for (int i {0}; i < _n_procs; ++i) {
       ps_generator(i).write_to_cache(procs[i].uid());
     }
