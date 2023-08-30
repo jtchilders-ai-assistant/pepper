@@ -517,9 +517,6 @@ MC_result Generator::generate_batches(int n_batches)
     }
   }
 
-  if (event_writer)
-    event_writer->finalise();
-
   result.all_mpi_sum();
   if (Mpi::n_ranks() > 1 && Mpi::is_main_rank()) {
     INFO("Final cross section for all nodes:");
@@ -528,6 +525,9 @@ MC_result Generator::generate_batches(int n_batches)
     INFO("Final cross section:");
   }
   INFO(result);
+
+  if (event_writer)
+    event_writer->finalise(result);
 
   if (Msg::verbosity >= Msg::Verbosity::verbose) {
     double ps_eff {1.0};

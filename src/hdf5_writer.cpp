@@ -54,6 +54,16 @@ void Hdf5_writer::initialise(const Process& proc,
   initialised = true;
 }
 
+void Hdf5_writer::finalise(const MC_result& result)
+{
+  const auto data = std::array<double, 2> {result.mean(), result.stddev()};
+  auto data_set =
+      file->createDataSet<double>("generatedResult", DataSpace::From(data));
+  data_set.write(data, transfer_props);
+  const std::vector<std::string> keys {"xSection", "error"};
+  data_set.createAttribute("properties", keys);
+}
+
 void Hdf5_writer::set_expected_n_nonzero_per_batch(double n_nonzero)
 {
 #if MPI_FOUND && H5_HAVE_PARALLEL
