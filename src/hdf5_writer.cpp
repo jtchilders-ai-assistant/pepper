@@ -70,8 +70,8 @@ Hdf5_writer::~Hdf5_writer()
   Timer timer;
   // This is our last write, so we might need a dummy with weight zero to
   // account for n_trials which have not been attached to any event yet.
-  append_n_trials_dummy_to_cache_if_needed();
   write_cache();
+  write_remaining_n_zero_events();
   write_events_duration += timer.elapsed();
 
   Timing::register_duration("Event output (HDF5 write)", write_events_duration);
@@ -305,31 +305,24 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
   write_events_duration += timer.elapsed();
 }
 
-void Hdf5_writer::append_n_trials_dummy_to_cache_if_needed()
+void Hdf5_writer::write_remaining_n_zero_events()
 {
+  Mpi::all_sum_sizes(n_zero_events);
+
   if (n_zero_events == 0)
     return;
 
-  // fill event information
-  evt_cache.push_back(
-      {1, // pid
-       static_cast<double>(n_ptcl_max),
-       // start index of associated particles:
-       static_cast<double>((n_written + evt_cache.size()) * n_ptcl_max),
-       static_cast<double>(n_zero_events),
-       -1, // muq2
-       -1, // muf2
-       -1, // mur2
-       -1, // aqed
-       -1, // aqcd
-       0.0});
-  n_zero_events = 0;
+  // adjust the n_trials entry of the last non-zero event to account for the
+  // remaining n_zero_events
+  std::vector<double> last_evt_n_zero_events;
+  auto evt_data_set {file->getDataSet("events")};
+  Selection last_evt_n_zero_events_sel =
+      evt_data_set.select({n_written - 1, 3}, {1, 1});
+  last_evt_n_zero_events_sel.read(last_evt_n_zero_events, transfer_props);
+  last_evt_n_zero_events[0] += static_cast<double>(n_zero_events);
+  last_evt_n_zero_events_sel.write(last_evt_n_zero_events, transfer_props);
 
-  for (int p {0}; p < n_ptcl_max; ++p) {
-    std::array<double, 13> ptcl;
-    ptcl.fill(0.0);
-    ptcl_cache.push_back(ptcl);
-  }
+  n_zero_events = 0;
 }
 
 void Hdf5_writer::flush_cache()

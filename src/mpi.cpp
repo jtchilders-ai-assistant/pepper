@@ -1,11 +1,29 @@
 #include "mpi.h"
 #include "print.h"
 
+#include <climits>
+#include <cstdint>
+
 #if CHILI_ENABLE_MPI
 #include "compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "Chili/Tools/MPI.hh"
 PEPPER_SUPPRESS_COMMON_WARNINGS_POP
+#endif
+
+// select MPI type for sending size_t data
+#if SIZE_MAX == UCHAR_MAX
+  #define PEPPER_MPI_SIZE_T MPI_UNSIGNED_CHAR
+#elif SIZE_MAX == USHRT_MAX
+  #define PEPPER_MPI_SIZE_T MPI_UNSIGNED_SHORT
+#elif SIZE_MAX == UINT_MAX
+  #define PEPPER_MPI_SIZE_T MPI_UNSIGNED
+#elif SIZE_MAX == ULONG_MAX
+  #define PEPPER_MPI_SIZE_T MPI_UNSIGNED_LONG
+#elif SIZE_MAX == ULLONG_MAX
+  #define PEPPER_MPI_SIZE_T MPI_UNSIGNED_LONG_LONG
+#else
+  #error "Unexpected SIZE_MAX definition."
 #endif
 
 void Mpi::initialise()
@@ -108,6 +126,16 @@ void Mpi::sum_d(double& d)
     MPI_Reduce(&d, &d, 1, MPI_DOUBLE, MPI_SUM, Mpi::main_rank, MPI_COMM_WORLD);
 #else
   (void)d;
+#endif
+}
+
+void Mpi::all_sum_sizes(size_t& i)
+{
+#if MPI_FOUND
+  MPI_Allreduce(MPI_IN_PLACE, &i, 1, PEPPER_MPI_SIZE_T, MPI_SUM,
+                MPI_COMM_WORLD);
+#else
+  (void)i;
 #endif
 }
 

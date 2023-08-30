@@ -29,7 +29,7 @@ private:
   void flush_cache();
   void write_cache();
   void clear_cache();
-  void append_n_trials_dummy_to_cache_if_needed();
+  void write_remaining_n_zero_events();
 
   bool initialised {false};
 
