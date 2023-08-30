@@ -75,7 +75,7 @@ void Hepmc3_writer::initialise(const Process& proc,
   }
 }
 
-void Hepmc3_writer::finalise()
+void Hepmc3_writer::finalise(const MC_result&)
 {
   ascii_writer.reset();
   gen_run_info.reset();
