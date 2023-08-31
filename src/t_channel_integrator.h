@@ -52,9 +52,14 @@ private:
   mutable Vegas vegas;
 #if CUDA_FOUND
   detail::Cuts_data* data;
+  double *d_etmin;
+  double *d_ms;
 #else
   std::unique_ptr<detail::Cuts_data> data;
 #endif
+  std::vector<double> etmin;
+  std::vector<double> ms;
+
 };
 
 #endif

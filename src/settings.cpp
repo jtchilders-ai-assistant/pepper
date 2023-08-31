@@ -404,7 +404,7 @@ void Settings::read(int argc, char** argv)
           phase_space_settings.generator_settings.beta = std::stod(value);
 	else if (key == "should_optimize")
 	  phase_space_settings.generator_settings.should_optimize
-	    = std::stob(value);
+	    = stob(value);
 
       }
 

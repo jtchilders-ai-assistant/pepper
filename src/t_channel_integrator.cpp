@@ -13,6 +13,30 @@ T_Channel::T_Channel(const Flavour_process& proc, const Settings& s)
 {
   init_cuts(s.cuts);
   should_optimise = true;
+
+  // fill masses and et's
+  for(int i{0}; i<n_ptcl; ++i) {
+    const int p = proc[i];
+    if(is_colour_charged(p)) {
+      const double m = MASSES[p];
+      const double et = std::max(m,s.cuts.pT_min);
+      etmin.push_back(et);
+      ms.push_back(m*m);
+    } else {
+      // This is probably not correct for ew particles
+      etmin.push_back(0);
+      ms.push_back(0);
+    }
+  }
+#if CUDA_FOUND
+  cudaMalloc((void **) &d_ms, n_ptcl * sizeof(double));
+  cudaMalloc((void **) &d_etmin, n_ptcl * sizeof(double));
+  CUDA_CALL(cudaDeviceSynchronize());
+  cudaMemcpy(d_ms, &ms[0], ms.size()*sizeof(double),
+	     cudaMemcpyHostToDevice);
+  cudaMemcpy(d_etmin, &etmin[0], etmin.size()*sizeof(double),
+	     cudaMemcpyHostToDevice);
+#endif
 }
 
 T_Channel::~T_Channel() {

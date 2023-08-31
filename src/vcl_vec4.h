@@ -46,6 +46,9 @@ public:
   double m_perp2() const {
     return p_plus() * p_minus();
   }
+  double Y() const {
+    return 0.5*log(p_plus()/p_minus());
+  }
 
   double operator[](int i) const
   {
