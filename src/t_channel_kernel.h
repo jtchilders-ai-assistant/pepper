@@ -39,8 +39,8 @@ double PeakedWeight(double a,double cn,double cxm,double cxp,double res,int k)
 
 CUDA_CALLABLE
 inline void t_channel_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int ii,
-					  double e_cms,
-					  const detail::Cuts_data& cuts)
+					  double e_cms, const double *etmin,
+                                          const double* ms)
 {
 
   const int nin = 2;
@@ -52,24 +52,6 @@ inline void t_channel_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int ii,
   Vec4 psum {0.,0.,0.,0.};
   int m_type {1};
 
-  // TODO: fix for GPU, only for compilation for now
-  /* double etmin[nin+nout]; */
-  /* double ms[nin+nout]; */
-  double etmin[8];
-  double ms[8];
-
-  // this only works for ttbar!!
-  for(int i{0}; i<nin+nout; ++i) {
-    etmin[i] = 30;
-    ms[i] = 0;
-  }
-  etmin[2] = 173.21;
-  etmin[3] = 173.21;
-  ms[2] = etmin[2]*etmin[2];
-  ms[3] = etmin[3]*etmin[3];
-
-  /* for(int i{0}; i<nin+nout; ++i) */
-  /*   ms[i] = etmin[i]*etmin[i]; */
   const double m_alpha = 2.0;
   for(int i(nin+m_type);i<nin+nout;++i) {
     weight/=32.*pow(M_PI,3);
@@ -143,6 +125,6 @@ inline void t_channel_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int ii,
   evt.w(ii) = weight;
 }
 
-DEFINE_CUDA_KERNEL_NARGS_2(t_channel_fill_momenta_kernel, double, e_cms,
-			   const detail::Cuts_data&, cuts)
+DEFINE_CUDA_KERNEL_NARGS_3(t_channel_fill_momenta_kernel, double, e_cms,
+                           const double *, etmin, const double*, ms)
 # endif

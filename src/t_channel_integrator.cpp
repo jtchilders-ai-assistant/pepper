@@ -16,7 +16,7 @@ T_Channel::T_Channel(const Flavour_process& proc, const Settings& s)
 
   // fill masses and et's
   for(int i{0}; i<n_ptcl; ++i) {
-    const int p = proc[i];
+    const int p = std::abs(proc[i]);
     if(is_colour_charged(p)) {
       const double m = MASSES[p];
       const double et = std::max(m,s.cuts.pT_min);
@@ -41,6 +41,10 @@ T_Channel::T_Channel(const Flavour_process& proc, const Settings& s)
 
 T_Channel::~T_Channel() {
   CUDA_CALL(cudaFree(data));
+  Timing::register_duration("Vegas mapping duration",
+                            vegas_map_duration);
+  Timing::register_duration("Vegas weight generation duration",
+                            vegas_weight_duration);
 }
 
 void T_Channel::init_cuts(const detail::Cuts_data& _data) {
@@ -54,10 +58,16 @@ void T_Channel::init_cuts(const detail::Cuts_data& _data) {
 }
 
 void T_Channel::fill_momenta(Event_data& evt) const {
+  Timer timer;
   vegas.GeneratePoint(evt);
+#if CUDA_FOUND
   CUDA_CALL(cudaDeviceSynchronize());
-  RUN_KERNEL(t_channel_fill_momenta_kernel, evt, e_cms, *data);
+  RUN_KERNEL(t_channel_fill_momenta_kernel, evt, e_cms, d_etmin, d_ms);
   CUDA_CALL(cudaDeviceSynchronize());
+#else
+  RUN_KERNEL(t_channel_fill_momenta_kernel, evt, e_cms, &etmin[0], &ms[0]);
+#endif
+  vegas_map_duration += timer.elapsed();
 }
 
 void T_Channel::add_training_data(Event_data& evt) {
@@ -73,7 +83,10 @@ void T_Channel::optimise() {
 }
 
 void T_Channel::update_weights(Event_data& evt) const {
+  Timer timer;
   vegas.GenerateWeight(evt);
+  CUDA_CALL(cudaDeviceSynchronize());
+  vegas_weight_duration += timer.elapsed();
 }
 
 void T_Channel::stop_optimisation()

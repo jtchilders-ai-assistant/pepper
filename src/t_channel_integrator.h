@@ -34,7 +34,6 @@ public:
 
   void write_to_cache(const std::string& procname)
   {
-    std::cout << "Writing to cache" << std::endl;
     fs::path out_path {Paths::cache + "/t_channel/"};
     fs::create_directories({out_path});
     vegas.WriteOut(out_path.string() + procname + ".vegas");
@@ -50,6 +49,9 @@ public:
 private:
   int n_ptcl;
   mutable Vegas vegas;
+  mutable double vegas_map_duration {0};
+  mutable double vegas_weight_duration {0};
+
 #if CUDA_FOUND
   detail::Cuts_data* data;
   double *d_etmin;

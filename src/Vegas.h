@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 #include "event_data.h"
+#include "timing.h"
 
 #include "paths.h"
 #include "settings.h"
@@ -17,6 +18,7 @@ class Vegas {
 private:
   int m_nd, m_dim;
   double m_alpha, m_nc;
+
 #if CUDA_FOUND
   double *d_p_xi;
 #endif
@@ -28,6 +30,8 @@ private:
 	     const std::vector<double> &r);
 public:
   Vegas(int dim,int ndx,double alpha);
+  Vegas() {
+  }
   void GeneratePoint(Event_data& evt);
   void GenerateWeight(Event_data& evt) const;
   void AddPoint(Event_data& evt);
