@@ -33,6 +33,7 @@ bool equal_i(int);
 // calculating sums
 void all_sum_d(double&);
 void sum_d(double&);
+void all_sum_sizes(size_t&);
 template <size_t N> void all_sum_d(std::array<double, N>& a)
 {
 #if MPI_FOUND

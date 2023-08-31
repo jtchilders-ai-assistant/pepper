@@ -3,6 +3,7 @@
 
 #include "config.h"
 #include "event_writer.h"
+#include "sm.h"
 #include <array>
 #include <memory>
 #include <string>
@@ -19,7 +20,7 @@ public:
   Hepmc3_writer(std::ostream&, const Settings&);
 
   void initialise(const Process&, const Pdf_and_alpha_s&) override;
-  void finalise() override;
+  void finalise(const MC_result&) override;
 
   void write_n(const Event_data&, int n, const MC_result&, int n_nonzero,
                int n_trials, const Flavour_process&) override;
@@ -37,8 +38,8 @@ private:
   }
   std::shared_ptr<HepMC3::GenRunInfo> gen_run_info;
   std::unique_ptr<HepMC3::WriterAscii> ascii_writer;
-  std::array<HepMC3::GenParticlePtr, 2> beam_particles;
   std::shared_ptr<HepMC3::GenPdfInfo> gen_pdf_info;
+  std::array<Ptcl_num, 2> beams {NO_PTCL, NO_PTCL};
   double e_cms;
   size_t n_written {0};
   bool initialised {false};

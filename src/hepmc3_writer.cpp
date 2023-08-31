@@ -12,9 +12,15 @@ enum class Hepmc3_particle_status {
   undefined = 0,
   undecayed_physical = 1,
   decayed_physical = 2,
-  documentation = 3, // Often used for hard process in/out particles
+  documentation = 3,
   incoming_beam = 4
 };
+// According to the HepMC3 manual, the "documentation" status is "[o]ften
+// used to indicate in/out particles [of the] hard process". We follow this
+// convention for the in particles. For the out particles, we use
+// "undecayed_physical", as we do not yet support decays in Pepper. Moreover,
+// the numbers 11-200 are reserved for generator-dependent usage, but for now we
+// have no need for additional status codes.
 
 using namespace HepMC3;
 
@@ -49,32 +55,17 @@ void Hepmc3_writer::initialise(const Process& proc,
   initialised = true;
 
   // determine beam particles via a heuristic approach
-  const int n_procs {proc.n_procs()};
-  std::array<int, 2> beams {NO_PTCL, NO_PTCL};
   if (pdf_and_alphas.pdf_enabled()) {
     // PDF use is enabled, for now we assume that this means that we are doing
     // proton-proton collisions
     beams[0] = 2212;
     beams[1] = 2212;
   }
-  else if (n_procs == 1) {
+  else if (proc.n_procs() == 1) {
     // no PDF is used, but there is only a single process, so let's use its
     // initial-state particles as pure partonic beams in this case
     beams[0] = proc[0][0];
     beams[1] = proc[0][1];
-  }
-
-  // create HepMC beam particles, which will be added to each event during
-  // event write-out
-  for (int p {0}; p < 2; p++) {
-    if (beams[p] != NO_PTCL) {
-      FourVector hepmc3_mom {0.0, 0.0, ((p == 0) ? -1.0 : 1.0) * e_cms / 2.0,
-                             e_cms / 2.0};
-      GenParticlePtr ptcl {std::make_shared<GenParticle>(
-          hepmc3_mom, beams[p],
-          static_cast<int>(Hepmc3_particle_status::incoming_beam))};
-      beam_particles[p] = ptcl;
-    }
   }
 
   // create PDF info
@@ -84,7 +75,7 @@ void Hepmc3_writer::initialise(const Process& proc,
   }
 }
 
-void Hepmc3_writer::finalise()
+void Hepmc3_writer::finalise(const MC_result&)
 {
   ascii_writer.reset();
   gen_run_info.reset();
@@ -97,7 +88,8 @@ void Hepmc3_writer::write_n(const Event_data& evt, int n,
 {
   assert(initialised);
   const int batch_size {evt.batch_size()};
-  for (int i {0}, i_nonzero {mc_result.n_nonzero - n_nonzero}; i < n; ++i) {
+  long i_nonzero {static_cast<int>(mc_result.n_nonzero - n_nonzero)};
+  for (int i {0}; i < n; ++i) {
 
     if (evt.w(i) == 0.0)
       continue;
@@ -113,25 +105,67 @@ void Hepmc3_writer::write_n(const Event_data& evt, int n,
 
     gen_evt.weights() = {evt.w(i) * evt.me2(i), static_cast<double>(n_evt_trials)};
 
-    GenVertexPtr gen_vertex = std::make_shared<GenVertex>();
+    // If there are beams, add them and their vertices (which will connect each
+    // beam with their respective incoming parton of the hard scattering vertex).
+    // NOTE: In HepMC3.2.6, it matters if the beams and beam vertices are set up
+    // before or after the hard scattering below; the HepMC3 Asciiv3 reader
+    // seems to be sensitive on the ordering of the objects and crashes if the
+    // beams are set up last.
+    std::array<GenVertexPtr, 2> beam_vertices;
+    for (int p {0}; p < 2; ++p) {
+      if (beams[p] != NO_PTCL) {
+
+        // create beam vertex
+        beam_vertices[p] = std::make_shared<GenVertex>();
+
+        // create beam particle and add it to the vertex
+        FourVector hepmc3_mom {0.0, 0.0, ((p == 0) ? -1.0 : 1.0) * e_cms / 2.0,
+                               e_cms / 2.0};
+        GenParticlePtr beam_ptcl {std::make_shared<GenParticle>(
+            hepmc3_mom, beams[p],
+            static_cast<int>(Hepmc3_particle_status::incoming_beam))};
+
+        // connect objects and add them to the event
+        beam_vertices[p]->add_particle_in(beam_ptcl);
+        gen_evt.add_vertex(beam_vertices[p]);
+
+      }
+    }
+
+    // Add a hard scattering (or "ME") vertex and its incoming and outgoing
+    // particles; if there are beam vertices, we are also connect the incoming
+    // particles to them.
+    GenVertexPtr gen_me_vertex {std::make_shared<GenVertex>()};
     for (int p {0}; p < evt.n_ptcl(); ++p) {
+
+      const bool is_incoming {p < 2};
+
+      // create particle
       FourVector hepmc3_mom {evt.px(i, p), evt.py(i, p), evt.pz(i, p),
                              evt.e(i, p)};
-
-      Ptcl_num ptcl_num {flav_proc.unmapped_ptcl(evt.flav_channel(i), p)};
-      if (evt.e(i, p) < 0.0) {
+      if (is_incoming) {
         hepmc3_mom *= -1.0;
       }
-      GenParticlePtr ptcl {std::make_shared<GenParticle>(
-          hepmc3_mom, ptcl_num,
-          static_cast<int>(Hepmc3_particle_status::undecayed_physical))};
-      if (evt.e(i, p) < 0.0)
-        gen_vertex->add_particle_in(ptcl);
-      else
-        gen_vertex->add_particle_out(ptcl);
-    }
-    gen_evt.add_vertex(gen_vertex);
+      Ptcl_num ptcl_num {flav_proc.unmapped_ptcl(evt.flav_channel(i), p)};
+      int status {static_cast<int>(
+          (is_incoming) ? Hepmc3_particle_status::documentation
+                        : Hepmc3_particle_status::undecayed_physical)};
+      GenParticlePtr ptcl {
+          std::make_shared<GenParticle>(hepmc3_mom, ptcl_num, status)};
 
+      // add to the vertex or vertices
+      if (is_incoming) {
+        gen_me_vertex->add_particle_in(ptcl);
+        if (beam_vertices[p])
+          beam_vertices[p]->add_particle_out(ptcl);
+      }
+      else {
+        gen_me_vertex->add_particle_out(ptcl);
+      }
+    }
+    gen_evt.add_vertex(gen_me_vertex);
+
+    // add current cross section
     if (i == batch_size - 1) {
       std::shared_ptr<GenCrossSection> cross_section =
           std::make_shared<GenCrossSection>();
@@ -143,11 +177,8 @@ void Hepmc3_writer::write_n(const Event_data& evt, int n,
       gen_evt.add_attribute("GenCrossSection", cross_section);
     }
 
-    for (auto& beam_particle : beam_particles) {
-      gen_evt.add_beam_particle(beam_particle);
-    }
-
-    if (!beam_particles.empty()) {
+    // add PDF information
+    if (beams[0] != NO_PTCL) {
       for (int p {0}; p < 2; ++p) {
         gen_pdf_info->parton_id[p] =
             flav_proc.unmapped_ptcl(evt.flav_channel(i), p);
