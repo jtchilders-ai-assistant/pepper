@@ -25,7 +25,7 @@
 
 Event_handle::Event_handle(const Process& proc_group,
                        const Helicity_settings& hel_settings,
-                       int _batch_size,
+                       long _batch_size,
                        int n_phase_space_random_numbers)
 {
    reset(proc_group,hel_settings,_batch_size,n_phase_space_random_numbers);
@@ -33,7 +33,7 @@ Event_handle::Event_handle(const Process& proc_group,
 
 void Event_handle::reset(const Process& proc_group,
            const Helicity_settings& hel_settings,
-           int _batch_size,
+           long _batch_size,
            int n_phase_space_random_numbers) {
   host.batch_size = _batch_size;
   host.n_phase_space_random_numbers = n_phase_space_random_numbers;

@@ -18,10 +18,10 @@ class Process;
 class Event_handle {
 
 public:
-  Event_handle(const Process&, const Helicity_settings&, int batch_size,
+  Event_handle(const Process&, const Helicity_settings&, long batch_size,
              int n_phase_space_random_numbers);
 
-  void reset(const Process&, const Helicity_settings&, int batch_size,
+  void reset(const Process&, const Helicity_settings&, long batch_size,
              int n_phase_space_random_numbers);
 
   Event_handle(const Event_handle& rhs){device = rhs.device; host = rhs.host; };

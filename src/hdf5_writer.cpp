@@ -30,6 +30,8 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
       ew_alpha {sm.ew.alpha()}
 {
 #if MPI_FOUND && H5_HAVE_PARALLEL
+
+  DEBUG("MPI and HDF5-Parallel found, setting up HDF5 ");
   HighFive::FileAccessProps props;
   props.add(MPIOFileAccess {MPI_COMM_WORLD, MPI_INFO_NULL});
   props.add(MPIOCollectiveMetadata {});
@@ -191,7 +193,7 @@ void Hdf5_writer::write_header(const Process& proc,
   // Needed to set maximum dataset dimensions below. Note that we add one extra
   // event per rank to account for potential dummy events with zero weight to be
   // added, which might be required to account for all n_trials to be recorded.
-  const int n_events_max {n_batches * batch_size + Mpi::n_ranks()};
+  const long n_events_max {n_batches * batch_size + Mpi::n_ranks()};
 
   // LHEF event information
   const std::vector<std::string> evt_data_keys {

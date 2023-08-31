@@ -40,6 +40,10 @@ void run_generator(Settings& s)
   timer.reset();
   gen.generate_batches(s.n_batches);
   const double event_gen_time {timer.elapsed()};
+  INFO("n_batches: ",s.n_batches);
+  INFO("batch_size: ",s.batch_size);
+  INFO("n_batches*batch_size: ",s.n_batches*s.batch_size);
+  INFO("event_gen_time: ",event_gen_time);
   const auto event_gen_time_per_event {event_gen_time / (s.n_batches * s.batch_size)};
   Timing::register_duration("Event generation", event_gen_time);
   Timing::register_duration("Event generation (per event)", event_gen_time_per_event);

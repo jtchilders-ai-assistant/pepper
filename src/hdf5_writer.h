@@ -35,8 +35,8 @@ private:
   bool initialised {false};
 
   // storage for relevant settings
-  int batch_size;
-  int n_batches;
+  long batch_size;
+  long n_batches;
   bool unweighting_disabled;
   double e_cms;
   double ew_alpha;

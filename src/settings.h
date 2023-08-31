@@ -49,8 +49,8 @@ struct Settings {
   // main settings
   std::vector<std::string> process_specs {"d u -> d u"};
   std::string process_file;
-  int batch_size {1};
-  int n_batches {1};
+  long batch_size {1};
+  long n_batches {1};
   Helicity_settings helicity_settings;
   Msg::Colourfulness msg_colourfulness {Msg::colourfulness};
   Msg::Verbosity msg_verbosity {Msg::verbosity};
