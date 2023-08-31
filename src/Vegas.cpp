@@ -113,8 +113,8 @@ void Vegas::AddPoint
 (Event_data& evt)
 {
   for(int e{0}; e<evt.batch_size(); ++e) {
-
-    double v2=evt.w(e)*evt.w(e);
+    const double w = evt.me2(e)*evt.w(e);
+    double v2=w*w;
     for (int i=0;i<m_dim;i++) {
       size_t l(0), r(m_nd-1), c((l+r)/2);
       double a(p_xi[i][c]);
