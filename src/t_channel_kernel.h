@@ -11,6 +11,32 @@
 #include <random>
 
 
+double PeakedDist(double a,double cn,double cxm,double cxp,int k,double ran)
+{
+  double ce(1.-cn);
+  if (ce!=0.) return k*(pow(ran*pow(a+k*cxp,ce)+(1.-ran)*pow(a+k*cxm,ce),1/ce)-a);
+  return k*((a+k*cxm)*pow((a+k*cxp)/(a+k*cxm),ran)-a);
+}
+
+double PeakedWeight(double a,double cn,double cxm,double cxp,double res,int k)
+{
+  double ce(1.-cn), w;
+  if (ce!=0.) {
+    double amin=pow(a+k*cxm,ce);
+    w=pow(a+k*cxp,ce)-amin;
+    /* ran=(pow(a+k*res,ce)-amin)/w; */
+    w/=k*ce;
+  }
+  else {
+    double amin=a+k*cxm;
+    w=log((a+k*cxp)/amin);
+    /* ran=log((a+k*res)/amin)/w; */
+    w/=k;
+  }
+  return w;
+}
+
+
 CUDA_CALLABLE
 inline void t_channel_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int ii,
 					  double e_cms,
@@ -26,13 +52,6 @@ inline void t_channel_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int ii,
   Vec4 psum {0.,0.,0.,0.};
   int m_type {1};
 
-  /* if(ii == 5) { */
-  /*   for(int i{0}; i<4;++i) */
-  /*     printf("r[%d] = %f \n", i,evt.r(ii,i)); */
-  /* } */
-  // Eventually move this to outside of method
-  // this should be shared among threads
-
   // TODO: fix for GPU, only for compilation for now
   /* double etmin[nin+nout]; */
   /* double ms[nin+nout]; */
@@ -41,24 +60,32 @@ inline void t_channel_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int ii,
 
   // this only works for ttbar!!
   for(int i{0}; i<nin+nout; ++i) {
-    etmin[i] = 0;
+    etmin[i] = 30;
     ms[i] = 0;
   }
   etmin[2] = 173.21;
   etmin[3] = 173.21;
+  ms[2] = etmin[2]*etmin[2];
+  ms[3] = etmin[3]*etmin[3];
 
-  for(int i{0}; i<nin+nout; ++i)
-    ms[i] = etmin[i]*etmin[i];
-
+  /* for(int i{0}; i<nin+nout; ++i) */
+  /*   ms[i] = etmin[i]*etmin[i]; */
+  const double m_alpha = 2.0;
   for(int i(nin+m_type);i<nin+nout;++i) {
     weight/=32.*pow(M_PI,3);
     double pt2min(etmin[i]*etmin[i]-ms[i]), pt2;
-    double xr(evt.r(ii,irn++));
-    double ptmin(30), ptmax(sqrt(pt2max));
-    double pt(2.*ptmin*ptmax*xr/(2.*ptmin+ptmax*(1.-xr)));
-    pt2=pt*pt;
-    weight*=2.*pt*ptmax/2./ptmin/(2.*ptmin+ptmax)*(2.*ptmin+pt)*(2.*ptmin+pt);
-
+    if (pt2min) {
+      pt2=PeakedDist
+	(0.,m_alpha,pt2min,pt2max,1,evt.r(ii,irn++));
+      weight*=pow(pt2,m_alpha)*
+	PeakedWeight(0.,m_alpha,pt2min,pt2max,pt2,1);
+    } else {
+      double xr(evt.r(ii,irn++));
+      double ptmin(30), ptmax(sqrt(pt2max));
+      double pt(2.*ptmin*ptmax*xr/(2.*ptmin+ptmax*(1.-xr)));
+      pt2=pt*pt;
+      weight*=2.*pt*ptmax/2./ptmin/(2.*ptmin+ptmax)*(2.*ptmin+pt)*(2.*ptmin+pt);
+    }
     double yb(log(sqrt(S/4/pt2)+sqrt(S/4/pt2-1.)));
     double ymax(yb), ymin(-yb);
 

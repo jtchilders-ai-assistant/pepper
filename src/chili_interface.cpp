@@ -176,7 +176,7 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
 
   // construct channels, last number is the number of s-channels
   auto mappings = chili::ConstructChannels(s.e_cms, particles, model, Chili_cuts,
-                                          settings.n_s_channels);
+					   settings.n_s_channels);
 
   // Setup integrator
   for (auto& mapping : mappings) {
@@ -196,8 +196,8 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
   // set some of the remaining multi-channel parameters
   auto& params = integrator.Parameters();
   params.max_bins = settings.max_vegas_bins;
-  params.beta = 1.0;
-  params.should_optimize = true;
+  params.beta = settings.beta;
+  params.should_optimize = settings.should_optimize;
 
   nchannels = integrator.NChannels();
   ndims = integrator.Dimensions();
