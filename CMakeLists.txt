@@ -7,6 +7,7 @@ option(HDF5_DISABLED   "Disables HDF5 support."   FALSE)
 option(MPI_DISABLED    "Disables MPI support."    FALSE)
 option(Chili_DISABLED  "Disables Chili support."  FALSE)
 option(LHAPDF_DISABLED "Disables LHAPDF support." FALSE)
+option(VCL_DISABLED    "Disables VCL support."    FALSE)
 
 # options to disable optional targets
 option(DOCUMENTATION_DISABLED "Disables all documentation."      FALSE)
