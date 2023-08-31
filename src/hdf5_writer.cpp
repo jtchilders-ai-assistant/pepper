@@ -54,6 +54,16 @@ void Hdf5_writer::initialise(const Process& proc,
   initialised = true;
 }
 
+void Hdf5_writer::finalise(const MC_result& result)
+{
+  const auto data = std::array<double, 2> {result.mean(), result.stddev()};
+  auto data_set =
+      file->createDataSet<double>("generatedResult", DataSpace::From(data));
+  data_set.write(data, transfer_props);
+  const std::vector<std::string> keys {"xSection", "error"};
+  data_set.createAttribute("properties", keys);
+}
+
 void Hdf5_writer::set_expected_n_nonzero_per_batch(double n_nonzero)
 {
 #if MPI_FOUND && H5_HAVE_PARALLEL
@@ -70,8 +80,8 @@ Hdf5_writer::~Hdf5_writer()
   Timer timer;
   // This is our last write, so we might need a dummy with weight zero to
   // account for n_trials which have not been attached to any event yet.
-  append_n_trials_dummy_to_cache_if_needed();
   write_cache();
+  write_remaining_n_zero_events();
   write_events_duration += timer.elapsed();
 
   Timing::register_duration("Event output (HDF5 write)", write_events_duration);
@@ -227,7 +237,8 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
     n_zero_events += n_trials;
   }
   else {
-  for (int i {0}, i_nonzero {mc_result.n_nonzero - n_nonzero}; i < n; ++i) {
+  long i_nonzero {static_cast<int>(mc_result.n_nonzero - n_nonzero)};
+  for (int i {0}; i < n; ++i) {
 
     if (evt.host.w(i) == 0.0)
         continue;
@@ -305,31 +316,24 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
   write_events_duration += timer.elapsed();
 }
 
-void Hdf5_writer::append_n_trials_dummy_to_cache_if_needed()
+void Hdf5_writer::write_remaining_n_zero_events()
 {
+  Mpi::all_sum_sizes(n_zero_events);
+
   if (n_zero_events == 0)
     return;
 
-  // fill event information
-  evt_cache.push_back(
-      {1, // pid
-       static_cast<double>(n_ptcl_max),
-       // start index of associated particles:
-       static_cast<double>((n_written + evt_cache.size()) * n_ptcl_max),
-       static_cast<double>(n_zero_events),
-       -1, // muq2
-       -1, // muf2
-       -1, // mur2
-       -1, // aqed
-       -1, // aqcd
-       0.0});
-  n_zero_events = 0;
+  // adjust the n_trials entry of the last non-zero event to account for the
+  // remaining n_zero_events
+  std::vector<double> last_evt_n_zero_events;
+  auto evt_data_set {file->getDataSet("events")};
+  Selection last_evt_n_zero_events_sel =
+      evt_data_set.select({n_written - 1, 3}, {1, 1});
+  last_evt_n_zero_events_sel.read(last_evt_n_zero_events, transfer_props);
+  last_evt_n_zero_events[0] += static_cast<double>(n_zero_events);
+  last_evt_n_zero_events_sel.write(last_evt_n_zero_events, transfer_props);
 
-  for (int p {0}; p < n_ptcl_max; ++p) {
-    std::array<double, 13> ptcl;
-    ptcl.fill(0.0);
-    ptcl_cache.push_back(ptcl);
-  }
+  n_zero_events = 0;
 }
 
 void Hdf5_writer::flush_cache()
@@ -345,6 +349,10 @@ void Hdf5_writer::write_cache()
 #if MPI_FOUND && H5_HAVE_PARALLEL
   const int rank {Mpi::rank()};
   std::vector<int> n_all(Mpi::n_ranks(), n);
+  // TODO: get rid of gather operations, which scale linearly with the number of
+  // nodes (note that Sherpa currently uses the same algorithm, i.e. suffers
+  // from the same problem, and the measurements seemed to indicate that this
+  // strategy is fine up to a few thousand ranks, but nonetheless ...)
   Mpi::all_gather_i(n_all);
   const size_t n_total = std::reduce(n_all.begin(), n_all.end());
   size_t relative_evt_idx = std::reduce(n_all.begin(), n_all.begin() + rank);

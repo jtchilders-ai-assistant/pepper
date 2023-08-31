@@ -35,7 +35,7 @@ public:
   int n_nonzero() const;
   void apply_weight_prefactor(double);
 
-  KOKKOS_INLINE_FUNCTION int flav_channel(const int& evt) const { return flav_channels[evt]; }
+  int flav_channel(const int& evt) const { return flav_channels[evt]; }
   void set_flav_channel(const int& evt, const int& i) { flav_channels[evt] = i; }
 
   void reset_me(int perm);
@@ -299,9 +299,7 @@ void configure_x12_storage(T& data)
   Kokkos::deep_copy(data.x2,1.0);
 }
 
-
-template <typename T>
-void configure_current_storage(T& data)
+template <typename T> void configure_current_storage(T& data)
 {
   Kokkos::resize(data._c0,data.batch_size,
                  (data.n_internal_states + data.n_external_helicity_states));
@@ -358,13 +356,6 @@ void configure_particle_and_helicity_storage(
     // maximum number of active helicities, see
     // Event_handle::initialise_host_data(), hence we reserve enough storage to
     // hold the required data for any of the flavour process groups
-    // data.hels.resize(data.n_internal_states * data.n_active_helicities);
-    // data.hel_conf_idx.resize(data.n_helicity_blocks, -1);
-    // data.active_hel_conf_idx.resize(data.n_helicity_blocks, 0);
-    // data.ptcl.resize(data.n_external_states +
-    //                  data.n_internal_states * data.n_active_helicities);
-    // data.hel_selection_weights.resize(data.n_active_helicities,
-    //                                   1.0 / data.n_active_helicities);
     Kokkos::resize(data.hels,data.n_internal_states * data.n_active_helicities());
     Kokkos::resize(data.hel_conf_idx,data.n_helicity_blocks);
     Kokkos::deep_copy(data.hel_conf_idx, -1);
@@ -375,10 +366,6 @@ void configure_particle_and_helicity_storage(
     Kokkos::deep_copy(data.hel_selection_weights, 1.0 / data.n_active_helicities());
   }
   else {
-    // data.hels.resize(data.n_internal_states);
-    // data.hel_conf_idx.resize(1, -1);
-    // data.active_hel_conf_idx.resize(1, 0);
-    // data.ptcl.resize(data.n_external_states + data.n_internal_states);
     Kokkos::resize(data.hels,data.n_internal_states);
     Kokkos::resize(data.hel_conf_idx,1);
     Kokkos::deep_copy(data.hel_conf_idx, -1);
@@ -387,16 +374,20 @@ void configure_particle_and_helicity_storage(
 
     // TODO: delete this after making sure that the helicity selection weights
     // are never accessed during summed event generation
-    // data.hel_selection_weights.resize(data.n_active_helicities,
-    //                                   1.0 / data.n_active_helicities);
     Kokkos::resize(data.hel_selection_weights,data.n_active_helicities());
     Kokkos::deep_copy(data.hel_selection_weights, 1.0 / data.n_active_helicities());
   }
 }
 
-template <typename T> void configure_internal_state_count(T& data)
+template <typename T>
+void configure_internal_state_count(T& data, int n_lepton_pairs)
 {
+  assert(n_lepton_pairs > -1 && n_lepton_pairs < 2);
   data.n_internal_states = (data.n_ptcl * (data.n_ptcl - 1)) / 2;
+  // add one additional current for the simultaneous computation
+  // of Z/photon currents
+  if (n_lepton_pairs == 1)
+    data.n_internal_states++;
 }
 
 template <typename T>

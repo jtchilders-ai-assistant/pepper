@@ -79,7 +79,14 @@ struct SM_parameters {
 
 using Ptcl_num = int;
 
+// Technical (psuedo-)particle codes
+// Only non-zero numbers are used by the Monte-Carlo numbering scheme,
+// so we can use zero to denote "no particle".
 constexpr inline Ptcl_num NO_PTCL           {0};
+// The numbers 81-100 are reserved for MC-internal use, so we can use them for
+// Pepper-internal technical purposes.
+// Pseudoparticle used for the computation of combined Z/photon currents:
+constexpr inline Ptcl_num PHOTON_AND_Z      {81};
 
 // Quarks
 constexpr inline Ptcl_num DOWN_QUARK        {1};
@@ -101,10 +108,11 @@ constexpr inline Ptcl_num TAU_NEUTRINO      {16};
 constexpr inline Ptcl_num GLUON             {21};
 constexpr inline Ptcl_num PHOTON            {22};
 constexpr inline Ptcl_num Z                 {23};
-// NOTE: Remember to update LAST_PTCL below after adding a new particle here.
 
-// Mark largest particle identifier, such that it can be used to size
-// arrays/vectors.
+// NOTE: remember to update LAST_PTCL below after adding a new particle above
+
+// Mark largest particle identifier (not counting pseudoparticles), such that it
+// can be used to size arrays/vectors.
 constexpr inline Ptcl_num LAST_PTCL {Z};
 
 struct sm_properties {
@@ -247,11 +255,11 @@ KOKKOS_INLINE_FUNCTION bool is_fermion(Ptcl_num p) noexcept
 }
 KOKKOS_INLINE_FUNCTION bool is_boson(Ptcl_num p) noexcept
 {
-  return (p == GLUON || p == PHOTON || p == Z);
+  return (p == GLUON || p == PHOTON || p == Z || p == PHOTON_AND_Z);
 }
 KOKKOS_INLINE_FUNCTION bool is_neutral_gauge_boson(Ptcl_num p) noexcept
 {
-  return (p == PHOTON || p == Z);
+  return (p == PHOTON || p == Z || p == PHOTON_AND_Z);
 }
 bool is_colour_charged(Ptcl_num) noexcept;
 double n_colour_states(Ptcl_num) noexcept;

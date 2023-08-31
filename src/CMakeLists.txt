@@ -1,3 +1,11 @@
+set(PEPPER_COMMON_TARGET_COMPILE_FEATURES
+  cxx_std_17
+)
+
+set(PEPPER_COMMON_TARGET_PROPERTIES
+  CXX_EXTENSIONS OFF
+)
+
 set(PEPPER_LIB_SOURCES
   bitmask/bitmask.h
   blockgen_legacy/color.cpp
@@ -136,7 +144,9 @@ if (HDF5_FOUND)
   target_link_libraries(pepperlib HighFive)
 endif()
 
-target_compile_features(pepperlib PUBLIC cxx_std_17)
+target_compile_features(pepperlib PUBLIC ${PEPPER_COMMON_TARGET_COMPILE_FEATURES})
+set_target_properties(pepperlib PROPERTIES ${PEPPER_COMMON_TARGET_PROPERTIES})
+
 
 add_executable(pepper main.cpp)
 
@@ -168,6 +178,8 @@ if (LHAPDF_FOUND)
   target_include_directories(pepperlib PUBLIC ${LHAPDF_INCLUDE_DIRS})
 endif()
 
-target_compile_features(pepper PRIVATE cxx_std_17)
+target_compile_features(pepper PRIVATE ${PEPPER_COMMON_TARGET_COMPILE_FEATURES})
+set_target_properties(pepper PROPERTIES ${PEPPER_COMMON_TARGET_PROPERTIES})
+
 
 install(TARGETS pepper DESTINATION bin)

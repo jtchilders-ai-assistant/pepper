@@ -47,7 +47,7 @@ void Event_handle::reset(const Process& proc_group,
   host.n_ptcl = proc_group.n_ptcl();
   host.n_perm = proc_group.max_n_perm();
 
-  detail::configure_internal_state_count(host);
+  detail::configure_internal_state_count(host, proc_group.n_lepton_pairs());
   host.n_external_states = host.n_ptcl;
 
   detail::configure_helicity_state_counts(host, hel_settings.treatment);

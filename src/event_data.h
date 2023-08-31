@@ -180,6 +180,8 @@ struct Event_data {
   int n_external_helicity_states;
   int n_me;
 
+  KOKKOS_INLINE_FUNCTION int auxiliary_photon_current_idx() const { return n_internal_states - 1; }
+
   // Weights
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> w;
   Kokkos::View<int,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> n_overweight;

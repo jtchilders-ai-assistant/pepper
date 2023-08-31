@@ -23,7 +23,7 @@ public:
   // write_n are guaranteed to happen between these calls), and can be
   // optionally overridden by derived classes.
   virtual void initialise(const Process&, const Pdf_and_alpha_s&) {};
-  virtual void finalise() {};
+  virtual void finalise(const MC_result&) {};
 
   // Write the first n events from Event_handle, taking into account the full
   // event generation's MC_result, the number of non-zero events in the batch,

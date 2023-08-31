@@ -29,20 +29,11 @@ public:
                const Permutations&,const int& perm_idx) const;
   // Reset all currents to zero and mark them for re-calculation.
   void reset_internal_currents(Event_handle&);
-  // Reset and mark only those currents that are affected by changing the
-  // QED/EW propagator that attached the leptons to the QCD amplitude.
-  void reset_internal_currents_for_qed_dependants(Event_handle&,
-                                                  const Permutations&,
-                                                  int perm_idx);
   void perform(Event_handle&) const;
   void reset_matrix_elements(Event_handle&, const Helicity_configurations&,
                              int qcd_perm_idx) const;
   void update_matrix_elements(Event_handle&, const Helicity_configurations&,
                               const Permutations&, int qcd_perm_idx) const;
-  void set_active_neutral_gauge_boson(Ptcl_num p)
-  {
-    active_neutral_gauge_boson = p;
-  }
 
 private:
 
@@ -51,7 +42,7 @@ private:
   
 
   // The neutral gauge boson used to combine lepton-antilepton pairs.
-  Ptcl_num active_neutral_gauge_boson {PHOTON};
+  Ptcl_num active_neutral_gauge_boson;
 
   // These are used to restrict the currents that have to be re-calculated in
   // the recursion. Everything else is read-only.

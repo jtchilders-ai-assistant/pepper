@@ -11,10 +11,11 @@
 
 BG_recursion::BG_recursion(int n_ptcl, const SM_parameters& sm)
     : d_data(Kokkos::ViewAllocateWithoutInitializing("d_gb_data")),
-      h_data(Kokkos::create_mirror_view(d_data))
+      h_data(Kokkos::create_mirror_view(d_data)),
+      active_neutral_gauge_boson {sm.ew.z_enabled ? PHOTON_AND_Z : PHOTON}
 {
   detail::BG_recursion_data tmp {n_ptcl, sm.ew.g_right() / sm.ew.g(), sm.ew.g_left_1() / sm.ew.g(),
-         sm.ew.g_left_2() / sm.ew.g()};
+        sm.ew.g_left_2() / sm.ew.g()};
   h_data() = tmp;
   Kokkos::deep_copy(d_data,h_data);
 }
@@ -66,40 +67,6 @@ void BG_recursion::reset_internal_currents(Event_handle& evt)
   // After resetting everything to zero, there will be nothing left to re-use.
   min_row = 0;
   min_column = 0;
-}
-
-void BG_recursion::reset_internal_currents_for_qed_dependants(
-    Event_handle& evt, const Permutations& perm, int perm_idx)
-{
-  // We can re-use everything that is not directly affected by the EW
-  // propagator; find where that propagator enters the recursion and adapt
-  // min_row and min_column accordingly to restrict the recursion to the
-  // currents that are directly affected.
-  min_row = 0;
-  min_column = 0;
-  for (int to {0}; to < h_data().n - 1; ++to) {
-    const int from {perm.get(perm_idx, to + 1)};
-    const Ptcl_num ptcl {evt.host.ptcl(from)};
-    if (!is_lepton(ptcl))
-      continue;
-    min_row = row(to, h_data().n);
-    min_column = column(to, 0) + 1;
-    break;
-  }
-
-  // Now set everything to zero which has to be recalculated.
-  Timer currents_timer;
-  const auto& dd = d_data;
-  const auto& _min_row = min_row;
-  const auto& _min_column = min_column;
-  RUN_KERNEL(reset_internal_currents_kernel, evt, dd, _min_row, _min_column);
-  reset_internal_currents_duration += currents_timer.elapsed();
-  
-  Timer ptcl_timer;
-  RUN_HELICITY_BLOCK_KERNEL(reset_internal_particles_kernel, evt, dd, _min_row, _min_column);
-  reset_internal_particle_information_duration += ptcl_timer.elapsed();
-
-  Kokkos::fence("BG_recursion::reset_internal_currents_for_qed_dependants");
 }
 
 void BG_recursion::perform(Event_handle& evt) const

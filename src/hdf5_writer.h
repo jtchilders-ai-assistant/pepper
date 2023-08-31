@@ -16,6 +16,7 @@ public:
   ~Hdf5_writer() override;
 
   void initialise(const Process&, const Pdf_and_alpha_s&) override;
+  void finalise(const MC_result&) override;
 
   void write_n(const Event_handle&, int n, const MC_result&, long n_nonzero,
                long n_trials, const Flavour_process&) override;
