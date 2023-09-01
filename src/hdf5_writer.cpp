@@ -251,6 +251,14 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
                                  : 1};
     n_zero_events = 0;
 
+    // The start index in the particle
+    // TODO: this seems to assume that we only generate events on a single rank;
+    // the correct index taking into account filling data also from other ranks
+    // is only determined in write_cache(). Do we need to update the field
+    // therein?
+    const auto ptcl_start_idx {(n_written_across_all_ranks + evt_cache.size()) *
+                               n_ptcl_max};
+
     // fill event information
     evt_cache.push_back({
 #if SHERPA_READIN_COMPAT_MODE
@@ -259,8 +267,7 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
          static_cast<double>(evt.proc_idx + 1),
 #endif
          static_cast<double>(evt.n_ptcl()),
-         // start index of associated particles:
-         static_cast<double>((n_written + evt_cache.size()) * n_ptcl_max),
+         static_cast<double>(ptcl_start_idx),
          static_cast<double>(n_evt_trials),
          // TODO: Make sure mu2 and alpha_s is stored in evt in the correct
          // order when using GPU, i.e. double-check the pulling of (non-zero)
@@ -317,7 +324,7 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
 
 void Hdf5_writer::write_remaining_n_zero_events()
 {
-  if (n_written == 0) {
+  if (n_written_across_all_ranks == 0) {
     // If there are no nonzero events that have been written, there is no need
     // to increment the number of trial events. The result is zero in any case.
     return;
@@ -333,7 +340,7 @@ void Hdf5_writer::write_remaining_n_zero_events()
   std::vector<double> last_evt_n_zero_events;
   auto evt_data_set {file->getDataSet("events")};
   Selection last_evt_n_zero_events_sel =
-      evt_data_set.select({n_written - 1, 3}, {1, 1});
+      evt_data_set.select({n_written_across_all_ranks - 1, 3}, {1, 1});
   last_evt_n_zero_events_sel.read(last_evt_n_zero_events, transfer_props);
   last_evt_n_zero_events[0] += static_cast<double>(n_zero_events);
   last_evt_n_zero_events_sel.write(last_evt_n_zero_events, transfer_props);
@@ -375,10 +382,11 @@ void Hdf5_writer::write_cache()
   auto evt_data_set {file->getDataSet("events")};
   auto ptcl_data_set {file->getDataSet("particles")};
 
-  evt_data_set.resize({n_written + n_total, 10});
-  ptcl_data_set.resize({(n_written + n_total) * n_ptcl_max, 13});
+  evt_data_set.resize({n_written_across_all_ranks + n_total, 10});
+  ptcl_data_set.resize(
+      {(n_written_across_all_ranks + n_total) * n_ptcl_max, 13});
 
-  const size_t absolute_evt_idx {n_written + relative_evt_idx};
+  const size_t absolute_evt_idx {n_written_across_all_ranks + relative_evt_idx};
 
   evt_data_set
     .select({absolute_evt_idx, 0}, {n, 10})
@@ -388,7 +396,7 @@ void Hdf5_writer::write_cache()
     .select({absolute_evt_idx * n_ptcl_max, 0}, {n * n_ptcl_max, 13})
     .write(ptcl_cache, transfer_props);
 
-  n_written += n_total;
+  n_written_across_all_ranks += n_total;
 }
 
 void Hdf5_writer::clear_cache()
