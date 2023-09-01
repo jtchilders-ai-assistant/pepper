@@ -237,83 +237,83 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
     n_zero_events += n_trials;
   }
   else {
-  long i_nonzero {static_cast<int>(mc_result.n_nonzero - n_nonzero)};
-  for (int i {0}; i < n; ++i) {
+    long i_nonzero {static_cast<int>(mc_result.n_nonzero - n_nonzero)};
+    for (int i {0}; i < n; ++i) {
 
-    if (evt.w(i) == 0.0)
+      if (evt.w(i) == 0.0)
         continue;
 
-    // The first (non-zero) event absorbs reports via its "trials" the number
-    // of events that have been zero (in this batch and previous all-zero
-    // batches via n_zero_events), all other will just set "trials" to 1.
-    const auto n_evt_trials {(i_nonzero == mc_result.n_nonzero - n_nonzero)
-                                 ? 1 + n_trials - n_nonzero + n_zero_events
-                                 : 1};
-    n_zero_events = 0;
+      // The first (non-zero) event absorbs reports via its "trials" the number
+      // of events that have been zero (in this batch and previous all-zero
+      // batches via n_zero_events), all other will just set "trials" to 1.
+      const auto n_evt_trials {(i_nonzero == mc_result.n_nonzero - n_nonzero)
+        ? 1 + n_trials - n_nonzero + n_zero_events
+          : 1};
+      n_zero_events = 0;
 
-    // The start index in the particle
-    // TODO: this seems to assume that we only generate events on a single rank;
-    // the correct index taking into account filling data also from other ranks
-    // is only determined in write_cache(). Do we need to update the field
-    // therein?
-    const auto ptcl_start_idx {(n_written_across_all_ranks + evt_cache.size()) *
-                               n_ptcl_max};
+      // The start index in the particle
+      // TODO: this seems to assume that we only generate events on a single rank;
+      // the correct index taking into account filling data also from other ranks
+      // is only determined in write_cache(). Do we need to update the field
+      // therein?
+      const auto ptcl_start_idx {(n_written_across_all_ranks + evt_cache.size()) *
+        n_ptcl_max};
 
-    // fill event information
-    evt_cache.push_back({
+      // fill event information
+      evt_cache.push_back({
 #if SHERPA_READIN_COMPAT_MODE
-         static_cast<double>(1),
+          static_cast<double>(1),
 #else
-         static_cast<double>(evt.proc_idx + 1),
+          static_cast<double>(evt.proc_idx + 1),
 #endif
-         static_cast<double>(evt.n_ptcl()),
-         static_cast<double>(ptcl_start_idx),
-         static_cast<double>(n_evt_trials),
-         // TODO: Make sure mu2 and alpha_s is stored in evt in the correct
-         // order when using GPU, i.e. double-check the pulling of (non-zero)
-         // events before the write-out.
-         std::sqrt(evt.mu2(i)), // muq
-         std::sqrt(evt.mu2(i)), // muf
-         std::sqrt(evt.mu2(i)), // mur
-         ew_alpha,
-         evt.alpha_s(i),
-         evt.w(i) * evt.me2(i)
-         });
+          static_cast<double>(evt.n_ptcl()),
+          static_cast<double>(ptcl_start_idx),
+          static_cast<double>(n_evt_trials),
+          // TODO: Make sure mu2 and alpha_s is stored in evt in the correct
+          // order when using GPU, i.e. double-check the pulling of (non-zero)
+          // events before the write-out.
+          std::sqrt(evt.mu2(i)), // muq
+          std::sqrt(evt.mu2(i)), // muf
+          std::sqrt(evt.mu2(i)), // mur
+          ew_alpha,
+          evt.alpha_s(i),
+          evt.w(i) * evt.me2(i)
+          });
 
-    for (int p {0}; p < evt.n_ptcl(); ++p) {
-      Ptcl_num ptcl_num {flav_proc.unmapped_ptcl(evt.flav_channel(i), p)};
-      int mother_p1 {0};
-      int mother_p2 {0};
-      Vec4 mom {evt.p(i, p)};
-      if (mom[0] < 0.0) {
-        mom *= -1;
+      for (int p {0}; p < evt.n_ptcl(); ++p) {
+        Ptcl_num ptcl_num {flav_proc.unmapped_ptcl(evt.flav_channel(i), p)};
+        int mother_p1 {0};
+        int mother_p2 {0};
+        Vec4 mom {evt.p(i, p)};
+        if (mom[0] < 0.0) {
+          mom *= -1;
+        }
+        else {
+          // outgoing particles have the incoming ones as mothers
+          mother_p1 = 1;
+          mother_p2 = 2;
+        }
+        ptcl_cache.push_back({
+            static_cast<double>(ptcl_num),
+            1,
+            static_cast<double>(mother_p1),
+            static_cast<double>(mother_p2),
+            0,
+            0,
+            mom[1],
+            mom[2],
+            mom[3],
+            mom[0],
+            mass(ptcl_num),
+            0,
+            2 * spin(ptcl_num)
+            });
       }
-      else {
-        // outgoing particles have the incoming ones as mothers
-        mother_p1 = 1;
-        mother_p2 = 2;
-      }
-      ptcl_cache.push_back({
-         static_cast<double>(ptcl_num),
-         1,
-         static_cast<double>(mother_p1),
-         static_cast<double>(mother_p2),
-         0,
-         0,
-         mom[1],
-         mom[2],
-         mom[3],
-         mom[0],
-         mass(ptcl_num),
-         0,
-         2 * spin(ptcl_num)
-      });
+      i_nonzero++;
+
+      if (event_cache_size > 0 && evt_cache.size() == event_cache_size)
+        flush_cache();
     }
-    i_nonzero++;
-
-    if (event_cache_size > 0 && evt_cache.size() == event_cache_size)
-      flush_cache();
-  }
   }
 
   if (batch_cache_size > 0 && n_cached_batches == batch_cache_size)
