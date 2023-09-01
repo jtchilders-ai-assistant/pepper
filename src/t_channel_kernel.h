@@ -10,7 +10,7 @@
 #include "vec4.h"
 #include <random>
 
-
+CUDA_CALLABLE
 double PeakedDist(double a,double cn,double cxm,double cxp,int k,double ran)
 {
   double ce(1.-cn);
@@ -18,6 +18,7 @@ double PeakedDist(double a,double cn,double cxm,double cxp,int k,double ran)
   return k*((a+k*cxm)*pow((a+k*cxp)/(a+k*cxm),ran)-a);
 }
 
+CUDA_CALLABLE
 double PeakedWeight(double a,double cn,double cxm,double cxp,double res,int k)
 {
   double ce(1.-cn), w;
