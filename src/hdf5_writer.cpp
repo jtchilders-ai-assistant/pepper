@@ -317,6 +317,12 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
 
 void Hdf5_writer::write_remaining_n_zero_events()
 {
+  if (n_written == 0) {
+    // If there are no nonzero events that have been written, there is no need
+    // to increment the number of trial events. The result is zero in any case.
+    return;
+  }
+
   Mpi::all_sum_sizes(n_zero_events);
 
   if (n_zero_events == 0)
