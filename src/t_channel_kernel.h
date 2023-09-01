@@ -45,29 +45,35 @@ inline void t_channel_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int ii,
 
   const int nin = 2;
   const int nout = evt.n_ptcl() - nin;
+  int m_type {1};
   int irn(0);
   double S = e_cms*e_cms;
-  double rtS(sqrt(S)), pt2max(S/4);
+  double rtS(sqrt(S)), pt2max(S/4), nnoj{m_type};;
   double weight {2*M_PI/S};
   Vec4 psum {0.,0.,0.,0.};
-  int m_type {1};
-
+  for (size_t j{0}; j<2; ++j) {
+    Vec4 psum2 {0., psum[1] / nnoj, psum[2]/nnoj, 0};
   const double m_alpha = 2.0;
   for(int i(nin+m_type);i<nin+nout;++i) {
-    weight/=32.*pow(M_PI,3);
     double pt2min(etmin[i]*etmin[i]-ms[i]), pt2;
     if (pt2min) {
+      if(j==1) continue;
       pt2=PeakedDist
 	(0.,m_alpha,pt2min,pt2max,1,evt.r(ii,irn++));
       weight*=pow(pt2,m_alpha)*
 	PeakedWeight(0.,m_alpha,pt2min,pt2max,pt2,1);
     } else {
+      if(j==0) {
+	++nnoj;
+	continue;
+      }
       double xr(evt.r(ii,irn++));
-      double ptmin(30), ptmax(sqrt(pt2max));
+      double ptmin(sqrt(ms[i])), ptmax(sqrt(pt2max));
       double pt(2.*ptmin*ptmax*xr/(2.*ptmin+ptmax*(1.-xr)));
       pt2=pt*pt;
       weight*=2.*pt*ptmax/2./ptmin/(2.*ptmin+ptmax)*(2.*ptmin+pt)*(2.*ptmin+pt);
     }
+    weight/=32.*pow(M_PI,3);
     double yb(log(sqrt(S/4/pt2)+sqrt(S/4/pt2-1.)));
     double ymax(yb), ymin(-yb);
 
@@ -77,14 +83,19 @@ inline void t_channel_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int ii,
     weight*=2.*M_PI;
 
     double sinhy(sinh(y)), coshy(sqrt(1+sinhy*sinhy));
-    double _pt(sqrt(pt2)), mt(sqrt(pt2+ms[i]));
-
+    /* double _pt(sqrt(pt2)), mt(sqrt(pt2+ms[i])); */
+    double _pt(sqrt(pt2));
+    //Vec4 tmp 
+    pt2 = (Vec4 {0.,_pt*cos(phi),_pt*sin(phi),0.} - psum2 ).p_perp2();
+    double mt(sqrt(pt2+ms[i]));
     Vec4 p_i {mt*coshy,_pt*cos(phi),_pt*sin(phi),mt*sinhy};
+    p_i -= psum2;
     psum += p_i;
     evt.e(ii, i)  = p_i[0];
     evt.px(ii, i) = p_i[1];
     evt.py(ii, i) = p_i[2];
     evt.pz(ii, i) = p_i[3];
+  }
   }
   double m2(ms[nin]);
   double mj2(psum.abs2()), ptj2(psum.p_perp2());
