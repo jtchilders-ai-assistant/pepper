@@ -70,7 +70,8 @@ Helicity_configurations::Helicity_configurations(const Helicity_settings& s,
 
 Helicity_configurations::~Helicity_configurations()
 {
-  Timing::register_duration("External states construction", kernel_duration);
+  Timing::register_duration(
+      {"Event generation", "External states construction"}, kernel_duration);
 }
 
 void Helicity_configurations::reset(Event_data& evt)

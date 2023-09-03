@@ -37,6 +37,8 @@ public:
 
   void reset();
 
+  void reset_timing() const { fill_d_duration = 0.0; }
+
 private:
 
   // helper function for fill()

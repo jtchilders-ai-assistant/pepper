@@ -2,27 +2,17 @@
 #define PEPPER_MASSLESS_RAMBO_H
 
 #include "phase_space.h"
-#include "timing.h"
 
 class Massless_rambo : public Phase_space_generator {
 
 public:
   Massless_rambo(const Flavour_process&, double e_cms);
-  ~Massless_rambo()
-  {
-    Timing::register_duration("Rambo massless momenta contruction",
-                              fill_momenta_duration);
-    Timing::register_duration("Rambo massless weight update",
-                              update_weights_duration);
-  }
   void fill_momenta (Event_data &) const override;
   void update_weights (Event_data &) const override;
   int n_random_numbers() const override { return 4 * (_n_ptcl - 2); }
 
 private:
   int _n_ptcl;
-  mutable double fill_momenta_duration {0};
-  mutable double update_weights_duration {0};
 };
 
 namespace detail {
@@ -49,9 +39,6 @@ private:
 #else
   std::unique_ptr<detail::Mass_dresser_data> data;
 #endif
-
-  mutable double transform_momenta_duration {0};
-  mutable double update_weights_duration {0};
 };
 
 class Rambo : public Phase_space_generator {

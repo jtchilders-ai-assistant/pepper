@@ -23,7 +23,8 @@ Rng::Rng(int _seed_offset) : seed_offset {_seed_offset} { reset(); }
 
 Rng::~Rng()
 {
-  Timing::register_duration("Random number generation", fill_d_duration);
+  Timing::register_duration({"Event generation", "Random number generation"},
+                            fill_d_duration);
 }
 
 // It should be sufficient to use subsequent seeds, cf.

@@ -97,6 +97,7 @@ set(PEPPER_LIB_SOURCES
   scale_setter_kernels.h
   timing.h
   timing.cpp
+  tree/tree.h
   floating_point_comparisons.h
   unweighter.h
   unweighter.cpp

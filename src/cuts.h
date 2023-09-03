@@ -25,6 +25,8 @@ struct Cuts {
 
   void fill(Event_data&) const;
 
+  void reset_timing() const { kernel_duration = 0.0; }
+
 private:
 #if CUDA_FOUND
   detail::Cuts_data* data;

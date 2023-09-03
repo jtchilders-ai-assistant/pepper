@@ -6,19 +6,16 @@
 #include <string>
 #include <iostream>
 
+#define PEPPER_TIMING_ENABLED 1
+
+#if PEPPER_TIMING_ENABLED
+
 namespace Timing {
-namespace detail {
-extern std::map<std::string, double> durations;
-};
-
-inline void register_duration(const std::string& label, double duration)
-{
-  detail::durations[label] = duration;
-}
-
+void initialise();
+void finalise(double duration);
+void register_duration(const std::vector<std::string>& labels, double duration);
 void print_durations(std::ostream&);
-
-} // namespace Timing
+}; // namespace Timing
 
 class Timer {
 private:
@@ -36,10 +33,30 @@ public:
     return std::chrono::duration_cast<Second>(Clock::now() - m_beg).count();
   }
 
-  void register_elapsed(const std::string& duration_label) const
+  void register_elapsed(const std::vector<std::string>& duration_labels) const
   {
-    Timing::register_duration(duration_label, elapsed());
+    Timing::register_duration(duration_labels, elapsed());
   }
 };
+
+#else
+
+// add dummy implementation if timing is disabled
+
+namespace Timing {
+inline void initialise() { };
+inline void finalise(double) { };
+inline void register_duration(const std::vector<std::string>&, double) { };
+inline void print_durations(std::ostream&) { };
+}; // namespace Timing
+
+class Timer {
+public:
+  void reset() { }
+  double elapsed() const { return 0.0; }
+  void register_elapsed(const std::vector<std::string>&) const { }
+};
+
+#endif
 
 #endif
