@@ -11,11 +11,24 @@
 #include <random>
 
 CUDA_CALLABLE
+double save_pow(double base, double power) {
+  // this is certainly not ideal
+  if(base<1e-7)
+    return 0.;
+  else
+    return pow(base,power);
+}
+
+CUDA_CALLABLE
 double PeakedDist(double a,double cn,double cxm,double cxp,int k,double ran)
 {
   double ce(1.-cn);
-  if (ce!=0.) return k*(pow(ran*pow(a+k*cxp,ce)+(1.-ran)*pow(a+k*cxm,ce),1/ce)-a);
-  return k*((a+k*cxm)*pow((a+k*cxp)/(a+k*cxm),ran)-a);
+  double ret;
+  if (ce!=0.)
+    ret = k*(save_pow(ran*save_pow(a+k*cxp,ce)+(1.-ran)*save_pow(a+k*cxm,ce),1/ce)-a);
+  else
+    ret = k*((a+k*cxm)*save_pow((a+k*cxp)/(a+k*cxm),ran)-a);
+  return ret;
 }
 
 CUDA_CALLABLE
@@ -23,15 +36,14 @@ double PeakedWeight(double a,double cn,double cxm,double cxp,double res,int k)
 {
   double ce(1.-cn), w;
   if (ce!=0.) {
-    double amin=pow(a+k*cxm,ce);
-    w=pow(a+k*cxp,ce)-amin;
-    /* ran=(pow(a+k*res,ce)-amin)/w; */
+    double amin=save_pow(a+k*cxm,ce);
+    w=save_pow(a+k*cxp,ce)-amin;
     w/=k*ce;
   }
   else {
     double amin=a+k*cxm;
     w=log((a+k*cxp)/amin);
-    /* ran=log((a+k*res)/amin)/w; */
+
     w/=k;
   }
   return w;
@@ -57,11 +69,11 @@ inline void t_channel_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int ii,
   const double m_alpha = 2.0;
   for(int i(nin+m_type);i<nin+nout;++i) {
     double pt2min(etmin[i]*etmin[i]-ms[i]), pt2;
-    if (pt2min) {
+    if (pt2min > 1e-9) {
       if(j==1) continue;
       pt2=PeakedDist
 	(0.,m_alpha,pt2min,pt2max,1,evt.r(ii,irn++));
-      weight*=pow(pt2,m_alpha)*
+      weight*=save_pow(pt2,m_alpha)*
 	PeakedWeight(0.,m_alpha,pt2min,pt2max,pt2,1);
     } else {
       if(j==0) {
