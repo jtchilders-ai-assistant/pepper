@@ -56,7 +56,8 @@ private:
   int min_row {0};
   int min_column {0};
 
-  mutable double prepare_duration {0};
+  mutable double prepare_momenta_duration {0};
+  mutable double prepare_currents_duration {0};
   mutable double reset_internal_currents_duration {0};
   mutable double reset_internal_particle_information_duration {0};
   mutable double perform_duration {0};

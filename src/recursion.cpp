@@ -25,7 +25,11 @@ BG_recursion::BG_recursion(int n_ptcl, const SM_parameters& sm)
 BG_recursion::~BG_recursion()
 {
   CUDA_CALL(cudaFree(d));
-  Timing::register_duration("Recursion preparation", prepare_duration);
+  Timing::register_duration("Recursion preparation - momenta",
+			    prepare_momenta_duration);
+  Timing::register_duration("Recursion preparation - currents",
+			    prepare_currents_duration);
+
   Timing::register_duration("Recursion internal currents reset",
                             reset_internal_currents_duration);
   Timing::register_duration("Recursion internal particle information reset",
@@ -39,14 +43,18 @@ void BG_recursion::prepare(Event_data& evt,
                            const Helicity_configurations& hel_conf,
                            const Permutations& perm, int perm_idx) const
 {
-  Timer timer;
+  Timer timer1;
   const bool should_resolve_helicity {hel_conf.settings().treatment ==
                                       Helicity_treatment::summed};
   RUN_KERNEL(prepare_momenta_kernel, evt, perm_idx, *perm.h_or_d(), *d);
+  CUDA_CALL(cudaDeviceSynchronize());
+  prepare_momenta_duration += timer1.elapsed();
+
+  Timer timer2;
   RUN_KERNEL(prepare_currents_kernel, evt, perm_idx,
              should_resolve_helicity, *perm.h_or_d(), *d);
   CUDA_CALL(cudaDeviceSynchronize());
-  prepare_duration += timer.elapsed();
+  prepare_currents_duration += timer2.elapsed();
 }
 
 void BG_recursion::reset_internal_currents(Event_data& evt)
