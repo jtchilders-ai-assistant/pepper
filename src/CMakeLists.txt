@@ -230,9 +230,6 @@ if (CUDA_FOUND)
 
 endif()
 
-if(CUDA_FOUND)
-  set_property(TARGET pepper PROPERTY CUDA_ARCHITECTURES native)
-endif()
 if (HepMC3_FOUND)
   target_link_libraries(pepper ${HEPMC3_LIBRARIES})
 endif()

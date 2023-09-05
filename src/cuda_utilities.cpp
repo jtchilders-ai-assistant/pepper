@@ -3,5 +3,5 @@
 void cuda_set_device(int i)
 {
   (void)i;
-  CUDA_CALL(cudaSetDevice(1));
+  CUDA_CALL(cudaSetDevice(i));
 }
