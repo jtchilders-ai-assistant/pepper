@@ -45,8 +45,9 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
 
 Pdf_and_alpha_s::~Pdf_and_alpha_s()
 {
-  Timing::register_duration({"Event generation", "PDF and AlphaS evaluation"},
-                            update_weights_duration);
+  using namespace Timing;
+  register_duration({Task::Event_generation, Task::Pdf_and_alpha_s},
+                    update_weights_duration);
 }
 
 void Pdf_and_alpha_s::set_fixed_mu2(double mu2)

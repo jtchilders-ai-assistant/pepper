@@ -10,6 +10,8 @@
 #include <cstdlib>
 #include <fstream>
 
+using namespace Timing;
+
 void run_generator(Settings& s)
 {
   STATUS("Initialise processes and event generation ...");
@@ -25,23 +27,23 @@ void run_generator(Settings& s)
   SM_parameters sm;
   Generator gen {s, sm};
 
-  timer.register_elapsed({"Initialisation"});
+  timer.register_elapsed({Task::Initialisation});
   VERBOSE("Done");
 
   timer.reset();
   gen.optimise();
-  timer.register_elapsed({"Optimisation"});
+  timer.register_elapsed({Task::Optimisation});
   timer.reset();
   if (!s.unweighting_disabled)
     gen.setup_and_optimise_event_unweighting();
-  timer.register_elapsed({"Unweighting setup"});
+  timer.register_elapsed({Task::Unweighting_setup});
 
   timer.reset();
   gen.generate_batches(s.n_batches);
 #if PEPPER_TIMING_ENABLED
   const double event_gen_time {timer.elapsed()};
   const auto event_gen_time_per_event {event_gen_time / (s.n_batches * s.batch_size)};
-  Timing::register_duration({"Event generation"}, event_gen_time);
+  register_duration({Task::Event_generation}, event_gen_time);
   INFO("Time per event: ", event_gen_time_per_event, "s (",
        3600.0 / event_gen_time_per_event, " events per hour)");
 #endif

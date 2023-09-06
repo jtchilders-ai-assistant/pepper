@@ -11,9 +11,37 @@
 #if PEPPER_TIMING_ENABLED
 
 namespace Timing {
+
+  // tasks for which durations are measured; the indentation follows the intended
+  // nesting of the tasks in the code
+  enum class Task {
+    Pepper = 0,
+      Initialisation,
+      Optimisation,
+      Unweighting_setup,
+      Event_generation,
+        Phase_space,
+          Cuts,
+          Momenta,
+          Phase_space_weights,
+        Output,
+          Hdf5_write,
+        Recursion,
+          Preparation,
+          Internal_currents_reset,
+          Internal_particle_information_reset,
+          Calculate_currents,
+          ME_reset,
+          ME_update,
+        External_states_construction,
+        Pdf_and_alpha_s,
+        Rng,
+      Hdf5_close,
+  };
+
 void initialise();
 void finalise(double duration);
-void register_duration(const std::vector<std::string>& labels, double duration);
+void register_duration(const std::vector<Task>& labels, double duration);
 void print_durations(std::ostream&);
 }; // namespace Timing
 
@@ -33,7 +61,7 @@ public:
     return std::chrono::duration_cast<Second>(Clock::now() - m_beg).count();
   }
 
-  void register_elapsed(const std::vector<std::string>& duration_labels) const
+  void register_elapsed(const std::vector<Timing::Task>& duration_labels) const
   {
     Timing::register_duration(duration_labels, elapsed());
   }
@@ -46,7 +74,7 @@ public:
 namespace Timing {
 inline void initialise() { };
 inline void finalise(double) { };
-inline void register_duration(const std::vector<std::string>&, double) { };
+inline void register_duration(const std::vector<Task>&, double) { };
 inline void print_durations(std::ostream&) { };
 }; // namespace Timing
 
@@ -54,7 +82,7 @@ class Timer {
 public:
   void reset() { }
   double elapsed() const { return 0.0; }
-  void register_elapsed(const std::vector<std::string>&) const { }
+  void register_elapsed(const std::vector<Timing::Task>&) const { }
 };
 
 #endif

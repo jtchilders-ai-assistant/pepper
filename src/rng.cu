@@ -27,8 +27,8 @@ void Rng::reset()
 Rng::~Rng()
 {
   CURAND_CALL(curandDestroyGenerator(curand_gen));
-  Timing::register_duration({"Event generation", "Random number generation"},
-                            fill_d_duration);
+  using namespace Timing;
+  register_duration({Task::Event_generation, Task::Rng}, fill_d_duration);
 }
 
 #endif

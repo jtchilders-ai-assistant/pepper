@@ -10,8 +10,62 @@ using namespace Timing;
 
 namespace Timing {
 namespace detail {
-using Duration_tree = tree<std::pair<std::string, double>>;
+
+using Duration_tree = tree<std::pair<Task, double>>;
 Duration_tree durations;
+
+std::string to_string(Task t)
+{
+  switch (t) {
+  case Task::Pepper:
+    return "Total";
+  case Task::Initialisation:
+    return "Initialisation";
+  case Task::Optimisation:
+    return "Optimisation";
+  case Task::Unweighting_setup:
+    return "Unweighting setup";
+  case Task::Event_generation:
+    return "Event generation";
+  case Task::Phase_space:
+    return "Phase space";
+  case Task::Cuts:
+    return "Cuts";
+  case Task::Momenta:
+    return "Momenta";
+  case Task::Phase_space_weights:
+    return "Weights";
+  case Task::Output:
+    return "Output";
+  case Task::Hdf5_write:
+    return "HDF5 write";
+  case Task::Recursion:
+    return "Recursion";
+  case Task::Preparation:
+    return "Preparation";
+  case Task::Internal_currents_reset:
+    return "Internal currents reset";
+  case Task::Internal_particle_information_reset:
+    return "Internal particle information reset";
+  case Task::Calculate_currents:
+    return "Calculate currents";
+  case Task::ME_reset:
+    return "ME reset";
+  case Task::ME_update:
+    return "ME update";
+  case Task::External_states_construction:
+    return "External state construction";
+  case Task::Pdf_and_alpha_s:
+    return "PDF and AlphaS evaluation";
+  case Task::Rng:
+    return "Random number generation";
+  case Task::Hdf5_close:
+    return "HDF5 close";
+  }
+  assert(false);
+  return "Unknown";
+}
+
 }; // namespace detail
 }; // namespace Timing
 
@@ -20,7 +74,7 @@ using namespace Timing::detail;
 void Timing::initialise()
 {
   // insert root node
-  durations.insert(durations.begin(), std::make_pair("Total", 0.0));
+  durations.insert(durations.begin(), std::make_pair(Task::Pepper, 0.0));
 }
 
 void Timing::finalise(double duration)
@@ -29,17 +83,15 @@ void Timing::finalise(double duration)
   durations.begin()->second = duration;
 }
 
-void Timing::register_duration(const std::vector<std::string>& labels,
-                               double duration)
+void Timing::register_duration(const std::vector<Task>& labels, double duration)
 {
   Duration_tree::iterator parent {durations.begin()};
   for (const auto& label : labels) {
     // find child with this label
-    auto child_it =
-        std::find_if(parent.begin(), parent.end(),
-                     [&label](std::pair<std::string, double> const& elem) {
-                       return elem.first == label;
-                     });
+    auto child_it = std::find_if(parent.begin(), parent.end(),
+                                 [&label](std::pair<Task, double> const& elem) {
+                                   return elem.first == label;
+                                 });
     // the (new) child is the parent for the next iteration
     if (child_it == parent.end()) {
       parent = durations.append_child(parent, std::make_pair(label, 0.0));
@@ -58,19 +110,18 @@ void Timing::print_durations(std::ostream& out)
   int label_column_width {0};
   for (auto it = detail::durations.begin(); it != detail::durations.end();
        it++) {
-    int width {static_cast<int>(it->first.size())};
-    for (int i = 0; i < detail::Duration_tree::depth(it); ++i)
-      width += 1;
+    int width {static_cast<int>(to_string(it->first).size() +
+                                detail::Duration_tree::depth(it))};
     label_column_width = std::max(label_column_width, width);
   }
   // add one for the seperator (",")
   label_column_width += 1;
 
   // print header
-  out << std::left;
-  out << std::setw(label_column_width) << "Task,"
+  out << std::left << std::setw(label_column_width) << "Task,"
       << " Duration [s],"
-      << " Ratio of Total [%]\n";
+      << " Ratio of Total [%],"
+      << " Self ID, Parent ID\n";
 
   auto it = detail::durations.begin();
 
@@ -92,14 +143,23 @@ void Timing::print_durations(std::ostream& out)
     for (int i {0}; i < detail::Duration_tree::depth(it); ++i)
       label += " ";
     // add separator and print
-    label += it->first + ",";
+    label += to_string(it->first) + ",";
     out << std::left << std::setw(label_column_width) << label << " ";
     // print duration
     out << std::setprecision(3) << std::scientific
         << it->second << std::setw(4) << "," << " ";
     // print relative duration as a percentage of the total
-    out << std::fixed << std::setprecision(2) << std::setw(6) << std::internal
-        << it->second / total * 100 << '\n';
+    out << std::fixed << std::setprecision(2) << std::setw(18) << std::internal
+        << it->second / total * 100 << ", ";
+    // print this task's and parent task's IDs
+    out << std::setw(7) << std::right << static_cast<int>(it->first) << ", ";
+    if (it == detail::durations.begin()) {
+      out << std::setw(9) << std::right << static_cast<int>(it->first) << '\n';
+    }
+    else {
+      out << std::setw(9) << std::right
+          << static_cast<int>(detail::Duration_tree::parent(it)->first) << '\n';
+    }
   }
 }
 

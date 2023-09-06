@@ -26,21 +26,23 @@ BG_recursion::BG_recursion(int n_ptcl, const SM_parameters& sm)
 BG_recursion::~BG_recursion()
 {
   CUDA_CALL(cudaFree(d));
-  Timing::register_duration({"Event generation", "Recursion", "Preparation"},
-                            prepare_duration);
-  Timing::register_duration(
-      {"Event generation", "Recursion", "Internal currents reset"},
+  using namespace Timing;
+  register_duration(
+      {Task::Event_generation, Task::Recursion, Task::Preparation},
+      prepare_duration);
+  register_duration(
+      {Task::Event_generation, Task::Recursion, Task::Internal_currents_reset},
       reset_internal_currents_duration);
-  Timing::register_duration(
-      {"Event generation", "Recursion", "Internal particle information reset"},
-      reset_internal_particle_information_duration);
-  Timing::register_duration(
-      {"Event generation", "Recursion", "Calculate currents"},
+  register_duration({Task::Event_generation, Task::Recursion,
+                     Task::Internal_particle_information_reset},
+                    reset_internal_particle_information_duration);
+  register_duration(
+      {Task::Event_generation, Task::Recursion, Task::Calculate_currents},
       perform_duration);
-  Timing::register_duration({"Event generation", "Recursion", "ME reset"},
-                            reset_me_duration);
-  Timing::register_duration({"Event generation", "Recursion", "ME update"},
-                            update_me_duration);
+  register_duration({Task::Event_generation, Task::Recursion, Task::ME_reset},
+                    reset_me_duration);
+  register_duration({Task::Event_generation, Task::Recursion, Task::ME_update},
+                    update_me_duration);
 }
 
 void BG_recursion::prepare(Event_data& evt,

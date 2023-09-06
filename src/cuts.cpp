@@ -20,8 +20,9 @@ Cuts::Cuts(detail::Cuts_data _data)
 Cuts::~Cuts()
 {
   CUDA_CALL(cudaFree(data));
-  Timing::register_duration({"Event generation", "Phase space", "Cuts"},
-                            kernel_duration);
+  using namespace Timing;
+  register_duration({Task::Event_generation, Task::Phase_space, Task::Cuts},
+                    kernel_duration);
 }
 
 void Cuts::fill(Event_data& evt) const

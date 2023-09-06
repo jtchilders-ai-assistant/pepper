@@ -36,16 +36,17 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
 
 Generator::~Generator()
 {
-  Timing::register_duration({"Event generation", "Output"},
-                            write_events_duration);
-  Timing::register_duration({"Event generation", "Recursion"},
-                            recursion_duration);
-  Timing::register_duration({"Event generation", "Phase space"},
-                            phase_space_duration);
-  Timing::register_duration({"Event generation", "Phase space", "Fill momenta"},
-                            fill_momenta_duration);
-  Timing::register_duration(
-      {"Event generation", "Phase space", "Evaluate weights"},
+  using namespace Timing;
+  register_duration({Task::Event_generation, Task::Output},
+                    write_events_duration);
+  register_duration({Task::Event_generation, Task::Recursion},
+                    recursion_duration);
+  register_duration({Task::Event_generation, Task::Phase_space},
+                    phase_space_duration);
+  register_duration({Task::Event_generation, Task::Phase_space, Task::Momenta},
+                    fill_momenta_duration);
+  register_duration(
+      {Task::Event_generation, Task::Phase_space, Task::Phase_space_weights},
       phase_space_weights_duration);
 }
 
