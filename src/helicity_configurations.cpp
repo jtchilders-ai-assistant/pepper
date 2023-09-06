@@ -70,7 +70,10 @@ Helicity_configurations::Helicity_configurations(const Helicity_settings& s,
 
 Helicity_configurations::~Helicity_configurations()
 {
-  Timing::register_duration("External states construction", kernel_duration);
+  using namespace Timing;
+  register_duration(
+      {Task::Event_generation, Task::External_states_construction},
+      kernel_duration);
 }
 
 void Helicity_configurations::reset(Event_data& evt)

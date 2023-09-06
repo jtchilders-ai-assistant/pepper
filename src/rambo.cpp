@@ -67,16 +67,12 @@ Massless_rambo::Massless_rambo(const Flavour_process& proc, double _e_cms)
 
 void Massless_rambo::fill_momenta(Event_data& evt) const
 {
-  Timer timer;
   RUN_KERNEL(massless_rambo_fill_momenta_kernel, evt, e_cms);
-  fill_momenta_duration += timer.elapsed();
 }
 
 void Massless_rambo::update_weights(Event_data& evt) const
 {
-  Timer timer;
   RUN_KERNEL(massless_rambo_update_weights_kernel, evt, e_cms);
-  update_weights_duration += timer.elapsed();
 }
 
 Mass_dresser::Mass_dresser(const Flavour_process& proc, double e_cms)
@@ -101,22 +97,14 @@ Mass_dresser::Mass_dresser(const Flavour_process& proc, double e_cms)
 Mass_dresser::~Mass_dresser()
 {
   CUDA_CALL(cudaFree(data));
-  Timing::register_duration("Rambo massive momenta transformation",
-                            transform_momenta_duration);
-  Timing::register_duration("Rambo massive weight update",
-                            update_weights_duration);
 }
 
 void Mass_dresser::transform_momenta(Event_data& evt) const
 {
-  Timer timer;
   RUN_KERNEL(mass_dresser_transform_momenta_kernel, evt, *data);
-  transform_momenta_duration += timer.elapsed();
 }
 
 void Mass_dresser::update_weights(Event_data& evt) const
 {
-  Timer timer;
   RUN_KERNEL(mass_dresser_update_weights_kernel, evt, *data);
-  update_weights_duration += timer.elapsed();
 }

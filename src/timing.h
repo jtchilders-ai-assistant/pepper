@@ -6,19 +6,44 @@
 #include <string>
 #include <iostream>
 
+#define PEPPER_TIMING_ENABLED 1
+
+#if PEPPER_TIMING_ENABLED
+
 namespace Timing {
-namespace detail {
-extern std::map<std::string, double> durations;
-};
 
-inline void register_duration(const std::string& label, double duration)
-{
-  detail::durations[label] = duration;
-}
+  // tasks for which durations are measured; the indentation follows the intended
+  // nesting of the tasks in the code
+  enum class Task {
+    Pepper = 0,
+      Initialisation,
+      Optimisation,
+      Unweighting_setup,
+      Event_generation,
+        Phase_space,
+          Cuts,
+          Momenta,
+          Phase_space_weights,
+        Output,
+          Hdf5_write,
+        Recursion,
+          Preparation,
+          Internal_currents_reset,
+          Internal_particle_information_reset,
+          Calculate_currents,
+          ME_reset,
+          ME_update,
+        External_states_construction,
+        Pdf_and_alpha_s,
+        Rng,
+      Hdf5_close,
+  };
 
+void initialise();
+void finalise(double duration);
+void register_duration(const std::vector<Task>& labels, double duration);
 void print_durations(std::ostream&);
-
-} // namespace Timing
+}; // namespace Timing
 
 class Timer {
 private:
@@ -36,10 +61,30 @@ public:
     return std::chrono::duration_cast<Second>(Clock::now() - m_beg).count();
   }
 
-  void register_elapsed(const std::string& duration_label) const
+  void register_elapsed(const std::vector<Timing::Task>& duration_labels) const
   {
-    Timing::register_duration(duration_label, elapsed());
+    Timing::register_duration(duration_labels, elapsed());
   }
 };
+
+#else
+
+// add dummy implementation if timing is disabled
+
+namespace Timing {
+inline void initialise() { };
+inline void finalise(double) { };
+inline void register_duration(const std::vector<Task>&, double) { };
+inline void print_durations(std::ostream&) { };
+}; // namespace Timing
+
+class Timer {
+public:
+  void reset() { }
+  double elapsed() const { return 0.0; }
+  void register_elapsed(const std::vector<Timing::Task>&) const { }
+};
+
+#endif
 
 #endif
