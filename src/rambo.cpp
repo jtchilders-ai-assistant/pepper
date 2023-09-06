@@ -64,18 +64,14 @@ Massless_rambo::Massless_rambo(const Flavour_process& proc, double _e_cms)
 
 void Massless_rambo::fill_momenta(Event_handle& evt) const
 {
-  Timer timer;
   const auto& _e_cms = e_cms;
   RUN_KERNEL(massless_rambo_fill_momenta_kernel, evt, _e_cms);
-  fill_momenta_duration += timer.elapsed();
 }
 
 void Massless_rambo::update_weights(Event_handle& evt) const
 {
-  Timer timer;
   const auto& _e_cms = e_cms;
   RUN_KERNEL(massless_rambo_update_weights_kernel, evt, _e_cms);
-  update_weights_duration += timer.elapsed();
 }
 
 Mass_dresser::Mass_dresser(const Flavour_process& proc, double e_cms):
@@ -92,27 +88,15 @@ Mass_dresser::Mass_dresser(const Flavour_process& proc, double e_cms):
   Kokkos::deep_copy(d_data,h_data);
 }
 
-Mass_dresser::~Mass_dresser()
-{
-  Timing::register_duration("Rambo massive momenta transformation",
-                            transform_momenta_duration);
-  Timing::register_duration("Rambo massive weight update",
-                            update_weights_duration);
-}
-
 void Mass_dresser::transform_momenta(Event_handle& evt) const
 {
-  Timer timer;
   const auto& dd = d_data;
   const auto& smprop = sm_properties::getInstance();
   RUN_KERNEL(mass_dresser_transform_momenta_kernel, evt, dd, smprop);
-  transform_momenta_duration += timer.elapsed();
 }
 
 void Mass_dresser::update_weights(Event_handle& evt) const
 {
-  Timer timer;
   const auto& dd = d_data;
   RUN_KERNEL(mass_dresser_update_weights_kernel, evt, dd);
-  update_weights_duration += timer.elapsed();
 }

@@ -34,6 +34,16 @@ public:
                              int qcd_perm_idx) const;
   void update_matrix_elements(Event_handle&, const Helicity_configurations&,
                               const Permutations&, int qcd_perm_idx) const;
+  
+  void reset_timing() const
+  {
+    prepare_duration = 0.0;
+    reset_internal_currents_duration = 0.0;
+    reset_internal_particle_information_duration = 0.0;
+    perform_duration = 0.0;
+    reset_me_duration = 0.0;
+    update_me_duration = 0.0;
+  }
 
 private:
 

@@ -58,12 +58,23 @@ void Hdf5_writer::initialise(const Process& proc,
 
 void Hdf5_writer::finalise(const MC_result& result)
 {
-  const auto data = std::array<double, 2> {result.mean(), result.stddev()};
-  auto data_set =
-      file->createDataSet<double>("generatedResult", DataSpace::From(data));
-  data_set.write(data, transfer_props);
-  const std::vector<std::string> keys {"xSection", "error"};
-  data_set.createAttribute("properties", keys);
+  {
+    const auto data = std::array<double, 2> {result.mean(), result.stddev()};
+    auto data_set =
+        file->createDataSet<double>("generatedResult", DataSpace::From(data));
+    data_set.write(data, transfer_props);
+    const std::vector<std::string> keys {"xSection", "error"};
+    data_set.createAttribute("properties", keys);
+  }
+
+  {
+    const auto data = std::array<long, 2> {result.n_nonzero, result.n_trials};
+    auto data_set =
+        file->createDataSet<long>("generatedCounts", DataSpace::From(data));
+    data_set.write(data, transfer_props);
+    const std::vector<std::string> keys {"nonzero", "trials"};
+    data_set.createAttribute("properties", keys);
+  }
 }
 
 void Hdf5_writer::set_expected_n_nonzero_per_batch(double n_nonzero)
@@ -86,14 +97,17 @@ Hdf5_writer::~Hdf5_writer()
   write_remaining_n_zero_events();
   write_events_duration += timer.elapsed();
 
-  Timing::register_duration("Event output (HDF5 write)", write_events_duration);
+  using namespace Timing;
+
+  register_duration({Task::Event_generation, Task::Output, Task::Hdf5_write},
+                    write_events_duration);
 
   // Explicitly delete the HDF5 file, such that we can measure the duration of
   // this operation This can be significant, depending on the number of events
   // in RAM and the file system.
   timer.reset();
   file.reset();
-  Timing::register_duration("Event output (HDF5 close)", timer.elapsed());
+  register_duration({Task::Hdf5_close}, timer.elapsed());
 }
 
 void Hdf5_writer::write_header(const Process& proc,

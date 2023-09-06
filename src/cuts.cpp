@@ -15,7 +15,9 @@ Cuts::Cuts(detail::Cuts_data _data):
 
 Cuts::~Cuts()
 {
-  Timing::register_duration("Phase-space cuts", kernel_duration);
+  using namespace Timing;
+  register_duration({Task::Event_generation, Task::Phase_space, Task::Cuts},
+                    kernel_duration);
 }
 
 void Cuts::fill(Event_handle& evt) const

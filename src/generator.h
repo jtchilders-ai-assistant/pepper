@@ -56,6 +56,7 @@ private:
 public:
   void fill_momenta_and_apply_cuts(Event_handle&);
 private:
+  void reset_timing() const;
 
   Process proc;
   Rng rng;
@@ -72,6 +73,12 @@ private:
   Pdf_and_alpha_s pdf_and_alpha_s;
   Phase_space_settings ps_settings;
   mutable double write_events_duration {0.0};
+  mutable double evaluate_points_duration {0.0};
+  mutable double recursion_duration {0.0};
+  mutable double phase_space_duration {0.0};
+  mutable double fill_momenta_duration {0.0};
+  mutable double phase_space_weights_duration {0.0};
+
 
   bool diagnostic_output_enabled;
 };

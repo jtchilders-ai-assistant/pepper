@@ -90,6 +90,7 @@ set(PEPPER_LIB_SOURCES
   system.h
   timing.h
   timing.cpp
+  tree/tree.h
   unweighter.h
   unweighter.cpp
   unweight_kernel.h

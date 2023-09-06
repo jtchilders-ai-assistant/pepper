@@ -55,6 +55,8 @@ public:
     fill_d_duration += timer.elapsed();
   };
 
+  void reset_timing() const { fill_d_duration = 0.0; }
+
 private:
 
 #if !FORCE_HOST_RNG

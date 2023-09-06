@@ -36,8 +36,18 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
 
 Generator::~Generator()
 {
-  Timing::register_duration("Event retrieval and output",
-                            write_events_duration);
+  using namespace Timing;
+  register_duration({Task::Event_generation, Task::Output},
+                    write_events_duration);
+  register_duration({Task::Event_generation, Task::Recursion},
+                    recursion_duration);
+  register_duration({Task::Event_generation, Task::Phase_space},
+                    phase_space_duration);
+  register_duration({Task::Event_generation, Task::Phase_space, Task::Momenta},
+                    fill_momenta_duration);
+  register_duration(
+      {Task::Event_generation, Task::Phase_space, Task::Phase_space_weights},
+      phase_space_weights_duration);
 }
 
 void Generator::optimise()
@@ -190,7 +200,9 @@ void Generator::fill_rng(Event_handle& _evt)
 
 void Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
 {
+  Timer timer;
   proc.ps_generator().fill_momenta(_evt);
+  fill_momenta_duration += timer.elapsed();
   if (proc.ps_generator().is_host_only()) {
     // For now, Chili is run on the CPU, so we need to push the momenta
     // to the device (where they are used by the cuts kernel next in the
@@ -204,6 +216,7 @@ void Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
     _evt.push_x12_to_device();
   }
   cuts.fill(_evt);
+  phase_space_duration += timer.elapsed();
 }
 
 void Generator::optimise_event_generation()
@@ -407,6 +420,8 @@ void Generator::output_integration_info(const Timer& timer) const
 
 MC_result Generator::generate_batches(int n_batches)
 {
+  reset_timing();
+  
   const int batch_size {evt.host.batch_size};
   MC_result result;
 
@@ -562,7 +577,12 @@ void Generator::evaluate_points(Event_handle& _evt)
     _evt.pull_weights_from_device();
   }
   if (!me2_only) {
+    Timer timer;
     proc.ps_generator().update_weights(_evt);
+    const double duration {timer.elapsed()};
+    phase_space_weights_duration += duration;
+    phase_space_duration += duration;
+
   }
   pdf_and_alpha_s.update_weights(_evt, proc);
   if (proc.ps_generator().is_host_only()) {
@@ -590,6 +610,7 @@ void Generator::evaluate_points(Event_handle& _evt)
 void Generator::perform_colour_sum(Event_handle& _evt,
                                    Helicity_configurations& _hel_conf)
 {
+  Timer timer;
   for (int qcd_perm_idx {0}, perm_idx {0};
        qcd_perm_idx < proc.permutations().n_qcd(); ++qcd_perm_idx) {
     bg.reset_matrix_elements(_evt, _hel_conf, qcd_perm_idx);
@@ -604,6 +625,7 @@ void Generator::perform_colour_sum(Event_handle& _evt,
     }
   }
   proc.colour_summer().update_me2(_evt, _hel_conf.settings(), prefactor());
+  recursion_duration += timer.elapsed();
 }
 
 double Generator::prefactor() const
@@ -622,4 +644,19 @@ double Generator::prefactor() const
   if (pdf_and_alpha_s.pdf_enabled())
     prefac *= proc.initial_state_symmetry_factor();
   return prefac;
+}
+
+void Generator::reset_timing() const
+{
+  recursion_duration = 0.0;
+  phase_space_duration = 0.0;
+  evaluate_points_duration = 0.0;
+  fill_momenta_duration = 0.0;
+  phase_space_weights_duration = 0.0;
+  bg.reset_timing();
+  cuts.reset_timing();
+  proc.ps_generator().reset_timing();
+  hel_conf.reset_timing();
+  rng.reset_timing();
+  pdf_and_alpha_s.reset_timing();
 }

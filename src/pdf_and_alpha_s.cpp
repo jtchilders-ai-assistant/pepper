@@ -1,6 +1,7 @@
 #include "pdf_and_alpha_s.h"
 
 #include "process.h"
+#include "timing.h"
 
 #include <cassert>
 
@@ -42,6 +43,14 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
 #endif
 }
 
+Pdf_and_alpha_s::~Pdf_and_alpha_s()
+{
+  using namespace Timing;
+  register_duration({Task::Event_generation, Task::Pdf_and_alpha_s},
+                    update_weights_duration);
+}
+
+
 void Pdf_and_alpha_s::set_fixed_mu2(double mu2)
 {
   fixed_mu2 = mu2;
@@ -57,6 +66,7 @@ void Pdf_and_alpha_s::set_fixed_mu2(double mu2)
 void Pdf_and_alpha_s::update_weights(Event_handle& evt,
                                      Process& proc) const
 {
+  Timer timer;
   const auto& flav_proc {proc.current_flavour_process()};
   if (fixed_alpha_s != -1.0) {
     // calculate a fixed alpha_s once and apply to all events in the batch
@@ -79,8 +89,10 @@ void Pdf_and_alpha_s::update_weights(Event_handle& evt,
       evt.host.alpha_s(i) = fixed_alpha_s;
   }
     // if a fixed alpha_s is applied, and there should be no PDF, we can return
-    if (!_pdf_enabled)
+    if (!_pdf_enabled) {
+      update_weights_duration += timer.elapsed();
       return;
+    }
   }
 
 #if LHAPDF_FOUND
@@ -158,6 +170,7 @@ void Pdf_and_alpha_s::update_weights(Event_handle& evt,
     evt.push_weights_to_device();
   }
 #endif
+  update_weights_duration += timer.elapsed();
 }
 
 #if LHAPDF_FOUND
