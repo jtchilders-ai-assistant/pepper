@@ -10,6 +10,7 @@ parts:
   - caption: Topic Guides
     chapters:
       - file: guides/using_cuda
+      - file: guides/reusing_cached_results
   - caption: Reference
     chapters:
       - file: reference/cmd_line_interface
