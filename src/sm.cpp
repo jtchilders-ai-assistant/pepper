@@ -77,7 +77,7 @@ double n_colour_states(Ptcl_num p) noexcept
 {
   if (p == GLUON)
     return QCD_NC * QCD_NC - 1.0;
-  else if (is_quark(p))
+  if (is_quark(p))
     return QCD_NC;
   return 1.0;
 }
@@ -92,7 +92,7 @@ double spin(Ptcl_num p) noexcept
 Ptcl_num particle_from_string(const std::string& s)
 {
   size_t scan_position {0};
-  Ptcl_num p;
+  Ptcl_num p {NO_PTCL};
 
   // Scan first letter(s) to determine the particle type/class.
   switch (s[0]) {
