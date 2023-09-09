@@ -57,6 +57,28 @@ int pdf_id(Ptcl_num p) noexcept
   return -1;
 }
 
+std::vector<Ptcl_num> possible_mothers(Ptcl_num j, Ptcl_num k) noexcept
+{
+  if ((j == GLUON && k == Z) || (j == Z && k == GLUON))
+    return {};
+  if (j == GLUON && k == GLUON)
+    return {GLUON};
+  if ((j == ELECTRON && k == -ELECTRON) || (j == -ELECTRON && k == ELECTRON))
+    return {PHOTON, Z};
+  assert(is_quark(j) || is_quark(k));
+  if (j == -k)
+    return {GLUON};
+  if (j != k) {
+    if (j == GLUON || j == Z) {
+      return {k};
+    }
+    if (k == GLUON || k == Z) {
+      return {j};
+    }
+  }
+  return {};
+}
+
 bool is_antiparticle(Ptcl_num p) noexcept
 {
   if (is_boson(p))

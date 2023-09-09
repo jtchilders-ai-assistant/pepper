@@ -130,6 +130,16 @@ extern __constant__ double D_WIDTHS[LAST_PTCL + 1];
 extern __constant__ double D_CHARGES[LAST_PTCL + 1];
 #endif
 
+// Query vertices
+CUDA_CALLABLE std::vector<Ptcl_num> possible_mothers(Ptcl_num j,
+                                                     Ptcl_num k) noexcept;
+struct Particle_combiner {
+  CUDA_CALLABLE std::vector<Ptcl_num> operator()(Ptcl_num j, Ptcl_num k) const
+  {
+    return possible_mothers(j, k);
+  }
+};
+
 // Query particle properties
 bool is_antiparticle(Ptcl_num) noexcept;
 CUDA_CALLABLE inline bool is_quark(Ptcl_num p) noexcept

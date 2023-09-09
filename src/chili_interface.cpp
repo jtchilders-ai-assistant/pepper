@@ -9,29 +9,6 @@
 
 namespace fs = std::filesystem;  
 
-std::vector<int> combine(int i, int j)
-{
-  // TODO: Can we easily extract this from our recursion?
-  if ((i == 21 && j == 23) || (i == 23 && j == 21))
-    return {};
-  if (i == 21 && j == 21)
-    return {21};
-  if ((i == 11 && j == -11) || (i == -11 && j == 11))
-    return {22, 23};
-  if (i == -j) {
-    return {21};
-  }
-  else if (i != j) {
-    if ((i == 21 && is_quark(j)) || i == 23) {
-      return {j};
-    }
-    else if ((j == 21 && is_quark(i)) || j == 23) {
-      return {i};
-    }
-  }
-  return {};
-}
-
 void Chili::set_model_masses(chili::Model& model)
 {
   // We need to tell Chili, which particles are combinable, as well as their
@@ -160,7 +137,7 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
       seed_offset {s.seed_offset}
 {
   // init Chili model
-  chili::Model model(combine);
+  chili::Model model(Particle_combiner {});
   set_model_masses(model);
 
   // fill vector of particles, which we need for the Chili init (and possibly
