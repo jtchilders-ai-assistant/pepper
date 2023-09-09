@@ -45,10 +45,6 @@ private:
   // TODO: we can probably use a reference to the proc particle container
   std::vector<int> particles;
 
-  // helper functions to create necessary chili objects
-  void set_model_masses(chili::Model&);
-  chili::Cuts init_cuts(const detail::Cuts_data&, const chili::Model&);
-
   // methods to handle chili Multichannel
   size_t n_channels() const { return integrator.NChannels(); }
   size_t n_dimensions() const { return integrator.Dimensions(); }
