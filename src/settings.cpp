@@ -148,6 +148,8 @@ void Settings::read(int argc, char** argv)
       .help("set colour factors to `1' if no colour factor file is found");
   parser.add_argument("--fixed-helicities")
       .help("select a fixed helicity configuration");
+  parser.add_argument("--init-only")
+      .help("stop after training and don't generate any batches");
 
   // parse command line arguments
   try {
@@ -233,6 +235,9 @@ void Settings::read(int argc, char** argv)
   }
   if (auto fn = parser.present("--helicity-summing-options")) {
     ini_structure["main"]["helicity_summing_options"] = *fn;
+  }
+  if (auto fn = parser.present("--init-only")) {
+    ini_structure["main"]["n_batches"] = "0";
   }
 
   // write events options to ini structure
