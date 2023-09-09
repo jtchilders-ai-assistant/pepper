@@ -24,7 +24,6 @@ struct Cuts_data;
 class Chili : public Phase_space_generator {
 public:
   Chili(const Flavour_process&, const Settings&);
-  ~Chili() override;
 
   void fill_momenta(Event_data&) const override;
   void update_weights(Event_data&) const override;
@@ -35,6 +34,8 @@ public:
   void optimise() override;
   void stop_optimisation() override;
 
+  void report_run_statistics(const Flavour_process&) override;
+
   bool is_host_only() const override { return true; }
   void reset_rng() override;
 
@@ -42,8 +43,6 @@ public:
   void read_from_cache(const std::string& procname) override;
 
 private:
-  // TODO: we can probably use a reference to the proc particle container
-  std::vector<int> particles;
   int n_ptcl;
 
   // methods to handle chili Multichannel

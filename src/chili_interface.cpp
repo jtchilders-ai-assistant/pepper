@@ -128,10 +128,9 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
       seed_offset {s.seed_offset},
       current_point(n_ptcl)
 {
-  // fill vector of particles, which we need for the Chili init (and possibly
-  // later for printing diagnostics)
+  std::vector<Ptcl_num> particles(n_ptcl, NO_PTCL);
   for (int i {0}; i < n_ptcl; ++i)
-    particles.push_back(proc.particle_all_outgoing(i));
+    particles[i] = proc.particle_all_outgoing(i);
 
   // init Chili-internal model and cuts
   const auto model = create_chili_model();
@@ -176,15 +175,12 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
   densities.resize(s.batch_size, std::vector<double>(nchannels));
 }
 
-Chili::~Chili()
+void Chili::report_run_statistics(const Flavour_process& proc)
 {
   if (n_nonfinite_weight_occurrences > 0) {
-    particles[0] = antiparticle(particles[0]);
-    particles[1] = antiparticle(particles[1]);
-    Run_statistics::register_occurences(
-        "Non-finite Chili weights (" + particles_to_process_spec(particles) +
-            ")",
-        n_nonfinite_weight_occurrences);
+    Run_statistics::register_occurences("Non-finite Chili weights (" +
+                                            proc.spec() + ")",
+                                        n_nonfinite_weight_occurrences);
   }
 }
 

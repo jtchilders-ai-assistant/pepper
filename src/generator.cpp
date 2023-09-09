@@ -544,6 +544,8 @@ MC_result Generator::generate_batches(int n_batches)
   if (event_writer)
     event_writer->finalise(result);
 
+  proc.report_run_statistics();
+
   if (Msg::verbosity >= Msg::Verbosity::verbose) {
     double ps_eff {1.0};
     if (result.n_trials > 0)
