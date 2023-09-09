@@ -120,29 +120,6 @@ double SChannelWeight(const Vec4& p1, const Vec4& p2,
   double massfactor = SqLam((p1+p2).abs2(),p1.abs2(),p2.abs2());
   if (massfactor < 1e-9) return 0.;
   return 2./M_PI/massfactor*2.0/(ctmax-ctmin);
-
-
-  Vec4 p(p1 + p2), p1h(p1);
-  Vec4 xref(_xref[0] < 0. ? -1.*_xref : _xref);
-  Vec4 pl(p.P2() > 0 ? p : Vec4 {1., 0., 0., 1. });
-  Poincare cms(p), zax(pl, xref);
-  Vec4 n_perp(zax.PT()), l_perp(LT(pl, xref, n_perp));
-  l_perp *= 1.0 / sqrt(std::abs(l_perp.abs2()));
-  cms.Boost(p1h);
-  double ct(p1h.vec3() * pl.vec3() / sqrt(p1h.P2() * pl.P2()));
-  double cp(-l_perp * p1), sp(-n_perp * p1), norm(sqrt(cp * cp + sp * sp));
-  cp /= norm;
-  sp /= norm;
-
-  double w((ctmax - ctmin) / 2.);
-  double s1 = std::max(p1.abs2(), 0.);
-  double s2 = std::max(p2.abs2(), 0.);
-  double s = p.abs2();
-  if (s1 == 0. && s2 == 0.)
-    s = p1.SmallMLDP(p2);
-
-  w *= SqLam(s, s1, s2) / (8. * M_PI);
-  return w;
 }
 
 CUDA_CALLABLE
