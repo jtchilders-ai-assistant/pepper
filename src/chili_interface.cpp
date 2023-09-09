@@ -124,11 +124,13 @@ chili::Cuts create_chili_cuts(const chili::Model& model,
 
 Chili::Chili(const Flavour_process& proc, const Settings& s)
     : Phase_space_generator {s.e_cms},
-      seed_offset {s.seed_offset}
+      n_ptcl {proc.n_ptcl()},
+      seed_offset {s.seed_offset},
+      current_point(n_ptcl)
 {
   // fill vector of particles, which we need for the Chili init (and possibly
   // later for printing diagnostics)
-  for (int i {0}; i < proc.n_ptcl(); ++i)
+  for (int i {0}; i < n_ptcl; ++i)
     particles.push_back(proc.particle_all_outgoing(i));
 
   // init Chili-internal model and cuts
@@ -188,39 +190,38 @@ Chili::~Chili()
 
 void Chili::fill_momenta(Event_data& evt) const
 {
-  // construct container to store points
-  // TODO: maybe promote these to class members to save init time
-  const size_t n = evt.n_ptcl();
-  std::vector<chili::FourVector> point(n);
+  const int batch_size {evt.batch_size()};
+  for (int i {0}; i < batch_size; ++i) {
 
-  for (int i {0}; i < evt.batch_size(); ++i) {
-    // generate Chili point and remember which channel produced this point
-    // TODO: when not in training, we do not need the channel information
-    ichannel[i] = integrator.GeneratePoint(integrand, point);
+    // generate Chili phase-space point
+    const size_t channel {integrator.GeneratePoint(integrand, current_point)};
+    if (should_optimise)
+      ichannel[i] = channel;
 
-    // fill point into data structure
-    for (size_t p {0}; p < n; ++p) {
-      evt.e(i, p) = point[p][0];
-      evt.px(i, p) = point[p][1];
-      evt.py(i, p) = point[p][2];
-      evt.pz(i, p) = point[p][3];
+    // copy Chili momenta into our data structure
+    for (int p {0}; p < n_ptcl; ++p) {
+      evt.e(i, p) = current_point[p][0];
+      evt.px(i, p) = current_point[p][1];
+      evt.py(i, p) = current_point[p][2];
+      evt.pz(i, p) = current_point[p][3];
     }
-    evt.x1(i) = std::abs(point[0][0] / (e_cms / 2));
-    evt.x2(i) = std::abs(point[1][0] / (e_cms / 2));
+
+    // update momentum fractions
+    evt.x1(i) = std::abs(current_point[0][0] / (e_cms / 2.0));
+    evt.x2(i) = std::abs(current_point[1][0] / (e_cms / 2.0));
   }
 }
 
 void Chili::update_weights(Event_data& evt) const
 {
-  const size_t n = evt.n_ptcl();
-  std::vector<chili::FourVector> point(n);
+  std::vector<chili::FourVector> point(n_ptcl);
 
   for (int i {0}; i < evt.batch_size(); ++i) {
     if (evt.w(i) == 0)
       continue;
 
-    // fill point into data structure
-    for (size_t p {0}; p < n; ++p) {
+    // copy momenta into Chili-internal data structure
+    for (int p {0}; p < n_ptcl; ++p) {
       point[p][0] = evt.e(i, p);
       point[p][1] = evt.px(i, p);
       point[p][2] = evt.py(i, p);

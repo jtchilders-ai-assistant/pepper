@@ -44,6 +44,7 @@ public:
 private:
   // TODO: we can probably use a reference to the proc particle container
   std::vector<int> particles;
+  int n_ptcl;
 
   // methods to handle chili Multichannel
   size_t n_channels() const { return integrator.NChannels(); }
@@ -62,10 +63,11 @@ private:
   int seed_offset;
 
   // 'working' vector
+  mutable std::vector<chili::FourVector> current_point;
   mutable std::vector<double> train_data;
 
   // need to remember this per point
-  mutable std::vector<int> ichannel;
+  mutable std::vector<size_t> ichannel;
   mutable std::vector<double> ps_weight;
   mutable std::vector<std::vector<double>> rans;
   mutable std::vector<std::vector<double>> densities;

@@ -60,7 +60,7 @@ public:
 
 protected:
   double e_cms;
-  double should_optimise {false};
+  bool should_optimise {false};
 
 private:
   double _flux_factor;
