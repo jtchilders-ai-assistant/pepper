@@ -280,6 +280,8 @@ inline void t_channel_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int ii,
   evt.w(ii) = weight;
 }
 
-DEFINE_CUDA_KERNEL_NARGS_3(t_channel_fill_momenta_kernel, double, e_cms,
-                           const double *, etmin, const double*, ms)
+DEFINE_CUDA_KERNEL_NARGS_5(t_channel_fill_momenta_kernel, double, e_cms,
+                           const double *, etmin, const double*, ms,
+			   const detail::Cuts_data&, cuts, int, m_type)
+
 # endif
