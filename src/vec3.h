@@ -18,6 +18,7 @@ struct Vec3 : std::array<double, 3> {
     (*this)[2] /= rhs;
     return *this;
   };
+  CUDA_CALLABLE
   Vec3& operator*=(double rhs)
   {
     (*this)[0] *= rhs;
@@ -25,7 +26,7 @@ struct Vec3 : std::array<double, 3> {
     (*this)[2] *= rhs;
     return *this;
   };
-
+  CUDA_CALLABLE
   Vec3& operator+=(Vec3 rhs)
   {
     (*this)[0] += rhs[0];
@@ -33,7 +34,7 @@ struct Vec3 : std::array<double, 3> {
     (*this)[2] += rhs[2];
     return *this;
   };
-
+  CUDA_CALLABLE
   Vec3& operator-=(Vec3 rhs)
   {
     (*this)[0] -= rhs[0];
