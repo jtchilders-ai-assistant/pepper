@@ -47,6 +47,11 @@ CUDA_CALLABLE
 double MassivePropMomenta(double m, double g, double smin, double smax,
                           double ran)
 {
+#ifdef DEBUG_TCHANNEL
+  std::cout << "MassivePropMomenta in" << std::endl;
+  std::cout << m << " " << g << " " << 1 << "\n"
+	    << smin << " " << smax << " " << ran << std::endl;
+#endif
   double m2(m * m), mw(m * g), s;
   double ymax(atan((smin - m2) / mw)), ymin(atan((smax - m2) / mw));
   s = m2 + mw * tan(ymin + ran * (ymax - ymin));
@@ -151,6 +156,26 @@ inline void t_channel_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int ii,
 
   int irn {0};
 
+  //#define DEBUG_TCHANNEL
+#ifdef DEBUG_TCHANNEL
+  evt.set_r(ii,0,0.706292);
+  evt.set_r(ii,1,0.328244);
+  evt.set_r(ii,2,0.484951);
+  evt.set_r(ii,3,0.819117);
+  evt.set_r(ii,4,0.659939);
+  evt.set_r(ii,5,0.302477);
+  evt.set_r(ii,6,0.151894);
+
+  // reset moms
+  for(int i{0}; i<nin+nout; ++i) {
+    evt.e(ii,i) = 0.;
+    evt.px(ii,i) = 0.;
+    evt.py(ii,i) = 0.;
+    evt.pz(ii,i) = 0.;
+  }
+
+#endif
+
   double S = e_cms*e_cms;
   double rtS(sqrt(S)), pt2max(S/4), nnoj{static_cast<double>(m_type)};
   double weight {2*M_PI/S};
@@ -201,15 +226,25 @@ inline void t_channel_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int ii,
       evt.pz(ii, i) = p_i[3];
     }
   }
-
+#ifdef DEBUG_TCHANNEL
+  std::cout << "1. Moms:" << std::endl;
+  for(int i{0}; i<nin+nout; ++i)
+    std::cout << "  --> " << evt.p(ii,i) << std::endl;
+#endif
   double m2(ms[nin]);
   if (m_type == 2) {
     const double _s {(rtS - psum.abs2()) * (rtS - psum.abs2())};
     const double smin {cuts.ll_m2_min};
-    const double smax {cuts.ll_m2_max};
-    m2 = MassivePropMomenta(mass(Z), width(Z), 1., smax, evt.r(ii, irn++));
+    /* const double smax {cuts.ll_m2_max}; */
+    m2 = MassivePropMomenta(mass(Z), width(Z), smin, _s, evt.r(ii, irn++));
     weight /= 2. * M_PI * MassivePropWeight(mass(Z), width(Z), smin, _s, m2);
   }
+
+#ifdef DEBUG_TCHANNEL
+  std::cout << "  --> m2 = " << m2 << std::endl;
+#endif
+
+
   double mj2(psum.abs2()), ptj2(psum.p_perp2());
 
   double yj(nout>m_type?psum.Y():0);
@@ -246,6 +281,12 @@ inline void t_channel_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int ii,
   bool m_status;
   m_status=pp>0.&&pp<=e_cms;;
   m_status&=pm>0.&&pm<=e_cms;
+
+#ifdef DEBUG_TCHANNEL
+  std::cout << "2. Moms:" << std::endl;
+  for(int i{0}; i<nin+nout; ++i)
+    std::cout << "  --> " << evt.p(ii,i) << std::endl;
+#endif
 
   //const Vec4 xref {1., 1., 0., 0.};
   if (m_status && m_type == 2) {

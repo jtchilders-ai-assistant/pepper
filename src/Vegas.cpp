@@ -5,47 +5,30 @@
 #include <fstream>
 #include <cmath>
 
-#if CUDA_FOUND
-#include <thrust/fill.h>
-
-#define gpuErrchk(ans) { gpuAssert((ans), __FILE__, __LINE__); }
-inline void gpuAssert(cudaError_t code, const char *file, int line, bool abort=true)
+Vegas::Vegas(int dim, int ndx, double alpha)
+    : m_nd {ndx},
+      m_dim {dim},
+      m_alpha {alpha}
 {
-   if (code != cudaSuccess)
-   {
-      fprintf(stderr,"GPUassert: %s %s %d\n", cudaGetErrorString(code), file, line);
-      if (abort) exit(code);
-   }
-}
-
-#endif
-
-
-Vegas::Vegas(int dim,int ndx,double alpha):
-  m_dim(dim), m_nd(ndx), m_alpha(alpha)
-{
-  p_xi.resize(m_dim,std::vector<double>(m_nd,1.));
-  p_d.resize(m_dim,std::vector<double>(m_nd,0.));
-  p_di.resize(m_dim,std::vector<double>(m_nd,0.));
-  p_hit.resize(m_dim,std::vector<double>(m_nd,0.));
-  std::vector<double> r(m_nd,1.0);
-  for (int i=0;i<m_dim;i++)
-    Rebin(1./double(m_nd),p_xi[i],r);
-  m_nc = pow(double(m_nd),double(m_dim));
-  Reset();
+   p_xi.resize(m_dim, std::vector<double>(m_nd, 1.));
+   p_d.resize(m_dim, std::vector<double>(m_nd, 0.));
+   p_di.resize(m_dim, std::vector<double>(m_nd, 0.));
+   p_hit.resize(m_dim, std::vector<double>(m_nd, 0.));
+   std::vector<double> r(m_nd, 1.0);
+   for (int i = 0; i < m_dim; i++)
+      Rebin(1. / double(m_nd), p_xi[i], r);
+   m_nc = pow(double(m_nd), double(m_dim));
+   Reset();
 #if CUDA_FOUND
-  const int n_entries = m_nd*m_dim;
-  cudaMalloc((void **) &d_p_xi, n_entries * sizeof(double));
-  CUDA_CALL(cudaDeviceSynchronize());
-  Push_grid_to_device();
+   const int n_entries = m_nd * m_dim;
+   cudaMalloc((void**)&d_p_xi, n_entries * sizeof(double));
+   CUDA_CALL(cudaDeviceSynchronize());
+   Push_grid_to_device();
 #endif
 }
 
-
-
-void Vegas::Rebin(const double rc,
-		  std::vector<double> &xi,
-		  const std::vector<double> &p_r)
+void Vegas::Rebin(const double rc, std::vector<double>& xi,
+                  const std::vector<double>& p_r)
 {
   int i, k=-1;
   double dr=0., xn=0., xo=0.;
@@ -66,9 +49,7 @@ void Vegas::GeneratePoint(Event_data& evt)
 {
 #if CUDA_FOUND
   RUN_KERNEL(map_random_numbers, evt, d_p_xi, m_nd, m_dim);
-  gpuErrchk( cudaPeekAtLastError() );
-  gpuErrchk( cudaDeviceSynchronize() );
-
+  CUDA_CALL(cudaDeviceSynchronize());
 #else
   for(int e{0}; e<evt.batch_size(); ++e) {
     for (int i=0;i<m_dim;++i) {
