@@ -16,6 +16,10 @@ parts:
     chapters:
       - file: reference/cmd_line_interface
       - file: reference/runcard_options
+        sections:
+          - file: reference/runcard_options_main
+          - file: reference/runcard_options_events
+          - file: reference/runcard_options_pdf
       - file: reference/api
   - caption: About Pepper
     chapters:

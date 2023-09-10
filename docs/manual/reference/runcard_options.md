@@ -1,64 +1,34 @@
 # Runcard options
 
-Pepper's runtime behaviour is steere dynamically via runcards. The runcards must be in `.ini` format and can be supplies to pepper via:
+A Pepper run can be steered via setup files which are also called runcards.
+These are text files and should conventionally use the `.ini` extension.
+If a file named `pepper.ini` is the current working directory,
+Pepper will automatically use it as its runcard.
+If it is named differently and/or is in another directory,
+its path must be provided on the command line:
 
 ```bash
-pepper run.ini
+pepper path/to/runcard.ini
 ```
 
-## Main options
-Each runcard startes with a `[main]` section, setting the process and some basic
-behaviour.
+The runcard contents is split into sections that begin with a `[section_name]` line,
+where `section_name` is the name of the section.
+Actual options are set using `key = value` lines,
+where `key` is the name of the option
+and `value` specifies the desired setting,
+which can be a number or a keyword.
+Lines that begin with a semicolon, e.g. `; some text`,
+are ignored and can thus be used to add comments.
 
-```ini
-[main]
-process = d db -> u ub
-batch_size = 100
-n_batches = 10
-verbosity = debug
-random_seed = 1234
-```
+The same section header can appear several times in the runcard.
+However, options must be defined only once
+for a given section header.
 
-Avaiable options are:
-- `process`: sets the process, string should contain `->` to separate initial and final state particles. Anti-quarks are denoted using a trailing `b`.
-- `batch_size`: sets the number of events processed simultaniouly.
-  - Default: ???
-- `n_batches`: number of batches, each of size `batch_size` generated during the event generation.
-  - Default: `0`
-- `verbosity`:steers the verbosity of Pepper.
-  - Default: `info`
-  - Options: `error`, `warn`, `info`, `verbose`, `debug`
-- `color`: Sets the colourfulness of pepper's output
-  - Default: `automatic`
-  - Options: `automatic`, `always`, `never`
-- `device`: Setting the device number when running on cuda machines with multiple devices.
-  - Default: `0`
-- `seed`: Random seed used for all random numbers
-  - Default: `0`
-- `collision_energy`: Beam energies used for the simulation
-  - Default: `14000`
-- `helicity_summing`: Switch whether to sample or sum helicities
-  - Default: `false`
-- `helicity_integrator`: Switch whether to use the helicity integrator to improve helicity sampling. Option is ignored when summing helicities
-  - Default: `true`
-- `helicity_summing_options`: Options to not explicitly sum all helicities, but use symmetry reductions. `c` uses cached helicities, while `p` makes use of parity symmetry.
-  - Default: ` `
-  - Options: `c`, `p`, `cp`
-- `mu2`: Sets the factorization and renormalisation scales.
-  - Default: `m_Z^2`
-  - Options: `m_Z^2`, `H_Tp^2`, `H_Tp^2/2` , `H_T^2/2`
-- `fixed_alpha_s`: Used to set the qcd coupling to a constant value.
-  - Default: ``
+Sometimes, subsections are used: `[section_name.subsection_name]`.
+This is just a naming convention, they work exactly like normal sections.
+In particular, subsections do not have to appear immediately below
+their parent sections, but can appear anywhere in the runcard,
+just like any other section.
 
-
-### Special cases
-There are two subsections:`[main.gpu]` and `[main.cpu]` which can be used to set the batch size depending on the device used. This can be useful to use the same runcard for different architectures and can be used like so:
-```ini
-[main.cpu]
-batch_size = 100
-
-[main.gpu]
-batch_size = 1024
-```
-
-## Events
+The sections and associated options are discussed
+in the following pages.
