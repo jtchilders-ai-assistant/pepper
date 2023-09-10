@@ -12,6 +12,7 @@ parts:
     chapters:
       - file: guides/using_cuda
       - file: guides/reusing_cached_results
+      - file: guides/proposed_gpu_workflow
   - caption: Reference
     chapters:
       - file: reference/cmd_line_interface
