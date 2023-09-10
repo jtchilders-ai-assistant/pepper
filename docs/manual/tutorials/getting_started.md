@@ -42,7 +42,8 @@ If `/path/to/install/bin` is in your `$PATH`, you can now display Pepper's help 
 
 For some functions/setups you will need to provide additional dependencies.
 
-- A very important one is `LHAPDF6`, which is needed for
+### `LHAPDF6`
+ A very important one is `LHAPDF6`, which is needed for
   the evaluation of parton density functions (PDF) for proton-proton collisions, and/or running strong couplings.
   The configuration step, `cmake -S . -B build`, will automatically find `LHAPDF6` and enable its use with Pepper.
   For this to work the directory `<prefix>/lib/pkgconfig`
@@ -50,3 +51,19 @@ For some functions/setups you will need to provide additional dependencies.
   Here, `<prefix>` is the installation prefix of your `LHAPDF6` installation.
   For details on how to select a specific PDF set for a Pepper run,
   cf. the [PDF runcard options](../reference/runcard_options_pdf.md).
+
+### `Chili`
+- To make use of the full `Chili` multi-channel phase space generator. Chili can be obtained via:
+```sh
+git clone git@gitlab.com:spice-mc/pepper.git
+```
+
+Or, alternatively, via https:
+
+```sh
+git clone https://gitlab.com/spice-mc/pepper.git
+```
+
+For further installation information refer to the `Chili` manual. For make sure `Chili` in enabled
+when running pepper, make sure the installation directory is included in the `CMAKE_PREFIX_PATH`
+enviroment variable.
