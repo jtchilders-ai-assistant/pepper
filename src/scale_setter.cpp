@@ -15,6 +15,12 @@ std::unique_ptr<Scale_setter> create_scale_setter(const std::string& spec)
   if (spec == "H_Tp^2") {
     return std::make_unique<Htp2_scale_setter>();
   }
+  if (spec == "H_Tp^2/2") {
+    return std::make_unique<Htp2_2_scale_setter>();
+  }
+  if (spec == "H_T^2/2") {
+    return std::make_unique<Ht2_2_scale_setter>();
+  }
   throw std::invalid_argument {"Unknown scale setter: " + spec};
 }
 
@@ -34,4 +40,18 @@ void Fixed_scale_setter::fill_scales(Event_data& evt) const
 void Htp2_scale_setter::fill_scales(Event_data& evt) const
 {
   RUN_KERNEL(htp2_scale_setter_kernel, evt);
+}
+
+/// H_Tp^2 scale setter implementation {{{
+
+void Htp2_2_scale_setter::fill_scales(Event_data& evt) const
+{
+  RUN_KERNEL(htp2_2_scale_setter_kernel, evt);
+}
+
+/// H_Tp^2 scale setter implementation {{{
+
+void Ht2_2_scale_setter::fill_scales(Event_data& evt) const
+{
+  RUN_KERNEL(ht2_2_scale_setter_kernel, evt);
 }
