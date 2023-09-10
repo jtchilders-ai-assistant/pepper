@@ -38,7 +38,6 @@ double MassivePropWeight(double m, double g, double smin, double smax, double s)
 {
   double m2(m * m), mw(m * g);
   double ymax(atan((smin - m2) / mw)), ymin(atan((smax - m2) / mw));
-  double y(atan((s - m2) / mw));
   double w(mw / ((s - m2) * (s - m2) + mw * mw));
   w = (ymin - ymax) / w;
   return 1./w;
@@ -114,8 +113,7 @@ void SChannelMomenta(Vec4 p, double s1, double s2, Vec4& p1, Vec4& p2,
 
 CUDA_CALLABLE
 double SChannelWeight(const Vec4& p1, const Vec4& p2,
-                      double ctmin, double ctmax,
-                      const Vec4& _xref)
+                      double ctmin, double ctmax)
 {
   double massfactor = SqLam((p1+p2).abs2(),p1.abs2(),p2.abs2());
   if (massfactor < 1e-9) return 0.;
@@ -123,7 +121,7 @@ double SChannelWeight(const Vec4& p1, const Vec4& p2,
 }
 
 CUDA_CALLABLE
-double PeakedWeight(double a,double cn,double cxm,double cxp,double res,int k)
+double PeakedWeight(double a,double cn,double cxm,double cxp,int k)
 {
   double ce(1.-cn), w;
   if (ce!=0.) {
@@ -151,10 +149,10 @@ inline void t_channel_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int ii,
   const int nin = 2;
   const int nout = evt.n_ptcl() - nin;
 
-  int irn(0);
+  int irn {0};
 
   double S = e_cms*e_cms;
-  double rtS(sqrt(S)), pt2max(S/4), nnoj{m_type};
+  double rtS(sqrt(S)), pt2max(S/4), nnoj{static_cast<double>(m_type)};
   double weight {2*M_PI/S};
   Vec4 psum {0.,0.,0.,0.};
   for (size_t j{0}; j<2; ++j) {
@@ -167,7 +165,7 @@ inline void t_channel_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int ii,
 	pt2=PeakedDist
 	  (0.,m_alpha,pt2min,pt2max,1,evt.r(ii,irn++));
 	weight*=save_pow(pt2,m_alpha)*
-	  PeakedWeight(0.,m_alpha,pt2min,pt2max,pt2,1);
+	  PeakedWeight(0.,m_alpha,pt2min,pt2max,1);
       } else {
 	if(j==0) {
 	  ++nnoj;
@@ -249,17 +247,17 @@ inline void t_channel_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int ii,
   m_status=pp>0.&&pp<=e_cms;;
   m_status&=pm>0.&&pm<=e_cms;
 
-  const Vec4 xref {1., 1., 0., 0.};
+  //const Vec4 xref {1., 1., 0., 0.};
   if (m_status && m_type == 2) {
 
-    // TODO: Why do we need this twice?
     Vec4 pv = evt.p(ii,2);
 
     // TODO: eventuall, the methods should just accept the event data
     Vec4 p_2 = evt.p(ii, 2);
     Vec4 p_3 = evt.p(ii, 3);
-    SChannelMomenta(pv, ms[2], ms[3], p_2, p_3, evt.r(ii, irn++),
-                    evt.r(ii, irn++), -1, 1);
+    SChannelMomenta(pv, ms[2], ms[3], p_2, p_3, evt.r(ii, irn),
+                    evt.r(ii, irn+1), -1, 1);
+    irn += 2;
 
     evt.e(ii, 2) = p_2[0];
     evt.px(ii, 2) = p_2[1];
@@ -272,7 +270,7 @@ inline void t_channel_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int ii,
     evt.pz(ii, 3) = p_3[3];
 
     weight /= (4 * M_PI * M_PI);
-    weight /= SChannelWeight(p_2, p_3, -1, 1, xref);
+    weight /= SChannelWeight(p_2, p_3, -1, 1);
   }
   evt.x1(ii) = std::abs(-pp / 2 / (e_cms / 2));
   evt.x2(ii) = std::abs(-pm/2 / (e_cms / 2));
