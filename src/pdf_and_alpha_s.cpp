@@ -4,7 +4,6 @@
 #include "event_data.h"
 #if CUDA_FOUND
 #include "LHAPDF/CuPDF.h"
-#include <thrust/device_vector.h>
 #include "device_event_data.cuh"
 #include "pdf_and_alpha_s_kernel.h"
 #endif
@@ -22,7 +21,7 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
     return;
   }
 #if LHAPDF_FOUND
-#if CUDA_FOUND
+#if CUDA_FOUND && defined (CUDA_LHAPDF)
   LHAPDF::setVerbosity(0);
   cuda_pdf = new CuPDF(s.pdfset, s.pdfmember);
   gridpdf  = std::make_unique<LHAPDF::GridPDF>(s.pdfset, s.pdfmember);
@@ -30,10 +29,10 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
   cudaMalloc((void **) &xfx1, s.batch_size * sizeof(double));
   cudaMalloc((void **) &xfx2, s.batch_size * sizeof(double));
   cudaMalloc((void **) &xfx_products, s.batch_size * sizeof(double));
-
   cudaMalloc((void **) &x1, s.batch_size * sizeof(double));
   cudaMalloc((void **) &x2, s.batch_size * sizeof(double));
   cudaMalloc((void **) &scales, s.batch_size * sizeof(double));
+  cudaMalloc((void **) &d_alphas, s.batch_size * sizeof(double));
 
 #else
   xfx1.resize(13);
@@ -76,32 +75,57 @@ void Pdf_and_alpha_s::set_fixed_mu2(double mu2)
 #endif
 }
 
-void Pdf_and_alpha_s::update_couplings(Event_data& evt,
+void Pdf_and_alpha_s::set_fixed_alpha_s(Event_data& evt,
 				       Process& proc) const {
   const auto& flav_proc {proc.current_flavour_process()};
-  if (fixed_alpha_s != -1.0) {
-    // calculate a fixed alpha_s once and apply to all events in the batch
-    const double fac {
-      flav_proc.coupling_factor(alpha_to_g(fixed_alpha_s), g_em)};
-    // If Chili is used, we will push weights to device later, so we update
-    // them on the host for now; if it is not used, we will use
-    // apply_weight_prefactor, which will dispatch to host/device as
-    // appropriate.
-    // Note that this is a workaround for now, while Chili can not be
-    // be run on the device.
-    if (proc.ps_generator().is_host_only()) {
-      for (auto& w_i : evt.h.w)
-        w_i *= fac;
-    }
-    else {
-      evt.apply_weight_prefactor(fac);
-    }
-    for (int i {0}; i < evt.batch_size(); ++i) {
-      evt.alpha_s(i) = fixed_alpha_s;
-    }
-    if (!_pdf_enabled)
-      return;
+  // calculate a fixed alpha_s once and apply to all events in the batch
+  const double fac {
+    flav_proc.coupling_factor(alpha_to_g(fixed_alpha_s), g_em)};
+  // If Chili is used, we will push weights to device later, so we update
+  // them on the host for now; if it is not used, we will use
+  // apply_weight_prefactor, which will dispatch to host/device as
+  // appropriate.
+  // Note that this is a workaround for now, while Chili can not be
+  // be run on the device.
+  if (proc.ps_generator().is_host_only()) {
+    for (auto& w_i : evt.h.w)
+      w_i *= fac;
   }
+  else {
+    evt.apply_weight_prefactor(fac);
+  }
+  for (int i {0}; i < evt.batch_size(); ++i) {
+    evt.alpha_s(i) = fixed_alpha_s;
+  }
+  if (!_pdf_enabled)
+    return;
+}
+
+void Pdf_and_alpha_s::update_couplings(Event_data& evt,
+				       Process& proc) const {
+  
+  const auto& flav_proc {proc.current_flavour_process()};
+  if (fixed_alpha_s != -1.0)
+    set_fixed_alpha_s(evt, proc);
+
+#if CUDA_FOUND && defined (CUDA_LHAPDF)
+  // Do we really need to refill here?
+  if (fixed_mu2 == -1.0) {
+    RUN_KERNEL(fill_alphas_data, evt, scales);
+  } else {
+    RUN_KERNEL(fill_fixed_scale, evt, fixed_mu2);
+  }
+  CUDA_CALL(cudaDeviceSynchronize());
+  
+
+  if (fixed_alpha_s == -1) {
+    cuda_pdf->alphasQ2(scales, d_alphas, evt.batch_size());
+  }
+
+  RUN_KERNEL(compute_coupling_factor_kernel,evt,d_alphas,g_em,flav_proc.n_lepton_pairs());
+  CUDA_CALL(cudaDeviceSynchronize());
+
+#else
 
   if (fixed_mu2 == -1.0)
     evt.pull_scales_from_device();
@@ -121,7 +145,7 @@ void Pdf_and_alpha_s::update_couplings(Event_data& evt,
       evt.alpha_s(i) = alpha_s;
     }
   }
-
+#endif
 }
 
 void Pdf_and_alpha_s::update_weights(Event_data& evt,
@@ -159,7 +183,7 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
   for (int j {0}; j < n_channels; ++j) {
     const auto f1 = flav_proc[j * n_ptcl];
     const auto f2 = flav_proc[j * n_ptcl + 1];
-    //std::cout << "channel["<<j<<"] = " << f1 << " " << f2 << std::endl;
+
     cuda_pdf->xfxQ2(x1, scales, xfx1, f1, evt.batch_size());
     cuda_pdf->xfxQ2(x2, scales, xfx2, f2, evt.batch_size());
     RUN_KERNEL(combine_xfx_products, evt, xfx1, xfx2, xfx_products)

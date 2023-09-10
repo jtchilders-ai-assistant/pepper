@@ -1,8 +1,6 @@
-#pragma once
-#if CUDA_FOUND
-#include <thrust/device_ptr.h>
-#include <thrust/device_vector.h>
-#endif
+#ifndef PEPPER_VEGAS
+#define PEPPER_VEGAS
+
 #include <string>
 #include <vector>
 #include "event_data.h"
@@ -41,3 +39,5 @@ public:
   void WriteOut(const std::string &pid);
   void ReadIn(const std::string &pid);
 };// end of namespace Vegas
+
+#endif

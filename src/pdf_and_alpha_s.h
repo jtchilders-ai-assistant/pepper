@@ -12,11 +12,6 @@
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "LHAPDF/LHAPDF.h"
 #include "LHAPDF/GridPDF.h"
-
-#if CUDA_FOUND
-#include <thrust/device_vector.h>
-#endif
-
 PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 #endif
 
@@ -48,6 +43,8 @@ private:
 
   void update_pdf_weights(Event_data&, Process&) const;
   void update_couplings(Event_data&, Process&) const;
+  void set_fixed_alpha_s(Event_data& , Process& ) const;
+
   /// (always) constant coupling factors
   double g_em;
   /// if fixed_mu2 is zero, event-specific mu2 will be read from event data
@@ -64,6 +61,7 @@ private:
   CuPDF *cuda_pdf;
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
   double *xfx1, *xfx2, *xfx_products;
+  double *d_alphas;
   double *x1, *x2, *scales;
   bool dummy_pdf_enabled {false};
 #else

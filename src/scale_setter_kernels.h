@@ -59,7 +59,7 @@ inline void ht2_2_scale_setter_kernel(KERNEL_EVT_DATA_T& evt, int i)
     return;
   double h_tp {0.0};
   for (int p {2}; p < n_ptcl; p++) {
-    if (is_colour_charged(p))
+    if (is_quark(p) || p == GLUON)
       h_tp += evt.p(i, p).p_perp();
   }
   evt.mu2(i) = h_tp * h_tp / 2.;
