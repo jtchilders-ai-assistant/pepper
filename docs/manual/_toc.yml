@@ -6,6 +6,7 @@ root: intro
 parts:
   - caption: Tutorials
     chapters:
+      - file: tutorials/getting_started
       - file: tutorials/create_your_first_event_sample
   - caption: Topic Guides
     chapters:
@@ -14,6 +15,7 @@ parts:
   - caption: Reference
     chapters:
       - file: reference/cmd_line_interface
+      - file: reference/runcard_options
       - file: reference/api
   - caption: About Pepper
     chapters:
