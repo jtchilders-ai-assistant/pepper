@@ -5,6 +5,7 @@
 #include <map>
 #include <string>
 #include <iostream>
+#include <vector>
 
 #define PEPPER_TIMING_ENABLED 1
 
