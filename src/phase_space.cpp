@@ -27,7 +27,7 @@ create_phase_space_generator(const Settings& s, const Flavour_process& proc)
     return std::make_unique<Chili>(proc, s);
 #endif
   }
-  else if (case_insensitive_equal(s.phase_space_settings.generator, "TCHANNEL")) {
+  else if (case_insensitive_equal(s.phase_space_settings.generator, "Chili(basic)")) {
     return std::make_unique<T_Channel>(proc, s);
   }
   else {
