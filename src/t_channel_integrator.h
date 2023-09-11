@@ -1,45 +1,43 @@
-#ifndef T_CHANNEL_INTEGRATOR
-#define T_CHANNEL_INTEGRATOR
-
+#ifndef PEPPER_T_CHANNEL_INTEGRATOR
+#define PEPPER_T_CHANNEL_INTEGRATOR
 
 #include "config.h"
-#include "event_data.h"
 #include "phase_space.h"
-#include "flavour_process.h"
 #include "vegas.h"
-// Chili includes
-#include "compiler_warning_macros.h"
+
+class Event_data;
+class Flavour_process;
 
 namespace detail {
-struct Cuts_data;
+  struct Cuts_data;
 }
 
-class T_Channel : public Phase_space_generator {
+class T_channel : public Phase_space_generator {
 public:
-  T_Channel(const Flavour_process&, const Settings&);
-  ~T_Channel() override;
+  T_channel(const Flavour_process&, const Settings&);
+  ~T_channel() override;
 
   void init_cuts(const detail::Cuts_data&);
+
   void fill_momenta(Event_data&) const override;
   void update_weights(Event_data&) const override;
-  int n_random_numbers() const override
-  {
-    return 3*(n_ptcl-2)-4+2;
-  }
+
+  int n_random_numbers() const override { return 3 * (n_ptcl - 2) - 4 + 2; }
+
+  void add_training_data(Event_data&) override;
+  void optimise() override;
+  void stop_optimisation() override;
 
   bool is_host_only() const override { return false; }
-  void stop_optimisation();
-  void optimise();
-  void add_training_data(Event_data& evt);
 
-  void write_to_cache(const std::string& procname)
+  void write_to_cache(const std::string& procname) override
   {
     fs::path out_path {Paths::cache + "/t_channel/"};
     fs::create_directories({out_path});
     vegas.WriteOut(out_path.string() + procname + ".vegas");
   }
 
-  void read_from_cache(const std::string& procname)
+  void read_from_cache(const std::string& procname) override
   {
     fs::path out_path {Paths::cache + "/t_channel/"};
     fs::create_directories({out_path});
@@ -62,7 +60,6 @@ private:
 #endif
   std::vector<double> etmin;
   std::vector<double> ms;
-
 };
 
 #endif

@@ -28,7 +28,7 @@ create_phase_space_generator(const Settings& s, const Flavour_process& proc)
 #endif
   }
   else if (case_insensitive_equal(s.phase_space_settings.generator, "Chili(basic)")) {
-    return std::make_unique<T_Channel>(proc, s);
+    return std::make_unique<T_channel>(proc, s);
   }
   else {
     throw std::invalid_argument {"Phase Space Generator " +
@@ -42,7 +42,7 @@ void Phase_space_generator::update_weights_and_train(Event_data& evt)
   update_weights(evt);
 }
 
-void Phase_space_generator::optimise() { return; }
+void Phase_space_generator::optimise() {}
 
 void Phase_space_generator::add_training_data(Event_data& evt)
 {
@@ -51,7 +51,7 @@ void Phase_space_generator::add_training_data(Event_data& evt)
 
 void Phase_space_generator::stop_optimisation() { should_optimise = false; }
 
-void Phase_space_generator::set_fixed_momenta(std::vector<Vec4>)
+void Phase_space_generator::set_fixed_momenta(const std::vector<Vec4>&)
 {
   ERROR("Fixed momenta are not supported by this phase-space generator "
         "interface. Abort.");

@@ -63,9 +63,9 @@ public:
   void update_weights (Event_data &) const override;
 
   // This is only useful for testing purposes.
-  void set_fixed_momenta(std::vector<Vec4> mom) override
+  void set_fixed_momenta(const std::vector<Vec4>& mom) override
   {
-    fixed_momenta = std::move(mom);
+    fixed_momenta = mom;
   }
 
   int n_random_numbers() const override

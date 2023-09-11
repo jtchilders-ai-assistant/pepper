@@ -1,12 +1,14 @@
-#include "phase_space.h"
+#include "t_channel_integrator.h"
 #include "config.h"
+#include "event_data.h"
+#include "flavour_process.h"
+#include "phase_space.h"
 #include "print.h"
 #include "settings.h"
-#include "utilities.h"
-#include "t_channel_integrator.h"
 #include "t_channel_kernel.h"
+#include "utilities.h"
 
-T_Channel::T_Channel(const Flavour_process& proc, const Settings& s)
+T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   : Phase_space_generator {s.e_cms},
     n_ptcl {proc.n_ptcl()},
     vegas {n_random_numbers(), 100, 1}
@@ -40,7 +42,7 @@ T_Channel::T_Channel(const Flavour_process& proc, const Settings& s)
 #endif
 }
 
-T_Channel::~T_Channel()
+T_channel::~T_channel()
 {
   CUDA_CALL(cudaFree(data));
   Timing::register_duration("Vegas mapping duration", vegas_map_duration);
@@ -48,7 +50,7 @@ T_Channel::~T_Channel()
                             vegas_weight_duration);
 }
 
-void T_Channel::init_cuts(const detail::Cuts_data& _data)
+void T_channel::init_cuts(const detail::Cuts_data& _data)
 {
 #if CUDA_FOUND
   CUDA_CALL(cudaMalloc((void**)&data, sizeof(detail::Cuts_data)));
@@ -59,7 +61,7 @@ void T_Channel::init_cuts(const detail::Cuts_data& _data)
 #endif
 }
 
-void T_Channel::fill_momenta(Event_data& evt) const
+void T_channel::fill_momenta(Event_data& evt) const
 {
   Timer timer;
   vegas.GeneratePoint(evt);
@@ -75,21 +77,21 @@ void T_Channel::fill_momenta(Event_data& evt) const
   vegas_map_duration += timer.elapsed();
 }
 
-void T_Channel::add_training_data(Event_data& evt)
+void T_channel::add_training_data(Event_data& evt)
 {
 #if !CUDA_FOUND
   vegas.AddPoint(evt);
 #endif
 }
 
-void T_Channel::optimise()
+void T_channel::optimise()
 {
 #if !CUDA_FOUND
   vegas.Optimize();
 #endif
 }
 
-void T_Channel::update_weights(Event_data& evt) const
+void T_channel::update_weights(Event_data& evt) const
 {
   Timer timer;
   vegas.GenerateWeight(evt);
@@ -97,7 +99,7 @@ void T_Channel::update_weights(Event_data& evt) const
   vegas_weight_duration += timer.elapsed();
 }
 
-void T_Channel::stop_optimisation()
+void T_channel::stop_optimisation()
 {
   should_optimise = false;
 #if !CUDA_FOUND
