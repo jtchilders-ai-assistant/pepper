@@ -3,7 +3,6 @@
 
 #include "device_event_data.cuh"
 #include "event_data.h"
-#include "compiler_warning_macros.h"
 #include "kernel_macros.h"
 
 CUDA_CALLABLE
