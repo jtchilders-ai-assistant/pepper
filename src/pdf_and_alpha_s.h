@@ -55,7 +55,7 @@ private:
 #if LHAPDF_FOUND
 #if CUDA_FOUND
 
-  void update_xfx(Ptcl_num, double*, double*, double*) const;
+  void update_xfx(Ptcl_num, double, double, std::vector<double>&) const;
 
   // TODO: CuPDF should be in LHAPDF namespace
   CuPDF *cuda_pdf;

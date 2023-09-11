@@ -140,7 +140,7 @@ void Device_event_data::update_device_data()
   data._me_real = thrust::raw_pointer_cast(&me_real[0]);
   data._me_imag = thrust::raw_pointer_cast(&me_imag[0]);
   data._me2 = thrust::raw_pointer_cast(&me2[0]);
-  data._flav_channels = thrust::raw_pointer_cast(flav_channelsm[0]);
+  data._flav_channels = thrust::raw_pointer_cast(&flav_channels[0]);
   CUDA_CALL(cudaMalloc((void**)&d, sizeof(D_device_event_data)));
   CUDA_CALL(cudaMemcpy(d, &data, sizeof(D_device_event_data),
                        cudaMemcpyHostToDevice));
