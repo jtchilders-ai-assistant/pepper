@@ -177,6 +177,16 @@ void Generator::find_active_helicity_configurations()
 void Generator::fill_rng(Event_data& _evt)
 {
   rng.fill(_evt);
+#if CUDA_FOUND && !(defined CUDA_LHAPDF)
+  // In case the CUDA LHAPDF version is not used, we should fall back to
+  // the CPU LHAPDF version
+  if (proc.n_procs() > 1 || pdf_and_alpha_s.pdf_enabled()) {
+    WARN_ONCE("Pulling random numbers from device due to missing device "
+              "implementation.");
+    evt.pull_random_numbers_from_device();
+  }
+#endif
+
 }
 
 void Generator::fill_momenta_and_apply_cuts(Event_data& _evt)

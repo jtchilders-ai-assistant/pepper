@@ -103,7 +103,7 @@ void Pdf_and_alpha_s::set_fixed_alpha_s(Event_data& evt,
 
 void Pdf_and_alpha_s::update_couplings(Event_data& evt,
 				       Process& proc) const {
-  
+
   const auto& flav_proc {proc.current_flavour_process()};
   if (fixed_alpha_s != -1.0)
     set_fixed_alpha_s(evt, proc);
@@ -116,7 +116,6 @@ void Pdf_and_alpha_s::update_couplings(Event_data& evt,
     RUN_KERNEL(fill_fixed_scale, evt, fixed_mu2);
   }
   CUDA_CALL(cudaDeviceSynchronize());
-  
 
   if (fixed_alpha_s == -1) {
     cuda_pdf->alphasQ2(scales, d_alphas, evt.batch_size());
@@ -158,8 +157,7 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
   if( fixed_alpha_s != -1 && !_pdf_enabled)
     return;
 
-#if LHAPDF_FOUND
-#if CUDA_FOUND
+#if LHAPDF_FOUND && CUDA_FOUND
   // TODO: should create LHAPDF Flag indicating that there is CUDA version
   const int n_ptcl {flav_proc.n_ptcl()};
   const int n_channels {flav_proc.n_channels()};
@@ -261,17 +259,8 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
     evt.push_weights_to_device();
   }
 #endif
-#endif
 }
 
-#if LHAPDF_FOUND
-#if CUDA_FOUND
-void Pdf_and_alpha_s::update_xfx(Ptcl_num p, double *x, double *mu2,
-                                 double* xfx) const
-{
-  return;
-}
-#else
 void Pdf_and_alpha_s::update_xfx(Ptcl_num p, double x, double mu2,
                                  std::vector<double>& xfx) const
 {
@@ -286,5 +275,3 @@ void Pdf_and_alpha_s::update_xfx(Ptcl_num p, double x, double mu2,
     gridpdf->xfxQ2(x, mu2, xfx);
   }
 }
-#endif
-#endif

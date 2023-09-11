@@ -138,8 +138,6 @@ if (VCL_ENABLED)
   )
 endif()
 
-#include_directories(LHAPDF)
-
 add_library(pepperlib ${PEPPER_LIB_SOURCES})
 
 target_link_libraries(pepperlib argparse)
