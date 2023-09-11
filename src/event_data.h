@@ -459,6 +459,12 @@ void configure_weight_and_me2_storage(T& data)
 }
 
 template <typename T>
+void configure_flavour_channel_storage(T& data)
+{
+  data.w.resize(data.flav_channels, 1.0);
+}
+
+template <typename T>
 void configure_scale_storage(T& data)
 {
   data.mu2.resize(data.batch_size, 1.0);

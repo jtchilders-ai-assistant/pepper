@@ -74,10 +74,10 @@ inline void compute_coupling_factor_kernel(KERNEL_EVT_DATA_T& evt, int i,
 DEFINE_CUDA_KERNEL_NARGS_3(compute_coupling_factor_kernel, double*, alphas,
 			   double, g_em, int, _n_lepton_pairs)
 
-/* CUDA_CALLABLE */
-/* inline void reset_flavour_channel(KERNEL_EVT_DATA_T& evt, int i) { */
-/*   evt.set_flav_channel(i,-1); */
-/* } */
-/* DEFINE_CUDA_KERNEL_NARGS_0(reset_flavour_channel) */
+CUDA_CALLABLE
+inline void reset_flavour_channel(KERNEL_EVT_DATA_T& evt, int i) {
+  evt.set_flav_channel(i,-1);
+}
+DEFINE_CUDA_KERNEL_NARGS_0(reset_flavour_channel)
 
 #endif

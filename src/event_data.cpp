@@ -72,7 +72,7 @@ void Event_data::initialise_host_data(const Process& proc_group,
   // allocate the storage here, unconditionally. Note that this will change
   // later, when we begin supporting a version of LHAPDF that runs on the
   // device.
-  h.flav_channels.resize(_batch_size, 0);
+  detail::configure_flavour_channel_storage(h);
 }
 
 #if !CUDA_FOUND

@@ -95,9 +95,7 @@ struct D_device_event_data {
   double* _me_real;
   double* _me_imag;
   double* _me2;
-
-  // Flavour channels
-  int* flav_channels;
+  int* _flav_channels;
 
   CUDA_CALLABLE int n_helicity_blocks() const { return _n_helicity_blocks; }
   CUDA_CALLABLE int n_ptcl() const { return _n_ptcl; }
@@ -387,6 +385,15 @@ struct D_device_event_data {
   CUDA_CALLABLE double helicity_selection_weight(int idx) const
   {
     return _hel_selection_weights[idx];
+  }
+
+  CUDA_CALLABLE int flav_channel(int evt) const
+  {
+    return _flav_channels[evt];
+  }
+  CUDA_CALLABLE void set_flav_channel(int evt, int i)
+  {
+    _flav_channels[evt] = i;
   }
 
   CUDA_CALLABLE double& me_real(int evt, int perm)
