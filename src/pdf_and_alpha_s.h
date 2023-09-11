@@ -24,7 +24,11 @@ public:
   ~Pdf_and_alpha_s();
   bool pdf_enabled() const { return _pdf_enabled; }
   void set_fixed_mu2(double mu2);
+  void update_scales(Event_data&, Process&) const;
+  void update_coupling(Event_data&, Process&) const;
+  void update_pdf(Event_data&, Process&) const;
   void update_weights(Event_data&, Process&) const;
+
   int lhapdf_id() const
   {
 #if LHAPDF_FOUND

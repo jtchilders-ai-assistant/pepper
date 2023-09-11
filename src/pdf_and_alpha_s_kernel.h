@@ -6,21 +6,14 @@
 #include "kernel_macros.h"
 
 CUDA_CALLABLE
-inline void fill_pdf_data_kernel(KERNEL_EVT_DATA_T& evt, int i,
+inline void prepare_pdf_data_kernel(KERNEL_EVT_DATA_T& evt, int i,
                                  double *x1, double *x2, double *scale) {
   x1[i] = evt.x1(i);
   x2[i] = evt.x2(i);
   scale[i] = evt.mu2(i);
-}
-DEFINE_CUDA_KERNEL_NARGS_3(fill_pdf_data_kernel, double*, x1, double*, x2, double*, scale)
-
-CUDA_CALLABLE
-inline void reset_xfx_products(KERNEL_EVT_DATA_T&, int i,
-                               double* xfx_prods) {
   xfx_prods[i] = 0;
 }
-DEFINE_CUDA_KERNEL_NARGS_1(reset_xfx_products, double*, xfx_prods)
-
+DEFINE_CUDA_KERNEL_NARGS_3(prepare_pdf_data_kernel, double*, x1, double*, x2, double*, scale)
 
 CUDA_CALLABLE
 inline void combine_xfx_products(KERNEL_EVT_DATA_T&, int i,
@@ -48,13 +41,13 @@ CUDA_CALLABLE
 inline void fill_fixed_scale(KERNEL_EVT_DATA_T& evt, int i, double *scales,
 			     double fixed_scale) {
   evt.mu2(i) = fixed_scale;
-  scales[i] = fixed_scale;
+  //scales[i] = fixed_scale;
 }
 DEFINE_CUDA_KERNEL_NARGS_2(fill_fixed_scale, double*, scales, double, fixed_scale)
 
 CUDA_CALLABLE
 inline void compute_coupling_factor_kernel(KERNEL_EVT_DATA_T& evt, int i,
-					   double *alphas, double g_em, 
+					   double *alphas, double g_em,
 					   int _n_lepton_pairs) {
   // directly taken from Flavour_process::coupling_factor
   const double g_s {sqrt(4.0*M_PI*alphas[i])};

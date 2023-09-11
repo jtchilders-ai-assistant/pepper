@@ -80,6 +80,29 @@ Pdf_and_alpha_s::~Pdf_and_alpha_s()
                     update_couplings_duration);
 }
 
+void Pdf_and_alpha_s::update_weights(Event_data& evt,
+				     Process& proc) const {
+  Timer timer;
+
+  // Scales
+  // TODO: obsolete, should be done by scale-setter
+  update_scales(evt,proc);
+
+  // couplings
+  if (fixed_alpha_s != -1.0) {
+    set_fixed_alpha_s(evt, proc);
+  } else {
+    update_couplings(evt, proc);
+  }
+  update_couplings_duration += timer.elapsed();
+  timer.reset();
+
+  // Pdfs
+  if(_pdf_enabled)
+    update_pdf(evt,proc);
+  fill_pdf_duration += timer.elapsed();
+}
+
 void Pdf_and_alpha_s::set_fixed_mu2(double mu2)
 {
   fixed_mu2 = mu2;
@@ -120,36 +143,17 @@ void Pdf_and_alpha_s::update_couplings(Event_data& evt,
 				       Process& proc) const {
 
   const auto& flav_proc {proc.current_flavour_process()};
-  
-  if (fixed_alpha_s != -1.0) {
-    set_fixed_alpha_s(evt, proc);
-    // if a fixed alpha_s is applied, and there should be no PDF, we can return
-    if (!_pdf_enabled)
-      return;
-  }
 
-#if CUDA_FOUND && defined (CUDA_LHAPDF)
-  // TODO: Do we really need to refill here?
-  // Set scales, this needs to happen also for fixed alphas, since the scale is also used in the pdf
-  if (fixed_mu2 != -1.0) {
-    RUN_KERNEL(fill_fixed_scale, evt, scales, fixed_mu2);
-  } else  {
-    RUN_KERNEL(fill_alphas_data, evt, scales);
-  }
+#if CUDA_FOUND && defined(CUDA_LHAPDF)
+
+  RUN_KERNEL(fill_alphas_data, evt, scales);
   CUDA_CALL(cudaDeviceSynchronize());
 
-  // If the coupling is not fixed, also apply coupling
-  if (fixed_alpha_s == -1) {
-    cuda_pdf->alphasQ2(scales, d_alphas, evt.batch_size());
-    RUN_KERNEL(compute_coupling_factor_kernel,evt,d_alphas,g_em,flav_proc.n_lepton_pairs());
-  } else {
-    
-    //RUN_KERNEL(compute_fixed_coupling_factor_kernel,evt,
-    //fixed_alpha_s,g_em,flav_proc.n_lepton_pairs());
-  }
-  
+  cuda_pdf->alphasQ2(scales, d_alphas, evt.batch_size());
+  RUN_KERNEL(compute_coupling_factor_kernel,evt,d_alphas,g_em,
+	     flav_proc.n_lepton_pairs());
   CUDA_CALL(cudaDeviceSynchronize());
-  
+
 #else
 
   if (fixed_mu2 == -1.0)
@@ -160,48 +164,43 @@ void Pdf_and_alpha_s::update_couplings(Event_data& evt,
       continue;
 
     // get dynamic or fixed mu2 value
+    // this is in principle not necessary, since evt.mu2(i) would also
+    // contain the fixed scale, but saves an memory in case LHAPDF
+    // has not been found
     const double mu2 {(fixed_mu2 == -1.0) ? evt.mu2(i) : fixed_mu2};
 
-    if (fixed_alpha_s == -1.0) {
-      // evaluate alpha_s and apply
-      const double alpha_s {gridpdf->alphasQ2(mu2)};
-      const double fac {flav_proc.coupling_factor(alpha_to_g(alpha_s), g_em)};
-      evt.w(i) *= fac;
-      evt.alpha_s(i) = alpha_s;
-    }
+    // evaluate alpha_s and apply
+    const double alpha_s {gridpdf->alphasQ2(mu2)};
+    const double fac {flav_proc.coupling_factor(alpha_to_g(alpha_s), g_em)};
+    evt.w(i) *= fac;
+    evt.alpha_s(i) = alpha_s;
   }
 #endif
 }
 
-void Pdf_and_alpha_s::update_weights(Event_data& evt,
-                                     Process& proc) const
+void Pdf_and_alpha_s::update_scales(Event_data& evt,
+				    Process& proc) const
 {
-  Timer timer;
+  (void)proc;
+  // Scales will be filled by scale-setter unless the scale is fixed
+  // #if LHAPDF_FOUND && CUDA_FOUND
+  //   if(fixed_mu2 != -1.0) {
+  //     RUN_KERNEL(fill_fixed_scale, evt, scales, fixed_mu2);
+  //   }
+  //   CUDA_CALL(cudaDeviceSynchronize());
+  // #endif
+}
+
+void Pdf_and_alpha_s::update_pdf(Event_data& evt,
+				 Process& proc) const
+{
   const auto& flav_proc {proc.current_flavour_process()};
-  update_couplings(evt, proc);
-
-  // if a fixed alpha_s is applied, and there should be no PDF, we can return
-  if( fixed_alpha_s != -1 && !_pdf_enabled)
-    return;
-  update_couplings_duration += timer.elapsed();
-  timer.reset();
-
-#if LHAPDF_FOUND && CUDA_FOUND
-  // TODO: should create LHAPDF Flag indicating that there is CUDA version
   const int n_ptcl {flav_proc.n_ptcl()};
   const int n_channels {flav_proc.n_channels()};
 
-  // if (evt.w(i) == 0.0)
-  //   continue;
+#if LHAPDF_FOUND && CUDA_FOUND
 
-  if (!_pdf_enabled)
-    return;
-
-  // combine into single prepare kernel
-  RUN_KERNEL(fill_pdf_data_kernel, evt, x1, x2, scales);
-  CUDA_CALL(cudaDeviceSynchronize());
-
-  RUN_KERNEL(reset_xfx_products, evt, xfx_products);
+  RUN_KERNEL(prepare_pdf_data_kernel, evt, x1, x2, scales);
   CUDA_CALL(cudaDeviceSynchronize());
 
   for (int j {0}; j < n_channels; ++j) {
@@ -212,15 +211,13 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
     RUN_KERNEL(combine_xfx_products, evt, xfx1, xfx2, xfx_products);
   }
 
+  // TODO: Still need to implement flavour selection
   // RUN_KERNEL(reset_flavour_channel, evt);
-
-  CUDA_CALL(cudaDeviceSynchronize());
+  // CUDA_CALL(cudaDeviceSynchronize());
 
   RUN_KERNEL(apply_pdf_to_weight, evt, xfx_products);
   CUDA_CALL(cudaDeviceSynchronize());
 #else
-  const int n_ptcl {flav_proc.n_ptcl()};
-  const int n_channels {flav_proc.n_channels()};
   xfx_products.resize(n_channels);
   // NOTE: For now, both PDF weights and flavour process sampling are
   // host-only. This will change as soon as we begin supporting a
@@ -236,6 +233,9 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
     evt.pull_weights_from_device();
   }
 
+  if (fixed_mu2 == -1.0)
+    evt.pull_scales_from_device();
+
   for (int i {0}; i < evt.batch_size(); ++i) {
     if (evt.w(i) == 0.0)
       continue;
@@ -246,7 +246,7 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
     const double x1 {evt.x1(i)};
     const double x2 {evt.x2(i)};
 
-    if (!_pdf_enabled || (x1 == 1.0 && x2 == 1.0))
+    if (x1 == 1.0 && x2 == 1.0)
       continue;
 
     update_xfx(flav_proc[0], x1, mu2, xfx1);
@@ -284,7 +284,6 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
     evt.push_weights_to_device();
   }
 #endif
-  fill_pdf_duration += timer.elapsed();
 }
 
 void Pdf_and_alpha_s::update_xfx(Ptcl_num p, double x, double mu2,
