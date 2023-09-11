@@ -7,13 +7,14 @@
 
 CUDA_CALLABLE
 inline void prepare_pdf_data_kernel(KERNEL_EVT_DATA_T& evt, int i,
-                                 double *x1, double *x2, double *scale) {
+				    double *x1, double *x2, double *scale, double* xfx_prods) {
   x1[i] = evt.x1(i);
   x2[i] = evt.x2(i);
   scale[i] = evt.mu2(i);
   xfx_prods[i] = 0;
 }
-DEFINE_CUDA_KERNEL_NARGS_3(prepare_pdf_data_kernel, double*, x1, double*, x2, double*, scale)
+DEFINE_CUDA_KERNEL_NARGS_4(prepare_pdf_data_kernel, double*, x1, double*, x2, double*, scale,
+			   double*, xfx_prods)
 
 CUDA_CALLABLE
 inline void combine_xfx_products(KERNEL_EVT_DATA_T&, int i,
@@ -34,6 +35,7 @@ CUDA_CALLABLE
 inline void fill_alphas_data(KERNEL_EVT_DATA_T& evt, int i,
 			     double* scales) {
   scales[i] = evt.mu2(i);
+  
 }
 DEFINE_CUDA_KERNEL_NARGS_1(fill_alphas_data, double*, scales)
 
@@ -53,6 +55,7 @@ inline void compute_coupling_factor_kernel(KERNEL_EVT_DATA_T& evt, int i,
   const double g_s {sqrt(4.0*M_PI*alphas[i])};
   const double fac1 {std::pow(g_s, 2 * (evt.n_ptcl() - 2 * _n_lepton_pairs) - 4)};
   const double fac {fac1*std::pow(g_em, 4 * _n_lepton_pairs)};
+
 
   // TODO: remove once LHAPDF is properly debugged
   if(isnan(fac)||isinf(fac)) {

@@ -98,8 +98,9 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
   timer.reset();
 
   // Pdfs
-  if(_pdf_enabled)
+  if(_pdf_enabled) {
     update_pdf(evt,proc);
+  }
   fill_pdf_duration += timer.elapsed();
 }
 
@@ -143,12 +144,10 @@ void Pdf_and_alpha_s::update_couplings(Event_data& evt,
 				       Process& proc) const {
 
   const auto& flav_proc {proc.current_flavour_process()};
-
 #if CUDA_FOUND && defined(CUDA_LHAPDF)
-
   RUN_KERNEL(fill_alphas_data, evt, scales);
   CUDA_CALL(cudaDeviceSynchronize());
-
+  
   cuda_pdf->alphasQ2(scales, d_alphas, evt.batch_size());
   RUN_KERNEL(compute_coupling_factor_kernel,evt,d_alphas,g_em,
 	     flav_proc.n_lepton_pairs());
@@ -183,12 +182,12 @@ void Pdf_and_alpha_s::update_scales(Event_data& evt,
 {
   (void)proc;
   // Scales will be filled by scale-setter unless the scale is fixed
-  // #if LHAPDF_FOUND && CUDA_FOUND
-  //   if(fixed_mu2 != -1.0) {
-  //     RUN_KERNEL(fill_fixed_scale, evt, scales, fixed_mu2);
-  //   }
-  //   CUDA_CALL(cudaDeviceSynchronize());
-  // #endif
+#if LHAPDF_FOUND && CUDA_FOUND
+  if(fixed_mu2 != -1.0) {
+    RUN_KERNEL(fill_fixed_scale, evt, scales, fixed_mu2);
+  }
+  CUDA_CALL(cudaDeviceSynchronize());
+#endif
 }
 
 void Pdf_and_alpha_s::update_pdf(Event_data& evt,
@@ -200,7 +199,7 @@ void Pdf_and_alpha_s::update_pdf(Event_data& evt,
 
 #if LHAPDF_FOUND && CUDA_FOUND
 
-  RUN_KERNEL(prepare_pdf_data_kernel, evt, x1, x2, scales);
+  RUN_KERNEL(prepare_pdf_data_kernel, evt, x1, x2, scales,xfx_products);
   CUDA_CALL(cudaDeviceSynchronize());
 
   for (int j {0}; j < n_channels; ++j) {

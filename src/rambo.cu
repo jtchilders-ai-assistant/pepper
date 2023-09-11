@@ -25,4 +25,5 @@ void Rambo::fill_fixed_momenta(Event_data& evt) const
                  evt.d->pz.begin() + (p + 1) * evt.batch_size(),
                  fixed_momenta[p][3]);
   }
+  evt.push_weights_to_device();
 }
