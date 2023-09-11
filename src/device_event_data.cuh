@@ -56,6 +56,7 @@ struct Device_event_data {
   thrust::device_vector<double> hel_selection_weights;
   thrust::device_vector<double> me_real, me_imag;
   thrust::device_vector<double> me2;
+  thrust::device_vector<int> flav_channels;
 
   D_device_event_data* d;
 };
@@ -94,6 +95,9 @@ struct D_device_event_data {
   double* _me_real;
   double* _me_imag;
   double* _me2;
+
+  // Flavour channels
+  int* flav_channels;
 
   CUDA_CALLABLE int n_helicity_blocks() const { return _n_helicity_blocks; }
   CUDA_CALLABLE int n_ptcl() const { return _n_ptcl; }

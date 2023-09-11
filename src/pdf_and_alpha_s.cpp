@@ -186,16 +186,7 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
     RUN_KERNEL(combine_xfx_products, evt, xfx1, xfx2, xfx_products);
   }
 
-  RUN_KERNEL(reset_flavour_channel, evt);
-    // const double r {evt.r_flav_proc()};
-    // double selector {0.0};
-    // for (int j {0}; j < n_channels; ++j) {
-    //   selector += xfx_products[j] / xfx_products_sum;
-    //   if (selector > r) {
-    //     evt.set_flav_channel(i, j);
-    //     break;
-    //   }
-    // }
+  // RUN_KERNEL(reset_flavour_channel, evt);
 
   CUDA_CALL(cudaDeviceSynchronize());
 
