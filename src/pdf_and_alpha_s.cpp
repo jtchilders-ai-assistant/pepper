@@ -120,6 +120,7 @@ void Pdf_and_alpha_s::update_couplings(Event_data& evt,
 				       Process& proc) const {
 
   const auto& flav_proc {proc.current_flavour_process()};
+  
   if (fixed_alpha_s != -1.0) {
     set_fixed_alpha_s(evt, proc);
     // if a fixed alpha_s is applied, and there should be no PDF, we can return
@@ -128,21 +129,27 @@ void Pdf_and_alpha_s::update_couplings(Event_data& evt,
   }
 
 #if CUDA_FOUND && defined (CUDA_LHAPDF)
-  // Do we really need to refill here?
-  if (fixed_mu2 == -1.0) {
+  // TODO: Do we really need to refill here?
+  // Set scales, this needs to happen also for fixed alphas, since the scale is also used in the pdf
+  if (fixed_mu2 != -1.0) {
+    RUN_KERNEL(fill_fixed_scale, evt, scales, fixed_mu2);
+  } else  {
     RUN_KERNEL(fill_alphas_data, evt, scales);
-  } else {
-    RUN_KERNEL(fill_fixed_scale, evt, fixed_mu2);
   }
   CUDA_CALL(cudaDeviceSynchronize());
 
+  // If the coupling is not fixed, also apply coupling
   if (fixed_alpha_s == -1) {
     cuda_pdf->alphasQ2(scales, d_alphas, evt.batch_size());
+    RUN_KERNEL(compute_coupling_factor_kernel,evt,d_alphas,g_em,flav_proc.n_lepton_pairs());
+  } else {
+    
+    //RUN_KERNEL(compute_fixed_coupling_factor_kernel,evt,
+    //fixed_alpha_s,g_em,flav_proc.n_lepton_pairs());
   }
-
-  RUN_KERNEL(compute_coupling_factor_kernel,evt,d_alphas,g_em,flav_proc.n_lepton_pairs());
+  
   CUDA_CALL(cudaDeviceSynchronize());
-
+  
 #else
 
   if (fixed_mu2 == -1.0)
@@ -190,8 +197,6 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
   if (!_pdf_enabled)
     return;
 
-  // get dynamic or fixed mu2 value
-  // const double mu2 {(fixed_mu2 == -1.0) ? evt.mu2(i) : fixed_mu2};
   // combine into single prepare kernel
   RUN_KERNEL(fill_pdf_data_kernel, evt, x1, x2, scales);
   CUDA_CALL(cudaDeviceSynchronize());

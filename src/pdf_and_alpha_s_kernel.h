@@ -45,11 +45,12 @@ inline void fill_alphas_data(KERNEL_EVT_DATA_T& evt, int i,
 DEFINE_CUDA_KERNEL_NARGS_1(fill_alphas_data, double*, scales)
 
 CUDA_CALLABLE
-inline void fill_fixed_scale(KERNEL_EVT_DATA_T& evt, int i,
-			     double scale) {
-  evt.mu2(i) = scale;
+inline void fill_fixed_scale(KERNEL_EVT_DATA_T& evt, int i, double *scales,
+			     double fixed_scale) {
+  evt.mu2(i) = fixed_scale;
+  scales[i] = fixed_scale;
 }
-DEFINE_CUDA_KERNEL_NARGS_1(fill_fixed_scale, double, scale)
+DEFINE_CUDA_KERNEL_NARGS_2(fill_fixed_scale, double*, scales, double, fixed_scale)
 
 CUDA_CALLABLE
 inline void compute_coupling_factor_kernel(KERNEL_EVT_DATA_T& evt, int i,
@@ -71,6 +72,29 @@ inline void compute_coupling_factor_kernel(KERNEL_EVT_DATA_T& evt, int i,
   // evt.alpha_s(i) = alphas[i];
 }
 DEFINE_CUDA_KERNEL_NARGS_3(compute_coupling_factor_kernel, double*, alphas,
+			   double, g_em, int, _n_lepton_pairs)
+
+
+CUDA_CALLABLE
+inline void compute_fixed_coupling_factor_kernel(KERNEL_EVT_DATA_T& evt, int i,
+						 double alphas, double g_em, 
+						 int _n_lepton_pairs) {
+  // directly taken from Flavour_process::coupling_factor
+  const double g_s {sqrt(4.0*M_PI*alphas)};
+  const double fac1 {std::pow(g_s, 2 * (evt.n_ptcl() - 2 * _n_lepton_pairs) - 4)};
+  const double fac {fac1*std::pow(g_em, 4 * _n_lepton_pairs)};
+
+  // TODO: remove once LHAPDF is properly debugged
+  if(isnan(fac)||isinf(fac)) {
+    return;
+  }
+  if(evt.w(i) != 0)
+    evt.w(i) *= fac;
+
+  // TODO: Should add this to device event data
+  // evt.alpha_s(i) = alphas[i];
+}
+DEFINE_CUDA_KERNEL_NARGS_3(compute_fixed_coupling_factor_kernel, double, alphas,
 			   double, g_em, int, _n_lepton_pairs)
 
 CUDA_CALLABLE

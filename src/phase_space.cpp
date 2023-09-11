@@ -23,6 +23,10 @@ create_phase_space_generator(const Settings& s, const Flavour_process& proc)
     throw std::invalid_argument {"Can not use Chili as phase space generator "
                                  "because it has not been found"
                                  " at configuration."};
+#elif CUDA_FOUND
+    INFO("Falling back to Chili(basic) phase-space generator because"
+	 " Chili is not fully avaiable on the GPU yet");
+    return std::make_unique<T_channel>(proc, s);
 #else
     return std::make_unique<Chili>(proc, s);
 #endif
