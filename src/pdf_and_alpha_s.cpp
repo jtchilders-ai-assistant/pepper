@@ -181,11 +181,22 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
   for (int j {0}; j < n_channels; ++j) {
     const auto f1 = flav_proc[j * n_ptcl];
     const auto f2 = flav_proc[j * n_ptcl + 1];
-
     cuda_pdf->xfxQ2(x1, scales, xfx1, f1, evt.batch_size());
     cuda_pdf->xfxQ2(x2, scales, xfx2, f2, evt.batch_size());
-    RUN_KERNEL(combine_xfx_products, evt, xfx1, xfx2, xfx_products)
+    RUN_KERNEL(combine_xfx_products, evt, xfx1, xfx2, xfx_products);
   }
+
+  RUN_KERNEL(reset_flavour_channel, evt);
+    // const double r {evt.r_flav_proc()};
+    // double selector {0.0};
+    // for (int j {0}; j < n_channels; ++j) {
+    //   selector += xfx_products[j] / xfx_products_sum;
+    //   if (selector > r) {
+    //     evt.set_flav_channel(i, j);
+    //     break;
+    //   }
+    // }
+
   CUDA_CALL(cudaDeviceSynchronize());
 
   RUN_KERNEL(apply_pdf_to_weight, evt, xfx_products);
