@@ -53,6 +53,7 @@ void Rambo::fill_fixed_momenta(Event_data& evt) const
       evt.px(i, p) = fixed_momenta[p][1];
       evt.py(i, p) = fixed_momenta[p][2];
       evt.pz(i, p) = fixed_momenta[p][3];
+      evt.w(i) = 1;
     }
   }
 }

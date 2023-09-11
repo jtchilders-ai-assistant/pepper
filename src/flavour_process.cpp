@@ -129,11 +129,8 @@ double Flavour_process::averaging_factor(const Helicity_settings& hel_settings) 
 
 double Flavour_process::coupling_factor(double g_s, double g_em) const
 {
-  double fac1 {std::pow(g_s, 2 * (n - 2 * _n_lepton_pairs) - 4)};
-  double fac {fac1*std::pow(g_em, 4 * _n_lepton_pairs)};
-  std::cout << "  --> g2   " << g_s << std::endl;
-  std::cout << "  --> fac1 " << fac1 << std::endl;
-  std::cout << "  --> fac2 " << fac << std::endl;
+  double fac {std::pow(g_s, 2 * (n - 2 * _n_lepton_pairs) - 4)};
+  fac *= std::pow(g_em, 4 * _n_lepton_pairs);
   return fac;
 }
 

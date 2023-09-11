@@ -102,8 +102,8 @@ set(PEPPER_LIB_SOURCES
   timing.h
   timing.cpp
   floating_point_comparisons.h
-  Vegas.cpp
-  Vegas.h
+  vegas.cpp
+  vegas.h
   unweighter.h
   unweighter.cpp
   unweight_kernel.h
@@ -170,7 +170,7 @@ if (CUDA_FOUND)
     weyl.cpp
     t_channel_integrator.cpp
     pdf_and_alpha_s.cpp
-    Vegas.cpp
+    vegas.cpp
     PROPERTIES LANGUAGE CUDA)
   # The following is a workaround. Currently, we need to compile generator.cpp
   # with the host compiler. But since it includes Thrust headers (via rng.h),

@@ -1,4 +1,4 @@
-#include "Vegas.h"
+#include "vegas.h"
 #include "vegas_kernel.h"
 
 #include <iostream>
@@ -204,7 +204,7 @@ void Vegas::ReadIn(const std::string &pid)
 
 void Vegas::Push_grid_to_device() {
   // TODO: I'm sure this could be done nicely using thrust::vectors
-  // but I failed :(
+  // but I failed 
 #if CUDA_FOUND
   for (int i=0;i<m_dim;i++) {
     double *src = &(p_xi[i][0]);

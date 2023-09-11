@@ -6,7 +6,7 @@
 #include "event_data.h"
 #include "phase_space.h"
 #include "flavour_process.h"
-#include "Vegas.h"
+#include "vegas.h"
 // Chili includes
 #include "compiler_warning_macros.h"
 
