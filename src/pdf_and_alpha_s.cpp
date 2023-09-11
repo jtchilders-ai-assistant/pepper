@@ -5,7 +5,10 @@
 #include "timing.h"
 
 #if CUDA_FOUND
+#include "compiler_warning_macros.h"
+PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "LHAPDF/CuPDF.h"
+PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 #include "device_event_data.cuh"
 #include "pdf_and_alpha_s_kernel.h"
 #endif
