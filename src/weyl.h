@@ -51,12 +51,12 @@ struct Weyl : std::array<C, 2> {
     // "Scattering Amplitudes in Gauge Theories".
     if (plus < 0.0 || minus < 0.0) {
       if (representation == Helicity::minus) {
-        (*this)[0] = Complex::complex(0,1) * (*this)[0];
-        (*this)[1] = Complex::complex(0,1) * (*this)[1];
+        (*this)[0] = C(0,1) * (*this)[0];
+        (*this)[1] = C(0,1) * (*this)[1];
       }
       else {
-        (*this)[0] = -Complex::complex(0,1) * (*this)[0];
-        (*this)[1] = -Complex::complex(0,1) * (*this)[1];
+        (*this)[0] = -C(0,1) * (*this)[0];
+        (*this)[1] = -C(0,1) * (*this)[1];
       }
     }
   }

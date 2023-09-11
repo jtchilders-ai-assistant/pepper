@@ -42,7 +42,7 @@ struct Scl_cvec4 : std::array<C, 4> {
   {
     (*this)[0] = a[0] * b[0] + a[1] * b[1];
     (*this)[1] = a[0] * b[1] + a[1] * b[0];
-    (*this)[2] = Complex::complex<double>(0,1) * (a[0] * b[1] - a[1] * b[0]);
+    (*this)[2] = C(0,1) * (a[0] * b[1] - a[1] * b[0]);
     (*this)[3] = a[0] * b[0] - a[1] * b[1];
   }
 

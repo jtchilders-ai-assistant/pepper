@@ -228,8 +228,8 @@ KOKKOS_INLINE_FUNCTION void evaluate_fzf_vertex_kernel(const event_data& evt, in
   // Calculate Eq. (55)+(57) of arXiv:0808.3674v1
   const C j_plus {j.p_plus()};
   const C j_minus {j.p_minus()};
-  const C j_perp {j[1] + Complex::complex(0,1) * j[2]};
-  const C j_perp_star {j[1] - Complex::complex(0,1) * j[2]};
+  const C j_perp {j[1] + C(0,1) * j[2]};
+  const C j_perp_star {j[1] - C(0,1) * j[2]};
   C upper, lower;
   if (p > 0) {
     // ubar-j vertex
@@ -279,8 +279,8 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_qgq_vertex_kernel(const event_data
   // Calculate Eq. (55)+(57) of arXiv:0808.3674v1
   const C j_plus {j.p_plus()};
   const C j_minus {j.p_minus()};
-  const C j_perp {j[1] + Complex::complex(0,1) * j[2]};
-  const C j_perp_star {j[1] - Complex::complex(0,1) * j[2]};
+  const C j_perp {j[1] + C(0,1) * j[2]};
+  const C j_perp_star {j[1] - C(0,1) * j[2]};
   C upper, lower;
   if (p > 0) {
     // ubar-j vertex
@@ -324,8 +324,8 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_qgq_vertex_kernel(const event_data&
   // Calculate Eq. (55)+(57) of arXiv:0808.3674v1
   const C j_plus {j.p_plus()};
   const C j_minus {j.p_minus()};
-  const C j_perp {j[1] + Complex::complex(0,1) * j[2]};
-  const C j_perp_star {j[1] - Complex::complex(0,1) * j[2]};
+  const C j_perp {j[1] + C(0,1) * j[2]};
+  const C j_perp_star {j[1] - C(0,1) * j[2]};
   Scl_cvec4 s_new;
   if (p > 0) {
     s_new[0] = s[2] * j_plus + s[3] * j_perp;
@@ -372,14 +372,14 @@ KOKKOS_INLINE_FUNCTION void evaluate_ffz_vertex_kernel(const event_data& evt, in
     // right-handed
     j[0] = u0v0 + u1v1;
     j[1] = u0v1 + u1v0;
-    j[2] = Complex::complex(0,1) * (u1v0 - u0v1);
+    j[2] = C(0,1) * (u1v0 - u0v1);
     j[3] = u0v0 - u1v1;
   }
   else {
     // left-handed
     j[0] = u0v0 + u1v1;
     j[1] = -(u0v1 + u1v0);
-    j[2] = Complex::complex(0,1) * (u0v1 - u1v0);
+    j[2] = C(0,1) * (u0v1 - u1v0);
     j[3] = u1v1 - u0v0;
   }
 
@@ -417,13 +417,13 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_ffv_vertex_kernel(const event_data
   if (h1 == Helicity::plus) {
     j[0] = u0v0 + u1v1;
     j[1] = u0v1 + u1v0;
-    j[2] = Complex::complex(0,1) * (u1v0 - u0v1);
+    j[2] = C(0,1) * (u1v0 - u0v1);
     j[3] = u0v0 - u1v1;
   }
   else {
     j[0] = u0v0 + u1v1;
     j[1] = -(u0v1 + u1v0);
-    j[2] = Complex::complex(0,1) * (u0v1 - u1v0);
+    j[2] = C(0,1) * (u0v1 - u1v0);
     j[3] = u1v1 - u0v0;
   }
 
@@ -459,7 +459,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_ffv_vertex_kernel(const event_data&
   Scl_cvec4 j;
   j[0] = u3v1 + u2v0 + u0v2 + u1v3;
   j[1] = u2v1 + u3v0 + u0v3 + u1v2;
-  j[2] = -Complex::complex(0,1) * (u2v1 - u3v0 + u0v3 - u1v2);
+  j[2] = -C(0,1) * (u2v1 - u3v0 + u0v3 - u1v2);
   j[3] = u3v1 - u2v0 + u0v2 - u1v3;
 
   // NOTE: No additional coupling factor present.
@@ -543,10 +543,10 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_quark_propagator_kernel(const even
   const Helicity h {evt.internal_helicity(block, i1)};
 
   const Vec4 mom {evt.internal_p(i, i1)};
-  const C prefac {Complex::complex(0,1) / mom.abs2()};
+  const C prefac {C(0,1) / mom.abs2()};
   const double p_plus {mom.p_plus()};
   const double p_minus {mom.p_minus()};
-  const C p_perp {mom[1] + Complex::complex(0,1) * mom[2]};
+  const C p_perp {mom[1] + C(0,1) * mom[2]};
   const C p_perp_star {Complex::conj(p_perp)};
   const C s0 {evt.internal_c0(i, i1)};
   const C s1 {evt.internal_c1(i, i1)};
@@ -587,10 +587,10 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_quark_propagator_kernel(const event
   const C complex_mass {Complex::sqrt(complex_mass2)};
 
   const Vec4 mom {evt.internal_p(i, i1)};
-  const C prefac {Complex::complex(0,1) / (mom.abs2() - complex_mass2)};
+  const C prefac {C(0,1) / (mom.abs2() - complex_mass2)};
   const double p_plus {mom.p_plus()};
   const double p_minus {mom.p_minus()};
-  const C p_perp {mom[1] + Complex::complex(0,1) * mom[2]};
+  const C p_perp {mom[1] + C(0,1) * mom[2]};
   const C p_perp_star {Complex::conj(p_perp)};
   CVec4 s {evt.internal_c(i, i1)};
   Scl_cvec4 j;
@@ -718,12 +718,12 @@ KOKKOS_INLINE_FUNCTION void evaluate_fzf_vertex(const event_data& evt, int i,
   C coupling;
   if ((p > 0) ^ (hel == Helicity::minus)) {
     // right-handed current
-    coupling = -Complex::complex(0,1) * p_charge * d.stripped_g_ew_right;
+    coupling = -C(0,1) * p_charge * d.stripped_g_ew_right;
   }
   else {
     // left-handed current
     const double weak_isospin {p_charge < 0 ? -0.5 : 0.5};
-    coupling = Complex::complex(0,1) * (p_charge * d.stripped_g_ew_left_1 +
+    coupling = C(0,1) * (p_charge * d.stripped_g_ew_left_1 +
                      weak_isospin * d.stripped_g_ew_left_2);
   }
   evaluate_fzf_vertex_kernel(evt, i, i1, i2, i3, p, coupling);
