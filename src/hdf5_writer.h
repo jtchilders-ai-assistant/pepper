@@ -53,7 +53,7 @@ private:
   size_t event_cache_size {0};
   size_t batch_cache_size {0};
 
-  size_t n_written {0};
+  size_t n_written_across_all_ranks {0};
   size_t n_cached_batches {0};
   size_t n_zero_events {0};
   std::vector<std::array<double, 10>> evt_cache;
