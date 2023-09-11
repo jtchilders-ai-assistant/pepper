@@ -33,11 +33,12 @@ public:
 #endif
     return -1;
   }
-  void reset_timing() const { update_weights_duration = 0.0; }
+  void reset_timing() const {
+    fill_pdf_duration = 0.0;
+    update_couplings_duration = 0.0;
+  }
 
 private:
-
-  mutable double fill_pdf_duration {0};
 
   void update_pdf_weights(Event_data&, Process&) const;
   void update_couplings(Event_data&, Process&) const;
@@ -73,7 +74,9 @@ private:
 
 #endif
 #endif
-  mutable double update_weights_duration {0.0};
+
+  mutable double fill_pdf_duration {0};
+  mutable double update_couplings_duration {0.0};
 };
 
 #endif

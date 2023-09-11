@@ -37,6 +37,8 @@ namespace Timing {
           ME_update,
         External_states_construction,
         Pdf_and_alpha_s,
+          Pdf,
+          Alpha_s,
         Rng,
       Hdf5_close,
   };

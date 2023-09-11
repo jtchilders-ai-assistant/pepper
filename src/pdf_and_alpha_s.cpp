@@ -70,7 +70,11 @@ Pdf_and_alpha_s::~Pdf_and_alpha_s()
 {
   using namespace Timing;
   register_duration({Task::Event_generation, Task::Pdf_and_alpha_s},
-                    update_weights_duration);
+                    fill_pdf_duration + update_couplings_duration);
+  register_duration({Task::Event_generation, Task::Pdf_and_alpha_s, Task::Pdf},
+                    fill_pdf_duration);
+  register_duration({Task::Event_generation, Task::Pdf_and_alpha_s, Task::Alpha_s},
+                    update_couplings_duration);
 }
 
 void Pdf_and_alpha_s::set_fixed_mu2(double mu2)
@@ -167,6 +171,8 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
   // if a fixed alpha_s is applied, and there should be no PDF, we can return
   if( fixed_alpha_s != -1 && !_pdf_enabled)
     return;
+  update_couplings_duration += timer.elapsed();
+  timer.reset();
 
 #if LHAPDF_FOUND && CUDA_FOUND
   // TODO: should create LHAPDF Flag indicating that there is CUDA version
@@ -181,7 +187,6 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
 
   // get dynamic or fixed mu2 value
   // const double mu2 {(fixed_mu2 == -1.0) ? evt.mu2(i) : fixed_mu2};
-  Timer timer;
   // combine into single prepare kernel
   RUN_KERNEL(fill_pdf_data_kernel, evt, x1, x2, scales);
   CUDA_CALL(cudaDeviceSynchronize());
@@ -203,7 +208,6 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
 
   RUN_KERNEL(apply_pdf_to_weight, evt, xfx_products);
   CUDA_CALL(cudaDeviceSynchronize());
-  fill_pdf_duration += timer.elapsed();
 #else
   const int n_ptcl {flav_proc.n_ptcl()};
   const int n_channels {flav_proc.n_channels()};
@@ -270,7 +274,7 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
     evt.push_weights_to_device();
   }
 #endif
-  update_weights_duration += timer.elapsed();
+  fill_pdf_duration += timer.elapsed();
 }
 
 void Pdf_and_alpha_s::update_xfx(Ptcl_num p, double x, double mu2,

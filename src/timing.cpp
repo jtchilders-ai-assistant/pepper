@@ -59,6 +59,10 @@ std::string to_string(Task t)
     return "External state construction";
   case Task::Pdf_and_alpha_s:
     return "PDF and AlphaS evaluation";
+  case Task::Pdf:
+    return "PDF";
+  case Task::Alpha_s:
+    return "AlphaS";
   case Task::Rng:
     return "Random number generation";
   case Task::Hdf5_close:
