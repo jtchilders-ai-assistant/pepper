@@ -76,6 +76,8 @@ void T_channel::add_training_data(Event_data& evt)
 {
 #if !CUDA_FOUND
   vegas.AddPoint(evt);
+#else
+  (void)evt;
 #endif
 }
 

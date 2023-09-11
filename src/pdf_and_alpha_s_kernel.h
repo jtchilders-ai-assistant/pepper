@@ -15,7 +15,7 @@ inline void fill_pdf_data_kernel(KERNEL_EVT_DATA_T& evt, int i,
 DEFINE_CUDA_KERNEL_NARGS_3(fill_pdf_data_kernel, double*, x1, double*, x2, double*, scale)
 
 CUDA_CALLABLE
-inline void reset_xfx_products(KERNEL_EVT_DATA_T& evt, int i,
+inline void reset_xfx_products(KERNEL_EVT_DATA_T&, int i,
                                double* xfx_prods) {
   xfx_prods[i] = 0;
 }
@@ -23,7 +23,7 @@ DEFINE_CUDA_KERNEL_NARGS_1(reset_xfx_products, double*, xfx_prods)
 
 
 CUDA_CALLABLE
-inline void combine_xfx_products(KERNEL_EVT_DATA_T& evt, int i,
+inline void combine_xfx_products(KERNEL_EVT_DATA_T&, int i,
                                  double *xfx1, double *xfx2, double* xfx_prods) {
   xfx_prods[i] += xfx1[i]*xfx2[i];
 }
