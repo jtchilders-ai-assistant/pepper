@@ -114,16 +114,18 @@ void Pdf_and_alpha_s::set_fixed_alpha_s(Event_data& evt,
   for (int i {0}; i < evt.batch_size(); ++i) {
     evt.alpha_s(i) = fixed_alpha_s;
   }
-  if (!_pdf_enabled)
-    return;
 }
 
 void Pdf_and_alpha_s::update_couplings(Event_data& evt,
 				       Process& proc) const {
 
   const auto& flav_proc {proc.current_flavour_process()};
-  if (fixed_alpha_s != -1.0)
+  if (fixed_alpha_s != -1.0) {
     set_fixed_alpha_s(evt, proc);
+    // if a fixed alpha_s is applied, and there should be no PDF, we can return
+    if (!_pdf_enabled)
+      return;
+  }
 
 #if CUDA_FOUND && defined (CUDA_LHAPDF)
   // Do we really need to refill here?
