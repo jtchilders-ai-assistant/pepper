@@ -5,10 +5,12 @@
 #include "event_writer.h"
 #include "sm.h"
 #include <array>
+#include <cassert>
 #include <memory>
 #include <string>
 
 #include "HepMC3/GenRunInfo.h"
+#include "HepMC3/LHEF.h"
 #include "HepMC3/WriterAscii.h"
 
 #include "zstr.hpp"
@@ -16,8 +18,9 @@
 class Hepmc3_writer : public Event_writer {
 
 public:
-  Hepmc3_writer(const std::string& filepath, const Settings&);
-  Hepmc3_writer(std::ostream&, const Settings&);
+  Hepmc3_writer(const std::string& filepath, const Settings&,
+                const SM_parameters&);
+  Hepmc3_writer(std::ostream&, const Settings&, const SM_parameters&);
 
   void initialise(const Process&, const Pdf_and_alpha_s&) override;
   void finalise(const MC_result&) override;
@@ -36,13 +39,34 @@ private:
     gen_run_info->set_weight_names({"Weight", "EXTRA__NTrials"});
     ascii_writer = std::make_unique<HepMC3::WriterAscii>(out, gen_run_info);
   }
+  template <class T> void initialise_lhef_writer(T&& out)
+  {
+    lhef_writer = std::make_unique<LHEF::Writer>(out);
+    std::vector<LHEF::XMLTag*> tags = LHEF::XMLTag::findXMLTags(
+        "<generator name='" PROJECT_NAME "' version='" PROJECT_VERSION "'/>");
+    assert(!tags.empty());
+    lhef_writer->heprup.generators.push_back(LHEF::Generator {*tags[0]});
+    LHEF::XMLTag::deleteAll(tags);
+  }
+
+  void ascii_write_n(const Event_data&, int n, const MC_result&, int n_nonzero,
+      int n_trials, const Flavour_process&);
+  void lhef_write_n(const Event_data&, int n, const MC_result&, int n_nonzero,
+      int n_trials, const Flavour_process&);
+
   std::shared_ptr<HepMC3::GenRunInfo> gen_run_info;
   std::unique_ptr<HepMC3::WriterAscii> ascii_writer;
+  std::unique_ptr<LHEF::Writer> lhef_writer;
   std::shared_ptr<HepMC3::GenPdfInfo> gen_pdf_info;
+
   std::array<Ptcl_num, 2> beams {NO_PTCL, NO_PTCL};
+  bool unweighting_disabled;
+  bool lhef_enabled;
   double e_cms;
+  double ew_alpha;
   size_t n_written {0};
   bool initialised {false};
+
   std::string filepath;
   std::ostream* stream {nullptr};
   std::unique_ptr<std::ostream> zstream;

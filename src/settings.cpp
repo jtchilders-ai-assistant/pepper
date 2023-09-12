@@ -124,6 +124,9 @@ void Settings::read(int argc, char** argv)
   parser.add_argument("-Q", "--output-disabled")
       .help("disable event output")
       .implicit_value(true);
+  parser.add_argument("-l", "--lhef")
+      .help("use LHEF instead of HepMC3 output")
+      .implicit_value(true);
   parser.add_argument("-o", "--output")
       .help("set event output path");
   parser.add_argument("-z", "--zero-weight-output-disabled")
@@ -248,6 +251,9 @@ void Settings::read(int argc, char** argv)
   if (parser.is_used("--output-disabled")) {
     ini_structure["events"]["output_disabled"] = "true";
   }
+  if (parser.is_used("--lhef")) {
+    ini_structure["events"]["lhef"] = "true";
+  }
 
   // write phase space options to ini structure
   if (auto fn = parser.present("--psi")) {
@@ -347,6 +353,8 @@ void Settings::read(int argc, char** argv)
       else if (section == "events") {
         if (key == "output_disabled")
           event_output_disabled = stob(value);
+        else if (key == "lhef")
+          lhef_event_output_enabled = stob(value);
         else if (key == "output_path" && stob(value))
           event_output_path = value;
         else if (key == "zero_weight_output_disabled")
