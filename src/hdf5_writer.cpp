@@ -301,8 +301,8 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
             1,
             static_cast<double>(mother_p1),
             static_cast<double>(mother_p2),
-            0,
-            0,
+            0,  // TODO: fill color1
+            0,  // TODO: fill color2
             mom[1],
             mom[2],
             mom[3],

@@ -18,14 +18,16 @@ Event_output_format detect_event_output_format(const std::string& filepath)
   if (case_insensitive_ends_with(filepath, ".debug"))
     return Event_output_format::debug;
   if (case_insensitive_ends_with(filepath, ".hepmc3") ||
-      case_insensitive_ends_with(filepath, ".hepmc3.gz"))
+      case_insensitive_ends_with(filepath, ".hepmc3.gz") ||
+      case_insensitive_ends_with(filepath, ".lhef") ||
+      case_insensitive_ends_with(filepath, ".lhef.gz"))
     return Event_output_format::hepmc3;
   if (case_insensitive_ends_with(filepath, ".hdf5"))
     return Event_output_format::hdf5;
-  throw std::invalid_argument {
-      "`" + filepath +
-      "' has no known event output extension."
-      " Use `.hepmc3[.gz]` or `.hdf5` (or `.debug` for debugging purposes)."};
+  throw std::invalid_argument {"`" + filepath +
+                               "' has no known event output extension."
+                               " Use `.hepmc3[.gz]`, `.lhef[.gz]` or `.hdf5` "
+                               "(or `.debug` for debugging purposes)."};
 }
 
 std::string path_with_rank_info(const std::string& filepath)
@@ -54,7 +56,7 @@ std::unique_ptr<Event_writer> create_event_writer(const Settings& s,
   (void)sm;
   if (s.event_output_disabled)
     return nullptr;
-  if (s.event_output_path != "") {
+  if (!s.event_output_path.empty()) {
     Event_output_format format =
         detect_event_output_format(s.event_output_path);
     if (format == Event_output_format::debug) {
@@ -71,7 +73,7 @@ std::unique_ptr<Event_writer> create_event_writer(const Settings& s,
     }
     if (format == Event_output_format::hepmc3) {
 #if HepMC3_FOUND
-      return std::make_unique<Hepmc3_writer>(s.event_output_path, s);
+      return std::make_unique<Hepmc3_writer>(s.event_output_path, s, sm);
 #else
       throw std::invalid_argument {
         "Can not write to `" + s.event_output_path +
@@ -85,7 +87,7 @@ std::unique_ptr<Event_writer> create_event_writer(const Settings& s,
   // ... however, even then it only makes sense if cout is not shared with
   // worker nodes.
   if (!Mpi::has_workers())
-    return std::make_unique<Hepmc3_writer>(std::cout, s);
+    return std::make_unique<Hepmc3_writer>(std::cout, s, sm);
   VERBOSE("Disabling event output to cout"
           " since this is an MPI job with workers.");
 #endif
