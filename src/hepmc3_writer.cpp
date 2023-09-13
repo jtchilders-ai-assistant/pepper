@@ -290,20 +290,26 @@ void Hepmc3_writer::lhef_write_n(const Event_data& evt, int n,
       lhef_writer->hepeup.IDUP[p] = ptcl_num;
       int mother_p1 {0};
       int mother_p2 {0};
+      int colour {0};
+      int anticolour {0};
       Vec4 mom {evt.p(i, p)};
       Lhef_particle_status status {Lhef_particle_status::outgoing};
       if (mom[0] < 0.0) {
         mom *= -1;
         status = Lhef_particle_status::incoming;
+        colour = evt.anticolour(p);
+        anticolour = evt.colour(p);
       }
       else {
         // outgoing particles have the incoming ones as mothers
         mother_p1 = 1;
         mother_p2 = 2;
+        colour = evt.colour(p);
+        anticolour = evt.anticolour(p);
       }
       lhef_writer->hepeup.ISTUP[p] = static_cast<int>(status);
       lhef_writer->hepeup.MOTHUP[p] = std::make_pair(mother_p1, mother_p2);
-      lhef_writer->hepeup.ICOLUP[p] = std::make_pair(evt.colour(p), evt.anticolour(p));
+      lhef_writer->hepeup.ICOLUP[p] = std::make_pair(colour, anticolour);
       lhef_writer->hepeup.PUP[p][0] = mom[1];
       lhef_writer->hepeup.PUP[p][1] = mom[2];
       lhef_writer->hepeup.PUP[p][2] = mom[3];
