@@ -200,7 +200,6 @@ void Hepmc3_writer::ascii_write_n(const Event_data& evt, int n,
     GenVertexPtr gen_me_vertex {std::make_shared<GenVertex>()};
     gen_evt.add_vertex(gen_me_vertex);
     for (int p {0}; p < evt.n_ptcl(); ++p) {
-
       const bool is_incoming {p < 2};
 
       // create particle
@@ -299,13 +298,14 @@ void Hepmc3_writer::lhef_write_n(const Event_data& evt, int n,
     lhef_writer->hepeup.AQCDUP = evt.alpha_s(i);
 
     for (int p {0}; p < evt.n_ptcl(); ++p) {
+      const bool is_incoming {p < 2};
       const Ptcl_num ptcl_num {flav_proc.unmapped_ptcl(evt.flav_channel(i), p)};
       lhef_writer->hepeup.IDUP[p] = ptcl_num;
       int mother_p1 {0};
       int mother_p2 {0};
       Vec4 mom {evt.p(i, p)};
       Lhef_particle_status status {Lhef_particle_status::outgoing};
-      if (mom[0] < 0.0) {
+      if (is_incoming) {
         mom *= -1;
         status = Lhef_particle_status::incoming;
       }
@@ -326,7 +326,7 @@ void Hepmc3_writer::lhef_write_n(const Event_data& evt, int n,
       if (leading_colour_flow_output_enabled) {
         int colour {evt.colour(p)};
         int anticolour {evt.anticolour(p)};
-        if (mom[0] < 0.0)
+        if (is_incoming)
           std::swap(colour, anticolour);
         lhef_writer->hepeup.ICOLUP[p] = std::make_pair(colour, anticolour);
       }
