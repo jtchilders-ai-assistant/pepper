@@ -22,7 +22,6 @@ inline void fill_leading_colour_information_n(Event_data& evt, Process& proc,
       me2_diag[j] = square(evt.me_real(i, j)) + square(evt.me_imag(i, j));
       sum += me2_diag[j];
       // TODO: add alt_me_[real|imag] terms if cached summing is enabled
-      println(j, ": ", me2_diag[j]);
     }
 
     // randomly pick one permutation with weights according to the relative ME2
