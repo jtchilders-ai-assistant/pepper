@@ -23,6 +23,11 @@ public:
 
   bool prints_zero_events() const override { return true; }
 
+  bool prints_leading_colour_information() const override
+  {
+    return leading_colour_flow_output_enabled;
+  }
+
 
 private:
   void write_header(const Process&, const Pdf_and_alpha_s&);
@@ -38,6 +43,7 @@ private:
   int batch_size;
   int n_batches;
   bool unweighting_disabled;
+  bool leading_colour_flow_output_enabled;
   double e_cms;
   double ew_alpha;
 
