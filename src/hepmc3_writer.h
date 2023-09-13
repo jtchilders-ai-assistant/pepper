@@ -28,7 +28,10 @@ public:
   void write_n(const Event_data&, int n, const MC_result&, int n_nonzero,
                int n_trials, const Flavour_process&) override;
 
-  bool prints_leading_colour_information() const override { return true; }
+  bool prints_leading_colour_information() const override
+  {
+    return leading_colour_flow_output_enabled;
+  }
 
 private:
   template <class T> void initialise_ascii_writer(T&& out)
@@ -62,6 +65,7 @@ private:
   std::array<Ptcl_num, 2> beams {NO_PTCL, NO_PTCL};
   bool unweighting_disabled;
   bool lhef_enabled;
+  bool leading_colour_flow_output_enabled;
   double e_cms;
   double ew_alpha;
   size_t n_written {0};
