@@ -15,6 +15,10 @@
 
 #include "zstr.hpp"
 
+// TODO: There is no advantage seemingly in letting this class
+// take care of both the HepMC3 and the LHEF output. So we should disentangle
+// them to simplfiy things, and create a separate Lhef_writer class.
+
 class Hepmc3_writer : public Event_writer {
 
 public:
