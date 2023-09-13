@@ -34,8 +34,9 @@ public:
   {
     // find first (as good as any) permutation index of the permutations
     // associated with the requested QCD permutation
-    int perm_idx {std::accumulate(permutations.begin(),
-                                  permutations.begin() + qcd_perm_idx, 0)};
+    int perm_idx {std::accumulate(qed_permutation_counts.begin(),
+                                  qed_permutation_counts.begin() + qcd_perm_idx,
+                                  0)};
     return permutations[_perm_size * perm_idx + inner_idx];
   }
   int get_final() const
