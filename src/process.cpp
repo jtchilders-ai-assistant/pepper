@@ -441,6 +441,14 @@ int Process::max_n_perm() const
   return max_n;
 }
 
+int Process::max_n_perm_qcd() const
+{
+  int max_n {0};
+  for (const auto& perm : perms)
+    max_n = std::max(max_n, perm.n_qcd());
+  return max_n;
+}
+
 int Process::max_n_active_helicities() const
 {
   int max_n {0};
