@@ -73,6 +73,9 @@ void Event_data::initialise_host_data(const Process& proc_group,
   // later, when we begin supporting a version of LHAPDF that runs on the
   // device.
   h.flav_channels.resize(_batch_size, 0);
+
+  // For now, (leading) colour information is only calculated on the host.
+  h.colours.resize(h.n_ptcl, 0);
 }
 
 #if !CUDA_FOUND
