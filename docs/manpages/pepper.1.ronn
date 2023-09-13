@@ -113,7 +113,7 @@ high-energy physics collider such as the LHC.
 * `-w`, `--unweighting-disabled`:
   Disable unweighting events prior to outputting them.
 
-* `-w`, `--leading-colour-output-disabled`:
+* `-c`, `--leading-colour-output-disabled`:
   Disable leading colour flow information output.
 
 ### PHASESPACE OPTIONS
