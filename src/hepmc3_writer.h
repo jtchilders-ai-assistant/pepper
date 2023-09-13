@@ -28,6 +28,8 @@ public:
   void write_n(const Event_data&, int n, const MC_result&, int n_nonzero,
                int n_trials, const Flavour_process&) override;
 
+  bool prints_leading_colour_information() const override { return true; }
+
 private:
   template <class T> void initialise_ascii_writer(T&& out)
   {

@@ -33,6 +33,7 @@ public:
                        int n_nonzero, int n_trials, const Flavour_process&) = 0;
 
   virtual bool prints_zero_events() const { return false; };
+  virtual bool prints_leading_colour_information() const { return false; };
 };
 
 std::unique_ptr<Event_writer> create_event_writer(const Settings&,

@@ -2,6 +2,7 @@
 #define PEPPER_PERMUTATION_H
 
 #include "config.h"
+#include <numeric>
 #include <vector>
 
 class Flavour_process;
@@ -27,6 +28,14 @@ public:
   Permutations(const Flavour_process&);
   int get(int perm_idx, int inner_idx) const
   {
+    return permutations[_perm_size * perm_idx + inner_idx];
+  }
+  int get_qcd(int qcd_perm_idx, int inner_idx) const
+  {
+    // find first (as good as any) permutation index of the permutations
+    // associated with the requested QCD permutation
+    int perm_idx {std::accumulate(permutations.begin(),
+                                  permutations.begin() + qcd_perm_idx, 0)};
     return permutations[_perm_size * perm_idx + inner_idx];
   }
   int get_final() const

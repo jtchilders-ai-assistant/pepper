@@ -302,9 +302,7 @@ void Hepmc3_writer::lhef_write_n(const Event_data& evt, int n,
       }
       lhef_writer->hepeup.ISTUP[p] = static_cast<int>(status);
       lhef_writer->hepeup.MOTHUP[p] = std::make_pair(mother_p1, mother_p2);
-      // TODO: fill color (counting should start at large numbers, e.g. 500, see
-      // hep-ph/0109068)
-      lhef_writer->hepeup.ICOLUP[p] = std::make_pair(0, 0);
+      lhef_writer->hepeup.ICOLUP[p] = std::make_pair(evt.colour(p), evt.anticolour(p));
       lhef_writer->hepeup.PUP[p][0] = mom[1];
       lhef_writer->hepeup.PUP[p][1] = mom[2];
       lhef_writer->hepeup.PUP[p][2] = mom[3];
