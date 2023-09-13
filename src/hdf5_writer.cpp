@@ -118,7 +118,7 @@ void Hdf5_writer::write_header(const Process& proc,
   }
 
   // write version
-  const auto version_data = std::array<int, 3> {2, 0, 0};
+  const auto version_data = std::array<int, 3> {2, 0, 1};
   auto version_data_set =
       file->createDataSet<int>("version", DataSpace::From(version_data));
   version_data_set.write(version_data, transfer_props);
