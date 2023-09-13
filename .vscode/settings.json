@@ -1,16 +1,20 @@
 {
     "editor.tabSize": 2,
     "C_Cpp.default.systemIncludePath": [
-        "${workspaceFolder}/**",
-        "/home/jchilders/git/kokkos/install_v100/include",
-        "/home/jchilders/git/kokkos-kernels/install_v100/include",
-        "/gpfs/jlse-fs0/projects/AtlasESP/cuda/cuda_11.6.2_510.47.03_linux/include"
+      "${workspaceFolder}/**",
+      "/lus/grand/projects/datascience/parton/kokkos/kokkos-3.7.02/Kokkos_ARCH_AMPERE80/Release/kokkos/install/include",
+      "/lus/grand/projects/datascience/parton/kokkos/kokkos-3.7.02/Kokkos_ARCH_AMPERE80/Release/kokkos-kernels/install/include",
+      "/soft/compilers/cudatoolkit/cuda-11.8.0/include/**",
+      "/opt/cray/pe/gcc/11.2.0/snos/lib/gcc/x86_64-suse-linux/11.2.0/include/**",
+      "/opt/cray/pe/gcc/11.2.0/snos/include/g++/**"
     ],
     "C_Cpp.default.includePath": [
-        "${workspaceFolder}/**",
-        "/home/jchilders/git/kokkos/install_v100/include",
-        "/home/jchilders/git/kokkos-kernels/install_v100/include",
-        "/gpfs/jlse-fs0/projects/AtlasESP/cuda/cuda_11.6.2_510.47.03_linux/include"
+      "${workspaceFolder}/**",
+      "/lus/grand/projects/datascience/parton/kokkos/kokkos-3.7.02/Kokkos_ARCH_AMPERE80/Release/kokkos/install/include",
+      "/lus/grand/projects/datascience/parton/kokkos/kokkos-3.7.02/Kokkos_ARCH_AMPERE80/Release/kokkos-kernels/install/include",
+      "/soft/compilers/cudatoolkit/cuda-11.8.0/include/**",
+      "/opt/cray/pe/gcc/11.2.0/snos/lib/gcc/x86_64-suse-linux/11.2.0/include/**",
+      "/opt/cray/pe/gcc/11.2.0/snos/include/g++/**"
     ],
     "files.associations": {
       "__hash_table": "cpp",
@@ -109,8 +113,9 @@
       "*.inc_isglobal": "cpp",
       "*.inc_predicate": "cpp",
       "__string": "cpp",
-      "__config": "cpp"
-   },
+      "__config": "cpp",
+      "target": "cpp"
+    },
     "cmake.configureOnOpen": false,
     "editor.detectIndentation": false
    

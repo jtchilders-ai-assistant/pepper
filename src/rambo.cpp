@@ -51,9 +51,11 @@ void Rambo::fill_fixed_momenta(Event_handle& evt) const
       evt.host.px(i, p) = fixed_momenta[p][1];
       evt.host.py(i, p) = fixed_momenta[p][2];
       evt.host.pz(i, p) = fixed_momenta[p][3];
+      evt.host.w(i) = 1.;
     }
   }
   evt.push_momenta_to_device();
+  evt.push_weights_to_device();
 }
 
 Massless_rambo::Massless_rambo(const Flavour_process& proc, double _e_cms)

@@ -415,6 +415,7 @@ struct Event_data {
 
 
   // Convenience methods to pick the appropriate random number for each purpose.
+  KOKKOS_INLINE_FUNCTION void set_r(const int evt,const int i,const double v) const { _r[i * batch_size + evt] = v; }
   KOKKOS_INLINE_FUNCTION double r(const int& evt, const int& i) const { return _r[i * batch_size + evt]; }
   KOKKOS_INLINE_FUNCTION double r_rambo(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
   KOKKOS_INLINE_FUNCTION double r_proc() const { return r(0, n_phase_space_random_numbers + 1); }

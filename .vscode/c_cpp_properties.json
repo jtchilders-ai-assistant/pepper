@@ -3,22 +3,23 @@
         {
             "name": "Linux",
             "includePath": [
-                "/soft/compilers/gcc/11.1.0/x86_64-suse-linux/lib/gcc/x86_64-pc-linux-gnu/11.1.0/include",
-                "/soft/compilers/gcc/11.1.0/x86_64-suse-linux/include",
-                "/soft/compilers/gcc/11.1.0/x86_64-suse-linux/include/c++/11.1.0/",
-                "/soft/compilers/gcc/11.1.0/x86_64-suse-linux/include/c++/11.1.0/x86_64-pc-linux-gnu",
-                "/soft/compilers/gcc/11.1.0/x86_64-suse-linux/lib/gcc/x86_64-pc-linux-gnu/11.1.0/include-fixed",
-                "/gpfs/jlse-fs0/projects/AtlasESP/cuda/cuda_11.6.2_510.47.03_linux/include",
-                "${workspaceFolder}/**",
-                "${workspaceFolder}/build_v100",
-                "/usr/local/include",
-                "/usr/include",
-                "home/jchilders/git/Chili/include"
+              "${workspaceFolder}/src/",
+              "${workspaceFolder}/extern/HighFive/include/**",
+              "${workspaceFolder}/extern/argparse/include/**",
+              "${workspaceFolder}/build/kokkos-3.7.02/Kokkos_ARCH_AMPERE80/Release/",
+              "/lus/grand/projects/datascience/parton/kokkos/kokkos-3.7.02/Kokkos_ARCH_AMPERE80/Release/kokkos/install/include/**",
+              "/lus/grand/projects/datascience/parton/kokkos/kokkos-3.7.02/Kokkos_ARCH_AMPERE80/Release/kokkos-kernels/install/include/**",
+              "/soft/compilers/cudatoolkit/cuda-11.8.0/include/**",
+              "/opt/cray/pe/gcc/11.2.0/snos/lib/gcc/x86_64-suse-linux/11.2.0/include/**",
+              "/opt/cray/pe/gcc/11.2.0/snos/include/g++/**",
+              "/opt/cray/pe/hdf5/1.12.1.3/include/**",
+              "/usr/include/",
+              "/opt/cray/pe/gcc/11.2.0/snos/include/g++/tr1/"
             ],
-            "defines": ["PEPPER_CUDA_FOUND=0"],
+            "defines": [""],
             "cStandard": "c17",
             "intelliSenseMode": "linux-gcc-x64",
-            "compilerPath": "/soft/compilers/gcc/11.1.0/x86_64-suse-linux/bin/g++",
+            "compilerPath": "/opt/cray/pe/gcc/11.2.0/bin/g++",
             "compilerArgs": [],
             "cppStandard": "c++17"
         }

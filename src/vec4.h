@@ -57,6 +57,34 @@ struct Scl_vec4 : std::array<double, 4> {
     return p_plus() * p_minus();
   }
   KOKKOS_INLINE_FUNCTION
+  double Y() const {
+    return 0.5*log(p_plus()/p_minus());
+  }
+  KOKKOS_INLINE_FUNCTION
+  double P() const {
+    return sqrt(P2());
+  }
+  KOKKOS_INLINE_FUNCTION
+  double P2() const {
+    return (*this)[1]*(*this)[1]+(*this)[2]*(*this)[2]+(*this)[3]*(*this)[3];
+  }
+  KOKKOS_INLINE_FUNCTION
+  double SmallOMCT(const Scl_vec4& v) const {
+    double mag(sqrt(this->P2()*v.P2()));
+    double pq(this->P2());
+    double ct(std::min(std::max(pq/mag,-1.),1.));
+    if (ct<0.) return 1.-ct;
+    double st(this->vec3().Cross(v.vec3()).P()/mag);
+    double st2(st/(2.*sqrt((ct+1)/2.)));
+    return 2.*st2*st2;
+  }
+
+  KOKKOS_INLINE_FUNCTION
+  double SmallMLDP(const Scl_vec4& v) const {
+    return (*this)[0]*v[0]*SmallOMCT(v);
+  }
+
+  KOKKOS_INLINE_FUNCTION
   Scl_vec4 operator-()
   {
     return {-(*this)[0], -(*this)[1], -(*this)[2], -(*this)[3]};

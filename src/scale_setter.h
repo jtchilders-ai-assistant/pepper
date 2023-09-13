@@ -43,4 +43,16 @@ public:
   void fill_scales(Event_handle&) const override;
 };
 
+/// Implement mu2 = H_T'^2 / 2 = (m_perp_ll + sum_jets p_perp_jet)^2 / 2.
+class Htp2_2_scale_setter : public Scale_setter {
+public:
+  void fill_scales(Event_handle&) const override;
+};
+
+/// Implement mu2 = H_T^2 / 2 = (sum_jets p_perp_jet)^2 / 2.
+class Ht2_2_scale_setter : public Scale_setter {
+public:
+  void fill_scales(Event_handle&) const override;
+};
+
 #endif

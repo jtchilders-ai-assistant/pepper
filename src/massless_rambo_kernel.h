@@ -21,6 +21,9 @@ void massless_rambo_fill_momenta_kernel(const event_data& evt, int i,
   evt.px(i, 1) = 0.0;
   evt.py(i, 1) = 0.0;
   evt.pz(i, 1) = evt.x2(i) * e_cms / 2.0;
+  evt.w(i) = 1.0;
+
+  // printf("[%d] x1 = %g  x2 = %g\n",i,evt.x1(i),evt.x2(i));
 
   // In the cms frame, p1+p2 = (w,0,0,0).
   const double w = sqrt(evt.x1(i) * evt.x2(i)) * e_cms;

@@ -88,6 +88,9 @@ set(PEPPER_LIB_SOURCES
   sm.cpp
   system.cpp
   system.h
+  t_channel_integrator.cpp
+  t_channel_integrator.h
+  t_channel_kernel.h
   timing.h
   timing.cpp
   tree/tree.h

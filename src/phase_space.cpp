@@ -4,6 +4,7 @@
 #include "rambo.h"
 #include "settings.h"
 #include "utilities.h"
+#include "t_channel_integrator.h"
 #include <stdexcept>
 
 #if Chili_FOUND
@@ -15,6 +16,7 @@ std::unique_ptr<Phase_space_generator>
 create_phase_space_generator(const Settings& s, const Flavour_process& proc)
 {
   if (case_insensitive_equal(s.phase_space_settings.generator, "Rambo")) {
+    INFO("Using Rambo Phase Space Integrator");
     return std::make_unique<Rambo>(proc, s.e_cms);
   }
   else if (case_insensitive_equal(s.phase_space_settings.generator, "Chili")) {
@@ -23,8 +25,13 @@ create_phase_space_generator(const Settings& s, const Flavour_process& proc)
                                  "because it has not been found"
                                  " at configuration."};
 #else
+    INFO("Using Chili Phase Space Integrator");
     return std::make_unique<Chili>(proc, s);
 #endif
+  }
+  else if (case_insensitive_equal(s.phase_space_settings.generator, "Chili(basic)")) {
+    INFO("Using Mild Chili Phase Space Integrator");
+    return std::make_unique<T_channel>(proc, s);
   }
   else {
     throw std::invalid_argument {"Phase Space Generator " +

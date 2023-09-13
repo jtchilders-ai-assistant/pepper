@@ -19,6 +19,32 @@ struct Vec3 : std::array<double, 3> {
     (*this)[2] /= rhs;
     return *this;
   };
+
+  KOKKOS_INLINE_FUNCTION
+  Vec3& operator*=(double rhs)
+  {
+    (*this)[0] *= rhs;
+    (*this)[1] *= rhs;
+    (*this)[2] *= rhs;
+    return *this;
+  };
+  KOKKOS_INLINE_FUNCTION
+  Vec3& operator+=(Vec3 rhs)
+  {
+    (*this)[0] += rhs[0];
+    (*this)[1] += rhs[1];
+    (*this)[2] += rhs[2];
+    return *this;
+  };
+  KOKKOS_INLINE_FUNCTION
+  Vec3& operator-=(Vec3 rhs)
+  {
+    (*this)[0] -= rhs[0];
+    (*this)[1] -= rhs[1];
+    (*this)[2] -= rhs[2];
+    return *this;
+  };
+
   KOKKOS_INLINE_FUNCTION 
   friend Vec3 operator/(Vec3 lhs, double rhs) { return lhs /= rhs; }
   KOKKOS_INLINE_FUNCTION 
@@ -26,6 +52,34 @@ struct Vec3 : std::array<double, 3> {
   {
     return lhs[0] * rhs[0] + lhs[1] * rhs[1] + lhs[2] * rhs[2];
   };
+
+  KOKKOS_INLINE_FUNCTION
+  friend Vec3 operator*(Vec3 lhs, double rhs) { return lhs *= rhs; }
+
+  KOKKOS_INLINE_FUNCTION
+  friend Vec3 operator*(double lhs, Vec3 rhs) { return rhs *= lhs; }
+
+  KOKKOS_INLINE_FUNCTION
+  friend Vec3 operator-(Vec3 lhs, Vec3 rhs) { return lhs -= rhs; };
+
+  KOKKOS_INLINE_FUNCTION
+  friend Vec3 operator+(Vec3 lhs, Vec3 rhs) { return lhs += rhs; };
+
+  KOKKOS_INLINE_FUNCTION
+  Vec3 Cross(const Vec3 rhs) {
+    const double px = (*this)[1]*rhs[2] - (*this)[2]*rhs[1];
+    const double py = (*this)[2]*rhs[0] - (*this)[0]*rhs[2];
+    const double pz = (*this)[0]*rhs[1] - (*this)[1]*rhs[0];
+    return {px,py,pz};
+  };
+  KOKKOS_INLINE_FUNCTION
+  double P() const {
+    return sqrt(P2());
+  }
+  KOKKOS_INLINE_FUNCTION
+  double P2() const {
+    return (*this)[0]*(*this)[0]+(*this)[1]*(*this)[1]+(*this)[2]*(*this)[2];
+  }
 };
 
 #endif

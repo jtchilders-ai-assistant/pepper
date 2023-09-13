@@ -13,7 +13,6 @@ void cuts_kernel(const evt_type& evt, int i,
                         const cuts_type& in_cuts)
 { 
   const auto& cuts = in_cuts();
-  evt.w(i) = 1.0;
 
   // check if momentum is valid
   // TODO: We must check with the Chili authors, if we should discard such
