@@ -21,7 +21,7 @@ public:
   void write_n(const Event_data&, int n, const MC_result&, int n_nonzero,
                int n_trials, const Flavour_process&) override;
 
-  bool prints_zero_events() override { return true; }
+  bool prints_zero_events() const override { return true; }
 
 
 private:

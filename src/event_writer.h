@@ -32,7 +32,7 @@ public:
   virtual void write_n(const Event_data&, int n, const MC_result&,
                        int n_nonzero, int n_trials, const Flavour_process&) = 0;
 
-  virtual bool prints_zero_events() = 0;
+  virtual bool prints_zero_events() const { return false; };
 };
 
 std::unique_ptr<Event_writer> create_event_writer(const Settings&,
