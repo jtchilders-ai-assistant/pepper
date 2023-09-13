@@ -44,33 +44,32 @@ inline void fill_leading_colour_information_n(Event_data& evt, Process& proc,
     // beyond distinguishing the lines in a given process." [hep-ph/0109068v1]
     int open_chain_start {-1};
     int last_colour {-1};
-    for (int p {0}, current_colour {500}; p < evt.n_ptcl();
-         ++p) {
+    for (int p {0}, current_colour {500}; p < evt.n_ptcl(); ++p) {
       const int permuted_p {proc.permutations().get_qcd(active_perm, p)};
       const Ptcl_num ptcl {
-          proc.current_flavour_process().particle_all_outgoing(permuted_p)};
+        proc.current_flavour_process().particle_all_outgoing(permuted_p)};
       if (is_quark(ptcl)) {
         if (is_antiparticle(ptcl)) {
-          evt.colour(p) = 0;
-          evt.anticolour(p) = last_colour;
+          evt.colour(permuted_p) = 0;
+          evt.anticolour(permuted_p) = last_colour;
           last_colour = 0;
         }
         else {
           last_colour = ++current_colour;
-          evt.colour(p) = last_colour;
-          evt.anticolour(p) = 0;
+          evt.colour(permuted_p) = last_colour;
+          evt.anticolour(permuted_p) = 0;
         }
       } else if (ptcl == GLUON) {
         ++current_colour;
-        evt.colour(p) = current_colour;
-        evt.anticolour(p) = last_colour;
+        evt.colour(permuted_p) = current_colour;
+        evt.anticolour(permuted_p) = last_colour;
         if (last_colour == 0)
-          open_chain_start = p;
+          open_chain_start = permuted_p;
         last_colour = current_colour;
       }
       else {
-        evt.colour(p) = 0;
-        evt.anticolour(p) = 0;
+        evt.colour(permuted_p) = 0;
+        evt.anticolour(permuted_p) = 0;
       }
     }
     if (open_chain_start != -1) {
