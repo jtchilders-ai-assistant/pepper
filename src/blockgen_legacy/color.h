@@ -53,7 +53,7 @@ namespace Color{
                            int k);
   ColorFactor generate_color_factor(const dyck_plus_gluons_array& dyck_array,
                                     const int k_quarks, const int n);
-  string FormString(ColorFactor& cf1, ColorFactor& cf2, bool gluon_only);
+  string FormString(const ColorFactor& cf1, const ColorFactor& cf2, bool gluon_only);
 
 }
 

@@ -44,7 +44,7 @@ void Event_data::initialise_host_data(const Process& proc_group,
     h.n_helicity_blocks = 1;
   }
   h.n_ptcl = proc_group.n_ptcl();
-  h.n_perm = proc_group.max_n_perm();
+  h.n_perm = proc_group.max_n_perm_qcd();
 
   detail::configure_internal_state_count(h, proc_group.n_lepton_pairs());
   h.n_external_states = h.n_ptcl;
@@ -73,6 +73,9 @@ void Event_data::initialise_host_data(const Process& proc_group,
   // later, when we begin supporting a version of LHAPDF that runs on the
   // device.
   h.flav_channels.resize(_batch_size, 0);
+
+  // For now, (leading) colour information is only calculated on the host.
+  h.colours.resize(2 * (size_t)h.n_ptcl, 0);
 }
 
 #if !CUDA_FOUND

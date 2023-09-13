@@ -40,6 +40,7 @@ Hepmc3_writer::Hepmc3_writer(const std::string& _filepath, const Settings& s,
                              const SM_parameters& sm)
     : unweighting_disabled {s.unweighting_disabled},
       lhef_enabled {s.lhef_event_output_enabled},
+      leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
       e_cms {s.e_cms},
       ew_alpha {sm.ew.alpha()},
       filepath {path_with_rank_info(_filepath)}
@@ -50,6 +51,7 @@ Hepmc3_writer::Hepmc3_writer(std::ostream& _stream, const Settings& s,
                              const SM_parameters& sm)
     : unweighting_disabled {s.unweighting_disabled},
       lhef_enabled {s.lhef_event_output_enabled},
+      leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
       e_cms {s.e_cms},
       ew_alpha {sm.ew.alpha()},
       stream {&_stream}
@@ -116,7 +118,8 @@ void Hepmc3_writer::initialise(const Process& proc,
     for (int i {0}; i < n_procs; i++) {
       lhef_writer->heprup.XSECUP[i] = proc.partial_results[i].mean();
       lhef_writer->heprup.XERRUP[i] = proc.partial_results[i].stddev();
-      lhef_writer->heprup.XMAXUP[i] = proc.partial_max_weights[i];
+      if (!unweighting_disabled)
+        lhef_writer->heprup.XMAXUP[i] = proc.partial_max_weights[i];
     }
     lhef_writer->init();
   }
@@ -195,8 +198,8 @@ void Hepmc3_writer::ascii_write_n(const Event_data& evt, int n,
     // particles; if there are beam vertices, we are also connect the incoming
     // particles to them.
     GenVertexPtr gen_me_vertex {std::make_shared<GenVertex>()};
+    gen_evt.add_vertex(gen_me_vertex);
     for (int p {0}; p < evt.n_ptcl(); ++p) {
-
       const bool is_incoming {p < 2};
 
       // create particle
@@ -221,8 +224,18 @@ void Hepmc3_writer::ascii_write_n(const Event_data& evt, int n,
       else {
         gen_me_vertex->add_particle_out(ptcl);
       }
+      if (leading_colour_flow_output_enabled) {
+        int colour {evt.colour(p)};
+        int anticolour {evt.anticolour(p)};
+        if (is_incoming)
+          std::swap(colour, anticolour);
+        // NOTE: attributes should be set after adding the particles to the
+        // event
+        ptcl->add_attribute("flow1", std::make_shared<IntAttribute>(colour));
+        ptcl->add_attribute("flow2",
+                            std::make_shared<IntAttribute>(anticolour));
+      }
     }
-    gen_evt.add_vertex(gen_me_vertex);
 
     // add current cross section
     if (i == batch_size - 1) {
@@ -285,13 +298,14 @@ void Hepmc3_writer::lhef_write_n(const Event_data& evt, int n,
     lhef_writer->hepeup.AQCDUP = evt.alpha_s(i);
 
     for (int p {0}; p < evt.n_ptcl(); ++p) {
+      const bool is_incoming {p < 2};
       const Ptcl_num ptcl_num {flav_proc.unmapped_ptcl(evt.flav_channel(i), p)};
       lhef_writer->hepeup.IDUP[p] = ptcl_num;
       int mother_p1 {0};
       int mother_p2 {0};
       Vec4 mom {evt.p(i, p)};
       Lhef_particle_status status {Lhef_particle_status::outgoing};
-      if (mom[0] < 0.0) {
+      if (is_incoming) {
         mom *= -1;
         status = Lhef_particle_status::incoming;
       }
@@ -302,9 +316,6 @@ void Hepmc3_writer::lhef_write_n(const Event_data& evt, int n,
       }
       lhef_writer->hepeup.ISTUP[p] = static_cast<int>(status);
       lhef_writer->hepeup.MOTHUP[p] = std::make_pair(mother_p1, mother_p2);
-      // TODO: fill color (counting should start at large numbers, e.g. 500, see
-      // hep-ph/0109068)
-      lhef_writer->hepeup.ICOLUP[p] = std::make_pair(0, 0);
       lhef_writer->hepeup.PUP[p][0] = mom[1];
       lhef_writer->hepeup.PUP[p][1] = mom[2];
       lhef_writer->hepeup.PUP[p][2] = mom[3];
@@ -312,6 +323,13 @@ void Hepmc3_writer::lhef_write_n(const Event_data& evt, int n,
       lhef_writer->hepeup.PUP[p][4] = mass(ptcl_num);
       lhef_writer->hepeup.VTIMUP[p] = 0.0;
       lhef_writer->hepeup.SPINUP[p] = lhef_spin_unknown_or_unpolarized;
+      if (leading_colour_flow_output_enabled) {
+        int colour {evt.colour(p)};
+        int anticolour {evt.anticolour(p)};
+        if (is_incoming)
+          std::swap(colour, anticolour);
+        lhef_writer->hepeup.ICOLUP[p] = std::make_pair(colour, anticolour);
+      }
     }
 
     lhef_writer->hepeup.heprup =  &(lhef_writer->heprup);

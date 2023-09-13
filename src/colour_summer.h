@@ -15,6 +15,11 @@ public:
   void update_me2(Event_data& evt, const Helicity_settings& hel_settings,
                   double prefactor) const;
 
+  bool has_nonzero_leading_colour(int perm) const
+  {
+    return cf.has_nonzero_leading_colour(perm);
+  }
+
 private:
   int n_perm;
   Colour_factors cf;

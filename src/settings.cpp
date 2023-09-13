@@ -135,6 +135,9 @@ void Settings::read(int argc, char** argv)
   parser.add_argument("-w", "--unweighting-disabled")
       .help("disable event unweighting")
       .implicit_value(true);
+  parser.add_argument("-c", "--leading-colour-flow-output-disabled")
+      .help("disable leading colour flow output")
+      .implicit_value(true);
 
   // declare phase space options
   parser.add_argument("-P", "--psi")
@@ -254,6 +257,9 @@ void Settings::read(int argc, char** argv)
   if (parser.is_used("--lhef")) {
     ini_structure["events"]["lhef"] = "true";
   }
+  if (parser.is_used("--leading-colour-flow-output-disabled")) {
+    ini_structure["events"]["leading_colour_flow_output_enabled"] = "false";
+  }
 
   // write phase space options to ini structure
   if (auto fn = parser.present("--psi")) {
@@ -361,6 +367,8 @@ void Settings::read(int argc, char** argv)
           zero_weight_event_output_enabled = !stob(value);
         else if (key == "unweighting_disabled")
           unweighting_disabled = stob(value);
+        else if (key == "leading_colour_flow_output_enabled")
+          leading_colour_flow_output_enabled = stob(value);
       }
 
       else if (section == "pdf") {

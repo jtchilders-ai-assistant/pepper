@@ -6,7 +6,7 @@ pepper(1) -- efficiently generate simulated parton-level events
 `pepper` [-h | -v] [-pbn] [-q | -V | -d] [--color | --no-color]
          [-D <uid>] [-s <seed>] [-e <collision_energy>]
          [-S[O <helicity_summing_options>]]
-         [-zw] [-Q[l] | -o <event_output_file>]
+         [-zwc] [-Q[l] | -o <event_output_file>]
          [-P <phasespace_generator>]
          [<ini-file>]
 
@@ -112,6 +112,9 @@ high-energy physics collider such as the LHC.
 
 * `-w`, `--unweighting-disabled`:
   Disable unweighting events prior to outputting them.
+
+* `-c`, `--leading-colour-output-disabled`:
+  Disable leading colour flow information output.
 
 ### PHASESPACE OPTIONS
 
