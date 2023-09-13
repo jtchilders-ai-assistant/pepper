@@ -40,8 +40,9 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
       const auto cwd {fs::current_path()};
       fs::current_path(Paths::temp);
 
-      // generate the FORM script
-      Colour_factor_form_file_generator gen {flav_proc};
+      // generate the FORM scripts
+      Full_colour_factor_form_file_generator gen {flav_proc};
+      Leading_colour_factor_form_file_generator gen_lc {flav_proc};
 
       // run FORM; using "-F" ensures that all output is piped to a log file
       std::system(("form -F " + stem + ".frm").c_str());
@@ -60,7 +61,7 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
       fs::copy(temp_dir / file_name, file_path);
       fs::copy(temp_dir / log_file_name, logs_dir / log_file_name);
 
-      // not try to read colour factor file again
+      // now try to read colour factor file again
       ifstream.open(file_path);
       assert(ifstream.is_open());
 
