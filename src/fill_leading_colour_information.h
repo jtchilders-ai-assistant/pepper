@@ -42,7 +42,6 @@ inline void fill_leading_colour_information_n(Event_data& evt, Process& proc,
     // "To avoid confusion it is recommended that integer tags larger than
     // MAXNUP (i.e. 500) are used. The actual value of the tag has no meaning
     // beyond distinguishing the lines in a given process." [hep-ph/0109068v1]
-    int open_chain_start {-1};
     int last_colour {-1};
     for (int p {0}, current_colour {500}; p < evt.n_ptcl(); ++p) {
       const int permuted_p {proc.permutations().get_qcd(active_perm, p)};
@@ -51,20 +50,20 @@ inline void fill_leading_colour_information_n(Event_data& evt, Process& proc,
       if (is_quark(ptcl)) {
         if (is_antiparticle(ptcl)) {
           evt.colour(permuted_p) = 0;
-          evt.anticolour(permuted_p) = last_colour;
-          last_colour = 0;
+          ++current_colour;
+          evt.anticolour(permuted_p) = current_colour;
+          last_colour = current_colour;
         }
         else {
-          last_colour = ++current_colour;
-          evt.colour(permuted_p) = last_colour;
           evt.anticolour(permuted_p) = 0;
+          if (last_colour > 0) {
+            evt.colour(permuted_p) = last_colour;
+          }
         }
       } else if (ptcl == GLUON) {
         ++current_colour;
-        evt.colour(permuted_p) = current_colour;
-        evt.anticolour(permuted_p) = last_colour;
-        if (last_colour == 0)
-          open_chain_start = permuted_p;
+        evt.anticolour(permuted_p) = current_colour;
+        evt.colour(permuted_p) = last_colour;
         last_colour = current_colour;
       }
       else {
@@ -72,9 +71,7 @@ inline void fill_leading_colour_information_n(Event_data& evt, Process& proc,
         evt.anticolour(permuted_p) = 0;
       }
     }
-    if (open_chain_start != -1) {
-      evt.anticolour(open_chain_start) = last_colour;
-    }
+    evt.colour(proc.permutations().get_qcd(active_perm, 0)) = last_colour;
   }
 }
 
