@@ -21,7 +21,9 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
 
   const fs::path data_path {s.data_path};
   const fs::path file_name {stem + ".dat"};
+  const fs::path file_name_lc {stem_lc + ".dat"};
   const fs::path file_path {data_path / file_name};
+  const fs::path file_path_lc {data_path / file_name_lc};
 
   // try to read colour factor file
   std::ifstream ifstream {file_path};
@@ -53,13 +55,16 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
       // cd to the previous directory
       fs::current_path(cwd);
 
-      // move generated colour factor file and FORM log files into respective
+      // move generated colour factor files and FORM log files into respective
       // target directories
       const fs::path temp_dir {Paths::temp};
       const fs::path logs_dir {Paths::logs};
       const fs::path log_file_name {stem + ".log"};
       fs::copy(temp_dir / file_name, file_path);
       fs::copy(temp_dir / log_file_name, logs_dir / log_file_name);
+      const fs::path log_file_name_lc {stem_lc + ".log"};
+      fs::copy(temp_dir / file_name_lc, file_path_lc);
+      fs::copy(temp_dir / log_file_name_lc, logs_dir / log_file_name_lc);
 
       // now try to read colour factor file again
       ifstream.open(file_path);
@@ -105,6 +110,23 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
   d->factors = factors;
   factors.clear();
 #endif
+
+  // Read in leading-colour factors
+  ifstream.close();
+  ifstream.open(file_path_lc);
+  leading_factors.resize(n_perm);
+  for (int i = 0; i < n_perm; i++) {
+    getline(ifstream, line);
+    line.erase(std::remove(line.begin(), line.end(), ' '), line.end());
+    const size_t pos {line.find('/')};
+    if (pos != std::string::npos) {
+      leading_factors[i] = std::stod(line.substr(0, pos)) /
+                           std::stod(line.substr(pos + 1, line.length()));
+    }
+    else {
+      leading_factors[i] = std::stod(line);
+    }
+  }
 }
 
 const double* Colour_factors::data() const {
