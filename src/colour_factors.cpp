@@ -17,6 +17,8 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
 {
   // construct colour factor file path
   const std::string stem {"colorfactor_" + flav_proc.qcd_only_uid()};
+  const std::string stem_lc {"colorfactor_lc_" + flav_proc.qcd_only_uid()};
+
   const fs::path data_path {s.data_path};
   const fs::path file_name {stem + ".dat"};
   const fs::path file_path {data_path / file_name};
@@ -43,6 +45,9 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
 
       // run FORM; using "-F" ensures that all output is piped to a log file
       std::system(("form -F " + stem + ".frm").c_str());
+
+      // run FORM; using "-F" ensures that all output is piped to a log file
+      std::system(("form -F " + stem_lc + ".frm").c_str());
 
       // cd to the previous directory
       fs::current_path(cwd);

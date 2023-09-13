@@ -63,8 +63,10 @@ Colour_factor_form_file_generator::Colour_factor_form_file_generator(
 
   std::ofstream file;
   std::string process_str = proc.qcd_only_uid();
-  file.open("colorfactor_" + process_str + ".frm");
   size_t n_colour_facs = colour_facs.size();
+
+  // Generate usual full colour matrix
+  file.open("colorfactor_" + process_str + ".frm");
   file << Form::form_start << std::endl;
   int norm = 1;
   if (melia_perm_size % 2 == 1 && proc.n_quark_pairs() != 0) {
@@ -91,4 +93,31 @@ Colour_factor_form_file_generator::Colour_factor_form_file_generator(
 
   file << Form::form_end2;
   file.close();
+
+  // Generate diagonal terms @ leading colour
+  std::ofstream file_lc;
+  file_lc.open("colorfactor_lc_" + process_str + ".frm");
+  file_lc << Form::form_start_leading_colour << std::endl;
+  norm = 1;
+  if (melia_perm_size % 2 == 1 && proc.n_quark_pairs() != 0) {
+    norm = -1;
+  }
+  for (size_t i(0); i < n_colour_facs; ++i) {
+    file_lc << "l C" << i << "d" << i << " = " << norm << " * "
+	    << FormString(colour_facs[i], colour_facs[i],
+			  proc.n_quark_pairs() == 0)
+	    << ";" << std::endl;
+  }
+
+  file_lc << "$NC=" << QCD_NC << ";\n";
+  file_lc << Form::form_end1;
+  for (size_t i(0); i < n_colour_facs; ++i) {
+    file_lc << "#write <"
+	    << "colorfactor_lc_" << process_str + ".dat> \"%E\", C" << i << "d" << i
+	    << std::endl;
+  }
+
+  file_lc << Form::form_end2;
+  file_lc.close();
+
 }
