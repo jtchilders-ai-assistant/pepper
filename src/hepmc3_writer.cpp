@@ -116,7 +116,8 @@ void Hepmc3_writer::initialise(const Process& proc,
     for (int i {0}; i < n_procs; i++) {
       lhef_writer->heprup.XSECUP[i] = proc.partial_results[i].mean();
       lhef_writer->heprup.XERRUP[i] = proc.partial_results[i].stddev();
-      lhef_writer->heprup.XMAXUP[i] = proc.partial_max_weights[i];
+      if (!unweighting_disabled)
+        lhef_writer->heprup.XMAXUP[i] = proc.partial_max_weights[i];
     }
     lhef_writer->init();
   }
