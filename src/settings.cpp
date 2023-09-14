@@ -148,8 +148,6 @@ void Settings::read(int argc, char** argv)
       .help("set colour factors to `1' if no colour factor file is found");
   parser.add_argument("--fixed-helicities")
       .help("select a fixed helicity configuration");
-  parser.add_argument("--init-only")
-      .help("stop after training and don't generate any batches");
 
   // parse command line arguments
   try {
