@@ -42,6 +42,9 @@ DEFINE_CUDA_KERNEL_NARGS_1(fill_alphas_data, double*, scales)
 CUDA_CALLABLE
 inline void fill_fixed_scale(KERNEL_EVT_DATA_T& evt, int i, double *scales,
 			     double fixed_scale) {
+  // TODO: Currently, these fill_alphas_data/fill_fixed_scale are a bit of a
+  // mess, we should clean this up.
+  (void)scales;
   evt.mu2(i) = fixed_scale;
   //scales[i] = fixed_scale;
 }
