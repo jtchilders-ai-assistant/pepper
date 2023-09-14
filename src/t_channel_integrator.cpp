@@ -74,18 +74,12 @@ void T_channel::fill_momenta(Event_data& evt) const
 
 void T_channel::add_training_data(Event_data& evt)
 {
-#if !CUDA_FOUND
   vegas.AddPoint(evt);
-#else
-  (void)evt;
-#endif
 }
 
 void T_channel::optimise()
 {
-#if !CUDA_FOUND
   vegas.Optimize();
-#endif
 }
 
 void T_channel::update_weights(Event_data& evt) const

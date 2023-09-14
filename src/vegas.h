@@ -18,7 +18,7 @@ private:
   double m_alpha, m_nc;
 
 #if CUDA_FOUND
-  double *d_p_xi;
+  double *d_p_xi, *d_d, *d_di, *d_hit;
 #endif
   std::vector<std::vector<double> > p_xi;
   std::vector<std::vector<double>> p_d, p_di, p_hit;
@@ -38,6 +38,9 @@ public:
   void Reset();
   void WriteOut(const std::string &pid);
   void ReadIn(const std::string &pid);
+
+  void Pull_everything_from_device();
+  void Push_everything_to_device();
 };// end of namespace Vegas
 
 #endif

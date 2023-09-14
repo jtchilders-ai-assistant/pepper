@@ -18,13 +18,18 @@ Vegas::Vegas(int dim, int ndx, double alpha)
    for (int i = 0; i < m_dim; i++)
       Rebin(1. / double(m_nd), p_xi[i], r);
    m_nc = pow(double(m_nd), double(m_dim));
-   Reset();
+
 #if CUDA_FOUND
    const int n_entries = m_nd * m_dim;
    cudaMalloc((void**)&d_p_xi, n_entries * sizeof(double));
-   CUDA_CALL(cudaDeviceSynchronize());
-   Push_grid_to_device();
+   cudaMalloc((void**)&d_d,    n_entries * sizeof(double));
+   cudaMalloc((void**)&d_di,   n_entries * sizeof(double));
+   cudaMalloc((void**)&d_hit,  n_entries * sizeof(double));
+   //CUDA_CALL(cudaDeviceSynchronize());
+   //Push_grid_to_device();
 #endif
+
+   Reset();
 }
 
 void Vegas::Rebin(const double rc, std::vector<double>& xi,
@@ -93,6 +98,11 @@ void Vegas::GenerateWeight
 void Vegas::AddPoint
 (Event_data& evt)
 {
+#if CUDA_FOUND
+
+  RUN_KERNEL(fill_grids_kernel, evt, d_p_xi, d_d, d_di, d_hit, m_nd, m_dim);
+
+#else
   for(int e{0}; e<evt.batch_size(); ++e) {
     const double w = evt.me2(e)*evt.w(e);
     double v2=w*w;
@@ -112,7 +122,60 @@ void Vegas::AddPoint
       p_hit[i][k]++;
     }
   }
+#endif
 }
+
+void Vegas::Push_everything_to_device() {
+#if CUDA_FOUND
+  for (int i=0;i<m_dim;i++) {
+    size_t size = p_xi[i].size();
+
+    double *src = &(p_xi[i][0]);
+    double *dst = d_p_xi + i*size;
+    cudaMemcpy(dst, src, size*sizeof(double), cudaMemcpyHostToDevice);
+
+    double *src_d = &(p_d[i][0]);
+    double *dst_d = d_d + i*size;
+    cudaMemcpy(dst_d, src_d, size*sizeof(double), cudaMemcpyHostToDevice);
+
+    double *src_di = &(p_di[i][0]);
+    double *dst_di = d_di + i*size;
+    cudaMemcpy(dst_di, src_di, size*sizeof(double), cudaMemcpyHostToDevice);
+
+    double *src_hit = &(p_hit[i][0]);
+    double *dst_hit = d_hit + i*size;
+    cudaMemcpy(dst_hit, src_hit, size*sizeof(double), cudaMemcpyHostToDevice);
+  }
+  CUDA_CALL(cudaDeviceSynchronize());
+#endif
+}
+
+
+void Vegas::Pull_everything_from_device() {
+#if CUDA_FOUND
+  for (int i=0;i<m_dim;i++) {
+    size_t size = p_xi[i].size();
+
+    double *dst = &(p_xi[i][0]);
+    double *src = d_p_xi + i*size;
+    cudaMemcpy(dst, src, size*sizeof(double), cudaMemcpyDeviceToHost);
+
+    double *dst_d = &(p_d[i][0]);
+    double *src_d = d_d + i*size;
+    cudaMemcpy(dst_d, src_d, size*sizeof(double), cudaMemcpyDeviceToHost);
+
+    double *dst_di = &(p_di[i][0]);
+    double *src_di = d_di + i*size;
+    cudaMemcpy(dst_di, src_di, size*sizeof(double), cudaMemcpyDeviceToHost);
+
+    double *dst_hit = &(p_hit[i][0]);
+    double *src_hit = d_hit + i*size;
+    cudaMemcpy(dst_hit, src_hit, size*sizeof(double), cudaMemcpyDeviceToHost);
+  }
+  CUDA_CALL(cudaDeviceSynchronize());
+#endif
+}
+
 
 void Vegas::Reset()
 {
@@ -122,10 +185,23 @@ void Vegas::Reset()
       p_hit[i][j]=0;
     }
   }
+
+#if CUDA_FOUND
+  // if this is too slow, we also just rest on device
+  Push_everything_to_device();
+#endif
 }
 
 void Vegas::Optimize()
 {
+#if CUDA_FOUND
+  // pull everything required from device
+  Pull_everything_from_device();
+
+  // TODO:
+  // mpi gather and all that
+#endif
+
   for (int j=0;j<m_dim;++j) {
     for (int i=0;i<m_nd;++i) {
       if (p_hit[j][i]) p_d[j][i]/=p_hit[j][i];
