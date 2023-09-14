@@ -72,16 +72,16 @@ void Boost(int lflag, const Vec4& q, const Vec4& ph, Vec4& p)
 {
   double rsq = sqrt(q.abs2());
   if (lflag==0) {
-    p[0] = (q[0]*ph[0]+q.vec3()*ph.vec3())/rsq;
-    double c1 = (ph[0]+p[0])/(rsq+q[0]);
+    const double p0 {(q[0]*ph[0]+q.vec3()*ph.vec3())/rsq};
+    const double c1 = (ph[0]+p0)/(rsq+q[0]);
     const auto tmp {ph.vec3()+c1*q.vec3()};
-    p = Vec4 {p[0],tmp[0], tmp[1], tmp[2] };
+    p = Vec4 {p0,tmp[0], tmp[1], tmp[2] };
   }
   else {
-    p[0] = q*ph/rsq;
-    double c1 = (p[0]+ph[0])/(rsq+q[0]);
+    const double p0 {q*ph/rsq};
+    double c1 = (p0+ph[0])/(rsq+q[0]);
     const auto tmp {ph.vec3()-c1*q.vec3()};
-    p = Vec4{p[0],tmp[0], tmp[1], tmp[2]};
+    p = Vec4{p0,tmp[0], tmp[1], tmp[2]};
   }
 }
 
@@ -104,14 +104,13 @@ void SChannelMomenta(Vec4 p, double s1, double s2, Vec4& p1, Vec4& p2,
 {
   double s    = p.abs2();
   double rs   = sqrt(std::abs(s));
-  Vec4 p1h;
-  p1h[0]      = (s+s1-s2)/rs/2.;
+  double p1h0 = (s+s1-s2)/rs/2.;
   double p1m  = rs*SqLam(s,s1,s2)/2.;
   double ct   = ctmin+(ctmax-ctmin)*ran1;
   double st   = sqrt(1.-ct*ct);
   double phi  = 2.*M_PI*ran2;
   const auto tmp {p1m*Vec3{st*::sin(phi),st*cos(phi),ct} };
-  p1h = Vec4 {p1h[0],tmp[0], tmp[1], tmp[2] };
+  Vec4 p1h {p1h0,tmp[0], tmp[1], tmp[2]};
   Boost(0,p,p1h,p1);
   p2  = p+(-1.)*p1;
 }
