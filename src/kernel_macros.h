@@ -124,7 +124,7 @@
   {                                                                            \
     const size_t t {threadIdx.x + blockDim.x * blockIdx.x};                    \
     const size_t i {t + offset};                                               \
-    KERNEL(evt, i, ARG1, ARG2);						\
+    KERNEL(evt, i, ARG1, ARG2);                                                \
   }
 #define DEFINE_CUDA_KERNEL_NARGS_3(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2, ARG3_T, \
                                    ARG3)                                       \
