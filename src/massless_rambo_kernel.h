@@ -66,6 +66,7 @@ inline void massless_rambo_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int i,
     evt.e(i, p) = gamma_factor * (e - beta * pz);
     evt.pz(i, p) = gamma_factor * (pz - beta * e);
   }
+  evt.w(i) = 1;
 }
 DEFINE_CUDA_KERNEL_NARGS_1(massless_rambo_fill_momenta_kernel, double, e_cms)
 

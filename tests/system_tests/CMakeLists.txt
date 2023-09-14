@@ -18,10 +18,15 @@ set_tests_properties(du_du_partonic PROPERTIES LABELS system_test)
 
 # same as above, but for system tests requiring Chili
 if (Chili_FOUND)
+  if (CUDA_FOUND)
+    set(PP_JJ pp_jj_cu)
+  else()
+    set(PP_JJ pp_jj)
+  endif()
   add_test(
     pp_jj
     /bin/bash ${DRIVER}
-    pp_jj 1.17672e+08 75031.4)
+    ${PP_JJ} 1.17672e+08 75031.4)
   add_test(
     ddbar_ee
     /bin/bash ${DRIVER}

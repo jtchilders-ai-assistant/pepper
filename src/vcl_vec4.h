@@ -46,6 +46,17 @@ public:
   double m_perp2() const {
     return p_plus() * p_minus();
   }
+  double y() const {
+    return 0.5*log(p_plus()/p_minus());
+  }
+  CUDA_CALLABLE
+  double vec3_abs() const {
+    return sqrt(vec3_abs2());
+  }
+  CUDA_CALLABLE
+  double vec3_abs2() const {
+    return (*this)[1]*(*this)[1]+(*this)[2]*(*this)[2]+(*this)[3]*(*this)[3];
+  }
 
   double operator[](int i) const
   {
@@ -101,7 +112,7 @@ public:
   {
     return o << "(" << v[0] << ", " << v[1] << ", " << v[2] << ", " << v[3] << ")";
   }
-  
+
   friend Vcl_cvec4;
 
 private:

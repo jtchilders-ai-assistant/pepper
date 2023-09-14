@@ -183,22 +183,16 @@ void Generator::find_active_helicity_configurations()
 void Generator::fill_rng(Event_data& _evt)
 {
   rng.fill(_evt);
-  // FIXME: This is a temporary workaround, until we properly implemented
-  // flavour process group and flavour process channel sampling to happen on
-  // the device (or otherwise, but definitely without pulling all random
-  // numbers, which is a huge waste of memory bandwidth).
-  // When this is done Generator::fill_rng can be deleted and the calls to it
-  // replaced with a direct `rng.fill(evt)`.
-  // Of course, pulling all random numbers is overkill, since we only need the
-  // one accessed by Event_data::r_proc() and Event_data::r_flav_proc().
-  // However, for now we are only interested in getting correct results.
-#if CUDA_FOUND
+#if CUDA_FOUND && !(defined CUDA_LHAPDF)
+  // In case the CUDA LHAPDF version is not used, we should fall back to
+  // the CPU LHAPDF version
   if (proc.n_procs() > 1 || pdf_and_alpha_s.pdf_enabled()) {
     WARN_ONCE("Pulling random numbers from device due to missing device "
               "implementation.");
     evt.pull_random_numbers_from_device();
   }
 #endif
+
 }
 
 void Generator::fill_momenta_and_apply_cuts(Event_data& _evt)
@@ -207,15 +201,9 @@ void Generator::fill_momenta_and_apply_cuts(Event_data& _evt)
   proc.ps_generator().fill_momenta(_evt);
   fill_momenta_duration += timer.elapsed();
   if (proc.ps_generator().is_host_only()) {
-    // For now, Chili is run on the CPU, so we need to push the momenta
-    // to the device (where they are used by the cuts kernel next in the
-    // pipeline).
+    // When Pairing pepper with a host-only PS generator, we need to push
+    // the momenta to the device for the remaining processing
     _evt.push_momenta_to_device();
-    // For now, x1 and x2 are probably never used on the device,
-    // since we still evaluate PDFs on the host, exclusively.
-    // So strictly speaking, it is not necessary to push them.
-    // However, it will be necessary when we get there,
-    // so let's keep it to prevent surprises.
     _evt.push_x12_to_device();
   }
   cuts.fill(_evt);

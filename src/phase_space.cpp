@@ -2,6 +2,7 @@
 #include "config.h"
 #include "print.h"
 #include "rambo.h"
+#include "t_channel_integrator.h"
 #include "settings.h"
 #include "utilities.h"
 #include <stdexcept>
@@ -22,9 +23,16 @@ create_phase_space_generator(const Settings& s, const Flavour_process& proc)
     throw std::invalid_argument {"Can not use Chili as phase space generator "
                                  "because it has not been found"
                                  " at configuration."};
+#elif CUDA_FOUND
+    INFO("Falling back to Chili(basic) phase-space generator because"
+	 " Chili is not fully avaiable on the GPU yet");
+    return std::make_unique<T_channel>(proc, s);
 #else
     return std::make_unique<Chili>(proc, s);
 #endif
+  }
+  else if (case_insensitive_equal(s.phase_space_settings.generator, "Chili(basic)")) {
+    return std::make_unique<T_channel>(proc, s);
   }
   else {
     throw std::invalid_argument {"Phase Space Generator " +
@@ -38,7 +46,7 @@ void Phase_space_generator::update_weights_and_train(Event_data& evt)
   update_weights(evt);
 }
 
-void Phase_space_generator::optimise() { return; }
+void Phase_space_generator::optimise() {}
 
 void Phase_space_generator::add_training_data(Event_data& evt)
 {
@@ -47,7 +55,7 @@ void Phase_space_generator::add_training_data(Event_data& evt)
 
 void Phase_space_generator::stop_optimisation() { should_optimise = false; }
 
-void Phase_space_generator::set_fixed_momenta(std::vector<Vec4>)
+void Phase_space_generator::set_fixed_momenta(const std::vector<Vec4>&)
 {
   ERROR("Fixed momenta are not supported by this phase-space generator "
         "interface. Abort.");

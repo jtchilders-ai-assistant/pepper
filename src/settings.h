@@ -16,6 +16,8 @@ struct Phase_space_settings {
     int n_s_channels {99};
     int start_vegas_bins {100};
     int max_vegas_bins {100};
+    bool should_optimize {true};
+    double beta {1.0};
   };
 
   struct Warmup_settings {

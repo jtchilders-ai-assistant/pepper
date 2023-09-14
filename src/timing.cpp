@@ -41,8 +41,10 @@ std::string to_string(Task t)
     return "HDF5 write";
   case Task::Recursion:
     return "Recursion";
-  case Task::Preparation:
-    return "Preparation";
+  case Task::Momenta_preparation:
+    return "Momenta preparation";
+  case Task::Currents_preparation:
+    return "Currents preparation";
   case Task::Internal_currents_reset:
     return "Internal currents reset";
   case Task::Internal_particle_information_reset:
@@ -57,6 +59,10 @@ std::string to_string(Task t)
     return "External state construction";
   case Task::Pdf_and_alpha_s:
     return "PDF and AlphaS evaluation";
+  case Task::Pdf:
+    return "PDF";
+  case Task::Alpha_s:
+    return "AlphaS";
   case Task::Rng:
     return "Random number generation";
   case Task::Hdf5_close:

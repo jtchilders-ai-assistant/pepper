@@ -16,8 +16,6 @@ CUDA_CALLABLE
 inline void cuts_kernel(KERNEL_EVT_DATA_T& evt, int i,
                         const detail::Cuts_data& cuts)
 {
-  evt.w(i) = 1.0;
-
   const int n_ptcl {evt.n_ptcl()};
 
   // check if momenta are valid

@@ -173,6 +173,7 @@ CUDA_CALLABLE inline bool is_neutral_gauge_boson(Ptcl_num p) noexcept
 {
   return (p == PHOTON || p == Z || p == PHOTON_AND_Z);
 }
+
 bool is_colour_charged(Ptcl_num) noexcept;
 double n_colour_states(Ptcl_num) noexcept;
 double spin(Ptcl_num) noexcept;

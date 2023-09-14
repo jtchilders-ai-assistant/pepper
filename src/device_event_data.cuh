@@ -56,6 +56,7 @@ struct Device_event_data {
   thrust::device_vector<double> hel_selection_weights;
   thrust::device_vector<double> me_real, me_imag;
   thrust::device_vector<double> me2;
+  thrust::device_vector<int> flav_channels;
 
   D_device_event_data* d;
 };
@@ -94,6 +95,7 @@ struct D_device_event_data {
   double* _me_real;
   double* _me_imag;
   double* _me2;
+  int* _flav_channels;
 
   CUDA_CALLABLE int n_helicity_blocks() const { return _n_helicity_blocks; }
   CUDA_CALLABLE int n_ptcl() const { return _n_ptcl; }
@@ -107,6 +109,7 @@ struct D_device_event_data {
   CUDA_CALLABLE double& w(int evt) { return _w[evt]; }
   CUDA_CALLABLE double w(int evt) const { return _w[evt]; }
 
+  CUDA_CALLABLE void set_r(int evt, int i, double v){ _r[i * batch_size + evt] = v; }
   CUDA_CALLABLE double r(int evt, int i) const { return _r[i * batch_size + evt]; }
 
   // Convenience methods to pick the appropriate random number for each purpose.
@@ -387,6 +390,15 @@ struct D_device_event_data {
   CUDA_CALLABLE double helicity_selection_weight(int idx) const
   {
     return _hel_selection_weights[idx];
+  }
+
+  CUDA_CALLABLE int flav_channel(int evt) const
+  {
+    return _flav_channels[evt];
+  }
+  CUDA_CALLABLE void set_flav_channel(int evt, int i)
+  {
+    _flav_channels[evt] = i;
   }
 
   CUDA_CALLABLE double& me_real(int evt, int perm)

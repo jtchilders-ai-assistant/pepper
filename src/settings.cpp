@@ -416,6 +416,12 @@ void Settings::read(int argc, char** argv)
         else if (key == "max_vegas_bins")
           phase_space_settings.generator_settings.max_vegas_bins =
               std::stoi(value);
+	else if (key == "beta")
+          phase_space_settings.generator_settings.beta = std::stod(value);
+	else if (key == "should_optimize")
+	  phase_space_settings.generator_settings.should_optimize
+	    = stob(value);
+
       }
 
       else if (section == "phase_space.optimisation") {

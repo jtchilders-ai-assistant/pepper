@@ -40,7 +40,7 @@ public:
 
   // Optional optimisation function that can be overridden by derived classes.
   // The default implementation prints an error and aborts execution.
-  virtual void set_fixed_momenta(std::vector<Vec4>);
+  virtual void set_fixed_momenta(const std::vector<Vec4>&);
 
   // Optionally reserve n random numbers to be generated for each event.
   // The default implementation does nothing and returns 0.

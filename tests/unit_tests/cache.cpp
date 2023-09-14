@@ -21,12 +21,16 @@ void run_cache_test(const std::string& psi)
   // event output is not needed for the test, instead we check the MC_result of
   // the event generation
   s.event_output_disabled = true;
+  // Rambo is not compatible with PDF usage
+  if (psi == "Rambo")
+    s.pdf_disabled = true;
   // make sure there are some non-zero events (this requires a lot
   // of events since this test uses Rambo)
-  s.n_batches = 1000;
 #if CUDA_FOUND
+  s.n_batches = 10;
   s.batch_size = 9216;
 #else
+  s.n_batches = 1000;
   s.batch_size = 100;
 #endif
 

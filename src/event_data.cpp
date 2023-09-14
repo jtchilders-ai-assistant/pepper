@@ -68,11 +68,11 @@ void Event_data::initialise_host_data(const Process& proc_group,
   detail::configure_scale_storage(h);
   detail::configure_coupling_storage(h);
 
-  // For now, flavour channels are only sampled on the host. Therefore we
-  // allocate the storage here, unconditionally. Note that this will change
-  // later, when we begin supporting a version of LHAPDF that runs on the
-  // device.
-  h.flav_channels.resize(_batch_size, 0);
+  // TODO: This is not yet added to device_event_data.cu, since we have not
+  // yet finished porting the flavour channel selection to the GPU. We should
+  // continue doing this, given that we now support the CUDA-enabled LHAPDF
+  // version.
+  detail::configure_flavour_channel_storage(h);
 
   // For now, (leading) colour information is only calculated on the host.
   h.colours.resize(2 * (size_t)h.n_ptcl, 0);

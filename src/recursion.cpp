@@ -28,8 +28,11 @@ BG_recursion::~BG_recursion()
   CUDA_CALL(cudaFree(d));
   using namespace Timing;
   register_duration(
-      {Task::Event_generation, Task::Recursion, Task::Preparation},
-      prepare_duration);
+      {Task::Event_generation, Task::Recursion, Task::Momenta_preparation},
+      prepare_momenta_duration);
+  register_duration(
+      {Task::Event_generation, Task::Recursion, Task::Currents_preparation},
+      prepare_currents_duration);
   register_duration(
       {Task::Event_generation, Task::Recursion, Task::Internal_currents_reset},
       reset_internal_currents_duration);
@@ -53,10 +56,14 @@ void BG_recursion::prepare(Event_data& evt,
   const bool should_resolve_helicity {hel_conf.settings().treatment ==
                                       Helicity_treatment::summed};
   RUN_KERNEL(prepare_momenta_kernel, evt, perm_idx, *perm.h_or_d(), *d);
+  CUDA_CALL(cudaDeviceSynchronize());
+  prepare_momenta_duration += timer.elapsed();
+
+  timer.reset();
   RUN_KERNEL(prepare_currents_kernel, evt, perm_idx,
              should_resolve_helicity, *perm.h_or_d(), *d);
   CUDA_CALL(cudaDeviceSynchronize());
-  prepare_duration += timer.elapsed();
+  prepare_currents_duration += timer.elapsed();
 }
 
 void BG_recursion::reset_internal_currents(Event_data& evt)

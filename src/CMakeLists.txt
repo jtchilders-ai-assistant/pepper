@@ -66,9 +66,13 @@ set(PEPPER_LIB_SOURCES
   rambo.cpp
   rambo.h
   massless_rambo_kernel.h
+  t_channel_integrator.cpp
+  t_channel_integrator.h
+  t_channel_kernel.h
   mass_dresser_kernel.h
   pdf_and_alpha_s.cpp
   pdf_and_alpha_s.h
+  pdf_and_alpha_s_kernel.h
   cuts.cpp
   cuts.h
   helicity.cpp
@@ -99,6 +103,8 @@ set(PEPPER_LIB_SOURCES
   timing.cpp
   tree/tree.h
   floating_point_comparisons.h
+  vegas.cpp
+  vegas.h
   unweighter.h
   unweighter.cpp
   unweight_kernel.h
@@ -161,6 +167,9 @@ if (CUDA_FOUND)
     scale_setter.cpp
     unweighter.cpp
     weyl.cpp
+    t_channel_integrator.cpp
+    pdf_and_alpha_s.cpp
+    vegas.cpp
     PROPERTIES LANGUAGE CUDA)
   # The following is a workaround. Currently, we need to compile generator.cpp
   # with the host compiler. But since it includes Thrust headers (via rng.h),

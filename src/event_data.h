@@ -70,7 +70,7 @@ public:
 #endif
 
   double r(int evt, int i) const { return h.r[i * h.batch_size + evt]; }
-
+  void set_r(int evt, int i, double v) {h.r[i * h.batch_size + evt] = v;}
   // Convenience methods to pick the appropriate random number for each purpose.
   double r_rambo(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
   double r_proc() const { return r(0, h.n_phase_space_random_numbers + 1); }
@@ -464,6 +464,12 @@ void configure_weight_and_me2_storage(T& data)
 {
   data.w.resize(data.batch_size, 1.0);
   data.me2.resize(data.batch_size, 1.0);
+}
+
+template <typename T>
+void configure_flavour_channel_storage(T& data)
+{
+  data.flav_channels.resize(data.batch_size, 0.);
 }
 
 template <typename T>
