@@ -234,9 +234,6 @@ void Settings::read(int argc, char** argv)
   if (auto fn = parser.present("--helicity-summing-options")) {
     ini_structure["main"]["helicity_summing_options"] = *fn;
   }
-  if (auto fn = parser.present("--init-only")) {
-    ini_structure["main"]["n_batches"] = "0";
-  }
 
   // write events options to ini structure
   if (auto fn = parser.present("--output")) {
