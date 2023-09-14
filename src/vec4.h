@@ -66,21 +66,6 @@ struct Scl_vec4 : std::array<double, 4> {
   double vec3_abs2() const {
     return (*this)[1]*(*this)[1]+(*this)[2]*(*this)[2]+(*this)[3]*(*this)[3];
   }
-  CUDA_CALLABLE
-  double SmallOMCT(const Scl_vec4& v) const {
-    double mag(sqrt(this->P2()*v.P2()));
-    double pq(this->P2());
-    double ct(std::min(std::max(pq/mag,-1.),1.));
-    if (ct<0.) return 1.-ct;
-    double st(this->vec3().Cross(v.vec3()).P()/mag);
-    double st2(st/(2.*sqrt((ct+1)/2.)));
-    return 2.*st2*st2;
-  }
-
-  CUDA_CALLABLE
-  double SmallMLDP(const Scl_vec4& v) const {
-    return (*this)[0]*v[0]*SmallOMCT(v);
-  }
 
   CUDA_CALLABLE
   Scl_vec4 operator-()

@@ -58,22 +58,6 @@ public:
     return (*this)[1]*(*this)[1]+(*this)[2]*(*this)[2]+(*this)[3]*(*this)[3];
   }
 
-  CUDA_CALLABLE
-  double SmallOMCT(const Scl_vec4& v) const {
-    double mag(sqrt(P2()*v.P2()));
-    double pq(this->P2());
-    double ct(std::min(std::max(pq/mag,-1.),1.));
-    if (ct<0.) return 1.-ct;
-    double st(this->Vec3().Cross(v.Vec3()).P()/mag);
-    double st2(st/(2.*sqrt((ct+1)/2.)));
-    return 2.*st2*st2;
-  }
-
-  CUDA_CALLABLE
-  double SmallMLDP(const Scl_vec4& v) const {
-    return (*this)[0]*v[0]*SmallOMCT(v);
-  }
-
   double operator[](int i) const
   {
     return data[i];
