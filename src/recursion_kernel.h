@@ -111,7 +111,7 @@ inline void reset_internal_currents_kernel(KERNEL_EVT_DATA_T& evt, int i,
   if (evt.w(i) == 0.0)
     return;
 
-  for (int to {d.n - 1}; to < d.n * (d.n - 1) / 2; ++to) {
+  for (int to {d.n - 1}; to < evt.n_internal_states(); ++to) {
     evt.internal_c0(i, to) = 0.0;
     evt.internal_c1(i, to) = 0.0;
     evt.internal_c2(i, to) = 0.0;
@@ -489,14 +489,27 @@ inline void evaluate_gggg_vertex_kernel(KERNEL_EVT_DATA_T& evt, int i, int i1,
 
 CUDA_CALLABLE
 inline void evaluate_massless_boson_propagator_kernel(KERNEL_EVT_DATA_T& evt,
-                                                    int i, int i1)
+                                                      int i, int i1,
+                                                      int i1prime)
 {
+  // Evaluate propagator of the i'th event, for the i1'th internal momentum, and
+  // multiply the result to the i1prime'th internal current. Usually, i1 =
+  // i1prime, but we use i1 != i1prime for the simultaneous evaluation of the
+  // Z/boson propagator, where i1prime is the auxiliary photon current index.
   Vec4 mom {evt.internal_p(i, i1)};
   double prop {1.0 / mom.abs2()};
-  evt.internal_c0(i, i1) *= prop;
-  evt.internal_c1(i, i1) *= prop;
-  evt.internal_c2(i, i1) *= prop;
-  evt.internal_c3(i, i1) *= prop;
+  evt.internal_c0(i, i1prime) *= prop;
+  evt.internal_c1(i, i1prime) *= prop;
+  evt.internal_c2(i, i1prime) *= prop;
+  evt.internal_c3(i, i1prime) *= prop;
+}
+
+
+CUDA_CALLABLE
+inline void evaluate_massless_boson_propagator_kernel(KERNEL_EVT_DATA_T& evt,
+                                                      int i, int i1)
+{
+  evaluate_massless_boson_propagator_kernel(evt, i, i1, i1);
 }
 
 CUDA_CALLABLE
@@ -726,7 +739,22 @@ inline void evaluate_fvf_vertex(KERNEL_EVT_DATA_T& evt, int i, int i1, int i2,
     Complex::swap(i1, i2);
     Complex::swap(p1, p2);
   }
-  if (p2 == Z) {
+  if (p2 == PHOTON_AND_Z) {
+    // TODO: Extend to massive fermions. This is trivial for the photon vertex,
+    // but we are missing an implementation for the Z vertex.
+
+    // First treat the Z, as usual.
+    evaluate_fzf_vertex(evt, i, i1, i2, i3, p1, d);
+
+    // Now treat the photon, where i2prime is used instead of i2. At i2prime we
+    // stored the ffv * propagator current of the photon in evaluate_ffv_vertex.
+    // Note that the same i3 is used as for the Z, i.e. the result is added to
+    // the same outgoing index.
+    const int i2prime {evt.auxiliary_photon_current_idx()};
+    coupling *= charge(std::abs(p1));
+    evaluate_massless_qgq_vertex_kernel(evt, i, i1, i2prime, i3, p1, coupling);
+  }
+  else if (p2 == Z) {
     evaluate_fzf_vertex(evt, i, i1, i2, i3, p1, d);
   }
   else {
@@ -794,7 +822,23 @@ evaluate_ffv_vertex(KERNEL_EVT_DATA_T& evt, int i, int i1, int i2, int i3,
                     detail::BG_recursion_data& d)
 {
   Ptcl_num p3 {is_quark(p) ? GLUON : active_neutral_gauge_boson};
-  if (p3 == Z) {
+  if (p3 == PHOTON_AND_Z) {
+    // We use the standard i3 current to evaluate the Z vertex; the Z propagator
+    // will be added as usual after calculating all vertices.
+    evaluate_ffz_vertex(evt, i, i1, i2, i3, d);
+    const int block {i / HELICITY_BLOCK_SIZE};
+    evt.internal_ptcl(block, i3) = PHOTON_AND_Z;
+
+    // We use the auxiliary i3prime current to evaluate the photon vertex; as
+    // this auxiliary storage is outside the normal recursion, we have to add
+    // the propagator manually, we do it here immediately after the vertex
+    // evaluation; the auxiliary i3prime current will be added to the Z current
+    // (stored in i3) when the recursion reaches the corresponding fvf vertex.
+    const int i3prime {evt.auxiliary_photon_current_idx()};
+    evaluate_massless_ffv_vertex(evt, i, i1, i2, i3prime, PHOTON);
+    evaluate_massless_boson_propagator_kernel(evt, i, i3, i3prime);
+  }
+  else if (p3 == Z) {
     evaluate_ffz_vertex(evt, i, i1, i2, i3, d);
   }
   else {
@@ -848,7 +892,12 @@ CUDA_CALLABLE inline void evaluate_propagator(KERNEL_EVT_DATA_T& evt, int i,
                                               int i1)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
-  const Ptcl_num p {evt.internal_ptcl(block, i1)};
+  Ptcl_num p {evt.internal_ptcl(block, i1)};
+  if (p == PHOTON_AND_Z)
+    // For the photon/Z case, the photon ffv * propagator term is already
+    // evaluated together in evaluate_ffv_vertex and written to an auxiliary
+    // current. Hence, we only need to care about the Z part here.
+    p = Z;
   const double m {mass(p)};
   if (m == 0.0) {
     if (is_boson(p)) {

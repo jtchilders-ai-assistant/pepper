@@ -45,9 +45,6 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
 T_channel::~T_channel()
 {
   CUDA_CALL(cudaFree(data));
-  Timing::register_duration("Vegas mapping duration", vegas_map_duration);
-  Timing::register_duration("Vegas weight generation duration",
-                            vegas_weight_duration);
 }
 
 void T_channel::init_cuts(const detail::Cuts_data& _data)
@@ -63,7 +60,6 @@ void T_channel::init_cuts(const detail::Cuts_data& _data)
 
 void T_channel::fill_momenta(Event_data& evt) const
 {
-  Timer timer;
   vegas.GeneratePoint(evt);
 #if CUDA_FOUND
   CUDA_CALL(cudaDeviceSynchronize());
@@ -74,7 +70,6 @@ void T_channel::fill_momenta(Event_data& evt) const
   RUN_KERNEL(t_channel_fill_momenta_kernel, evt, e_cms, &etmin[0], &ms[0],
              *data, type);
 #endif
-  vegas_map_duration += timer.elapsed();
 }
 
 void T_channel::add_training_data(Event_data& evt)
@@ -93,10 +88,8 @@ void T_channel::optimise()
 
 void T_channel::update_weights(Event_data& evt) const
 {
-  Timer timer;
   vegas.GenerateWeight(evt);
   CUDA_CALL(cudaDeviceSynchronize());
-  vegas_weight_duration += timer.elapsed();
 }
 
 void T_channel::stop_optimisation()

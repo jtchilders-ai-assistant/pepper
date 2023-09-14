@@ -16,6 +16,7 @@ public:
   ~Hdf5_writer() override;
 
   void initialise(const Process&, const Pdf_and_alpha_s&) override;
+  void finalise(const MC_result&) override;
 
   void write_n(const Event_data&, int n, const MC_result&, int n_nonzero,
                int n_trials, const Flavour_process&) override;
@@ -29,7 +30,7 @@ private:
   void flush_cache();
   void write_cache();
   void clear_cache();
-  void append_n_trials_dummy_to_cache_if_needed();
+  void write_remaining_n_zero_events();
 
   bool initialised {false};
 
@@ -52,7 +53,7 @@ private:
   size_t event_cache_size {0};
   size_t batch_cache_size {0};
 
-  size_t n_written {0};
+  size_t n_written_across_all_ranks {0};
   size_t n_cached_batches {0};
   size_t n_zero_events {0};
   std::vector<std::array<double, 10>> evt_cache;

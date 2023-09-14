@@ -1,13 +1,14 @@
 #include "pdf_and_alpha_s.h"
 
-#include "process.h"
 #include "event_data.h"
+#include "process.h"
+#include "timing.h"
+
 #if CUDA_FOUND
 #include "LHAPDF/CuPDF.h"
 #include "device_event_data.cuh"
 #include "pdf_and_alpha_s_kernel.h"
 #endif
-
 
 #include <cassert>
 
@@ -22,6 +23,10 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
   }
 #if LHAPDF_FOUND
 #if CUDA_FOUND && defined (CUDA_LHAPDF)
+  if (s.pdfset == "dummy") {
+    ERROR("CUDA runs do not yet support dummy PDFs. Abort.");
+    abort();
+  }
   LHAPDF::setVerbosity(0);
   cuda_pdf = new CuPDF(s.pdfset, s.pdfmember);
   gridpdf  = std::make_unique<LHAPDF::GridPDF>(s.pdfset, s.pdfmember);
@@ -39,8 +44,6 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
   xfx2.resize(13);
   if (s.pdfset == "dummy") {
     dummy_pdf_enabled = true;
-    std::fill(xfx1.begin(), xfx1.end(), 1.0);
-    std::fill(xfx2.begin(), xfx2.end(), 1.0);
     VERBOSE("PDF: dummy, i.e. constant f(x, Q^2) = 1.0");
     if (fixed_alpha_s == -1.0) {
       WARN("A dummy PDF must be paired with a fixed value for alpha_s."
@@ -61,6 +64,13 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
   _pdf_enabled = false;
   fixed_alpha_s = 0.118;
 #endif
+}
+
+Pdf_and_alpha_s::~Pdf_and_alpha_s()
+{
+  using namespace Timing;
+  register_duration({Task::Event_generation, Task::Pdf_and_alpha_s},
+                    update_weights_duration);
 }
 
 void Pdf_and_alpha_s::set_fixed_mu2(double mu2)
@@ -150,6 +160,7 @@ void Pdf_and_alpha_s::update_couplings(Event_data& evt,
 void Pdf_and_alpha_s::update_weights(Event_data& evt,
                                      Process& proc) const
 {
+  Timer timer;
   const auto& flav_proc {proc.current_flavour_process()};
   update_couplings(evt, proc);
 
@@ -224,10 +235,8 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
     if (!_pdf_enabled || (x1 == 1.0 && x2 == 1.0))
       continue;
 
-    if (!dummy_pdf_enabled) {
-      update_xfx(flav_proc[0], x1, mu2, xfx1);
-      update_xfx(flav_proc[1], x2, mu2, xfx2);
-    }
+    update_xfx(flav_proc[0], x1, mu2, xfx1);
+    update_xfx(flav_proc[1], x2, mu2, xfx2);
 
     double xfx_products_sum {0.0};
     for (int j {0}; j < n_channels; ++j) {
@@ -261,11 +270,16 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
     evt.push_weights_to_device();
   }
 #endif
+  update_weights_duration += timer.elapsed();
 }
 
 void Pdf_and_alpha_s::update_xfx(Ptcl_num p, double x, double mu2,
                                  std::vector<double>& xfx) const
 {
+  if (dummy_pdf_enabled) {
+    std::fill(xfx.begin(), xfx.end(), x);
+    return;
+  }
   assert(gridpdf);
   /// fill xfx vectors in the PDF ID order [-6, -5, ..., -1, 21, 1, ... 5, 6],
   /// i.e. quark PDF values will be at vector index pid+6 and the gluon at

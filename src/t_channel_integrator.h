@@ -48,8 +48,6 @@ private:
   int n_ptcl;
   int type;
   mutable Vegas vegas;
-  mutable double vegas_map_duration {0};
-  mutable double vegas_weight_duration {0};
 
 #if CUDA_FOUND
   detail::Cuts_data* data;

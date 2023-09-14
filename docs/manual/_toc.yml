@@ -6,13 +6,21 @@ root: intro
 parts:
   - caption: Tutorials
     chapters:
+      - file: tutorials/getting_started
       - file: tutorials/create_your_first_event_sample
   - caption: Topic Guides
     chapters:
       - file: guides/using_cuda
+      - file: guides/reusing_cached_results
+      - file: guides/proposed_gpu_workflow
   - caption: Reference
     chapters:
       - file: reference/cmd_line_interface
+      - file: reference/runcard_options
+        sections:
+          - file: reference/runcard_options_main
+          - file: reference/runcard_options_events
+          - file: reference/runcard_options_pdf
       - file: reference/api
   - caption: About Pepper
     chapters:

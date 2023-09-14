@@ -54,6 +54,16 @@ void Hdf5_writer::initialise(const Process& proc,
   initialised = true;
 }
 
+void Hdf5_writer::finalise(const MC_result& result)
+{
+  const auto data = std::array<double, 2> {result.mean(), result.stddev()};
+  auto data_set =
+      file->createDataSet<double>("generatedResult", DataSpace::From(data));
+  data_set.write(data, transfer_props);
+  const std::vector<std::string> keys {"xSection", "error"};
+  data_set.createAttribute("properties", keys);
+}
+
 void Hdf5_writer::set_expected_n_nonzero_per_batch(double n_nonzero)
 {
 #if MPI_FOUND && H5_HAVE_PARALLEL
@@ -70,18 +80,21 @@ Hdf5_writer::~Hdf5_writer()
   Timer timer;
   // This is our last write, so we might need a dummy with weight zero to
   // account for n_trials which have not been attached to any event yet.
-  append_n_trials_dummy_to_cache_if_needed();
   write_cache();
+  write_remaining_n_zero_events();
   write_events_duration += timer.elapsed();
 
-  Timing::register_duration("Event output (HDF5 write)", write_events_duration);
+  using namespace Timing;
+
+  register_duration({Task::Event_generation, Task::Output, Task::Hdf5_write},
+                    write_events_duration);
 
   // Explicitly delete the HDF5 file, such that we can measure the duration of
   // this operation This can be significant, depending on the number of events
   // in RAM and the file system.
   timer.reset();
   file.reset();
-  Timing::register_duration("Event output (HDF5 close)", timer.elapsed());
+  register_duration({Task::Hdf5_close}, timer.elapsed());
 }
 
 void Hdf5_writer::write_header(const Process& proc,
@@ -227,75 +240,83 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
     n_zero_events += n_trials;
   }
   else {
-  for (int i {0}, i_nonzero {mc_result.n_nonzero - n_nonzero}; i < n; ++i) {
+    long i_nonzero {static_cast<int>(mc_result.n_nonzero - n_nonzero)};
+    for (int i {0}; i < n; ++i) {
 
-    if (evt.w(i) == 0.0)
+      if (evt.w(i) == 0.0)
         continue;
 
-    // The first (non-zero) event absorbs reports via its "trials" the number
-    // of events that have been zero (in this batch and previous all-zero
-    // batches via n_zero_events), all other will just set "trials" to 1.
-    const auto n_evt_trials {(i_nonzero == mc_result.n_nonzero - n_nonzero)
-                                 ? 1 + n_trials - n_nonzero + n_zero_events
-                                 : 1};
-    n_zero_events = 0;
+      // The first (non-zero) event absorbs reports via its "trials" the number
+      // of events that have been zero (in this batch and previous all-zero
+      // batches via n_zero_events), all other will just set "trials" to 1.
+      const auto n_evt_trials {(i_nonzero == mc_result.n_nonzero - n_nonzero)
+        ? 1 + n_trials - n_nonzero + n_zero_events
+          : 1};
+      n_zero_events = 0;
 
-    // fill event information
-    evt_cache.push_back({
+      // The start index in the particle
+      // TODO: this seems to assume that we only generate events on a single rank;
+      // the correct index taking into account filling data also from other ranks
+      // is only determined in write_cache(). Do we need to update the field
+      // therein?
+      const auto ptcl_start_idx {(n_written_across_all_ranks + evt_cache.size()) *
+        n_ptcl_max};
+
+      // fill event information
+      evt_cache.push_back({
 #if SHERPA_READIN_COMPAT_MODE
-         static_cast<double>(1),
+          static_cast<double>(1),
 #else
-         static_cast<double>(evt.proc_idx + 1),
+          static_cast<double>(evt.proc_idx + 1),
 #endif
-         static_cast<double>(evt.n_ptcl()),
-         // start index of associated particles:
-         static_cast<double>((n_written + evt_cache.size()) * n_ptcl_max),
-         static_cast<double>(n_evt_trials),
-         // TODO: Make sure mu2 and alpha_s is stored in evt in the correct
-         // order when using GPU, i.e. double-check the pulling of (non-zero)
-         // events before the write-out.
-         std::sqrt(evt.mu2(i)), // muq
-         std::sqrt(evt.mu2(i)), // muf
-         std::sqrt(evt.mu2(i)), // mur
-         ew_alpha,
-         evt.alpha_s(i),
-         evt.w(i) * evt.me2(i)
-         });
+          static_cast<double>(evt.n_ptcl()),
+          static_cast<double>(ptcl_start_idx),
+          static_cast<double>(n_evt_trials),
+          // TODO: Make sure mu2 and alpha_s is stored in evt in the correct
+          // order when using GPU, i.e. double-check the pulling of (non-zero)
+          // events before the write-out.
+          std::sqrt(evt.mu2(i)), // muq
+          std::sqrt(evt.mu2(i)), // muf
+          std::sqrt(evt.mu2(i)), // mur
+          ew_alpha,
+          evt.alpha_s(i),
+          evt.w(i) * evt.me2(i)
+          });
 
-    for (int p {0}; p < evt.n_ptcl(); ++p) {
-      Ptcl_num ptcl_num {flav_proc.unmapped_ptcl(evt.flav_channel(i), p)};
-      int mother_p1 {0};
-      int mother_p2 {0};
-      Vec4 mom {evt.p(i, p)};
-      if (mom[0] < 0.0) {
-        mom *= -1;
+      for (int p {0}; p < evt.n_ptcl(); ++p) {
+        Ptcl_num ptcl_num {flav_proc.unmapped_ptcl(evt.flav_channel(i), p)};
+        int mother_p1 {0};
+        int mother_p2 {0};
+        Vec4 mom {evt.p(i, p)};
+        if (mom[0] < 0.0) {
+          mom *= -1;
+        }
+        else {
+          // outgoing particles have the incoming ones as mothers
+          mother_p1 = 1;
+          mother_p2 = 2;
+        }
+        ptcl_cache.push_back({
+            static_cast<double>(ptcl_num),
+            1,
+            static_cast<double>(mother_p1),
+            static_cast<double>(mother_p2),
+            0,
+            0,
+            mom[1],
+            mom[2],
+            mom[3],
+            mom[0],
+            mass(ptcl_num),
+            0,
+            2 * spin(ptcl_num)
+            });
       }
-      else {
-        // outgoing particles have the incoming ones as mothers
-        mother_p1 = 1;
-        mother_p2 = 2;
-      }
-      ptcl_cache.push_back({
-         static_cast<double>(ptcl_num),
-         1,
-         static_cast<double>(mother_p1),
-         static_cast<double>(mother_p2),
-         0,
-         0,
-         mom[1],
-         mom[2],
-         mom[3],
-         mom[0],
-         mass(ptcl_num),
-         0,
-         2 * spin(ptcl_num)
-      });
+      i_nonzero++;
+
+      if (event_cache_size > 0 && evt_cache.size() == event_cache_size)
+        flush_cache();
     }
-    i_nonzero++;
-
-    if (event_cache_size > 0 && evt_cache.size() == event_cache_size)
-      flush_cache();
-  }
   }
 
   if (batch_cache_size > 0 && n_cached_batches == batch_cache_size)
@@ -304,31 +325,30 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
   write_events_duration += timer.elapsed();
 }
 
-void Hdf5_writer::append_n_trials_dummy_to_cache_if_needed()
+void Hdf5_writer::write_remaining_n_zero_events()
 {
+  if (n_written_across_all_ranks == 0) {
+    // If there are no nonzero events that have been written, there is no need
+    // to increment the number of trial events. The result is zero in any case.
+    return;
+  }
+
+  Mpi::all_sum_sizes(n_zero_events);
+
   if (n_zero_events == 0)
     return;
 
-  // fill event information
-  evt_cache.push_back(
-      {1, // pid
-       static_cast<double>(n_ptcl_max),
-       // start index of associated particles:
-       static_cast<double>((n_written + evt_cache.size()) * n_ptcl_max),
-       static_cast<double>(n_zero_events),
-       -1, // muq2
-       -1, // muf2
-       -1, // mur2
-       -1, // aqed
-       -1, // aqcd
-       0.0});
-  n_zero_events = 0;
+  // adjust the n_trials entry of the last non-zero event to account for the
+  // remaining n_zero_events
+  std::vector<double> last_evt_n_zero_events;
+  auto evt_data_set {file->getDataSet("events")};
+  Selection last_evt_n_zero_events_sel =
+      evt_data_set.select({n_written_across_all_ranks - 1, 3}, {1, 1});
+  last_evt_n_zero_events_sel.read(last_evt_n_zero_events, transfer_props);
+  last_evt_n_zero_events[0] += static_cast<double>(n_zero_events);
+  last_evt_n_zero_events_sel.write(last_evt_n_zero_events, transfer_props);
 
-  for (int p {0}; p < n_ptcl_max; ++p) {
-    std::array<double, 13> ptcl;
-    ptcl.fill(0.0);
-    ptcl_cache.push_back(ptcl);
-  }
+  n_zero_events = 0;
 }
 
 void Hdf5_writer::flush_cache()
@@ -344,6 +364,10 @@ void Hdf5_writer::write_cache()
 #if MPI_FOUND && H5_HAVE_PARALLEL
   const int rank {Mpi::rank()};
   std::vector<int> n_all(Mpi::n_ranks(), n);
+  // TODO: get rid of gather operations, which scale linearly with the number of
+  // nodes (note that Sherpa currently uses the same algorithm, i.e. suffers
+  // from the same problem, and the measurements seemed to indicate that this
+  // strategy is fine up to a few thousand ranks, but nonetheless ...)
   Mpi::all_gather_i(n_all);
   const size_t n_total = std::reduce(n_all.begin(), n_all.end());
   size_t relative_evt_idx = std::reduce(n_all.begin(), n_all.begin() + rank);
@@ -361,10 +385,11 @@ void Hdf5_writer::write_cache()
   auto evt_data_set {file->getDataSet("events")};
   auto ptcl_data_set {file->getDataSet("particles")};
 
-  evt_data_set.resize({n_written + n_total, 10});
-  ptcl_data_set.resize({(n_written + n_total) * n_ptcl_max, 13});
+  evt_data_set.resize({n_written_across_all_ranks + n_total, 10});
+  ptcl_data_set.resize(
+      {(n_written_across_all_ranks + n_total) * n_ptcl_max, 13});
 
-  const size_t absolute_evt_idx {n_written + relative_evt_idx};
+  const size_t absolute_evt_idx {n_written_across_all_ranks + relative_evt_idx};
 
   evt_data_set
     .select({absolute_evt_idx, 0}, {n, 10})
@@ -374,7 +399,7 @@ void Hdf5_writer::write_cache()
     .select({absolute_evt_idx * n_ptcl_max, 0}, {n * n_ptcl_max, 13})
     .write(ptcl_cache, transfer_props);
 
-  n_written += n_total;
+  n_written_across_all_ranks += n_total;
 }
 
 void Hdf5_writer::clear_cache()

@@ -21,10 +21,7 @@ class CuPDF;
 class Pdf_and_alpha_s {
 public:
   Pdf_and_alpha_s(const Settings&, const SM_parameters&);
-  ~Pdf_and_alpha_s() {
-    Timing::register_duration("PDF filling duration",
-                              fill_pdf_duration);
-  }
+  ~Pdf_and_alpha_s();
   bool pdf_enabled() const { return _pdf_enabled; }
   void set_fixed_mu2(double mu2);
   void update_weights(Event_data&, Process&) const;
@@ -36,6 +33,7 @@ public:
 #endif
     return -1;
   }
+  void reset_timing() const { update_weights_duration = 0.0; }
 
 private:
 
@@ -75,6 +73,7 @@ private:
 
 #endif
 #endif
+  mutable double update_weights_duration {0.0};
 };
 
 #endif

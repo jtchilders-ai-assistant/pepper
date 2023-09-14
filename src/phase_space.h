@@ -34,6 +34,10 @@ public:
   virtual void optimise();
   virtual void stop_optimisation();
 
+  // Optional method to report run statistics at the end of the run.
+  // The default implementation does nothing.
+  virtual void report_run_statistics(const Flavour_process&) {}
+
   // Optional optimisation function that can be overridden by derived classes.
   // The default implementation prints an error and aborts execution.
   virtual void set_fixed_momenta(const std::vector<Vec4>&);
@@ -55,9 +59,12 @@ public:
   virtual void write_to_cache(const std::string& procname);
   virtual void read_from_cache(const std::string& procname);
 
+  // Optionally reset performance timers.
+  virtual void reset_timing() const {}
+
 protected:
   double e_cms;
-  double should_optimise {false};
+  bool should_optimise {false};
 
 private:
   double _flux_factor;
