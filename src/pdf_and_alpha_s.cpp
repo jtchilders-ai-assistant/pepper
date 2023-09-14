@@ -187,6 +187,8 @@ void Pdf_and_alpha_s::update_scales(Event_data& evt,
     RUN_KERNEL(fill_fixed_scale, evt, scales, fixed_mu2);
   }
   CUDA_CALL(cudaDeviceSynchronize());
+#else
+  (void)evt;
 #endif
 }
 
