@@ -69,15 +69,6 @@ struct Vec3 : std::array<double, 3> {
     const double pz = (*this)[0]*rhs[1] - (*this)[1]*rhs[0];
     return {px,py,pz};
   };
-  CUDA_CALLABLE
-  double P() const {
-    return sqrt(P2());
-  }
-  CUDA_CALLABLE
-  double P2() const {
-    return (*this)[0]*(*this)[0]+(*this)[1]*(*this)[1]+(*this)[2]*(*this)[2];
-  }
-
 };
 
 #endif

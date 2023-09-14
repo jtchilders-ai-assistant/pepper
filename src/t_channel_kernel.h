@@ -247,7 +247,7 @@ inline void t_channel_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int ii,
 
   double mj2(psum.abs2()), ptj2(psum.p_perp2());
 
-  double yj(nout>m_type?psum.Y():0);
+  double yj(nout>m_type?psum.y():0);
 
   double Qt(sqrt(m2+ptj2)), mt(sqrt(mj2+ptj2));
   double ymin(-log(rtS/Qt*(1.-mt/rtS*exp(-yj))));

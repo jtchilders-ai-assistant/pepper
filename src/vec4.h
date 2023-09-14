@@ -55,15 +55,15 @@ struct Scl_vec4 : std::array<double, 4> {
     return p_plus() * p_minus();
   }
   CUDA_CALLABLE
-  double Y() const {
+  double y() const {
     return 0.5*log(p_plus()/p_minus());
   }
   CUDA_CALLABLE
-  double P() const {
-    return sqrt(P2());
+  double vec3_abs() const {
+    return sqrt(vec3_abs2());
   }
   CUDA_CALLABLE
-  double P2() const {
+  double vec3_abs2() const {
     return (*this)[1]*(*this)[1]+(*this)[2]*(*this)[2]+(*this)[3]*(*this)[3];
   }
   CUDA_CALLABLE
