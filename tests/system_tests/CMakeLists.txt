@@ -18,13 +18,15 @@ set_tests_properties(du_du_partonic PROPERTIES LABELS system_test)
 
 # same as above, but for system tests requiring Chili
 if (Chili_FOUND)
-  if (NOT CUDA_FOUND)
-    add_test(
-      pp_jj
-      /bin/bash ${DRIVER}
-      pp_jj 1.17672e+08 75031.4)
-    set_tests_properties(pp_jj PROPERTIES LABELS system_test)
+  if (CUDA_FOUND)
+    set(PP_JJ pp_jj_cu)
+  else()
+    set(PP_JJ pp_jj)
   endif()
+  add_test(
+    pp_jj
+    /bin/bash ${DRIVER}
+    ${PP_JJ} 1.17672e+08 75031.4)
   add_test(
     ddbar_ee
     /bin/bash ${DRIVER}
@@ -33,7 +35,7 @@ if (Chili_FOUND)
     ddbar_eeg
     /bin/bash ${DRIVER}
     ddbar_eeg 22.6554 0.0166994)
-  set_tests_properties(ddbar_ee ddbar_eeg PROPERTIES LABELS system_test)
+  set_tests_properties(pp_jj ddbar_ee ddbar_eeg PROPERTIES LABELS system_test)
 endif()
 
 # define custom system-tests target
