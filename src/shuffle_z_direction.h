@@ -1,3 +1,6 @@
+#ifndef PEPPER_SHUFFLE_Z_DIRECTION_H
+#define PEPPER_SHUFFLE_Z_DIRECTION_H
+
 #include "event_data.h"
 #include "rng.h"
 
@@ -17,3 +20,5 @@ inline void shuffle_z_direction_n(Event_data& evt, Rng& rng, int n)
     }
   }
 }
+
+#endif

@@ -70,8 +70,10 @@ struct Settings {
   // events settings
   std::string event_output_path {""};
   bool event_output_disabled {false};
+  bool lhef_event_output_enabled {false};
   bool zero_weight_event_output_enabled {false};
   bool unweighting_disabled {false};
+  bool leading_colour_flow_output_enabled {true};
 
   // phase-space settings
   Phase_space_settings phase_space_settings;

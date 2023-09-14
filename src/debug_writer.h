@@ -15,7 +15,7 @@ public:
   void write_n(const Event_data&, int n, const MC_result&, int n_nonzero,
                int n_trials, const Flavour_process&) override;
 
-  bool prints_zero_events() override
+  bool prints_zero_events() const override
   {
     return zero_weight_event_output_enabled;
   }

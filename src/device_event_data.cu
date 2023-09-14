@@ -20,7 +20,7 @@ Device_event_data::Device_event_data(const Process& proc_group,
     n_helicity_blocks = 1;
   }
   n_ptcl = proc_group.n_ptcl();
-  n_perm = proc_group.max_n_perm();
+  n_perm = proc_group.max_n_perm_qcd();
 
   detail::configure_internal_state_count(*this, proc_group.n_lepton_pairs());
   n_external_states = n_ptcl;

@@ -21,7 +21,12 @@ public:
   void write_n(const Event_data&, int n, const MC_result&, int n_nonzero,
                int n_trials, const Flavour_process&) override;
 
-  bool prints_zero_events() override { return true; }
+  bool prints_zero_events() const override { return true; }
+
+  bool prints_leading_colour_information() const override
+  {
+    return leading_colour_flow_output_enabled;
+  }
 
 
 private:
@@ -38,6 +43,7 @@ private:
   int batch_size;
   int n_batches;
   bool unweighting_disabled;
+  bool leading_colour_flow_output_enabled;
   double e_cms;
   double ew_alpha;
 

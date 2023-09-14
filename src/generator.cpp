@@ -1,5 +1,6 @@
 #include "generator.h"
 #include "config.h"
+#include "fill_leading_colour_information.h"
 #include "floating_point_comparisons.h"
 #include "mpi.h"
 #include "paths.h"
@@ -497,6 +498,8 @@ MC_result Generator::generate_batches(int n_batches)
         // symmetrise the initial states if necessary
         if (evt.ptcl(0) != evt.ptcl(1))
           shuffle_z_direction_n(evt, rng, n);
+        if (event_writer->prints_leading_colour_information())
+          fill_leading_colour_information_n(evt, proc, rng, n);
         event_writer->write_n(evt, n, result, n_nonzero, n_trials,
                               proc.current_flavour_process());
       }

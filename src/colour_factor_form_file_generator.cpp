@@ -4,7 +4,6 @@
 #include "melia_dyck_words.h"
 #include "print.h"
 
-#include "blockgen_legacy/color.h"
 #include "blockgen_legacy/form_string.h"
 using namespace Color;
 
@@ -13,6 +12,78 @@ using namespace Color;
 #include <numeric>
 
 Colour_factor_form_file_generator::Colour_factor_form_file_generator(
+    const Flavour_process& proc)
+    : colour_facs {create_colour_factors(proc)},
+      n_colour_facs {colour_facs.size()},
+      process_str {proc.qcd_only_uid()},
+      melia_perm_size {proc.n_qcd()}
+{
+}
+
+Full_colour_factor_form_file_generator::Full_colour_factor_form_file_generator(
+    const Flavour_process& proc)
+    : Colour_factor_form_file_generator(proc)
+{
+  // Generate usual full colour matrix
+  file.open("colorfactor_" + process_str + ".frm");
+  file << Form::form_start << std::endl;
+  int norm = 1;
+  if (melia_perm_size % 2 == 1 && proc.n_quark_pairs() != 0) {
+    norm = -1;
+  }
+  for (size_t i(0); i < n_colour_facs; ++i) {
+    for (size_t j(i); j < n_colour_facs; ++j) {
+      file << "l C" << i << "d" << j << " = " << norm << " * "
+           << FormString(colour_facs[i], colour_facs[j],
+                         proc.n_quark_pairs() == 0)
+           << ";" << std::endl;
+    }
+  }
+
+  file << "$NC=" << QCD_NC << ";\n";
+  file << Form::form_end1;
+  for (size_t i(0); i < n_colour_facs; ++i) {
+    for (size_t j(i); j < n_colour_facs; ++j) {
+      file << "#write <"
+           << "colorfactor_" << process_str + ".dat> \"%E\", C" << i << "d" << j
+           << std::endl;
+    }
+  }
+
+  file << Form::form_end2;
+}
+
+Leading_colour_factor_form_file_generator::
+    Leading_colour_factor_form_file_generator(const Flavour_process& proc)
+    : Colour_factor_form_file_generator(proc)
+{
+  // Generate diagonal terms @ leading colour
+  file.open("colorfactor_lc_" + process_str + ".frm");
+  file << Form::form_start_leading_colour << std::endl;
+  int norm = 1;
+  if (melia_perm_size % 2 == 1 && proc.n_quark_pairs() != 0) {
+    norm = -1;
+  }
+  for (size_t i(0); i < n_colour_facs; ++i) {
+    file << "l C" << i << "d" << i << " = " << norm << " * "
+	    << FormString(colour_facs[i], colour_facs[i],
+			  proc.n_quark_pairs() == 0)
+	    << ";" << std::endl;
+  }
+
+  file << "$NC=" << QCD_NC << ";\n";
+  file << Form::form_end1;
+  for (size_t i(0); i < n_colour_facs; ++i) {
+    file << "#write <"
+	    << "colorfactor_lc_" << process_str + ".dat> \"%E\", C" << i << "d" << i
+	    << std::endl;
+  }
+
+  file << Form::form_end2;
+}
+
+std::vector<ColorFactor>
+Colour_factor_form_file_generator::create_colour_factors(
     const Flavour_process& proc)
 {
   Melia_dyck_words dyck_words {proc};
@@ -61,34 +132,5 @@ Colour_factor_form_file_generator::Colour_factor_form_file_generator(
     } while (dyck_permutator.advance());
   }
 
-  std::ofstream file;
-  std::string process_str = proc.qcd_only_uid();
-  file.open("colorfactor_" + process_str + ".frm");
-  size_t n_colour_facs = colour_facs.size();
-  file << Form::form_start << std::endl;
-  int norm = 1;
-  if (melia_perm_size % 2 == 1 && proc.n_quark_pairs() != 0) {
-    norm = -1;
-  }
-  for (size_t i(0); i < n_colour_facs; ++i) {
-    for (size_t j(i); j < n_colour_facs; ++j) {
-      file << "l C" << i << "d" << j << " = " << norm << " * "
-           << FormString(colour_facs[i], colour_facs[j],
-                         proc.n_quark_pairs() == 0)
-           << ";" << std::endl;
-    }
-  }
-
-  file << "$NC=" << QCD_NC << ";\n";
-  file << Form::form_end1;
-  for (size_t i(0); i < n_colour_facs; ++i) {
-    for (size_t j(i); j < n_colour_facs; ++j) {
-      file << "#write <"
-           << "colorfactor_" << process_str + ".dat> \"%E\", C" << i << "d" << j
-           << std::endl;
-    }
-  }
-
-  file << Form::form_end2;
-  file.close();
+  return colour_facs;
 }

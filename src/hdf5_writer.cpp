@@ -26,6 +26,7 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
     : batch_size {s.batch_size},
       n_batches {s.n_batches},
       unweighting_disabled {s.unweighting_disabled},
+      leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
       e_cms {s.e_cms},
       ew_alpha {sm.ew.alpha()}
 {
@@ -118,7 +119,7 @@ void Hdf5_writer::write_header(const Process& proc,
   }
 
   // write version
-  const auto version_data = std::array<int, 3> {2, 0, 0};
+  const auto version_data = std::array<int, 3> {2, 0, 1};
   auto version_data_set =
       file->createDataSet<int>("version", DataSpace::From(version_data));
   version_data_set.write(version_data, transfer_props);
@@ -284,11 +285,14 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
           });
 
       for (int p {0}; p < evt.n_ptcl(); ++p) {
+        const bool is_incoming {p < 2};
         Ptcl_num ptcl_num {flav_proc.unmapped_ptcl(evt.flav_channel(i), p)};
         int mother_p1 {0};
         int mother_p2 {0};
+        int colour {0};
+        int anticolour {0};
         Vec4 mom {evt.p(i, p)};
-        if (mom[0] < 0.0) {
+        if (is_incoming) {
           mom *= -1;
         }
         else {
@@ -296,13 +300,19 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
           mother_p1 = 1;
           mother_p2 = 2;
         }
+        if (leading_colour_flow_output_enabled) {
+          colour = evt.colour(p);
+          anticolour = evt.anticolour(p);
+          if (is_incoming)
+            std::swap(colour, anticolour);
+        }
         ptcl_cache.push_back({
             static_cast<double>(ptcl_num),
             1,
             static_cast<double>(mother_p1),
             static_cast<double>(mother_p2),
-            0,
-            0,
+            static_cast<double>(colour),
+            static_cast<double>(anticolour),
             mom[1],
             mom[2],
             mom[3],

@@ -6,7 +6,7 @@ pepper(1) -- efficiently generate simulated parton-level events
 `pepper` [-h | -v] [-pbn] [-q | -V | -d] [--color | --no-color]
          [-D <uid>] [-s <seed>] [-e <collision_energy>]
          [-S[O <helicity_summing_options>]]
-         [-zw] [-Q | -o <event_output_file>]
+         [-zwc] [-Q[l] | -o <event_output_file>]
          [-P <phasespace_generator>]
          [<ini-file>]
 
@@ -95,18 +95,26 @@ high-energy physics collider such as the LHC.
 * `-Q`, `--output-disabled`:
   Disable event output.
 
+* `-l`, `--lhef`:
+  Use LHEF instead of HepMC3 formatted event output. This is ignored when
+  specifying `-o|--output <file>`. In this case, the used format depends on the
+  extension of `<file>`.
+
 * `-o`, `--output` <file>:
-  Set event output path.
-  The output format is automatically set to match the file extension.
-  When `-o pepper_events.hepmc3.gz` is used,
-  pepper(1) will write events in the (compressed) HepMC3 format.
-  For some formats, pepper(1) must have been configured to support them.
+  Set event output path. The output format is automatically set to match the
+  file extension. When `-o pepper_events.hepmc3.gz` is used, pepper(1) will
+  write events in the (compressed) HepMC3 format. The allowed extensions are
+  `.hepmc3[.gz]`, `.lhef[.gz]`, `.hdf5` and `.debug`. For some formats,
+  pepper(1) must have been configured to support them.
 
 * `-z`, `--zero-weight-output-disabled`:
   Disable outputting events with a zero weight.
 
 * `-w`, `--unweighting-disabled`:
   Disable unweighting events prior to outputting them.
+
+* `-c`, `--leading-colour-output-disabled`:
+  Disable leading colour flow information output.
 
 ### PHASESPACE OPTIONS
 
