@@ -141,7 +141,7 @@ public:
   void update_iter_weights(double weight);
   void add_helicity_training_data_to_flavour_process(int,double);
   void report_run_statistics() const;
-
+  bool training_has_saturated() const;
   double expected_efficiency() const { return _expected_efficiency; }
 
   // optimisation
