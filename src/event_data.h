@@ -282,12 +282,6 @@ public:
   Ptcl_num& ptcl(int p) { return h.ptcl[p]; }
   Ptcl_num ptcl(int p) const { return h.ptcl[p]; }
 
-  // TODO: colour assignments are per-event, but we store them per-batch only
-  int& colour(size_t p) { return h.colours[2 * p]; }
-  int colour(size_t p) const { return h.colours[2 * p]; }
-  int& anticolour(size_t p) { return h.colours[2 * p + 1]; }
-  int anticolour(size_t p) const { return h.colours[2 * p + 1]; }
-
   Ptcl_num& internal_ptcl(int block, int p)
   {
     block = std::min(block, h.n_helicity_blocks - 1);

@@ -507,10 +507,7 @@ MC_result Generator::generate_batches(int n_batches)
         // symmetrise the initial states if necessary
         if (evt.ptcl(0) != evt.ptcl(1))
           shuffle_z_direction_n(evt, rng, n);
-        if (event_writer->prints_leading_colour_information())
-          fill_leading_colour_information_n(evt, proc, rng, n);
-        event_writer->write_n(evt, n, result, n_nonzero, n_trials,
-                              proc.current_flavour_process());
+        event_writer->write_n(evt, n, result, n_nonzero, n_trials, proc, rng);
       }
       else {
         // We could not pass an all-zero-weight event batch to the event

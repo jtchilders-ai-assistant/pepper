@@ -60,7 +60,6 @@ struct Host_event_data {
 
   // Particle types and helicities
   std::vector<Ptcl_num> ptcl;
-  std::vector<int> colours;
   std::vector<Helicity> hels;
   std::vector<int> hel_conf_idx;
   std::vector<int> active_hel_conf_idx;

@@ -1,9 +1,11 @@
 #include "hdf5_writer.h"
 #include "config.h"
 #include "event_data.h"
+#include "fill_leading_colour_information.h"
 #include "mpi.h"
 #include "pdf_and_alpha_s.h"
 #include "process.h"
+#include "rng.h"
 #include "settings.h"
 #include "sm.h"
 #include "timing.h"
@@ -44,6 +46,8 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
 void Hdf5_writer::initialise(const Process& proc,
                              const Pdf_and_alpha_s& pdf_and_alphas)
 {
+  colours.resize(proc.n_ptcl());
+  anticolours.resize(proc.n_ptcl());
 #if MPI_FOUND && H5_HAVE_PARALLEL
   set_expected_n_nonzero_per_batch(batch_size);
 #else
@@ -228,8 +232,7 @@ void Hdf5_writer::write_header(const Process& proc,
 
 void Hdf5_writer::write_n(const Event_data& evt, int n,
                           const MC_result& mc_result, int n_nonzero,
-                          int n_trials,
-                          const Flavour_process& flav_proc)
+                          int n_trials, const Process& proc, Rng& rng)
 {
   assert(initialised);
 
@@ -286,7 +289,8 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
 
       for (int p {0}; p < evt.n_ptcl(); ++p) {
         const bool is_incoming {p < 2};
-        Ptcl_num ptcl_num {flav_proc.unmapped_ptcl(evt.flav_channel(i), p)};
+        Ptcl_num ptcl_num {proc.current_flavour_process().unmapped_ptcl(
+            evt.flav_channel(i), p)};
         int mother_p1 {0};
         int mother_p2 {0};
         int colour {0};
@@ -301,8 +305,9 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
           mother_p2 = 2;
         }
         if (leading_colour_flow_output_enabled) {
-          colour = evt.colour(p);
-          anticolour = evt.anticolour(p);
+          fill_leading_colour_information(evt, i, proc, rng, colours, anticolours);
+          colour = colours[p];
+          anticolour = anticolours[p];
           if (is_incoming)
             std::swap(colour, anticolour);
         }

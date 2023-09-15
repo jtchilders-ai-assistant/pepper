@@ -73,9 +73,6 @@ void Event_data::initialise_host_data(const Process& proc_group,
   // continue doing this, given that we now support the CUDA-enabled LHAPDF
   // version.
   detail::configure_flavour_channel_storage(h);
-
-  // For now, (leading) colour information is only calculated on the host.
-  h.colours.resize(2 * (size_t)h.n_ptcl, 0);
 }
 
 #if !CUDA_FOUND
