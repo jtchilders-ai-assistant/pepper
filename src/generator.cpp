@@ -225,7 +225,9 @@ void Generator::optimise_event_generation()
   n_nonzero_min = rescaled_n_nonzero_min(static_cast<int>(n_nonzero_min));
 
   Timer timer;
-  for (int n_iter {0}; n_iter < ps_settings.optimisation.n_iter; n_iter++) {
+  for (int n_iter {0}; n_iter < ps_settings.optimisation.n_iter ||
+                       !proc.training_has_saturated();
+       n_iter++) {
 
     proc.start_iteration();
 
