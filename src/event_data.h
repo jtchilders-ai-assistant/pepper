@@ -282,6 +282,7 @@ public:
   Ptcl_num& ptcl(int p) { return h.ptcl[p]; }
   Ptcl_num ptcl(int p) const { return h.ptcl[p]; }
 
+  // TODO: colour assignments are per-event, but we store them per-batch only
   int& colour(size_t p) { return h.colours[2 * p]; }
   int colour(size_t p) const { return h.colours[2 * p]; }
   int& anticolour(size_t p) { return h.colours[2 * p + 1]; }
