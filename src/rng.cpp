@@ -20,10 +20,13 @@ void Rng::fill(Event_handle& evt)
 }
 
 #if !FORCE_HOST_RNG
-Rng::Rng(int _seed_offset) : seed_offset {_seed_offset}, random_pool(5489ULL + seed_offset + Mpi::rank()) { reset(); }
+Rng::Rng(int _seed_offset) : 
+    random_pool(5489ULL + _seed_offset + Mpi::rank()),
+    seed_offset(_seed_offset)
 #else
-Rng::Rng(int _seed_offset) : seed_offset {_seed_offset} { reset(); }
+Rng::Rng(int _seed_offset) : seed_offset (_seed_offset)
 #endif
+ { reset(); }
 
 Rng::~Rng()
 {
