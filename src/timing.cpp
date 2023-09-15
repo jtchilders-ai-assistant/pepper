@@ -13,6 +13,7 @@ namespace detail {
 
 using Duration_tree = tree<std::pair<Task, double>>;
 Duration_tree durations;
+bool initialised {false};
 
 std::string to_string(Task t)
 {
@@ -81,16 +82,21 @@ void Timing::initialise()
 {
   // insert root node
   durations.insert(durations.begin(), std::make_pair(Task::Pepper, 0.0));
+  initialised = true;
 }
 
 void Timing::finalise(double duration)
 {
+  if (!initialised)
+    return;
   // insert total time into root node
   durations.begin()->second = duration;
 }
 
 void Timing::register_duration(const std::vector<Task>& labels, double duration)
 {
+  if (!initialised)
+    return;
   Duration_tree::iterator parent {durations.begin()};
   for (const auto& label : labels) {
     // find child with this label
@@ -112,6 +118,8 @@ void Timing::register_duration(const std::vector<Task>& labels, double duration)
 
 void Timing::print_durations(std::ostream& out)
 {
+  if (!initialised)
+    return;
   // determine maximum label column width
   int label_column_width {0};
   for (auto it = detail::durations.begin(); it != detail::durations.end();
