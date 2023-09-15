@@ -86,6 +86,10 @@ void Event_data::pull_nonzero_events_from_device()
                                      h.pz.begin() + p * h.batch_size)));
   }
   if (required_nonzero_event_data_components | Event_data_component::me) {
+    // NOTE: We do not actually need the individual components, but only
+    // |ME|^2_p = me_real(p)^2 + me_imag(p)^2. Thus, there is an opportunity
+    // here to do this calculation at this point on the GPU and only copy over
+    // these results, reducing the copying by a factor of two.
     for (int p {0}; p < h.n_me; ++p) {
       auto end = thrust::remove_if(
           thrust::make_zip_iterator(thrust::make_tuple(
