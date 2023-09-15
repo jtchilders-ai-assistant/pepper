@@ -52,6 +52,8 @@ struct has_zero_product
 void Event_data::pull_nonzero_events_from_device()
 {
   detail::configure_momentum_storage(h);
+  if (required_nonzero_event_data_components | Event_data_component::me)
+    detail::configure_me_storage(h);
 
   // Remove events that have a zero weight and Copy over events with a non-zero
   // weight. Note that the host data will be garbage beyond the number of
@@ -82,6 +84,28 @@ void Event_data::pull_nonzero_events_from_device()
                                      h.px.begin() + p * h.batch_size,
                                      h.py.begin() + p * h.batch_size,
                                      h.pz.begin() + p * h.batch_size)));
+  }
+  if (required_nonzero_event_data_components | Event_data_component::me) {
+    for (int p {0}; p < h.n_me; ++p) {
+      auto end = thrust::remove_if(
+          thrust::make_zip_iterator(thrust::make_tuple(
+              d->me_real.begin() + p * h.batch_size,
+              d->me_imag.begin() + p * h.batch_size)),
+          thrust::make_zip_iterator(thrust::make_tuple(
+              d->me_real.end() + (p + 1) * h.batch_size,
+              d->me_imag.end() + (p + 1) * h.batch_size)),
+          thrust::make_zip_iterator(thrust::make_tuple(
+              d->w.begin(), d->me2.begin())),
+          has_zero_product());
+      thrust::copy(
+          thrust::make_zip_iterator(thrust::make_tuple(
+              d->me_real.begin() + p * h.batch_size,
+              d->me_imag.begin() + p * h.batch_size)),
+          end,
+          thrust::make_zip_iterator(thrust::make_tuple(
+              h.me_real.begin() + p * h.batch_size,
+              h.me_imag.begin() + p * h.batch_size)));
+    }
   }
   auto end = thrust::remove_if(
       thrust::make_zip_iterator(thrust::make_tuple(d->w.begin(), d->me2.begin())),
@@ -176,6 +200,7 @@ void Event_data::pull_me2_from_device()
 
 void Event_data::pull_me2_components_from_device()
 {
+  detail::configure_me_storage(h);
   thrust::copy(d->me_real.begin(), d->me_real.end(), &h.me_real[0]);
   thrust::copy(d->me_imag.begin(), d->me_imag.end(), &h.me_imag[0]);
 }

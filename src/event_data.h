@@ -1,6 +1,7 @@
 #ifndef PEPPER_EVENT_DATA_H
 #define PEPPER_EVENT_DATA_H
 
+#include "bitmask/bitmask.h"
 #include "config.h"
 #include "cuda_utilities.h"
 #include "cvec4.h"
@@ -30,6 +31,10 @@ struct Device_event_data_deleter
 #endif
 
 class Process;
+
+enum class Event_data_component { me = 0 };
+BITMASK_DEFINE_MAX_ELEMENT(Event_data_component, me)
+using Event_data_components = bitmask::bitmask<Event_data_component>;
 
 class Event_data {
 
@@ -404,6 +409,10 @@ public:
   void debug_internal_c(int evt);
   void debug_me(int evt);
 
+  void add_required_nonzero_event_data_components(Event_data_component c)
+  {
+    required_nonzero_event_data_components |= c;
+  }
   void pull_nonzero_events_from_device();
   void pull_random_numbers_from_device();
   void pull_weights_from_device();
@@ -436,6 +445,12 @@ public:
 #if CUDA_FOUND
   std::unique_ptr<Device_event_data, Device_event_data_deleter> d;
 #endif
+
+  // The data we need for the downstream processing of nonzero events. At the
+  // moment, this is only needed to steer what data is copied when calling
+  // pull_nonzero_events_from_device. Note that momenta, weights and squared
+  // matrix elements are always considered to be required.
+  Event_data_components required_nonzero_event_data_components;
 
 private:
   void initialise_host_data(const Process&, const Helicity_settings&,
@@ -518,6 +533,12 @@ template <typename T> void configure_current_storage(T& data)
                  (data.n_internal_states + data.n_external_helicity_states));
 }
 
+template <typename T> void configure_me_storage(T& data)
+{
+  data.me_real.resize(data.batch_size * data.n_me, 0.0);
+  data.me_imag.resize(data.batch_size * data.n_me, 0.0);
+}
+
 template <typename T>
 void configure_storage(T& data, const Helicity_treatment hel_treatment)
 {
@@ -546,9 +567,7 @@ void configure_storage(T& data, const Helicity_treatment hel_treatment)
   data.phi.resize(data.batch_size * (data.n_ptcl - 2));
 
   configure_current_storage(data);
-
-  data.me_real.resize(data.batch_size * data.n_me, 0.0);
-  data.me_imag.resize(data.batch_size * data.n_me, 0.0);
+  configure_me_storage(data);
 }
 
 template <typename T>

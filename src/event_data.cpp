@@ -76,9 +76,6 @@ void Event_data::initialise_host_data(const Process& proc_group,
 
   // For now, (leading) colour information is only calculated on the host.
   h.colours.resize(2 * (size_t)h.n_ptcl, 0);
-
-  h.me_real.resize(h.batch_size*h.n_me);
-  h.me_imag.resize(h.batch_size*h.n_me);
 }
 
 #if !CUDA_FOUND

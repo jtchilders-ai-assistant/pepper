@@ -28,8 +28,13 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
       ps_settings {s.phase_space_settings},
       diagnostic_output_enabled {s.diagnostic_output_enabled}
 {
-  if (s.batch_size * s.n_batches > 0)
+  if (s.batch_size * s.n_batches > 0) {
     event_writer = create_event_writer(s, sm);
+    // we will need unsquared matrix elements to pick a leading colour
+    // configuration for nonzero events
+    if (event_writer && event_writer->prints_leading_colour_information())
+      evt.add_required_nonzero_event_data_components(Event_data_component::me);
+  }
 
   if (scale_setter->is_fixed())
     pdf_and_alpha_s.set_fixed_mu2(scale_setter->fixed_mu2());
@@ -490,6 +495,9 @@ MC_result Generator::generate_batches(int n_batches)
           evt.pull_me2_from_device();
 	  evt.pull_me2_components_from_device();
           evt.pull_momenta_from_device();
+          if (event_writer->prints_leading_colour_information()) {
+            evt.pull_me2_components_from_device();
+          }
         }
         else {
           evt.pull_nonzero_events_from_device();
