@@ -496,10 +496,6 @@ void configure_momentum_storage(T& data)
       data.batch_size * (data.n_internal_states + data.n_external_states), 0.0);
   data.pz.resize(
       data.batch_size * (data.n_internal_states + data.n_external_states), 0.0);
-
-  data.me_real.resize(data.batch_size * data.n_me, 0.0);
-  data.me_imag.resize(data.batch_size * data.n_me, 0.0);
-
 }
 
 template <typename T>
@@ -550,6 +546,9 @@ void configure_storage(T& data, const Helicity_treatment hel_treatment)
   data.phi.resize(data.batch_size * (data.n_ptcl - 2));
 
   configure_current_storage(data);
+
+  data.me_real.resize(data.batch_size * data.n_me, 0.0);
+  data.me_imag.resize(data.batch_size * data.n_me, 0.0);
 }
 
 template <typename T>
