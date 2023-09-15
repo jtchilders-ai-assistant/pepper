@@ -9,8 +9,8 @@
 
 inline void fill_leading_colour_information(const Event_data& evt, int i,
                                             const Process& proc, Rng& rng,
-                                            std::vector<int> colours,
-                                            std::vector<int> anticolours)
+                                            std::vector<int>& colours,
+                                            std::vector<int>& anticolours)
 {
   if (evt.w(i) == 0)
     return;
