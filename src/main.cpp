@@ -65,13 +65,14 @@ int main(int argc, char* argv[])
 
 #if MPI_FOUND || CUDA_FOUND
   STATUS("Prepare parallel execution ...");
-#if MPI_FOUND
-  if (Mpi::n_ranks() > 1)
-    INFO(Mpi::n_ranks(), " MPI ranks join the swarm");
-#endif
-#if CUDA_FOUND
-  INFO("CUDA device #", s.device_id, " joins the swarm");
-#endif
+  const int n_ranks {Mpi::n_ranks()};
+  if (n_ranks > 1)
+    INFO(n_ranks, " MPI ranks join the swarm");
+  const int n_devices {n_cuda_devices()};
+  if (n_devices > 1)
+    INFO(n_devices, " CUDA devices join the swarm");
+  else if (n_devices == 1)
+    INFO("CUDA device #", s.device_id, " joins the swarm");
   VERBOSE("Done");
 #endif
 

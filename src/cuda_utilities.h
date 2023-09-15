@@ -10,6 +10,7 @@
 #define CUDA_CALLABLE
 #endif
 
+int n_cuda_devices();
 void cuda_set_device(int);
 
 #if CUDA_FOUND
