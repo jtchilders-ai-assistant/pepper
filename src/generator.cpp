@@ -488,6 +488,7 @@ MC_result Generator::generate_batches(int n_batches)
         if (event_writer->prints_zero_events()) {
           evt.pull_weights_from_device();
           evt.pull_me2_from_device();
+	  evt.pull_me2_components_from_device();
           evt.pull_momenta_from_device();
         }
         else {

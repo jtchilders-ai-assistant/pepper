@@ -174,6 +174,12 @@ void Event_data::pull_me2_from_device()
   thrust::copy(d->me2.begin(), d->me2.end(), &me2(0));
 }
 
+void Event_data::pull_me2_components_from_device()
+{
+  thrust::copy(d->me_real.begin(), d->me_real.end(), &h.me_real[0]);
+  thrust::copy(d->me_imag.begin(), d->me_imag.end(), &h.me_imag[0]);
+}
+
 void Event_data::pull_internal_particles_from_device()
 {
   thrust::copy(d->ptcl.begin() + h.n_external_states,

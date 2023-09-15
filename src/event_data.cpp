@@ -50,7 +50,7 @@ void Event_data::initialise_host_data(const Process& proc_group,
   h.n_external_states = h.n_ptcl;
 
   detail::configure_helicity_state_counts(h, hel_settings.treatment);
-
+  
   detail::configure_matrix_element_counts(h, hel_settings);
 
 #if !CUDA_FOUND
@@ -76,6 +76,9 @@ void Event_data::initialise_host_data(const Process& proc_group,
 
   // For now, (leading) colour information is only calculated on the host.
   h.colours.resize(2 * (size_t)h.n_ptcl, 0);
+
+  h.me_real.resize(h.batch_size*h.n_me);
+  h.me_imag.resize(h.batch_size*h.n_me);
 }
 
 #if !CUDA_FOUND

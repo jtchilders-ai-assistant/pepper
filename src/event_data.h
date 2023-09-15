@@ -414,6 +414,7 @@ public:
   void pull_current_from_device(int c);
   void pull_currents_from_device();
   void pull_me2_from_device();
+  void pull_me2_components_from_device();
   void pull_internal_particles_from_device();
   void pull_helicities_from_device();
   void pull_active_helicity_configuration_indexes_from_device();
@@ -495,6 +496,10 @@ void configure_momentum_storage(T& data)
       data.batch_size * (data.n_internal_states + data.n_external_states), 0.0);
   data.pz.resize(
       data.batch_size * (data.n_internal_states + data.n_external_states), 0.0);
+
+  data.me_real.resize(data.batch_size * data.n_me, 0.0);
+  data.me_imag.resize(data.batch_size * data.n_me, 0.0);
+
 }
 
 template <typename T>
@@ -545,9 +550,6 @@ void configure_storage(T& data, const Helicity_treatment hel_treatment)
   data.phi.resize(data.batch_size * (data.n_ptcl - 2));
 
   configure_current_storage(data);
-
-  data.me_real.resize(data.batch_size * data.n_me, 0.0);
-  data.me_imag.resize(data.batch_size * data.n_me, 0.0);
 }
 
 template <typename T>
