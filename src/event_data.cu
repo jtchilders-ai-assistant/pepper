@@ -52,7 +52,7 @@ struct has_zero_product
 void Event_data::pull_nonzero_events_from_device()
 {
   detail::configure_momentum_storage(h);
-  if (required_nonzero_event_data_components | Event_data_component::me)
+  if (required_nonzero_event_data_components & Event_data_component::me)
     detail::configure_me_storage(h);
 
   // Remove events that have a zero weight and Copy over events with a non-zero
@@ -85,7 +85,7 @@ void Event_data::pull_nonzero_events_from_device()
                                      h.py.begin() + p * h.batch_size,
                                      h.pz.begin() + p * h.batch_size)));
   }
-  if (required_nonzero_event_data_components | Event_data_component::me) {
+  if (required_nonzero_event_data_components & Event_data_component::me) {
     // NOTE: We do not actually need the individual components, but only
     // |ME|^2_p = me_real(p)^2 + me_imag(p)^2. Thus, there is an opportunity
     // here to do this calculation at this point on the GPU and only copy over
@@ -96,8 +96,8 @@ void Event_data::pull_nonzero_events_from_device()
               d->me_real.begin() + p * h.batch_size,
               d->me_imag.begin() + p * h.batch_size)),
           thrust::make_zip_iterator(thrust::make_tuple(
-              d->me_real.end() + (p + 1) * h.batch_size,
-              d->me_imag.end() + (p + 1) * h.batch_size)),
+              d->me_real.begin() + (p + 1) * h.batch_size,
+              d->me_imag.begin() + (p + 1) * h.batch_size)),
           thrust::make_zip_iterator(thrust::make_tuple(
               d->w.begin(), d->me2.begin())),
           has_zero_product());

@@ -32,7 +32,7 @@ struct Device_event_data_deleter
 
 class Process;
 
-enum class Event_data_component { me = 0 };
+enum class Event_data_component { me = 1 };
 BITMASK_DEFINE_MAX_ELEMENT(Event_data_component, me)
 using Event_data_components = bitmask::bitmask<Event_data_component>;
 
