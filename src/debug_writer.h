@@ -20,11 +20,18 @@ public:
     return zero_weight_event_output_enabled;
   }
 
+  bool prints_leading_colour_information() const override
+  {
+    return leading_colour_flow_output_enabled;
+  }
+
+
 private:
   int n_nonzero_written {0};
   std::ofstream out;
   Helicity_treatment hel_treatment;
   bool zero_weight_event_output_enabled {false};
+  bool leading_colour_flow_output_enabled;
 };
 
 #endif

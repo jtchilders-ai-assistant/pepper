@@ -6,7 +6,8 @@
 Debug_writer::Debug_writer(const std::string& filepath, const Settings& s)
     : out {path_with_rank_info(filepath)},
       hel_treatment {s.helicity_settings.treatment},
-      zero_weight_event_output_enabled {s.zero_weight_event_output_enabled}
+      zero_weight_event_output_enabled {s.zero_weight_event_output_enabled},
+      leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled}
 {
 }
 
@@ -96,6 +97,13 @@ void Debug_writer::write_n(const Event_data& evt, int n,
       out << "Internal currents:\n";
       for (int p {0}; p < evt.h.n_internal_states; ++p) {
         out << p << ' ' << evt.internal_c(i, p) << '\n';
+      }
+    }
+
+    if (leading_colour_flow_output_enabled) {
+      out << "Leading colour assignments:\n";
+      for (int p {0}; p < evt.n_ptcl(); ++p) {
+        out << p << ' ' << evt.colour(p) << ", " << evt.anticolour(p) << '\n';
       }
     }
 
