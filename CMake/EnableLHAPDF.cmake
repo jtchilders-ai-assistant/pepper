@@ -1,3 +1,6 @@
+set(LHAPDF_FOUND FALSE)
+set(CUDA_LHAPDF_FOUND FALSE)
+
 if (NOT LHAPDF_DISABLED)
 
   find_package(PkgConfig QUIET)
@@ -10,6 +13,12 @@ if (NOT LHAPDF_DISABLED)
 
       message(STATUS "This build will use LHAPDF.")
       link_directories(${LHAPDF_LIBDIR})
+
+      find_file(CUPDF_H_PATH LHAPDF/CuPDF.h
+        PATHS ${LHAPDF_INCLUDE_DIRS} NO_DEFAULT_PATH)
+      if(CUPDF_H_PATH)
+        set(CUDA_LHAPDF_FOUND TRUE)
+      endif()
 
     else()
 
@@ -27,6 +36,5 @@ if (NOT LHAPDF_DISABLED)
 else()
 
   message(STATUS "This build will not use LHAPDF (disabled by user).")
-  set(LHAPDF_FOUND 0)
 
 endif()
