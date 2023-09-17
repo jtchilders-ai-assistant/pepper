@@ -10,7 +10,8 @@
 #include "vec4.h"
 
 CUDA_CALLABLE
-inline void massless_rambo_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int i,
+inline void
+massless_rambo_fill_momenta_and_weights_kernel(KERNEL_EVT_DATA_T& evt, int i,
                                                double e_cms)
 {
   // Incoming particles
@@ -66,7 +67,9 @@ inline void massless_rambo_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int i,
     evt.e(i, p) = gamma_factor * (e - beta * pz);
     evt.pz(i, p) = gamma_factor * (pz - beta * e);
   }
-  evt.w(i) = 1;
+
+  // fill weight
+  evt.w(i) = 1.0;
 }
 DEFINE_CUDA_KERNEL_NARGS_1(massless_rambo_fill_momenta_kernel, double, e_cms)
 

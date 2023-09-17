@@ -31,10 +31,10 @@ std::string to_string(Task t)
     return "Phase space";
   case Task::Cuts:
     return "Cuts";
-  case Task::Momenta:
-    return "Momenta";
-  case Task::Phase_space_weights:
-    return "Weights";
+  case Task::Momenta_and_weights:
+    return "Fill momenta and weights";
+  case Task::Update_weights:
+    return "Update weights";
   case Task::Output:
     return "Output";
   case Task::Hdf5_write:

@@ -44,10 +44,11 @@ Generator::~Generator()
                     recursion_duration);
   register_duration({Task::Event_generation, Task::Phase_space},
                     phase_space_duration);
-  register_duration({Task::Event_generation, Task::Phase_space, Task::Momenta},
-                    fill_momenta_duration);
   register_duration(
-      {Task::Event_generation, Task::Phase_space, Task::Phase_space_weights},
+      {Task::Event_generation, Task::Phase_space, Task::Momenta_and_weights},
+      fill_momenta_and_weights_duration);
+  register_duration(
+      {Task::Event_generation, Task::Phase_space, Task::Update_weights},
       phase_space_weights_duration);
 }
 
@@ -198,8 +199,8 @@ void Generator::fill_rng(Event_data& _evt)
 void Generator::fill_momenta_and_apply_cuts(Event_data& _evt)
 {
   Timer timer;
-  proc.ps_generator().fill_momenta(_evt);
-  fill_momenta_duration += timer.elapsed();
+  proc.ps_generator().fill_momenta_and_weights(_evt);
+  fill_momenta_and_weights_duration += timer.elapsed();
   if (proc.ps_generator().is_host_only()) {
     // When Pairing pepper with a host-only PS generator, we need to push
     // the momenta to the device for the remaining processing
@@ -651,7 +652,7 @@ void Generator::reset_timing() const
   recursion_duration = 0.0;
   phase_space_duration = 0.0;
   evaluate_points_duration = 0.0;
-  fill_momenta_duration = 0.0;
+  fill_momenta_and_weights_duration = 0.0;
   phase_space_weights_duration = 0.0;
   bg.reset_timing();
   cuts.reset_timing();
