@@ -113,7 +113,7 @@ void Generator::find_active_helicity_configurations()
     // We can use the same phase-space point for all flavour channels of our
     // process. Hence let's fill it and check cuts once for all of them.
     proc.reset();
-    proc.advance(_evt);
+    proc.advance(_evt, rng);
     fill_momenta_and_apply_cuts(_evt);
     const int n_passed = _evt.n_nonzero();
     if (!n_passed) {
@@ -121,7 +121,7 @@ void Generator::find_active_helicity_configurations()
       continue;
     }
 
-    for (proc.reset(); proc.advance(_evt);) {
+    for (proc.reset(); proc.advance(_evt, rng);) {
 
       _hel_conf.precalculate_all_external_states(_evt);
       std::vector<double> me2(_hel_conf.n_helicities(), 0.0);
@@ -192,13 +192,12 @@ void Generator::fill_rng(Event_data& _evt)
 #if CUDA_FOUND && !(defined CUDA_LHAPDF_FOUND)
   // In case the CUDA LHAPDF version is not used, we should fall back to
   // the CPU LHAPDF version
-  if (proc.n_procs() > 1 || pdf_and_alpha_s.pdf_enabled()) {
+  if (pdf_and_alpha_s.pdf_enabled()) {
     WARN_ONCE("Pulling random numbers from device due to missing device "
               "implementation.");
     evt.pull_random_numbers_from_device();
   }
 #endif
-
 }
 
 void Generator::fill_momenta_and_apply_cuts(Event_data& _evt)
@@ -241,7 +240,7 @@ void Generator::optimise_event_generation()
       fill_rng(evt);
       proc.reset_me2(evt);
 
-      for (proc.reset(); proc.advance(evt);) {
+      for (proc.reset(); proc.advance(evt, rng);) {
         fill_momenta_and_apply_cuts(evt);
         int n_passed = evt.n_nonzero();
         // TODO: Add shortcut in case there are zero events that passed the cuts.
@@ -327,7 +326,7 @@ void Generator::setup_and_optimise_event_unweighting()
       fill_rng(evt);
       proc.reset_me2(evt);
 
-      for (proc.reset(); proc.advance(evt);) {
+      for (proc.reset(); proc.advance(evt, rng);) {
         fill_momenta_and_apply_cuts(evt);
         int n_passed = evt.n_nonzero();
         if (n_passed != 0) {
@@ -444,7 +443,7 @@ MC_result Generator::generate_batches(int n_batches)
 
     int n_passed {0}, n_nonzero {0};
 
-    for (proc.reset(); proc.advance(evt);) {
+    for (proc.reset(); proc.advance(evt, rng);) {
 
       fill_momenta_and_apply_cuts(evt);
       n_passed = evt.n_nonzero();

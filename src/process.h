@@ -11,6 +11,8 @@
 #include "utilities.h"
 #include <memory>
 
+struct Rng;
+
 class Process {
 
 public:
@@ -105,7 +107,7 @@ public:
 
   void full_reset();
   void reset();
-  bool advance(Event_data&);
+  bool advance(Event_data&, Rng&);
 
   bool summing_enabled() const { return _summing_enabled; }
   void set_summing_enabled(bool flag) { _summing_enabled = flag; }

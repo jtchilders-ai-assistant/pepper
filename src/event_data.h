@@ -78,9 +78,8 @@ public:
   void set_r(int evt, int i, double v) {h.r[i * h.batch_size + evt] = v;}
   // Convenience methods to pick the appropriate random number for each purpose.
   double r_rambo(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
-  double r_proc() const { return r(0, h.n_phase_space_random_numbers + 1); }
-  double r_flav_proc() const { return r(1, h.n_phase_space_random_numbers + 1); }
-  double r_hel(int block) const { return r(block + 2, h.n_phase_space_random_numbers + 1); }
+  double r_flav_proc() const { return r(0, h.n_phase_space_random_numbers + 1); }
+  double r_hel(int block) const { return r(block + 1, h.n_phase_space_random_numbers + 1); }
   double r_unweighting(int evt) const { return r(evt, h.n_phase_space_random_numbers); }
 
   Vec4 p(int evt, int ptcl) const
@@ -544,8 +543,6 @@ void configure_storage(T& data, const Helicity_treatment hel_treatment)
   // Random numbers for unweighting
   // TODO: Make this dependent on the unweighting_disabled setting.
   n_random_numbers += data.batch_size;
-  // Random number for process selection
-  n_random_numbers += 1;
   // Random number for flavour process channel selection
   n_random_numbers += 1;
   // Optionally add one random number for helicity sampling

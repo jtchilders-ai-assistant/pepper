@@ -30,7 +30,7 @@ void run_cache_test(const std::string& psi)
   s.n_batches = 10;
   s.batch_size = 9216;
 #else
-  s.n_batches = 1000;
+  s.n_batches = 4000;
   s.batch_size = 100;
 #endif
 
