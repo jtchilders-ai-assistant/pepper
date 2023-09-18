@@ -58,17 +58,17 @@ void T_channel::init_cuts(const detail::Cuts_data& _data)
 #endif
 }
 
-void T_channel::fill_momenta(Event_data& evt) const
+void T_channel::fill_momenta_and_weights(Event_data& evt) const
 {
   vegas.GeneratePoint(evt);
 #if CUDA_FOUND
   CUDA_CALL(cudaDeviceSynchronize());
-  RUN_KERNEL(t_channel_fill_momenta_kernel, evt, e_cms, d_etmin, d_ms, *data,
-             type);
+  RUN_KERNEL(t_channel_fill_momenta_and_weights_kernel, evt, e_cms, d_etmin,
+             d_ms, *data, type);
   CUDA_CALL(cudaDeviceSynchronize());
 #else
-  RUN_KERNEL(t_channel_fill_momenta_kernel, evt, e_cms, &etmin[0], &ms[0],
-             *data, type);
+  RUN_KERNEL(t_channel_fill_momenta_and_weights_kernel, evt, e_cms, &etmin[0],
+             &ms[0], *data, type);
 #endif
 }
 

@@ -49,10 +49,11 @@ Generator::~Generator()
                     recursion_duration);
   register_duration({Task::Event_generation, Task::Phase_space},
                     phase_space_duration);
-  register_duration({Task::Event_generation, Task::Phase_space, Task::Momenta},
-                    fill_momenta_duration);
   register_duration(
-      {Task::Event_generation, Task::Phase_space, Task::Phase_space_weights},
+      {Task::Event_generation, Task::Phase_space, Task::Momenta_and_weights},
+      fill_momenta_and_weights_duration);
+  register_duration(
+      {Task::Event_generation, Task::Phase_space, Task::Update_weights},
       phase_space_weights_duration);
 }
 
@@ -188,7 +189,7 @@ void Generator::find_active_helicity_configurations()
 void Generator::fill_rng(Event_data& _evt)
 {
   rng.fill(_evt);
-#if CUDA_FOUND && !(defined CUDA_LHAPDF)
+#if CUDA_FOUND && !(defined CUDA_LHAPDF_FOUND)
   // In case the CUDA LHAPDF version is not used, we should fall back to
   // the CPU LHAPDF version
   if (proc.n_procs() > 1 || pdf_and_alpha_s.pdf_enabled()) {
@@ -203,8 +204,8 @@ void Generator::fill_rng(Event_data& _evt)
 void Generator::fill_momenta_and_apply_cuts(Event_data& _evt)
 {
   Timer timer;
-  proc.ps_generator().fill_momenta(_evt);
-  fill_momenta_duration += timer.elapsed();
+  proc.ps_generator().fill_momenta_and_weights(_evt);
+  fill_momenta_and_weights_duration += timer.elapsed();
   if (proc.ps_generator().is_host_only()) {
     // When Pairing pepper with a host-only PS generator, we need to push
     // the momenta to the device for the remaining processing
@@ -230,7 +231,9 @@ void Generator::optimise_event_generation()
   n_nonzero_min = rescaled_n_nonzero_min(static_cast<int>(n_nonzero_min));
 
   Timer timer;
-  for (int n_iter {0}; n_iter < ps_settings.optimisation.n_iter; n_iter++) {
+  for (int n_iter {0}; n_iter < ps_settings.optimisation.n_iter ||
+                       !proc.training_has_saturated();
+       n_iter++) {
 
     proc.start_iteration();
 
@@ -655,7 +658,7 @@ void Generator::reset_timing() const
   recursion_duration = 0.0;
   phase_space_duration = 0.0;
   evaluate_points_duration = 0.0;
-  fill_momenta_duration = 0.0;
+  fill_momenta_and_weights_duration = 0.0;
   phase_space_weights_duration = 0.0;
   bg.reset_timing();
   cuts.reset_timing();

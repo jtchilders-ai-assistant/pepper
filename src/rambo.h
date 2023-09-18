@@ -7,8 +7,8 @@ class Massless_rambo : public Phase_space_generator {
 
 public:
   Massless_rambo(const Flavour_process&, double e_cms);
-  void fill_momenta (Event_data &) const override;
-  void update_weights (Event_data &) const override;
+  void fill_momenta_and_weights(Event_data&) const override;
+  void update_weights(Event_data&) const override;
   int n_random_numbers() const override { return 4 * (_n_ptcl - 2); }
 
 private:
@@ -46,8 +46,8 @@ class Rambo : public Phase_space_generator {
 public:
   Rambo(const Flavour_process&, double e_cms);
 
-  void fill_momenta (Event_data &) const override;
-  void update_weights (Event_data &) const override;
+  void fill_momenta_and_weights(Event_data&) const override;
+  void update_weights(Event_data&) const override;
 
   // This is only useful for testing purposes.
   void set_fixed_momenta(const std::vector<Vec4>& mom) override

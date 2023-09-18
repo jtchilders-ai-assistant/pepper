@@ -19,7 +19,7 @@ public:
 
   void init_cuts(const detail::Cuts_data&);
 
-  void fill_momenta(Event_data&) const override;
+  void fill_momenta_and_weights(Event_data&) const override;
   void update_weights(Event_data&) const override;
 
   int n_random_numbers() const override { return 3 * (n_ptcl - 2) - 4 + 2; }

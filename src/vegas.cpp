@@ -25,8 +25,6 @@ Vegas::Vegas(int dim, int ndx, double alpha)
    cudaMalloc((void**)&d_d,    n_entries * sizeof(double));
    cudaMalloc((void**)&d_di,   n_entries * sizeof(double));
    cudaMalloc((void**)&d_hit,  n_entries * sizeof(double));
-   //CUDA_CALL(cudaDeviceSynchronize());
-   //Push_grid_to_device();
 #endif
 
    Reset();
@@ -201,6 +199,24 @@ void Vegas::Optimize()
   // TODO:
   // mpi gather and all that
 #endif
+
+  // Check if the vegas has been filled properly
+  int total_hits {0};
+  for (int j=0;j<m_dim;++j) {
+    for (int i=0;i<m_nd;++i) {
+      total_hits += p_hit[j][i];
+    }
+  }
+
+  // If there are not enough points in the grids, we
+  // wait with the training for another round
+  // TODO: should we maybe print a warning? In case we the user
+  // sees loads of warning, this would indicate that the number
+  // of training points should be increased
+  if(total_hits < 200) {
+    WARN("Skipping Vegas optimisation: too few points");
+    return;
+  }
 
   for (int j=0;j<m_dim;++j) {
     for (int i=0;i<m_nd;++i) {

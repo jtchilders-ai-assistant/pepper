@@ -599,3 +599,12 @@ void Process::write_selection_weights_to_stream(std::ostream& s)
     s << selection_weights[i] << '\n';
   }
 }
+
+bool Process::training_has_saturated() const
+{
+  for (int i {0}; i < _n_procs; ++i) {
+    if(partial_abs_results[i].sum == 0.0)
+      return false;
+  }
+  return true;
+}

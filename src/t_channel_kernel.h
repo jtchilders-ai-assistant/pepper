@@ -143,11 +143,9 @@ double PeakedWeight(double a,double cn,double cxm,double cxp,int k)
 }
 
 CUDA_CALLABLE
-inline void t_channel_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int ii,
-                                          double e_cms, const double* etmin,
-                                          const double* ms,
-                                          const detail::Cuts_data& cuts,
-                                          int m_type)
+inline void t_channel_fill_momenta_and_weights_kernel(
+    KERNEL_EVT_DATA_T& evt, int ii, double e_cms, const double* etmin,
+    const double* ms, const detail::Cuts_data& cuts, int m_type)
 {
 
   const int nin = 2;
@@ -317,9 +315,8 @@ inline void t_channel_fill_momenta_kernel(KERNEL_EVT_DATA_T& evt, int ii,
 
   evt.w(ii) = weight;
 }
-
-DEFINE_CUDA_KERNEL_NARGS_5(t_channel_fill_momenta_kernel, double, e_cms,
-                           const double *, etmin, const double*, ms,
-			   const detail::Cuts_data&, cuts, int, m_type)
+DEFINE_CUDA_KERNEL_NARGS_5(t_channel_fill_momenta_and_weights_kernel, double,
+                           e_cms, const double*, etmin, const double*, ms,
+                           const detail::Cuts_data&, cuts, int, m_type)
 
 # endif
