@@ -69,9 +69,9 @@ int main(int argc, char* argv[])
   if (n_ranks > 1)
     INFO(n_ranks, " MPI ranks join the swarm");
   const int n_devices {n_cuda_devices()};
-  if (n_devices > 1)
-    INFO(n_devices, " CUDA devices join the swarm");
-  else if (n_devices == 1)
+  if (n_ranks > 1 && n_devices > 1)
+    INFO(std::min(n_ranks, n_devices), " CUDA devices join the swarm");
+  else
     INFO("CUDA device #", s.device_id, " joins the swarm");
   VERBOSE("Done");
 #endif
