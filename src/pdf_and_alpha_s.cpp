@@ -26,7 +26,7 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
     return;
   }
 #if LHAPDF_FOUND
-#if CUDA_FOUND && defined (CUDA_LHAPDF_FOUND)
+#if CUDA_FOUND && CUDA_LHAPDF_FOUND
   if (s.pdfset == "dummy") {
     ERROR("CUDA runs do not yet support dummy PDFs. Abort.");
     abort();
@@ -145,7 +145,7 @@ void Pdf_and_alpha_s::update_couplings(Event_data& evt,
 				       Process& proc) const {
 
   const auto& flav_proc {proc.current_flavour_process()};
-#if CUDA_FOUND && defined(CUDA_LHAPDF_FOUND)
+#if CUDA_FOUND && CUDA_LHAPDF_FOUND
   RUN_KERNEL(fill_alphas_data, evt, scales);
   CUDA_CALL(cudaDeviceSynchronize());
   

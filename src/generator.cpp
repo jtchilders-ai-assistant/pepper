@@ -189,7 +189,7 @@ void Generator::find_active_helicity_configurations()
 void Generator::fill_rng(Event_data& _evt)
 {
   rng.fill(_evt);
-#if CUDA_FOUND && !(defined CUDA_LHAPDF_FOUND)
+#if CUDA_FOUND && !CUDA_LHAPDF_FOUND
   // In case the CUDA LHAPDF version is not used, we should fall back to
   // the CPU LHAPDF version
   if (pdf_and_alpha_s.pdf_enabled()) {
