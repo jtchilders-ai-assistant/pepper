@@ -1,7 +1,10 @@
 #ifndef PEPPER_HELICITY_CONFIGURATIONS_H
 #define PEPPER_HELICITY_CONFIGURATIONS_H
 
+#include "compiler_warning_macros.h"
+PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "bitmask/bitmask.h"
+PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 #include "helicity.h"
 #include "sm.h"
 #include <vector>

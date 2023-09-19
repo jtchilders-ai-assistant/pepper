@@ -1,7 +1,10 @@
 #ifndef PEPPER_EVENT_DATA_H
 #define PEPPER_EVENT_DATA_H
 
+#include "compiler_warning_macros.h"
+PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "bitmask/bitmask.h"
+PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 #include "config.h"
 #include "cuda_utilities.h"
 #include "cvec4.h"
