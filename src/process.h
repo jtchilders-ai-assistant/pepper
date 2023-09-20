@@ -11,6 +11,8 @@
 #include "utilities.h"
 #include <memory>
 
+struct Rng;
+
 class Process {
 
 public:
@@ -105,19 +107,20 @@ public:
 
   void full_reset();
   void reset();
-  bool advance(Event_data&);
+  bool advance(Event_data&, Rng&);
 
   bool summing_enabled() const { return _summing_enabled; }
   void set_summing_enabled(bool flag) { _summing_enabled = flag; }
 
   int current() const { return _current; }
   Flavour_process& current_flavour_process() { return procs[_current]; }
+  const Flavour_process& current_flavour_process() const { return procs[_current]; }
   int n_procs() const { return _n_procs; }
 
   const Flavour_process& operator[](int i) { return procs[i]; }
   const Flavour_process& operator[](int i) const { return procs[i]; }
 
-  void set_fixed_momenta(std::vector<Vec4> mom)
+  void set_fixed_momenta(const std::vector<Vec4>& mom)
   {
     for (auto& ps_gen : ps_gens)
       ps_gen->set_fixed_momenta(mom);

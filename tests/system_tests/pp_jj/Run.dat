@@ -9,7 +9,7 @@
 (processes){
   Process 93 93 -> 93 93;
   Order (2,0);
-  ME_Generator Comix;
+  ME_Generator Amegic;
   #Integrator Rambo;
   End process;
 }(processes);

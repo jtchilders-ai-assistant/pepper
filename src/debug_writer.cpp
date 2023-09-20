@@ -1,24 +1,30 @@
 #include "debug_writer.h"
 #include "config.h"
 #include "event_data.h"
+#include "fill_leading_colour_information.h"
 #include "settings.h"
 
 Debug_writer::Debug_writer(const std::string& filepath, const Settings& s)
     : out {path_with_rank_info(filepath)},
       hel_treatment {s.helicity_settings.treatment},
-      zero_weight_event_output_enabled {s.zero_weight_event_output_enabled}
+      zero_weight_event_output_enabled {s.zero_weight_event_output_enabled},
+      leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled}
 {
+}
+
+void Debug_writer::initialise(const Process& proc, const Pdf_and_alpha_s&)
+{
+  colours.resize(proc.n_ptcl());
+  anticolours.resize(proc.n_ptcl());
 }
 
 void Debug_writer::write_n(const Event_data& evt, int n,
                            const MC_result& mc_result, int n_nonzero,
-                           int n_trials,
-                           const Flavour_process& flav_proc)
+                           int n_trials, const Process& proc, Rng& rng)
 {
   (void)mc_result;
   (void)n_nonzero;
   (void)n_trials;
-  (void)flav_proc;
 
   bool prints_random_numbers {true};
   bool prints_internal_momenta {true};
@@ -96,6 +102,14 @@ void Debug_writer::write_n(const Event_data& evt, int n,
       out << "Internal currents:\n";
       for (int p {0}; p < evt.h.n_internal_states; ++p) {
         out << p << ' ' << evt.internal_c(i, p) << '\n';
+      }
+    }
+
+    if (leading_colour_flow_output_enabled) {
+      fill_leading_colour_information(evt, i, proc, rng, colours, anticolours);
+      out << "Leading colour assignments:\n";
+      for (int p {0}; p < evt.n_ptcl(); ++p) {
+        out << p << ' ' << colours[p] << ", " << anticolours[p] << '\n';
       }
     }
 

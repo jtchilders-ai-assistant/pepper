@@ -9,6 +9,7 @@ class Flavour_process;
 class Pdf_and_alpha_s;
 class Process;
 struct MC_result;
+struct Rng;
 struct Settings;
 struct SM_parameters;
 
@@ -30,7 +31,7 @@ public:
   // and the number of trials of this batch (potentially including previous
   // all-zero batches).
   virtual void write_n(const Event_data&, int n, const MC_result&,
-                       int n_nonzero, int n_trials, const Flavour_process&) = 0;
+                       int n_nonzero, int n_trials, const Process&, Rng&) = 0;
 
   virtual bool prints_zero_events() const { return false; };
   virtual bool prints_leading_colour_information() const { return false; };

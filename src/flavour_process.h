@@ -46,7 +46,7 @@ public:
     return o << p.uid();
   }
 
-  std::string spec() const { return particles_to_process_spec(particles); }
+  std::string spec() const { return particles_to_process_spec_n(particles, n); }
 
   void add_helicity_training_data(int i, double weight)
   {

@@ -4,6 +4,7 @@
 #include "config.h"
 #include "event_writer.h"
 #include "sm.h"
+
 #include <array>
 #include <cassert>
 #include <memory>
@@ -30,7 +31,7 @@ public:
   void finalise(const MC_result&) override;
 
   void write_n(const Event_data&, int n, const MC_result&, int n_nonzero,
-               int n_trials, const Flavour_process&) override;
+               int n_trials, const Process&, Rng&) override;
 
   bool prints_leading_colour_information() const override
   {
@@ -57,9 +58,9 @@ private:
   }
 
   void ascii_write_n(const Event_data&, int n, const MC_result&, int n_nonzero,
-      int n_trials, const Flavour_process&);
+                     int n_trials, const Process&, Rng&);
   void lhef_write_n(const Event_data&, int n, const MC_result&, int n_nonzero,
-      int n_trials, const Flavour_process&);
+                    int n_trials, const Process&, Rng&);
 
   std::shared_ptr<HepMC3::GenRunInfo> gen_run_info;
   std::unique_ptr<HepMC3::WriterAscii> ascii_writer;
@@ -70,6 +71,8 @@ private:
   bool unweighting_disabled;
   bool lhef_enabled;
   bool leading_colour_flow_output_enabled;
+  std::vector<int> colours;
+  std::vector<int> anticolours;
   double e_cms;
   double ew_alpha;
   size_t n_written {0};

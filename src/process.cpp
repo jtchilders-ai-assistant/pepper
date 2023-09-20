@@ -503,7 +503,7 @@ void Process::reset()
   needs_reset = false;
 }
 
-bool Process::advance(Event_data& evt)
+bool Process::advance(Event_data& evt, Rng& rng)
 {
   if (needs_reset)
     return false;
@@ -520,7 +520,7 @@ bool Process::advance(Event_data& evt)
       return false;
     }
     else {
-      const double r {evt.r_proc()};
+      const double r {rng.d()};
       double selector {0.0};
       for (int i {0}; i < _n_procs; ++i) {
         selector += selection_weights[i];

@@ -1,8 +1,10 @@
 #include "hepmc3_writer.h"
 #include "event_data.h"
+#include "fill_leading_colour_information.h"
 #include "flavour_process.h"
 #include "pdf_and_alpha_s.h"
 #include "process.h"
+#include "rng.h"
 #include "utilities.h"
 
 #include "HepMC3/GenParticle.h"
@@ -61,6 +63,9 @@ Hepmc3_writer::Hepmc3_writer(std::ostream& _stream, const Settings& s,
 void Hepmc3_writer::initialise(const Process& proc,
                                const Pdf_and_alpha_s& pdf_and_alphas)
 {
+  colours.resize(proc.n_ptcl());
+  anticolours.resize(proc.n_ptcl());
+
   assert(stream != nullptr || !filepath.empty());
   if (stream != nullptr) {
     if (lhef_enabled)
@@ -134,19 +139,18 @@ void Hepmc3_writer::finalise(const MC_result&)
 
 void Hepmc3_writer::write_n(const Event_data& evt, int n,
                             const MC_result& mc_result, int n_nonzero,
-                            int n_trials, const Flavour_process& flav_proc)
+                            int n_trials, const Process& proc, Rng& rng)
 {
   assert(initialised);
   if (ascii_writer)
-    ascii_write_n(evt, n, mc_result, n_nonzero, n_trials, flav_proc);
+    ascii_write_n(evt, n, mc_result, n_nonzero, n_trials, proc, rng);
   else
-    lhef_write_n(evt, n, mc_result, n_nonzero, n_trials, flav_proc);
+    lhef_write_n(evt, n, mc_result, n_nonzero, n_trials, proc, rng);
 }
 
 void Hepmc3_writer::ascii_write_n(const Event_data& evt, int n,
                                   const MC_result& mc_result, int n_nonzero,
-                                  int n_trials,
-                                  const Flavour_process& flav_proc)
+                                  int n_trials, const Process& proc, Rng& rng)
 {
   const int batch_size {evt.batch_size()};
   long i_nonzero {static_cast<int>(mc_result.n_nonzero - n_nonzero)};
@@ -194,6 +198,10 @@ void Hepmc3_writer::ascii_write_n(const Event_data& evt, int n,
       }
     }
 
+    if (leading_colour_flow_output_enabled) {
+      fill_leading_colour_information(evt, i, proc, rng, colours, anticolours);
+    }
+
     // Add a hard scattering (or "ME") vertex and its incoming and outgoing
     // particles; if there are beam vertices, we are also connect the incoming
     // particles to them.
@@ -208,7 +216,7 @@ void Hepmc3_writer::ascii_write_n(const Event_data& evt, int n,
       if (is_incoming) {
         hepmc3_mom *= -1.0;
       }
-      Ptcl_num ptcl_num {flav_proc.unmapped_ptcl(evt.flav_channel(i), p)};
+      Ptcl_num ptcl_num {proc.current_flavour_process().unmapped_ptcl(evt.flav_channel(i), p)};
       int status {static_cast<int>(
           (is_incoming) ? Hepmc3_particle_status::documentation
                         : Hepmc3_particle_status::undecayed_physical)};
@@ -225,8 +233,8 @@ void Hepmc3_writer::ascii_write_n(const Event_data& evt, int n,
         gen_me_vertex->add_particle_out(ptcl);
       }
       if (leading_colour_flow_output_enabled) {
-        int colour {evt.colour(p)};
-        int anticolour {evt.anticolour(p)};
+        int colour {colours[p]};
+        int anticolour {anticolours[p]};
         if (is_incoming)
           std::swap(colour, anticolour);
         // NOTE: attributes should be set after adding the particles to the
@@ -253,7 +261,7 @@ void Hepmc3_writer::ascii_write_n(const Event_data& evt, int n,
     if (beams[0] != NO_PTCL) {
       for (int p {0}; p < 2; ++p) {
         gen_pdf_info->parton_id[p] =
-            flav_proc.unmapped_ptcl(evt.flav_channel(i), p);
+            proc.current_flavour_process().unmapped_ptcl(evt.flav_channel(i), p);
         // TODO: fill xf fields with actual value of x * f(x)
         gen_pdf_info->xf[p] = -1.0;
       }
@@ -272,7 +280,7 @@ void Hepmc3_writer::ascii_write_n(const Event_data& evt, int n,
 
 void Hepmc3_writer::lhef_write_n(const Event_data& evt, int n,
                                  const MC_result& mc_result, int n_nonzero,
-                                 int n_trials, const Flavour_process& flav_proc)
+                                 int n_trials, const Process& proc, Rng& rng)
 {
   long i_nonzero {static_cast<int>(mc_result.n_nonzero - n_nonzero)};
   for (int i {0}; i < n; ++i) {
@@ -297,9 +305,13 @@ void Hepmc3_writer::lhef_write_n(const Event_data& evt, int n,
     lhef_writer->hepeup.AQEDUP = ew_alpha;
     lhef_writer->hepeup.AQCDUP = evt.alpha_s(i);
 
+    if (leading_colour_flow_output_enabled) {
+      fill_leading_colour_information(evt, i, proc, rng, colours, anticolours);
+    }
+
     for (int p {0}; p < evt.n_ptcl(); ++p) {
       const bool is_incoming {p < 2};
-      const Ptcl_num ptcl_num {flav_proc.unmapped_ptcl(evt.flav_channel(i), p)};
+      const Ptcl_num ptcl_num {proc.current_flavour_process().unmapped_ptcl(evt.flav_channel(i), p)};
       lhef_writer->hepeup.IDUP[p] = ptcl_num;
       int mother_p1 {0};
       int mother_p2 {0};
@@ -324,8 +336,8 @@ void Hepmc3_writer::lhef_write_n(const Event_data& evt, int n,
       lhef_writer->hepeup.VTIMUP[p] = 0.0;
       lhef_writer->hepeup.SPINUP[p] = lhef_spin_unknown_or_unpolarized;
       if (leading_colour_flow_output_enabled) {
-        int colour {evt.colour(p)};
-        int anticolour {evt.anticolour(p)};
+        int colour {colours[p]};
+        int anticolour {anticolours[p]};
         if (is_incoming)
           std::swap(colour, anticolour);
         lhef_writer->hepeup.ICOLUP[p] = std::make_pair(colour, anticolour);
