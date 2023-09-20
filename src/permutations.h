@@ -48,6 +48,7 @@ public:
   double sign(int perm_idx) const { return signs[perm_idx]; }
   const std::vector<int>& get() const { return permutations; }
   int n() const { return n_perm; }
+  int size() const { return n_perm; }
   int n_qcd() const { return n_qcdperm; }
   int n_qed(int qcd_idx) const { return qed_permutation_counts[qcd_idx]; }
   int perm_size() const { return _perm_size; }

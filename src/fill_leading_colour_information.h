@@ -17,9 +17,9 @@ inline void fill_leading_colour_information(const Event_data& evt, int i,
 
   // calculate ME2_j for the j'th permutation, if it has a non-vanishing
   // leading-colour contribution
-  std::vector<double> me2_diag(evt.h.n_perm, 0.0);
+  std::vector<double> me2_diag(proc.permutations().size(), 0.0);
   double sum {0.0};
-  for (int j {0}; j < evt.h.n_perm; ++j) {
+  for (int j {0}; j < proc.permutations().size(); ++j) {
     if (!proc.colour_summer().has_nonzero_leading_colour(j))
       continue;
     me2_diag[j] = square(evt.me_real(i, j)) + square(evt.me_imag(i, j));
@@ -32,7 +32,7 @@ inline void fill_leading_colour_information(const Event_data& evt, int i,
   const double r {sum * rng.d()};
   sum = 0.0;
   int active_perm {-1};
-  for (int j {0}; j < evt.h.n_perm; ++j) {
+  for (int j {0}; j < proc.permutations().size(); ++j) {
     sum += me2_diag[j];
     if (r < sum) {
       active_perm = j;
