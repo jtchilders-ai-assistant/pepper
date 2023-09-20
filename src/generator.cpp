@@ -1,6 +1,5 @@
 #include "generator.h"
 #include "config.h"
-#include "fill_leading_colour_information.h"
 #include "floating_point_comparisons.h"
 #include "mpi.h"
 #include "paths.h"
