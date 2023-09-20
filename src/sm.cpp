@@ -65,7 +65,6 @@ std::vector<Ptcl_num> possible_mothers(Ptcl_num j, Ptcl_num k) noexcept
     return {GLUON};
   if ((j == ELECTRON && k == -ELECTRON) || (j == -ELECTRON && k == ELECTRON))
     return {PHOTON, Z};
-  assert(is_quark(j) || is_quark(k));
   if (j == -k)
     return {GLUON};
   if (j != k) {
