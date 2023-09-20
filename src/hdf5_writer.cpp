@@ -287,6 +287,11 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
           evt.w(i) * evt.me2(i)
           });
 
+      if (leading_colour_flow_output_enabled) {
+        fill_leading_colour_information(evt, i, proc, rng, colours,
+                                        anticolours);
+      }
+
       for (int p {0}; p < evt.n_ptcl(); ++p) {
         const bool is_incoming {p < 2};
         Ptcl_num ptcl_num {proc.current_flavour_process().unmapped_ptcl(
@@ -305,7 +310,6 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
           mother_p2 = 2;
         }
         if (leading_colour_flow_output_enabled) {
-          fill_leading_colour_information(evt, i, proc, rng, colours, anticolours);
           colour = colours[p];
           anticolour = anticolours[p];
           if (is_incoming)

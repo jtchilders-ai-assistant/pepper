@@ -198,6 +198,10 @@ void Hepmc3_writer::ascii_write_n(const Event_data& evt, int n,
       }
     }
 
+    if (leading_colour_flow_output_enabled) {
+      fill_leading_colour_information(evt, i, proc, rng, colours, anticolours);
+    }
+
     // Add a hard scattering (or "ME") vertex and its incoming and outgoing
     // particles; if there are beam vertices, we are also connect the incoming
     // particles to them.
@@ -229,7 +233,6 @@ void Hepmc3_writer::ascii_write_n(const Event_data& evt, int n,
         gen_me_vertex->add_particle_out(ptcl);
       }
       if (leading_colour_flow_output_enabled) {
-        fill_leading_colour_information(evt, i, proc, rng, colours, anticolours);
         int colour {colours[p]};
         int anticolour {anticolours[p]};
         if (is_incoming)
@@ -302,6 +305,10 @@ void Hepmc3_writer::lhef_write_n(const Event_data& evt, int n,
     lhef_writer->hepeup.AQEDUP = ew_alpha;
     lhef_writer->hepeup.AQCDUP = evt.alpha_s(i);
 
+    if (leading_colour_flow_output_enabled) {
+      fill_leading_colour_information(evt, i, proc, rng, colours, anticolours);
+    }
+
     for (int p {0}; p < evt.n_ptcl(); ++p) {
       const bool is_incoming {p < 2};
       const Ptcl_num ptcl_num {proc.current_flavour_process().unmapped_ptcl(evt.flav_channel(i), p)};
@@ -329,7 +336,6 @@ void Hepmc3_writer::lhef_write_n(const Event_data& evt, int n,
       lhef_writer->hepeup.VTIMUP[p] = 0.0;
       lhef_writer->hepeup.SPINUP[p] = lhef_spin_unknown_or_unpolarized;
       if (leading_colour_flow_output_enabled) {
-        fill_leading_colour_information(evt, i, proc, rng, colours, anticolours);
         int colour {colours[p]};
         int anticolour {anticolours[p]};
         if (is_incoming)
