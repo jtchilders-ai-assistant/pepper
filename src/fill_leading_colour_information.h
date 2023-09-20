@@ -40,15 +40,22 @@ inline void fill_leading_colour_information(const Event_data& evt, int i,
     }
   }
 
+  // get the actual permutation for the given flavour process channel
+  std::vector<int> perm =
+      proc.permutations().mapped_qcd_permutation_for_flavour_process(
+          proc.current_flavour_process(), evt.flav_channel(i), active_perm);
+
   // cycle through particles and assign leading colour information
   // "To avoid confusion it is recommended that integer tags larger than
   // MAXNUP (i.e. 500) are used. The actual value of the tag has no meaning
   // beyond distinguishing the lines in a given process." [hep-ph/0109068v1]
   int last_colour {-1};
   for (int p {0}, current_colour {500}; p < evt.n_ptcl(); ++p) {
-    const int permuted_p {proc.permutations().get_qcd(active_perm, p)};
-    const Ptcl_num ptcl {
-      proc.current_flavour_process().particle_all_outgoing(permuted_p)};
+    const int permuted_p {perm[p]};
+    Ptcl_num ptcl {proc.current_flavour_process().unmapped_ptcl(
+        evt.flav_channel(i), permuted_p)};
+    if (permuted_p < 2)
+      ptcl = antiparticle(ptcl);
     if (is_quark(ptcl)) {
       if (is_antiparticle(ptcl)) {
         colours[permuted_p] = 0;
@@ -73,7 +80,7 @@ inline void fill_leading_colour_information(const Event_data& evt, int i,
       anticolours[permuted_p] = 0;
     }
   }
-  colours[proc.permutations().get_qcd(active_perm, 0)] = last_colour;
+  colours[perm[0]] = last_colour;
 }
 
 #endif

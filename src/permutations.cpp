@@ -160,6 +160,67 @@ void Permutations::append_full_permutations_for_melia_permuation(
   qed_permutation_counts.push_back(insertion_points.size());
 }
 
+std::vector<int> Permutations::mapped_qcd_permutation_for_flavour_process(
+    const Flavour_process& flav_proc, int flav_channel, int qcd_perm_idx) const
+{
+  // copy permutation (which is valid for the base flavour channel)
+  const int start {get_index_for_qcd_permutation_group(qcd_perm_idx) *
+                   _perm_size};
+  std::vector<int> qcdperm(_perm_size);
+  std::copy_n(permutations.begin() + start, _perm_size, qcdperm.begin());
+
+  // a stack of misplaced closing Dyck bracket indizes for each flavour
+  std::map<Ptcl_num, std::stack<int>> misplaced_index_map;
+
+  // the number of currently open Dyck brackets for each flavour
+  std::map<Ptcl_num, int> n_open_brackets_map;
+
+  for (int p {0}; p < _perm_size; ++p) {
+
+    // retrieve unmapped flavour
+    Ptcl_num ptcl {flav_proc.unmapped_ptcl(flav_channel, qcdperm[p])};
+
+    // we only care about quarks
+    if (is_quark(ptcl)) {
+
+      // enforce all-outgoing convention
+      if (qcdperm[p] < 2)
+        ptcl = antiparticle(ptcl);
+
+      if (is_antiparticle(ptcl)) {
+        // anti-quarks
+        if (n_open_brackets_map[-ptcl] == 0) {
+          // there is no matching opening bracket for this antiquark, remember
+          // this
+          misplaced_index_map[-ptcl].push(p);
+        }
+        else {
+          // there is a matching opening bracket, close it
+          n_open_brackets_map[-ptcl]--;
+        }
+      }
+      else {
+        // quarks
+        if (!misplaced_index_map[ptcl].empty()) {
+          // there is a matching misplaced antiquark closing bracket;
+          // swap the brackets to obtain the right ordering
+          std::swap(qcdperm[misplaced_index_map[ptcl].top()], qcdperm[p]);
+
+          // this bracket is now considered properly closed after the swap
+          misplaced_index_map[ptcl].pop();
+        }
+        else {
+          // there is no matching misplaced closing bracket; so remember we open
+          // here
+          n_open_brackets_map[ptcl]++;
+        }
+      }
+    }
+  }
+
+  return qcdperm;
+}
+
 #if !CUDA_FOUND
 const Permutations_t* Permutations::h_or_d() const { return this; }
 void Permutations::initialise_device_data() {}
