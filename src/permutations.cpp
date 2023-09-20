@@ -6,6 +6,8 @@
 #include "melia_dyck_words.h"
 #include "print.h"
 #include "sm.h"
+
+#include <algorithm>
 #include <cassert>
 #include <numeric>
 #include <stack>
