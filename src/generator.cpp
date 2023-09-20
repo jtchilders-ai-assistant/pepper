@@ -422,8 +422,11 @@ MC_result Generator::generate_batches(int n_batches)
   const int batch_size {evt.batch_size()};
   MC_result result;
 
-  if (batch_size * n_batches == 0)
+  if (batch_size * n_batches == 0) {
+    VERBOSE();
+    STATUS("Skipping event generation: no events requested");
     return result;
+  }
 
   VERBOSE();
   STATUS("Begin generating ", n_batches, " event batch(es) ...");

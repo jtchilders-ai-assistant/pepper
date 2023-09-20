@@ -41,11 +41,13 @@ void run_generator(Settings& s)
   timer.reset();
   gen.generate_batches(s.n_batches);
 #if PEPPER_TIMING_ENABLED
-  const double event_gen_time {timer.elapsed()};
-  const auto event_gen_time_per_event {event_gen_time / (s.n_batches * s.batch_size)};
-  register_duration({Task::Event_generation}, event_gen_time);
-  INFO("Time per event: ", event_gen_time_per_event, "s (",
-       3600.0 / event_gen_time_per_event, " events per hour)");
+  if (s.batch_size * s.n_batches > 0) {
+    const double event_gen_time {timer.elapsed()};
+    const auto event_gen_time_per_event {event_gen_time / (s.n_batches * s.batch_size)};
+    register_duration({Task::Event_generation}, event_gen_time);
+    INFO("Time per event: ", event_gen_time_per_event, "s (",
+         3600.0 / event_gen_time_per_event, " events per hour)");
+  }
 #endif
 }
 
