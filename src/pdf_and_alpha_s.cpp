@@ -264,7 +264,7 @@ void Pdf_and_alpha_s::update_pdf(Event_data& evt,
     evt.w(i) *= (xfx_products_sum) / (x1 * x1 * x2 * x2);
 
     // select flavour process channel according to their PDF weight
-    const double r {evt.r_flav_proc()};
+    const double r {evt.r_flav_proc(i)};
     double selector {0.0};
     for (int j {0}; j < n_channels; ++j) {
       selector += xfx_products[j] / xfx_products_sum;
