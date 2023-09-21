@@ -116,17 +116,13 @@ struct D_device_event_data {
   CUDA_CALLABLE double r_rambo(int evt, int p, int c) const {
     return r(evt, (p - 2) * 4 + c);
   }
-  CUDA_CALLABLE double r_proc() const
+  CUDA_CALLABLE double r_flav_proc() const
   {
     return r(0, n_phase_space_random_numbers + 1);
   }
-  CUDA_CALLABLE double r_flav_proc() const
-  {
-    return r(1, n_phase_space_random_numbers + 1);
-  }
   CUDA_CALLABLE double r_hel(int block) const
   {
-    return r(block + 2, n_phase_space_random_numbers + 1);
+    return r(block + 1, n_phase_space_random_numbers + 1);
   }
   CUDA_CALLABLE double r_unweighting(int evt) const
   {

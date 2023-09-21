@@ -26,7 +26,7 @@ if (Chili_FOUND)
   add_test(
     pp_jj
     /bin/bash ${DRIVER}
-    ${PP_JJ} 1.17745e+08 169112)
+    ${PP_JJ} 1.17672e+08 75031.4)
   add_test(
     ddbar_ee
     /bin/bash ${DRIVER}

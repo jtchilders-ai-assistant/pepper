@@ -27,7 +27,7 @@ void run_cache_test(const std::string& psi)
   // make sure there are some non-zero events (this requires a lot
   // of events since this test uses Rambo)
 #if CUDA_FOUND
-  s.n_batches = 20;
+  s.n_batches = 50;
   s.batch_size = 9216;
 #else
   s.n_batches = 4000;
