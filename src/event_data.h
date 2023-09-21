@@ -81,9 +81,9 @@ public:
   void set_r(int evt, int i, double v) {h.r[i * h.batch_size + evt] = v;}
   // Convenience methods to pick the appropriate random number for each purpose.
   double r_rambo(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
-  double r_flav_proc() const { return r(0, h.n_phase_space_random_numbers + 1); }
-  double r_hel(int block) const { return r(block + 1, h.n_phase_space_random_numbers + 1); }
   double r_unweighting(int evt) const { return r(evt, h.n_phase_space_random_numbers); }
+  double r_flav_proc(int evt) const { return r(evt, h.n_phase_space_random_numbers + 1); }
+  double r_hel(int block) const { return r(block, h.n_phase_space_random_numbers + 2); }
 
   Vec4 p(int evt, int ptcl) const
   {
@@ -541,13 +541,11 @@ void configure_storage(T& data, const Helicity_treatment hel_treatment)
 {
   // Random numbers for sampling momenta
   int n_random_numbers {data.batch_size * data.n_phase_space_random_numbers};
-  // TODO: Make the following two dependent on the unweighting_disabled and
-  // Process::summing_enabled settings.
   // Random numbers for unweighting
   // TODO: Make this dependent on the unweighting_disabled setting.
   n_random_numbers += data.batch_size;
-  // Random number for flavour process channel selection
-  n_random_numbers += 1;
+  // Random numbers for flavour process channel selection
+  n_random_numbers += data.batch_size;
   // Optionally add one random number for helicity sampling
   if (hel_treatment == Helicity_treatment::sampled)
     n_random_numbers += data.n_helicity_blocks;

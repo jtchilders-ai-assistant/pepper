@@ -123,12 +123,9 @@ void Pdf_and_alpha_s::set_fixed_alpha_s(Event_data& evt,
   // calculate a fixed alpha_s once and apply to all events in the batch
   const double fac {
     flav_proc.coupling_factor(alpha_to_g(fixed_alpha_s), g_em)};
-  // If Chili is used, we will push weights to device later, so we update
-  // them on the host for now; if it is not used, we will use
-  // apply_weight_prefactor, which will dispatch to host/device as
-  // appropriate.
-  // Note that this is a workaround for now, while Chili can not be
-  // be run on the device.
+  // If a host-only phase-space generator is used, we will push weights to the
+  // device later, so we update them on the host for now; otherwise, we will use
+  // apply_weight_prefactor, which will dispatch to host/device as appropriate.
   if (proc.ps_generator().is_host_only()) {
     for (auto& w_i : evt.h.w)
       w_i *= fac;
@@ -164,9 +161,6 @@ void Pdf_and_alpha_s::update_couplings(Event_data& evt,
       continue;
 
     // get dynamic or fixed mu2 value
-    // this is in principle not necessary, since evt.mu2(i) would also
-    // contain the fixed scale, but saves an memory in case LHAPDF
-    // has not been found
     const double mu2 {(fixed_mu2 == -1.0) ? evt.mu2(i) : fixed_mu2};
 
     // evaluate alpha_s and apply
@@ -221,15 +215,11 @@ void Pdf_and_alpha_s::update_pdf(Event_data& evt,
   CUDA_CALL(cudaDeviceSynchronize());
 #else
   xfx_products.resize(n_channels);
-  // NOTE: For now, both PDF weights and flavour process sampling are
-  // host-only. This will change as soon as we begin supporting a
-  // CUDA/KOKKOS-enabled LHAPDF version.
-  // As an intermediary workaround, that is very inefficient, but should give
-  // correct results, as long as we pull all the data required (and below push
-  // back the modified weights).
-  // Note that the random numbers should already have been pulled by Generator.
-  // Note also, if Chili is used, x12 and w is already present on the host and
-  // do not need to be pulled again.
+  // If the phase-space generator is host-only, we need to pull all the data
+  // required (and below push back the modified weights).
+  // Note that the random numbers, required for flavour channel sampling, should
+  // already have been pulled by Generator. Note also, if Chili is used, x12 and
+  // w is already present on the host and do not need to be pulled again.
   if (!proc.ps_generator().is_host_only()) {
     evt.pull_x12_from_device();
     evt.pull_weights_from_device();
@@ -264,7 +254,7 @@ void Pdf_and_alpha_s::update_pdf(Event_data& evt,
     evt.w(i) *= (xfx_products_sum) / (x1 * x1 * x2 * x2);
 
     // select flavour process channel according to their PDF weight
-    const double r {evt.r_flav_proc()};
+    const double r {evt.r_flav_proc(i)};
     double selector {0.0};
     for (int j {0}; j < n_channels; ++j) {
       selector += xfx_products[j] / xfx_products_sum;
@@ -274,14 +264,15 @@ void Pdf_and_alpha_s::update_pdf(Event_data& evt,
       }
     }
   }
-  // Since we do not yet support device-side PDF sampling, and since
-  // PDF::update_weights() happens between other weight updates on the device,
-  // we need to push our result back. This of course is very inefficient, but
-  // should give correct results for now.
+  // Since PDF::update_weights() happens between other weight updates on the
+  // device, we need to push our result back. This of course is very
+  // inefficient, but should give correct results. Note that if a host-only
+  // phase-space generator is used, we will push later anyway.
   // Note that we do not push the flav_channel data, because it anyway is only
   // read on the host at this point, specifically by the event writers, that
-  // need to know which initial-state flavours to write out.
-  // Note that if Chili is used, we will push later anyway.
+  // need to know which initial-state flavours to write out, and by the
+  // leading-colour filling, which needs to know the actual unmapped flavour
+  // structure.
   if (!proc.ps_generator().is_host_only()) {
     evt.push_weights_to_device();
   }
