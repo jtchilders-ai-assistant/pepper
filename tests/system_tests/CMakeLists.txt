@@ -12,21 +12,21 @@ add_test(
   du_du_partonic
   /bin/bash ${DRIVER}
   du_du_partonic 1700.57 1.17144)
+if (CUDA_FOUND)
+  set(PP_JJ pp_jj_cu)
+else()
+  set(PP_JJ pp_jj)
+endif()
+add_test(
+  pp_jj
+  /bin/bash ${DRIVER}
+  ${PP_JJ} 1.17672e+08 75031.4)
 
 # label tests as a "system_test" to exclude them from the tests target
 set_tests_properties(du_du_partonic PROPERTIES LABELS system_test)
 
 # same as above, but for system tests requiring Chili
 if (Chili_FOUND)
-  if (CUDA_FOUND)
-    set(PP_JJ pp_jj_cu)
-  else()
-    set(PP_JJ pp_jj)
-  endif()
-  add_test(
-    pp_jj
-    /bin/bash ${DRIVER}
-    ${PP_JJ} 1.17672e+08 75031.4)
   add_test(
     ddbar_ee
     /bin/bash ${DRIVER}
