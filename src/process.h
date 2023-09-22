@@ -126,6 +126,10 @@ public:
       ps_gen->set_fixed_momenta(mom);
   }
 
+  bool has_optimised_active_helicities() const
+  {
+    return !should_optimise_active_helicities;
+  }
   bool is_optimised_for_event_generation() const
   {
     return !should_optimise_event_generation;
@@ -134,6 +138,8 @@ public:
   {
     return !should_optimise_event_unweighting;
   }
+  void start_active_helicity_optimisation();
+  void stop_active_helicity_optimisation();
   void start_optimisation();
   void stop_optimisation();
   void start_integration();
@@ -177,6 +183,7 @@ private:
   std::vector<Unweighter> unweighters;
 
   // optimisation
+  bool should_optimise_active_helicities {true};
   bool should_optimise_event_generation {true};
   bool should_optimise_event_unweighting {true};
   double phasespace_efficiency {1.0};

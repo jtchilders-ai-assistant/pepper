@@ -1,6 +1,7 @@
 #ifndef PEPPER_HELICITY_CONFIGURATIONS_MASK_H
 #define PEPPER_HELICITY_CONFIGURATIONS_MASK_H
 
+#include <cstddef>
 #include <vector>
 
 class Event_data;
@@ -19,6 +20,8 @@ public:
         n_disabled++;
     }
   }
+  size_t n() const { return mask.size(); }
+  size_t size() const { return n(); }
   int n_enabled() const { return mask.size() - n_disabled; }
   void update(Event_data& evt) const;
   void debug_enabled_helicities(const Event_data& evt) const;
