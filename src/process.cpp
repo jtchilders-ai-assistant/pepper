@@ -100,39 +100,59 @@ Process::Process(Settings& s, const SM_parameters& sm)
   const int n_helicities {
       Helicity_configurations {s.helicity_settings, n}.n_helicities()};
   helicities_masks.resize(_n_procs, Helicity_configurations_mask {n_helicities});
-  if (s.helicity_settings.cached_summing()) {
-    for (int p {0}; p < _n_procs; ++p) {
-      const int final_idx {perms[p].get_final()};
-      // Disable all helicities with "-" at this position, because the
-      // corresponding amplitudes are calculated along with the corresponding "+"
-      // configuration at that index for cached summing, by re-using the (n -
-      // 1)-current excluding the 1-current at this position (effectively doing
-      // the final contraction of the BG recursion twice, without re-calculating
-      // the unchanging (n - 1)-current unnecessarily).
-      for (int i {0}; i < n_helicities; ++i) {
-        if (calculate_helicity(i, final_idx) == Helicity::minus)
-          helicities_masks[p].set_enabled(i, false);
+  if (s.phase_space_settings.use_cached_results_if_possible) {
+    // try to load helicity mask data from the cache
+    fs::path helmask_path {Paths::cache + "/helicity_mask"};
+    if (fs::exists(helmask_path)) {
+      VERBOSE("Will use cached helicity masks ...");
+      std::ifstream file {helmask_path.string()};
+      for (int p {0}; p < _n_procs; ++p) {
+        for (int i {0}; i < n_helicities; ++i) {
+          bool enabled {false};
+          file >> enabled;
+          helicities_masks[p].set_enabled(i, enabled);
+        }
+        VERBOSE("-> ", procs[p].uid(),
+                ": #active helicities = ", helicities_masks[p].n_enabled());
       }
+      should_optimise_active_helicities = false;
     }
   }
-  if (s.helicity_settings.parity_symmetric_summing()) {
-    for (int p {0}; p < _n_procs; ++p) {
-      const int final_idx {perms[p].get_final()};
-      int idx {0};
-      // Do not use the same index as for cached summing, such that both
-      // optimisations can be combined.
-      while (idx == final_idx)
-        idx++;
-      // Disable all helicities with "-" at this position, because the
-      // corresponding amplitudes are calculated along with the corresponding "+"
-      // configuration at that index for parity-symmetric summing,
-      // by simply making use of the fact that QCD and QED amplitudes are
-      // symmetric under the parity transformation, i.e. symmetric under flipping
-      // all helicities. Hence, we can calculate one half of the amplitudes, and
-      // then multiply with a factor of 2.0 at the end.
-      for (int i {0}; i < n_helicities; ++i) {
-        if (calculate_helicity(i, idx) == Helicity::minus)
-          helicities_masks[p].set_enabled(i, false);
+  if (should_optimise_active_helicities) {
+    if (s.helicity_settings.cached_summing()) {
+      for (int p {0}; p < _n_procs; ++p) {
+        const int final_idx {perms[p].get_final()};
+        // Disable all helicities with "-" at this position, because the
+        // corresponding amplitudes are calculated along with the corresponding "+"
+        // configuration at that index for cached summing, by re-using the (n -
+        // 1)-current excluding the 1-current at this position (effectively doing
+        // the final contraction of the BG recursion twice, without re-calculating
+        // the unchanging (n - 1)-current unnecessarily).
+        for (int i {0}; i < n_helicities; ++i) {
+          if (calculate_helicity(i, final_idx) == Helicity::minus)
+            helicities_masks[p].set_enabled(i, false);
+        }
+      }
+    }
+    if (s.helicity_settings.parity_symmetric_summing()) {
+      for (int p {0}; p < _n_procs; ++p) {
+        const int final_idx {perms[p].get_final()};
+        int idx {0};
+        // Do not use the same index as for cached summing, such that both
+        // optimisations can be combined.
+        while (idx == final_idx)
+          idx++;
+        // Disable all helicities with "-" at this position, because the
+        // corresponding amplitudes are calculated along with the corresponding "+"
+        // configuration at that index for parity-symmetric summing,
+        // by simply making use of the fact that QCD and QED amplitudes are
+        // symmetric under the parity transformation, i.e. symmetric under flipping
+        // all helicities. Hence, we can calculate one half of the amplitudes, and
+        // then multiply with a factor of 2.0 at the end.
+        for (int i {0}; i < n_helicities; ++i) {
+          if (calculate_helicity(i, idx) == Helicity::minus)
+            helicities_masks[p].set_enabled(i, false);
+        }
       }
     }
   }
@@ -220,6 +240,28 @@ Process::Process(Settings& s, const SM_parameters& sm)
       }
     }
 
+  }
+}
+
+void Process::start_active_helicity_optimisation()
+{
+}
+
+void Process::stop_active_helicity_optimisation()
+{
+  if (should_write_cached_results && Mpi::is_main_rank()) {
+    fs::path helmask_path {Paths::cache + "/helicity_mask"};
+    std::ofstream file {helmask_path.string()};
+    for (int i {0}; i < _n_procs; ++i) {
+      int n_helicites {static_cast<int>(helicities_masks[i].size())};
+      for (int j {0}; j < n_helicites; ++j) {
+        file << helicities_masks[i].enabled(j);
+        if (j == n_helicites - 1)
+          file << '\n';
+        else
+          file << ' ';
+      }
+    }
   }
 }
 

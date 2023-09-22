@@ -64,6 +64,11 @@ void Generator::optimise()
 
 void Generator::find_active_helicity_configurations()
 {
+  if (proc.has_optimised_active_helicities())
+    return;
+
+  proc.start_active_helicity_optimisation();
+
   VERBOSE("");
   STATUS("Run helicity configuration optimisation ...");
 
@@ -71,11 +76,13 @@ void Generator::find_active_helicity_configurations()
   // to some adjustments next.
   Helicity_settings hel_settings {hel_conf.settings()};
 
-  if (hel_settings.treatment == Helicity_treatment::fixed)
+  if (hel_settings.treatment == Helicity_treatment::fixed) {
     // For now, we only optimise to filter out non-zero helicity
     // configuration. Hence, if a fixed configuration is to be used, there is
     // nothing to do.
+    proc.stop_active_helicity_optimisation();
     return;
+  }
 
   if (hel_settings.treatment == Helicity_treatment::sampled)
     // If the main event loop is supposed to sample helicities, we have to
@@ -177,6 +184,8 @@ void Generator::find_active_helicity_configurations()
               " helicity configurations are active");
     }
   }
+
+  proc.stop_active_helicity_optimisation();
 
   // reset everything
   proc.set_summing_enabled(was_process_summing_enabled);
