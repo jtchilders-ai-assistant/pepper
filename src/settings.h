@@ -35,8 +35,8 @@ struct Phase_space_settings {
   bool use_cached_results_if_possible {true};
   bool integration_info_output_enabled {false};
   bool helicity_integrator_enabled {true};
-  Warmup_settings optimisation {10, 1e4, 1.0, true};
-  Warmup_settings integration {3, 1e4, 1.0, false};
+  Warmup_settings optimisation {10, 5e3, 1.44, true};
+  Warmup_settings integration {3, 6e4, 1.0, false};
 };
 
 // user options (set to their default values)
