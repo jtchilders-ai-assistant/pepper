@@ -17,10 +17,6 @@
 // "procInfo" data, with the summed cross section of all procs
 #define SHERPA_READIN_COMPAT_MODE 1
 
-#if MPI_FOUND && H5_HAVE_PARALLEL
-#include <mpi.h>
-#endif
-
 using namespace HighFive;
 
 Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
