@@ -115,6 +115,8 @@ if (HepMC3_FOUND)
   set(PEPPER_LIB_SOURCES ${PEPPER_LIB_SOURCES}
     hepmc3_writer.h
     hepmc3_writer.cpp
+    lhef_writer.h
+    lhef_writer.cpp
   )
 endif()
 

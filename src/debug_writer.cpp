@@ -10,6 +10,8 @@ Debug_writer::Debug_writer(const std::string& filepath, const Settings& s)
       zero_weight_event_output_enabled {s.zero_weight_event_output_enabled},
       leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled}
 {
+  INFO("Events will be written in debug format to \"",
+       path_with_rank_pattern(filepath), "\"");
 }
 
 void Debug_writer::initialise(const Process& proc, const Pdf_and_alpha_s&)

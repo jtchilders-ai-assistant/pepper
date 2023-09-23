@@ -11,14 +11,9 @@
 #include <string>
 
 #include "HepMC3/GenRunInfo.h"
-#include "HepMC3/LHEF.h"
 #include "HepMC3/WriterAscii.h"
 
 #include "zstr.hpp"
-
-// TODO: There is no advantage seemingly in letting this class
-// take care of both the HepMC3 and the LHEF output. So we should disentangle
-// them to simplfiy things, and create a separate Lhef_writer class.
 
 class Hepmc3_writer : public Event_writer {
 
@@ -47,29 +42,12 @@ private:
     gen_run_info->set_weight_names({"Weight", "EXTRA__NTrials"});
     ascii_writer = std::make_unique<HepMC3::WriterAscii>(out, gen_run_info);
   }
-  template <class T> void initialise_lhef_writer(T&& out)
-  {
-    lhef_writer = std::make_unique<LHEF::Writer>(out);
-    std::vector<LHEF::XMLTag*> tags = LHEF::XMLTag::findXMLTags(
-        "<generator name='" PROJECT_NAME "' version='" PROJECT_VERSION "'/>");
-    assert(!tags.empty());
-    lhef_writer->heprup.generators.push_back(LHEF::Generator {*tags[0]});
-    LHEF::XMLTag::deleteAll(tags);
-  }
-
-  void ascii_write_n(const Event_data&, int n, const MC_result&, int n_nonzero,
-                     int n_trials, const Process&, Rng&);
-  void lhef_write_n(const Event_data&, int n, const MC_result&, int n_nonzero,
-                    int n_trials, const Process&, Rng&);
 
   std::shared_ptr<HepMC3::GenRunInfo> gen_run_info;
   std::unique_ptr<HepMC3::WriterAscii> ascii_writer;
-  std::unique_ptr<LHEF::Writer> lhef_writer;
   std::shared_ptr<HepMC3::GenPdfInfo> gen_pdf_info;
 
   std::array<Ptcl_num, 2> beams {NO_PTCL, NO_PTCL};
-  bool unweighting_disabled;
-  bool lhef_enabled;
   bool leading_colour_flow_output_enabled;
   std::vector<int> colours;
   std::vector<int> anticolours;

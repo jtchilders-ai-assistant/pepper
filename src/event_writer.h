@@ -13,7 +13,7 @@ struct Rng;
 struct Settings;
 struct SM_parameters;
 
-enum class Event_output_format { none, debug, hepmc3, hdf5 };
+enum class Event_output_format { none, debug, hepmc3, lhef, hdf5 };
 
 class Event_writer {
 
@@ -40,6 +40,7 @@ public:
 std::unique_ptr<Event_writer> create_event_writer(const Settings&,
                                                   const SM_parameters&);
 
+std::string path_with_rank_pattern(const std::string&);
 std::string path_with_rank_info(const std::string&);
 
 #endif
