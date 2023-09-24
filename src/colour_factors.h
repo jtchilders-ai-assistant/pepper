@@ -24,15 +24,11 @@ class Colour_factors {
 public:
   Colour_factors(const Flavour_process&, int n_perm, const Settings&);
   const double* data() const;
-
-  bool has_nonzero_leading_colour(int perm) const
-  {
-    return leading_factors[perm] != 0.0;
-  }
+  const int* leading_factors_mask_data() const;
 
 private:
   std::vector<double> factors;
-  std::vector<double> leading_factors;
+  std::vector<int> leading_factors_mask;
 #if CUDA_FOUND
   std::unique_ptr<Device_colour_factors_data,
                   Device_colour_factors_data_deleter> d;

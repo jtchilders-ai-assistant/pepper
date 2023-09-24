@@ -122,8 +122,10 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
     // only useful for development), set all factors to 1.0.
 #if CUDA_FOUND
     d->factors.resize(n_entries, 1.0);
+    d->leading_factors_mask.resize(n_perm, 1);
 #else
     factors.resize(n_entries, 1.0);
+    leading_factors_mask.resize(n_perm, 1);
 #endif
     return;
   }
@@ -150,19 +152,27 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
 #endif
 
   // Read in leading-colour factors
-  leading_factors.resize(n_perm);
+  leading_factors_mask.resize(n_perm);
   for (int i = 0; i < n_perm; i++) {
     getline(ifstream_lc, line);
     line.erase(std::remove(line.begin(), line.end(), ' '), line.end());
     const size_t pos {line.find('/')};
+    double fac {0.0};
     if (pos != std::string::npos) {
-      leading_factors[i] = std::stod(line.substr(0, pos)) /
-                           std::stod(line.substr(pos + 1, line.length()));
+      fac = std::stod(line.substr(0, pos)) /
+            std::stod(line.substr(pos + 1, line.length()));
     }
     else {
-      leading_factors[i] = std::stod(line);
+      fac = std::stod(line);
     }
+    leading_factors_mask[i] = (fac == 0.0) ? 0 : 1;
   }
+
+#if CUDA_FOUND
+  d->leading_factors_mask = leading_factors_mask;
+  leading_factors_mask.clear();
+#endif
+
 }
 
 const double* Colour_factors::data() const {
@@ -170,5 +180,13 @@ const double* Colour_factors::data() const {
   return thrust::raw_pointer_cast(&d->factors[0]);
 #else
   return &factors[0];
+#endif
+}
+
+const int* Colour_factors::leading_factors_mask_data() const {
+#if CUDA_FOUND
+  return thrust::raw_pointer_cast(&d->leading_factors_mask[0]);
+#else
+  return &leading_factors_mask[0];
 #endif
 }

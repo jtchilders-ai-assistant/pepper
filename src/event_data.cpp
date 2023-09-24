@@ -73,6 +73,8 @@ void Event_data::initialise_host_data(const Process& proc_group,
   // continue doing this, given that we now support the CUDA-enabled LHAPDF
   // version.
   detail::configure_flavour_channel_storage(h);
+
+  detail::configure_active_lc_configuration_storage(h);
 }
 
 #if !CUDA_FOUND
@@ -89,6 +91,7 @@ void Event_data::pull_me2_from_device() {}
 void Event_data::pull_internal_particles_from_device() {}
 void Event_data::pull_helicities_from_device() {}
 void Event_data::pull_active_helicity_configuration_indexes_from_device() {}
+void Event_data::pull_active_lc_conf_from_device() {}
 
 void Event_data::push_weights_to_device() {}
 void Event_data::push_x12_to_device() {}

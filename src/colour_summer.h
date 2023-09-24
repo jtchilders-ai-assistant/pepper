@@ -15,10 +15,11 @@ public:
   void update_me2(Event_data& evt, const Helicity_settings& hel_settings,
                   double prefactor) const;
 
-  bool has_nonzero_leading_colour(int perm) const
-  {
-    return cf.has_nonzero_leading_colour(perm);
-  }
+  // select a permutation according to the relative size of the |ME_j|^2, where
+  // j enumerates the permuations; upon return, me_real data is replaced with
+  // these |me_j|^2 and hence not longer usable
+  void select_leading_colour_configuration(Event_data&,
+                                           const Helicity_settings&) const;
 
 private:
   int n_perm;

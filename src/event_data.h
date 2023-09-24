@@ -35,8 +35,8 @@ struct Device_event_data_deleter
 
 class Process;
 
-enum class Event_data_component { me = 1 };
-BITMASK_DEFINE_MAX_ELEMENT(Event_data_component, me)
+enum class Event_data_component { leading_colour_configuration = 1 };
+BITMASK_DEFINE_MAX_ELEMENT(Event_data_component, leading_colour_configuration)
 using Event_data_components = bitmask::bitmask<Event_data_component>;
 
 class Event_data {
@@ -83,7 +83,8 @@ public:
   double r_rambo(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
   double r_unweighting(int evt) const { return r(evt, h.n_phase_space_random_numbers); }
   double r_flav_proc(int evt) const { return r(evt, h.n_phase_space_random_numbers + 1); }
-  double r_hel(int block) const { return r(block, h.n_phase_space_random_numbers + 2); }
+  double r_lc_perm(int evt) const { return r(evt, h.n_phase_space_random_numbers + 2); }
+  double r_hel(int block) const { return r(block, h.n_phase_space_random_numbers + 3); }
 
   Vec4 p(int evt, int ptcl) const
   {
@@ -352,6 +353,9 @@ public:
   int flav_channel(int evt) const { return h.flav_channels[evt]; }
   void set_flav_channel(int evt, int i) { h.flav_channels[evt] = i; }
 
+  int active_lc_conf(int evt) const { return h.active_lc_conf_idx[evt]; }
+  void set_active_lc_conf(int evt, int i) { h.active_lc_conf_idx[evt] = i; }
+
   void reset_me(int perm);
   void reset_alt_me(int perm);
 
@@ -420,10 +424,10 @@ public:
   void pull_current_from_device(int c);
   void pull_currents_from_device();
   void pull_me2_from_device();
-  void pull_me2_components_from_device();
   void pull_internal_particles_from_device();
   void pull_helicities_from_device();
   void pull_active_helicity_configuration_indexes_from_device();
+  void pull_active_lc_conf_from_device();
 
   void push_weights_to_device();
   void push_x12_to_device();
@@ -486,6 +490,12 @@ void configure_flavour_channel_storage(T& data)
 }
 
 template <typename T>
+void configure_active_lc_configuration_storage(T& data)
+{
+  data.active_lc_conf_idx.resize(data.batch_size, -1);
+}
+
+template <typename T>
 void configure_scale_storage(T& data)
 {
   data.mu2.resize(data.batch_size, 1.0);
@@ -545,6 +555,9 @@ void configure_storage(T& data, const Helicity_treatment hel_treatment)
   // TODO: Make this dependent on the unweighting_disabled setting.
   n_random_numbers += data.batch_size;
   // Random numbers for flavour process channel selection
+  n_random_numbers += data.batch_size;
+  // Random numbers for leading colour configuration selection
+  // TODO: Make this dependent on whether we actually select this
   n_random_numbers += data.batch_size;
   // Optionally add one random number for helicity sampling
   if (hel_treatment == Helicity_treatment::sampled)

@@ -73,6 +73,9 @@ struct Host_event_data {
 
   // Flavour channels
   std::vector<int> flav_channels;
+
+  // Active leading colour configurations
+  std::vector<int> active_lc_conf_idx;
 };
 
 #endif
