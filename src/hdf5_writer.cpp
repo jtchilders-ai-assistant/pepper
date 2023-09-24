@@ -151,7 +151,6 @@ void Hdf5_writer::write_header(const Process& proc,
 #if SHERPA_READIN_COMPAT_MODE
   std::vector<std::vector<double>> proc_data(1, std::vector<double>(6, 0));
   proc_data[0][0] = 1;
-  // TODO: put perturbative order here
   proc_data[0][1] = proc.n_ptcl();
   // We do not support NLO processes yet.
   proc_data[0][2] = -1;
@@ -179,7 +178,6 @@ void Hdf5_writer::write_header(const Process& proc,
                                              std::vector<double>(6, 0));
   for (int i {0}; i < n_procs; i++) {
     proc_data[i][0] = i + 1;
-    // TODO: put perturbative order here
     proc_data[i][1] = proc.n_ptcl();
     // We do not support NLO processes yet.
     proc_data[i][2] = -1;
