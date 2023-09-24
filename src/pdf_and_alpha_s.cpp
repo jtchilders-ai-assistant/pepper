@@ -83,6 +83,25 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt, Process& proc) const
 {
   Timer timer;
 
+#if !CUDA_LHAPDF_FOUND
+  // If the phase-space generator is host-only, we need to pull all the data
+  // required (and below push back the modified weights).
+  // Note that the random numbers, required for flavour channel sampling, should
+  // already have been pulled by Generator. Note also, if a host-only phase-space
+  // generator is used, x12 and w is already present on the host and do not need
+  // to be pulled again.
+  const bool needs_to_pull_push_data {fixed_alpha_s == -1.0 || _pdf_enabled};
+  if (needs_to_pull_push_data) {
+    if (!proc.ps_generator().is_host_only()) {
+      evt.pull_weights_from_device();
+      if (_pdf_enabled)
+        evt.pull_x12_from_device();
+    }
+    if (fixed_mu2 == -1.0)
+      evt.pull_scales_from_device();
+  }
+#endif
+
   // couplings
   if (fixed_alpha_s != -1.0) {
     set_fixed_alpha_s(evt, proc);
@@ -96,6 +115,22 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt, Process& proc) const
   if(_pdf_enabled) {
     update_pdf(evt,proc);
   }
+
+#if !CUDA_LHAPDF_FOUND
+  // Since PDF::update_weights() happens between other weight updates on the
+  // device, we need to push our result back. This of course is very
+  // inefficient, but should give correct results. Note that if a host-only
+  // phase-space generator is used, we will push later anyway.
+  // Note that we do not push the flav_channel data, because it anyway is only
+  // read on the host at this point, specifically by the event writers, that
+  // need to know which initial-state flavours to write out, and by the
+  // leading-colour filling, which needs to know the actual unmapped flavour
+  // structure.
+  if (needs_to_pull_push_data && !proc.ps_generator().is_host_only()) {
+    evt.push_weights_to_device();
+  }
+#endif
+
   fill_pdf_duration += timer.elapsed();
 }
 
@@ -141,9 +176,6 @@ void Pdf_and_alpha_s::update_couplings(Event_data& evt, Process& proc) const
              flav_proc.n_lepton_pairs());
   CUDA_CALL(cudaDeviceSynchronize());
 #else
-  if (fixed_mu2 == -1.0)
-    evt.pull_scales_from_device();
-
   for (int i {0}; i < evt.batch_size(); ++i) {
     if (evt.w(i) == 0.0)
       continue;
@@ -186,20 +218,10 @@ void Pdf_and_alpha_s::update_pdf(Event_data& evt,
 
   RUN_KERNEL(apply_pdf_to_weight, evt, xfx_products);
   CUDA_CALL(cudaDeviceSynchronize());
-#else
-  xfx_products.resize(n_channels);
-  // If the phase-space generator is host-only, we need to pull all the data
-  // required (and below push back the modified weights).
-  // Note that the random numbers, required for flavour channel sampling, should
-  // already have been pulled by Generator. Note also, if Chili is used, x12 and
-  // w is already present on the host and do not need to be pulled again.
-  if (!proc.ps_generator().is_host_only()) {
-    evt.pull_x12_from_device();
-    evt.pull_weights_from_device();
-  }
 
-  if (fixed_mu2 == -1.0)
-    evt.pull_scales_from_device();
+#else
+
+  xfx_products.resize(n_channels);
 
   for (int i {0}; i < evt.batch_size(); ++i) {
     if (evt.w(i) == 0.0)
@@ -236,18 +258,6 @@ void Pdf_and_alpha_s::update_pdf(Event_data& evt,
         break;
       }
     }
-  }
-  // Since PDF::update_weights() happens between other weight updates on the
-  // device, we need to push our result back. This of course is very
-  // inefficient, but should give correct results. Note that if a host-only
-  // phase-space generator is used, we will push later anyway.
-  // Note that we do not push the flav_channel data, because it anyway is only
-  // read on the host at this point, specifically by the event writers, that
-  // need to know which initial-state flavours to write out, and by the
-  // leading-colour filling, which needs to know the actual unmapped flavour
-  // structure.
-  if (!proc.ps_generator().is_host_only()) {
-    evt.push_weights_to_device();
   }
 #endif
 }
