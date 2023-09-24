@@ -257,10 +257,6 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
       n_zero_events = 0;
 
       // The start index in the particle
-      // TODO: this seems to assume that we only generate events on a single rank;
-      // the correct index taking into account filling data also from other ranks
-      // is only determined in write_cache(). Do we need to update the field
-      // therein?
       const auto ptcl_start_idx {(n_written_across_all_ranks + evt_cache.size()) *
         n_ptcl_max};
 
