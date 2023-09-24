@@ -40,7 +40,6 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
   cudaMalloc((void **) &xfx_products, s.batch_size * sizeof(double));
   cudaMalloc((void **) &x1, s.batch_size * sizeof(double));
   cudaMalloc((void **) &x2, s.batch_size * sizeof(double));
-  cudaMalloc((void **) &d_alphas, s.batch_size * sizeof(double));
 
 #else
   xfx1.resize(13);
@@ -137,8 +136,8 @@ void Pdf_and_alpha_s::update_couplings(Event_data& evt, Process& proc) const
 {
   const auto& flav_proc {proc.current_flavour_process()};
 #if CUDA_FOUND && CUDA_LHAPDF_FOUND
-  cuda_pdf->alphasQ2(evt.d->mu2_raw(), d_alphas, evt.batch_size());
-  RUN_KERNEL(compute_coupling_factor_kernel, evt, d_alphas, g_em,
+  cuda_pdf->alphasQ2(evt.d->mu2_raw(), evt.d->alpha_s_raw(), evt.batch_size());
+  RUN_KERNEL(compute_coupling_factor_kernel, evt, g_em,
              flav_proc.n_lepton_pairs());
   CUDA_CALL(cudaDeviceSynchronize());
 #else

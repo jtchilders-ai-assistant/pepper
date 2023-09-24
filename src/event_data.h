@@ -476,7 +476,8 @@ template <typename T>
 void configure_weight_and_me2_storage(T& data)
 {
   data.w.resize(data.batch_size, 1.0);
-  data.me2.resize(data.batch_size, 1.0);
+  data.me2.resize(data.batch_size, -1.0);
+  data.alpha_s.resize(data.batch_size, -1.0);
 }
 
 template <typename T>

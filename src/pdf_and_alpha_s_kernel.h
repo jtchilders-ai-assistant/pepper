@@ -36,28 +36,20 @@ DEFINE_CUDA_KERNEL_NARGS_1(apply_pdf_to_weight, double*, xfx_prods)
 
 CUDA_CALLABLE
 inline void compute_coupling_factor_kernel(KERNEL_EVT_DATA_T& evt, int i,
-                                           double* alphas, double g_em,
-                                           int _n_lepton_pairs)
+                                           double g_em, int _n_lepton_pairs)
 {
+  if(evt.w(i) == 0.0)
+    return;
+
   // directly taken from Flavour_process::coupling_factor
-  const double g_s {sqrt(4.0*M_PI*alphas[i])};
+  const double g_s {sqrt(4.0 * M_PI * evt.alpha_s(i))};
   const double fac1 {std::pow(g_s, 2 * (evt.n_ptcl() - 2 * _n_lepton_pairs) - 4)};
   const double fac {fac1*std::pow(g_em, 4 * _n_lepton_pairs)};
 
-
-  // TODO: remove once LHAPDF is properly debugged
-  if(isnan(fac)||isinf(fac)) {
-    return;
-  }
-  if(evt.w(i) != 0)
-    evt.w(i) *= fac;
-
-  // TODO: Should add this to device event data
-  // evt.alpha_s(i) = alphas[i];
+  evt.w(i) *= fac;
 }
-DEFINE_CUDA_KERNEL_NARGS_3(compute_coupling_factor_kernel, double*, alphas,
-			   double, g_em, int, _n_lepton_pairs)
-
+DEFINE_CUDA_KERNEL_NARGS_2(compute_coupling_factor_kernel, double, g_em, int,
+                           _n_lepton_pairs)
 
 CUDA_CALLABLE
 inline void compute_fixed_coupling_factor_kernel(KERNEL_EVT_DATA_T& evt, int i,
