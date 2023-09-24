@@ -5,22 +5,10 @@
 #include "event_data.h"
 #include "kernel_macros.h"
 
-CUDA_CALLABLE
-inline void prepare_pdf_data_kernel(KERNEL_EVT_DATA_T& evt, int i,
-                                    double* xfx_prods)
-{
-  xfx_prods[i] = 0.0;
-}
-DEFINE_CUDA_KERNEL_NARGS_1(prepare_pdf_data_kernel, double*, xfx_prods)
-
-CUDA_CALLABLE
-inline void combine_xfx_products(KERNEL_EVT_DATA_T&, int i, double* xfx1,
-                                 double* xfx2, double* xfx_prods)
-{
-  xfx_prods[i] += xfx1[i] * xfx2[i];
-}
-DEFINE_CUDA_KERNEL_NARGS_3(combine_xfx_products, double*, xfx1, double*, xfx2,
-                           double*, xfx_prods)
+struct Combine_xfx_products {
+  CUDA_CALLABLE
+  void operator()(double& a, double b, double c) { a += b * c; }
+};
 
 CUDA_CALLABLE
 inline void apply_pdf_to_weight(KERNEL_EVT_DATA_T& evt, int i,

@@ -12,6 +12,10 @@
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "LHAPDF/LHAPDF.h"
 #include "LHAPDF/GridPDF.h"
+#if CUDA_LHAPDF_FOUND
+#include <thrust/device_vector.h>
+#include <thrust/zip_function.h>
+#endif
 PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 #endif
 
@@ -62,7 +66,7 @@ private:
   // TODO: CuPDF should be in LHAPDF namespace
   CuPDF *cuda_pdf;
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
-  double *xfx1, *xfx2, *xfx_products;
+  mutable thrust::device_vector<double> xfx_products, xfx1, xfx2;
 
   bool dummy_pdf_enabled {false};
 
