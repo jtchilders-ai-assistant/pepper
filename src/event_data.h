@@ -436,6 +436,7 @@ public:
 
   void push_weights_to_device();
   void push_x12_to_device();
+  void push_alpha_s_to_device();
   void push_momenta_to_device();
   void push_currents_to_device();
   void push_particles_to_device();

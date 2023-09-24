@@ -250,6 +250,11 @@ void Event_data::push_x12_to_device()
   thrust::copy(h.x2.begin(), h.x2.end(), d->x2.begin());
 }
 
+void Event_data::push_alpha_s_to_device()
+{
+  thrust::copy(h.alpha_s.begin(), h.alpha_s.end(), d->alpha_s.begin());
+}
+
 void Event_data::push_momenta_to_device()
 {
   thrust::copy(h.e.begin(), h.e.end(), d->e.begin());

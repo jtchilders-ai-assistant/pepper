@@ -127,6 +127,9 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt, Process& proc) const
   // structure.
   if (needs_to_pull_push_data && !proc.ps_generator().is_host_only()) {
     evt.push_weights_to_device();
+    if (fixed_alpha_s == -1.0) {
+      evt.push_alpha_s_to_device();
+    }
   }
 #endif
 
