@@ -67,6 +67,7 @@ void Event_data::initialise_host_data(const Process& proc_group,
   detail::configure_weight_and_me2_storage(h);
   detail::configure_scale_storage(h);
   detail::configure_coupling_storage(h);
+  detail::configure_xfx12_storage(h);
 
   // TODO: This is not yet added to device_event_data.cu, since we have not
   // yet finished porting the flavour channel selection to the GPU. We should

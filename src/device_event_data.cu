@@ -33,6 +33,8 @@ Device_event_data::Device_event_data(const Process& proc_group,
   detail::configure_particle_and_helicity_storage(*this, hel_settings.treatment);
   detail::configure_weight_and_me2_storage(*this);
   detail::configure_scale_storage(*this);
+  detail::configure_coupling_storage(*this);
+  detail::configure_xfx12_storage(*this);
 
   update_device_data();
 }

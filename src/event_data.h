@@ -525,7 +525,11 @@ void configure_x12_storage(T& data)
   // Longitudinal momentum fractions
   data.x1.resize(data.batch_size, 1.0);
   data.x2.resize(data.batch_size, 1.0);
+}
 
+template <typename T>
+void configure_xfx12_storage(T& data)
+{
   // Products x_i * f(x_i, Q^2)
   data.xfx1.resize(data.batch_size, 1.0);
   data.xfx2.resize(data.batch_size, 1.0);
