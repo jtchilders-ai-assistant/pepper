@@ -64,7 +64,7 @@ private:
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
   double *xfx1, *xfx2, *xfx_products;
   double *d_alphas;
-  double *x1, *x2, *scales;
+  double *x1, *x2;
 
   bool dummy_pdf_enabled {false};
 

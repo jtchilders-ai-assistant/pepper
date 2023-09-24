@@ -58,6 +58,9 @@ struct Device_event_data {
   thrust::device_vector<double> me2;
   thrust::device_vector<int> flav_channels;
 
+  // convenience getter
+  double* mu2_raw() { return thrust::raw_pointer_cast(&mu2[0]); }
+
   D_device_event_data* d;
 };
 

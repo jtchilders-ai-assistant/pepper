@@ -124,7 +124,7 @@ void Device_event_data::update_device_data()
   data._pz = thrust::raw_pointer_cast(&pz[0]);
   data._x1 = thrust::raw_pointer_cast(&x1[0]);
   data._x2 = thrust::raw_pointer_cast(&x2[0]);
-  data._mu2 = thrust::raw_pointer_cast(&mu2[0]);
+  data._mu2 = mu2_raw();
   data._y = thrust::raw_pointer_cast(&y[0]);
   data._phi = thrust::raw_pointer_cast(&phi[0]);
   data._c0 = thrust::raw_pointer_cast(&c0[0]);

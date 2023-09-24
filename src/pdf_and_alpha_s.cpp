@@ -40,7 +40,6 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
   cudaMalloc((void **) &xfx_products, s.batch_size * sizeof(double));
   cudaMalloc((void **) &x1, s.batch_size * sizeof(double));
   cudaMalloc((void **) &x2, s.batch_size * sizeof(double));
-  cudaMalloc((void **) &scales, s.batch_size * sizeof(double));
   cudaMalloc((void **) &d_alphas, s.batch_size * sizeof(double));
 
 #else
@@ -138,9 +137,7 @@ void Pdf_and_alpha_s::update_couplings(Event_data& evt, Process& proc) const
 {
   const auto& flav_proc {proc.current_flavour_process()};
 #if CUDA_FOUND && CUDA_LHAPDF_FOUND
-  RUN_KERNEL(fill_alphas_data, evt, scales);
-  CUDA_CALL(cudaDeviceSynchronize());
-  cuda_pdf->alphasQ2(scales, d_alphas, evt.batch_size());
+  cuda_pdf->alphasQ2(evt.d->mu2_raw(), d_alphas, evt.batch_size());
   RUN_KERNEL(compute_coupling_factor_kernel, evt, d_alphas, g_em,
              flav_proc.n_lepton_pairs());
   CUDA_CALL(cudaDeviceSynchronize());
@@ -173,14 +170,14 @@ void Pdf_and_alpha_s::update_pdf(Event_data& evt,
 
 #if CUDA_FOUND && CUDA_LHAPDF_FOUND
 
-  RUN_KERNEL(prepare_pdf_data_kernel, evt, x1, x2, scales,xfx_products);
+  RUN_KERNEL(prepare_pdf_data_kernel, evt, x1, x2, xfx_products);
   CUDA_CALL(cudaDeviceSynchronize());
 
   for (int j {0}; j < n_channels; ++j) {
     const auto f1 = flav_proc[j * n_ptcl];
     const auto f2 = flav_proc[j * n_ptcl + 1];
-    cuda_pdf->xfxQ2(x1, scales, xfx1, f1, evt.batch_size());
-    cuda_pdf->xfxQ2(x2, scales, xfx2, f2, evt.batch_size());
+    cuda_pdf->xfxQ2(x1, evt.d->mu2_raw(), xfx1, f1, evt.batch_size());
+    cuda_pdf->xfxQ2(x2, evt.d->mu2_raw(), xfx2, f2, evt.batch_size());
     RUN_KERNEL(combine_xfx_products, evt, xfx1, xfx2, xfx_products);
   }
 
