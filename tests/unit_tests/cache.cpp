@@ -13,24 +13,16 @@ MC_result generate_result(Settings& s)
   return gen.generate_batches(s.n_batches);
 }
 
-void run_cache_test(const std::string& psi)
+void run_cache_test(Settings& s)
 {
-  Settings s {settings};
-  s.phase_space_settings.generator = psi;
-
   // event output is not needed for the test, instead we check the MC_result of
   // the event generation
   s.event_output_disabled = true;
-  // Rambo is not compatible with PDF usage
-  if (psi == "Rambo")
-    s.pdf_disabled = true;
-  // make sure there are some non-zero events (this requires a lot
-  // of events since this test uses Rambo)
+
+  s.n_batches = 1;
 #if CUDA_FOUND
-  s.n_batches = 50;
   s.batch_size = 9216;
 #else
-  s.n_batches = 4000;
   s.batch_size = 100;
 #endif
 
@@ -60,7 +52,15 @@ void run_cache_test(const std::string& psi)
 // whether there are cached results available or not (using Rambo)
 DOCTEST_TEST_CASE("cache test (Rambo)")
 {
-  run_cache_test("Rambo");
+  Settings s {settings};
+  s.phase_space_settings.generator = "Rambo";
+  // Rambo's unweighting efficiency is terrible, so let's just disable it
+  s.unweighting_disabled = true;
+  // Rambo does not optimise in any case, so disable it to save time
+  s.phase_space_settings.optimisation.n_iter = 0;
+  // Rambo is not compatible with PDF usage
+  s.pdf_disabled = true;
+  run_cache_test(s);
 }
 
 #if Chili_FOUND
@@ -68,6 +68,19 @@ DOCTEST_TEST_CASE("cache test (Rambo)")
 // whether there are cached results available or not (using Chili)
 DOCTEST_TEST_CASE("cache test (Chili)")
 {
-  run_cache_test("Chili");
+  Settings s {settings};
+  s.phase_space_settings.generator = "Chili";
+  s.phase_space_settings.optimisation.n_iter = 3;
+  run_cache_test(s);
 }
 #endif
+
+// make sure that the event generation result are the same, regardless of
+// whether there are cached results available or not (using Chili(basic))
+DOCTEST_TEST_CASE("cache test (Chili(basic))")
+{
+  Settings s {settings};
+  s.phase_space_settings.generator = "Chili(basic)";
+  s.phase_space_settings.optimisation.n_iter = 3;
+  run_cache_test(s);
+}
