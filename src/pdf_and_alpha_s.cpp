@@ -162,10 +162,7 @@ void Pdf_and_alpha_s::set_fixed_alpha_s(Event_data& evt, Process& proc) const
     evt.apply_weight_prefactor(fac);
   }
 #endif
-  // TODO: The following is never pushed to the device
-  for (int i {0}; i < evt.batch_size(); ++i) {
-    evt.alpha_s(i) = fixed_alpha_s;
-  }
+  evt.set_fixed_alpha_s(fixed_alpha_s);
 }
 
 void Pdf_and_alpha_s::update_couplings(Event_data& evt, Process& proc) const

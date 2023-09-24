@@ -132,6 +132,11 @@ void Event_data::apply_weight_prefactor(double fac)
     w_i *= fac;
 }
 
+void Event_data::set_fixed_alpha_s(double alpha_s)
+{
+  std::fill(h.alpha_s.begin(), h.alpha_s.end(), alpha_s);
+}
+
 void Event_data::reset_me(int perm)
 {
   for (int evt_idx {0}; evt_idx < h.batch_size; ++evt_idx) {

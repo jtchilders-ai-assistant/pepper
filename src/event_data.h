@@ -66,6 +66,8 @@ public:
   double w(int evt) const { return h.w[evt]; }
   void apply_weight_prefactor(double);
 
+  void set_fixed_alpha_s(double);
+
   // overweight events statistics (non-CUDA only for now)
 #if !CUDA_FOUND
   int n_overweight() const { return h.n_overweight; }

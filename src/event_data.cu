@@ -303,6 +303,11 @@ void Event_data::apply_weight_prefactor(double fac)
   thrust::transform(d->w.begin(), d->w.end(), d->w.begin(), fac * _1);
 }
 
+void Event_data::set_fixed_alpha_s(double alpha_s)
+{
+  thrust::fill(d->alpha_s.begin(), d->alpha_s.end(), alpha_s);
+}
+
 void Event_data::reset_me(int perm)
 {
   thrust::fill(d->me_real.begin() + perm * h.batch_size,
