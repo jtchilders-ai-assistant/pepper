@@ -82,6 +82,10 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt, Process& proc) const
   Timer timer;
 
 #if !CUDA_LHAPDF_FOUND
+  if (proc.ps_generator().is_host_only() ||
+      (fixed_alpha_s == -1.0 || _pdf_enabled))
+    should_update_weights_on_host = true;
+
   // If the phase-space generator is host-only, we need to pull all the data
   // required (and below push back the modified weights).
   // Note that the random numbers, required for flavour channel sampling, should
@@ -150,16 +154,18 @@ void Pdf_and_alpha_s::set_fixed_alpha_s(Event_data& evt, Process& proc) const
   // calculate a fixed alpha_s once and apply to all events in the batch
   const double fac {
     flav_proc.coupling_factor(alpha_to_g(fixed_alpha_s), g_em)};
-  // If a host-only phase-space generator is used, we will push weights to the
-  // device later, so we update them on the host for now; otherwise, we will use
-  // apply_weight_prefactor, which will dispatch to host/device as appropriate.
-  if (proc.ps_generator().is_host_only()) {
+#if CUDA_FOUND && CUDA_LHAPDF_FOUND
+  evt.apply_weight_prefactor(fac);
+#else
+  if (should_update_weights_on_host) {
     for (auto& w_i : evt.h.w)
       w_i *= fac;
   }
   else {
     evt.apply_weight_prefactor(fac);
   }
+#endif
+  // TODO: The following is never pushed to the device
   for (int i {0}; i < evt.batch_size(); ++i) {
     evt.alpha_s(i) = fixed_alpha_s;
   }

@@ -76,6 +76,7 @@ private:
 
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
   mutable std::vector<double> xfx1, xfx2, xfx_products;
+  mutable bool should_update_weights_on_host {false};
 
   bool dummy_pdf_enabled {false};
 
