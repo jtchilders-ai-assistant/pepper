@@ -81,8 +81,8 @@ Pdf_and_alpha_s::~Pdf_and_alpha_s()
                     update_couplings_duration);
 }
 
-void Pdf_and_alpha_s::update_weights(Event_data& evt,
-				     Process& proc) const {
+void Pdf_and_alpha_s::update_weights(Event_data& evt, Process& proc) const
+{
   Timer timer;
 
   // couplings
@@ -113,8 +113,8 @@ void Pdf_and_alpha_s::set_fixed_mu2(double mu2)
 #endif
 }
 
-void Pdf_and_alpha_s::set_fixed_alpha_s(Event_data& evt,
-				       Process& proc) const {
+void Pdf_and_alpha_s::set_fixed_alpha_s(Event_data& evt, Process& proc) const
+{
   const auto& flav_proc {proc.current_flavour_process()};
   // calculate a fixed alpha_s once and apply to all events in the batch
   const double fac {
@@ -134,21 +134,17 @@ void Pdf_and_alpha_s::set_fixed_alpha_s(Event_data& evt,
   }
 }
 
-void Pdf_and_alpha_s::update_couplings(Event_data& evt,
-				       Process& proc) const {
-
+void Pdf_and_alpha_s::update_couplings(Event_data& evt, Process& proc) const
+{
   const auto& flav_proc {proc.current_flavour_process()};
 #if CUDA_FOUND && CUDA_LHAPDF_FOUND
   RUN_KERNEL(fill_alphas_data, evt, scales);
   CUDA_CALL(cudaDeviceSynchronize());
-  
   cuda_pdf->alphasQ2(scales, d_alphas, evt.batch_size());
-  RUN_KERNEL(compute_coupling_factor_kernel,evt,d_alphas,g_em,
-	     flav_proc.n_lepton_pairs());
+  RUN_KERNEL(compute_coupling_factor_kernel, evt, d_alphas, g_em,
+             flav_proc.n_lepton_pairs());
   CUDA_CALL(cudaDeviceSynchronize());
-
 #else
-
   if (fixed_mu2 == -1.0)
     evt.pull_scales_from_device();
 
