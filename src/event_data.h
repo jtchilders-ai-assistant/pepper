@@ -127,6 +127,12 @@ public:
   double& x2(int evt) { return h.x2[evt]; }
   double x2(int evt) const { return h.x2[evt]; }
 
+  double& xfx1(int evt) { return h.xfx1[evt]; }
+  double xfx1(int evt) const { return h.xfx1[evt]; }
+
+  double& xfx2(int evt) { return h.xfx2[evt]; }
+  double xfx2(int evt) const { return h.xfx2[evt]; }
+
   double& mu2(int evt) { return h.mu2[evt]; }
   double mu2(int evt) const { return h.mu2[evt]; }
 
@@ -517,6 +523,10 @@ void configure_x12_storage(T& data)
   // Longitudinal momentum fractions
   data.x1.resize(data.batch_size, 1.0);
   data.x2.resize(data.batch_size, 1.0);
+
+  // Products x_i * f(x_i, Q^2)
+  data.xfx1.resize(data.batch_size, 1.0);
+  data.xfx2.resize(data.batch_size, 1.0);
 }
 
 template <typename T> void configure_current_storage(T& data)

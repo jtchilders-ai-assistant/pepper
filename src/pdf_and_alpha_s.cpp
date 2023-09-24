@@ -35,10 +35,7 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
   cuda_pdf = new CuPDF(s.pdfset, s.pdfmember);
   gridpdf  = std::make_unique<LHAPDF::GridPDF>(s.pdfset, s.pdfmember);
   VERBOSE("PDF: ", s.pdfset, "/", s.pdfmember);
-  xfx1.resize(s.batch_size);
-  xfx2.resize(s.batch_size);
   xfx_products.resize(s.batch_size);
-
 #else
   xfx1.resize(13);
   xfx2.resize(13);
@@ -209,16 +206,17 @@ void Pdf_and_alpha_s::update_pdf(Event_data& evt,
   for (int j {0}; j < n_channels; ++j) {
     const auto f1 = flav_proc[j * n_ptcl];
     const auto f2 = flav_proc[j * n_ptcl + 1];
-    cuda_pdf->xfxQ2(evt.d->x1_raw(), evt.d->mu2_raw(),
-                    thrust::raw_pointer_cast(&xfx1[0]), f1, evt.batch_size());
-    cuda_pdf->xfxQ2(evt.d->x2_raw(), evt.d->mu2_raw(),
-                    thrust::raw_pointer_cast(&xfx2[0]), f2, evt.batch_size());
+    cuda_pdf->xfxQ2(evt.d->x1_raw(), evt.d->mu2_raw(), evt.d->xfx1_raw(), f1,
+                    evt.batch_size());
+    cuda_pdf->xfxQ2(evt.d->x2_raw(), evt.d->mu2_raw(), evt.d->xfx2_raw(), f2,
+                    evt.batch_size());
     // calculate xfx_products[i] += xfx1[i] * xfx2[i]
-    thrust::for_each(thrust::make_zip_iterator(thrust::make_tuple(
-                         xfx_products.begin(), xfx1.begin(), xfx2.begin())),
-                     thrust::make_zip_iterator(thrust::make_tuple(
-                         xfx_products.end(), xfx1.end(), xfx2.end())),
-                     thrust::make_zip_function(Combine_xfx_products()));
+    thrust::for_each(
+        thrust::make_zip_iterator(thrust::make_tuple(
+            xfx_products.begin(), evt.d->xfx1.begin(), evt.d->xfx2.begin())),
+        thrust::make_zip_iterator(thrust::make_tuple(
+            xfx_products.end(), evt.d->xfx1.end(), evt.d->xfx2.end())),
+        thrust::make_zip_function(Combine_xfx_products()));
   }
 
   // TODO: Still need to implement flavour selection
@@ -265,6 +263,8 @@ void Pdf_and_alpha_s::update_pdf(Event_data& evt,
       selector += xfx_products[j] / xfx_products_sum;
       if (selector > r) {
         evt.set_flav_channel(i, j);
+        evt.xfx1(i) = xfx1[pdf_id(flav_proc[j * n_ptcl])];
+        evt.xfx2(i) = xfx2[pdf_id(flav_proc[j * n_ptcl + 1])];
         break;
       }
     }
