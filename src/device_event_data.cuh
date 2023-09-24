@@ -62,6 +62,8 @@ struct Device_event_data {
   // convenience getters
   double* mu2_raw() { return thrust::raw_pointer_cast(&mu2[0]); }
   double* alpha_s_raw() { return thrust::raw_pointer_cast(&alpha_s[0]); }
+  double* x1_raw() { return thrust::raw_pointer_cast(&x1[0]); }
+  double* x2_raw() { return thrust::raw_pointer_cast(&x2[0]); }
 
   D_device_event_data* d;
 };

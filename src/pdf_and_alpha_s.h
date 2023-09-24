@@ -63,7 +63,6 @@ private:
   CuPDF *cuda_pdf;
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
   double *xfx1, *xfx2, *xfx_products;
-  double *x1, *x2;
 
   bool dummy_pdf_enabled {false};
 
