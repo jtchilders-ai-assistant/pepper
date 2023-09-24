@@ -85,10 +85,6 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt,
 				     Process& proc) const {
   Timer timer;
 
-  // Scales
-  // TODO: obsolete, should be done by scale-setter
-  update_scales(evt,proc);
-
   // couplings
   if (fixed_alpha_s != -1.0) {
     set_fixed_alpha_s(evt, proc);
@@ -169,21 +165,6 @@ void Pdf_and_alpha_s::update_couplings(Event_data& evt,
     evt.w(i) *= fac;
     evt.alpha_s(i) = alpha_s;
   }
-#endif
-}
-
-void Pdf_and_alpha_s::update_scales(Event_data& evt,
-				    Process& proc) const
-{
-  (void)proc;
-  // Scales will be filled by scale-setter unless the scale is fixed
-#if CUDA_FOUND && CUDA_LHAPDF_FOUND
-  if(fixed_mu2 != -1.0) {
-    RUN_KERNEL(fill_fixed_scale, evt, scales, fixed_mu2);
-  }
-  CUDA_CALL(cudaDeviceSynchronize());
-#else
-  (void)evt;
 #endif
 }
 
