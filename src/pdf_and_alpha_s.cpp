@@ -5,7 +5,7 @@
 #include "process.h"
 #include "timing.h"
 
-#if CUDA_FOUND
+#if CUDA_FOUND && CUDA_LHAPDF_FOUND
 #include "compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "LHAPDF/CuPDF.h"
@@ -61,7 +61,7 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
     gridpdf = std::make_unique<LHAPDF::GridPDF>(s.pdfset, s.pdfmember);
     VERBOSE("PDF: ", s.pdfset, "/", s.pdfmember);
   }
-#endif // End CUDA_FOUND IF ELSE
+#endif
 #else
   WARN("Disabling PDFs and using fixed alpha_s = 0.118,"
        " because LHAPDF is not available.");
@@ -177,7 +177,7 @@ void Pdf_and_alpha_s::update_scales(Event_data& evt,
 {
   (void)proc;
   // Scales will be filled by scale-setter unless the scale is fixed
-#if LHAPDF_FOUND && CUDA_FOUND
+#if CUDA_FOUND && CUDA_LHAPDF_FOUND
   if(fixed_mu2 != -1.0) {
     RUN_KERNEL(fill_fixed_scale, evt, scales, fixed_mu2);
   }
@@ -194,7 +194,7 @@ void Pdf_and_alpha_s::update_pdf(Event_data& evt,
   const int n_ptcl {flav_proc.n_ptcl()};
   const int n_channels {flav_proc.n_channels()};
 
-#if LHAPDF_FOUND && CUDA_FOUND
+#if CUDA_FOUND && CUDA_LHAPDF_FOUND
 
   RUN_KERNEL(prepare_pdf_data_kernel, evt, x1, x2, scales,xfx_products);
   CUDA_CALL(cudaDeviceSynchronize());

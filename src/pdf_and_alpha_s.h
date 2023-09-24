@@ -55,8 +55,8 @@ private:
   /// if fixed_alpha_s is zero, it is evaluated dynamically using LHAPDF
   double fixed_alpha_s {-1.0};
   bool _pdf_enabled;
-#if LHAPDF_FOUND
-#if CUDA_FOUND
+
+#if CUDA_FOUND && CUDA_LHAPDF_FOUND
 
   void update_xfx(Ptcl_num, double, double, std::vector<double>&) const;
 
@@ -66,8 +66,10 @@ private:
   double *xfx1, *xfx2, *xfx_products;
   double *d_alphas;
   double *x1, *x2, *scales;
+
   bool dummy_pdf_enabled {false};
-#else
+
+#elif LHAPDF_FOUND
 
   void update_xfx(Ptcl_num, double, double, std::vector<double>&) const;
 
@@ -76,7 +78,6 @@ private:
 
   bool dummy_pdf_enabled {false};
 
-#endif
 #endif
 
   mutable double fill_pdf_duration {0};
