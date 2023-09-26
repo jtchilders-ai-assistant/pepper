@@ -49,7 +49,7 @@ void generate_weight(const event_data& evt, const int& i,
     if (evt.r(i,j)<p_xi(j,l)) r=l;
     int k(r);
     if (k==0) evt.w(i)*=p_xi(j,k);
-    else evt.w(i) *=p_xi(j,k)-p_xi(j,k+1);
+    else evt.w(i) *=p_xi(j,k)-p_xi(j,k-1);
   }
 }
 
