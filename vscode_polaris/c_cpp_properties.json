@@ -3,23 +3,24 @@
         {
             "name": "Linux",
             "includePath": [
-              "${workspaceFolder}/src/",
-              "${workspaceFolder}/extern/HighFive/include/**",
-              "${workspaceFolder}/extern/argparse/include/**",
-              "${workspaceFolder}/build/kokkos-3.7.02/Kokkos_ARCH_AMPERE80/Release/",
-              "/lus/grand/projects/datascience/parton/kokkos/kokkos-3.7.02/Kokkos_ARCH_AMPERE80/Release/kokkos/install/include/**",
-              "/lus/grand/projects/datascience/parton/kokkos/kokkos-3.7.02/Kokkos_ARCH_AMPERE80/Release/kokkos-kernels/install/include/**",
-              "/soft/compilers/cudatoolkit/cuda-11.8.0/include/**",
-              "/opt/cray/pe/gcc/11.2.0/snos/lib/gcc/x86_64-suse-linux/11.2.0/include/**",
-              "/opt/cray/pe/gcc/11.2.0/snos/include/g++/**",
-              "/opt/cray/pe/hdf5/1.12.1.3/include/**",
-              "/usr/include/",
-              "/opt/cray/pe/gcc/11.2.0/snos/include/g++/tr1/"
+                "${workspaceFolder}/src/**",
+                "${workspaceFolder}/extern/HighFive/include/**",
+                "${workspaceFolder}/extern/argparse/include/**",
+                "${workspaceFolder}/build/kokkos-4.1.00/Kokkos_ARCH_AMPERE80/Release/**",
+                "/lus/grand/projects/datascience/parton/kokkos/kokkos-4.1.00/Kokkos_ARCH_AMPERE80/Release/kokkos/install/include/**",
+                "/lus/grand/projects/datascience/parton/kokkos/kokkos-4.1.00/Kokkos_ARCH_AMPERE80/Release/kokkos-kernels/install/include/**",
+                "/soft/compilers/cudatoolkit/cuda-11.8.0/include/**",
+                "/opt/cray/pe/gcc/11.2.0/snos/lib/gcc/x86_64-suse-linux/11.2.0/include/**",
+                "/opt/cray/pe/gcc/11.2.0/snos/include/g++/**",
+                "/opt/cray/pe/hdf5/1.12.1.3/include/**",
+                "/usr/include/**",
+                "/opt/cray/pe/gcc/11.2.0/snos/include/g++/tr1/**"
             ],
-            "defines": [""],
+            "defines": [
+                ""
+            ],
             "cStandard": "c17",
             "intelliSenseMode": "linux-gcc-x64",
-            "compilerPath": "/opt/cray/pe/gcc/11.2.0/bin/g++",
             "compilerArgs": [],
             "cppStandard": "c++17"
         }

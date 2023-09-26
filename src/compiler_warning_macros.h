@@ -113,7 +113,10 @@
   PEPPER_GCC_9_SUPPRESS_COMMON_WARNINGS                                           \
   PEPPER_GCC_SUPPRESS_WARNING("-Wattributes")                                     \
   PEPPER_GCC_SUPPRESS_WARNING("-Wshadow")                                         \
-  PEPPER_GCC_SUPPRESS_WARNING("-Wunknown-pragmas")
+  PEPPER_GCC_SUPPRESS_WARNING("-Wsign-compare")                                   \
+  PEPPER_GCC_SUPPRESS_WARNING("-Wunknown-pragmas")                                \
+  PEPPER_GCC_SUPPRESS_WARNING("-Wunused-local-typedefs")
+
 
 // both the header and the implementation suppress all of these,
 // so it only makes sense to aggregrate them like so

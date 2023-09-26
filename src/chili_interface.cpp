@@ -5,151 +5,118 @@
 #include "run_statistics.h"
 #include "settings.h"
 #include "sm.h"
+
 #include <filesystem>
+#include <limits>
 
-namespace fs = std::filesystem;  
+namespace fs = std::filesystem;
 
-std::vector<int> combine(int i, int j)
+chili::Model create_chili_model()
 {
-  // TODO: Can we easily extract this from our recursion?
-  if ((i == 21 && j == 23) || (i == 23 && j == 21))
-    return {};
-  if (i == 21 && j == 21)
-    return {21};
-  if ((i == 11 && j == -11) || (i == -11 && j == 11))
-    return {22, 23};
-  if (i == -j) {
-    return {21};
+  chili::Model model(Particle_combiner {});
+
+  for (Ptcl_num i {DOWN_QUARK}; i <= TOP_QUARK; ++i) {
+    model.Mass(i) = mass(i);
+    model.Width(i) = 0.0;
   }
-  else if (i != j) {
-    if ((i == 21 && is_quark(j)) || i == 23) {
-      return {j};
-    }
-    else if ((j == 21 && is_quark(i)) || j == 23) {
-      return {i};
-    }
+
+  for (Ptcl_num i {GLUON}; i <= Z; ++i) {
+    model.Mass(i) = mass(i);
+    model.Width(i) = width(i);
   }
-  return {};
+
+  for (Ptcl_num i {ELECTRON}; i <= TAU_NEUTRINO; ++i) {
+    model.Mass(i) = mass(i);
+    model.Width(i) = 0.0;
+  }
+
+  return model;
 }
 
-void Chili::set_model_masses(chili::Model& model)
+/** \brief Create and return Chili-internal cuts
+ *
+ *  Creates and returns the internal cuts of the Chili phase-space generator.
+ *  Chili has internal $\Delta R$ cuts, $p_T$ cuts and internal $s_\text{min}$
+ *  cuts for the internal propagators.
+ */
+chili::Cuts create_chili_cuts(const chili::Model& model,
+                              const detail::Cuts_data& cuts,
+                              const std::vector<int>& particles)
 {
-  // We need to tell Chili, which particles are combinable, as well as their
-  // respective masses and widths.
-  // TODO: either take this from sm, or use the same model throughout
-
-  // add massless quarks
-  for (int i {0}; i < 6; ++i) {
-    model.Mass(i)   = 0;
-    model.Mass(-i)  = 0;
-    model.Width(i)  = 0;
-    model.Width(-i) = 0;
-  }
-
-  // Bosons
-  model.Mass(21) = 0;
-  model.Width(21) = 0;
-
-  model.Mass(22) = 0;
-  model.Width(22) = 0;
-
-  model.Mass(23) = 91;
-  model.Width(23) = 2.5;
-
-  // QED
-  model.Mass(11) = 0;
-  model.Mass(-11) = 0;
-  model.Width(11) = 0;
-  model.Width(-11)= 0;
-
-  // massive quarks
-  model.Mass(6)  = 173.21;
-  model.Mass(-6) = 173.21;
-  model.Width(6) = 5;
-  model.Width(-6) = 5;
-}
-
-chili::Cuts Chili::init_cuts(const detail::Cuts_data& cuts,
-                             const chili::Model& model)
-{
-  // Initialise the internal cuts of the PS generator. Chili has internal dR
-  // cuts, internal pt cuts and smin cuts for the internal propagators.
   chili::Cuts internal_cuts;
 
-  // internal s_external cuts
+  // add internal s_external cuts for outgoing particles
   for (size_t i {2}; i < particles.size(); ++i)
-    internal_cuts.sexternal.push_back(pow(model.Mass(particles[i]), 2));
+    internal_cuts.sexternal.push_back(square(model.Mass(particles[i])));
 
-  // internal dR cuts
+  // add internal DeltaR cuts
   for (auto f1 : particles) {
     for (auto f2 : particles) {
-      bool v1 = (std::abs(f1) <= 5 || (f1 == 21 || f1 == 22));
-      bool v2 = (std::abs(f2) <= 5 || (f2 == 21 || f2 == 22));
+      const bool v1 = is_jet(f1) || f1 == PHOTON;
+      const bool v2 = is_jet(f2) || f1 == PHOTON;
       if (v1 && v2)
         internal_cuts.deltaR[{f1, f2}] = cuts.dR_min;
       else
-        internal_cuts.deltaR[{f1, f2}] = 0.;
+        internal_cuts.deltaR[{f1, f2}] = 0.0;
     }
   }
 
-  // add particles that can be generated internally, but are not part of the
-  // external particles (e.g. gluons via qqb -> g)
-  // TODO: Repeat this for EW particles; is the treatment the same?
+  // add internal DeltaR cuts also with particles that can be generated
+  // internally, but are not part of the external particles (e.g. gluons via qqb
+  // -> g)
   for (auto f1 : particles) {
-    bool v1 = (std::abs(f1) <= 5 || (f1 == 21 || f1 == 22));
+    const bool v1 = is_jet(f1) || f1 == PHOTON;
     if (v1) {
       internal_cuts.deltaR[{21, f1}] = cuts.dR_min;
       internal_cuts.deltaR[{f1, 21}] = cuts.dR_min;
     }
     else {
-      internal_cuts.deltaR[{21, f1}] = 0.;
-      internal_cuts.deltaR[{f1, 21}] = 0.;
+      internal_cuts.deltaR[{21, f1}] = 0.0;
+      internal_cuts.deltaR[{f1, 21}] = 0.0;
     }
+    internal_cuts.deltaR[{23, f1}] = 0.0;
+    internal_cuts.deltaR[{f1, 23}] = 0.0;
   }
   internal_cuts.deltaR[{21, 21}] = cuts.dR_min;
 
-  for (auto f1 : particles) {
-    internal_cuts.deltaR[{23, f1}] = 0.;
-    internal_cuts.deltaR[{f1, 23}] = 0.;
-  }
-
-  // internal smin cuts
+  // add internal s_min cuts
   for (size_t i {0}; i < particles.size(); ++i)
-    internal_cuts.smin[1 << i] = pow(model.Mass(particles[i]), 2);
+    internal_cuts.smin[1 << i] = square(model.Mass(particles[i]));
 
-  // add smin cut to boson for lepton pair
-  int i1 = -1;
-  int i2 = -1;
-  for (size_t i = 0; i < particles.size(); ++i) {
-    int idx = 1 << i;
+  // add internal s_min cut for the boson splitting into a lepton pair
+  int i1 {-1};
+  int i2 {-1};
+  for (size_t i {0}; i < particles.size(); ++i) {
     if (is_lepton(particles[i])) {
-      if (i1 == -1)
+      int idx = 1 << i;
+      if (i1 == -1) {
         i1 = idx;
-      else
+      }
+      else {
         i2 = idx;
+        break;
+      }
     }
   }
-
   if (i1 != -1 && i2 != -1)
     internal_cuts.smin[i1 | i2] = cuts.ll_m2_min;
 
-  // internal pT_min cut
-  for (size_t i = 0; i < particles.size(); ++i) {
-    if (std::abs(particles[i]) <= 5 ||
-        (particles[i] == 21 || particles[i] == 22))
+  // add internal pT_min cuts
+  for (size_t i {0}; i < particles.size(); ++i) {
+    const Ptcl_num f1 {particles[i]};
+    const bool v1 = is_jet(f1) || f1 == PHOTON;
+    if (v1)
       internal_cuts.ptmin[1 << i] = cuts.pT_min;
     else
       internal_cuts.ptmin[1 << i] = 0.;
   }
 
-  // internal etamax cut
-  for (size_t i = 0; i < particles.size(); ++i) {
-    if (is_jet(particles[i])) {
+  // add internal eta_max cuts
+  for (size_t i {0}; i < particles.size(); ++i) {
+    if (is_jet(particles[i]))
       internal_cuts.etamax[1 << i] = cuts.nu_max;
-    }
-    else {
-      internal_cuts.etamax[1 << i] = 99.0;
-    }
+    else
+      internal_cuts.etamax[1 << i] = std::numeric_limits<double>::max();
   }
 
   return internal_cuts;
@@ -157,26 +124,24 @@ chili::Cuts Chili::init_cuts(const detail::Cuts_data& cuts,
 
 Chili::Chili(const Flavour_process& proc, const Settings& s)
     : Phase_space_generator {s.e_cms},
-      seed_offset {s.seed_offset}
+      n_ptcl {proc.n_ptcl()},
+      seed_offset {s.seed_offset},
+      current_point(n_ptcl)
 {
-  // init Chili model
-  chili::Model model(combine);
-  set_model_masses(model);
+  std::vector<Ptcl_num> particles(n_ptcl, NO_PTCL);
+  for (int i {0}; i < n_ptcl; ++i)
+    particles[i] = proc.particle_all_outgoing(i);
 
-  // fill vector of particles, which we need for the Chili init (and possibly
-  // later for printing diagnostics)
-  for (int i {0}; i < proc.n_ptcl(); ++i)
-    particles.push_back(proc.particle_all_outgoing(i));
-
-  // // init Chili internal generation cuts
-  auto Chili_cuts = init_cuts(s.cuts, model);
+  // init Chili-internal model and cuts
+  const auto model = create_chili_model();
+  auto cuts = create_chili_cuts(model, s.cuts, particles);
 
   // init Chili settings
   auto settings = s.phase_space_settings.generator_settings;
 
   // construct channels, last number is the number of s-channels
-  auto mappings = chili::ConstructChannels(s.e_cms, particles, model, Chili_cuts,
-                                          settings.n_s_channels);
+  auto mappings = chili::ConstructChannels(s.e_cms, particles, model, cuts,
+                                           settings.n_s_channels);
 
   // Setup integrator
   for (auto& mapping : mappings) {
@@ -196,8 +161,8 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
   // set some of the remaining multi-channel parameters
   auto& params = integrator.Parameters();
   params.max_bins = settings.max_vegas_bins;
-  params.beta = 1.0;
-  params.should_optimize = true;
+  params.beta = settings.beta;
+  params.should_optimize = settings.should_optimize;
 
   nchannels = integrator.NChannels();
   ndims = integrator.Dimensions();
@@ -210,53 +175,52 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
   densities.resize(s.batch_size, std::vector<double>(nchannels));
 }
 
-Chili::~Chili()
+void Chili::report_run_statistics(const Flavour_process& proc)
 {
   if (n_nonfinite_weight_occurrences > 0) {
-    particles[0] = antiparticle(particles[0]);
-    particles[1] = antiparticle(particles[1]);
-    Run_statistics::register_occurences(
-        "Non-finite Chili weights (" + particles_to_process_spec(particles) +
-            ")",
-        n_nonfinite_weight_occurrences);
+    Run_statistics::register_occurences("Non-finite Chili weights (" +
+                                            proc.spec() + ")",
+                                        n_nonfinite_weight_occurrences);
   }
 }
 
-void Chili::fill_momenta(Event_handle& evt) const
+void Chili::fill_momenta_and_weights(Event_data& evt) const
 {
-  // construct container to store points
-  // TODO: maybe promote these to class members to save init time
-  const size_t n = evt.host.n_ptcl;
-  std::vector<chili::FourVector> point(n);
+  const int batch_size {evt.host.batch_size};
+  for (int i {0}; i < batch_size; ++i) {
 
-  for (int i {0}; i < evt.host.batch_size; ++i) {
-    // generate Chili point and remember which channel produced this point
-    // TODO: when not in training, we do not need the channel information
-    ichannel[i] = integrator.GeneratePoint(integrand, point);
+    // generate Chili phase-space point
+    const size_t channel {integrator.GeneratePoint(integrand, current_point)};
+    if (should_optimise)
+      ichannel[i] = channel;
 
-    // fill point into data structure
-    for (size_t p {0}; p < n; ++p) {
-      evt.host.e(i, p) = point[p][0];
-      evt.host.px(i, p) = point[p][1];
-      evt.host.py(i, p) = point[p][2];
-      evt.host.pz(i, p) = point[p][3];
+    // copy Chili momenta into our data structure
+    for (int p {0}; p < n_ptcl; ++p) {
+      evt.host.e(i, p) = current_point[p][0];
+      evt.host.px(i, p) = current_point[p][1];
+      evt.host.py(i, p) = current_point[p][2];
+      evt.host.pz(i, p) = current_point[p][3];
     }
-    evt.host.x1(i) = std::abs(point[0][0] / (e_cms / 2));
-    evt.host.x2(i) = std::abs(point[1][0] / (e_cms / 2));
+
+    // update momentum fractions
+    evt.host.x1(i) = std::abs(current_point[0][0] / (e_cms / 2.0));
+    evt.host.x2(i) = std::abs(current_point[1][0] / (e_cms / 2.0));
+
+    // fill weight
+    evt.w(i) = 1.0;
   }
 }
 
 void Chili::update_weights(Event_handle& evt) const
 {
-  const size_t n = evt.host.n_ptcl;
-  std::vector<chili::FourVector> point(n);
+  std::vector<chili::FourVector> point(n_ptcl);
 
   for (int i {0}; i < evt.host.batch_size; ++i) {
     if (evt.host.w(i) == 0)
       continue;
 
-    // fill point into data structure
-    for (size_t p {0}; p < n; ++p) {
+    // copy momenta into Chili-internal data structure
+    for (int p {0}; p < n_ptcl; ++p) {
       point[p][0] = evt.host.e(i, p);
       point[p][1] = evt.host.px(i, p);
       point[p][2] = evt.host.py(i, p);

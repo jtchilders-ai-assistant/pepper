@@ -45,7 +45,7 @@ void Event_handle::reset(const Process& proc_group,
     host.n_helicity_blocks = 1;
   }
   host.n_ptcl = proc_group.n_ptcl();
-  host.n_perm = proc_group.max_n_perm();
+  host.n_perm = proc_group.max_n_perm_qcd();
 
   detail::configure_internal_state_count(host, proc_group.n_lepton_pairs());
   host.n_external_states = host.n_ptcl;
@@ -62,13 +62,109 @@ void Event_handle::reset(const Process& proc_group,
   detail::configure_scale_storage(host);
   detail::configure_coupling_storage(host);
 
-  device = host;
+  // TODO: This is not yet added to device_event_data.cu, since we have not
+  // yet finished porting the flavour channel selection to the GPU. We should
+  // continue doing this, given that we now support the CUDA-enabled LHAPDF
+  // version.
+  detail::configure_flavour_channel_storage(host);
 
-  // For now, flavour channels are only sampled on the host. Therefore we
-  // allocate the storage here, unconditionally. Note that this will change
-  // later, when we begin supporting a version of LHAPDF that runs on the
-  // device.
-  flav_channels.resize(_batch_size, 0);
+  device = host;
+}
+
+void Event_handle::pull_nonzero_events_from_device() {
+    
+  // zero out host side arrays
+  detail::configure_momentum_storage(host);
+  bool copy_me_parts = false;
+  if (required_nonzero_event_data_components & Event_data_component::me){
+    detail::configure_me_storage(host);
+    copy_me_parts = true;
+  }
+
+  // 1. count number of non-zero MEs
+  int num_nonzero = n_nonzero();
+
+    
+  // 2. Create Device-side buffers that are sized to the number of non-zero MEs.
+  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_me2(Kokkos::ViewAllocateWithoutInitializing("buffer_me2"),num_nonzero);
+  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_w(Kokkos::ViewAllocateWithoutInitializing("buffer_w"),num_nonzero);
+  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_e(Kokkos::ViewAllocateWithoutInitializing("buffer_e"),num_nonzero,host.e.extent(1));
+  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_px(Kokkos::ViewAllocateWithoutInitializing("buffer_px"),num_nonzero,host.px.extent(1));
+  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_py(Kokkos::ViewAllocateWithoutInitializing("buffer_py"),num_nonzero,host.py.extent(1));
+  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_pz(Kokkos::ViewAllocateWithoutInitializing("buffer_pz"),num_nonzero,host.pz.extent(1));
+
+  // might need to copy these too
+  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_me_real(Kokkos::ViewAllocateWithoutInitializing("buffer_me_real"),0,0);
+  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_me_imag(Kokkos::ViewAllocateWithoutInitializing("buffer_me_imag"),0,0);
+  if(copy_me_parts){
+    Kokkos::resize(d_buffer_me_real,num_nonzero,host.me_real.extent(1));
+    Kokkos::resize(d_buffer_me_imag,num_nonzero,host.me_real.extent(1));
+  }
+
+  // 3. loop over all events, only copy non-zero into device buffer
+  // counter for inside parallel reduce
+  Kokkos::View<int> counter("counter");
+  int num_elements = 0;
+  const auto& devdata = device;
+  // shared counter that returns sum
+  Kokkos::parallel_reduce(devdata.w.extent(0), KOKKOS_LAMBDA(const int& i, int& sum) {
+    if(devdata.w(i) != 0 && devdata.me2(i) != 0) {
+      // non-zero index is same for all threads 
+      unsigned int idx = Kokkos::atomic_fetch_add(&counter(),1);
+      if(idx<d_buffer_w.extent(0)) { // just a sanity check
+        d_buffer_w(idx) = devdata.w(i);
+        d_buffer_me2(idx) = devdata.me2(i);
+        
+        for(unsigned int j=0;j<d_buffer_e.extent(1);++j){
+          d_buffer_e(idx,j)  = devdata.e(i,j);
+          d_buffer_px(idx,j) = devdata.px(i,j);
+          d_buffer_py(idx,j) = devdata.py(i,j);
+          d_buffer_pz(idx,j) = devdata.pz(i,j);
+        }
+        
+        if(copy_me_parts){
+          for(unsigned int j=0;j<d_buffer_me_real.extent(1);++j){
+            d_buffer_me_real(idx,j) = devdata.me_real(i,j);
+            d_buffer_me_imag(idx,j) = devdata.me_imag(i,j);
+          }
+        }
+      }
+      sum++;
+    }
+  }, num_elements);
+
+  // 4. create a subview of the host-side objects and copy the device-side buffers into them
+  const auto h_me2 = Kokkos::subview(host.me2,Kokkos::make_pair(0,num_nonzero));
+  Kokkos::deep_copy(h_me2,d_buffer_me2);
+  const auto h_w = Kokkos::subview(host.w,Kokkos::make_pair(0,num_nonzero));
+  Kokkos::deep_copy(h_w,d_buffer_w);
+
+  copy_buffer(d_buffer_e, host.e, num_nonzero);
+  copy_buffer(d_buffer_px,host.px,num_nonzero);
+  copy_buffer(d_buffer_py,host.py,num_nonzero);
+  copy_buffer(d_buffer_pz,host.pz,num_nonzero);
+
+  if(copy_me_parts){
+    copy_buffer(d_buffer_me_real,host.me_real,num_nonzero);
+    copy_buffer(d_buffer_me_imag,host.me_imag,num_nonzero);
+  }
+
+}
+
+template<typename buffer_type,typename host_type>
+void Event_handle::copy_buffer(const buffer_type& dev_buffer,const host_type& host_obj,const int& num_nonzero) const{
+  // dev_buffer: this is the buffer where non-zero values have been copied
+  // host_obj: this is the original host-side event data object
+  // dev_obj: this is the original device-side event data object
+
+  // make subview of the host-side object in to which the reduced device side buffer will be copied
+  const auto reduced_host = Kokkos::subview(host_obj,Kokkos::make_pair(0,num_nonzero),Kokkos::ALL);
+  // create a host-side memory-space compatible view to which the device-side buffer will be copied
+  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout, Kokkos::HostSpace> tmp("host_buffer_copy",dev_buffer.extent(0),dev_buffer.extent(1));
+  // copy the device buffer to the host-side memory-space compatible view
+  Kokkos::deep_copy(Kokkos::DefaultExecutionSpace(), tmp,  dev_buffer);
+  // copy on the host-side which maps the memory counting properly
+  Kokkos::deep_copy(reduced_host,  tmp);
 }
 
 double Event_handle::xs_sum() const

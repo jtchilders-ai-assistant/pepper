@@ -9,17 +9,30 @@
 
 template <typename evt_type, typename cuts_type>
 KOKKOS_INLINE_FUNCTION
-void cuts_kernel(const evt_type& evt, int i,
+void cuts_kernel(const evt_type& evt,const int& i,
                         const cuts_type& in_cuts)
-{ 
+{
   const auto& cuts = in_cuts();
-
-  // check if momentum is valid
-  // TODO: We must check with the Chili authors, if we should discard such
-  // points, or count them as zeros (as we do here).
-  if (std::isnan(evt.e(i, 0))) {
-    evt.w(i) = 0.0;
-    return;
+  const int n_ptcl {evt.n_ptcl};
+  // check if momenta are valid
+  for (int p {0}; p < n_ptcl; p++) {
+    if (Kokkos::isnan(evt.e(i, p))) {
+      evt.w(i) = 0.0;
+#if 0
+      if (p < 2) {
+        // TODO: We must check with the Chili authors, if we should discard such
+        // points, or count them as zeros (as we do here).
+        printf("Found an incoming particle with an energy = NaN. "
+                  "Will set event weight to 0.0 and continue.");
+      }
+      else {
+        // see https://gitlab.com/spice-mc/Chili/-/issues/5
+        printf("Found an outgoing particle with an energy = NaN. "
+                  "Will set event weight to 0.0 and continue.");
+      }
+#endif
+      return;
+    }
   }
   // check if invariant masses of incoming partons is "small" enough
   double m2 = evt.e(i, 0) * evt.e(i, 1) - evt.px(i, 0) * evt.px(i, 1) -
@@ -30,8 +43,6 @@ void cuts_kernel(const evt_type& evt, int i,
     return;
   }
 
-  const int n_ptcl {evt.n_ptcl};
-
   // check (pseudo-)rapidity, which are the same in the massless case we
   // consider here
   for (int p {2}; p < n_ptcl; p++) {
@@ -41,7 +52,7 @@ void cuts_kernel(const evt_type& evt, int i,
     // the invariant mass cut below.
     if (!is_jet(evt.ptcl(p)))
       continue;
-    evt.y(i, p - 2) = 0.5 * std::log((evt.e(i, p) + evt.pz(i, p)) /
+    evt.y(i, p - 2) = 0.5 * Kokkos::log((evt.e(i, p) + evt.pz(i, p)) /
                                      (evt.e(i, p) - evt.pz(i, p)));
     if (std::abs(evt.y(i, p - 2)) > cuts.nu_max) {
       evt.w(i) = 0.0;
@@ -53,14 +64,14 @@ void cuts_kernel(const evt_type& evt, int i,
     // do not require this for non-jet particles
     if (!is_jet(evt.ptcl(p)))
       continue;
-    const double pT = std::sqrt(evt.px(i, p) * evt.px(i, p) +
+    const double pT = Kokkos::sqrt(evt.px(i, p) * evt.px(i, p) +
                                 evt.py(i, p) * evt.py(i, p));
     // check transverse momentum
     if (pT < cuts.pT_min) {
       evt.w(i) = 0.0;
       return;
     }
-    evt.phi(i, p - 2) = std::atan2(evt.py(i, p), evt.px(i, p));
+    evt.phi(i, p - 2) = Kokkos::atan2(evt.py(i, p), evt.px(i, p));
   }
 
   // check dR cuts between massless qcd particles
@@ -79,7 +90,7 @@ void cuts_kernel(const evt_type& evt, int i,
         dphi += 2.0 * M_PI;
       else if (dphi > M_PI)
         dphi -= 2.0 * M_PI;
-      const double dR = std::sqrt(dy * dy + dphi * dphi);
+      const double dR = Kokkos::sqrt(dy * dy + dphi * dphi);
       if (dR < cuts.dR_min) {
         evt.w(i) = 0.0;
         return;

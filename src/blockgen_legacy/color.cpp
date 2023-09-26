@@ -267,7 +267,7 @@ namespace Color {
     return cf_from_term(terms,term_signs,k_quarks);
   }
 
-  string FormString(ColorFactor& cf1, ColorFactor& cf2, bool gluon_only){
+  string FormString(const ColorFactor& cf1, const ColorFactor& cf2, bool gluon_only){
     // create string to be used in FORM to compute color coefficients
     //
     // every external color gets an i-index

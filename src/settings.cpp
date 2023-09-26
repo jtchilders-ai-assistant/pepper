@@ -124,6 +124,9 @@ void Settings::read(int argc, char** argv)
   parser.add_argument("-Q", "--output-disabled")
       .help("disable event output")
       .implicit_value(true);
+  parser.add_argument("-l", "--lhef")
+      .help("use LHEF instead of HepMC3 output")
+      .implicit_value(true);
   parser.add_argument("-o", "--output")
       .help("set event output path");
   parser.add_argument("-z", "--zero-weight-output-disabled")
@@ -131,6 +134,9 @@ void Settings::read(int argc, char** argv)
       .implicit_value(true);
   parser.add_argument("-w", "--unweighting-disabled")
       .help("disable event unweighting")
+      .implicit_value(true);
+  parser.add_argument("-c", "--leading-colour-flow-output-disabled")
+      .help("disable leading colour flow output")
       .implicit_value(true);
 
   // declare phase space options
@@ -248,6 +254,12 @@ void Settings::read(int argc, char** argv)
   if (parser.is_used("--output-disabled")) {
     ini_structure["events"]["output_disabled"] = "true";
   }
+  if (parser.is_used("--lhef")) {
+    ini_structure["events"]["lhef"] = "true";
+  }
+  if (parser.is_used("--leading-colour-flow-output-disabled")) {
+    ini_structure["events"]["leading_colour_flow_output_enabled"] = "false";
+  }
 
   // write phase space options to ini structure
   if (auto fn = parser.present("--psi")) {
@@ -335,12 +347,16 @@ void Settings::read(int argc, char** argv)
       else if (section == "events") {
         if (key == "output_disabled")
           event_output_disabled = stob(value);
+        else if (key == "lhef")
+          lhef_event_output_enabled = stob(value);
         else if (key == "output_path" && stob(value))
           event_output_path = value;
         else if (key == "zero_weight_output_disabled")
           zero_weight_event_output_enabled = !stob(value);
         else if (key == "unweighting_disabled")
           unweighting_disabled = stob(value);
+        else if (key == "leading_colour_flow_output_enabled")
+          leading_colour_flow_output_enabled = stob(value);
       }
 
       else if (section == "pdf") {
@@ -390,6 +406,12 @@ void Settings::read(int argc, char** argv)
         else if (key == "max_vegas_bins")
           phase_space_settings.generator_settings.max_vegas_bins =
               std::stoi(value);
+	else if (key == "beta")
+          phase_space_settings.generator_settings.beta = std::stod(value);
+	else if (key == "should_optimize")
+	  phase_space_settings.generator_settings.should_optimize
+	    = stob(value);
+
       }
 
       else if (section == "phase_space.optimisation") {

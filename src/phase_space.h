@@ -22,7 +22,7 @@ public:
   double flux_factor() const { return _flux_factor; }
 
   // functions that must be overridden by derived classes
-  virtual void fill_momenta(Event_handle&) const = 0;
+  virtual void fill_momenta_and_weights(Event_handle&) const = 0;
   virtual void update_weights(Event_handle&) const = 0;
 
   // Optional optimisation function that can be overridden by derived classes.
@@ -34,9 +34,13 @@ public:
   virtual void optimise();
   virtual void stop_optimisation();
 
+  // Optional method to report run statistics at the end of the run.
+  // The default implementation does nothing.
+  virtual void report_run_statistics(const Flavour_process&) {}
+
   // Optional optimisation function that can be overridden by derived classes.
   // The default implementation prints an error and aborts execution.
-  virtual void set_fixed_momenta(std::vector<Vec4>);
+  virtual void set_fixed_momenta(const std::vector<Vec4>&);
 
   // Optionally reserve n random numbers to be generated for each event.
   // The default implementation does nothing and returns 0.
@@ -60,7 +64,7 @@ public:
 
 protected:
   double e_cms;
-  double should_optimise {false};
+  bool should_optimise {false};
 
 private:
   double _flux_factor;

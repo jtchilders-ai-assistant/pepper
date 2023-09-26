@@ -2,9 +2,9 @@
 #include "config.h"
 #include "print.h"
 #include "rambo.h"
+#include "t_channel_integrator.h"
 #include "settings.h"
 #include "utilities.h"
-#include "t_channel_integrator.h"
 #include <stdexcept>
 
 #if Chili_FOUND
@@ -45,7 +45,7 @@ void Phase_space_generator::update_weights_and_train(Event_handle& evt)
   update_weights(evt);
 }
 
-void Phase_space_generator::optimise() { return; }
+void Phase_space_generator::optimise() {}
 
 void Phase_space_generator::add_training_data(Event_handle& evt)
 {
@@ -54,7 +54,7 @@ void Phase_space_generator::add_training_data(Event_handle& evt)
 
 void Phase_space_generator::stop_optimisation() { should_optimise = false; }
 
-void Phase_space_generator::set_fixed_momenta(std::vector<Vec4>)
+void Phase_space_generator::set_fixed_momenta(const std::vector<Vec4>&)
 {
   ERROR("Fixed momenta are not supported by this phase-space generator "
         "interface. Abort.");

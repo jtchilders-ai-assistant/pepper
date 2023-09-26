@@ -11,7 +11,6 @@
 
 #if PEPPER_TIMING_ENABLED
 
-
 namespace Timing {
 
   // tasks for which durations are measured; the indentation follows the intended
@@ -24,12 +23,13 @@ namespace Timing {
       Event_generation,
         Phase_space,
           Cuts,
-          Momenta,
-          Phase_space_weights,
+          Momenta_and_weights,
+          Update_weights,
         Output,
           Hdf5_write,
         Recursion,
-          Preparation,
+          Momenta_preparation,
+          Currents_preparation,
           Internal_currents_reset,
           Internal_particle_information_reset,
           Calculate_currents,
@@ -37,6 +37,8 @@ namespace Timing {
           ME_update,
         External_states_construction,
         Pdf_and_alpha_s,
+          Pdf,
+          Alpha_s,
         Rng,
       Hdf5_close,
   };
@@ -45,7 +47,6 @@ void initialise();
 void finalise(double duration);
 void register_duration(const std::vector<Task>& labels, double duration);
 void print_durations(std::ostream&);
-
 }; // namespace Timing
 
 class Timer {
@@ -89,6 +90,5 @@ public:
 };
 
 #endif
-
 
 #endif

@@ -56,6 +56,7 @@ set(PEPPER_LIB_SOURCES
   mpi.h
   paths.cpp
   paths.h
+  pdf_and_alpha_s_kernel.h
   pdf_and_alpha_s.cpp
   pdf_and_alpha_s.h
   permutations.cpp
@@ -101,6 +102,9 @@ set(PEPPER_LIB_SOURCES
   utilities.cpp
   vec3.h
   vec4.h
+  vegas.cpp
+  vegas.h
+  vegas_kernel.h
   weyl.h
 )
 

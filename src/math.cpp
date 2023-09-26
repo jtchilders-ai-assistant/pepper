@@ -90,30 +90,6 @@ std::ostream& operator<<(std::ostream& os, const MC_result& res)
   return os;
 }
 
-std::string get_json(const MC_result& res){
-  std::stringstream output;
-
-  double rel_unc {1.0};
-  if (res.mean() != 0.0)
-    rel_unc = res.stddev() / res.mean();
-
-  double rel_nonzero {1.0};
-  if (res.n_trials != 0.0)
-    rel_nonzero = double(res.n_nonzero) / res.n_trials;
-
-  output << "{\n";
-  output << "  \"mean\": \"" << res.mean() << "\",\n";
-  output << "  \"stddev\": \"" << res.stddev() << "\",\n";
-  output << "  \"units\": \"pb\",\n";
-  output << "  \"rel_unc\": \"" << rel_unc << "\",\n";
-  output << "  \"n_nonzero\": \"" << res.n_nonzero << "\",\n";
-  output << "  \"n_trials\": \"" << res.n_trials << "\",\n";
-  output << "  \"rel_nonzero\": \"" << rel_nonzero << "\"\n";
-  output << "}\n";
-  
-  return output.str();
-}
-
 std::ostream& operator<<(std::ostream& os, const MC_result::Raw_printer& raw)
 {
   return os << raw.data.sum << ' ' << raw.data.sum2 << ' ' << raw.data.n_trials

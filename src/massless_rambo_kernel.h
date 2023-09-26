@@ -9,8 +9,8 @@
 
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION
-void massless_rambo_fill_momenta_kernel(const event_data& evt, int i,
-                                               double e_cms)
+void massless_rambo_fill_momenta_and_weights_kernel(const event_data& evt, int i,
+                                                    double e_cms)
 {
   // Incoming particles
   evt.e(i, 0) = -evt.x1(i) * e_cms / 2.0;
@@ -21,9 +21,6 @@ void massless_rambo_fill_momenta_kernel(const event_data& evt, int i,
   evt.px(i, 1) = 0.0;
   evt.py(i, 1) = 0.0;
   evt.pz(i, 1) = evt.x2(i) * e_cms / 2.0;
-  evt.w(i) = 1.0;
-
-  // printf("[%d] x1 = %g  x2 = %g\n",i,evt.x1(i),evt.x2(i));
 
   // In the cms frame, p1+p2 = (w,0,0,0).
   const double w = sqrt(evt.x1(i) * evt.x2(i)) * e_cms;
@@ -68,8 +65,11 @@ void massless_rambo_fill_momenta_kernel(const event_data& evt, int i,
     evt.e(i, p) = gamma_factor * (e - beta * pz);
     evt.pz(i, p) = gamma_factor * (pz - beta * e);
   }
+
+  // fill weight
+  evt.w(i) = 1.0;
 }
-DEFINE_CUDA_KERNEL_NARGS_1(massless_rambo_fill_momenta_kernel, double, e_cms)
+DEFINE_CUDA_KERNEL_NARGS_1(massless_rambo_fill_momenta_and_weights_kernel, double, e_cms)
 
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION

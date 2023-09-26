@@ -4,13 +4,14 @@
 #include "flavour_process.h"
 #include "phase_space.h"
 #include "print.h"
+#include "timing.h"
 #include "t_channel_kernel.h"
 #include "utilities.h"
 
 T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   : Phase_space_generator {s.e_cms},
     n_ptcl {proc.n_ptcl()},
-    // vegas {n_random_numbers(), 100, 1},
+    vegas {n_random_numbers(), 100, 1},
     d_data(Kokkos::ViewAllocateWithoutInitializing("cuts_data")),
     h_data(Kokkos::create_mirror_view(d_data)),
     d_etmin(Kokkos::ViewAllocateWithoutInitializing("etmin"),0),
@@ -51,42 +52,39 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   Kokkos::deep_copy(d_ms,h_ms);
 }
 
-void T_channel::fill_momenta(Event_handle& evt) const
+void T_channel::fill_momenta_and_weights(Event_handle& evt) const
 {
-  // vegas.GeneratePoint(evt);
-  // Kokkos::fence();
+  vegas.GeneratePoint(evt);
+  Kokkos::fence();
   const auto& _e_cms = e_cms;
   const auto& _d_etmin = d_etmin;
   const auto& _d_ms = d_ms;
   const auto& _d_data = d_data;
   const auto& smprops = sm_properties::getInstance();
   const auto& _type = type;
-  RUN_KERNEL(t_channel_fill_momenta_kernel, evt, _e_cms, _d_etmin, _d_ms, _d_data,
+  RUN_KERNEL(t_channel_fill_momenta_and_weights_kernel, evt, _e_cms, _d_etmin, _d_ms, _d_data,
              _type,smprops);
-  // Kokkos::fence();
 }
 
 void T_channel::add_training_data(Event_handle& evt)
 {
-  // vegas.AddPoint(evt);
-  (void)evt;
+  vegas.AddPoint(evt);
 }
 
 void T_channel::optimise()
 {
-  // vegas.Optimize();
+  vegas.Optimize();
 }
 
 void T_channel::update_weights(Event_handle& evt) const
 {
-  (void)evt;
-  // vegas.GenerateWeight(evt);
-  // Kokkos::fence();
+  vegas.GenerateWeight(evt);
+  Kokkos::fence();
 }
 
 void T_channel::stop_optimisation()
 {
   should_optimise = false;
-  // vegas.WriteOut("vegas.txt");
+  vegas.WriteOut("vegas.txt");
 }
 

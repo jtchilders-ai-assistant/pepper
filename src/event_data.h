@@ -49,7 +49,8 @@ struct Event_data {
 
       me_real(Kokkos::ViewAllocateWithoutInitializing("me_real"),0,0),
       me_imag(Kokkos::ViewAllocateWithoutInitializing("me_imag"),0,0),
-      me2(Kokkos::ViewAllocateWithoutInitializing("me2"),0)
+      me2(Kokkos::ViewAllocateWithoutInitializing("me2"),0),
+      flav_channels(Kokkos::ViewAllocateWithoutInitializing("flav_channels"),0)
 
   {
     Kokkos::deep_copy(max_overweight,1.0);
@@ -104,7 +105,8 @@ struct Event_data {
 
       me_real(Kokkos::create_mirror_view(lhs.me_real)),
       me_imag(Kokkos::create_mirror_view(lhs.me_imag)),
-      me2(Kokkos::create_mirror_view(lhs.me2))
+      me2(Kokkos::create_mirror_view(lhs.me2)),
+      flav_channels(Kokkos::create_mirror_view(lhs.flav_channels))
       {};
 
   template<typename input_type, typename output_type>
@@ -226,6 +228,7 @@ struct Event_data {
   Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> me_real;
   Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> me_imag;
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> me2;
+  Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> flav_channels;
 
 
   KOKKOS_INLINE_FUNCTION Helicity helicity(const int& block, const int& p) const
@@ -415,14 +418,13 @@ struct Event_data {
 
 
   // Convenience methods to pick the appropriate random number for each purpose.
-  KOKKOS_INLINE_FUNCTION void set_r(const int evt,const int i,const double v) const { _r[i * batch_size + evt] = v; }
+  KOKKOS_INLINE_FUNCTION void set_r(const int& evt,const int& i,const double& v) const { _r[i * batch_size + evt] = v; }
   KOKKOS_INLINE_FUNCTION double r(const int& evt, const int& i) const { return _r[i * batch_size + evt]; }
-  KOKKOS_INLINE_FUNCTION double r_rambo(int evt, int p, int c) const { return r(evt, (p - 2) * 4 + c); }
-  KOKKOS_INLINE_FUNCTION double r_proc() const { return r(0, n_phase_space_random_numbers + 1); }
-  KOKKOS_INLINE_FUNCTION double r_flav_proc() const { return r(1, n_phase_space_random_numbers + 1); }
-  KOKKOS_INLINE_FUNCTION double r_hel(int block) const { return r(block + 2, n_phase_space_random_numbers + 1); }
+  KOKKOS_INLINE_FUNCTION double r_rambo(const int& evt, const int& p, const int& c) const { return r(evt, (p - 2) * 4 + c); }
   KOKKOS_INLINE_FUNCTION double r_unweighting(const int& evt) const { return r(evt, n_phase_space_random_numbers); }
-
+  KOKKOS_INLINE_FUNCTION double r_flav_proc(const int& evt) const { return r(evt, n_phase_space_random_numbers + 1); }
+  KOKKOS_INLINE_FUNCTION double r_hel(const int& block) const { return r(block, n_phase_space_random_numbers + 2); }
+  
   KOKKOS_INLINE_FUNCTION double alt_me_real(const int& evt, const int& perm) const
   {
     return me_real(evt,n_perm + perm);

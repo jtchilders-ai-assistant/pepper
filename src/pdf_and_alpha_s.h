@@ -4,17 +4,19 @@
 #include "event_handle.h"
 #include "print.h"
 #include "settings.h"
+#include "timing.h"
 
 // LHAPDF
 #if LHAPDF_FOUND
 #include "compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
-#include "LHAPDF/GridPDF.h"
 #include "LHAPDF/LHAPDF.h"
+#include "LHAPDF/GridPDF.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 #endif
 
 class Process;
+class CuPDF;
 
 class Pdf_and_alpha_s {
 public:
@@ -22,7 +24,11 @@ public:
   ~Pdf_and_alpha_s();
   bool pdf_enabled() const { return _pdf_enabled; }
   void set_fixed_mu2(double mu2);
+  void update_scales(Event_handle&, Process&) const;
+  void update_coupling(Event_handle&, Process&) const;
+  void update_pdf(Event_handle&, Process&) const;
   void update_weights(Event_handle&, Process&) const;
+
   int lhapdf_id() const
   {
 #if LHAPDF_FOUND
@@ -31,9 +37,17 @@ public:
 #endif
     return -1;
   }
-  void reset_timing() const { update_weights_duration = 0.0; }
+  void reset_timing() const {
+    fill_pdf_duration = 0.0;
+    update_couplings_duration = 0.0;
+  }
 
 private:
+
+  void update_pdf_weights(Event_handle&, Process&) const;
+  void update_couplings(Event_handle&, Process&) const;
+  void set_fixed_alpha_s(Event_handle& , Process& ) const;
+
   /// (always) constant coupling factors
   double g_em;
   /// if fixed_mu2 is zero, event-specific mu2 will be read from event data
@@ -41,14 +55,33 @@ private:
   /// if fixed_alpha_s is zero, it is evaluated dynamically using LHAPDF
   double fixed_alpha_s {-1.0};
   bool _pdf_enabled;
-#if LHAPDF_FOUND
-  void update_xfx(Ptcl_num, double x, double mu2,
-                  std::vector<double>& xfx) const;
+
+#if KOKKOS_LHAPDF_FOUND
+
+  void update_xfx(Ptcl_num, double, double, std::vector<double>&) const;
+
+  // TODO: CuPDF should be in LHAPDF namespace
+  CuPDF *cuda_pdf;
+  std::unique_ptr<LHAPDF::GridPDF> gridpdf;
+  double *xfx1, *xfx2, *xfx_products;
+  double *d_alphas;
+  double *x1, *x2, *scales;
+
+  bool dummy_pdf_enabled {false};
+
+#elif LHAPDF_FOUND
+
+  void update_xfx(Ptcl_num, double, double, std::vector<double>&) const;
+
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
   mutable std::vector<double> xfx1, xfx2, xfx_products;
+
   bool dummy_pdf_enabled {false};
+
 #endif
-  mutable double update_weights_duration {0.0};
+
+  mutable double fill_pdf_duration {0};
+  mutable double update_couplings_duration {0.0};
 };
 
 #endif

@@ -27,8 +27,13 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
       ps_settings {s.phase_space_settings},
       diagnostic_output_enabled {s.diagnostic_output_enabled}
 {
-  if (s.batch_size * s.n_batches > 0)
+  if (s.batch_size * s.n_batches > 0) {
     event_writer = create_event_writer(s, sm);
+    // we will need unsquared matrix elements to pick a leading colour
+    // configuration for nonzero events
+    if (event_writer && event_writer->prints_leading_colour_information())
+      evt.add_required_nonzero_event_data_components(Event_data_component::me);
+  }
 
   if (scale_setter->is_fixed())
     pdf_and_alpha_s.set_fixed_mu2(scale_setter->fixed_mu2());
@@ -43,10 +48,11 @@ Generator::~Generator()
                     recursion_duration);
   register_duration({Task::Event_generation, Task::Phase_space},
                     phase_space_duration);
-  register_duration({Task::Event_generation, Task::Phase_space, Task::Momenta},
-                    fill_momenta_duration);
   register_duration(
-      {Task::Event_generation, Task::Phase_space, Task::Phase_space_weights},
+      {Task::Event_generation, Task::Phase_space, Task::Momenta_and_weights},
+      fill_momenta_and_weights_duration);
+  register_duration(
+      {Task::Event_generation, Task::Phase_space, Task::Update_weights},
       phase_space_weights_duration);
 }
 
@@ -58,6 +64,11 @@ void Generator::optimise()
 
 void Generator::find_active_helicity_configurations()
 {
+  if (proc.has_optimised_active_helicities())
+    return;
+
+  proc.start_active_helicity_optimisation();
+
   VERBOSE("");
   STATUS("Run helicity configuration optimisation ...");
 
@@ -65,11 +76,13 @@ void Generator::find_active_helicity_configurations()
   // to some adjustments next.
   Helicity_settings hel_settings {hel_conf.settings()};
 
-  if (hel_settings.treatment == Helicity_treatment::fixed)
+  if (hel_settings.treatment == Helicity_treatment::fixed) {
     // For now, we only optimise to filter out non-zero helicity
     // configuration. Hence, if a fixed configuration is to be used, there is
     // nothing to do.
+    proc.stop_active_helicity_optimisation();
     return;
+  }
 
   if (hel_settings.treatment == Helicity_treatment::sampled)
     // If the main event loop is supposed to sample helicities, we have to
@@ -106,7 +119,7 @@ void Generator::find_active_helicity_configurations()
     // We can use the same phase-space point for all flavour channels of our
     // process. Hence let's fill it and check cuts once for all of them.
     proc.reset();
-    proc.advance(_evt);
+    proc.advance(_evt, rng);
     fill_momenta_and_apply_cuts(_evt);
     const int n_passed = _evt.n_nonzero();
     if (!n_passed) {
@@ -114,7 +127,7 @@ void Generator::find_active_helicity_configurations()
       continue;
     }
 
-    for (proc.reset(); proc.advance(_evt);) {
+    for (proc.reset(); proc.advance(_evt, rng);) {
 
       _hel_conf.precalculate_all_external_states(_evt);
       std::vector<double> me2(_hel_conf.n_helicities(), 0.0);
@@ -172,6 +185,8 @@ void Generator::find_active_helicity_configurations()
     }
   }
 
+  proc.stop_active_helicity_optimisation();
+
   // reset everything
   proc.set_summing_enabled(was_process_summing_enabled);
   proc.full_reset();
@@ -182,37 +197,26 @@ void Generator::find_active_helicity_configurations()
 void Generator::fill_rng(Event_handle& _evt)
 {
   rng.fill(_evt);
-  // FIXME: This is a temporary workaround, until we properly implemented
-  // flavour process group and flavour process channel sampling to happen on
-  // the device (or otherwise, but definitely without pulling all random
-  // numbers, which is a huge waste of memory bandwidth).
-  // When this is done Generator::fill_rng can be deleted and the calls to it
-  // replaced with a direct `rng.fill(evt)`.
-  // Of course, pulling all random numbers is overkill, since we only need the
-  // one accessed by Event_handle::r_proc() and Event_handle::r_flav_proc().
-  // However, for now we are only interested in getting correct results.
-  if (proc.n_procs() > 1 || pdf_and_alpha_s.pdf_enabled()) {
+#if !KOKKOS_LHAPDF_FOUND
+  // In case the KOKKOS LHAPDF version is not used, we should fall back to
+  // the CPU LHAPDF version
+  if (pdf_and_alpha_s.pdf_enabled()) {
     WARN_ONCE("Pulling random numbers from device due to missing device "
               "implementation.");
     evt.pull_random_numbers_from_device();
   }
+#endif
 }
 
 void Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
 {
   Timer timer;
-  proc.ps_generator().fill_momenta(_evt);
-  fill_momenta_duration += timer.elapsed();
+  proc.ps_generator().fill_momenta_and_weights(_evt);
+  fill_momenta_and_weights_duration += timer.elapsed();
   if (proc.ps_generator().is_host_only()) {
-    // For now, Chili is run on the CPU, so we need to push the momenta
-    // to the device (where they are used by the cuts kernel next in the
-    // pipeline).
+    // When Pairing pepper with a host-only PS generator, we need to push
+    // the momenta to the device for the remaining processing
     _evt.push_momenta_to_device();
-    // For now, x1 and x2 are probably never used on the device,
-    // since we still evaluate PDFs on the host, exclusively.
-    // So strictly speaking, it is not necessary to push them.
-    // However, it will be necessary when we get there,
-    // so let's keep it to prevent surprises.
     _evt.push_x12_to_device();
   }
   cuts.fill(_evt);
@@ -234,7 +238,9 @@ void Generator::optimise_event_generation()
   n_nonzero_min = rescaled_n_nonzero_min(static_cast<int>(n_nonzero_min));
 
   Timer timer;
-  for (int n_iter {0}; n_iter < ps_settings.optimisation.n_iter; n_iter++) {
+  for (int n_iter {0}; n_iter < ps_settings.optimisation.n_iter ||
+                       !proc.training_has_saturated();
+       n_iter++) {
 
     proc.start_iteration();
 
@@ -242,7 +248,7 @@ void Generator::optimise_event_generation()
       fill_rng(evt);
       proc.reset_me2(evt);
 
-      for (proc.reset(); proc.advance(evt);) {
+      for (proc.reset(); proc.advance(evt, rng);) {
         fill_momenta_and_apply_cuts(evt);
         int n_passed = evt.n_nonzero();
         // TODO: Add shortcut in case there are zero events that passed the cuts.
@@ -328,7 +334,7 @@ void Generator::setup_and_optimise_event_unweighting()
       fill_rng(evt);
       proc.reset_me2(evt);
 
-      for (proc.reset(); proc.advance(evt);) {
+      for (proc.reset(); proc.advance(evt, rng);) {
         fill_momenta_and_apply_cuts(evt);
         int n_passed = evt.n_nonzero();
         if (n_passed != 0) {
@@ -421,12 +427,15 @@ void Generator::output_integration_info(const Timer& timer) const
 MC_result Generator::generate_batches(int n_batches)
 {
   reset_timing();
-  
+
   const int batch_size {evt.host.batch_size};
   MC_result result;
 
-  if (batch_size * n_batches == 0)
+  if (batch_size * n_batches == 0) {
+    VERBOSE();
+    STATUS("Skipping event generation: no events requested");
     return result;
+  }
 
   VERBOSE();
   STATUS("Begin generating ", n_batches, " event batch(es) ...");
@@ -445,7 +454,7 @@ MC_result Generator::generate_batches(int n_batches)
 
     int n_passed {0}, n_nonzero {0};
 
-    for (proc.reset(); proc.advance(evt);) {
+    for (proc.reset(); proc.advance(evt, rng);) {
 
       fill_momenta_and_apply_cuts(evt);
       n_passed = evt.n_nonzero();
@@ -496,7 +505,11 @@ MC_result Generator::generate_batches(int n_batches)
         if (event_writer->prints_zero_events()) {
           evt.pull_weights_from_device();
           evt.pull_me2_from_device();
+	  evt.pull_me2_components_from_device();
           evt.pull_momenta_from_device();
+          if (event_writer->prints_leading_colour_information()) {
+            evt.pull_me2_components_from_device();
+          }
         }
         else {
           evt.pull_nonzero_events_from_device();
@@ -505,8 +518,7 @@ MC_result Generator::generate_batches(int n_batches)
         // symmetrise the initial states if necessary
         if (evt.host.ptcl(0) != evt.host.ptcl(1))
           shuffle_z_direction_n(evt, rng, n);
-        event_writer->write_n(evt, n, result, n_nonzero, n_trials,
-                              proc.current_flavour_process());
+        event_writer->write_n(evt, n, result, n_nonzero, n_trials, proc, rng);
       }
       else {
         // We could not pass an all-zero-weight event batch to the event
@@ -539,6 +551,8 @@ MC_result Generator::generate_batches(int n_batches)
 
   if (event_writer)
     event_writer->finalise(result);
+
+  proc.report_run_statistics();
 
   if (Msg::verbosity >= Msg::Verbosity::verbose) {
     double ps_eff {1.0};
@@ -582,7 +596,6 @@ void Generator::evaluate_points(Event_handle& _evt)
     const double duration {timer.elapsed()};
     phase_space_weights_duration += duration;
     phase_space_duration += duration;
-
   }
   pdf_and_alpha_s.update_weights(_evt, proc);
   if (proc.ps_generator().is_host_only()) {
@@ -651,7 +664,7 @@ void Generator::reset_timing() const
   recursion_duration = 0.0;
   phase_space_duration = 0.0;
   evaluate_points_duration = 0.0;
-  fill_momenta_duration = 0.0;
+  fill_momenta_and_weights_duration = 0.0;
   phase_space_weights_duration = 0.0;
   bg.reset_timing();
   cuts.reset_timing();

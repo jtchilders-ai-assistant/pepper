@@ -1,4 +1,4 @@
-
+#include "Kokkos_Core.hpp"
 #include "generator.h"
 #include "mpi.h"
 #include "paths.h"
@@ -7,7 +7,6 @@
 #include "settings.h"
 #include "sm.h"
 #include "timing.h"
-#include "Kokkos_Core.hpp"
 #include <cstdlib>
 #include <fstream>
 
@@ -42,11 +41,13 @@ void run_generator(Settings& s)
   timer.reset();
   gen.generate_batches(s.n_batches);
 #if PEPPER_TIMING_ENABLED
-  const double event_gen_time {timer.elapsed()};
-  const auto event_gen_time_per_event {event_gen_time / (s.n_batches * s.batch_size)};
-  register_duration({Task::Event_generation}, event_gen_time);
-  INFO("Time per event: ", event_gen_time_per_event, "s (",
-       3600.0 / event_gen_time_per_event, " events per hour)");
+  if (s.batch_size * s.n_batches > 0) {
+    const double event_gen_time {timer.elapsed()};
+    const auto event_gen_time_per_event {event_gen_time / (s.n_batches * s.batch_size)};
+    register_duration({Task::Event_generation}, event_gen_time);
+    INFO("Time per event: ", event_gen_time_per_event, "s (",
+         3600.0 / event_gen_time_per_event, " events per hour)");
+  }
 #endif
 }
 
@@ -57,7 +58,6 @@ int main(int argc, char* argv[])
   Timing::initialise();
   Timer timer;
 
-
   Settings s;
   s.read(argc, argv);
   Msg::configure(s);
@@ -66,8 +66,9 @@ int main(int argc, char* argv[])
     Msg::print_banner();
 
   STATUS("Prepare parallel execution ...");
-  if (Mpi::n_ranks() > 1)
-    INFO(Mpi::n_ranks(), " MPI ranks join the swarm");
+  const int n_ranks {Mpi::n_ranks()};
+  if (n_ranks > 1)
+    INFO(n_ranks, " MPI ranks join the swarm");
   VERBOSE("Done");
 
   run_generator(s);

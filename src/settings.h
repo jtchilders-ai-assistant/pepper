@@ -16,6 +16,8 @@ struct Phase_space_settings {
     int n_s_channels {99};
     int start_vegas_bins {100};
     int max_vegas_bins {100};
+    bool should_optimize {true};
+    double beta {1.0};
   };
 
   struct Warmup_settings {
@@ -34,8 +36,8 @@ struct Phase_space_settings {
   std::string cache_path {"pepper_cache"};
   bool integration_info_output_enabled {false};
   bool helicity_integrator_enabled {true};
-  Warmup_settings optimisation {10, 1e4, 1.0, true};
-  Warmup_settings integration {3, 1e4, 1.0, false};
+  Warmup_settings optimisation {10, 5e3, 1.44, true};
+  Warmup_settings integration {3, 6e4, 1.0, false};
 };
 
 // user options (set to their default values)
@@ -69,8 +71,10 @@ struct Settings {
   // events settings
   std::string event_output_path {""};
   bool event_output_disabled {false};
+  bool lhef_event_output_enabled {false};
   bool zero_weight_event_output_enabled {false};
   bool unweighting_disabled {false};
+  bool leading_colour_flow_output_enabled {true};
 
   // phase-space settings
   Phase_space_settings phase_space_settings;

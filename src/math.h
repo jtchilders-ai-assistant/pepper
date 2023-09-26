@@ -72,9 +72,6 @@ struct MC_result {
   // instead to print the data on one line, without any formatting
   friend std::ostream& operator<<(std::ostream& os, const MC_result&);
 
-  // return json formated string for writing
-  std::string get_json(const MC_result&);
-
   // a raw printing wrapper; this is never instantiated explicitly, but only
   // used via the public raw() member function defined below
   struct Raw_printer {

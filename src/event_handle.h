@@ -1,8 +1,12 @@
 #ifndef PEPPER_EVENT_DATA_H
 #define PEPPER_EVENT_DATA_H
 
-#include "config.h"
 
+#include "compiler_warning_macros.h"
+PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
+#include "bitmask/bitmask.h"
+PEPPER_SUPPRESS_COMMON_WARNINGS_POP
+#include "config.h"
 #include "cvec4.h"
 #include "helicity_configurations.h"
 #include "event_data.h"
@@ -14,6 +18,18 @@
 #define HELICITY_BLOCK_SIZE 32
 
 class Process;
+
+enum class Event_data_component { me = 1 };
+BITMASK_DEFINE_MAX_ELEMENT(Event_data_component, me)
+using Event_data_components = bitmask::bitmask<Event_data_component>;
+
+namespace detail{
+  template <typename T>
+  void configure_momentum_storage(T&);
+  
+  template <typename T>
+  void configure_me_storage(T&);
+}
 
 class Event_handle {
 
@@ -35,8 +51,8 @@ public:
   int n_nonzero() const;
   void apply_weight_prefactor(double);
 
-  int flav_channel(const int& evt) const { return flav_channels[evt]; }
-  void set_flav_channel(const int& evt, const int& i) { flav_channels[evt] = i; }
+  int flav_channel(const int& evt) const { return host.flav_channels[evt]; }
+  void set_flav_channel(const int& evt, const int& i) { host.flav_channels[evt] = i; }
 
   void reset_me(int perm);
   void reset_alt_me(int perm);
@@ -54,94 +70,32 @@ public:
   void debug_c(const int& evt) const;
   void debug_internal_c(const int& evt) const;
   void debug_me(const int& evt) const;
+  
+  void add_required_nonzero_event_data_components(Event_data_component c)
+  {
+    required_nonzero_event_data_components |= c;
+  }
 
   void pull_evt() const {
-   pull_random_numbers_from_device();
-   pull_momenta_from_device();
-   pull_weights_from_device();
-   pull_currents_from_device();
-   pull_helicities_from_device();
-   pull_internal_momenta_from_device();
-   pull_internal_particles_from_device();
-   pull_me2_from_device();
-   pull_scales_from_device();
-   pull_active_helicity_configuration_indexes_from_device();
-   pull_x12_from_device();
+    pull_random_numbers_from_device();
+    pull_momenta_from_device();
+    pull_weights_from_device();
+    pull_currents_from_device();
+    pull_helicities_from_device();
+    pull_internal_momenta_from_device();
+    pull_internal_particles_from_device();
+    pull_me2_from_device();
+    pull_me2_components_from_device();
+    pull_scales_from_device();
+    pull_active_helicity_configuration_indexes_from_device();
+    pull_x12_from_device();
   }
 
-  void pull_nonzero_events_from_device()  const {
-    
-    // zero out host side arrays
-    Kokkos::deep_copy(host.e,0.);
-    Kokkos::deep_copy(host.px,0.);
-    Kokkos::deep_copy(host.py,0.);
-    Kokkos::deep_copy(host.pz,0.);
-    Kokkos::deep_copy(host.w,0.);
-    Kokkos::deep_copy(host.me2,0.);
+  void pull_nonzero_events_from_device();
+  
+  template<typename buffer_type,typename host_type>
+  void copy_buffer(const buffer_type& dev_buffer,const host_type& host_obj,const int& num_nonzero) const;
 
-    // Remove events that have a zero weight and Copy over events with a non-zero
-    // weight. Note that the host data will be garbage beyond the number of
-    // non-zero events.
-
-    // count number of non-zero entries
-    int num_nonzero = n_nonzero();
-
-    // create buffers to hold non-zero values on device side
-    Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_me2(Kokkos::ViewAllocateWithoutInitializing("buffer_me2"),num_nonzero);
-    Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_w(Kokkos::ViewAllocateWithoutInitializing("buffer_w"),num_nonzero);
-    Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_e(Kokkos::ViewAllocateWithoutInitializing("buffer_e"),num_nonzero,host.e.extent(1));
-    Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_px(Kokkos::ViewAllocateWithoutInitializing("buffer_px"),num_nonzero,host.px.extent(1));
-    Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_py(Kokkos::ViewAllocateWithoutInitializing("buffer_py"),num_nonzero,host.py.extent(1));
-    Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_pz(Kokkos::ViewAllocateWithoutInitializing("buffer_pz"),num_nonzero,host.pz.extent(1));
-    
-    // counter for inside parallel reduce
-    Kokkos::View<int> counter("counter");
-    int num_elements = 0;
-    const auto& devdata = device;
-    // shared counter that returns sum
-    Kokkos::parallel_reduce(devdata.w.extent(0), KOKKOS_LAMBDA(const int& i, int& sum) {
-      if(devdata.w(i) != 0 && devdata.me2(i) != 0) {
-        unsigned int idx = Kokkos::atomic_fetch_add(&counter(),1);
-        if(idx<d_buffer_w.extent(0)) {
-          d_buffer_w(idx) = devdata.w(i);
-          d_buffer_me2(idx) = devdata.me2(i);
-          
-          for(unsigned int j=0;j<d_buffer_e.extent(1);++j){
-            d_buffer_e(idx,j)  = devdata.e(i,j);
-            d_buffer_px(idx,j) = devdata.px(i,j);
-            d_buffer_py(idx,j) = devdata.py(i,j);
-            d_buffer_pz(idx,j) = devdata.pz(i,j);
-          }
-        }
-        sum++;
-      }
-    }, num_elements);
-
-    const auto h_me2 = Kokkos::subview(host.me2,Kokkos::make_pair(0,num_nonzero));
-    Kokkos::deep_copy(h_me2,d_buffer_me2);
-    const auto h_w = Kokkos::subview(host.w,Kokkos::make_pair(0,num_nonzero));
-    Kokkos::deep_copy(h_w,d_buffer_w);
-
-    // option 1
-    const auto h_e  = Kokkos::subview(host.e,Kokkos::make_pair(0,num_nonzero),Kokkos::ALL);
-    const auto h_px = Kokkos::subview(host.px,Kokkos::make_pair(0,num_nonzero),Kokkos::ALL);
-    const auto h_py = Kokkos::subview(host.py,Kokkos::make_pair(0,num_nonzero),Kokkos::ALL);
-    const auto h_pz = Kokkos::subview(host.pz,Kokkos::make_pair(0,num_nonzero),Kokkos::ALL);
-    Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout, Kokkos::HostSpace> tmp_e("tmp_e",d_buffer_e.extent(0),d_buffer_e.extent(1));
-    Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout, Kokkos::HostSpace> tmp_px("tmp_px",d_buffer_px.extent(0),d_buffer_px.extent(1));
-    Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout, Kokkos::HostSpace> tmp_py("tmp_py",d_buffer_py.extent(0),d_buffer_py.extent(1));
-    Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout, Kokkos::HostSpace> tmp_pz("tmp_pz",d_buffer_pz.extent(0),d_buffer_pz.extent(1));
-    Kokkos::deep_copy(Kokkos::DefaultExecutionSpace(), tmp_e,  d_buffer_e);
-    Kokkos::deep_copy(Kokkos::DefaultExecutionSpace(), tmp_px, d_buffer_px);
-    Kokkos::deep_copy(Kokkos::DefaultExecutionSpace(), tmp_py, d_buffer_py);
-    Kokkos::deep_copy(Kokkos::DefaultExecutionSpace(), tmp_pz, d_buffer_pz);
-    Kokkos::DefaultExecutionSpace().fence("pull_nonzero_events_from_device");
-    Kokkos::deep_copy(h_e,  tmp_e);
-    Kokkos::deep_copy(h_px, tmp_px);
-    Kokkos::deep_copy(h_py, tmp_py);
-    Kokkos::deep_copy(h_pz, tmp_pz);
-
-  }
   void pull_random_numbers_from_device() const  {Kokkos::deep_copy(host._r,device._r);};
   void pull_weights_from_device() const  {Kokkos::deep_copy(host.w,device.w);};
   void pull_x12_from_device() const {
@@ -172,6 +126,10 @@ public:
   };
   void pull_me2_from_device() const  {
     Kokkos::deep_copy(host.me2,device.me2);
+  };
+  void pull_me2_components_from_device() const {
+    Kokkos::deep_copy(host.me_real,device.me_real);
+    Kokkos::deep_copy(host.me_imag,device.me_imag);
   };
   void pull_internal_particles_from_device() const  {
     Kokkos::deep_copy(host.ptcl,device.ptcl);
@@ -225,18 +183,21 @@ public:
 
   Event_data<Kokkos::DefaultExecutionSpace::memory_space> device;
   Event_data<Kokkos::HostSpace> host;
-
-private:
-  // void initialise_host_data(const Process&, const Helicity_settings&,
-  //                           int _batch_size, int n_phase_space_random_numbers);
-  // void initialise_device_data(const Process&, const Helicity_settings&);
-  // void copy_device_data(const Event_handle&);
-
-  // Flavour channels (host only)
-  std::vector<int> flav_channels;
+  
+  // The data we need for the downstream processing of nonzero events. At the
+  // moment, this is only needed to steer what data is copied when calling
+  // pull_nonzero_events_from_device. Note that momenta, weights and squared
+  // matrix elements are always considered to be required.
+  Event_data_components required_nonzero_event_data_components;
 };
 
 namespace detail {
+
+template<typename view_type>
+void resize_and_init(view_type& view,const int& size,const double init){
+  Kokkos::resize(view,size);
+  Kokkos::deep_copy(view,init);
+}
 
 template <typename T>
 void configure_helicity_state_counts(T& data,
@@ -255,11 +216,15 @@ void configure_helicity_state_counts(T& data,
 template <typename T>
 void configure_weight_and_me2_storage(T& data)
 {
-  Kokkos::resize(data.w,data.batch_size);
-  Kokkos::deep_copy(data.w,1.0);
-  // data.me2.resize(data.batch_size, 1.0);
-  Kokkos::resize(data.me2,data.batch_size);
-  Kokkos::deep_copy(data.me2,1.0);
+  resize_and_init(data.w,data.batch_size,1.0);
+  resize_and_init(data.me2,data.batch_size,1.0);
+}
+
+template <typename T>
+void configure_flavour_channel_storage(T& data)
+{
+  Kokkos::resize(data.flav_channels,data.batch_size);
+  Kokkos::deep_copy(data.flav_channels,0.0);
 }
 
 template <typename T>
@@ -281,12 +246,16 @@ void configure_momentum_storage(T& data)
 {
   Kokkos::resize(data.e,
       data.batch_size, (data.n_internal_states + data.n_external_states));
+  Kokkos::deep_copy(data.e,0.0);
   Kokkos::resize(data.px,
       data.batch_size, (data.n_internal_states + data.n_external_states));
+  Kokkos::deep_copy(data.px,0.0);
   Kokkos::resize(data.py,
       data.batch_size, (data.n_internal_states + data.n_external_states));
+  Kokkos::deep_copy(data.py,0.0);
   Kokkos::resize(data.pz,
       data.batch_size, (data.n_internal_states + data.n_external_states));
+  Kokkos::deep_copy(data.pz,0.0);
 }
 
 template <typename T>
@@ -311,20 +280,24 @@ template <typename T> void configure_current_storage(T& data)
                  (data.n_internal_states + data.n_external_helicity_states));
 }
 
+template <typename T> void configure_me_storage(T& data)
+{
+  Kokkos::resize(data.me_real,data.batch_size,data.n_me);
+  Kokkos::deep_copy(data.me_real,0.0);
+  Kokkos::resize(data.me_imag,data.batch_size,data.n_me);
+  Kokkos::deep_copy(data.me_imag,0.0);
+}
+
 template <typename T>
 void configure_storage(T& data, const Helicity_treatment hel_treatment)
 {
   // Random numbers for sampling momenta
   int n_random_numbers {data.batch_size * data.n_phase_space_random_numbers};
-  // TODO: Make the following two dependent on the unweighting_disabled and
-  // Process::summing_enabled settings.
   // Random numbers for unweighting
   // TODO: Make this dependent on the unweighting_disabled setting.
   n_random_numbers += data.batch_size;
-  // Random number for process selection
-  n_random_numbers += 1;
-  // Random number for flavour process channel selection
-  n_random_numbers += 1;
+  // Random numbers for flavour process channel selection
+  n_random_numbers += data.batch_size;
   // Optionally add one random number for helicity sampling
   if (hel_treatment == Helicity_treatment::sampled)
     n_random_numbers += data.n_helicity_blocks;
@@ -332,9 +305,7 @@ void configure_storage(T& data, const Helicity_treatment hel_treatment)
   Kokkos::deep_copy(data._r,-1);
 
   configure_momentum_storage(data);
-
-  // Longitudinal momentum fractions
-  detail::configure_x12_storage(data);
+  configure_x12_storage(data);
 
   // Kinematic information (redundant, but we need some scratch storage for
   // calculations)
@@ -342,9 +313,7 @@ void configure_storage(T& data, const Helicity_treatment hel_treatment)
   Kokkos::resize(data.phi,data.batch_size,(data.n_ptcl - 2));
 
   configure_current_storage(data);
-
-  Kokkos::resize(data.me_real,data.batch_size,data.n_me);
-  Kokkos::resize(data.me_imag,data.batch_size,data.n_me);
+  configure_me_storage(data);
 }
 
 template <typename T>

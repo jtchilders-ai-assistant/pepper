@@ -13,6 +13,7 @@ namespace detail {
 
 using Duration_tree = tree<std::pair<Task, double>>;
 Duration_tree durations;
+bool initialised {false};
 
 std::string to_string(Task t)
 {
@@ -31,18 +32,20 @@ std::string to_string(Task t)
     return "Phase space";
   case Task::Cuts:
     return "Cuts";
-  case Task::Momenta:
-    return "Momenta";
-  case Task::Phase_space_weights:
-    return "Weights";
+  case Task::Momenta_and_weights:
+    return "Fill momenta and weights";
+  case Task::Update_weights:
+    return "Update weights";
   case Task::Output:
     return "Output";
   case Task::Hdf5_write:
     return "HDF5 write";
   case Task::Recursion:
     return "Recursion";
-  case Task::Preparation:
-    return "Preparation";
+  case Task::Momenta_preparation:
+    return "Momenta preparation";
+  case Task::Currents_preparation:
+    return "Currents preparation";
   case Task::Internal_currents_reset:
     return "Internal currents reset";
   case Task::Internal_particle_information_reset:
@@ -57,6 +60,10 @@ std::string to_string(Task t)
     return "External state construction";
   case Task::Pdf_and_alpha_s:
     return "PDF and AlphaS evaluation";
+  case Task::Pdf:
+    return "PDF";
+  case Task::Alpha_s:
+    return "AlphaS";
   case Task::Rng:
     return "Random number generation";
   case Task::Hdf5_close:
@@ -75,16 +82,21 @@ void Timing::initialise()
 {
   // insert root node
   durations.insert(durations.begin(), std::make_pair(Task::Pepper, 0.0));
+  initialised = true;
 }
 
 void Timing::finalise(double duration)
 {
+  if (!initialised)
+    return;
   // insert total time into root node
   durations.begin()->second = duration;
 }
 
 void Timing::register_duration(const std::vector<Task>& labels, double duration)
 {
+  if (!initialised)
+    return;
   Duration_tree::iterator parent {durations.begin()};
   for (const auto& label : labels) {
     // find child with this label
@@ -104,9 +116,10 @@ void Timing::register_duration(const std::vector<Task>& labels, double duration)
   parent->second = duration;
 }
 
-
 void Timing::print_durations(std::ostream& out)
 {
+  if (!initialised)
+    return;
   // determine maximum label column width
   int label_column_width {0};
   for (auto it = detail::durations.begin(); it != detail::durations.end();

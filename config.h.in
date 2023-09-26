@@ -7,6 +7,7 @@
 #cmakedefine01 MPI_FOUND
 #cmakedefine01 Chili_FOUND
 #cmakedefine01 LHAPDF_FOUND
+#cmakedefine01 CUDA_LHAPDF_FOUND
 
 #cmakedefine01 FORCE_HOST_RNG
 #cmakedefine01 VCL_ENABLED

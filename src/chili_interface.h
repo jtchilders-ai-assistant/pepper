@@ -24,9 +24,8 @@ struct Cuts_data;
 class Chili : public Phase_space_generator {
 public:
   Chili(const Flavour_process&, const Settings&);
-  ~Chili() override;
 
-  void fill_momenta(Event_handle&) const override;
+  void fill_momenta_and_weights(Event_handle&) const override;
   void update_weights(Event_handle&) const override;
 
   // methods to train the integrator, i.e. optimise vegas grids and channel
@@ -34,7 +33,9 @@ public:
   void add_training_data(Event_handle&) override;
   void optimise() override;
   void stop_optimisation() override;
-  
+
+  void report_run_statistics(const Flavour_process&) override;
+
   bool is_host_only() const override { return true; }
   void reset_rng() override;
 
@@ -42,12 +43,7 @@ public:
   void read_from_cache(const std::string& procname) override;
 
 private:
-  // TODO: we can probably use a reference to the proc particle container
-  std::vector<int> particles;
-
-  // helper functions to create necessary chili objects
-  void set_model_masses(chili::Model&);
-  chili::Cuts init_cuts(const detail::Cuts_data&, const chili::Model&);
+  int n_ptcl;
 
   // methods to handle chili Multichannel
   size_t n_channels() const { return integrator.NChannels(); }
@@ -66,14 +62,15 @@ private:
   int seed_offset;
 
   // 'working' vector
+  mutable std::vector<chili::FourVector> current_point;
   mutable std::vector<double> train_data;
 
   // need to remember this per point
-  mutable std::vector<int> ichannel;
+  mutable std::vector<size_t> ichannel;
   mutable std::vector<double> ps_weight;
   mutable std::vector<std::vector<double>> rans;
   mutable std::vector<std::vector<double>> densities;
-  
+
   // diagnostics
   mutable int n_nonfinite_weight_occurrences {0};
 };

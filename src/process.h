@@ -11,6 +11,8 @@
 #include "utilities.h"
 #include <memory>
 
+struct Rng;
+
 class Process {
 
 public:
@@ -51,6 +53,7 @@ public:
   int n_ptcl() const { return n; };
   int n_lepton_pairs() const { return procs.front().n_lepton_pairs(); };
   int max_n_perm() const;
+  int max_n_perm_qcd() const;
   // max. no. of active helicities across all flavour process groups
   int max_n_active_helicities() const;
   // no. of active helicity summed over all flavour process groups
@@ -104,24 +107,29 @@ public:
 
   void full_reset();
   void reset();
-  bool advance(Event_handle&);
+  bool advance(Event_handle&, Rng&);
 
   bool summing_enabled() const { return _summing_enabled; }
   void set_summing_enabled(bool flag) { _summing_enabled = flag; }
 
   int current() const { return _current; }
   Flavour_process& current_flavour_process() { return procs[_current]; }
+  const Flavour_process& current_flavour_process() const { return procs[_current]; }
   int n_procs() const { return _n_procs; }
 
   const Flavour_process& operator[](int i) { return procs[i]; }
   const Flavour_process& operator[](int i) const { return procs[i]; }
 
-  void set_fixed_momenta(std::vector<Vec4> mom)
+  void set_fixed_momenta(const std::vector<Vec4>& mom)
   {
     for (auto& ps_gen : ps_gens)
       ps_gen->set_fixed_momenta(mom);
   }
 
+  bool has_optimised_active_helicities() const
+  {
+    return !should_optimise_active_helicities;
+  }
   bool is_optimised_for_event_generation() const
   {
     return !should_optimise_event_generation;
@@ -130,6 +138,8 @@ public:
   {
     return !should_optimise_event_unweighting;
   }
+  void start_active_helicity_optimisation();
+  void stop_active_helicity_optimisation();
   void start_optimisation();
   void stop_optimisation();
   void start_integration();
@@ -139,7 +149,8 @@ public:
   void update_iter_stats(int n_trials, int n_passed);
   void update_iter_weights(double weight);
   void add_helicity_training_data_to_flavour_process(int,double);
-
+  void report_run_statistics() const;
+  bool training_has_saturated() const;
   double expected_efficiency() const { return _expected_efficiency; }
 
   // optimisation
@@ -172,6 +183,7 @@ private:
   std::vector<Unweighter> unweighters;
 
   // optimisation
+  bool should_optimise_active_helicities {true};
   bool should_optimise_event_generation {true};
   bool should_optimise_event_unweighting {true};
   double phasespace_efficiency {1.0};

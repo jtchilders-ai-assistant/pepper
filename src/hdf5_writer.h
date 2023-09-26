@@ -19,9 +19,14 @@ public:
   void finalise(const MC_result&) override;
 
   void write_n(const Event_handle&, int n, const MC_result&, long n_nonzero,
-               long n_trials, const Flavour_process&) override;
+               long n_trials, const Process&, Rng&) override;
 
-  bool prints_zero_events() override { return true; }
+  bool prints_zero_events() const override { return true; }
+
+  bool prints_leading_colour_information() const override
+  {
+    return leading_colour_flow_output_enabled;
+  }
 
 
 private:
@@ -38,6 +43,9 @@ private:
   long batch_size;
   long n_batches;
   bool unweighting_disabled;
+  bool leading_colour_flow_output_enabled;
+  std::vector<int> colours;
+  std::vector<int> anticolours;
   double e_cms;
   double ew_alpha;
 

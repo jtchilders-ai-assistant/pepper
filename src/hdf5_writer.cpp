@@ -1,9 +1,11 @@
 #include "hdf5_writer.h"
 #include "config.h"
 #include "event_handle.h"
+#include "fill_leading_colour_information.h"
 #include "mpi.h"
 #include "pdf_and_alpha_s.h"
 #include "process.h"
+#include "rng.h"
 #include "settings.h"
 #include "sm.h"
 #include "timing.h"
@@ -15,10 +17,6 @@
 // "procInfo" data, with the summed cross section of all procs
 #define SHERPA_READIN_COMPAT_MODE 1
 
-#if MPI_FOUND && H5_HAVE_PARALLEL
-#include <mpi.h>
-#endif
-
 using namespace HighFive;
 
 Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
@@ -26,18 +24,19 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
     : batch_size {s.batch_size},
       n_batches {s.n_batches},
       unweighting_disabled {s.unweighting_disabled},
+      leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
       e_cms {s.e_cms},
       ew_alpha {sm.ew.alpha()}
 {
 #if MPI_FOUND && H5_HAVE_PARALLEL
-
-  DEBUG("MPI and HDF5-Parallel found, setting up HDF5 ");
+  INFO("Events will be written collectively in LHEH5 format to \"", filename, "\"");
   HighFive::FileAccessProps props;
   props.add(MPIOFileAccess {MPI_COMM_WORLD, MPI_INFO_NULL});
   props.add(MPIOCollectiveMetadata {});
   file = std::make_unique<File>(filename, File::Overwrite, props);
   transfer_props.add(UseCollectiveIO {});
 #else
+  INFO("Events will be written in LHEH5 format to \"", filename, "\"");
   file = std::make_unique<File>(path_with_rank_info(filename), File::Overwrite);
 #endif
 }
@@ -45,6 +44,8 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
 void Hdf5_writer::initialise(const Process& proc,
                              const Pdf_and_alpha_s& pdf_and_alphas)
 {
+  colours.resize(proc.n_ptcl());
+  anticolours.resize(proc.n_ptcl());
 #if MPI_FOUND && H5_HAVE_PARALLEL
   set_expected_n_nonzero_per_batch(batch_size);
 #else
@@ -58,23 +59,12 @@ void Hdf5_writer::initialise(const Process& proc,
 
 void Hdf5_writer::finalise(const MC_result& result)
 {
-  {
-    const auto data = std::array<double, 2> {result.mean(), result.stddev()};
-    auto data_set =
-        file->createDataSet<double>("generatedResult", DataSpace::From(data));
-    data_set.write(data, transfer_props);
-    const std::vector<std::string> keys {"xSection", "error"};
-    data_set.createAttribute("properties", keys);
-  }
-
-  {
-    const auto data = std::array<long, 2> {result.n_nonzero, result.n_trials};
-    auto data_set =
-        file->createDataSet<long>("generatedCounts", DataSpace::From(data));
-    data_set.write(data, transfer_props);
-    const std::vector<std::string> keys {"nonzero", "trials"};
-    data_set.createAttribute("properties", keys);
-  }
+  const auto data = std::array<double, 2> {result.mean(), result.stddev()};
+  auto data_set =
+      file->createDataSet<double>("generatedResult", DataSpace::From(data));
+  data_set.write(data, transfer_props);
+  const std::vector<std::string> keys {"xSection", "error"};
+  data_set.createAttribute("properties", keys);
 }
 
 void Hdf5_writer::set_expected_n_nonzero_per_batch(double n_nonzero)
@@ -131,7 +121,7 @@ void Hdf5_writer::write_header(const Process& proc,
   }
 
   // write version
-  const auto version_data = std::array<int, 3> {2, 0, 0};
+  const auto version_data = std::array<int, 3> {2, 0, 1};
   auto version_data_set =
       file->createDataSet<int>("version", DataSpace::From(version_data));
   version_data_set.write(version_data, transfer_props);
@@ -161,7 +151,6 @@ void Hdf5_writer::write_header(const Process& proc,
 #if SHERPA_READIN_COMPAT_MODE
   std::vector<std::vector<double>> proc_data(1, std::vector<double>(6, 0));
   proc_data[0][0] = 1;
-  // TODO: put perturbative order here
   proc_data[0][1] = proc.n_ptcl();
   // We do not support NLO processes yet.
   proc_data[0][2] = -1;
@@ -189,7 +178,6 @@ void Hdf5_writer::write_header(const Process& proc,
                                              std::vector<double>(6, 0));
   for (int i {0}; i < n_procs; i++) {
     proc_data[i][0] = i + 1;
-    // TODO: put perturbative order here
     proc_data[i][1] = proc.n_ptcl();
     // We do not support NLO processes yet.
     proc_data[i][2] = -1;
@@ -240,8 +228,7 @@ void Hdf5_writer::write_header(const Process& proc,
 
 void Hdf5_writer::write_n(const Event_handle& evt, int n,
                           const MC_result& mc_result, long n_nonzero,
-                          long n_trials,
-                          const Flavour_process& flav_proc)
+                          long n_trials, const Process& proc, Rng& rng)
 {
   assert(initialised);
 
@@ -263,45 +250,50 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
       // of events that have been zero (in this batch and previous all-zero
       // batches via n_zero_events), all other will just set "trials" to 1.
       const auto n_evt_trials {(i_nonzero == mc_result.n_nonzero - n_nonzero)
-                                ? 1 + n_trials - n_nonzero + n_zero_events
-                                : 1};
+        ? 1 + n_trials - n_nonzero + n_zero_events
+          : 1};
       n_zero_events = 0;
-     
+
       // The start index in the particle
-      // TODO: this seems to assume that we only generate events on a single rank;
-      // the correct index taking into account filling data also from other ranks
-      // is only determined in write_cache(). Do we need to update the field
-      // therein?
       const auto ptcl_start_idx {(n_written_across_all_ranks + evt_cache.size()) *
         n_ptcl_max};
 
       // fill event information
       evt_cache.push_back({
 #if SHERPA_READIN_COMPAT_MODE
-        static_cast<double>(1),
+          static_cast<double>(1),
 #else
-        static_cast<double>(evt.proc_idx + 1),
+          static_cast<double>(evt.host.proc_idx + 1),
 #endif
-        static_cast<double>(evt.host.n_ptcl),
-        static_cast<double>(ptcl_start_idx),
-        static_cast<double>(n_evt_trials),
-        // TODO: Make sure mu2 and alpha_s is stored in evt in the correct
-        // order when using GPU, i.e. double-check the pulling of (non-zero)
-        // events before the write-out.
-        std::sqrt(evt.host.mu2(i)), // muq
-        std::sqrt(evt.host.mu2(i)), // muf
-        std::sqrt(evt.host.mu2(i)), // mur
-        ew_alpha,
-        evt.host.alpha_s(i),
-        evt.host.w(i) * evt.host.me2(i)
-        });
+          static_cast<double>(evt.host.n_ptcl),
+          static_cast<double>(ptcl_start_idx),
+          static_cast<double>(n_evt_trials),
+          // TODO: Make sure mu2 and alpha_s is stored in evt in the correct
+          // order when using GPU, i.e. double-check the pulling of (non-zero)
+          // events before the write-out.
+          std::sqrt(evt.host.mu2(i)), // muq
+          std::sqrt(evt.host.mu2(i)), // muf
+          std::sqrt(evt.host.mu2(i)), // mur
+          ew_alpha,
+          evt.host.alpha_s(i),
+          evt.host.w(i) * evt.host.me2(i)
+          });
+
+      if (leading_colour_flow_output_enabled) {
+        fill_leading_colour_information(evt, i, proc, rng, colours,
+                                        anticolours);
+      }
 
       for (int p {0}; p < evt.host.n_ptcl; ++p) {
-        Ptcl_num ptcl_num {flav_proc.unmapped_ptcl(evt.flav_channel(i), p)};
+        const bool is_incoming {p < 2};
+        Ptcl_num ptcl_num {proc.current_flavour_process().unmapped_ptcl(
+            evt.host.flav_channels(i), p)};
         int mother_p1 {0};
         int mother_p2 {0};
+        int colour {0};
+        int anticolour {0};
         Vec4 mom {evt.host.p(i, p)};
-        if (mom[0] < 0.0) {
+        if (is_incoming) {
           mom *= -1;
         }
         else {
@@ -309,22 +301,27 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
           mother_p1 = 1;
           mother_p2 = 2;
         }
-        const auto& smprops = sm_properties::getInstance();
+        if (leading_colour_flow_output_enabled) {
+          colour = colours[p];
+          anticolour = anticolours[p];
+          if (is_incoming)
+            std::swap(colour, anticolour);
+        }
         ptcl_cache.push_back({
-          static_cast<double>(ptcl_num),
-          1,
-          static_cast<double>(mother_p1),
-          static_cast<double>(mother_p2),
-          0,
-          0,
-          mom[1],
-          mom[2],
-          mom[3],
-          mom[0],
-          smprops.hmass(ptcl_num),
-          0,
-          2 * spin(ptcl_num)
-        });
+            static_cast<double>(ptcl_num),
+            1,
+            static_cast<double>(mother_p1),
+            static_cast<double>(mother_p2),
+            static_cast<double>(colour),
+            static_cast<double>(anticolour),
+            mom[1],
+            mom[2],
+            mom[3],
+            mom[0],
+            sm_properties::getInstance().hmass(ptcl_num),
+            0,
+            2 * spin(ptcl_num)
+            });
       }
       i_nonzero++;
 

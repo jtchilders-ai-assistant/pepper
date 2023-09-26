@@ -24,8 +24,11 @@ BG_recursion::~BG_recursion()
 {
   using namespace Timing;
   register_duration(
-      {Task::Event_generation, Task::Recursion, Task::Preparation},
-      prepare_duration);
+      {Task::Event_generation, Task::Recursion, Task::Momenta_preparation},
+      prepare_momenta_duration);
+  register_duration(
+      {Task::Event_generation, Task::Recursion, Task::Currents_preparation},
+      prepare_currents_duration);
   register_duration(
       {Task::Event_generation, Task::Recursion, Task::Internal_currents_reset},
       reset_internal_currents_duration);
@@ -55,10 +58,14 @@ void BG_recursion::prepare(Event_handle& evt,
   const auto& dd = d_data;
   const auto& smprops = sm_properties::getInstance();
   RUN_KERNEL(prepare_momenta_kernel, evt, perm_idx, _perm, perm_size, dd);
+  Kokkos::fence("BG_recursion::prepare:prepare_momenta_kernel");
+  prepare_momenta_duration += timer.elapsed();
+
+  timer.reset();
   RUN_KERNEL(prepare_currents_kernel, evt, perm_idx,
              should_resolve_helicity, _perm, perm_size, dd, smprops);
-  Kokkos::fence("BG_recursion::prepare");
-  prepare_duration += timer.elapsed();
+  Kokkos::fence("BG_recursion::prepare:prepare_currents_kernel");
+  prepare_currents_duration += timer.elapsed();
 }
 
 void BG_recursion::reset_internal_currents(Event_handle& evt)

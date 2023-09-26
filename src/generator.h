@@ -76,9 +76,8 @@ private:
   mutable double evaluate_points_duration {0.0};
   mutable double recursion_duration {0.0};
   mutable double phase_space_duration {0.0};
-  mutable double fill_momenta_duration {0.0};
+  mutable double fill_momenta_and_weights_duration {0.0};
   mutable double phase_space_weights_duration {0.0};
-
 
   bool diagnostic_output_enabled;
 };

@@ -1,6 +1,6 @@
-if (NOT VCL_DISABLED)
+set(VCL_ENABLED FALSE)
 
-  set(VCL_ENABLED FALSE)
+if (NOT VCL_DISABLED)
 
   if (CUDA_FOUND)
 
@@ -22,6 +22,5 @@ if (NOT VCL_DISABLED)
 else()
 
   message(STATUS "This build will not use VCL support (disabled by user).")
-  set(VCL_ENABLED 0)
 
 endif()

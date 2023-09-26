@@ -9,10 +9,11 @@ class Flavour_process;
 class Pdf_and_alpha_s;
 class Process;
 struct MC_result;
+struct Rng;
 struct Settings;
 struct SM_parameters;
 
-enum class Event_output_format { none, debug, hepmc3, hdf5 };
+enum class Event_output_format { none, debug, hepmc3, lhef, hdf5 };
 
 class Event_writer {
 
@@ -30,14 +31,16 @@ public:
   // and the number of trials of this batch (potentially including previous
   // all-zero batches).
   virtual void write_n(const Event_handle&, int n, const MC_result&,
-                       long n_nonzero, long n_trials, const Flavour_process&) = 0;
+                       long n_nonzero, long n_trials, const Process&, Rng&) = 0;
 
-  virtual bool prints_zero_events() = 0;
+  virtual bool prints_zero_events() const { return false; };
+  virtual bool prints_leading_colour_information() const { return false; };
 };
 
 std::unique_ptr<Event_writer> create_event_writer(const Settings&,
                                                   const SM_parameters&);
 
+std::string path_with_rank_pattern(const std::string&);
 std::string path_with_rank_info(const std::string&);
 
 #endif

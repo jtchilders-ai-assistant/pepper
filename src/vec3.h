@@ -8,7 +8,7 @@
 
 struct Vec3 : std::array<double, 3> {
   KOKKOS_INLINE_FUNCTION
-  double abs() const { return sqrt(Vec3::abs2()); };
+  double abs() const { return Kokkos::sqrt(Vec3::abs2()); };
   KOKKOS_INLINE_FUNCTION 
   double abs2() const { return (*this) * (*this); };
   KOKKOS_INLINE_FUNCTION 
@@ -19,7 +19,6 @@ struct Vec3 : std::array<double, 3> {
     (*this)[2] /= rhs;
     return *this;
   };
-
   KOKKOS_INLINE_FUNCTION
   Vec3& operator*=(double rhs)
   {
@@ -52,7 +51,6 @@ struct Vec3 : std::array<double, 3> {
   {
     return lhs[0] * rhs[0] + lhs[1] * rhs[1] + lhs[2] * rhs[2];
   };
-
   KOKKOS_INLINE_FUNCTION
   friend Vec3 operator*(Vec3 lhs, double rhs) { return lhs *= rhs; }
 
@@ -72,14 +70,6 @@ struct Vec3 : std::array<double, 3> {
     const double pz = (*this)[0]*rhs[1] - (*this)[1]*rhs[0];
     return {px,py,pz};
   };
-  KOKKOS_INLINE_FUNCTION
-  double P() const {
-    return sqrt(P2());
-  }
-  KOKKOS_INLINE_FUNCTION
-  double P2() const {
-    return (*this)[0]*(*this)[0]+(*this)[1]*(*this)[1]+(*this)[2]*(*this)[2];
-  }
 };
 
 #endif

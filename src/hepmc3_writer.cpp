@@ -1,8 +1,10 @@
 #include "hepmc3_writer.h"
 #include "event_handle.h"
+#include "fill_leading_colour_information.h"
 #include "flavour_process.h"
 #include "pdf_and_alpha_s.h"
 #include "process.h"
+#include "rng.h"
 #include "utilities.h"
 
 #include "HepMC3/GenParticle.h"
@@ -24,21 +26,33 @@ enum class Hepmc3_particle_status {
 
 using namespace HepMC3;
 
-Hepmc3_writer::Hepmc3_writer(const std::string& _filepath, const Settings& s)
-    : e_cms {s.e_cms},
+Hepmc3_writer::Hepmc3_writer(const std::string& _filepath, const Settings& s,
+                             const SM_parameters& sm)
+    : leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
+      e_cms {s.e_cms},
+      ew_alpha {sm.ew.alpha()},
       filepath {path_with_rank_info(_filepath)}
 {
+  INFO("Events will be written in Asciiv3 format to \"",
+       path_with_rank_pattern(_filepath), "\"");
 }
 
-Hepmc3_writer::Hepmc3_writer(std::ostream& _stream, const Settings& s)
-    : e_cms {s.e_cms},
+Hepmc3_writer::Hepmc3_writer(std::ostream& _stream, const Settings& s,
+                             const SM_parameters& sm)
+    : leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
+      e_cms {s.e_cms},
+      ew_alpha {sm.ew.alpha()},
       stream {&_stream}
 {
+  INFO("Events will be written in Asciiv3 format to stdout");
 }
 
 void Hepmc3_writer::initialise(const Process& proc,
                                const Pdf_and_alpha_s& pdf_and_alphas)
 {
+  colours.resize(proc.n_ptcl());
+  anticolours.resize(proc.n_ptcl());
+
   assert(stream != nullptr || !filepath.empty());
   if (stream != nullptr) {
     initialise_ascii_writer(*stream);
@@ -81,17 +95,15 @@ void Hepmc3_writer::finalise(const MC_result&)
   gen_run_info.reset();
 }
 
-void Hepmc3_writer::write_n(const Event_data& evt, int n,
+void Hepmc3_writer::write_n(const Event_handle& evt, int n,
                             const MC_result& mc_result, int n_nonzero,
-                            int n_trials,
-                            const Flavour_process& flav_proc)
+                            int n_trials, const Process& proc, Rng& rng)
 {
-  assert(initialised);
-  const int batch_size {evt.batch_size()};
+  const int batch_size {evt.host.batch_size};
   long i_nonzero {static_cast<int>(mc_result.n_nonzero - n_nonzero)};
   for (int i {0}; i < n; ++i) {
 
-    if (evt.w(i) == 0.0)
+    if (evt.host.w(i) == 0.0)
       continue;
 
     GenEvent gen_evt {gen_run_info, Units::GEV, Units::MM};
@@ -103,14 +115,15 @@ void Hepmc3_writer::write_n(const Event_data& evt, int n,
                                  ? 1 + n_trials - n_nonzero
                                  : 1};
 
-    gen_evt.weights() = {evt.w(i) * evt.me2(i), static_cast<double>(n_evt_trials)};
+    gen_evt.weights() = {evt.host.w(i) * evt.host.me2(i),
+                         static_cast<double>(n_evt_trials)};
 
     // If there are beams, add them and their vertices (which will connect each
-    // beam with their respective incoming parton of the hard scattering vertex).
-    // NOTE: In HepMC3.2.6, it matters if the beams and beam vertices are set up
-    // before or after the hard scattering below; the HepMC3 Asciiv3 reader
-    // seems to be sensitive on the ordering of the objects and crashes if the
-    // beams are set up last.
+    // beam with their respective incoming parton of the hard scattering
+    // vertex). NOTE: In HepMC3.2.6, it matters if the beams and beam vertices
+    // are set up before or after the hard scattering below; the HepMC3 Asciiv3
+    // reader seems to be sensitive on the ordering of the objects and crashes
+    // if the beams are set up last.
     std::array<GenVertexPtr, 2> beam_vertices;
     for (int p {0}; p < 2; ++p) {
       if (beams[p] != NO_PTCL) {
@@ -132,21 +145,25 @@ void Hepmc3_writer::write_n(const Event_data& evt, int n,
       }
     }
 
+    if (leading_colour_flow_output_enabled) {
+      fill_leading_colour_information(evt, i, proc, rng, colours, anticolours);
+    }
+
     // Add a hard scattering (or "ME") vertex and its incoming and outgoing
     // particles; if there are beam vertices, we are also connect the incoming
     // particles to them.
     GenVertexPtr gen_me_vertex {std::make_shared<GenVertex>()};
-    for (int p {0}; p < evt.n_ptcl(); ++p) {
-
+    gen_evt.add_vertex(gen_me_vertex);
+    for (int p {0}; p < evt.host.n_ptcl; ++p) {
       const bool is_incoming {p < 2};
 
       // create particle
-      FourVector hepmc3_mom {evt.px(i, p), evt.py(i, p), evt.pz(i, p),
-                             evt.e(i, p)};
+      FourVector hepmc3_mom {evt.host.px(i, p), evt.host.py(i, p), evt.host.pz(i, p),
+                             evt..hoste(i, p)};
       if (is_incoming) {
         hepmc3_mom *= -1.0;
       }
-      Ptcl_num ptcl_num {flav_proc.unmapped_ptcl(evt.flav_channel(i), p)};
+      Ptcl_num ptcl_num {proc.current_flavour_process().unmapped_ptcl(evt.host.flav_channels(i), p)};
       int status {static_cast<int>(
           (is_incoming) ? Hepmc3_particle_status::documentation
                         : Hepmc3_particle_status::undecayed_physical)};
@@ -162,8 +179,18 @@ void Hepmc3_writer::write_n(const Event_data& evt, int n,
       else {
         gen_me_vertex->add_particle_out(ptcl);
       }
+      if (leading_colour_flow_output_enabled) {
+        int colour {colours[p]};
+        int anticolour {anticolours[p]};
+        if (is_incoming)
+          std::swap(colour, anticolour);
+        // NOTE: attributes should be set after adding the particles to the
+        // event
+        ptcl->add_attribute("flow1", std::make_shared<IntAttribute>(colour));
+        ptcl->add_attribute("flow2",
+                            std::make_shared<IntAttribute>(anticolour));
+      }
     }
-    gen_evt.add_vertex(gen_me_vertex);
 
     // add current cross section
     if (i == batch_size - 1) {
@@ -171,9 +198,9 @@ void Hepmc3_writer::write_n(const Event_data& evt, int n,
           std::make_shared<GenCrossSection>();
       // note that we fill xs, err = -1.0 for auxiliary weights
       cross_section->set_cross_section(
-          std::vector<double>{mc_result.mean(), -1.0},
-          std::vector<double>{mc_result.stddev(), -1.0},
-          mc_result.n_trials, mc_result.n_nonzero);
+          std::vector<double> {mc_result.mean(), -1.0},
+          std::vector<double> {mc_result.stddev(), -1.0}, mc_result.n_trials,
+          mc_result.n_nonzero);
       gen_evt.add_attribute("GenCrossSection", cross_section);
     }
 
@@ -181,13 +208,13 @@ void Hepmc3_writer::write_n(const Event_data& evt, int n,
     if (beams[0] != NO_PTCL) {
       for (int p {0}; p < 2; ++p) {
         gen_pdf_info->parton_id[p] =
-            flav_proc.unmapped_ptcl(evt.flav_channel(i), p);
+            proc.current_flavour_process().unmapped_ptcl(evt.host.flav_channels(i), p);
         // TODO: fill xf fields with actual value of x * f(x)
         gen_pdf_info->xf[p] = -1.0;
       }
-      gen_pdf_info->x[0] = evt.x1(i);
-      gen_pdf_info->x[1] = evt.x2(i);
-      gen_pdf_info->scale = evt.mu2(i);
+      gen_pdf_info->x[0] = evt.host.x1(i);
+      gen_pdf_info->x[1] = evt.host.x2(i);
+      gen_pdf_info->scale = evt.host.mu2(i);
       gen_evt.set_pdf_info(gen_pdf_info);
     }
 
@@ -197,3 +224,4 @@ void Hepmc3_writer::write_n(const Event_data& evt, int n,
     n_written++;
   }
 }
+

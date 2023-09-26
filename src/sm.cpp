@@ -24,6 +24,27 @@ int pdf_id(Ptcl_num p) noexcept
   return -1;
 }
 
+std::vector<Ptcl_num> possible_mothers(Ptcl_num j, Ptcl_num k) noexcept
+{
+  if ((j == GLUON && k == Z) || (j == Z && k == GLUON))
+    return {};
+  if (j == GLUON && k == GLUON)
+    return {GLUON};
+  if ((j == ELECTRON && k == -ELECTRON) || (j == -ELECTRON && k == ELECTRON))
+    return {PHOTON, Z};
+  if (j == -k)
+    return {GLUON};
+  if (j != k) {
+    if (j == GLUON || j == Z) {
+      return {k};
+    }
+    if (k == GLUON || k == Z) {
+      return {j};
+    }
+  }
+  return {};
+}
+
 bool is_antiparticle(Ptcl_num p) noexcept
 {
   if (is_boson(p))
@@ -44,7 +65,7 @@ double n_colour_states(Ptcl_num p) noexcept
 {
   if (p == GLUON)
     return QCD_NC * QCD_NC - 1.0;
-  else if (is_quark(p))
+  if (is_quark(p))
     return QCD_NC;
   return 1.0;
 }
@@ -59,7 +80,7 @@ double spin(Ptcl_num p) noexcept
 Ptcl_num particle_from_string(const std::string& s)
 {
   size_t scan_position {0};
-  Ptcl_num p;
+  Ptcl_num p {NO_PTCL};
 
   // Scan first letter(s) to determine the particle type/class.
   switch (s[0]) {
@@ -213,13 +234,13 @@ std::string string_from_particle(Ptcl_num i)
   return s;
 }
 
-std::string particles_to_process_spec(const std::vector<Ptcl_num>& particles)
+std::string particles_to_process_spec_n(const std::vector<Ptcl_num>& particles,
+                                        int n)
 {
   std::stringstream s;
-  const size_t n_ptcl {particles.size()};
-  for (size_t i {0}; i < n_ptcl; ++i) {
+  for (int i {0}; i < n; ++i) {
     s << string_from_particle(particles[i]);
-    if (i == n_ptcl - 1)
+    if (i == n - 1)
       break;
     if (i == 1)
       s << " -> ";

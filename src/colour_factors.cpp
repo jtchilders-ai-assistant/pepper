@@ -16,6 +16,7 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
 {
   // construct colour factor file path
   const std::string stem {"colorfactor_" + flav_proc.qcd_only_uid()};
+
   const fs::path data_path {s.data_path};
   const fs::path file_name {stem + ".dat"};
   const fs::path file_path {data_path / file_name};
@@ -37,8 +38,8 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
       const auto cwd {fs::current_path()};
       fs::current_path(Paths::temp);
 
-      // generate the FORM script
-      Colour_factor_form_file_generator gen {flav_proc};
+      // generate the FORM scripts
+      Full_colour_factor_form_file_generator gen {flav_proc};
 
       // run FORM; using "-F" ensures that all output is piped to a log file
       std::system(("form -F " + stem + ".frm").c_str());
@@ -46,17 +47,65 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
       // cd to the previous directory
       fs::current_path(cwd);
 
-      // move generated colour factor file and FORM log files into respective
+      // move generated colour factor files and FORM log files into respective
       // target directories
       const fs::path temp_dir {Paths::temp};
       const fs::path logs_dir {Paths::logs};
       const fs::path log_file_name {stem + ".log"};
-      fs::rename(temp_dir / file_name, file_path);
-      fs::rename(temp_dir / log_file_name, logs_dir / log_file_name);
+      fs::copy(temp_dir / file_name, file_path);
+      fs::copy(temp_dir / log_file_name, logs_dir / log_file_name);
 
-      // not try to read colour factor file again
+      // now try to read colour factor file again
       ifstream.open(file_path);
       assert(ifstream.is_open());
+
+      VERBOSE("Done");
+    }
+  }
+
+  // TODO: The full- and leading-colour parts are nearly identical, so remove
+  // code duplication.
+  const std::string stem_lc {"colorfactor_lc_" + flav_proc.qcd_only_uid()};
+  const fs::path file_name_lc {stem_lc + ".dat"};
+  const fs::path file_path_lc {data_path / file_name_lc};
+
+  // try to read leading colour factor file
+  std::ifstream ifstream_lc {file_path_lc};
+  if (!ifstream_lc.is_open()) {
+
+    // the colour factor file does not exist; perhaps it is okay to fall back on
+    // dummy factors ...
+    if (!s.dummy_colour_factors_allowed) {
+
+      // ... it is not, so let's generate the colour factor file using FORM
+      VERBOSE("");
+      STATUS("Generate leading colour matrix file for " + flav_proc.uid() +
+             " using FORM ...");
+
+      // cd to our temporary directory, remember where we were
+      const auto cwd {fs::current_path()};
+      fs::current_path(Paths::temp);
+
+      // generate the FORM scripts
+      Leading_colour_factor_form_file_generator gen_lc {flav_proc};
+
+      // run FORM; using "-F" ensures that all output is piped to a log file
+      std::system(("form -F " + stem_lc + ".frm").c_str());
+
+      // cd to the previous directory
+      fs::current_path(cwd);
+
+      // move generated colour factor files and FORM log files into respective
+      // target directories
+      const fs::path temp_dir {Paths::temp};
+      const fs::path logs_dir {Paths::logs};
+      const fs::path log_file_name_lc {stem_lc + ".log"};
+      fs::copy(temp_dir / file_name_lc, file_path_lc);
+      fs::copy(temp_dir / log_file_name_lc, logs_dir / log_file_name_lc);
+
+      // now try to read colour factor file again
+      ifstream_lc.open(file_path_lc);
+      assert(ifstream_lc.is_open());
 
       VERBOSE("Done");
     }
@@ -71,26 +120,41 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
     return;
   }
 
-    // Read in
-    factors.resize(n_entries);
-    std::string line;
-    for (int i = 0; i < n_entries; i++) {
-      getline(ifstream, line);
-      line.erase(std::remove(line.begin(), line.end(), ' '), line.end());
-      const size_t pos {line.find('/')};
-      if (pos != std::string::npos) {
-        factors[i] = std::stod(line.substr(0, pos)) /
-                    std::stod(line.substr(pos + 1, line.length()));
-      }
-      else {
-        factors[i] = std::stod(line);
-      }
+  // Read in
+  factors.resize(n_entries);
+  std::string line;
+  for (int i = 0; i < n_entries; i++) {
+    getline(ifstream, line);
+    line.erase(std::remove(line.begin(), line.end(), ' '), line.end());
+    const size_t pos {line.find('/')};
+    if (pos != std::string::npos) {
+      factors[i] = std::stod(line.substr(0, pos)) /
+                   std::stod(line.substr(pos + 1, line.length()));
     }
+    else {
+      factors[i] = std::stod(line);
+    }
+  }
 
   Kokkos::resize(d_factors,n_entries);
   Kokkos::View<double*,Kokkos::HostSpace> h_factors(&factors[0],factors.size());
   Kokkos::deep_copy(d_factors,h_factors);
+  factors.clear();
 
+  // Read in leading-colour factors
+  leading_factors.resize(n_perm);
+  for (int i = 0; i < n_perm; i++) {
+    getline(ifstream_lc, line);
+    line.erase(std::remove(line.begin(), line.end(), ' '), line.end());
+    const size_t pos {line.find('/')};
+    if (pos != std::string::npos) {
+      leading_factors[i] = std::stod(line.substr(0, pos)) /
+                           std::stod(line.substr(pos + 1, line.length()));
+    }
+    else {
+      leading_factors[i] = std::stod(line);
+    }
+  }
 }
 
 const Kokkos::View<double*>& Colour_factors::data() const {

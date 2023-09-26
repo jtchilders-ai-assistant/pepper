@@ -85,7 +85,7 @@ public:
     std::fill(begin(), end(), value);
   }
 
-  void swap(sub_array& other)  {
+  void swap(sub_array& other) {
     using std::swap;
     for (auto i = begin(), j = other.begin(); i != end(); ++i, ++j) swap(*i, *j);
   }

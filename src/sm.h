@@ -5,9 +5,8 @@
 #include <string>
 #include <vector>
 
-#include "Kokkos_Core.hpp"
 #include "config.h"
-
+#include "Kokkos_Core.hpp"
 #include "math.h"
 
 constexpr inline int QCD_NC {3};
@@ -115,6 +114,17 @@ constexpr inline Ptcl_num Z                 {23};
 // can be used to size arrays/vectors.
 constexpr inline Ptcl_num LAST_PTCL {Z};
 
+
+// Query vertices
+std::vector<Ptcl_num> possible_mothers(Ptcl_num j, Ptcl_num k) noexcept;
+struct Particle_combiner {
+  std::vector<Ptcl_num> operator()(Ptcl_num j, Ptcl_num k) const
+  {
+    return possible_mothers(j, k);
+  }
+};
+
+
 struct sm_properties {
 
   Kokkos::View<double const*,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::DefaultExecutionSpace::memory_space> MASSES;
@@ -160,7 +170,6 @@ struct sm_properties {
 
   Kokkos::View<double*> make_widths()
   {
-    // std::vector<double> widths(LAST_PTCL + 1, 0.0);
     Kokkos::View<double*> widths(Kokkos::ViewAllocateWithoutInitializing("widths"),LAST_PTCL + 1);
     Kokkos::View<double*,Kokkos::HostSpace> h_widths("h_widths",LAST_PTCL + 1);
     // NOTE: This choice for the top quark has been made for testing purposes,
@@ -174,7 +183,6 @@ struct sm_properties {
 
   Kokkos::View<double*> make_charges()
   {
-    // std::vector<double> charges(LAST_PTCL + 1, 0.0);
     Kokkos::View<double*> charges(Kokkos::ViewAllocateWithoutInitializing("charges"),LAST_PTCL + 1);
     Kokkos::View<double*,Kokkos::HostSpace> h_charges("h_charges",LAST_PTCL + 1);
     h_charges[DOWN_QUARK]    = -1.0 / 3.0;
@@ -273,7 +281,7 @@ int pdf_id(Ptcl_num) noexcept;
 // Translate between particle numbers and string representations
 Ptcl_num particle_from_string(const std::string&);
 std::string string_from_particle(Ptcl_num);
-std::string particles_to_process_spec(const std::vector<Ptcl_num>&);
+std::string particles_to_process_spec_n(const std::vector<Ptcl_num>&,int);
 
 
 void push_particle_properties_to_device();

@@ -66,5 +66,4 @@ void ht2_2_scale_setter_kernel(const event_data& evt, int i)
   evt.mu2(i) = h_tp * h_tp / 2.;
 }
 DEFINE_CUDA_KERNEL_NARGS_0(ht2_2_scale_setter_kernel)
-
 #endif
