@@ -32,6 +32,8 @@ public:
 
   void reset();
 
+  void reset_timing() const { fill_d_duration = 0.0; }
+
   // helper function for fill()
   template <typename T> void fill_d(T& v)
   {
@@ -39,7 +41,7 @@ public:
     const size_t n = v.extent(0);
 #if !FORCE_HOST_RNG
     const auto& rp = random_pool;
-    Kokkos::parallel_for("rng::fill_d",n,KOKKOS_LAMBDA(const int& i){
+    Kokkos::parallel_for(__func__,n,KOKKOS_LAMBDA(const int& i){
       // acquire the state of the random number generator engine
       auto generator = rp.get_state();
       v[i] = generator.drand();
@@ -55,7 +57,6 @@ public:
     fill_d_duration += timer.elapsed();
   };
 
-  void reset_timing() const { fill_d_duration = 0.0; }
 
 private:
 

@@ -22,7 +22,7 @@ void Rng::fill(Event_handle& evt)
 #if !FORCE_HOST_RNG
 Rng::Rng(int _seed_offset) : 
     random_pool(5489ULL + _seed_offset + Mpi::rank()),
-    seed_offset(_seed_offset)
+    seed_offset(_seed_offset + Mpi::rank())
 #else
 Rng::Rng(int _seed_offset) : seed_offset (_seed_offset)
 #endif
@@ -37,7 +37,7 @@ Rng::~Rng()
 // It should be sufficient to use subsequent seeds, cf.
 // http://dx.doi.org/10.5194/ars-12-75-2014
 void Rng::reset() { 
-  gen.seed(5489ULL + seed_offset + Mpi::rank());
+  gen.seed(seed_offset + Mpi::rank());
 }
 
 double Rng::d() { return dis(gen); }
