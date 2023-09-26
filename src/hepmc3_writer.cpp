@@ -159,7 +159,7 @@ void Hepmc3_writer::write_n(const Event_handle& evt, int n,
 
       // create particle
       FourVector hepmc3_mom {evt.host.px(i, p), evt.host.py(i, p), evt.host.pz(i, p),
-                             evt..hoste(i, p)};
+                             evt.host.e(i, p)};
       if (is_incoming) {
         hepmc3_mom *= -1.0;
       }
