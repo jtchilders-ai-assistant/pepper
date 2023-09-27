@@ -112,13 +112,19 @@ void Event_data::pull_nonzero_events_from_device()
     }
   }
   auto end = thrust::remove_if(
-      thrust::make_zip_iterator(thrust::make_tuple(d->w.begin(), d->me2.begin())),
-      thrust::make_zip_iterator(thrust::make_tuple(d->w.end(), d->me2.end())),
+      thrust::make_zip_iterator(thrust::make_tuple(
+          d->w.begin(), d->me2.begin(), d->mu2.begin(), d->alpha_s.begin())),
+      thrust::make_zip_iterator(thrust::make_tuple(
+          d->w.end(), d->me2.end(), d->mu2.begin(), d->alpha_s.begin())),
+      thrust::make_zip_iterator(
+          thrust::make_tuple(d->w.begin(), d->me2.begin())),
       has_zero_product());
   thrust::copy(
-      thrust::make_zip_iterator(thrust::make_tuple(d->w.begin(), d->me2.begin())),
+      thrust::make_zip_iterator(thrust::make_tuple(
+          d->w.begin(), d->me2.begin(), d->mu2.begin(), d->alpha_s.begin())),
       end,
-      thrust::make_zip_iterator(thrust::make_tuple(h.w.begin(), h.me2.begin())));
+      thrust::make_zip_iterator(thrust::make_tuple(
+          h.w.begin(), h.me2.begin(), h.mu2.begin(), h.alpha_s.begin())));
 }
 
 void Event_data::pull_random_numbers_from_device()
@@ -143,6 +149,11 @@ void Event_data::pull_x12_from_device()
 void Event_data::pull_scales_from_device()
 {
   thrust::copy(d->mu2.begin(), d->mu2.end(), &mu2(0));
+}
+
+void Event_data::pull_alpha_s_from_device()
+{
+  thrust::copy(d->alpha_s.begin(), d->alpha_s.end(), &alpha_s(0));
 }
 
 void Event_data::pull_momenta_from_device()
@@ -239,6 +250,11 @@ void Event_data::push_x12_to_device()
   thrust::copy(h.x2.begin(), h.x2.end(), d->x2.begin());
 }
 
+void Event_data::push_alpha_s_to_device()
+{
+  thrust::copy(h.alpha_s.begin(), h.alpha_s.end(), d->alpha_s.begin());
+}
+
 void Event_data::push_momenta_to_device()
 {
   thrust::copy(h.e.begin(), h.e.end(), d->e.begin());
@@ -301,6 +317,11 @@ int Event_data::n_nonzero() const
 void Event_data::apply_weight_prefactor(double fac)
 {
   thrust::transform(d->w.begin(), d->w.end(), d->w.begin(), fac * _1);
+}
+
+void Event_data::set_fixed_alpha_s(double alpha_s)
+{
+  thrust::fill(d->alpha_s.begin(), d->alpha_s.end(), alpha_s);
 }
 
 void Event_data::reset_me(int perm)

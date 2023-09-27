@@ -508,6 +508,8 @@ MC_result Generator::generate_batches(int n_batches)
           evt.pull_me2_from_device();
 	  evt.pull_me2_components_from_device();
           evt.pull_momenta_from_device();
+          evt.pull_scales_from_device();
+          evt.pull_alpha_s_from_device();
           if (event_writer->prints_leading_colour_information()) {
             evt.pull_me2_components_from_device();
           }
