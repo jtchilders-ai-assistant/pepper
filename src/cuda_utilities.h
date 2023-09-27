@@ -5,8 +5,6 @@
 #include <stdio.h>
 
 #ifdef  __CUDA_ARCH__
-#include <cuda.h>
-#include <cuda_runtime_api.h>
 #define CUDA_CALLABLE __host__ __device__
 #else
 #define CUDA_CALLABLE
@@ -16,6 +14,9 @@ int n_cuda_devices();
 void cuda_set_device(int);
 
 #if CUDA_FOUND
+
+#include <cuda.h>
+#include <cuda_runtime_api.h>
 
 inline void cuda_assert(cudaError_t code, const char* file, int line,
                         bool abort = true)
