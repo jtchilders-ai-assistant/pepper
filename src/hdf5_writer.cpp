@@ -267,9 +267,6 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
           static_cast<double>(evt.n_ptcl()),
           static_cast<double>(ptcl_start_idx),
           static_cast<double>(n_evt_trials),
-          // TODO: Make sure mu2 and alpha_s is stored in evt in the correct
-          // order when using GPU, i.e. double-check the pulling of (non-zero)
-          // events before the write-out.
           std::sqrt(evt.mu2(i)), // muq
           std::sqrt(evt.mu2(i)), // muf
           std::sqrt(evt.mu2(i)), // mur

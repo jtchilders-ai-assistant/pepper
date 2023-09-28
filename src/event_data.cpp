@@ -67,6 +67,7 @@ void Event_data::initialise_host_data(const Process& proc_group,
   detail::configure_weight_and_me2_storage(h);
   detail::configure_scale_storage(h);
   detail::configure_coupling_storage(h);
+  detail::configure_xfx12_storage(h);
 
   // TODO: This is not yet added to device_event_data.cu, since we have not
   // yet finished porting the flavour channel selection to the GPU. We should
@@ -83,6 +84,7 @@ void Event_data::pull_random_numbers_from_device() {}
 void Event_data::pull_weights_from_device() {}
 void Event_data::pull_x12_from_device() {}
 void Event_data::pull_scales_from_device() {}
+void Event_data::pull_alpha_s_from_device() {}
 void Event_data::pull_momenta_from_device() {}
 void Event_data::pull_internal_momenta_from_device() {}
 void Event_data::pull_current_from_device(int) {}
@@ -95,6 +97,7 @@ void Event_data::pull_active_lc_conf_from_device() {}
 
 void Event_data::push_weights_to_device() {}
 void Event_data::push_x12_to_device() {}
+void Event_data::push_alpha_s_to_device() {}
 void Event_data::push_momenta_to_device() {}
 void Event_data::push_currents_to_device() {}
 void Event_data::push_particles_to_device() {}
@@ -133,6 +136,11 @@ void Event_data::apply_weight_prefactor(double fac)
 {
   for (auto& w_i : h.w)
     w_i *= fac;
+}
+
+void Event_data::set_fixed_alpha_s(double alpha_s)
+{
+  std::fill(h.alpha_s.begin(), h.alpha_s.end(), alpha_s);
 }
 
 void Event_data::reset_me(int perm)

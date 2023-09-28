@@ -33,6 +33,8 @@ Device_event_data::Device_event_data(const Process& proc_group,
   detail::configure_particle_and_helicity_storage(*this, hel_settings.treatment);
   detail::configure_weight_and_me2_storage(*this);
   detail::configure_scale_storage(*this);
+  detail::configure_coupling_storage(*this);
+  detail::configure_xfx12_storage(*this);
 
   detail::configure_active_lc_configuration_storage(*this);
 
@@ -51,7 +53,11 @@ Device_event_data::Device_event_data(const Device_event_data& other)
       n_external_helicity_states {other.n_external_helicity_states},
       n_me {other.n_me},
       w {other.w}, r {other.r}, e {other.e}, px {other.px}, py {other.py},
-      pz {other.pz}, x1 {other.x1}, x2 {other.x2}, mu2 {other.mu2}, y {other.y}, phi {other.phi},
+      pz {other.pz},
+      x1 {other.x1}, x2 {other.x2},
+      xfx1 {other.xfx1}, xfx2 {other.xfx2},
+      mu2 {other.mu2}, alpha_s {other.alpha_s},
+      y {other.y}, phi {other.phi},
       c0 {other.c0}, c1 {other.c1}, c2 {other.c2}, c3 {other.c3},
       ptcl {other.ptcl}, hels {other.hels},
       hel_conf_idx {other.hel_conf_idx},
@@ -86,7 +92,10 @@ Device_event_data& Device_event_data::operator=(const Device_event_data& other)
   pz = other.pz;
   x1 = other.x1;
   x2 = other.x2;
+  xfx1 = other.xfx1;
+  xfx2 = other.xfx2;
   mu2 = other.mu2;
+  alpha_s = other.alpha_s;
   y = other.y;
   phi = other.phi;
   c0 = other.c0;
@@ -130,7 +139,10 @@ void Device_event_data::update_device_data()
   data._pz = thrust::raw_pointer_cast(&pz[0]);
   data._x1 = thrust::raw_pointer_cast(&x1[0]);
   data._x2 = thrust::raw_pointer_cast(&x2[0]);
-  data._mu2 = thrust::raw_pointer_cast(&mu2[0]);
+  data._xfx1 = thrust::raw_pointer_cast(&xfx1[0]);
+  data._xfx2 = thrust::raw_pointer_cast(&xfx2[0]);
+  data._mu2 = mu2_raw();
+  data._alpha_s = alpha_s_raw();
   data._y = thrust::raw_pointer_cast(&y[0]);
   data._phi = thrust::raw_pointer_cast(&phi[0]);
   data._c0 = thrust::raw_pointer_cast(&c0[0]);

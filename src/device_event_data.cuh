@@ -44,8 +44,9 @@ struct Device_event_data {
   thrust::device_vector<double> w;
   thrust::device_vector<double> r;
   thrust::device_vector<double> e, px, py, pz;
-  thrust::device_vector<double> x1, x2;
+  thrust::device_vector<double> x1, x2, xfx1, xfx2;
   thrust::device_vector<double> mu2;
+  thrust::device_vector<double> alpha_s;
   thrust::device_vector<double> y, phi;
   thrust::device_vector<C> c0, c1, c2, c3;
   thrust::device_vector<Ptcl_num> ptcl;
@@ -58,6 +59,14 @@ struct Device_event_data {
   thrust::device_vector<double> me2;
   thrust::device_vector<int> flav_channels;
   thrust::device_vector<int> active_lc_conf_idx;
+
+  // convenience getters
+  double* mu2_raw() { return thrust::raw_pointer_cast(&mu2[0]); }
+  double* alpha_s_raw() { return thrust::raw_pointer_cast(&alpha_s[0]); }
+  double* x1_raw() { return thrust::raw_pointer_cast(&x1[0]); }
+  double* x2_raw() { return thrust::raw_pointer_cast(&x2[0]); }
+  double* xfx1_raw() { return thrust::raw_pointer_cast(&xfx1[0]); }
+  double* xfx2_raw() { return thrust::raw_pointer_cast(&xfx2[0]); }
 
   D_device_event_data* d;
 };
@@ -80,7 +89,10 @@ struct D_device_event_data {
   double* _pz;
   double* _x1;
   double* _x2;
+  double* _xfx1;
+  double* _xfx2;
   double* _mu2;
+  double* _alpha_s;
   double* _y;
   double* _phi;
   C* _c0;
@@ -334,8 +346,17 @@ struct D_device_event_data {
   CUDA_CALLABLE double& x2(int evt) { return _x2[evt]; }
   CUDA_CALLABLE double x2(int evt) const { return _x2[evt]; }
 
+  CUDA_CALLABLE double& xfx1(int evt) { return _xfx1[evt]; }
+  CUDA_CALLABLE double xfx1(int evt) const { return _xfx1[evt]; }
+
+  CUDA_CALLABLE double& xfx2(int evt) { return _xfx2[evt]; }
+  CUDA_CALLABLE double xfx2(int evt) const { return _xfx2[evt]; }
+
   CUDA_CALLABLE double& mu2(int evt) { return _mu2[evt]; }
   CUDA_CALLABLE double mu2(int evt) const { return _mu2[evt]; }
+
+  CUDA_CALLABLE double& alpha_s(int evt) { return _alpha_s[evt]; }
+  CUDA_CALLABLE double alpha_s(int evt) const { return _alpha_s[evt]; }
 
   CUDA_CALLABLE double& y(int evt, int ptcl) { return _y[(ptcl - 2) * batch_size + evt]; }
   CUDA_CALLABLE double y(int evt, int ptcl) const { return _y[(ptcl - 2) * batch_size + evt]; }

@@ -66,6 +66,8 @@ public:
   double w(int evt) const { return h.w[evt]; }
   void apply_weight_prefactor(double);
 
+  void set_fixed_alpha_s(double);
+
   // overweight events statistics (non-CUDA only for now)
 #if !CUDA_FOUND
   int n_overweight() const { return h.n_overweight; }
@@ -127,6 +129,12 @@ public:
 
   double& x2(int evt) { return h.x2[evt]; }
   double x2(int evt) const { return h.x2[evt]; }
+
+  double& xfx1(int evt) { return h.xfx1[evt]; }
+  double xfx1(int evt) const { return h.xfx1[evt]; }
+
+  double& xfx2(int evt) { return h.xfx2[evt]; }
+  double xfx2(int evt) const { return h.xfx2[evt]; }
 
   double& mu2(int evt) { return h.mu2[evt]; }
   double mu2(int evt) const { return h.mu2[evt]; }
@@ -419,6 +427,7 @@ public:
   void pull_weights_from_device();
   void pull_x12_from_device();
   void pull_scales_from_device();
+  void pull_alpha_s_from_device();
   void pull_momenta_from_device();
   void pull_internal_momenta_from_device();
   void pull_current_from_device(int c);
@@ -431,6 +440,7 @@ public:
 
   void push_weights_to_device();
   void push_x12_to_device();
+  void push_alpha_s_to_device();
   void push_momenta_to_device();
   void push_currents_to_device();
   void push_particles_to_device();
@@ -480,7 +490,8 @@ template <typename T>
 void configure_weight_and_me2_storage(T& data)
 {
   data.w.resize(data.batch_size, 1.0);
-  data.me2.resize(data.batch_size, 1.0);
+  data.me2.resize(data.batch_size, -1.0);
+  data.alpha_s.resize(data.batch_size, -1.0);
 }
 
 template <typename T>
@@ -526,6 +537,14 @@ void configure_x12_storage(T& data)
   // Longitudinal momentum fractions
   data.x1.resize(data.batch_size, 1.0);
   data.x2.resize(data.batch_size, 1.0);
+}
+
+template <typename T>
+void configure_xfx12_storage(T& data)
+{
+  // Products x_i * f(x_i, Q^2)
+  data.xfx1.resize(data.batch_size, 1.0);
+  data.xfx2.resize(data.batch_size, 1.0);
 }
 
 template <typename T> void configure_current_storage(T& data)

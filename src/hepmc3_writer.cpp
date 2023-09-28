@@ -208,9 +208,9 @@ void Hepmc3_writer::write_n(const Event_data& evt, int n,
       for (int p {0}; p < 2; ++p) {
         gen_pdf_info->parton_id[p] =
             proc.current_flavour_process().unmapped_ptcl(evt.flav_channel(i), p);
-        // TODO: fill xf fields with actual value of x * f(x)
-        gen_pdf_info->xf[p] = -1.0;
       }
+      gen_pdf_info->xf[0] = evt.xfx1(i);
+      gen_pdf_info->xf[1] = evt.xfx2(i);
       gen_pdf_info->x[0] = evt.x1(i);
       gen_pdf_info->x[1] = evt.x2(i);
       gen_pdf_info->scale = evt.mu2(i);

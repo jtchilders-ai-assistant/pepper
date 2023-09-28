@@ -36,9 +36,11 @@ struct Host_event_data {
   std::vector<double> py;
   std::vector<double> pz;
 
-  // Longitudinal momentum fractions
+  // Longitudinal momentum fractions and x_i f(x_i, Q^2) products
   std::vector<double> x1;
   std::vector<double> x2;
+  std::vector<double> xfx1;
+  std::vector<double> xfx2;
 
   // Scale factors
   std::vector<double> mu2;
