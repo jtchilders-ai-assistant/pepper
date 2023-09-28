@@ -235,7 +235,7 @@ void Settings::read(int argc, char** argv)
     ini_structure["main"]["color"] = "always";
   }
   if (n_colour_flags > 1) {
-    ERROR("Only one of --color|-C or --no-color|-c may be used.");
+    ERROR("Only one of --color or --no-color may be used.");
     print_help_and_exit_with_error(parser);
   }
   if (auto fn = parser.present("--device")) {
