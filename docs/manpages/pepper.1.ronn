@@ -3,8 +3,8 @@ pepper(1) -- efficiently generate simulated parton-level events
 
 ## SYNOPSIS
 
-`pepper` [-h | -v] [-pbn] [-q | -V | -d] [--color | --no-color]
-         [-D <uid>] [-s <seed>] [-e <collision_energy>]
+`pepper` [-h | -v | --cite] [-q | -V | -d] [--color | --no-color]
+         [-pbn] [-D <uid>] [-s <seed>] [-e <collision_energy>]
          [-S[O <helicity_summing_options>]]
          [-zwc] [-Q[l] | -o <event_output_file>]
          [-P <phasespace_generator>]

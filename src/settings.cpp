@@ -80,6 +80,19 @@ void Settings::read(int argc, char** argv)
       .help("show version information and exit")
       .implicit_value(true);
 
+  parser.add_argument("--cite")
+      .action([&](const std::string&) {
+        if (Mpi::is_main_rank()) {
+          std::ifstream f {fs::path {PEPPER_INSTALL_DATADIR} / "CITATION.cff"};
+          if (f.is_open())
+            std::cout << f.rdbuf();
+        }
+        Mpi::finalise();
+        std::exit(0);
+      })
+      .help("show citation information and exit")
+      .implicit_value(true);
+
   // the ini path can optionally be set as a positional argument
   parser.add_argument("runcard_path")
       .help("set runcard path")
