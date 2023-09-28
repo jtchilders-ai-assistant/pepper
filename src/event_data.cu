@@ -108,7 +108,7 @@ void Event_data::pull_nonzero_events_from_device()
         thrust::make_zip_iterator(thrust::make_tuple(
             d->w.begin(), d->me2.begin(), d->mu2.begin(), d->alpha_s.begin())),
         thrust::make_zip_iterator(thrust::make_tuple(
-            d->w.end(), d->me2.end(), d->mu2.begin(), d->alpha_s.begin())),
+            d->w.end(), d->me2.end(), d->mu2.end(), d->alpha_s.end())),
         thrust::make_zip_iterator(
             thrust::make_tuple(d->w.begin(), d->me2.begin())),
         has_zero_product());
