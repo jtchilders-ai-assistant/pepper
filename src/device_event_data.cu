@@ -35,7 +35,7 @@ Device_event_data::Device_event_data(const Process& proc_group,
   detail::configure_scale_storage(*this);
   detail::configure_coupling_storage(*this);
   detail::configure_xfx12_storage(*this);
-
+  detail::configure_flavour_channel_storage(*this);
   detail::configure_active_lc_configuration_storage(*this);
 
   update_device_data();
