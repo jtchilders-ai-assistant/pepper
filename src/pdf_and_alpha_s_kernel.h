@@ -11,13 +11,34 @@ struct Combine_xfx_products {
 };
 
 CUDA_CALLABLE
-inline void apply_pdf_to_weight(KERNEL_EVT_DATA_T& evt, int i,
-                                double* xfx_prods)
+inline void apply_pdf_to_weight_and_prepare_flavour_channel_selection(
+    KERNEL_EVT_DATA_T& evt, int i, double* xfx_prods)
 {
-  if(evt.w(i) != 0)
-    evt.w(i) *= xfx_prods[i] / (evt.x1(i)*evt.x1(i)*evt.x2(i)*evt.x2(i));
+  if (evt.w(i) != 0) {
+    // apply weight
+    evt.w(i) *= xfx_prods[i] / (evt.x1(i) * evt.x1(i) * evt.x2(i) * evt.x2(i));
+    // prepare flavour channel selection
+    xfx_prods[i] *= evt.r_flav_proc(i);
+    evt.set_flav_channel(i, -1);
+  }
 }
-DEFINE_CUDA_KERNEL_NARGS_1(apply_pdf_to_weight, double*, xfx_prods)
+DEFINE_CUDA_KERNEL_NARGS_1(
+    apply_pdf_to_weight_and_prepare_flavour_channel_selection, double*,
+    xfx_prods)
+
+CUDA_CALLABLE
+inline void flavour_channel_selection_kernel(KERNEL_EVT_DATA_T& evt, int i,
+                                             double* xfx_prods, int channel_idx)
+{
+  if (evt.w(i) != 0 && evt.flav_channel(i) == -1) {
+    xfx_prods[i] -= evt.xfx1(i) * evt.xfx2(i);
+    if (xfx_prods[i] < 0.0) {
+      evt.set_flav_channel(i, channel_idx);
+    }
+  }
+}
+DEFINE_CUDA_KERNEL_NARGS_2(flavour_channel_selection_kernel, double*, xfx_prods,
+                           int, channel_idx)
 
 CUDA_CALLABLE
 inline void compute_coupling_factor_kernel(KERNEL_EVT_DATA_T& evt, int i,

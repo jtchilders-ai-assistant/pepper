@@ -219,14 +219,23 @@ void Pdf_and_alpha_s::update_pdf(Event_data& evt,
         thrust::make_zip_function(Combine_xfx_products()));
   }
 
-  // TODO: Still need to implement flavour selection
-  // RUN_KERNEL(reset_flavour_channel, evt);
-  // CUDA_CALL(cudaDeviceSynchronize());
-
-  RUN_KERNEL(apply_pdf_to_weight, evt,
+  RUN_KERNEL(apply_pdf_to_weight_and_prepare_flavour_channel_selection, evt,
              thrust::raw_pointer_cast(&xfx_products[0]));
   CUDA_CALL(cudaDeviceSynchronize());
 
+  for (int j {0}; j < n_channels; ++j) {
+    const auto f1 = flav_proc[j * n_ptcl];
+    const auto f2 = flav_proc[j * n_ptcl + 1];
+    cuda_pdf->xfxQ2(evt.d->x1_raw(), evt.d->mu2_raw(), evt.d->xfx1_raw(), f1,
+                    evt.batch_size());
+    cuda_pdf->xfxQ2(evt.d->x2_raw(), evt.d->mu2_raw(), evt.d->xfx2_raw(), f2,
+                    evt.batch_size());
+    // calculate xfx_products[i] -= xfx1[i] * xfx2[i], until it is <= 0.0; at
+    // that point, we select the channel
+    RUN_KERNEL(flavour_channel_selection_kernel, evt,
+               thrust::raw_pointer_cast(&xfx_products[0]), j);
+    CUDA_CALL(cudaDeviceSynchronize());
+  }
 #else
 
   xfx_products.resize(n_channels);
