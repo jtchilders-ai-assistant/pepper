@@ -22,7 +22,7 @@ void Debug_writer::initialise(const Process& proc, const Pdf_and_alpha_s&)
 
 void Debug_writer::write_n(const Event_data& evt, int n,
                            const MC_result& mc_result, int n_nonzero,
-                           int n_trials, const Process& proc, Rng& rng)
+                           int n_trials, const Process& proc)
 {
   (void)mc_result;
   (void)n_nonzero;
@@ -108,7 +108,7 @@ void Debug_writer::write_n(const Event_data& evt, int n,
     }
 
     if (leading_colour_flow_output_enabled) {
-      fill_leading_colour_information(evt, i, proc, rng, colours, anticolours);
+      fill_leading_colour_information(evt, i, proc, colours, anticolours);
       out << "Leading colour assignments:\n";
       for (int p {0}; p < evt.n_ptcl(); ++p) {
         out << p << ' ' << colours[p] << ", " << anticolours[p] << '\n';

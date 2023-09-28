@@ -5,7 +5,6 @@
 #include "mpi.h"
 #include "pdf_and_alpha_s.h"
 #include "process.h"
-#include "rng.h"
 #include "settings.h"
 #include "sm.h"
 #include "timing.h"
@@ -228,7 +227,7 @@ void Hdf5_writer::write_header(const Process& proc,
 
 void Hdf5_writer::write_n(const Event_data& evt, int n,
                           const MC_result& mc_result, int n_nonzero,
-                          int n_trials, const Process& proc, Rng& rng)
+                          int n_trials, const Process& proc)
 {
   assert(initialised);
 
@@ -277,8 +276,7 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
           });
 
       if (leading_colour_flow_output_enabled) {
-        fill_leading_colour_information(evt, i, proc, rng, colours,
-                                        anticolours);
+        fill_leading_colour_information(evt, i, proc, colours, anticolours);
       }
 
       for (int p {0}; p < evt.n_ptcl(); ++p) {

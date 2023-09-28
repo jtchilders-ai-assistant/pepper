@@ -58,6 +58,7 @@ struct Device_event_data {
   thrust::device_vector<double> me_real, me_imag;
   thrust::device_vector<double> me2;
   thrust::device_vector<int> flav_channels;
+  thrust::device_vector<int> active_lc_conf_idx;
 
   // convenience getters
   double* mu2_raw() { return thrust::raw_pointer_cast(&mu2[0]); }
@@ -108,6 +109,7 @@ struct D_device_event_data {
   double* _me_imag;
   double* _me2;
   int* _flav_channels;
+  int* _active_lc_conf_idx;
 
   CUDA_CALLABLE int n_helicity_blocks() const { return _n_helicity_blocks; }
   CUDA_CALLABLE int n_ptcl() const { return _n_ptcl; }
@@ -136,9 +138,13 @@ struct D_device_event_data {
   {
     return r(evt, n_phase_space_random_numbers + 1);
   }
+  CUDA_CALLABLE double r_lc_perm(int evt) const
+  {
+    return r(evt, n_phase_space_random_numbers + 2);
+  }
   CUDA_CALLABLE double r_hel(int block) const
   {
-    return r(block, n_phase_space_random_numbers + 2);
+    return r(block, n_phase_space_random_numbers + 3);
   }
 
   CUDA_CALLABLE
@@ -416,6 +422,15 @@ struct D_device_event_data {
   CUDA_CALLABLE void set_flav_channel(int evt, int i)
   {
     _flav_channels[evt] = i;
+  }
+
+  CUDA_CALLABLE int active_lc_conf(int evt) const
+  {
+    return _active_lc_conf_idx[evt];
+  }
+  CUDA_CALLABLE void set_active_lc_conf(int evt, int i)
+  {
+    _active_lc_conf_idx[evt] = i;
   }
 
   CUDA_CALLABLE double& me_real(int evt, int perm)

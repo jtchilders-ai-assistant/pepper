@@ -4,7 +4,6 @@
 #include "flavour_process.h"
 #include "pdf_and_alpha_s.h"
 #include "process.h"
-#include "rng.h"
 #include "utilities.h"
 
 #include "HepMC3/LHEFAttributes.h"
@@ -104,7 +103,7 @@ void Lhef_writer::finalise(const MC_result&)
 
 void Lhef_writer::write_n(const Event_data& evt, int n,
                           const MC_result& mc_result, int n_nonzero,
-                          int n_trials, const Process& proc, Rng& rng)
+                          int n_trials, const Process& proc)
 {
   long i_nonzero {static_cast<int>(mc_result.n_nonzero - n_nonzero)};
   for (int i {0}; i < n; ++i) {
@@ -130,7 +129,7 @@ void Lhef_writer::write_n(const Event_data& evt, int n,
     lhef_writer->hepeup.AQCDUP = evt.alpha_s(i);
 
     if (leading_colour_flow_output_enabled) {
-      fill_leading_colour_information(evt, i, proc, rng, colours, anticolours);
+      fill_leading_colour_information(evt, i, proc, colours, anticolours);
     }
 
     for (int p {0}; p < evt.n_ptcl(); ++p) {

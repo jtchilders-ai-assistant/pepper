@@ -19,7 +19,7 @@ public:
   void finalise(const MC_result&) override;
 
   void write_n(const Event_data&, int n, const MC_result&, int n_nonzero,
-               int n_trials, const Process&, Rng&) override;
+               int n_trials, const Process&) override;
 
   bool prints_zero_events() const override { return true; }
 

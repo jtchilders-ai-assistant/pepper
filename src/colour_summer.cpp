@@ -30,3 +30,11 @@ void Colour_summer::update_me2(Event_data& evt,
   RUN_KERNEL(update_me2_kernel, evt, n_perm, cf.data(), cached_summing,
              prefactor);
 }
+
+void Colour_summer::select_leading_colour_configuration(
+    Event_data& evt, const Helicity_settings& hel_settings) const
+{
+  const bool cached_summing = hel_settings.cached_summing();
+  RUN_KERNEL(select_leading_colour_configuration_kernel, evt, n_perm,
+             cf.leading_factors_mask_data(), cached_summing);
+}

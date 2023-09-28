@@ -14,6 +14,7 @@ PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 
 struct Device_colour_factors_data {
   thrust::device_vector<double> factors;
+  thrust::device_vector<int> leading_factors_mask;
 };
 
 #endif

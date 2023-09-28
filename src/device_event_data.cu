@@ -36,6 +36,8 @@ Device_event_data::Device_event_data(const Process& proc_group,
   detail::configure_coupling_storage(*this);
   detail::configure_xfx12_storage(*this);
 
+  detail::configure_active_lc_configuration_storage(*this);
+
   update_device_data();
 }
 
@@ -62,7 +64,10 @@ Device_event_data::Device_event_data(const Device_event_data& other)
       active_hels {other.active_hels},
       hel_selection_weights {other.hel_selection_weights},
       active_hel_conf_idx {other.active_hel_conf_idx},
-      me_real {other.me_real}, me_imag {other.me_imag}, me2 {other.me2}
+      me_real {other.me_real}, me_imag {other.me_imag}, me2 {other.me2},
+      flav_channels {other.flav_channels},
+      active_lc_conf_idx {other.active_lc_conf_idx}
+
 {
   update_device_data();
 }
@@ -107,6 +112,7 @@ Device_event_data& Device_event_data::operator=(const Device_event_data& other)
   me_imag = other.me_imag;
   me2 = other.me2;
   flav_channels = other.flav_channels;
+  active_lc_conf_idx = other.active_lc_conf_idx;
   update_device_data();
   return *this;
 }
@@ -153,6 +159,7 @@ void Device_event_data::update_device_data()
   data._me_imag = thrust::raw_pointer_cast(&me_imag[0]);
   data._me2 = thrust::raw_pointer_cast(&me2[0]);
   data._flav_channels = thrust::raw_pointer_cast(&flav_channels[0]);
+  data._active_lc_conf_idx = thrust::raw_pointer_cast(&active_lc_conf_idx[0]);
   CUDA_CALL(cudaMalloc((void**)&d, sizeof(D_device_event_data)));
   CUDA_CALL(cudaMemcpy(d, &data, sizeof(D_device_event_data),
                        cudaMemcpyHostToDevice));

@@ -4,7 +4,6 @@
 #include "flavour_process.h"
 #include "pdf_and_alpha_s.h"
 #include "process.h"
-#include "rng.h"
 #include "utilities.h"
 
 #include "HepMC3/GenParticle.h"
@@ -97,7 +96,7 @@ void Hepmc3_writer::finalise(const MC_result&)
 
 void Hepmc3_writer::write_n(const Event_data& evt, int n,
                             const MC_result& mc_result, int n_nonzero,
-                            int n_trials, const Process& proc, Rng& rng)
+                            int n_trials, const Process& proc)
 {
   const int batch_size {evt.batch_size()};
   long i_nonzero {static_cast<int>(mc_result.n_nonzero - n_nonzero)};
@@ -146,7 +145,7 @@ void Hepmc3_writer::write_n(const Event_data& evt, int n,
     }
 
     if (leading_colour_flow_output_enabled) {
-      fill_leading_colour_information(evt, i, proc, rng, colours, anticolours);
+      fill_leading_colour_information(evt, i, proc, colours, anticolours);
     }
 
     // Add a hard scattering (or "ME") vertex and its incoming and outgoing
