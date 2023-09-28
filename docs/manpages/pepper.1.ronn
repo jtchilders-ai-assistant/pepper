@@ -149,6 +149,10 @@ The following environment variables affect the execution of pepper(1):
 
 * Enrico Bothmann <enrico.bothmann@uni-goettingen.de>
 * Max Knobbe <max.knobbe@uni-goettingen.de>
+* Taylor Childers
+* Joshua Isaacson
+* Stefan Höche
+* Walter Giele
 
 ## REPORTING BUGS
 
