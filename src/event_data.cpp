@@ -87,6 +87,7 @@ void Event_data::pull_me2_from_device() {}
 void Event_data::pull_internal_particles_from_device() {}
 void Event_data::pull_helicities_from_device() {}
 void Event_data::pull_active_helicity_configuration_indexes_from_device() {}
+void Event_data::pull_flavour_channels() {}
 void Event_data::pull_active_lc_conf_from_device() {}
 
 void Event_data::push_weights_to_device() {}
