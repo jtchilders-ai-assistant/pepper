@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.17.0)
-project(Pepper VERSION 0.0.2)
+project(Pepper VERSION 0.0.3)
 
 # options to disable optional external packages
 option(CUDA_DISABLED   "Disables CUDA support."   FALSE)
