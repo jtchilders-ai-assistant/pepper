@@ -225,47 +225,46 @@ void Vegas::Optimize()
     // of training points should be increased
     if(total_hits < 200) {
       WARN("Skipping Vegas optimisation: too few points");
-      return;
-    }
 
-    for (int j=0;j<m_dim;++j) {
-      for (int i=0;i<m_nd;++i) {
-	if (p_hit[j][i]) p_d[j][i]/=p_hit[j][i];
-	if (p_hit[j][i]<2) p_hit[j][i]=2;
+      for (int j=0;j<m_dim;++j) {
+	for (int i=0;i<m_nd;++i) {
+	  if (p_hit[j][i]) p_d[j][i]/=p_hit[j][i];
+	  if (p_hit[j][i]<2) p_hit[j][i]=2;
+	}
       }
-    }
-    double xo,xn,rc;
-    std::vector<double> p_dt(m_dim,0.);
-    for (int j=0;j<m_dim;j++) {
-      xo=p_d[j][0];
-      xn=p_d[j][1];
-      p_d[j][0]=(xo+xn)/2.0;
-      p_dt[j]=p_d[j][0];
-      for (int i=1;i<m_nd-1;i++) {
-	rc=xo+xn;
-	xo=xn;
-	xn=p_d[j][i+1];
-	p_d[j][i] = (rc+xn)/3.0;
-	p_dt[j] += p_d[j][i];
+      double xo,xn,rc;
+      std::vector<double> p_dt(m_dim,0.);
+      for (int j=0;j<m_dim;j++) {
+	xo=p_d[j][0];
+	xn=p_d[j][1];
+	p_d[j][0]=(xo+xn)/2.0;
+	p_dt[j]=p_d[j][0];
+	for (int i=1;i<m_nd-1;i++) {
+	  rc=xo+xn;
+	  xo=xn;
+	  xn=p_d[j][i+1];
+	  p_d[j][i] = (rc+xn)/3.0;
+	  p_dt[j] += p_d[j][i];
+	}
+	p_d[j][m_nd-1]=(xo+xn)/2.0;
+	p_dt[j] += p_d[j][m_nd-1];
       }
-      p_d[j][m_nd-1]=(xo+xn)/2.0;
-      p_dt[j] += p_d[j][m_nd-1];
-    }
-    std::vector<double> p_r(m_nd);
-    for (int j=0;j<m_dim;j++) {
-      rc=0.0;
-      for (int i=0;i<m_nd;i++) {
-	if (p_d[j][i] < p_dt[j]*1.e-10) p_d[j][i]=p_dt[j]*1.e-10;
-	p_r[i]=pow((1.0-p_d[j][i]/p_dt[j])/
-		   (log(p_dt[j])-log(p_d[j][i])),m_alpha);
-	rc += p_r[i];
+      std::vector<double> p_r(m_nd);
+      for (int j=0;j<m_dim;j++) {
+	rc=0.0;
+	for (int i=0;i<m_nd;i++) {
+	  if (p_d[j][i] < p_dt[j]*1.e-10) p_d[j][i]=p_dt[j]*1.e-10;
+	  p_r[i]=pow((1.0-p_d[j][i]/p_dt[j])/
+		     (log(p_dt[j])-log(p_d[j][i])),m_alpha);
+	  rc += p_r[i];
+	}
+	Rebin(rc/double(m_nd),p_xi[j],p_r);
+	
       }
-      Rebin(rc/double(m_nd),p_xi[j],p_r);
+      Reset();
     }
-    Reset();
   }
   Sync_grids();
-  
 }
 
 void Vegas::Sync_grids() {
