@@ -22,5 +22,5 @@ PEPPER_PATH=/home/parton/git/pepper/build/kokkos-$KOKKOS_VERSION/$ARCH/$BUILD
 source $KOKKOS_PATH/setup.sh
 export PEPPER_DATA_PATH=/lus/grand/projects/datascience/parton/pepper_data
 echo [$SECONDS] launching pepper
-mpiexec -n $NRANKS -ppn $RANKS_PER_NODE --hostfile $PBS_NODEFILE $PEPPER_PATH/src/pepper $TEST_SCRIPT -g
+mpiexec -n $NRANKS -ppn $RANKS_PER_NODE --hostfile $PBS_NODEFILE $PEPPER_PATH/src/pepper $TEST_SCRIPT
 echo [$SECONDS] done pepper

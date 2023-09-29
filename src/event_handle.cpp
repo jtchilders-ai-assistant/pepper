@@ -28,13 +28,6 @@ Event_handle::Event_handle(const Process& proc_group,
                        long _batch_size,
                        int n_phase_space_random_numbers)
 {
-   reset(proc_group,hel_settings,_batch_size,n_phase_space_random_numbers);
-}
-
-void Event_handle::reset(const Process& proc_group,
-           const Helicity_settings& hel_settings,
-           long _batch_size,
-           int n_phase_space_random_numbers) {
   host.batch_size = _batch_size;
   host.n_phase_space_random_numbers = n_phase_space_random_numbers;
   host.n_active_helicities() = proc_group.max_n_active_helicities();
@@ -61,12 +54,9 @@ void Event_handle::reset(const Process& proc_group,
   detail::configure_weight_and_me2_storage(host);
   detail::configure_scale_storage(host);
   detail::configure_coupling_storage(host);
-
-  // TODO: This is not yet added to device_event_data.cu, since we have not
-  // yet finished porting the flavour channel selection to the GPU. We should
-  // continue doing this, given that we now support the CUDA-enabled LHAPDF
-  // version.
+  detail::configure_xfx12_storage(host);
   detail::configure_flavour_channel_storage(host);
+  detail::configure_active_lc_configuration_storage(host);
 
   device = host;
 }
@@ -75,11 +65,6 @@ void Event_handle::pull_nonzero_events_from_device() {
     
   // zero out host side arrays
   detail::configure_momentum_storage(host);
-  bool copy_me_parts = false;
-  if (required_nonzero_event_data_components & Event_data_component::me){
-    detail::configure_me_storage(host);
-    copy_me_parts = true;
-  }
 
   // 1. count number of non-zero MEs
   int num_nonzero = n_nonzero();
@@ -88,18 +73,13 @@ void Event_handle::pull_nonzero_events_from_device() {
   // 2. Create Device-side buffers that are sized to the number of non-zero MEs.
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_me2(Kokkos::ViewAllocateWithoutInitializing("buffer_me2"),num_nonzero);
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_w(Kokkos::ViewAllocateWithoutInitializing("buffer_w"),num_nonzero);
+  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_alpha_s(Kokkos::ViewAllocateWithoutInitializing("buffer_alpha_s"),num_nonzero);
+  Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_active_lc_conf_idx(Kokkos::ViewAllocateWithoutInitializing("buffer_active_lc_conf_idx"),num_nonzero);
+
   Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_e(Kokkos::ViewAllocateWithoutInitializing("buffer_e"),num_nonzero,host.e.extent(1));
   Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_px(Kokkos::ViewAllocateWithoutInitializing("buffer_px"),num_nonzero,host.px.extent(1));
   Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_py(Kokkos::ViewAllocateWithoutInitializing("buffer_py"),num_nonzero,host.py.extent(1));
   Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_pz(Kokkos::ViewAllocateWithoutInitializing("buffer_pz"),num_nonzero,host.pz.extent(1));
-
-  // might need to copy these too
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_me_real(Kokkos::ViewAllocateWithoutInitializing("buffer_me_real"),0,0);
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_me_imag(Kokkos::ViewAllocateWithoutInitializing("buffer_me_imag"),0,0);
-  if(copy_me_parts){
-    Kokkos::resize(d_buffer_me_real,num_nonzero,host.me_real.extent(1));
-    Kokkos::resize(d_buffer_me_imag,num_nonzero,host.me_real.extent(1));
-  }
 
   // 3. loop over all events, only copy non-zero into device buffer
   // counter for inside parallel reduce
@@ -114,6 +94,8 @@ void Event_handle::pull_nonzero_events_from_device() {
       if(idx<d_buffer_w.extent(0)) { // just a sanity check
         d_buffer_w(idx) = devdata.w(i);
         d_buffer_me2(idx) = devdata.me2(i);
+        d_buffer_alpha_s(idx) = devdata.alpha_s(i);
+        d_buffer_active_lc_conf_idx(idx) = devdata.active_lc_conf_idx(i);
         
         for(unsigned int j=0;j<d_buffer_e.extent(1);++j){
           d_buffer_e(idx,j)  = devdata.e(i,j);
@@ -122,12 +104,6 @@ void Event_handle::pull_nonzero_events_from_device() {
           d_buffer_pz(idx,j) = devdata.pz(i,j);
         }
         
-        if(copy_me_parts){
-          for(unsigned int j=0;j<d_buffer_me_real.extent(1);++j){
-            d_buffer_me_real(idx,j) = devdata.me_real(i,j);
-            d_buffer_me_imag(idx,j) = devdata.me_imag(i,j);
-          }
-        }
       }
       sum++;
     }
@@ -143,19 +119,12 @@ void Event_handle::pull_nonzero_events_from_device() {
   copy_buffer(d_buffer_px,host.px,num_nonzero);
   copy_buffer(d_buffer_py,host.py,num_nonzero);
   copy_buffer(d_buffer_pz,host.pz,num_nonzero);
-
-  if(copy_me_parts){
-    copy_buffer(d_buffer_me_real,host.me_real,num_nonzero);
-    copy_buffer(d_buffer_me_imag,host.me_imag,num_nonzero);
-  }
-
 }
 
 template<typename buffer_type,typename host_type>
 void Event_handle::copy_buffer(const buffer_type& dev_buffer,const host_type& host_obj,const int& num_nonzero) const{
   // dev_buffer: this is the buffer where non-zero values have been copied
   // host_obj: this is the original host-side event data object
-  // dev_obj: this is the original device-side event data object
 
   // make subview of the host-side object in to which the reduced device side buffer will be copied
   const auto reduced_host = Kokkos::subview(host_obj,Kokkos::make_pair(0,num_nonzero),Kokkos::ALL);

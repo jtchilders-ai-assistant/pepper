@@ -61,6 +61,7 @@ int main(int argc, char* argv[])
   Settings s;
   s.read(argc, argv);
   Msg::configure(s);
+  Kokkos::DefaultExecutionSpace{}.print_configuration(std::cout);
 
   if (Mpi::is_main_rank())
     Msg::print_banner();
@@ -69,6 +70,12 @@ int main(int argc, char* argv[])
   const int n_ranks {Mpi::n_ranks()};
   if (n_ranks > 1)
     INFO(n_ranks, " MPI ranks join the swarm");
+
+  const int n_devices {1};
+  if (n_ranks > 1 && n_devices > 1)
+    INFO(std::min(n_ranks, n_devices), "Kokkos devices join the swarm");
+  else
+    INFO("Kokkos device #", Kokkos::device_id(), " joins the swarm");
   VERBOSE("Done");
 
   run_generator(s);

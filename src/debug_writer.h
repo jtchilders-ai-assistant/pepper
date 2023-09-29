@@ -14,8 +14,9 @@ public:
   Debug_writer(const std::string& filepath, const Settings&);
 
   void initialise(const Process&, const Pdf_and_alpha_s&) override;
+
   void write_n(const Event_handle&, int n, const MC_result&, long n_nonzero,
-               long n_trials, const Process&, Rng&) override;
+               long n_trials, const Process&) override;
 
   bool prints_zero_events() const override
   {

@@ -22,12 +22,12 @@ void cuts_kernel(const evt_type& evt,const int& i,
       if (p < 2) {
         // TODO: We must check with the Chili authors, if we should discard such
         // points, or count them as zeros (as we do here).
-        printf("Found an incoming particle with an energy = NaN. "
+        WARN_ONCE("Found an incoming particle with an energy = NaN. "
                   "Will set event weight to 0.0 and continue.");
       }
       else {
         // see https://gitlab.com/spice-mc/Chili/-/issues/5
-        printf("Found an outgoing particle with an energy = NaN. "
+        WARN_ONCE("Found an outgoing particle with an energy = NaN. "
                   "Will set event weight to 0.0 and continue.");
       }
 #endif

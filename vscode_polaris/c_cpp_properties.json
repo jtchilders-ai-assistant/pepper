@@ -14,7 +14,8 @@
                 "/opt/cray/pe/gcc/11.2.0/snos/include/g++/**",
                 "/opt/cray/pe/hdf5/1.12.1.3/include/**",
                 "/usr/include/**",
-                "/opt/cray/pe/gcc/11.2.0/snos/include/g++/tr1/**"
+                "/opt/cray/pe/gcc/11.2.0/snos/include/g++/tr1/**",
+                "/home/parton/git/lhapdf/install/include/**"
             ],
             "defines": [
                 ""

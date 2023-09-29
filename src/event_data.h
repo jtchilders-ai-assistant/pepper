@@ -50,11 +50,11 @@ struct Event_data {
       me_real(Kokkos::ViewAllocateWithoutInitializing("me_real"),0,0),
       me_imag(Kokkos::ViewAllocateWithoutInitializing("me_imag"),0,0),
       me2(Kokkos::ViewAllocateWithoutInitializing("me2"),0),
-      flav_channels(Kokkos::ViewAllocateWithoutInitializing("flav_channels"),0)
+      flav_channels(Kokkos::ViewAllocateWithoutInitializing("flav_channels"),0),
+      active_lc_conf_idx(Kokkos::ViewAllocateWithoutInitializing("active_lc_conf_idx"),0)
 
   {
     Kokkos::deep_copy(max_overweight,1.0);
-    
   };
 
   // copy constructor for like-memory spaces
@@ -106,21 +106,9 @@ struct Event_data {
       me_real(Kokkos::create_mirror_view(lhs.me_real)),
       me_imag(Kokkos::create_mirror_view(lhs.me_imag)),
       me2(Kokkos::create_mirror_view(lhs.me2)),
-      flav_channels(Kokkos::create_mirror_view(lhs.flav_channels))
+      flav_channels(Kokkos::create_mirror_view(lhs.flav_channels)),
+      active_lc_conf_idx(Kokkos::create_mirror_view(lhs.active_lc_conf_idx))
       {};
-
-  template<typename input_type, typename output_type>
-  void deep_copy_2d(const input_type& input,output_type& output){
-
-      Kokkos::resize(output,input.extent(0),input.extent(1));
-      Kokkos::deep_copy(output,input);
-  }
-  template<typename input_type, typename output_type>
-  void deep_copy_1d(const input_type& input,output_type& output){
-
-      Kokkos::resize(output,input.extent(0));
-      Kokkos::deep_copy(output,input);
-  }
 
   // copy constructor for unlike-memory spaces
   template<typename T,
@@ -169,7 +157,9 @@ struct Event_data {
 
       me_real(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.me_real)),
       me_imag(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.me_imag)),
-      me2(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.me2)) {};
+      me2(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.me2)),
+      flav_channels(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.flav_channels)),
+      active_lc_conf_idx(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.active_lc_conf_idx)) {};
 
   int batch_size;
   int n_phase_space_random_numbers;
@@ -198,9 +188,11 @@ struct Event_data {
   Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> py;
   Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> pz;
 
-  // Longitudinal momentum fractions
+  // Longitudinal momentum fractions and x_i f(x_i, Q^2) products
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> x1;
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> x2;
+  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> xfx1;
+  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> xfx2;
 
   // Scale factors
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> mu2;
@@ -216,25 +208,48 @@ struct Event_data {
   Kokkos::View<C**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> _c1;
   Kokkos::View<C**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> _c2;
   Kokkos::View<C**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> _c3;
+
+  // Particle types and helicities
   Kokkos::View<Ptcl_num*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> ptcl;
   Kokkos::View<Helicity*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> hels;
   Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> hel_conf_idx;
   Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> active_hel_conf_idx;
   Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> active_hels;
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> hel_selection_weights;
-  
 
   // Matrix elements
   Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> me_real;
   Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> me_imag;
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> me2;
+
+  // Flavour channels
   Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> flav_channels;
 
+  // Active leading colour configurations
+  Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> active_lc_conf_idx;
 
-  KOKKOS_INLINE_FUNCTION Helicity helicity(const int& block, const int& p) const
+  KOKKOS_INLINE_FUNCTION void set_r(const int& evt,const int& i,const double& v) const { _r[i * batch_size + evt] = v; }
+  KOKKOS_INLINE_FUNCTION double r(const int& evt, const int& i) const { return _r[i * batch_size + evt]; }
+
+  // Convenience methods to pick the appropriate random number for each purpose.
+  KOKKOS_INLINE_FUNCTION double r_rambo(const int& evt, const int& p, const int& c) const 
   {
-    const int local_block = std::min(block, n_helicity_blocks - 1);
-    return calculate_helicity(hel_conf_idx[local_block], p);
+    return r(evt, (p - 2) * 4 + c);
+  }
+  KOKKOS_INLINE_FUNCTION double r_unweighting(const int& evt) const
+  {
+    return r(evt, n_phase_space_random_numbers);
+  }
+  KOKKOS_INLINE_FUNCTION double r_flav_proc(const int& evt) const
+  {
+    return r(evt, n_phase_space_random_numbers + 1);
+  }
+  KOKKOS_INLINE_FUNCTION double r_lc_perm(const int& evt) const
+  {
+    return r(evt, n_phase_space_random_numbers + 2);
+  }
+  KOKKOS_INLINE_FUNCTION double r_hel(const int& block) const {
+    return r(block, n_phase_space_random_numbers + 3);
   }
 
   KOKKOS_INLINE_FUNCTION Vec4 p(const int& evt, const int& _ptcl) const
@@ -246,17 +261,6 @@ struct Event_data {
   {
     return {internal_e(evt, i), internal_px(evt, i), internal_py(evt, i),
             internal_pz(evt, i)};
-  }
-
-  KOKKOS_INLINE_FUNCTION void internal_helicity(const int& block, const int& p,const Helicity& hel) const
-  {
-    const int local_block = std::min(block, n_helicity_blocks - 1);
-    hels[n_internal_states * active_hel_conf_idx[local_block] + p] = hel;
-  }
-  KOKKOS_INLINE_FUNCTION Helicity internal_helicity(const int& block, const int& p) const
-  {
-    const int local_block = std::min(block, n_helicity_blocks - 1);
-    return hels[n_internal_states * active_hel_conf_idx[local_block] + p];
   }
 
   KOKKOS_INLINE_FUNCTION void internal_e(const int& evt, const int& i,const double& val) const
@@ -415,16 +419,22 @@ struct Event_data {
   {
     return internal_ptcl(0, p);
   }
-
-
-  // Convenience methods to pick the appropriate random number for each purpose.
-  KOKKOS_INLINE_FUNCTION void set_r(const int& evt,const int& i,const double& v) const { _r[i * batch_size + evt] = v; }
-  KOKKOS_INLINE_FUNCTION double r(const int& evt, const int& i) const { return _r[i * batch_size + evt]; }
-  KOKKOS_INLINE_FUNCTION double r_rambo(const int& evt, const int& p, const int& c) const { return r(evt, (p - 2) * 4 + c); }
-  KOKKOS_INLINE_FUNCTION double r_unweighting(const int& evt) const { return r(evt, n_phase_space_random_numbers); }
-  KOKKOS_INLINE_FUNCTION double r_flav_proc(const int& evt) const { return r(evt, n_phase_space_random_numbers + 1); }
-  KOKKOS_INLINE_FUNCTION double r_hel(const int& block) const { return r(block, n_phase_space_random_numbers + 2); }
   
+  KOKKOS_INLINE_FUNCTION Helicity helicity(const int& block, const int& p) const
+  {
+    const int local_block = std::min(block, n_helicity_blocks - 1);
+    return calculate_helicity(hel_conf_idx[local_block], p);
+  }
+  KOKKOS_INLINE_FUNCTION void internal_helicity(const int& block, const int& p,const Helicity& hel) const
+  {
+    const int local_block = std::min(block, n_helicity_blocks - 1);
+    hels[n_internal_states * active_hel_conf_idx[local_block] + p] = hel;
+  }
+  KOKKOS_INLINE_FUNCTION Helicity internal_helicity(const int& block, const int& p) const
+  {
+    const int local_block = std::min(block, n_helicity_blocks - 1);
+    return hels[n_internal_states * active_hel_conf_idx[local_block] + p];
+  }
   KOKKOS_INLINE_FUNCTION double alt_me_real(const int& evt, const int& perm) const
   {
     return me_real(evt,n_perm + perm);

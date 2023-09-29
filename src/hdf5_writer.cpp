@@ -5,7 +5,6 @@
 #include "mpi.h"
 #include "pdf_and_alpha_s.h"
 #include "process.h"
-#include "rng.h"
 #include "settings.h"
 #include "sm.h"
 #include "timing.h"
@@ -228,7 +227,7 @@ void Hdf5_writer::write_header(const Process& proc,
 
 void Hdf5_writer::write_n(const Event_handle& evt, int n,
                           const MC_result& mc_result, long n_nonzero,
-                          long n_trials, const Process& proc, Rng& rng)
+                          long n_trials, const Process& proc)
 {
   assert(initialised);
 
@@ -268,9 +267,6 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
           static_cast<double>(evt.host.n_ptcl),
           static_cast<double>(ptcl_start_idx),
           static_cast<double>(n_evt_trials),
-          // TODO: Make sure mu2 and alpha_s is stored in evt in the correct
-          // order when using GPU, i.e. double-check the pulling of (non-zero)
-          // events before the write-out.
           std::sqrt(evt.host.mu2(i)), // muq
           std::sqrt(evt.host.mu2(i)), // muf
           std::sqrt(evt.host.mu2(i)), // mur
@@ -280,7 +276,7 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
           });
 
       if (leading_colour_flow_output_enabled) {
-        fill_leading_colour_information(evt, i, proc, rng, colours,
+        fill_leading_colour_information(evt, i, proc, colours,
                                         anticolours);
       }
 

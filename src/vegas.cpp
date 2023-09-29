@@ -40,7 +40,7 @@ void Vegas::GeneratePoint(Event_handle& evt)
   const auto& dim = m_dim;
   DEBUG("Vegas::GeneratePoint   batch_size = ",evt.host.batch_size);
   RUN_KERNEL(map_random_numbers, evt, p_xi, nd, dim);
-  Kokkos::fence();
+  Kokkos::fence(__func__);
 }
 
 void Vegas::GenerateWeight(Event_handle& evt) const

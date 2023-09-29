@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.17.0)
-project(Pepper VERSION 0.0.2)
+project(Pepper VERSION 0.0.3)
 
 # options to disable optional external packages
 option(HepMC3_DISABLED "Disables HepMC3 support." FALSE)

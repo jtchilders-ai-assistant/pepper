@@ -70,10 +70,10 @@ public:
   void optimise();
   void stop_optimisation() { should_optimise = false; }
 
+  void reset_timing() const { kernel_duration = 0.0; }
+
   void construct_external_state(Event_handle&,
                                 Helicity helicity = Helicity::unset) const;
-  
-  void reset_timing() const { kernel_duration = 0.0; }
 private:
   Helicity_settings _settings;
   int _n_helicities;

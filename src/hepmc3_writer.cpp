@@ -97,7 +97,7 @@ void Hepmc3_writer::finalise(const MC_result&)
 
 void Hepmc3_writer::write_n(const Event_handle& evt, int n,
                             const MC_result& mc_result, int n_nonzero,
-                            int n_trials, const Process& proc, Rng& rng)
+                            int n_trials, const Process& proc)
 {
   const int batch_size {evt.host.batch_size};
   long i_nonzero {static_cast<int>(mc_result.n_nonzero - n_nonzero)};
@@ -146,7 +146,7 @@ void Hepmc3_writer::write_n(const Event_handle& evt, int n,
     }
 
     if (leading_colour_flow_output_enabled) {
-      fill_leading_colour_information(evt, i, proc, rng, colours, anticolours);
+      fill_leading_colour_information(evt, i, proc, colours, anticolours);
     }
 
     // Add a hard scattering (or "ME") vertex and its incoming and outgoing
@@ -209,9 +209,14 @@ void Hepmc3_writer::write_n(const Event_handle& evt, int n,
       for (int p {0}; p < 2; ++p) {
         gen_pdf_info->parton_id[p] =
             proc.current_flavour_process().unmapped_ptcl(evt.host.flav_channels(i), p);
-        // TODO: fill xf fields with actual value of x * f(x)
-        gen_pdf_info->xf[p] = -1.0;
       }
+#if KOKKOS_LHAPDF_FOUND
+      WARN_ONCE("The PDF x*f(x) info is not avaible for HepMC writeout when "
+                "CUDA LHAPDF is used.");
+#else
+      gen_pdf_info->xf[0] = evt.host.xfx1(i);
+      gen_pdf_info->xf[1] = evt.host.xfx2(i);
+#endif
       gen_pdf_info->x[0] = evt.host.x1(i);
       gen_pdf_info->x[1] = evt.host.x2(i);
       gen_pdf_info->scale = evt.host.mu2(i);

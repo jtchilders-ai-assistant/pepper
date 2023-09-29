@@ -173,6 +173,7 @@ if (HepMC3_FOUND)
 endif()
 
 if (NOT MPI_DISABLED)
+  target_include_directories(pepperlib PUBLIC ${MPI_CXX_COMPILER_INCLUDE_DIRS})
   target_link_libraries(pepperlib MPI::MPI_CXX)
 endif()
 

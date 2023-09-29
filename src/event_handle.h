@@ -19,8 +19,8 @@ PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 
 class Process;
 
-enum class Event_data_component { me = 1 };
-BITMASK_DEFINE_MAX_ELEMENT(Event_data_component, me)
+enum class Event_data_component { leading_colour_configuration = 1 };
+BITMASK_DEFINE_MAX_ELEMENT(Event_data_component, leading_colour_configuration)
 using Event_data_components = bitmask::bitmask<Event_data_component>;
 
 namespace detail{
@@ -35,9 +35,6 @@ class Event_handle {
 
 public:
   Event_handle(const Process&, const Helicity_settings&, long batch_size,
-             int n_phase_space_random_numbers);
-
-  void reset(const Process&, const Helicity_settings&, long batch_size,
              int n_phase_space_random_numbers);
 
   Event_handle(const Event_handle& rhs){device = rhs.device; host = rhs.host; };
@@ -64,6 +61,11 @@ public:
     });
   }
 
+  void set_fixed_alpha_s(double val){
+    Kokkos::deep_copy(host.alpha_s,val);
+    Kokkos::deep_copy(device.alpha_s,val);
+  }
+
   void debug_w(const int& evt) const;
   void debug_r(const int& evt) const;
   void debug_p(const int& evt) const;
@@ -74,21 +76,6 @@ public:
   void add_required_nonzero_event_data_components(Event_data_component c)
   {
     required_nonzero_event_data_components |= c;
-  }
-
-  void pull_evt() const {
-    pull_random_numbers_from_device();
-    pull_momenta_from_device();
-    pull_weights_from_device();
-    pull_currents_from_device();
-    pull_helicities_from_device();
-    pull_internal_momenta_from_device();
-    pull_internal_particles_from_device();
-    pull_me2_from_device();
-    pull_me2_components_from_device();
-    pull_scales_from_device();
-    pull_active_helicity_configuration_indexes_from_device();
-    pull_x12_from_device();
   }
 
   void pull_nonzero_events_from_device();
@@ -105,6 +92,9 @@ public:
   void pull_scales_from_device() const {
     Kokkos::deep_copy(host.mu2,device.mu2);
   };
+  void pull_alpha_s_from_device(){
+    Kokkos::deep_copy(host.alpha_s,device.alpha_s);
+  }
   void pull_momenta_from_device() const {
     Kokkos::deep_copy(host.e,device.e);
     Kokkos::deep_copy(host.px,device.px);
@@ -127,10 +117,6 @@ public:
   void pull_me2_from_device() const  {
     Kokkos::deep_copy(host.me2,device.me2);
   };
-  void pull_me2_components_from_device() const {
-    Kokkos::deep_copy(host.me_real,device.me_real);
-    Kokkos::deep_copy(host.me_imag,device.me_imag);
-  };
   void pull_internal_particles_from_device() const  {
     Kokkos::deep_copy(host.ptcl,device.ptcl);
   };
@@ -140,6 +126,12 @@ public:
   void pull_active_helicity_configuration_indexes_from_device() const  {
     Kokkos::deep_copy(host.active_hel_conf_idx,device.active_hel_conf_idx);
   };
+  void pull_flavour_channels() const{
+    Kokkos::deep_copy(host.flav_channels,device.flav_channels);
+  }
+  void pull_active_lc_conf_from_device() const {
+    Kokkos::deep_copy(host.active_lc_conf_idx,device.active_lc_conf_idx);
+  }
 
   void push_random_numbers_to_device() {Kokkos::deep_copy(device._r,host._r);};
   void push_weights_to_device() {Kokkos::deep_copy(device.w,host.w);};
@@ -147,6 +139,9 @@ public:
     Kokkos::deep_copy(device.x1,host.x1);
     Kokkos::deep_copy(device.x2,host.x2);
   };
+  void push_alpha_s_to_device(){
+    Kokkos::deep_copy(device.alpha_s,host.alpha_s);
+  }
   void push_momenta_to_device(){
     Kokkos::deep_copy(device.e,host.e);
     Kokkos::deep_copy(device.px,host.px);
@@ -194,7 +189,7 @@ public:
 namespace detail {
 
 template<typename view_type>
-void resize_and_init(view_type& view,const int& size,const double init){
+void resize_and_init_1d(view_type& view,const int& size,const double init){
   Kokkos::resize(view,size);
   Kokkos::deep_copy(view,init);
 }
@@ -216,29 +211,33 @@ void configure_helicity_state_counts(T& data,
 template <typename T>
 void configure_weight_and_me2_storage(T& data)
 {
-  resize_and_init(data.w,data.batch_size,1.0);
-  resize_and_init(data.me2,data.batch_size,1.0);
+  resize_and_init_1d(data.w,data.batch_size,1.0);
+  resize_and_init_1d(data.me2,data.batch_size,-1.0);
+  resize_and_init_1d(data.alpha_s,data.batch_size,-1.0);
 }
 
 template <typename T>
 void configure_flavour_channel_storage(T& data)
 {
-  Kokkos::resize(data.flav_channels,data.batch_size);
-  Kokkos::deep_copy(data.flav_channels,0.0);
+  resize_and_init_1d(data.flav_channels,data.batch_size,0.0);
+}
+
+template <typename T>
+void configure_active_lc_configuration_storage(T& data)
+{
+  resize_and_init_1d(data.active_lc_conf_idx,data.batch_size,-1);
 }
 
 template <typename T>
 void configure_scale_storage(T& data)
 {
-  Kokkos::resize(data.mu2,data.batch_size);
-  Kokkos::deep_copy(data.mu2,1.0);
+  resize_and_init_1d(data.mu2,data.batch_size,1.0);
 }
 
 template <typename T>
 void configure_coupling_storage(T& data)
 {
-  Kokkos::resize(data.alpha_s,data.batch_size);
-  Kokkos::deep_copy(data.alpha_s,1.0);
+  resize_and_init_1d(data.alpha_s,data.batch_size,1.0);
 }
 
 template <typename T>
@@ -262,10 +261,15 @@ template <typename T>
 void configure_x12_storage(T& data)
 {
   // Longitudinal momentum fractions
-  Kokkos::resize(data.x1,data.batch_size);
-  Kokkos::deep_copy(data.x1,1.0);
-  Kokkos::resize(data.x2,data.batch_size);
-  Kokkos::deep_copy(data.x2,1.0);
+  resize_and_init_1d(data.x1,data.batch_size,1.0);
+  resize_and_init_1d(data.x2,data.batch_size,1.0);
+}
+
+template <typename T>
+void configure_xfx12_storage(T& data)
+{
+  resize_and_init_1d(data.xfx1,data.batch_size,1.0);
+  resize_and_init_1d(data.xfx2,data.batch_size,1.0);
 }
 
 template <typename T> void configure_current_storage(T& data)
@@ -298,11 +302,13 @@ void configure_storage(T& data, const Helicity_treatment hel_treatment)
   n_random_numbers += data.batch_size;
   // Random numbers for flavour process channel selection
   n_random_numbers += data.batch_size;
+  // Random numbers for leading colour configuration selection
+  // TODO: Make this dependent on whether we actually select this
+  n_random_numbers += data.batch_size;
   // Optionally add one random number for helicity sampling
   if (hel_treatment == Helicity_treatment::sampled)
     n_random_numbers += data.n_helicity_blocks;
-  Kokkos::resize(data._r,n_random_numbers);
-  Kokkos::deep_copy(data._r,-1);
+  resize_and_init_1d(data._r,n_random_numbers,-1);
 
   configure_momentum_storage(data);
   configure_x12_storage(data);
@@ -326,25 +332,21 @@ void configure_particle_and_helicity_storage(
     // Event_handle::initialise_host_data(), hence we reserve enough storage to
     // hold the required data for any of the flavour process groups
     Kokkos::resize(data.hels,data.n_internal_states * data.n_active_helicities());
-    Kokkos::resize(data.hel_conf_idx,data.n_helicity_blocks);
-    Kokkos::deep_copy(data.hel_conf_idx, -1);
+    resize_and_init_1d(data.hel_conf_idx,data.n_helicity_blocks,-1);
     Kokkos::resize(data.active_hel_conf_idx,data.n_helicity_blocks);
     Kokkos::resize(data.ptcl,data.n_external_states +
                      data.n_internal_states * data.n_active_helicities());
-    Kokkos::resize(data.hel_selection_weights,data.n_active_helicities());
-    Kokkos::deep_copy(data.hel_selection_weights, 1.0 / data.n_active_helicities());
+    resize_and_init_1d(data.hel_selection_weights,data.n_active_helicities(), 1.0 / data.n_active_helicities());
   }
   else {
     Kokkos::resize(data.hels,data.n_internal_states);
-    Kokkos::resize(data.hel_conf_idx,1);
-    Kokkos::deep_copy(data.hel_conf_idx, -1);
+    resize_and_init_1d(data.hel_conf_idx,1,-1);
     Kokkos::resize(data.active_hel_conf_idx,1);
     Kokkos::resize(data.ptcl,data.n_external_states + data.n_internal_states);
 
     // TODO: delete this after making sure that the helicity selection weights
     // are never accessed during summed event generation
-    Kokkos::resize(data.hel_selection_weights,data.n_active_helicities());
-    Kokkos::deep_copy(data.hel_selection_weights, 1.0 / data.n_active_helicities());
+    resize_and_init_1d(data.hel_selection_weights,data.n_active_helicities(), 1.0 / data.n_active_helicities());
   }
 }
 

@@ -12,7 +12,9 @@
 namespace fs = std::filesystem;
 
 Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
-                               const Settings& s)
+                               const Settings& s):
+                               d_factors(Kokkos::ViewAllocateWithoutInitializing("colour_factors"),0),
+                               d_leading_factors_mask(Kokkos::ViewAllocateWithoutInitializing("leading_colour_factors"),0)
 {
   // construct colour factor file path
   const std::string stem {"colorfactor_" + flav_proc.qcd_only_uid()};
@@ -117,6 +119,14 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
     // If no file is found, but dummy colour factors are allowed (an option
     // only useful for development), set all factors to 1.0.
     factors.resize(n_entries, 1.0);
+    Kokkos::resize(d_factors,n_entries);
+    Kokkos::View<double*,Kokkos::HostSpace> h_factors(&factors[0],factors.size());
+    Kokkos::deep_copy(d_factors,h_factors);
+
+    leading_factors_mask.resize(n_perm, 1);
+    Kokkos::resize(d_leading_factors_mask,n_perm);
+    Kokkos::View<int*,Kokkos::HostSpace> h_leading_factors_mask(&leading_factors_mask[0],leading_factors_mask.size());
+    Kokkos::deep_copy(d_leading_factors_mask,h_leading_factors_mask);
     return;
   }
 
@@ -135,28 +145,39 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
       factors[i] = std::stod(line);
     }
   }
-
+  // copy factors to device
   Kokkos::resize(d_factors,n_entries);
   Kokkos::View<double*,Kokkos::HostSpace> h_factors(&factors[0],factors.size());
   Kokkos::deep_copy(d_factors,h_factors);
   factors.clear();
 
   // Read in leading-colour factors
-  leading_factors.resize(n_perm);
+  leading_factors_mask.resize(n_perm);
   for (int i = 0; i < n_perm; i++) {
     getline(ifstream_lc, line);
     line.erase(std::remove(line.begin(), line.end(), ' '), line.end());
     const size_t pos {line.find('/')};
+    double fac {0.0};
     if (pos != std::string::npos) {
-      leading_factors[i] = std::stod(line.substr(0, pos)) /
-                           std::stod(line.substr(pos + 1, line.length()));
+      fac = std::stod(line.substr(0, pos)) /
+            std::stod(line.substr(pos + 1, line.length()));
     }
     else {
-      leading_factors[i] = std::stod(line);
+      fac = std::stod(line);
     }
+    leading_factors_mask[i] = (fac == 0.0) ? 0 : 1;
   }
+  // copy leading_factors_mask to device
+  Kokkos::resize(d_leading_factors_mask,n_perm);
+  Kokkos::View<int*,Kokkos::HostSpace> h_leading_factors_mask(&leading_factors_mask[0],leading_factors_mask.size());
+  Kokkos::deep_copy(d_leading_factors_mask,h_leading_factors_mask);
+  leading_factors_mask.clear();
 }
 
 const Kokkos::View<double*>& Colour_factors::data() const {
   return d_factors;
+}
+
+const Kokkos::View<int*>& Colour_factors::leading_factors_mask_data() const {
+  return d_leading_factors_mask;
 }

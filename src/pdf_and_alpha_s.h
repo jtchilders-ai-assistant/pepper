@@ -12,6 +12,10 @@
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "LHAPDF/LHAPDF.h"
 #include "LHAPDF/GridPDF.h"
+#if KOKKKOS_LHAPDF_FOUND
+#include <thrust/device_vector.h>
+#include <thrust/zip_function.h>
+#endif
 PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 #endif
 
@@ -24,7 +28,6 @@ public:
   ~Pdf_and_alpha_s();
   bool pdf_enabled() const { return _pdf_enabled; }
   void set_fixed_mu2(double mu2);
-  void update_scales(Event_handle&, Process&) const;
   void update_coupling(Event_handle&, Process&) const;
   void update_pdf(Event_handle&, Process&) const;
   void update_weights(Event_handle&, Process&) const;
@@ -63,9 +66,7 @@ private:
   // TODO: CuPDF should be in LHAPDF namespace
   CuPDF *cuda_pdf;
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
-  double *xfx1, *xfx2, *xfx_products;
-  double *d_alphas;
-  double *x1, *x2, *scales;
+  mutable thrust::device_vector<double> xfx_products;
 
   bool dummy_pdf_enabled {false};
 
@@ -75,6 +76,7 @@ private:
 
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
   mutable std::vector<double> xfx1, xfx2, xfx_products;
+  mutable bool should_update_weights_on_host {false};
 
   bool dummy_pdf_enabled {false};
 

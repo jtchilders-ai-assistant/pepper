@@ -18,6 +18,7 @@
       "/opt/cray/pe/gcc/11.2.0/snos/include/g++/**",
       "/opt/cray/pe/gcc/11.2.0/snos/include/g++/tr1/**"
     ],
+    "diffEditor.ignoreTrimWhitespace": true,
     "files.associations": {
       "__hash_table": "cpp",
       "__split_buffer": "cpp",

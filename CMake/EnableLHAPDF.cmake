@@ -14,10 +14,14 @@ if (NOT LHAPDF_DISABLED)
       message(STATUS "This build will use LHAPDF.")
       link_directories(${LHAPDF_LIBDIR})
 
-      find_file(CUPDF_H_PATH LHAPDF/CuPDF.h
-        PATHS ${LHAPDF_INCLUDE_DIRS} NO_DEFAULT_PATH)
-      if(CUPDF_H_PATH)
-        set(CUDA_LHAPDF_FOUND TRUE)
+      if (NOT KOKKOS_LHAPDF_DISABLED)
+        find_file(CUPDF_H_PATH LHAPDF/CuPDF.h
+          PATHS ${LHAPDF_INCLUDE_DIRS} NO_DEFAULT_PATH)
+        if(CUPDF_H_PATH)
+          set(KOKKOS_LHAPDF_FOUND TRUE)
+        endif()
+      else()
+        message(STATUS "This build will not use KOKKOS LHAPDF (disabled by user).")
       endif()
 
     else()

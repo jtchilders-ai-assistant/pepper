@@ -3,47 +3,21 @@
 
 #include "event_handle.h"
 #include "process.h"
-#include "rng.h"
 
 #include <vector>
 
 inline void fill_leading_colour_information(const Event_handle& evt, int i,
-                                            const Process& proc, Rng& rng,
+                                            const Process& proc,
                                             std::vector<int>& colours,
                                             std::vector<int>& anticolours)
 {
   if (evt.host.w(i) == 0)
     return;
 
-  // calculate ME2_j for the j'th permutation, if it has a non-vanishing
-  // leading-colour contribution
-  std::vector<double> me2_diag(proc.permutations().n_qcd(), 0.0);
-  double sum {0.0};
-  for (int j {0}; j < proc.permutations().n_qcd(); ++j) {
-    if (!proc.colour_summer().has_nonzero_leading_colour(j))
-      continue;
-    me2_diag[j] = square(evt.host.me_real(i, j)) + square(evt.host.me_imag(i, j));
-    sum += me2_diag[j];
-    // TODO: add alt_me_[real|imag] terms if cached summing is enabled
-  }
-
-  // randomly pick one permutation with weights according to the relative ME2
-  // size
-  const double r {sum * rng.d()};
-  sum = 0.0;
-  int active_perm {-1};
-  for (int j {0}; j < proc.permutations().n_qcd(); ++j) {
-    sum += me2_diag[j];
-    if (r < sum) {
-      active_perm = j;
-      break;
-    }
-  }
-
   // get the actual permutation for the given flavour process channel
   std::vector<int> perm =
       proc.permutations().mapped_qcd_permutation_for_flavour_process(
-          proc.current_flavour_process(), evt.host.flav_channels(i), active_perm);
+          proc.current_flavour_process(), evt.host.flav_channels(i), evt.host.active_lc_conf_idx(i));
 
   // cycle through particles and assign leading colour information
   // "To avoid confusion it is recommended that integer tags larger than

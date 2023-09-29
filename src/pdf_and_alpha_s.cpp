@@ -5,7 +5,7 @@
 #include "process.h"
 #include "timing.h"
 
-#if CUDA_FOUND
+#if KOKKOS_LHAPDF_FOUND
 #include "compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "LHAPDF/CuPDF.h"
@@ -34,14 +34,7 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
   cuda_pdf = new CuPDF(s.pdfset, s.pdfmember);
   gridpdf  = std::make_unique<LHAPDF::GridPDF>(s.pdfset, s.pdfmember);
   VERBOSE("PDF: ", s.pdfset, "/", s.pdfmember);
-  cudaMalloc((void **) &xfx1, s.batch_size * sizeof(double));
-  cudaMalloc((void **) &xfx2, s.batch_size * sizeof(double));
-  cudaMalloc((void **) &xfx_products, s.batch_size * sizeof(double));
-  cudaMalloc((void **) &x1, s.batch_size * sizeof(double));
-  cudaMalloc((void **) &x2, s.batch_size * sizeof(double));
-  cudaMalloc((void **) &scales, s.batch_size * sizeof(double));
-  cudaMalloc((void **) &d_alphas, s.batch_size * sizeof(double));
-
+  xfx_products.resize(s.batch_size);
 #else
   xfx1.resize(13);
   xfx2.resize(13);
@@ -60,7 +53,7 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
     gridpdf = std::make_unique<LHAPDF::GridPDF>(s.pdfset, s.pdfmember);
     VERBOSE("PDF: ", s.pdfset, "/", s.pdfmember);
   }
-#endif // End CUDA_FOUND IF ELSE
+#endif
 #else
   WARN("Disabling PDFs and using fixed alpha_s = 0.118,"
        " because LHAPDF is not available.");
@@ -80,13 +73,32 @@ Pdf_and_alpha_s::~Pdf_and_alpha_s()
                     update_couplings_duration);
 }
 
-void Pdf_and_alpha_s::update_weights(Event_handle& evt,
-				     Process& proc) const {
+void Pdf_and_alpha_s::update_weights(Event_handle& evt, Process& proc) const
+{
   Timer timer;
 
-  // Scales
-  // TODO: obsolete, should be done by scale-setter
-  update_scales(evt,proc);
+#if !KOKKOS_LHAPDF_FOUND
+  if (proc.ps_generator().is_host_only() ||
+      (fixed_alpha_s == -1.0 || _pdf_enabled))
+    should_update_weights_on_host = true;
+
+  // If the phase-space generator is host-only, we need to pull all the data
+  // required (and below push back the modified weights).
+  // Note that the random numbers, required for flavour channel sampling, should
+  // already have been pulled by Generator. Note also, if a host-only phase-space
+  // generator is used, x12 and w is already present on the host and do not need
+  // to be pulled again.
+  const bool needs_to_pull_push_data {fixed_alpha_s == -1.0 || _pdf_enabled};
+  if (needs_to_pull_push_data) {
+    if (!proc.ps_generator().is_host_only()) {
+      evt.pull_weights_from_device();
+      if (_pdf_enabled)
+        evt.pull_x12_from_device();
+    }
+    if (fixed_mu2 == -1.0)
+      evt.pull_scales_from_device();
+  }
+#endif
 
   // couplings
   if (fixed_alpha_s != -1.0) {
@@ -101,6 +113,25 @@ void Pdf_and_alpha_s::update_weights(Event_handle& evt,
   if(_pdf_enabled) {
     update_pdf(evt,proc);
   }
+  
+#if !KOKKOS_LHAPDF_FOUND
+  // Since PDF::update_weights() happens between other weight updates on the
+  // device, we need to push our result back. This of course is very
+  // inefficient, but should give correct results. Note that if a host-only
+  // phase-space generator is used, we will push later anyway.
+  // Note that we do not push the flav_channel data, because it anyway is only
+  // read on the host at this point, specifically by the event writers, that
+  // need to know which initial-state flavours to write out, and by the
+  // leading-colour filling, which needs to know the actual unmapped flavour
+  // structure.
+  if (needs_to_pull_push_data && !proc.ps_generator().is_host_only()) {
+    evt.push_weights_to_device();
+    if (fixed_alpha_s == -1.0) {
+      evt.push_alpha_s_to_device();
+    }
+  }
+#endif
+
   fill_pdf_duration += timer.elapsed();
 }
 
@@ -116,45 +147,35 @@ void Pdf_and_alpha_s::set_fixed_mu2(double mu2)
 #endif
 }
 
-void Pdf_and_alpha_s::set_fixed_alpha_s(Event_handle& evt,
-				       Process& proc) const {
+void Pdf_and_alpha_s::set_fixed_alpha_s(Event_handle& evt, Process& proc) const
+{
   const auto& flav_proc {proc.current_flavour_process()};
   // calculate a fixed alpha_s once and apply to all events in the batch
   const double fac {
     flav_proc.coupling_factor(alpha_to_g(fixed_alpha_s), g_em)};
-  // If a host-only phase-space generator is used, we will push weights to the
-  // device later, so we update them on the host for now; otherwise, we will use
-  // apply_weight_prefactor, which will dispatch to host/device as appropriate.
-  if (proc.ps_generator().is_host_only()) {
+#if KOKKOS_LHAPDF_FOUND
+  evt.apply_weight_prefactor(fac);
+#else
+  if (should_update_weights_on_host) {
     for (int i=0;i < (int)evt.host.w.extent(0);++i)
       evt.host.w(i) *= fac;
   }
   else {
     evt.apply_weight_prefactor(fac);
   }
-  for (int i {0}; i < evt.host.batch_size; ++i) {
-    evt.host.alpha_s(i) = fixed_alpha_s;
-  }
+#endif
+  evt.set_fixed_alpha_s(fixed_alpha_s);
 }
 
-void Pdf_and_alpha_s::update_couplings(Event_handle& evt,
-				       Process& proc) const {
-
+void Pdf_and_alpha_s::update_couplings(Event_handle& evt, Process& proc) const
+{
   const auto& flav_proc {proc.current_flavour_process()};
-#if CUDA_FOUND && CUDA_LHAPDF_FOUND
-  RUN_KERNEL(fill_alphas_data, evt, scales);
-  CUDA_CALL(cudaDeviceSynchronize());
-  
-  cuda_pdf->alphasQ2(scales, d_alphas, evt.batch_size());
-  RUN_KERNEL(compute_coupling_factor_kernel,evt,d_alphas,g_em,
-	     flav_proc.n_lepton_pairs());
-  CUDA_CALL(cudaDeviceSynchronize());
-
+#if KOKKOS_LHAPDF_FOUND
+  cuda_pdf->alphasQ2(evt.d->mu2_raw(), evt.d->alpha_s_raw(), evt.batch_size());
+  RUN_KERNEL(compute_coupling_factor_kernel, evt, g_em,
+             flav_proc.n_lepton_pairs());
+  Kokkos::fence("compute_coupling_factor_kernel");
 #else
-
-  if (fixed_mu2 == -1.0)
-    evt.pull_scales_from_device();
-
   for (int i {0}; i < evt.host.batch_size; ++i) {
     if (evt.host.w(i) == 0.0)
       continue;
@@ -171,21 +192,6 @@ void Pdf_and_alpha_s::update_couplings(Event_handle& evt,
 #endif
 }
 
-void Pdf_and_alpha_s::update_scales(Event_handle& evt,
-				    Process& proc) const
-{
-  (void)proc;
-  // Scales will be filled by scale-setter unless the scale is fixed
-#if LHAPDF_FOUND && CUDA_FOUND
-  if(fixed_mu2 != -1.0) {
-    RUN_KERNEL(fill_fixed_scale, evt, scales, fixed_mu2);
-  }
-  CUDA_CALL(cudaDeviceSynchronize());
-#else
-  (void)evt;
-#endif
-}
-
 void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
 				 Process& proc) const
 {
@@ -193,39 +199,45 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
   const int n_ptcl {flav_proc.n_ptcl()};
   const int n_channels {flav_proc.n_channels()};
 
-#if LHAPDF_FOUND && CUDA_FOUND
+#if KOKKOS_LHAPDF_FOUND
 
-  RUN_KERNEL(prepare_pdf_data_kernel, evt, x1, x2, scales,xfx_products);
-  CUDA_CALL(cudaDeviceSynchronize());
-
+  thrust::fill(xfx_products.begin(), xfx_products.end(), 0.0);
   for (int j {0}; j < n_channels; ++j) {
     const auto f1 = flav_proc[j * n_ptcl];
     const auto f2 = flav_proc[j * n_ptcl + 1];
-    cuda_pdf->xfxQ2(x1, scales, xfx1, f1, evt.batch_size());
-    cuda_pdf->xfxQ2(x2, scales, xfx2, f2, evt.batch_size());
-    RUN_KERNEL(combine_xfx_products, evt, xfx1, xfx2, xfx_products);
+    cuda_pdf->xfxQ2(evt.d->x1_raw(), evt.d->mu2_raw(), evt.d->xfx1_raw(), f1,
+                    evt.batch_size());
+    cuda_pdf->xfxQ2(evt.d->x2_raw(), evt.d->mu2_raw(), evt.d->xfx2_raw(), f2,
+                    evt.batch_size());
+    // calculate xfx_products[i] += xfx1[i] * xfx2[i]
+    thrust::for_each(
+        thrust::make_zip_iterator(thrust::make_tuple(
+            xfx_products.begin(), evt.d->xfx1.begin(), evt.d->xfx2.begin())),
+        thrust::make_zip_iterator(thrust::make_tuple(
+            xfx_products.end(), evt.d->xfx1.end(), evt.d->xfx2.end())),
+        thrust::make_zip_function(Combine_xfx_products()));
   }
 
-  // TODO: Still need to implement flavour selection
-  // RUN_KERNEL(reset_flavour_channel, evt);
-  // CUDA_CALL(cudaDeviceSynchronize());
-
-  RUN_KERNEL(apply_pdf_to_weight, evt, xfx_products);
-  CUDA_CALL(cudaDeviceSynchronize());
+  RUN_KERNEL(apply_pdf_to_weight_and_prepare_flavour_channel_selection, evt,
+            thrust::raw_pointer_cast(&xfx_products[0]));
+  Kokkos::fence("apply_pdf_to_weight_and_prepare_flavour_channel_selection");
+  
+  for (int j {0}; j < n_channels; ++j) {
+    const auto f1 = flav_proc[j * n_ptcl];
+    const auto f2 = flav_proc[j * n_ptcl + 1];
+    cuda_pdf->xfxQ2(evt.d->x1_raw(), evt.d->mu2_raw(), evt.d->xfx1_raw(), f1,
+                    evt.batch_size());
+    cuda_pdf->xfxQ2(evt.d->x2_raw(), evt.d->mu2_raw(), evt.d->xfx2_raw(), f2,
+                    evt.batch_size());
+    // calculate xfx_products[i] -= xfx1[i] * xfx2[i], until it is <= 0.0; at
+    // that point, we select the channel
+    RUN_KERNEL(flavour_channel_selection_kernel, evt,
+               thrust::raw_pointer_cast(&xfx_products[0]), j);
+    Kokkos::fence("flavour_channel_selection_kernel");
+  }
 #else
-  xfx_products.resize(n_channels);
-  // If the phase-space generator is host-only, we need to pull all the data
-  // required (and below push back the modified weights).
-  // Note that the random numbers, required for flavour channel sampling, should
-  // already have been pulled by Generator. Note also, if Chili is used, x12 and
-  // w is already present on the host and do not need to be pulled again.
-  if (!proc.ps_generator().is_host_only()) {
-    evt.pull_x12_from_device();
-    evt.pull_weights_from_device();
-  }
 
-  if (fixed_mu2 == -1.0)
-    evt.pull_scales_from_device();
+  xfx_products.resize(n_channels);
 
   for (int i {0}; i < evt.host.batch_size; ++i) {
     if (evt.host.w(i) == 0.0)
@@ -259,21 +271,11 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
       selector += xfx_products[j] / xfx_products_sum;
       if (selector > r) {
         evt.set_flav_channel(i, j);
+        evt.host.xfx1(i) = xfx1[pdf_id(flav_proc[j * n_ptcl])];
+        evt.host.xfx2(i) = xfx2[pdf_id(flav_proc[j * n_ptcl + 1])];
         break;
       }
     }
-  }
-  // Since PDF::update_weights() happens between other weight updates on the
-  // device, we need to push our result back. This of course is very
-  // inefficient, but should give correct results. Note that if a host-only
-  // phase-space generator is used, we will push later anyway.
-  // Note that we do not push the flav_channel data, because it anyway is only
-  // read on the host at this point, specifically by the event writers, that
-  // need to know which initial-state flavours to write out, and by the
-  // leading-colour filling, which needs to know the actual unmapped flavour
-  // structure.
-  if (!proc.ps_generator().is_host_only()) {
-    evt.push_weights_to_device();
   }
 #endif
 }

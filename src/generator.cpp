@@ -29,10 +29,8 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
 {
   if (s.batch_size * s.n_batches > 0) {
     event_writer = create_event_writer(s, sm);
-    // we will need unsquared matrix elements to pick a leading colour
-    // configuration for nonzero events
     if (event_writer && event_writer->prints_leading_colour_information())
-      evt.add_required_nonzero_event_data_components(Event_data_component::me);
+      evt.add_required_nonzero_event_data_components(Event_data_component::leading_colour_configuration);
   }
 
   if (scale_setter->is_fixed())
@@ -485,6 +483,10 @@ MC_result Generator::generate_batches(int n_batches)
         // We usually only write non-zero events to not waste I/O, but if the
         // event writer wants to print zero-weight events, we pass them on to
         // it.
+        if (event_writer->prints_leading_colour_information()) {
+          proc.colour_summer().select_leading_colour_configuration(
+              evt, hel_conf.settings());
+        }
 
         // TODO: In write_n() etc., we use w*me2, which is a bit weird; So do
         // something like w *= me2 above.
@@ -505,10 +507,12 @@ MC_result Generator::generate_batches(int n_batches)
         if (event_writer->prints_zero_events()) {
           evt.pull_weights_from_device();
           evt.pull_me2_from_device();
-	  evt.pull_me2_components_from_device();
           evt.pull_momenta_from_device();
+          evt.pull_scales_from_device();
+          evt.pull_alpha_s_from_device();
+          evt.pull_flavour_channels();
           if (event_writer->prints_leading_colour_information()) {
-            evt.pull_me2_components_from_device();
+            evt.pull_active_lc_conf_from_device();
           }
         }
         else {
@@ -518,7 +522,7 @@ MC_result Generator::generate_batches(int n_batches)
         // symmetrise the initial states if necessary
         if (evt.host.ptcl(0) != evt.host.ptcl(1))
           shuffle_z_direction_n(evt, rng, n);
-        event_writer->write_n(evt, n, result, n_nonzero, n_trials, proc, rng);
+        event_writer->write_n(evt, n, result, n_nonzero, n_trials, proc);
       }
       else {
         // We could not pass an all-zero-weight event batch to the event

@@ -11,14 +11,15 @@ class Colour_summer {
 public:
   Colour_summer(const Flavour_process&, int _n_perm, const Settings&);
 
-  void reset_me2(Event_handle& evt) const;
-  void update_me2(Event_handle& evt, const Helicity_settings& hel_settings,
+  void reset_me2(const Event_handle& evt) const;
+  void update_me2(const Event_handle& evt, const Helicity_settings& hel_settings,
                   double prefactor) const;
 
-  bool has_nonzero_leading_colour(int perm) const
-  {
-    return cf.has_nonzero_leading_colour(perm);
-  }
+  // select a permutation according to the relative size of the |ME_j|^2, where
+  // j enumerates the permuations; upon return, me_real data is replaced with
+  // these |me_j|^2 and hence not longer usable
+  void select_leading_colour_configuration(const Event_handle&,
+                                           const Helicity_settings&) const;
 
 private:
   int n_perm;
