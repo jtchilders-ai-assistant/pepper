@@ -59,7 +59,7 @@ private:
   double fixed_alpha_s {-1.0};
   bool _pdf_enabled;
 
-#if CUDA_FOUND && CUDA_LHAPDF_FOUND
+#if CUDA_LHAPDF_FOUND
 
   void update_xfx(Ptcl_num, double, double, std::vector<double>&) const;
 

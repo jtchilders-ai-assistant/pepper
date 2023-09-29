@@ -5,7 +5,7 @@
 #include "process.h"
 #include "timing.h"
 
-#if CUDA_FOUND && CUDA_LHAPDF_FOUND
+#if CUDA_LHAPDF_FOUND
 #include "compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "LHAPDF/CuPDF.h"
@@ -26,7 +26,7 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
     return;
   }
 #if LHAPDF_FOUND
-#if CUDA_FOUND && CUDA_LHAPDF_FOUND
+#if CUDA_LHAPDF_FOUND
   if (s.pdfset == "dummy") {
     ERROR("CUDA runs do not yet support dummy PDFs. Abort.");
     abort();
@@ -154,7 +154,7 @@ void Pdf_and_alpha_s::set_fixed_alpha_s(Event_data& evt, Process& proc) const
   // calculate a fixed alpha_s once and apply to all events in the batch
   const double fac {
     flav_proc.coupling_factor(alpha_to_g(fixed_alpha_s), g_em)};
-#if CUDA_FOUND && CUDA_LHAPDF_FOUND
+#if CUDA_LHAPDF_FOUND
   evt.apply_weight_prefactor(fac);
 #else
   if (should_update_weights_on_host) {
@@ -171,7 +171,7 @@ void Pdf_and_alpha_s::set_fixed_alpha_s(Event_data& evt, Process& proc) const
 void Pdf_and_alpha_s::update_couplings(Event_data& evt, Process& proc) const
 {
   const auto& flav_proc {proc.current_flavour_process()};
-#if CUDA_FOUND && CUDA_LHAPDF_FOUND
+#if CUDA_LHAPDF_FOUND
   cuda_pdf->alphasQ2(evt.d->mu2_raw(), evt.d->alpha_s_raw(), evt.batch_size());
   RUN_KERNEL(compute_coupling_factor_kernel, evt, g_em,
              flav_proc.n_lepton_pairs());
@@ -200,7 +200,7 @@ void Pdf_and_alpha_s::update_pdf(Event_data& evt,
   const int n_ptcl {flav_proc.n_ptcl()};
   const int n_channels {flav_proc.n_channels()};
 
-#if CUDA_FOUND && CUDA_LHAPDF_FOUND
+#if CUDA_LHAPDF_FOUND
 
   thrust::fill(xfx_products.begin(), xfx_products.end(), 0.0);
   for (int j {0}; j < n_channels; ++j) {

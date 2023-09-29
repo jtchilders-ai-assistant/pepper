@@ -37,14 +37,18 @@ set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/CMake")
 include(CMake/DetermineGitVersionAndSetupSubmodules.cmake)
 
+
 # try to enable external dependencies and/or features
+
 include(CMake/EnableCUDAAndThrust.cmake)
 include(CMake/EnableHepMC3.cmake)
 include(CMake/EnableHDF5.cmake)
 include(CMake/EnableChili.cmake)
-include(CMake/EnableLHAPDF.cmake)
-include(CMake/EnableVCL.cmake)  # this must come after EnableCUDAAndThrust
 include(CMake/EnableCppCheck.cmake)
+
+# these must come after including EnableCUDAAndThrust
+include(CMake/EnableLHAPDF.cmake)
+include(CMake/EnableVCL.cmake)
 
 add_subdirectory(extern/argparse)
 
