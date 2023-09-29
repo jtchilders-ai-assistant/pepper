@@ -201,63 +201,85 @@ void Vegas::Optimize()
 #endif
 
 #if MPI_FOUND
-  const auto vec {Serialize()};
+
+  auto vec {Serialize()};
+  Mpi::sum_d(vec);
   
 #endif
+  
+  if(Mpi::is_main_rank()){
+    
+    DeSerialize(vec);
+    // Check if the vegas has been filled properly
+    int total_hits {0};
+    for (int j=0;j<m_dim;++j) {
+      for (int i=0;i<m_nd;++i) {
+	total_hits += p_hit[j][i];
+      }
+    }
 
-  // Check if the vegas has been filled properly
-  int total_hits {0};
-  for (int j=0;j<m_dim;++j) {
-    for (int i=0;i<m_nd;++i) {
-      total_hits += p_hit[j][i];
+    // If there are not enough points in the grids, we
+    // wait with the training for another round
+    // TODO: should we maybe print a warning? In case we the user
+    // sees loads of warning, this would indicate that the number
+    // of training points should be increased
+    if(total_hits < 200) {
+      WARN("Skipping Vegas optimisation: too few points");
+      return;
     }
-  }
 
-  // If there are not enough points in the grids, we
-  // wait with the training for another round
-  // TODO: should we maybe print a warning? In case we the user
-  // sees loads of warning, this would indicate that the number
-  // of training points should be increased
-  if(total_hits < 200) {
-    WARN("Skipping Vegas optimisation: too few points");
-    return;
+    for (int j=0;j<m_dim;++j) {
+      for (int i=0;i<m_nd;++i) {
+	if (p_hit[j][i]) p_d[j][i]/=p_hit[j][i];
+	if (p_hit[j][i]<2) p_hit[j][i]=2;
+      }
+    }
+    double xo,xn,rc;
+    std::vector<double> p_dt(m_dim,0.);
+    for (int j=0;j<m_dim;j++) {
+      xo=p_d[j][0];
+      xn=p_d[j][1];
+      p_d[j][0]=(xo+xn)/2.0;
+      p_dt[j]=p_d[j][0];
+      for (int i=1;i<m_nd-1;i++) {
+	rc=xo+xn;
+	xo=xn;
+	xn=p_d[j][i+1];
+	p_d[j][i] = (rc+xn)/3.0;
+	p_dt[j] += p_d[j][i];
+      }
+      p_d[j][m_nd-1]=(xo+xn)/2.0;
+      p_dt[j] += p_d[j][m_nd-1];
+    }
+    std::vector<double> p_r(m_nd);
+    for (int j=0;j<m_dim;j++) {
+      rc=0.0;
+      for (int i=0;i<m_nd;i++) {
+	if (p_d[j][i] < p_dt[j]*1.e-10) p_d[j][i]=p_dt[j]*1.e-10;
+	p_r[i]=pow((1.0-p_d[j][i]/p_dt[j])/
+		   (log(p_dt[j])-log(p_d[j][i])),m_alpha);
+	rc += p_r[i];
+      }
+      Rebin(rc/double(m_nd),p_xi[j],p_r);
+    }
+    Reset();
   }
+  Sync_grids();
+  
+}
 
-  for (int j=0;j<m_dim;++j) {
-    for (int i=0;i<m_nd;++i) {
-      if (p_hit[j][i]) p_d[j][i]/=p_hit[j][i];
-      if (p_hit[j][i]<2) p_hit[j][i]=2;
-    }
-  }
-  double xo,xn,rc;
-  std::vector<double> p_dt(m_dim,0.);
-  for (int j=0;j<m_dim;j++) {
-    xo=p_d[j][0];
-    xn=p_d[j][1];
-    p_d[j][0]=(xo+xn)/2.0;
-    p_dt[j]=p_d[j][0];
-    for (int i=1;i<m_nd-1;i++) {
-      rc=xo+xn;
-      xo=xn;
-      xn=p_d[j][i+1];
-      p_d[j][i] = (rc+xn)/3.0;
-      p_dt[j] += p_d[j][i];
-    }
-    p_d[j][m_nd-1]=(xo+xn)/2.0;
-    p_dt[j] += p_d[j][m_nd-1];
-  }
-  std::vector<double> p_r(m_nd);
-  for (int j=0;j<m_dim;j++) {
-    rc=0.0;
-    for (int i=0;i<m_nd;i++) {
-     if (p_d[j][i] < p_dt[j]*1.e-10) p_d[j][i]=p_dt[j]*1.e-10;
-      p_r[i]=pow((1.0-p_d[j][i]/p_dt[j])/
-	       (log(p_dt[j])-log(p_d[j][i])),m_alpha);
-      rc += p_r[i];
-    }
-    Rebin(rc/double(m_nd),p_xi[j],p_r);
-  }
-  Reset();
+void Vegas::Sync_grids() {
+#if MPI_FOUND
+  std::vector<double> x(m_dim*m_nd);
+  for (size_t j=0;j<m_dim;++j)
+    for (size_t i=0;i<m_nd;++i)
+      x[j*m_nd+i]=p_xi[j][i];
+
+  Mpi::cast_d(x);
+  for (size_t j=0;j<m_dim;++j)
+    for (size_t i=0;i<m_nd;++i)
+      p_xi[j][i]=x[j*m_nd+i];
+#endif
 }
 
 void Vegas::WriteOut(const std::string &pid)
@@ -314,13 +336,12 @@ void Vegas::Push_grid_to_device() {
 
 std::vector<double> Vegas::Serialize() const
 {
-  std::vector<double> x(4*m_dim*m_nd);
+  std::vector<double> x(3*m_dim*m_nd);
   for (size_t j=0;j<m_dim;++j)
     for (size_t i=0;i<m_nd;++i) {
       x[j*m_nd+i]=p_d[j][i];
       x[(m_dim+j)*m_nd+i]=p_di[j][i];
-      x[(2*m_dim+j)*m_nd+i]=p_h[j][i];
-      x[(3*m_dim+j)*m_nd+i]=p_hi[j][i];
+      x[(2*m_dim+j)*m_nd+i]=p_hit[j][i];
     }
   return x;
 }
@@ -331,8 +352,7 @@ void Vegas::DeSerialize(std::vector<double> &x)
     for (size_t i=0;i<m_nd;++i) {
       p_d[j][i]=x[j*m_nd+i];
       p_di[j][i]=x[(m_dim+j)*m_nd+i];
-      p_h[j][i]=x[(2*m_dim+j)*m_nd+i];
-      p_hi[j][i]=x[(3*m_dim+j)*m_nd+i];
+      p_hit[j][i]=x[(2*m_dim+j)*m_nd+i];
     }
 }
 

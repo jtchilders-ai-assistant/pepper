@@ -27,12 +27,15 @@ inline bool is_worker_rank() { return !is_main_rank(); };
 inline bool has_workers() { return n_ranks() > 1; }
 
 void cast_d(double&);
+void cast_d(std::vector<double>& d);
+
 void max_d(double&);
 bool equal_i(int);
 
 // calculating sums
 void all_sum_d(double&);
 void sum_d(double&);
+void sum_d(std::vector<double>& a);
 void all_sum_sizes(size_t&);
 template <size_t N> void all_sum_d(std::array<double, N>& a)
 {
@@ -55,6 +58,7 @@ template <size_t N> void sum_d(std::array<double, N>& a)
   (void)a;
 #endif
 }
+
 template <size_t N> void all_sum_i(std::array<long, N>& a)
 {
 #if MPI_FOUND

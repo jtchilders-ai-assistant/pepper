@@ -82,6 +82,30 @@ void Mpi::cast_d(double& d)
 #endif
 }
 
+void Mpi::cast_d(std::vector<double>& d)
+{
+#if MPI_FOUND
+  MPI_Bcast(d.data(), d.size(), MPI_DOUBLE, Mpi::main_rank, MPI_COMM_WORLD);
+#else
+  (void)d;
+#endif
+}
+
+void Mpi::sum_d(std::vector<double>& a)
+{
+#if MPI_FOUND
+  if (is_main_rank())
+    MPI_Reduce(MPI_IN_PLACE, a.data(), a.size(), MPI_DOUBLE, MPI_SUM, 
+	       Mpi::main_rank, MPI_COMM_WORLD);
+  else
+    MPI_Reduce(a.data(), a.data(), a.size(), MPI_DOUBLE, MPI_SUM, Mpi::main_rank,
+               MPI_COMM_WORLD);
+#else
+  (void)a;
+#endif
+}
+
+
 void Mpi::max_d(double& d)
 {
 #if MPI_FOUND
