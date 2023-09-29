@@ -39,6 +39,9 @@ public:
   void WriteOut(const std::string &pid);
   void ReadIn(const std::string &pid);
 
+  void Vegas::DeSerialize(std::vector<double> &x);
+  std::vector<double> Vegas::Serialize() const;
+
   void Pull_everything_from_device();
   void Push_everything_to_device();
 };// end of namespace Vegas

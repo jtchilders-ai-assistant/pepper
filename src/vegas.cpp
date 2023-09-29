@@ -200,6 +200,11 @@ void Vegas::Optimize()
   // mpi gather and all that
 #endif
 
+#if MPI_FOUND
+  const auto vec {Serialize()};
+  
+#endif
+
   // Check if the vegas has been filled properly
   int total_hits {0};
   for (int j=0;j<m_dim;++j) {
@@ -296,7 +301,7 @@ void Vegas::ReadIn(const std::string &pid)
 
 void Vegas::Push_grid_to_device() {
   // TODO: I'm sure this could be done nicely using thrust::vectors
-  // but I failed 
+  // but I failed
 #if CUDA_FOUND
   for (int i=0;i<m_dim;i++) {
     double *src = &(p_xi[i][0]);
@@ -306,3 +311,28 @@ void Vegas::Push_grid_to_device() {
   }
 #endif
 }
+
+std::vector<double> Vegas::Serialize() const
+{
+  std::vector<double> x(4*m_dim*m_nd);
+  for (size_t j=0;j<m_dim;++j)
+    for (size_t i=0;i<m_nd;++i) {
+      x[j*m_nd+i]=p_d[j][i];
+      x[(m_dim+j)*m_nd+i]=p_di[j][i];
+      x[(2*m_dim+j)*m_nd+i]=p_h[j][i];
+      x[(3*m_dim+j)*m_nd+i]=p_hi[j][i];
+    }
+  return x;
+}
+
+void Vegas::DeSerialize(std::vector<double> &x)
+{
+  for (size_t j=0;j<m_dim;++j)
+    for (size_t i=0;i<m_nd;++i) {
+      p_d[j][i]=x[j*m_nd+i];
+      p_di[j][i]=x[(m_dim+j)*m_nd+i];
+      p_h[j][i]=x[(2*m_dim+j)*m_nd+i];
+      p_hi[j][i]=x[(3*m_dim+j)*m_nd+i];
+    }
+}
+
