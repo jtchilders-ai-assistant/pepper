@@ -2,6 +2,7 @@
 #include "colour_factor_form_file_generator.h"
 #include "device_colour_factors_data.cuh"
 #include "flavour_process.h"
+#include "mpi.h"
 #include "paths.h"
 #include "print.h"
 #include "settings.h"
@@ -35,26 +36,30 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
       STATUS("Generate colour matrix file for " + flav_proc.uid() +
              " using FORM ...");
 
-      // cd to our temporary directory, remember where we were
-      const auto cwd {fs::current_path()};
-      fs::current_path(Paths::temp);
+      if (Mpi::is_main_rank()) {
 
-      // generate the FORM scripts
-      Full_colour_factor_form_file_generator gen {flav_proc};
+        // cd to our temporary directory, remember where we were
+        const auto cwd {fs::current_path()};
+        fs::current_path(Paths::temp);
 
-      // run FORM; using "-F" ensures that all output is piped to a log file
-      std::system(("form -F " + stem + ".frm").c_str());
+        // generate the FORM scripts
+        Full_colour_factor_form_file_generator gen {flav_proc};
 
-      // cd to the previous directory
-      fs::current_path(cwd);
+        // run FORM; using "-F" ensures that all output is piped to a log file
+        std::system(("form -F " + stem + ".frm").c_str());
 
-      // move generated colour factor files and FORM log files into respective
-      // target directories
-      const fs::path temp_dir {Paths::temp};
-      const fs::path logs_dir {Paths::logs};
-      const fs::path log_file_name {stem + ".log"};
-      fs::copy(temp_dir / file_name, file_path);
-      fs::copy(temp_dir / log_file_name, logs_dir / log_file_name);
+        // cd to the previous directory
+        fs::current_path(cwd);
+
+        // move generated colour factor files and FORM log files into respective
+        // target directories
+        const fs::path temp_dir {Paths::temp};
+        const fs::path logs_dir {Paths::logs};
+        const fs::path log_file_name {stem + ".log"};
+        fs::copy(temp_dir / file_name, file_path);
+        fs::copy(temp_dir / log_file_name, logs_dir / log_file_name);
+
+      }
 
       // now try to read colour factor file again
       ifstream.open(file_path);
@@ -83,26 +88,30 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
       STATUS("Generate leading colour matrix file for " + flav_proc.uid() +
              " using FORM ...");
 
-      // cd to our temporary directory, remember where we were
-      const auto cwd {fs::current_path()};
-      fs::current_path(Paths::temp);
+      if (Mpi::is_main_rank()) {
 
-      // generate the FORM scripts
-      Leading_colour_factor_form_file_generator gen_lc {flav_proc};
+        // cd to our temporary directory, remember where we were
+        const auto cwd {fs::current_path()};
+        fs::current_path(Paths::temp);
 
-      // run FORM; using "-F" ensures that all output is piped to a log file
-      std::system(("form -F " + stem_lc + ".frm").c_str());
+        // generate the FORM scripts
+        Leading_colour_factor_form_file_generator gen_lc {flav_proc};
 
-      // cd to the previous directory
-      fs::current_path(cwd);
+        // run FORM; using "-F" ensures that all output is piped to a log file
+        std::system(("form -F " + stem_lc + ".frm").c_str());
 
-      // move generated colour factor files and FORM log files into respective
-      // target directories
-      const fs::path temp_dir {Paths::temp};
-      const fs::path logs_dir {Paths::logs};
-      const fs::path log_file_name_lc {stem_lc + ".log"};
-      fs::copy(temp_dir / file_name_lc, file_path_lc);
-      fs::copy(temp_dir / log_file_name_lc, logs_dir / log_file_name_lc);
+        // cd to the previous directory
+        fs::current_path(cwd);
+
+        // move generated colour factor files and FORM log files into respective
+        // target directories
+        const fs::path temp_dir {Paths::temp};
+        const fs::path logs_dir {Paths::logs};
+        const fs::path log_file_name_lc {stem_lc + ".log"};
+        fs::copy(temp_dir / file_name_lc, file_path_lc);
+        fs::copy(temp_dir / log_file_name_lc, logs_dir / log_file_name_lc);
+
+      }
 
       // now try to read colour factor file again
       ifstream_lc.open(file_path_lc);
