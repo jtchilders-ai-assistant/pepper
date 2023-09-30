@@ -62,6 +62,7 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
       }
 
       // now try to read colour factor file again
+      Mpi::barrier();
       ifstream.open(file_path);
       assert(ifstream.is_open());
 
@@ -114,6 +115,7 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
       }
 
       // now try to read colour factor file again
+      Mpi::barrier();
       ifstream_lc.open(file_path_lc);
       assert(ifstream_lc.is_open());
 
