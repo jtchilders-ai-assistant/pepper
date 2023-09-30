@@ -71,7 +71,10 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
   }
 
   // TODO: The full- and leading-colour parts are nearly identical, so remove
-  // code duplication.
+  // code duplication. This refactoring should also make sure that we only use
+  // one MPI barrier, instead of two. Even better, we should just broadcast the
+  // data after reading it on the main rank, instead of reading it in on all
+  // ranks.
   const std::string stem_lc {"colorfactor_lc_" + flav_proc.qcd_only_uid()};
   const fs::path file_name_lc {stem_lc + ".dat"};
   const fs::path file_path_lc {data_path / file_name_lc};
