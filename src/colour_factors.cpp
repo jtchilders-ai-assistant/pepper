@@ -57,8 +57,8 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
         const fs::path logs_dir {Paths::logs};
         const fs::path log_file_name {stem + ".log"};
         fs::copy(temp_dir / file_name, file_path);
-        fs::copy(temp_dir / log_file_name, logs_dir / log_file_name);
-
+        fs::copy(temp_dir / log_file_name, logs_dir / log_file_name,
+                 fs::copy_options::update_existing);
       }
 
       // now try to read colour factor file again
@@ -109,8 +109,8 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
         const fs::path logs_dir {Paths::logs};
         const fs::path log_file_name_lc {stem_lc + ".log"};
         fs::copy(temp_dir / file_name_lc, file_path_lc);
-        fs::copy(temp_dir / log_file_name_lc, logs_dir / log_file_name_lc);
-
+        fs::copy(temp_dir / log_file_name_lc, logs_dir / log_file_name_lc,
+                 fs::copy_options::update_existing);
       }
 
       // now try to read colour factor file again
