@@ -24,6 +24,7 @@ void Colour_summer::update_me2(const Event_handle& evt,
   const auto& _n_perm = n_perm;
   RUN_KERNEL(update_me2_kernel, evt, _n_perm, cf_data, cached_summing,
              prefactor);
+  Kokkos::fence(__func__);
 }
 
 void Colour_summer::select_leading_colour_configuration(
@@ -34,4 +35,5 @@ void Colour_summer::select_leading_colour_configuration(
   const auto& _n_perm = n_perm;
   RUN_KERNEL(select_leading_colour_configuration_kernel, evt, _n_perm,
              cf_leading_factors_mask, cached_summing);
+  Kokkos::fence(__func__);
 }

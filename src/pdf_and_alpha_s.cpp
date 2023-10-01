@@ -174,7 +174,7 @@ void Pdf_and_alpha_s::update_couplings(Event_handle& evt, Process& proc) const
   cuda_pdf->alphasQ2(evt.d->mu2_raw(), evt.d->alpha_s_raw(), evt.batch_size());
   RUN_KERNEL(compute_coupling_factor_kernel, evt, g_em,
              flav_proc.n_lepton_pairs());
-  Kokkos::fence("compute_coupling_factor_kernel");
+  Kokkos::fence(__func__);
 #else
   for (int i {0}; i < evt.host.batch_size; ++i) {
     if (evt.host.w(i) == 0.0)
@@ -220,7 +220,7 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
 
   RUN_KERNEL(apply_pdf_to_weight_and_prepare_flavour_channel_selection, evt,
             thrust::raw_pointer_cast(&xfx_products[0]));
-  Kokkos::fence("apply_pdf_to_weight_and_prepare_flavour_channel_selection");
+  Kokkos::fence(__func__);
   
   for (int j {0}; j < n_channels; ++j) {
     const auto f1 = flav_proc[j * n_ptcl];
@@ -233,7 +233,7 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
     // that point, we select the channel
     RUN_KERNEL(flavour_channel_selection_kernel, evt,
                thrust::raw_pointer_cast(&xfx_products[0]), j);
-    Kokkos::fence("flavour_channel_selection_kernel");
+  Kokkos::fence(__func__);
   }
 #else
 

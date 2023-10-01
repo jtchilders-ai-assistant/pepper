@@ -96,7 +96,7 @@ void BG_recursion::perform(Event_handle& evt) const
   const auto& _active_neutral_gauge_boson = active_neutral_gauge_boson;
   RUN_KERNEL(perform_kernel, evt, dd, _min_row, _min_column,
              _active_neutral_gauge_boson,smprops);
-  Kokkos::fence("BG_recursion::perform");
+  Kokkos::fence(__func__);
 
   perform_duration += timer.elapsed();
 }

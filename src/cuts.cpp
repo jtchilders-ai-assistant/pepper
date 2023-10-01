@@ -25,6 +25,6 @@ void Cuts::fill(Event_handle& evt) const
   Timer timer;
   const auto& data = d_data;
   RUN_KERNEL(cuts_kernel, evt, data);
-  Kokkos::fence("Cuts::fill");
+  Kokkos::fence(__func__);
   kernel_duration += timer.elapsed();
 }
