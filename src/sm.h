@@ -8,6 +8,7 @@
 #include "config.h"
 #include "Kokkos_Core.hpp"
 #include "math.h"
+#include "print.h"
 
 constexpr inline int QCD_NC {3};
 
@@ -78,6 +79,12 @@ struct SM_parameters {
 
 using Ptcl_num = int;
 
+// Translate between particle numbers and string representations
+Ptcl_num particle_from_string(const std::string&);
+std::string string_from_particle(Ptcl_num);
+std::string particles_to_process_spec_n(const std::vector<Ptcl_num>&, int n);
+
+
 // Technical (psuedo-)particle codes
 // Only non-zero numbers are used by the Monte-Carlo numbering scheme,
 // so we can use zero to denote "no particle".
@@ -127,12 +134,12 @@ struct Particle_combiner {
 
 struct sm_properties {
 
-  Kokkos::View<double const*,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::DefaultExecutionSpace::memory_space> MASSES;
-  Kokkos::View<double const*,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::DefaultExecutionSpace::memory_space> WIDTHS;
-  Kokkos::View<double const*,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::DefaultExecutionSpace::memory_space> CHARGES;
-  Kokkos::View<double const*,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::HostSpace> H_MASSES;
-  Kokkos::View<double const*,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::HostSpace> H_WIDTHS;
-  Kokkos::View<double const*,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::HostSpace> H_CHARGES;
+  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::DefaultExecutionSpace::memory_space> MASSES;
+  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::DefaultExecutionSpace::memory_space> WIDTHS;
+  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::DefaultExecutionSpace::memory_space> CHARGES;
+  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::HostSpace> H_MASSES;
+  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::HostSpace> H_WIDTHS;
+  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::HostSpace> H_CHARGES;
   static bool instanceFlag;
   static sm_properties *single;
   static sm_properties& getInstance()
@@ -198,41 +205,49 @@ struct sm_properties {
     return charges;
   }
 
-KOKKOS_INLINE_FUNCTION double mass(Ptcl_num p) const 
-{
-  return MASSES[std::abs(p)];
-}
+  KOKKOS_INLINE_FUNCTION double mass(Ptcl_num p) const 
+  {
+    return MASSES[std::abs(p)];
+  }
 
-double hmass(Ptcl_num p) const 
-{
-  return H_MASSES[std::abs(p)];
-}
+  double hmass(Ptcl_num p) const 
+  {
+    return H_MASSES[std::abs(p)];
+  }
 
-KOKKOS_INLINE_FUNCTION double width(Ptcl_num p) const 
-{
-  return WIDTHS[std::abs(p)];
-}
+  inline void set_mass(Ptcl_num p, double m) noexcept
+  {
+    INFO(string_from_particle(p), " mass = ", m);
+    H_MASSES[std::abs(p)] = m;
+    Kokkos::deep_copy(MASSES,H_MASSES);
+  }
 
-double hwidth(Ptcl_num p) const 
-{
-  return H_WIDTHS[std::abs(p)];
-}
 
-KOKKOS_INLINE_FUNCTION double charge(Ptcl_num p) const
-{
-  if (p < 0)
-    return -CHARGES[-p];
-  else
-    return CHARGES[p];
-}
+  KOKKOS_INLINE_FUNCTION double width(Ptcl_num p) const 
+  {
+    return WIDTHS[std::abs(p)];
+  }
 
-double hcharge(Ptcl_num p) const
-{
-  if (p < 0)
-    return -H_CHARGES[-p];
-  else
-    return H_CHARGES[p];
-}
+  double hwidth(Ptcl_num p) const 
+  {
+    return H_WIDTHS[std::abs(p)];
+  }
+
+  KOKKOS_INLINE_FUNCTION double charge(Ptcl_num p) const
+  {
+    if (p < 0)
+      return -CHARGES[-p];
+    else
+      return CHARGES[p];
+  }
+
+  double hcharge(Ptcl_num p) const
+  {
+    if (p < 0)
+      return -H_CHARGES[-p];
+    else
+      return H_CHARGES[p];
+  }
 
 };
 
@@ -282,7 +297,5 @@ int pdf_id(Ptcl_num) noexcept;
 Ptcl_num particle_from_string(const std::string&);
 std::string string_from_particle(Ptcl_num);
 std::string particles_to_process_spec_n(const std::vector<Ptcl_num>&,int);
-
-void push_particle_properties_to_device();
 
 #endif

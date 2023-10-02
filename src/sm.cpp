@@ -6,8 +6,6 @@
 bool sm_properties::instanceFlag = false;
 sm_properties* sm_properties::single = NULL;
 
-void push_particle_properties_to_device() {};
-
 Ptcl_num antiparticle(Ptcl_num p) noexcept
 {
   if (is_boson(p))
@@ -218,6 +216,8 @@ std::string string_from_particle(Ptcl_num i)
   case TAUON:
     s = "tau";
     break;
+  case Z:
+    return "Z";
   default:
     std::cout << "Error parsing particle integer '" << i << "'\n";
     abort();

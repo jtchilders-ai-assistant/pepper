@@ -31,7 +31,6 @@ int main(int argc, char** argv)
   settings.read(args.argc(), args.argv());
   Msg::configure(settings);
   // cuda_set_device(settings.device_id);
-  push_particle_properties_to_device();
   const int result {context.run()};
   Mpi::finalise();
   return result;

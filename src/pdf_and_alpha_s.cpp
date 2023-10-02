@@ -3,6 +3,8 @@
 #include "config.h"
 #include "event_handle.h"
 #include "process.h"
+#include "settings.h"
+#include "sm.h"
 #include "timing.h"
 
 #if KOKKOS_LHAPDF_FOUND
@@ -14,6 +16,41 @@ PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 #endif
 
 #include <cassert>
+
+void validate_and_sync_particle_properties_with_pdf_info(const Settings& s)
+{
+  if (s.pdf_disabled || s.pdfset == "dummy")
+    return;
+#if LHAPDF_FOUND
+  STATUS("Read physics properties from PDF set ", s.pdfset, " ...");
+  LHAPDF::PDFInfo pdfinfo {s.pdfset, s.pdfmember};
+  for (const auto& key : pdfinfo.keys()) {
+    if (key == "MTop")
+      sm_properties::getInstance().set_mass(TOP_QUARK, pdfinfo.get_entry_as<double>(key));
+    else if (key == "MZ")
+      sm_properties::getInstance().set_mass(Z, pdfinfo.get_entry_as<double>(key));
+    else if (key == "NumFlavors") {
+      const int n_flav {pdfinfo.get_entry_as<int>(key)};
+      if (n_flav != 5) {
+        ERROR("The selected PDF set ", s.pdfset, " has ", n_flav,
+              " quark flavours, but Pepper only supports 5. Abort.");
+        abort();
+      }
+    }
+    else if (key == "Particle") {
+      const int p {pdfinfo.get_entry_as<int>(key)};
+      if (p != 2212) {
+        ERROR("The selected PDF set ", s.pdfset, " is for \"", p,
+              "\" particles, but Pepper only supports 2212 (protons). Abort.");
+        abort();
+      }
+    }
+    // TODO: Register reference and print on demand (e.g. using a --cite-all
+    // command line argument, note however that this must be setup-specific)
+    // else if (key == "Reference")
+  }
+#endif
+}
 
 Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
     : g_em {sm.ew.g()},

@@ -21,8 +21,7 @@ void run_generator(Settings& s)
     INFO("Process: ", s.process_specs);
   Timer timer;
 
-  // TODO: Can we wrap this somehow into SM_parameters?
-  push_particle_properties_to_device();
+  validate_and_sync_particle_properties_with_pdf_info(s);
 
   SM_parameters sm;
   Generator gen {s, sm};
