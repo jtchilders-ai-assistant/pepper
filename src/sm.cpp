@@ -251,6 +251,8 @@ std::string string_from_particle(Ptcl_num i)
   case TAUON:
     s = "tau";
     break;
+  case Z:
+    return "Z";
   default:
     std::cout << "Error parsing particle integer '" << i << "'\n";
     abort();
