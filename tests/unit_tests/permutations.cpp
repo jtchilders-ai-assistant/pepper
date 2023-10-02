@@ -1,3 +1,4 @@
+#define DOCTEST_CONFIG_NO_SHORT_MACRO_NAMES
 #include "doctest.h"
 #include "src/permutations.h"
 #include "src/flavour_process.h"

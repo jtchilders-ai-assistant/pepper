@@ -8,6 +8,7 @@
 #include "config.h"
 #include "cuda_utilities.h"
 #include "math.h"
+#include "print.h"
 
 constexpr inline int QCD_NC {3};
 
@@ -78,7 +79,12 @@ struct SM_parameters {
 
 using Ptcl_num = int;
 
-// Technical (psuedo-)particle codes
+// Translate between particle numbers and string representations
+Ptcl_num particle_from_string(const std::string&);
+std::string string_from_particle(Ptcl_num);
+std::string particles_to_process_spec_n(const std::vector<Ptcl_num>&, int n);
+
+// Technical (pseudo-)particle codes
 // Only non-zero numbers are used by the Monte-Carlo numbering scheme,
 // so we can use zero to denote "no particle".
 constexpr inline Ptcl_num NO_PTCL           {0};
@@ -120,9 +126,9 @@ std::vector<double> make_widths();
 std::vector<double> make_charges();
 }
 
-const inline std::vector<double> MASSES  {detail::make_masses()};
-const inline std::vector<double> WIDTHS  {detail::make_widths()};
-const inline std::vector<double> CHARGES {detail::make_charges()};
+inline std::vector<double> MASSES  {detail::make_masses()};
+inline std::vector<double> WIDTHS  {detail::make_widths()};
+inline std::vector<double> CHARGES {detail::make_charges()};
 
 #if CUDA_FOUND
 extern __constant__ double D_MASSES[LAST_PTCL + 1];
@@ -188,6 +194,12 @@ inline double mass(Ptcl_num p) noexcept
 #endif
 }
 
+inline void set_mass(Ptcl_num p, double m) noexcept
+{
+  INFO(string_from_particle(p), " mass = ", m);
+  MASSES[std::abs(p)] = m;
+}
+
 CUDA_CALLABLE
 inline double width(Ptcl_num p) noexcept
 {
@@ -217,11 +229,6 @@ inline double charge(Ptcl_num p) noexcept
 // Transform particles
 Ptcl_num antiparticle(Ptcl_num) noexcept;
 int pdf_id(Ptcl_num) noexcept;
-
-// Translate between particle numbers and string representations
-Ptcl_num particle_from_string(const std::string&);
-std::string string_from_particle(Ptcl_num);
-std::string particles_to_process_spec_n(const std::vector<Ptcl_num>&, int n);
 
 void push_particle_properties_to_device();
 
