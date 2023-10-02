@@ -436,6 +436,7 @@ public:
   void pull_internal_particles_from_device();
   void pull_helicities_from_device();
   void pull_active_helicity_configuration_indexes_from_device();
+  void pull_flavour_channels();
   void pull_active_lc_conf_from_device();
 
   void push_weights_to_device();
