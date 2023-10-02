@@ -3,9 +3,6 @@
 #include "helicity_configurations.h"
 #include "print.h"
 #include "process.h"
-#include<KokkosBlas1_dot.hpp>
-#include<KokkosBlas1_nrm2_squared.hpp>
-#include<KokkosBlas1_scal.hpp>
 
 #include <array>
 #include <iomanip>
@@ -138,7 +135,12 @@ void Event_handle::copy_buffer(const buffer_type& dev_buffer,const host_type& ho
 
 double Event_handle::xs_sum() const
 {
-  return KokkosBlas::dot(device.w,device.me2);
+  double sum {0.0};
+  const auto& devdata = device;
+  Kokkos::parallel_reduce(__func__,devdata.w.extent(0), KOKKOS_LAMBDA(const int& i,double& local_sum){
+    local_sum += devdata.w(i) * devdata.me2(i);
+  },sum);
+  return sum;
 }
 
 double Event_handle::xs2_sum() const
@@ -155,15 +157,18 @@ int Event_handle::n_nonzero() const
 {
   int num_nonzero = 0;
   const auto& devdata = device;
-  Kokkos::parallel_reduce(__func__,devdata.w.extent(0), KOKKOS_LAMBDA(const int& i, int& sum) {
-    if(devdata.w(i) != 0) sum++;
+  Kokkos::parallel_reduce(__func__,devdata.w.extent(0), KOKKOS_LAMBDA(const int& evt_idx, int& sum) {
+    if(devdata.w(evt_idx) != 0) sum++;
   },num_nonzero);
   return num_nonzero;
 }
 
 void Event_handle::apply_weight_prefactor(double fac)
 {
-  KokkosBlas::scal(device.w,fac,device.w);
+  const auto& devdata = device;
+  Kokkos::parallel_for(__func__,device.w.extent(0),KOKKOS_LAMBDA(const int& evt_idx){
+    devdata.w(evt_idx) *= fac;
+  });
 }
 
 void Event_handle::reset_me(int perm)
