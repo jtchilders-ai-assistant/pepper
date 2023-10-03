@@ -4,6 +4,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 import os
+import numpy as np
 
 def plot_data(data_files,ref_file):
    dfs = []
@@ -18,14 +19,17 @@ def plot_data(data_files,ref_file):
 
    combined_df = pd.concat(dfs)
 
+   # adding event period
+   combined_df['Event generation (per event)'] = combined_df['Event Generation Runtime'] / combined_df['batch_size'] / combined_df['n_batches']
+   
    processes = combined_df['process'].unique()
-
+   
    for process in processes:
       process_df = combined_df[combined_df['process'] == process]
-
       # First figure with "Event Period [s]"
       plt.figure(figsize=(12, 8), dpi=120)
       for label, label_df in process_df.groupby('impl'):
+         label_df.sort_values(by='batch_size',inplace=True)
          linestyle='solid'
          if 'CUDA' in label:
             linestyle='dashed'
@@ -45,6 +49,7 @@ def plot_data(data_files,ref_file):
       # Second figure with "Event Rate [1/s]"
       plt.figure(figsize=(12, 8), dpi=120)
       for label, label_df in process_df.groupby('impl'):
+         label_df.sort_values(by='batch_size',inplace=True)
          linestyle='solid'
          if 'CUDA' in label:
             linestyle='dashed'
@@ -61,13 +66,13 @@ def plot_data(data_files,ref_file):
       plt.savefig(os.path.join('plots', f'{process.replace(" ","_").replace("->", "to")}_rate.png'))
       plt.close()
 
-import numpy as np
-
 def plot_max_event_rate(data_files):
    
    dfs = []
    for data_file in data_files:
       df = pd.read_csv(data_file)
+      # adding event period
+      df['Event generation (per event)'] = df['Event Generation Runtime'] / df['batch_size'] / df['n_batches']
       # Calculate event rate
       df['Event Rate [1/s]'] = 1.0/df['Event generation (per event)']
       dfs.append(df)
@@ -85,7 +90,10 @@ def plot_max_event_rate(data_files):
    fig, ax = plt.subplots(figsize=(12, 8), dpi=120)
    for i, label in enumerate(labels):
       label_df = max_rate_df[max_rate_df['label'] == label]
-      ax.bar(x + i * width, label_df['Event Rate [1/s]'], width, label=label)
+      tmp_x = x + i * width
+      tmp_y = [0. for _ in range(len(tmp_x))]
+      tmp_y[0:len(label_df['Event Rate [1/s]'])] = label_df['Event Rate [1/s]'].to_list()
+      ax.bar(tmp_x, tmp_y, width, label=label)
 
    # Add some text for labels, title and custom x-axis tick labels, etc.
    ax.set_ylabel('Max Event Rate [1/s]')
@@ -104,12 +112,57 @@ def plot_max_event_rate(data_files):
    plt.savefig(os.path.join('plots', 'max_event_rate.png'))
    plt.close()
 
+
+def plot_runtime_distribution(data_files):
+   
+   dfs = []
+   for data_file in data_files:
+      df = pd.read_csv(data_file)
+      # adding event period
+      df['Event generation (per event)'] = df['Event Generation Runtime'] / df['batch_size'] / df['n_batches']
+      # Calculate event rate
+      df['Event Rate [1/s]'] = 1.0/df['Event generation (per event)']
+      dfs.append(df)
+
+   combined_df = pd.concat(dfs).reset_index()
+   
+   max_rate_idx = combined_df.groupby(['process', 'label'])['Event Rate [1/s]'].idxmax()
+   max_rate_df = combined_df.loc[max_rate_idx]
+
+   processes = max_rate_df['process'].unique()
+   labels = max_rate_df['label'].unique()
+
+   # Loop through each label and create a plot
+   for label in labels:
+      # Filter data for the current label
+      df_label = max_rate_df[max_rate_df['label'] == label]
+      # Calculate the fraction for each runtime column
+      runtime_cols = ['Event Generation Runtime', 'Optimisation Runtime',
+                     'Initialisation Runtime', 'HDF5 Close Runtime',
+                     'Unweighting Setup Runtime']
+      df_frac = df_label[runtime_cols].div(df_label['Total Runtime'], axis=0)
+      
+      # Plot
+      fig, ax = plt.subplots(figsize=(12, 8), dpi=120)
+      df_frac.plot(kind='bar', stacked=True, figsize=(10, 6),ax=ax)
+      ax.set_title(f'{label}')
+      ax.set_xlabel('')
+      ax.set_ylabel('Fraction of Runtime')
+      ax.set_ylim(0, 1)
+      ax.set_xticks(ticks=range(len(processes)), labels=processes, rotation=30)
+      ax.legend(title='Runtime Type', bbox_to_anchor=(1.05, 1), loc='upper left')
+      fig.tight_layout()
+      fig.savefig(os.path.join('plots', f'max_runtime_distribution.{label}.png'))
+      plt.close()
+
 def compare_implementations(kokkos_filenames, cuda_filename):
    
    # Load the data
    dfs = []
    for data_file in kokkos_filenames:
       df = pd.read_csv(data_file)
+      # adding event period
+      df['Event generation (per event)'] = df['Event Generation Runtime'] / df['batch_size'] / df['n_batches']
       # Calculate event rate
       df['Event Rate [1/s]'] = 1.0/df['Event generation (per event)']
       dfs.append(df)
@@ -303,12 +356,13 @@ def main():
    try:
       plot_data(args.kokkos_files,args.cuda_file)
       plot_max_event_rate(args.kokkos_files)
+      plot_runtime_distribution(args.kokkos_files)
       compare_implementations(args.kokkos_files,args.cuda_file)
       plot_cross_sections(args.kokkos_files,args.cuda_file)
       create_ppt_from_images("pepper_runs_slides.pptx")
       logging.info('Finished processing files')
    except Exception as e:
-      logging.error('Error processing files: %s', str(e))
+      logging.exception('Error processing files: %s', str(e))
 
 
 if __name__ == '__main__':

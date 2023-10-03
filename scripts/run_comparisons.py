@@ -56,6 +56,8 @@ class PepperProcess:
             'verbosity': 'info',
             'collision_energy': 14000,
             'use_cached_results': True,
+            'cache_path': '/projects/datascience/parton/pepper_cache',
+            'integrator': 'Chili(basic)',
             'diagnostic_output_enabled': True,
             'diagnostic_path': 'pepper_diagnostics',
       }
@@ -83,7 +85,7 @@ class PepperProcess:
       if len(label) > 0:
          self.config['diagnostic_path'] += "/" + label
       self.config['diagnostic_path'] += "/" + ("%05d" % proc_id)
-      os.makedirs(self.config['diagnostic_path'])
+      os.makedirs(self.config['diagnostic_path'],exist_ok=True)
     
    def write_config_file(self):
 
@@ -101,6 +103,24 @@ verbosity = {verbosity}
 
 [phase_space]
 use_cached_results = {use_cached_results}
+cache_path = {cache_path}
+integrator = {integrator}
+
+
+[events]
+output_path = {diagnostic_path}/event_data.hdf5
+
+[phase_space.chili]
+num_s_channels   = 99
+start_vegas_bins = 100
+max_vegas_bins   = 100
+
+[cuts]
+jets.pt_min = 30
+jets.nu_max = 5
+jets.dR_min = 0.4
+ll.m_min    = 66
+ll.m_max    = 116
 
 [dev]
 diagnostic_output_enabled = {diagnostic_output_enabled}
@@ -171,9 +191,32 @@ diagnostic_path = {diagnostic_path}
 
    #     return result
    def read_timers_csv(csv_filename):
-      df = pd.read_csv(csv_filename, skiprows=1, index_col=0, header=None, names=["Task", "Duration [s]"])
-      timers_dict = df.to_dict()["Duration [s]"]
-      return timers_dict
+      timers = pd.read_csv(csv_filename)
+      timers['Task'] = timers['Task'].apply(lambda x: x.strip())
+      # Remove padding from column names
+      timers.columns = timers.columns.str.strip()
+      x = {
+         'Total Runtime':                 timers.loc[timers['Task'] == 'Total','Duration [s]'].iloc[0],
+         'Event Generation Runtime':      timers.loc[timers['Task'] == 'Event generation','Duration [s]'].iloc[0],
+         'Optimisation Runtime':          timers.loc[timers['Task'] == 'Optimisation','Duration [s]'].iloc[0],
+         'Initialisation Runtime':        timers.loc[timers['Task'] == 'Initialisation','Duration [s]'].iloc[0],
+         'HDF5 Close Runtime':            timers.loc[timers['Task'] == 'HDF5 close','Duration [s]'].iloc[0],
+         'Unweighting Setup Runtime':     timers.loc[timers['Task'] == 'Unweighting setup','Duration [s]'].iloc[0],
+         'EG Recursion':                  timers.loc[timers['Task'] == 'Recursion','Duration [s]'].iloc[0],
+         'EG Output':                     timers.loc[timers['Task'] == 'Output','Duration [s]'].iloc[0],
+         'EG PDF and AlphaS evaluation':  timers.loc[timers['Task'] == 'PDF and AlphaS evaluation','Duration [s]'].iloc[0],
+         'EG Phase space':                timers.loc[timers['Task'] == 'Phase space','Duration [s]'].iloc[0],
+         'EG Output':                     timers.loc[timers['Task'] == 'Output','Duration [s]'].iloc[0],
+         'EG-R Calculate currents':       timers.loc[timers['Task'] == 'Calculate currents','Duration [s]'].iloc[0],
+         'EG-R Momenta preparation':      timers.loc[timers['Task'] == 'Momenta preparation','Duration [s]'].iloc[0],
+         'EG-R Currents preparation':     timers.loc[timers['Task'] == 'Currents preparation','Duration [s]'].iloc[0],
+         'EG-R IP reset':                 timers.loc[timers['Task'] == 'Internal particle information reset','Duration [s]'].iloc[0],
+         'EG-R ME update':                timers.loc[timers['Task'] == 'ME update','Duration [s]'].iloc[0],
+         'EG-R ME reset':                 timers.loc[timers['Task'] == 'ME reset','Duration [s]'].iloc[0],
+         'EG-R IC reset':                 timers.loc[timers['Task'] == 'Internal currents reset','Duration [s]'].iloc[0],
+         'CSV Timer Filename':            csv_filename,
+      }
+      return x
 
    def parse_output(self):
       # combine config and output info 
@@ -187,7 +230,7 @@ diagnostic_path = {diagnostic_path}
          timers_filename = glob.glob(self.config['diagnostic_path'] + "/*/timers.csv")[0]
          output.update(PepperProcess.read_timers_csv(timers_filename))
       except:
-         logger.warning('failed to get timers.csv for %d',self.proc_id)
+         logger.exception('failed to get timers.csv for %d',self.proc_id)
       
       # parse final xs:
       # Final cross section:
