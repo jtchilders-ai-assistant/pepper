@@ -192,7 +192,6 @@ void Vegas::Reset()
 
 void Vegas::Optimize()
 {
-
 #if CUDA_FOUND
   // pull everything required from device
   Pull_everything_from_device();
