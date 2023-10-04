@@ -8,6 +8,7 @@
 #include "recursion_kernel.h"
 #include "timing.h"
 #include "vec4.h"
+#include "Kokkos_Core.hpp"
 
 BG_recursion::BG_recursion(int n_ptcl, const SM_parameters& sm)
     : d_data(Kokkos::ViewAllocateWithoutInitializing("d_gb_data")),
@@ -49,6 +50,7 @@ void BG_recursion::prepare(Event_handle& evt,
                            const Helicity_configurations& hel_conf,
                            const Permutations& perm, const int& perm_idx) const
 {
+  Kokkos::Profiling::pushRegion(__func__);
   Timer timer;
   const bool should_resolve_helicity {hel_conf.settings().treatment ==
                                       Helicity_treatment::summed};
@@ -66,10 +68,12 @@ void BG_recursion::prepare(Event_handle& evt,
              should_resolve_helicity, _perm, perm_size, dd, smprops);
   Kokkos::fence("BG_recursion::prepare:prepare_currents_kernel");
   prepare_currents_duration += timer.elapsed();
+  Kokkos::Profiling::popRegion();
 }
 
 void BG_recursion::reset_internal_currents(Event_handle& evt)
 {
+  Kokkos::Profiling::pushRegion(__func__);
   Timer currents_timer;
   const auto& dd = d_data;
   RUN_KERNEL(reset_internal_currents_kernel, evt, dd);
@@ -84,6 +88,7 @@ void BG_recursion::reset_internal_currents(Event_handle& evt)
   // After resetting everything to zero, there will be nothing left to re-use.
   min_row = 0;
   min_column = 0;
+  Kokkos::Profiling::popRegion();
 }
 
 void BG_recursion::perform(Event_handle& evt) const
@@ -105,6 +110,7 @@ void BG_recursion::reset_matrix_elements(
     Event_handle& evt, const Helicity_configurations& hel_conf,
     int qcd_perm_idx) const
 {
+  Kokkos::Profiling::pushRegion(__func__);
   Timer timer;
 
   if (hel_conf.settings().cached_summing()) {
@@ -113,12 +119,14 @@ void BG_recursion::reset_matrix_elements(
   evt.reset_me(qcd_perm_idx);
 
   reset_me_duration += timer.elapsed();
+  Kokkos::Profiling::popRegion();
 }
 
 void BG_recursion::update_matrix_elements(
     Event_handle& evt, const Helicity_configurations& hel_conf,
     const Permutations& perm, int qcd_perm_idx) const
 {
+  Kokkos::Profiling::pushRegion(__func__);
   Timer timer;
 
   const int final_idx {perm.get_final()};
@@ -142,4 +150,5 @@ void BG_recursion::update_matrix_elements(
 
   Kokkos::fence("BG_recursion::update_matrix_elements");
   update_me_duration += timer.elapsed();
+  Kokkos::Profiling::popRegion();
 }

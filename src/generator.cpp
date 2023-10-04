@@ -64,6 +64,7 @@ void Generator::find_active_helicity_configurations()
 {
   if (proc.has_optimised_active_helicities())
     return;
+  Kokkos::Profiling::pushRegion(__func__);
 
   proc.start_active_helicity_optimisation();
 
@@ -79,6 +80,7 @@ void Generator::find_active_helicity_configurations()
     // configuration. Hence, if a fixed configuration is to be used, there is
     // nothing to do.
     proc.stop_active_helicity_optimisation();
+    Kokkos::Profiling::popRegion();
     return;
   }
 
@@ -190,10 +192,12 @@ void Generator::find_active_helicity_configurations()
   proc.full_reset();
 
   VERBOSE("Done");
+  Kokkos::Profiling::popRegion();
 }
 
 void Generator::fill_rng(Event_handle& _evt)
 {
+  Kokkos::Profiling::pushRegion(__func__);
   rng.fill(_evt);
 #if !KOKKOS_LHAPDF_FOUND
   // In case the KOKKOS LHAPDF version is not used, we should fall back to
@@ -204,10 +208,12 @@ void Generator::fill_rng(Event_handle& _evt)
     evt.pull_random_numbers_from_device();
   }
 #endif
+  Kokkos::Profiling::popRegion();
 }
 
 void Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
 {
+  Kokkos::Profiling::pushRegion(__func__);
   Timer timer;
   proc.ps_generator().fill_momenta_and_weights(_evt);
   fill_momenta_and_weights_duration += timer.elapsed();
@@ -219,12 +225,14 @@ void Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
   }
   cuts.fill(_evt);
   phase_space_duration += timer.elapsed();
+  Kokkos::Profiling::popRegion();
 }
 
 void Generator::optimise_event_generation()
 {
   if (proc.is_optimised_for_event_generation())
     return;
+  Kokkos::Profiling::pushRegion(__func__);
 
   VERBOSE("");
   STATUS("Optimise event generation ...");
@@ -304,12 +312,14 @@ void Generator::optimise_event_generation()
   proc.full_reset();
 
   VERBOSE("Done");
+  Kokkos::Profiling::popRegion();
 }
 
 void Generator::setup_and_optimise_event_unweighting()
 {
   if (proc.is_optimised_for_event_unweighting())
     return;
+  Kokkos::Profiling::pushRegion(__func__);
 
   VERBOSE("");
   STATUS("Optimise event unweighting ...");
@@ -367,10 +377,12 @@ void Generator::setup_and_optimise_event_unweighting()
   integrator.stop();
 
   VERBOSE("Done");
+  Kokkos::Profiling::popRegion();
 }
 
 int Generator::rescaled_n_nonzero_min(int n_nonzero_min) const
 {
+  Kokkos::Profiling::pushRegion(__func__);
   // rescale n_nonzero_min by the number of distinct "buckets" of the
   // Monte-Carlo
   if (ps_settings.helicity_integrator_enabled &&
@@ -391,10 +403,12 @@ int Generator::rescaled_n_nonzero_min(int n_nonzero_min) const
   // rescale n_nonzero_min by the inverse of the number of ranks
   n_nonzero_min /= Mpi::n_ranks();
   return n_nonzero_min;
+  Kokkos::Profiling::popRegion();
 }
 
 void Generator::output_integration_info(const Timer& timer) const
 {
+  Kokkos::Profiling::pushRegion(__func__);
   if (Mpi::is_main_rank()) {
     int idx = 0;
     for (const auto& res : proc.partial_results) {
@@ -420,10 +434,12 @@ void Generator::output_integration_info(const Timer& timer) const
               << " of " << proc.result.n_trials << "\n";
     std::cout.precision(oldprecision);
   }
+  Kokkos::Profiling::popRegion();
 }
 
 MC_result Generator::generate_batches(int n_batches)
 {
+  Kokkos::Profiling::pushRegion(__func__);
   reset_timing();
 
   const int batch_size {evt.host.batch_size};
@@ -432,6 +448,7 @@ MC_result Generator::generate_batches(int n_batches)
   if (batch_size * n_batches == 0) {
     VERBOSE();
     STATUS("Skipping event generation: no events requested");
+    Kokkos::Profiling::popRegion();
     return result;
   }
 
@@ -444,9 +461,12 @@ MC_result Generator::generate_batches(int n_batches)
   rng.reset();
   proc.ps_generator().reset_rng();
 
+  Kokkos::Profiling::pushRegion(std::string(__func__) + "::batch-loop");
   for (int b {0}, n_zero_batches_since_last_event_output {0},
        print_interval {1};
        b < n_batches; ++b) {
+
+    Kokkos::Profiling::pushRegion(std::string("batch_") + std::to_string(b));
     fill_rng(evt);
     proc.reset_me2(evt);
 
@@ -460,15 +480,18 @@ MC_result Generator::generate_batches(int n_batches)
       if (n_passed != 0) {
         evaluate_points(evt);
       }
-
       if (proc.unweighter().enabled()) {
+        Kokkos::Profiling::pushRegion("unweight");
         proc.unweighter().unweight(evt);
         n_nonzero = evt.n_nonzero();
+        Kokkos::Profiling::popRegion();
       }
 
       // Update running Monte-Carlo sums
+      Kokkos::Profiling::pushRegion("xs_sum");
       result.sum += evt.xs_sum();
       result.sum2 += evt.xs2_sum();
+      Kokkos::Profiling::popRegion();
     }
 
     // Update current Monte-Carlo result
@@ -477,6 +500,7 @@ MC_result Generator::generate_batches(int n_batches)
     result.n_nonzero += n_nonzero;
 
     if (event_writer) {
+      Kokkos::Profiling::pushRegion("event_writer");
       Timer timer;
 
       if (n_nonzero != 0 || event_writer->prints_zero_events()) {
@@ -484,8 +508,10 @@ MC_result Generator::generate_batches(int n_batches)
         // event writer wants to print zero-weight events, we pass them on to
         // it.
         if (event_writer->prints_leading_colour_information()) {
+          Kokkos::Profiling::pushRegion("select_leading_colour_configuration");
           proc.colour_summer().select_leading_colour_configuration(
               evt, hel_conf.settings());
+          Kokkos::Profiling::popRegion();
         }
 
         // TODO: In write_n() etc., we use w*me2, which is a bit weird; So do
@@ -505,6 +531,7 @@ MC_result Generator::generate_batches(int n_batches)
         // the write.
         int n {batch_size};
         if (event_writer->prints_zero_events()) {
+          Kokkos::Profiling::pushRegion("pulls_from_device");
           evt.pull_weights_from_device();
           evt.pull_me2_from_device();
           evt.pull_momenta_from_device();
@@ -514,6 +541,7 @@ MC_result Generator::generate_batches(int n_batches)
           if (event_writer->prints_leading_colour_information()) {
             evt.pull_active_lc_conf_from_device();
           }
+          Kokkos::Profiling::popRegion();
         }
         else {
           evt.pull_nonzero_events_from_device();
@@ -522,7 +550,10 @@ MC_result Generator::generate_batches(int n_batches)
         // symmetrise the initial states if necessary
         if (evt.host.ptcl(0) != evt.host.ptcl(1))
           shuffle_z_direction_n(evt, rng, n);
+        Kokkos::Profiling::pushRegion("write_n");
         event_writer->write_n(evt, n, result, n_nonzero, n_trials, proc);
+        Kokkos::Profiling::popRegion();
+        Kokkos::Profiling::popRegion();
       }
       else {
         // We could not pass an all-zero-weight event batch to the event
@@ -542,7 +573,11 @@ MC_result Generator::generate_batches(int n_batches)
       if (b + 1 == 10 * print_interval)
         print_interval *= 10;
     }
+    Kokkos::Profiling::popRegion();
   }
+  Kokkos::Profiling::popRegion();
+
+  Kokkos::Profiling::pushRegion("batch-finalize");
 
   result.all_mpi_sum();
   if (Mpi::n_ranks() > 1 && Mpi::is_main_rank()) {
@@ -579,12 +614,17 @@ MC_result Generator::generate_batches(int n_batches)
     VERBOSE("Done");
   }
 
+  Kokkos::Profiling::popRegion();
+  Kokkos::Profiling::popRegion();
   return result;
 }
 
 void Generator::evaluate_points(Event_handle& _evt)
 {
+  Kokkos::Profiling::pushRegion(__func__);
+  Kokkos::Profiling::pushRegion("fill_scales");
   scale_setter->fill_scales(_evt);
+  Kokkos::Profiling::popRegion();
 
   if (proc.ps_generator().is_host_only()) {
     // For now, Chili is run on the host only, so we need to pull the weights
@@ -594,6 +634,7 @@ void Generator::evaluate_points(Event_handle& _evt)
     // also for applying PDF/AlphaS below, which is also host-only for now.
     _evt.pull_weights_from_device();
   }
+  Kokkos::Profiling::pushRegion("update_weights");
   if (!me2_only) {
     Timer timer;
     proc.ps_generator().update_weights(_evt);
@@ -605,28 +646,37 @@ void Generator::evaluate_points(Event_handle& _evt)
   if (proc.ps_generator().is_host_only()) {
     _evt.push_weights_to_device();
   }
+  Kokkos::Profiling::popRegion();
 
   if (should_precalculate_all_external_states) {
+    Kokkos::Profiling::pushRegion("precalculate_all_external_states");
     hel_conf.precalculate_all_external_states(_evt);
+    Kokkos::Profiling::popRegion();
   }
 
   for (hel_conf.reset(_evt); hel_conf.advance(_evt, proc.helicity_mask());) {
 
     if (!should_precalculate_all_external_states) {
+      Kokkos::Profiling::pushRegion("precalculate_external_states");
       hel_conf.precalculate_external_states(_evt);
+    Kokkos::Profiling::popRegion();
     }
 
     perform_colour_sum(_evt, hel_conf);
   }
   if (!me2_only &&
       (hel_conf.settings().treatment == Helicity_treatment::sampled)) {
+    Kokkos::Profiling::pushRegion("update_helicity_weights");
     proc.update_helicity_weights(_evt);
+    Kokkos::Profiling::popRegion();
   }
+  Kokkos::Profiling::popRegion();
 }
 
 void Generator::perform_colour_sum(Event_handle& _evt,
                                    Helicity_configurations& _hel_conf)
 {
+  Kokkos::Profiling::pushRegion(__func__);
   Timer timer;
   for (int qcd_perm_idx {0}, perm_idx {0};
        qcd_perm_idx < proc.permutations().n_qcd(); ++qcd_perm_idx) {
@@ -643,10 +693,12 @@ void Generator::perform_colour_sum(Event_handle& _evt,
   }
   proc.colour_summer().update_me2(_evt, _hel_conf.settings(), prefactor());
   recursion_duration += timer.elapsed();
+  Kokkos::Profiling::popRegion();
 }
 
 double Generator::prefactor() const
 {
+  Kokkos::Profiling::pushRegion(__func__);
   double prefac {1.0};
   prefac *= proc.averaging_factor(hel_conf.settings());
   prefac *= proc.final_state_symmetry_factor();
@@ -660,6 +712,7 @@ double Generator::prefactor() const
     prefac *= 2.0;
   if (pdf_and_alpha_s.pdf_enabled())
     prefac *= proc.initial_state_symmetry_factor();
+  Kokkos::Profiling::popRegion();
   return prefac;
 }
 

@@ -59,7 +59,7 @@ Event_handle::Event_handle(const Process& proc_group,
 }
 
 void Event_handle::pull_nonzero_events_from_device() {
-    
+  Kokkos::Profiling::pushRegion(__func__);
   // zero out host side arrays
   detail::configure_momentum_storage(host);
 
@@ -116,6 +116,7 @@ void Event_handle::pull_nonzero_events_from_device() {
   copy_buffer(d_buffer_px,host.px,num_nonzero);
   copy_buffer(d_buffer_py,host.py,num_nonzero);
   copy_buffer(d_buffer_pz,host.pz,num_nonzero);
+  Kokkos::Profiling::popRegion();
 }
 
 template<typename buffer_type,typename host_type>
