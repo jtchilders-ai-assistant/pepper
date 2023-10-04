@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+authors:
+  - family-names: Bothmann
+    given-names: Enrico
+    orcid: https://orcid.org/0000-0001-6786-6843
+  - family-names: Knobbe
+    given-names: Max
+    orcid: https://orcid.org/0000-0002-6632-6869
+  - family-names: Childers
+    given-names: Taylor
+    orcid: https://orcid.org/0000-0002-0492-613X
+  - family-names: Isaacson
+    given-names: Joshua
+    orcid: https://orcid.org/0000-0001-6164-1707
+  - family-names: Höche
+    given-names: Stefan
+    orcid: https://orcid.org/0000-0002-1370-6059
+  - family-names: Giele
+    given-names: Walter
+    orcid: https://orcid.org/0000-0001-5108-2307
+title: "@PROJECT_NAME@"
+version: @PROJECT_VERSION@
+doi: @DOI@
+date-released: @RELEASE_DATE@

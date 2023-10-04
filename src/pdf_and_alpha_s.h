@@ -22,6 +22,8 @@ PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 class Process;
 class CuPDF;
 
+void validate_and_sync_particle_properties_with_pdf_info(const Settings&);
+
 class Pdf_and_alpha_s {
 public:
   Pdf_and_alpha_s(const Settings&, const SM_parameters&);

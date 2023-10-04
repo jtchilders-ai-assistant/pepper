@@ -1,5 +1,11 @@
 cmake_minimum_required(VERSION 3.17.0)
-project(Pepper VERSION 0.0.3)
+project(Pepper
+  VERSION 0.0.3
+  DESCRIPTION "efficiently generate simulated parton-level events"
+  HOMEPAGE_URL "https://spice-mc.gitlab.io/pepper"
+  )
+set(DOI xx.xx/zenodo.xx)
+set(RELEASE_DATE 2023-xx-xx)
 
 # options to disable optional external packages
 option(CUDA_DISABLED   "Disables CUDA support."   FALSE)
@@ -71,11 +77,22 @@ if (NOT MPI_DISABLED)
   find_package(MPI COMPONENTS CXX)
 endif()
 
+set(PEPPER_INSTALL_DATADIR "${CMAKE_INSTALL_FULL_DATADIR}")
 configure_file (
   "${PROJECT_SOURCE_DIR}/config.h.in"
   "${PROJECT_BINARY_DIR}/config.h"
   )
 include_directories("${PROJECT_BINARY_DIR}")
+
+# configure and install CITATION file
+configure_file (
+  "${PROJECT_SOURCE_DIR}/CITATION.cff.in"
+  "${PROJECT_BINARY_DIR}/CITATION.cff"
+  )
+install(
+  FILES "${PROJECT_BINARY_DIR}/CITATION.cff"
+  DESTINATION "${CMAKE_INSTALL_DATADIR}"
+  )
 
 add_subdirectory(src)
 if(NOT DOCUMENTATION_DISABLED)

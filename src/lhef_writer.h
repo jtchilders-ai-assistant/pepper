@@ -9,6 +9,8 @@
 
 #include "zstr.hpp"
 
+#include <array>
+
 class Lhef_writer : public Event_writer {
 
 public:
