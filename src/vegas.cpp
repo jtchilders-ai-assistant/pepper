@@ -192,24 +192,24 @@ void Vegas::Reset()
 
 void Vegas::Optimize()
 {
+
 #if CUDA_FOUND
   // pull everything required from device
   Pull_everything_from_device();
 
-  // TODO:
-  // mpi gather and all that
 #endif
 
 #if MPI_FOUND
 
-  auto vec {Serialize()};
-  Mpi::sum_d(vec);
-  
+  auto serialized_vegas_bins {Serialize()};
+  Mpi::sum_d(serialized_vegas_bins);
+
 #endif
-  
+
   if(Mpi::is_main_rank()){
-    
-    DeSerialize(vec);
+
+    DeSerialize(serialized_vegas_bins);
+
     // Check if the vegas has been filled properly
     int total_hits {0};
     for (int j=0;j<m_dim;++j) {
@@ -217,15 +217,12 @@ void Vegas::Optimize()
 	total_hits += p_hit[j][i];
       }
     }
-
     // If there are not enough points in the grids, we
     // wait with the training for another round
-    // TODO: should we maybe print a warning? In case we the user
-    // sees loads of warning, this would indicate that the number
-    // of training points should be increased
     if(total_hits < 200) {
       WARN("Skipping Vegas optimisation: too few points");
-
+    }
+    else {
       for (int j=0;j<m_dim;++j) {
 	for (int i=0;i<m_nd;++i) {
 	  if (p_hit[j][i]) p_d[j][i]/=p_hit[j][i];
@@ -259,20 +256,23 @@ void Vegas::Optimize()
 	  rc += p_r[i];
 	}
 	Rebin(rc/double(m_nd),p_xi[j],p_r);
-	
       }
-      Reset();
     }
   }
+  Reset();
   Sync_grids();
 }
 
 void Vegas::Sync_grids() {
+  // After performing the training, the vegas grids should
+  // synchronised with all mpi ranks
 #if MPI_FOUND
   std::vector<double> x(m_dim*m_nd);
-  for (size_t j=0;j<m_dim;++j)
-    for (size_t i=0;i<m_nd;++i)
-      x[j*m_nd+i]=p_xi[j][i];
+  if(Mpi::is_main_rank()){
+    for (size_t j=0;j<m_dim;++j)
+      for (size_t i=0;i<m_nd;++i)
+        x[j*m_nd+i]=p_xi[j][i];
+  }
 
   Mpi::cast_d(x);
   for (size_t j=0;j<m_dim;++j)
@@ -335,12 +335,11 @@ void Vegas::Push_grid_to_device() {
 
 std::vector<double> Vegas::Serialize() const
 {
-  std::vector<double> x(3*m_dim*m_nd);
+  std::vector<double> x(2*m_dim*m_nd);
   for (size_t j=0;j<m_dim;++j)
     for (size_t i=0;i<m_nd;++i) {
-      x[j*m_nd+i]=p_d[j][i];
-      x[(m_dim+j)*m_nd+i]=p_di[j][i];
-      x[(2*m_dim+j)*m_nd+i]=p_hit[j][i];
+      x[(0*m_dim+j)*m_nd+i]=p_d[j][i];
+      x[(1*m_dim+j)*m_nd+i]=p_hit[j][i];
     }
   return x;
 }
@@ -349,9 +348,8 @@ void Vegas::DeSerialize(std::vector<double> &x)
 {
   for (size_t j=0;j<m_dim;++j)
     for (size_t i=0;i<m_nd;++i) {
-      p_d[j][i]=x[j*m_nd+i];
-      p_di[j][i]=x[(m_dim+j)*m_nd+i];
-      p_hit[j][i]=x[(2*m_dim+j)*m_nd+i];
+      p_d[j][i]  =x[(0*m_dim+j)*m_nd+i];
+      p_hit[j][i]=x[(1*m_dim+j)*m_nd+i];
     }
 }
 
