@@ -29,6 +29,7 @@ inline bool has_workers() { return n_ranks() > 1; }
 inline void barrier() { MPI_Barrier(MPI_COMM_WORLD); }
 
 void cast_d(double&);
+void cast_d(int&);
 void cast_d(std::vector<double>& d);
 void max_d(double&);
 bool equal_i(int);

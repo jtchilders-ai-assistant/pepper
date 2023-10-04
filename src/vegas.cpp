@@ -12,7 +12,6 @@ Vegas::Vegas(int dim, int ndx, double alpha)
 {
    p_xi.resize(m_dim, std::vector<double>(m_nd, 1.));
    p_d.resize(m_dim, std::vector<double>(m_nd, 0.));
-   p_di.resize(m_dim, std::vector<double>(m_nd, 0.));
    p_hit.resize(m_dim, std::vector<double>(m_nd, 0.));
    std::vector<double> r(m_nd, 1.0);
    for (int i = 0; i < m_dim; i++)
@@ -116,7 +115,6 @@ void Vegas::AddPoint
       if (evt.r(e,i)<p_xi[i][l]) r=l;
       int k(r);
       p_d[i][k]+=v2;
-      p_di[i][k]+=v2*v2;
       p_hit[i][k]++;
     }
   }
@@ -135,10 +133,6 @@ void Vegas::Push_everything_to_device() {
     double *src_d = &(p_d[i][0]);
     double *dst_d = d_d + i*size;
     cudaMemcpy(dst_d, src_d, size*sizeof(double), cudaMemcpyHostToDevice);
-
-    double *src_di = &(p_di[i][0]);
-    double *dst_di = d_di + i*size;
-    cudaMemcpy(dst_di, src_di, size*sizeof(double), cudaMemcpyHostToDevice);
 
     double *src_hit = &(p_hit[i][0]);
     double *dst_hit = d_hit + i*size;
@@ -162,10 +156,6 @@ void Vegas::Pull_everything_from_device() {
     double *src_d = d_d + i*size;
     cudaMemcpy(dst_d, src_d, size*sizeof(double), cudaMemcpyDeviceToHost);
 
-    double *dst_di = &(p_di[i][0]);
-    double *src_di = d_di + i*size;
-    cudaMemcpy(dst_di, src_di, size*sizeof(double), cudaMemcpyDeviceToHost);
-
     double *dst_hit = &(p_hit[i][0]);
     double *src_hit = d_hit + i*size;
     cudaMemcpy(dst_hit, src_hit, size*sizeof(double), cudaMemcpyDeviceToHost);
@@ -179,7 +169,7 @@ void Vegas::Reset()
 {
   for (int i=0;i<m_dim;++i) {
     for (int j=0;j<m_nd;++j) {
-      p_d[i][j]=p_di[i][j]=0.;
+      p_d[i][j]=0.;
       p_hit[i][j]=0;
     }
   }
@@ -201,16 +191,16 @@ void Vegas::Optimize()
 #if MPI_FOUND
 
   auto serialized_vegas_bins {Serialize()};
+
   Mpi::sum_d(serialized_vegas_bins);
 
 #endif
-
+  int total_hits {0};
   if(Mpi::is_main_rank()){
 
     DeSerialize(serialized_vegas_bins);
 
     // Check if the vegas has been filled properly
-    int total_hits {0};
     for (int j=0;j<m_dim;++j) {
       for (int i=0;i<m_nd;++i) {
 	total_hits += p_hit[j][i];
@@ -258,7 +248,11 @@ void Vegas::Optimize()
       }
     }
   }
-  Reset();
+  Mpi::cast_d(total_hits);
+  if(total_hits > 200) {
+    Reset();
+  }
+
   Sync_grids();
 }
 
@@ -266,6 +260,7 @@ void Vegas::Sync_grids() {
   // After performing the training, the vegas grids should
   // synchronised with all mpi ranks
 #if MPI_FOUND
+  DEBUG("Syncing..");
   std::vector<double> x(m_dim*m_nd);
   if(Mpi::is_main_rank()){
     for (size_t j=0;j<m_dim;++j)
@@ -274,6 +269,10 @@ void Vegas::Sync_grids() {
   }
 
   Mpi::cast_d(x);
+  // for (size_t j=0;j<m_dim;++j)
+  //   for (size_t i=0;i<m_nd;++i)
+  //     Mpi::cast_d(x[j*m_nd+i]);
+
   for (size_t j=0;j<m_dim;++j)
     for (size_t i=0;i<m_nd;++i)
       p_xi[j][i]=x[j*m_nd+i];
