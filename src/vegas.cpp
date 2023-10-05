@@ -248,7 +248,7 @@ void Vegas::Optimize()
       }
     }
   }
-  Mpi::cast_d(total_hits);
+  Mpi::cast_i(total_hits);
   if(total_hits > 200) {
     Reset();
   }
