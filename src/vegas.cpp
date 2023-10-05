@@ -263,18 +263,15 @@ void Vegas::Sync_grids() {
   DEBUG("Syncing..");
   std::vector<double> x(m_dim*m_nd);
   if(Mpi::is_main_rank()){
-    for (size_t j=0;j<m_dim;++j)
-      for (size_t i=0;i<m_nd;++i)
+    for (int j=0;j<m_dim;++j)
+      for (int i=0;i<m_nd;++i)
         x[j*m_nd+i]=p_xi[j][i];
   }
 
   Mpi::cast_d(x);
-  // for (size_t j=0;j<m_dim;++j)
-  //   for (size_t i=0;i<m_nd;++i)
-  //     Mpi::cast_d(x[j*m_nd+i]);
 
-  for (size_t j=0;j<m_dim;++j)
-    for (size_t i=0;i<m_nd;++i)
+  for (int j=0;j<m_dim;++j)
+    for (int i=0;i<m_nd;++i)
       p_xi[j][i]=x[j*m_nd+i];
 #endif
 }
@@ -334,8 +331,8 @@ void Vegas::Push_grid_to_device() {
 std::vector<double> Vegas::Serialize() const
 {
   std::vector<double> x(2*m_dim*m_nd);
-  for (size_t j=0;j<m_dim;++j)
-    for (size_t i=0;i<m_nd;++i) {
+  for (int j=0;j<m_dim;++j)
+    for (int i=0;i<m_nd;++i) {
       x[(0*m_dim+j)*m_nd+i]=p_d[j][i];
       x[(1*m_dim+j)*m_nd+i]=p_hit[j][i];
     }
@@ -344,8 +341,8 @@ std::vector<double> Vegas::Serialize() const
 
 void Vegas::DeSerialize(std::vector<double> &x)
 {
-  for (size_t j=0;j<m_dim;++j)
-    for (size_t i=0;i<m_nd;++i) {
+  for (int j=0;j<m_dim;++j)
+    for (int i=0;i<m_nd;++i) {
       p_d[j][i]  =x[(0*m_dim+j)*m_nd+i];
       p_hit[j][i]=x[(1*m_dim+j)*m_nd+i];
     }
