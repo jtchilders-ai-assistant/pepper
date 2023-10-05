@@ -173,7 +173,6 @@ Process::Process(Settings& s, const SM_parameters& sm)
       // read partial results and set partial mean weights accordingly
       partial_results.resize(_n_procs);
       partial_abs_results.resize(_n_procs);
-      partial_iter_abs_results.resize(_n_procs);
       partial_mean_abs_weights.resize(_n_procs);
       for (int i {0}; i < _n_procs; ++i) {
         file >> partial_results[i].raw();
@@ -272,7 +271,6 @@ void Process::start_optimisation()
   result.clear();
   partial_results.resize(_n_procs);
   partial_abs_results.resize(_n_procs);
-  partial_iter_abs_results.resize(_n_procs);
   partial_mean_abs_weights.resize(_n_procs, 0.0);
 
   // init helicity optimisation
@@ -338,10 +336,8 @@ void Process::start_integration()
   result.clear();
   partial_results.clear();
   partial_abs_results.clear();
-  partial_iter_abs_results.clear();
   partial_results.resize(_n_procs);
   partial_abs_results.resize(_n_procs);
-  partial_iter_abs_results.resize(_n_procs);
 }
 
 void Process::stop_integration()
@@ -389,7 +385,6 @@ void Process::stop_integration()
   integrating = false;
   should_optimise_event_unweighting = false;
   partial_abs_results.clear();
-  partial_iter_abs_results.clear();
   partial_mean_abs_weights.clear();
 }
 
