@@ -362,7 +362,7 @@ void Process::stop_integration()
     for (int i {0}; i < _n_procs; ++i)
       file << partial_results[i].raw() << '\n';
 
-    // write partial max weights 
+    // write partial max weights
     for (int i {0}; i < _n_procs; ++i)
       file << unweighters[i].w_max / sampling_factor(i) << '\n';
 
@@ -395,6 +395,12 @@ void Process::start_iteration()
   else
     for (auto& res : partial_iter_results)
       res.clear();
+  if (partial_iter_abs_results.empty())
+    partial_iter_abs_results.resize(_n_procs);
+  else
+    for (auto& res : partial_iter_abs_results)
+      res.clear();
+
 }
 
 void Process::stop_iteration()
@@ -402,7 +408,8 @@ void Process::stop_iteration()
   for (int i {0}; i < _n_procs; ++i) {
     partial_iter_results[i].all_mpi_sum();
     partial_results[i] += partial_iter_results[i];
-    partial_abs_results[i].all_mpi_sum();
+    partial_iter_abs_results[i].all_mpi_sum();
+    partial_abs_results[i] += partial_iter_abs_results[i];
   }
 
   iter_result.all_mpi_sum();
@@ -421,9 +428,9 @@ void Process::update_iter_stats(int n_trials, int n_passed)
   partial_iter_results[_current].n_nonzero_after_cuts += n_passed;
   partial_iter_results[_current].n_nonzero += n_passed;
 
-  partial_abs_results[_current].n_trials += n_trials;
-  partial_abs_results[_current].n_nonzero_after_cuts += n_passed;
-  partial_abs_results[_current].n_nonzero += n_passed;
+  partial_iter_abs_results[_current].n_trials += n_trials;
+  partial_iter_abs_results[_current].n_nonzero_after_cuts += n_passed;
+  partial_iter_abs_results[_current].n_nonzero += n_passed;
 
   iter_result.n_trials += n_trials;
   iter_result.n_nonzero_after_cuts += n_passed;
@@ -443,8 +450,8 @@ void Process::update_iter_weights(double summed_weight)
   iter_result.sum += summed_weight;
   iter_result.sum2 += summed_weight * summed_weight;
 
-  partial_abs_results[_current].sum += std::abs(weight);
-  partial_abs_results[_current].sum2 += weight * weight;
+  partial_iter_abs_results[_current].sum += std::abs(weight);
+  partial_iter_abs_results[_current].sum2 += weight * weight;
 
   if (integrating) {
     partial_max_weights[_current] =
