@@ -36,6 +36,9 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
       STATUS("Generate colour matrix file for " + flav_proc.uid() +
              " using FORM ...");
 
+      // wait so there there can be no race condition in the file I/O
+      Mpi::barrier();
+
       if (Mpi::is_main_rank()) {
 
         // cd to our temporary directory, remember where we were
