@@ -260,7 +260,6 @@ void Vegas::Sync_grids() {
   // After performing the training, the vegas grids should
   // synchronised with all mpi ranks
 #if MPI_FOUND
-  DEBUG("Syncing..");
   std::vector<double> x(m_dim*m_nd);
   if(Mpi::is_main_rank()){
     for (int j=0;j<m_dim;++j)
