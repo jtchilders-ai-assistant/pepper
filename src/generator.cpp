@@ -480,12 +480,14 @@ MC_result Generator::generate_batches(int n_batches)
     if (event_writer) {
       Timer timer;
 
-      if (n_nonzero != 0 || event_writer->prints_zero_events()) {
+      if (n_nonzero != 0 || event_writer->prints_zero_events() ||
+          event_writer->wants_zero_batches()) {
         // We usually only write non-zero events to not waste I/O, but if the
-        // event writer wants to print zero-weight events, we pass them on to
-        // it.
+        // event writer wants to print zero-weight events or otherwise process
+        // all-zero batches, we pass them on to it.
 
-        if (event_writer->prints_leading_colour_information()) {
+        if (n_nonzero != 0 &&
+            event_writer->prints_leading_colour_information()) {
           proc.colour_summer().select_leading_colour_configuration(
               evt, hel_conf.settings());
         }
