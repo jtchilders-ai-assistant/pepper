@@ -35,6 +35,7 @@ namespace Form{
     "  id ctmpf(colf1?,colf3?)*ctmpf(colf2?,colf3?) = ctmpf(colf1,colf2);\n"
     "  id ctmpf(colf3?,colf1?)*ctmpf(colf3?,colf2?) = ctmpf(colf1,colf2);\n"
     "  id ctmpf(colf3?,colf1?)*ctmpf(colf2?,colf3?) = ctmpf(colf1,colf2);\n"
+    "  id ctmpf(colf1?,colf2?)^2 = ctmpf(colf1,colf1);\n"
     "  id ctmpf(colf1?,colf1?) = `nc';\n"
     "  if ( count(`cf',1)>0 ) $j = 0;\n"
     "  ModuleOption minimum $j;\n"
