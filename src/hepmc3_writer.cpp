@@ -32,7 +32,7 @@ Hepmc3_writer::Hepmc3_writer(const std::string& _filepath, const Settings& s,
       ew_alpha {sm.ew.alpha()},
       filepath {path_with_rank_info(_filepath)}
 {
-  INFO("Events will be written in Asciiv3 format to \"",
+  INFO("Events will be written in the HepMC3 Asciiv3 format to \"",
        path_with_rank_pattern(_filepath), "\"");
 }
 
@@ -43,7 +43,7 @@ Hepmc3_writer::Hepmc3_writer(std::ostream& _stream, const Settings& s,
       ew_alpha {sm.ew.alpha()},
       stream {&_stream}
 {
-  INFO("Events will be written in Asciiv3 format to stdout");
+  INFO("Events will be written in the HepMC3 Asciiv3 format to stdout");
 }
 
 void Hepmc3_writer::initialise(const Process& proc,
