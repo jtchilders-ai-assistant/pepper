@@ -96,7 +96,7 @@ void Mpi::cast_d(std::vector<double>& v)
 #if MPI_FOUND
   MPI_Bcast(v.data(), v.size(), MPI_DOUBLE, Mpi::main_rank, MPI_COMM_WORLD);
 #else
-  (void)d;
+  (void)v;
 #endif
 }
 

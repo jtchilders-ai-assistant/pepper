@@ -26,7 +26,11 @@ inline bool is_main_rank() { return rank() == main_rank; };
 inline bool is_worker_rank() { return !is_main_rank(); };
 inline bool has_workers() { return n_ranks() > 1; }
 
-inline void barrier() { MPI_Barrier(MPI_COMM_WORLD); }
+inline void barrier() {
+#if MPI_FOUND
+  MPI_Barrier(MPI_COMM_WORLD);
+#endif
+}
 
 void cast_d(double&);
 void cast_i(int&);

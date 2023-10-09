@@ -188,13 +188,9 @@ void Vegas::Optimize()
 
 #endif
 
-#if MPI_FOUND
-
   auto serialized_vegas_bins {Serialize()};
-
   Mpi::sum_d(serialized_vegas_bins);
 
-#endif
   int total_hits {0};
   if(Mpi::is_main_rank()){
 
@@ -330,20 +326,26 @@ void Vegas::Push_grid_to_device() {
 std::vector<double> Vegas::Serialize() const
 {
   std::vector<double> x(2*m_dim*m_nd);
+#if MPI_FOUND
   for (int j=0;j<m_dim;++j)
     for (int i=0;i<m_nd;++i) {
       x[(0*m_dim+j)*m_nd+i]=p_d[j][i];
       x[(1*m_dim+j)*m_nd+i]=p_hit[j][i];
     }
+#endif
   return x;
 }
 
 void Vegas::DeSerialize(std::vector<double> &x)
 {
+#if MPI_FOUND
   for (int j=0;j<m_dim;++j)
     for (int i=0;i<m_nd;++i) {
       p_d[j][i]  =x[(0*m_dim+j)*m_nd+i];
       p_hit[j][i]=x[(1*m_dim+j)*m_nd+i];
     }
+#else
+  (void)x;
+#endif
 }
 
