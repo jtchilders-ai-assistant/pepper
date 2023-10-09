@@ -6,6 +6,8 @@
 #include "event_data.h"
 #include "kernel_macros.h"
 
+#include <cassert>
+
 CUDA_CALLABLE inline void update_me2_kernel(KERNEL_EVT_DATA_T& evt, int i,
                                             int n_perm,
                                             const double* colour_factors,
@@ -76,12 +78,15 @@ CUDA_CALLABLE inline void select_leading_colour_configuration_kernel(
   sum = 0.0;
   int active_perm {-1};
   for (int j {0}; j < n_perm; ++j) {
+    if (!leading_colour_factors_mask[j])
+      continue;
     sum += evt.me_real(i, j);
     if (r < sum) {
       active_perm = j;
       break;
     }
   }
+  assert(active_perm >= 0);
 
   evt.set_active_lc_conf(i, active_perm);
 }
