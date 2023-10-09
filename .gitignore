@@ -1,5 +1,7 @@
-build*
-install*
+build/
+build_*/
+install/
+install_*/
 *.cobaltlog
 *.error
 *.output
