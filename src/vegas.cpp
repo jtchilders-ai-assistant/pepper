@@ -12,7 +12,6 @@ Vegas::Vegas(int dim, int ndx, double alpha)
 {
    p_xi.resize(m_dim, std::vector<double>(m_nd, 1.));
    p_d.resize(m_dim, std::vector<double>(m_nd, 0.));
-   p_di.resize(m_dim, std::vector<double>(m_nd, 0.));
    p_hit.resize(m_dim, std::vector<double>(m_nd, 0.));
    std::vector<double> r(m_nd, 1.0);
    for (int i = 0; i < m_dim; i++)
@@ -116,7 +115,6 @@ void Vegas::AddPoint
       if (evt.r(e,i)<p_xi[i][l]) r=l;
       int k(r);
       p_d[i][k]+=v2;
-      p_di[i][k]+=v2*v2;
       p_hit[i][k]++;
     }
   }
@@ -135,10 +133,6 @@ void Vegas::Push_everything_to_device() {
     double *src_d = &(p_d[i][0]);
     double *dst_d = d_d + i*size;
     cudaMemcpy(dst_d, src_d, size*sizeof(double), cudaMemcpyHostToDevice);
-
-    double *src_di = &(p_di[i][0]);
-    double *dst_di = d_di + i*size;
-    cudaMemcpy(dst_di, src_di, size*sizeof(double), cudaMemcpyHostToDevice);
 
     double *src_hit = &(p_hit[i][0]);
     double *dst_hit = d_hit + i*size;
@@ -162,10 +156,6 @@ void Vegas::Pull_everything_from_device() {
     double *src_d = d_d + i*size;
     cudaMemcpy(dst_d, src_d, size*sizeof(double), cudaMemcpyDeviceToHost);
 
-    double *dst_di = &(p_di[i][0]);
-    double *src_di = d_di + i*size;
-    cudaMemcpy(dst_di, src_di, size*sizeof(double), cudaMemcpyDeviceToHost);
-
     double *dst_hit = &(p_hit[i][0]);
     double *src_hit = d_hit + i*size;
     cudaMemcpy(dst_hit, src_hit, size*sizeof(double), cudaMemcpyDeviceToHost);
@@ -179,7 +169,7 @@ void Vegas::Reset()
 {
   for (int i=0;i<m_dim;++i) {
     for (int j=0;j<m_nd;++j) {
-      p_d[i][j]=p_di[i][j]=0.;
+      p_d[i][j]=0.;
       p_hit[i][j]=0;
     }
   }
@@ -196,63 +186,89 @@ void Vegas::Optimize()
   // pull everything required from device
   Pull_everything_from_device();
 
-  // TODO:
-  // mpi gather and all that
 #endif
 
-  // Check if the vegas has been filled properly
+  auto serialized_vegas_bins {Serialize()};
+  Mpi::sum_d(serialized_vegas_bins);
+
   int total_hits {0};
-  for (int j=0;j<m_dim;++j) {
-    for (int i=0;i<m_nd;++i) {
-      total_hits += p_hit[j][i];
+  if(Mpi::is_main_rank()){
+
+    DeSerialize(serialized_vegas_bins);
+
+    // Check if the vegas has been filled properly
+    for (int j=0;j<m_dim;++j) {
+      for (int i=0;i<m_nd;++i) {
+	total_hits += p_hit[j][i];
+      }
     }
+    // If there are not enough points in the grids, we
+    // wait with the training for another round
+    if(total_hits < 200) {
+      WARN("Skipping Vegas optimisation: too few points");
+    }
+    else {
+      for (int j=0;j<m_dim;++j) {
+	for (int i=0;i<m_nd;++i) {
+	  if (p_hit[j][i]) p_d[j][i]/=p_hit[j][i];
+	  if (p_hit[j][i]<2) p_hit[j][i]=2;
+	}
+      }
+      double xo,xn,rc;
+      std::vector<double> p_dt(m_dim,0.);
+      for (int j=0;j<m_dim;j++) {
+	xo=p_d[j][0];
+	xn=p_d[j][1];
+	p_d[j][0]=(xo+xn)/2.0;
+	p_dt[j]=p_d[j][0];
+	for (int i=1;i<m_nd-1;i++) {
+	  rc=xo+xn;
+	  xo=xn;
+	  xn=p_d[j][i+1];
+	  p_d[j][i] = (rc+xn)/3.0;
+	  p_dt[j] += p_d[j][i];
+	}
+	p_d[j][m_nd-1]=(xo+xn)/2.0;
+	p_dt[j] += p_d[j][m_nd-1];
+      }
+      std::vector<double> p_r(m_nd);
+      for (int j=0;j<m_dim;j++) {
+	rc=0.0;
+	for (int i=0;i<m_nd;i++) {
+	  if (p_d[j][i] < p_dt[j]*1.e-10) p_d[j][i]=p_dt[j]*1.e-10;
+	  p_r[i]=pow((1.0-p_d[j][i]/p_dt[j])/
+		     (log(p_dt[j])-log(p_d[j][i])),m_alpha);
+	  rc += p_r[i];
+	}
+	Rebin(rc/double(m_nd),p_xi[j],p_r);
+      }
+    }
+  }
+  Mpi::cast_i(total_hits);
+  if(total_hits > 200) {
+    Reset();
   }
 
-  // If there are not enough points in the grids, we
-  // wait with the training for another round
-  // TODO: should we maybe print a warning? In case we the user
-  // sees loads of warning, this would indicate that the number
-  // of training points should be increased
-  if(total_hits < 200) {
-    WARN("Skipping Vegas optimisation: too few points");
-    return;
+  Sync_grids();
+}
+
+void Vegas::Sync_grids() {
+  // After performing the training, the vegas grids should
+  // synchronised with all mpi ranks
+#if MPI_FOUND
+  std::vector<double> x(m_dim*m_nd);
+  if(Mpi::is_main_rank()){
+    for (int j=0;j<m_dim;++j)
+      for (int i=0;i<m_nd;++i)
+        x[j*m_nd+i]=p_xi[j][i];
   }
 
-  for (int j=0;j<m_dim;++j) {
-    for (int i=0;i<m_nd;++i) {
-      if (p_hit[j][i]) p_d[j][i]/=p_hit[j][i];
-      if (p_hit[j][i]<2) p_hit[j][i]=2;
-    }
-  }
-  double xo,xn,rc;
-  std::vector<double> p_dt(m_dim,0.);
-  for (int j=0;j<m_dim;j++) {
-    xo=p_d[j][0];
-    xn=p_d[j][1];
-    p_d[j][0]=(xo+xn)/2.0;
-    p_dt[j]=p_d[j][0];
-    for (int i=1;i<m_nd-1;i++) {
-      rc=xo+xn;
-      xo=xn;
-      xn=p_d[j][i+1];
-      p_d[j][i] = (rc+xn)/3.0;
-      p_dt[j] += p_d[j][i];
-    }
-    p_d[j][m_nd-1]=(xo+xn)/2.0;
-    p_dt[j] += p_d[j][m_nd-1];
-  }
-  std::vector<double> p_r(m_nd);
-  for (int j=0;j<m_dim;j++) {
-    rc=0.0;
-    for (int i=0;i<m_nd;i++) {
-     if (p_d[j][i] < p_dt[j]*1.e-10) p_d[j][i]=p_dt[j]*1.e-10;
-      p_r[i]=pow((1.0-p_d[j][i]/p_dt[j])/
-	       (log(p_dt[j])-log(p_d[j][i])),m_alpha);
-      rc += p_r[i];
-    }
-    Rebin(rc/double(m_nd),p_xi[j],p_r);
-  }
-  Reset();
+  Mpi::cast_d(x);
+
+  for (int j=0;j<m_dim;++j)
+    for (int i=0;i<m_nd;++i)
+      p_xi[j][i]=x[j*m_nd+i];
+#endif
 }
 
 void Vegas::WriteOut(const std::string &pid)
@@ -296,7 +312,7 @@ void Vegas::ReadIn(const std::string &pid)
 
 void Vegas::Push_grid_to_device() {
   // TODO: I'm sure this could be done nicely using thrust::vectors
-  // but I failed 
+  // but I failed
 #if CUDA_FOUND
   for (int i=0;i<m_dim;i++) {
     double *src = &(p_xi[i][0]);
@@ -306,3 +322,30 @@ void Vegas::Push_grid_to_device() {
   }
 #endif
 }
+
+std::vector<double> Vegas::Serialize() const
+{
+  std::vector<double> x(2*m_dim*m_nd);
+#if MPI_FOUND
+  for (int j=0;j<m_dim;++j)
+    for (int i=0;i<m_nd;++i) {
+      x[(0*m_dim+j)*m_nd+i]=p_d[j][i];
+      x[(1*m_dim+j)*m_nd+i]=p_hit[j][i];
+    }
+#endif
+  return x;
+}
+
+void Vegas::DeSerialize(std::vector<double> &x)
+{
+#if MPI_FOUND
+  for (int j=0;j<m_dim;++j)
+    for (int i=0;i<m_nd;++i) {
+      p_d[j][i]  =x[(0*m_dim+j)*m_nd+i];
+      p_hit[j][i]=x[(1*m_dim+j)*m_nd+i];
+    }
+#else
+  (void)x;
+#endif
+}
+

@@ -7,7 +7,7 @@
 #include "sm.h"
 #include "timing.h"
 
-#if CUDA_FOUND && CUDA_LHAPDF_FOUND
+#if CUDA_LHAPDF_FOUND
 #include "compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "LHAPDF/CuPDF.h"
@@ -25,31 +25,29 @@ void validate_and_sync_particle_properties_with_pdf_info(const Settings& s)
 #if LHAPDF_FOUND
   STATUS("Read physics properties from PDF set ", s.pdfset, " ...");
   LHAPDF::PDFInfo pdfinfo {s.pdfset, s.pdfmember};
-  for (const auto& key : pdfinfo.keys()) {
-    if (key == "MTop")
-      set_mass(TOP_QUARK, pdfinfo.get_entry_as<double>(key));
-    else if (key == "MZ")
-      set_mass(Z, pdfinfo.get_entry_as<double>(key));
-    else if (key == "NumFlavors") {
-      const int n_flav {pdfinfo.get_entry_as<int>(key)};
-      if (n_flav != 5) {
-        ERROR("The selected PDF set ", s.pdfset, " has ", n_flav,
-              " quark flavours, but Pepper only supports 5. Abort.");
-        abort();
-      }
+  if (pdfinfo.has_key("MTop"))
+    set_mass(TOP_QUARK, pdfinfo.get_entry_as<double>("MTop"));
+  if (pdfinfo.has_key("MZ"))
+    set_mass(Z, pdfinfo.get_entry_as<double>("MZ"));
+  if (pdfinfo.has_key("NumFlavors")) {
+    const int n_flav {pdfinfo.get_entry_as<int>("NumFlavors")};
+    if (n_flav != 5) {
+      ERROR("The selected PDF set ", s.pdfset, " has ", n_flav,
+            " quark flavours, but Pepper only supports 5. Abort.");
+      abort();
     }
-    else if (key == "Particle") {
-      const int p {pdfinfo.get_entry_as<int>(key)};
-      if (p != 2212) {
-        ERROR("The selected PDF set ", s.pdfset, " is for \"", p,
-              "\" particles, but Pepper only supports 2212 (protons). Abort.");
-        abort();
-      }
-    }
-    // TODO: Register reference and print on demand (e.g. using a --cite-all
-    // command line argument, note however that this must be setup-specific)
-    // else if (key == "Reference")
   }
+  if (pdfinfo.has_key("Particle")) {
+    const int p {pdfinfo.get_entry_as<int>("Particle")};
+    if (p != 2212) {
+      ERROR("The selected PDF set ", s.pdfset, " is for \"", p,
+            "\" particles, but Pepper only supports 2212 (protons). Abort.");
+      abort();
+    }
+  }
+  // TODO: Register reference and print on demand (e.g. using a --cite-all
+  // command line argument, note however that this must be setup-specific) else
+  // if (key == "Reference")
 #endif
 }
 
@@ -63,7 +61,7 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
     return;
   }
 #if LHAPDF_FOUND
-#if CUDA_FOUND && CUDA_LHAPDF_FOUND
+#if CUDA_LHAPDF_FOUND
   if (s.pdfset == "dummy") {
     ERROR("CUDA runs do not yet support dummy PDFs. Abort.");
     abort();
@@ -191,7 +189,7 @@ void Pdf_and_alpha_s::set_fixed_alpha_s(Event_data& evt, Process& proc) const
   // calculate a fixed alpha_s once and apply to all events in the batch
   const double fac {
     flav_proc.coupling_factor(alpha_to_g(fixed_alpha_s), g_em)};
-#if CUDA_FOUND && CUDA_LHAPDF_FOUND
+#if CUDA_LHAPDF_FOUND
   evt.apply_weight_prefactor(fac);
 #else
   if (should_update_weights_on_host) {
@@ -208,7 +206,7 @@ void Pdf_and_alpha_s::set_fixed_alpha_s(Event_data& evt, Process& proc) const
 void Pdf_and_alpha_s::update_couplings(Event_data& evt, Process& proc) const
 {
   const auto& flav_proc {proc.current_flavour_process()};
-#if CUDA_FOUND && CUDA_LHAPDF_FOUND
+#if CUDA_LHAPDF_FOUND
   cuda_pdf->alphasQ2(evt.d->mu2_raw(), evt.d->alpha_s_raw(), evt.batch_size());
   RUN_KERNEL(compute_coupling_factor_kernel, evt, g_em,
              flav_proc.n_lepton_pairs());
@@ -237,7 +235,7 @@ void Pdf_and_alpha_s::update_pdf(Event_data& evt,
   const int n_ptcl {flav_proc.n_ptcl()};
   const int n_channels {flav_proc.n_channels()};
 
-#if CUDA_FOUND && CUDA_LHAPDF_FOUND
+#if CUDA_LHAPDF_FOUND
 
   thrust::fill(xfx_products.begin(), xfx_products.end(), 0.0);
   for (int j {0}; j < n_channels; ++j) {

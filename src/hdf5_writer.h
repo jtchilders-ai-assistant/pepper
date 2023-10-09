@@ -21,7 +21,15 @@ public:
   void write_n(const Event_data&, int n, const MC_result&, int n_nonzero,
                int n_trials, const Process&) override;
 
-  bool prints_zero_events() const override { return true; }
+  // This writer wants all-zero batches for two reasons:
+  // - When MPI is used, we will need to do some calls within write_n
+  //   collectively across all ranks, otherwise execution would freeze.
+  // - A trailing all-zero batch is accounted for by adjusting the n_trials data
+  //   of a previous non-zero event, so we can actually end on an all-zero batch.
+  bool wants_zero_batches() const override
+  {
+    return true;
+  }
 
   bool prints_leading_colour_information() const override
   {

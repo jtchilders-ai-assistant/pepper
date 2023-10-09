@@ -26,15 +26,22 @@ inline bool is_main_rank() { return rank() == main_rank; };
 inline bool is_worker_rank() { return !is_main_rank(); };
 inline bool has_workers() { return n_ranks() > 1; }
 
-inline void barrier() { MPI_Barrier(MPI_COMM_WORLD); }
+inline void barrier() {
+#if MPI_FOUND
+  MPI_Barrier(MPI_COMM_WORLD);
+#endif
+}
 
 void cast_d(double&);
+void cast_i(int&);
+void cast_d(std::vector<double>&);
 void max_d(double&);
 bool equal_i(int);
 
 // calculating sums
 void all_sum_d(double&);
 void sum_d(double&);
+void sum_d(std::vector<double>&);
 void all_sum_sizes(size_t&);
 template <size_t N> void all_sum_d(std::array<double, N>& a)
 {

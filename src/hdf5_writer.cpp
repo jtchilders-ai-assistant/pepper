@@ -80,8 +80,7 @@ void Hdf5_writer::set_expected_n_nonzero_per_batch(double n_nonzero)
 Hdf5_writer::~Hdf5_writer()
 {
   Timer timer;
-  // This is our last write, so we might need a dummy with weight zero to
-  // account for n_trials which have not been attached to any event yet.
+  // Account for n_trials which have not been attached to any event yet.
   write_cache();
   write_remaining_n_zero_events();
   write_events_duration += timer.elapsed();
@@ -191,10 +190,10 @@ void Hdf5_writer::write_header(const Process& proc,
   proc_info_data_set.write(proc_data, transfer_props);
   proc_info_data_set.createAttribute("properties", proc_data_keys);
 
-  // Needed to set maximum dataset dimensions below. Note that we add one extra
-  // event per rank to account for potential dummy events with zero weight to be
-  // added, which might be required to account for all n_trials to be recorded.
-  const int n_events_max {n_batches * batch_size + Mpi::n_ranks()};
+  // Needed to set maximum dataset dimensions below. Note that we need to
+  // multiply by the number of ranks because we have a single database that is
+  // shared by all MPI ranks.
+  const int n_events_max {n_batches * batch_size * Mpi::n_ranks()};
 
   // LHEF event information
   const std::vector<std::string> evt_data_keys {

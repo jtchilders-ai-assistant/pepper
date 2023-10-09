@@ -32,7 +32,7 @@ Hepmc3_writer::Hepmc3_writer(const std::string& _filepath, const Settings& s,
       ew_alpha {sm.ew.alpha()},
       filepath {path_with_rank_info(_filepath)}
 {
-  INFO("Events will be written in Asciiv3 format to \"",
+  INFO("Events will be written in the HepMC3 Asciiv3 format to \"",
        path_with_rank_pattern(_filepath), "\"");
 }
 
@@ -43,7 +43,7 @@ Hepmc3_writer::Hepmc3_writer(std::ostream& _stream, const Settings& s,
       ew_alpha {sm.ew.alpha()},
       stream {&_stream}
 {
-  INFO("Events will be written in Asciiv3 format to stdout");
+  INFO("Events will be written in the HepMC3 Asciiv3 format to stdout");
 }
 
 void Hepmc3_writer::initialise(const Process& proc,
@@ -209,7 +209,7 @@ void Hepmc3_writer::write_n(const Event_data& evt, int n,
         gen_pdf_info->parton_id[p] =
             proc.current_flavour_process().unmapped_ptcl(evt.flav_channel(i), p);
       }
-#if CUDA_FOUND && CUDA_LHAPDF_FOUND
+#if CUDA_LHAPDF_FOUND
       WARN_ONCE("The PDF x*f(x) info is not avaible for HepMC writeout when "
                 "CUDA LHAPDF is used.");
 #else

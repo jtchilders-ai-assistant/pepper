@@ -13,7 +13,7 @@ if (NOT LHAPDF_DISABLED)
 
       link_directories(${LHAPDF_LIBDIR})
 
-      if (NOT CUDA_LHAPDF_DISABLED)
+      if (CUDA_FOUND AND NOT CUDA_LHAPDF_DISABLED)
         find_file(CUPDF_H_PATH LHAPDF/CuPDF.h
           PATHS ${LHAPDF_INCLUDE_DIRS} NO_DEFAULT_PATH)
         if(CUPDF_H_PATH)
