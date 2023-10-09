@@ -2,16 +2,16 @@
 import argparse,logging
 import subprocess,time,os,glob,sys
 import pandas as pd
+import numpy as np
 from typing import List,Tuple,Dict,Any
 logger = logging.getLogger(__name__)
 
-
 processes = [
-   "g g -> t tb",
+   # "g g -> t tb",
    "g g -> t tb g",
    "g g -> t tb g g",
-   "g g -> t tb g g g",
-   "g g -> t tb g g g g",
+   # "g g -> t tb g g g",
+   # "g g -> t tb g g g g",
 
    # "d u  -> d u",
    # "g g  -> d d*",
@@ -42,10 +42,11 @@ class PepperProcess:
    def __init__(self,proc_id: int, 
                 exec: str, 
                 label: str = "",
-                form_data_path: str = '/projects/AtlasESP/data/blockgen',
+                form_data_path: str = os.environ.get('PEPPER_DATA_PATH','/lus/gila/projects/atlas_aesp_CNDA/pepper/2023-10-06/colorfiles'),
                 openmp: bool = False,
                 cuda: bool = False,
                 rocm: bool = False,
+                xpu: bool = False,
                 thread_count = 0,
                 **kwargs: Dict[str, Any]) -> None:
       self.config = {
@@ -56,7 +57,7 @@ class PepperProcess:
             'verbosity': 'info',
             'collision_energy': 14000,
             'use_cached_results': True,
-            'cache_path': '/projects/datascience/parton/pepper_cache',
+            'cache_path': '/lus/gila/projects/atlas_aesp_CNDA/pepper/2023-10-06/pepper_cache',
             'integrator': 'Chili(basic)',
             'diagnostic_output_enabled': True,
             'diagnostic_path': 'pepper_diagnostics',
@@ -69,6 +70,7 @@ class PepperProcess:
       self.openmp = openmp
       self.cuda = cuda
       self.rocm = rocm
+      self.xpu = xpu
       self.config.update(kwargs)
       self.config_filename = 'config.ini'
       self.stdout = ''
@@ -100,6 +102,7 @@ n_batches = {n_batches}
 seed = {seed}
 collision_energy = {collision_energy}
 verbosity = {verbosity}
+mu2 = H_T^2/2
 
 [phase_space]
 use_cached_results = {use_cached_results}
@@ -139,6 +142,8 @@ diagnostic_path = {diagnostic_path}
          subenv['CUDA_VISIBLE_DEVICES'] = str(self.dev_id)
       elif self.dev_id >= 0 and self.rocm:
          subenv['ROCR_VISIBLE_DEVICES'] = str(self.dev_id)
+      elif self.dev_id >= 0 and self.xpu:
+         subenv['ZE_AFFINITY_MASK'] = str(self.dev_id)
       elif self.openmp:
          subenv['OMP_NUM_THREADS'] = str(self.thread_count)
          subenv['OMP_PROC_BIND'] = 'spread'
@@ -146,7 +151,10 @@ diagnostic_path = {diagnostic_path}
       subenv['PEPPER_DATA_PATH'] = self.form_data_path
       logger.info("launching pepper process '%s' / %d with dev_id: %d  directory: %s",self.config['process'],self.config['batch_size'],self.dev_id,self.config['diagnostic_path'])
       self.start_time = time.time()
-      self.process = subprocess.Popen([self.exec, self.config_filename],env=subenv, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+      self.process = subprocess.Popen([self.exec, self.config_filename],env=subenv, 
+                                      stdout=open(os.path.join(self.config['diagnostic_path'],'stdout.txt'),'w'),
+                                      stderr=open(os.path.join(self.config['diagnostic_path'],'stderr.txt'),'w'))
+      logger.debug('started %s  with PID: %d',str(self),self.process.pid)
       return self.process
 
    def check(self, run_limit: float) -> Tuple[bool, List[str]]:
@@ -174,13 +182,15 @@ diagnostic_path = {diagnostic_path}
             return False, []
 
       # Get stdout, stderr, and return code
-      stdout, stderr = self.process.communicate()
+      stdout = open(os.path.join(self.config['diagnostic_path'],'stdout.txt')).read()
+      stderr = open(os.path.join(self.config['diagnostic_path'],'stderr.txt')).read()
+
       return_code = self.process.returncode
       self.end_time = time.time()
       self.duration = self.end_time - self.start_time
 
-      self.stdout = stdout.decode('utf-8')
-      self.stderr = stderr.decode('utf-8')
+      self.stdout = stdout
+      self.stderr = stderr
       self.return_code = return_code
 
       self.parse_output()
@@ -244,6 +254,8 @@ diagnostic_path = {diagnostic_path}
          parts = substr.split("+-")
          output["cross_section"] = float(parts[0])
          output["cross_section_uncertainty"] = float(parts[1])
+         if np.isnan(output["cross_section"]):
+            logger.error('%s: returned NAN cross-section',str(self))
       except:
          logger.warning('failed to get cross section for %d',self.proc_id)
 
@@ -283,6 +295,7 @@ class DataLogger:
          self.dataframe = pd.concat([self.dataframe, new_row], ignore_index=True)
 
       # Write the updated dataframe to the CSV file
+      self.dataframe.sort_values(by=['process','batch_size'],inplace=True)
       self.dataframe.to_csv(self.filename, index=False)
    
    def remove_duplicates(self,proc_list):
@@ -319,12 +332,13 @@ def run_multiple_kokkos_apps(process_strings: List[str],
                              enable_cuda: bool = False,
                              openmp: bool = False,
                              enable_rocm: bool = False,
+                             enable_xpu: bool = False,
                              output_file: str = 'output.csv',
                              retry: bool = False,
                              skip_done: bool = False,
                              label: str = '') -> None:
 
-   if enable_cuda or enable_rocm:
+   if enable_cuda or enable_rocm or enable_xpu:
       device = DeviceManager(num_concurrent)
 
    datalog = DataLogger(output_file)
@@ -336,7 +350,7 @@ def run_multiple_kokkos_apps(process_strings: List[str],
          proc_id = int(row['diagnostic_path'].split('/')[1])
          tmp_proc = PepperProcess(proc_id,exec,label,
                                   openmp=openmp,
-                                  cuda=enable_cuda,rocm=enable_rocm,
+                                  cuda=enable_cuda,rocm=enable_rocm,xpu=enable_xpu,
                                   thread_count=row['thread_count'],
                                   process=row['process'],
                                   batch_size=row['batch_size'])
@@ -348,14 +362,14 @@ def run_multiple_kokkos_apps(process_strings: List[str],
          for thread_count,batch_size in batch_sizes:
             tmp_proc = PepperProcess(proc_id,exec,label,
                                        openmp=openmp,
-                                       cuda=enable_cuda,rocm=enable_rocm,
+                                       cuda=enable_cuda,rocm=enable_rocm,xpu=enable_xpu,
                                        thread_count=thread_count,
                                        process=process_string,
                                        batch_size=batch_size)
             pepper_procs.append(tmp_proc)
             proc_id += 1
    
-   if skip_done:
+   if skip_done and datalog.dataframe is not None:
       pepper_procs = datalog.remove_duplicates(pepper_procs)
 
    running_processes = []
@@ -368,14 +382,14 @@ def run_multiple_kokkos_apps(process_strings: List[str],
             is_done, results = process.check(run_limit)
             if is_done:
                done_process_string = process.config['process']
-               logger.info("%25s exited with %5d and ran for %5f seconds",done_process_string,results[2],process.duration)
+               logger.info("%25s exited with %5d and ran for %5f seconds",str(process),results[2],process.duration)
                if results[2] != 0:
                   print(results[1])
                completed_processes.append(results)
                running_processes.remove(process)
                logger.info("completed %5d out of %5d processes.",len(completed_processes),len(pepper_procs))
 
-               if enable_cuda or enable_rocm:
+               if enable_cuda or enable_rocm or enable_xpu:
                   device.pop(process)
                
                datalog.append(process.parsed_output)
@@ -386,8 +400,7 @@ def run_multiple_kokkos_apps(process_strings: List[str],
             time.sleep(1)  # Wait for a second before checking again
 
       # Launch the application subprocess
-      cuda_index = -1
-      if enable_cuda or enable_rocm:
+      if enable_cuda or enable_rocm or enable_xpu:
          device.append(pepper_proc)
       pepper_proc.launch()
       running_processes.append(pepper_proc)
@@ -398,12 +411,12 @@ def run_multiple_kokkos_apps(process_strings: List[str],
          is_done, results = process.check(run_limit)
          if is_done:
             done_process_string = process.config['process']
-            logger.info("%15s exited with %5d and ran for %5f seconds",done_process_string,results[2],process.duration)
+            logger.info("%15s exited with %5d and ran for %5f seconds",str(process),results[2],process.duration)
             logger.info("completed %5d out of %5d processes.",len(completed_processes),len(pepper_procs))
             completed_processes.append(results)
             running_processes.remove(process)
 
-            if enable_cuda or enable_rocm:
+            if enable_cuda or enable_rocm or enable_xpu:
                device.pop(process)
             datalog.append(process.parsed_output)
             break
@@ -431,6 +444,7 @@ def main():
    parser.add_argument('--cuda', default=False, action='store_true', help="enable cuda")
    parser.add_argument('--openmp', default=False, action='store_true', help="enable openmp")
    parser.add_argument('--rocm', default=False, action='store_true', help="enable rocm")
+   parser.add_argument('--xpu', default=False, action='store_true', help="enable Intel GPU")
 
    parser.add_argument('--retry', default=False, action='store_true', help="retry entries in output file with nonzero return codes")
    parser.add_argument('--skip-done', default=False, action='store_true', help="run again but skip processes that have already run")
@@ -461,7 +475,7 @@ def main():
    #  For GPUs, I expect these values to be identical
 
    # for CUDA
-   if args.cuda or args.rocm:
+   if args.cuda or args.rocm or args.xpu:
       batch_sizes = [ (2 ** i, 2 ** i) for i in range(7,19)]
    # for OpenMP
    elif args.openmp:
@@ -478,7 +492,7 @@ def main():
    processes = sorted(processes)
 
    run_multiple_kokkos_apps(processes,batch_sizes,args.exec,args.concur, args.run_limit, 
-                            args.cuda,args.openmp,args.rocm,args.output,
+                            args.cuda,args.openmp,args.rocm,args.xpu,args.output,
                             args.retry,args.skip_done,args.label)
 
 
