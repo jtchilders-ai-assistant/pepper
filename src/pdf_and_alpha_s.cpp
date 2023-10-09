@@ -1,11 +1,13 @@
 #include "pdf_and_alpha_s.h"
 
+#include "citations.h"
 #include "config.h"
 #include "event_data.h"
 #include "process.h"
 #include "settings.h"
 #include "sm.h"
 #include "timing.h"
+#include "utilities.h"
 
 #if CUDA_LHAPDF_FOUND
 #include "compiler_warning_macros.h"
@@ -45,9 +47,11 @@ void validate_and_sync_particle_properties_with_pdf_info(const Settings& s)
       abort();
     }
   }
-  // TODO: Register reference and print on demand (e.g. using a --cite-all
-  // command line argument, note however that this must be setup-specific) else
-  // if (key == "Reference")
+  if (pdfinfo.has_key("Reference")) {
+    std::string label {s.pdfset};
+    replace_all(label, "_", "\\_");
+    Citations::register_citation(label, pdfinfo.get_entry("Reference"));
+  }
 #endif
 }
 
@@ -61,6 +65,8 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
     return;
   }
 #if LHAPDF_FOUND
+  if (s.pdfset != "dummy")
+    Citations::register_citation("LHAPDF v6", "Buckley:2014ana");
 #if CUDA_LHAPDF_FOUND
   if (s.pdfset == "dummy") {
     ERROR("CUDA runs do not yet support dummy PDFs. Abort.");

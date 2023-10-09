@@ -7,6 +7,8 @@ set(PEPPER_COMMON_TARGET_PROPERTIES
 )
 
 set(PEPPER_LIB_SOURCES
+  citations.cpp
+  citations.h
   compiler_warning_macros.h
   host_event_data.h
   event_data.cpp

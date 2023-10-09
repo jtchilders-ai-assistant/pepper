@@ -1,4 +1,5 @@
 #include "hepmc3_writer.h"
+#include "citations.h"
 #include "event_data.h"
 #include "fill_leading_colour_information.h"
 #include "flavour_process.h"
@@ -49,6 +50,8 @@ Hepmc3_writer::Hepmc3_writer(std::ostream& _stream, const Settings& s,
 void Hepmc3_writer::initialise(const Process& proc,
                                const Pdf_and_alpha_s& pdf_and_alphas)
 {
+  Citations::register_citation("HepMC v3", "Buckley:2019xhk");
+
   colours.resize(proc.n_ptcl());
   anticolours.resize(proc.n_ptcl());
 
