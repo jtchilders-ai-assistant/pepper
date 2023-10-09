@@ -205,7 +205,7 @@ export ONEAPI_VERSION=$ONEAPI_VERSION
 module load oneapi/eng-compiler/\$ONEAPI_VERSION
 module load spack cmake
 
-SCRIPTPATH="\$( cd -- "\$(dirname "\$0")" >/dev/null 2>&1 ; pwd -P )"
+SCRIPTPATH=$(cd "$(dirname "\${BASH_SOURCE[0]}")" && pwd)
 
 export KOKKOS_HOME=\$SCRIPTPATH/kokkos/install
 export CMAKE_PREFIX_PATH=\$KOKKOS_HOME/lib64/cmake/Kokkos:\$CMAKE_PREFIX_PATH
