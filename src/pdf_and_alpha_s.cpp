@@ -77,6 +77,7 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
   gridpdf  = std::make_unique<LHAPDF::GridPDF>(s.pdfset, s.pdfmember);
   VERBOSE("PDF: ", s.pdfset, "/", s.pdfmember);
   xfx_products.resize(s.batch_size);
+  abs_xfx_products.resize(s.batch_size);
 #else
   xfx1.resize(13);
   xfx2.resize(13);
@@ -244,6 +245,7 @@ void Pdf_and_alpha_s::update_pdf(Event_data& evt,
 #if CUDA_LHAPDF_FOUND
 
   thrust::fill(xfx_products.begin(), xfx_products.end(), 0.0);
+  thrust::fill(abs_xfx_products.begin(), abs_xfx_products.end(), 0.0);
   for (int j {0}; j < n_channels; ++j) {
     const auto f1 = flav_proc[j * n_ptcl];
     const auto f2 = flav_proc[j * n_ptcl + 1];
@@ -258,10 +260,18 @@ void Pdf_and_alpha_s::update_pdf(Event_data& evt,
         thrust::make_zip_iterator(thrust::make_tuple(
             xfx_products.end(), evt.d->xfx1.end(), evt.d->xfx2.end())),
         thrust::make_zip_function(Combine_xfx_products()));
+    thrust::for_each(
+        thrust::make_zip_iterator(thrust::make_tuple(abs_xfx_products.begin(),
+                                                     evt.d->xfx1.begin(),
+                                                     evt.d->xfx2.begin())),
+        thrust::make_zip_iterator(thrust::make_tuple(
+            abs_xfx_products.end(), evt.d->xfx1.end(), evt.d->xfx2.end())),
+        thrust::make_zip_function(Combine_abs_xfx_products()));
   }
 
   RUN_KERNEL(apply_pdf_to_weight_and_prepare_flavour_channel_selection, evt,
-             thrust::raw_pointer_cast(&xfx_products[0]));
+             thrust::raw_pointer_cast(&xfx_products[0]),
+             thrust::raw_pointer_cast(&abs_xfx_products[0]));
   CUDA_CALL(cudaDeviceSynchronize());
 
   for (int j {0}; j < n_channels; ++j) {
@@ -274,7 +284,7 @@ void Pdf_and_alpha_s::update_pdf(Event_data& evt,
     // calculate xfx_products[i] -= xfx1[i] * xfx2[i], until it is <= 0.0; at
     // that point, we select the channel
     RUN_KERNEL(flavour_channel_selection_kernel, evt,
-               thrust::raw_pointer_cast(&xfx_products[0]), j);
+               thrust::raw_pointer_cast(&abs_xfx_products[0]), j);
     CUDA_CALL(cudaDeviceSynchronize());
   }
 #else
