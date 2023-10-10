@@ -7,7 +7,7 @@
 
 struct Combine_xfx_products {
   CUDA_CALLABLE
-  void operator()(double& a, double b, double c) { a += b * c; }
+  void operator()(double& a, double b, double c) { a += abs(b * c); }
 };
 
 CUDA_CALLABLE
@@ -31,7 +31,7 @@ inline void flavour_channel_selection_kernel(KERNEL_EVT_DATA_T& evt, int i,
                                              double* xfx_prods, int channel_idx)
 {
   if (evt.w(i) != 0 && evt.flav_channel(i) == -1) {
-    xfx_prods[i] -= evt.xfx1(i) * evt.xfx2(i);
+    xfx_prods[i] -= abs(evt.xfx1(i) * evt.xfx2(i));
     if (xfx_prods[i] < 0.0) {
       evt.set_flav_channel(i, channel_idx);
     }
