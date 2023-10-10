@@ -7,11 +7,11 @@ from typing import List,Tuple,Dict,Any
 logger = logging.getLogger(__name__)
 
 processes = [
-   # "g g -> t tb",
+   "g g -> t tb",
    "g g -> t tb g",
    "g g -> t tb g g",
-   # "g g -> t tb g g g",
-   # "g g -> t tb g g g g",
+   "g g -> t tb g g g",
+   "g g -> t tb g g g g",
 
    # "d u  -> d u",
    # "g g  -> d d*",
@@ -57,7 +57,7 @@ class PepperProcess:
             'verbosity': 'info',
             'collision_energy': 14000,
             'use_cached_results': True,
-            'cache_path': '/lus/gila/projects/atlas_aesp_CNDA/pepper/2023-10-06/pepper_cache',
+            'cache_path': os.environ.get('PEPPER_CACHE_PATH','/lus/gila/projects/atlas_aesp_CNDA/pepper/2023-10-06/pepper_cache'),
             'integrator': 'Chili(basic)',
             'diagnostic_output_enabled': True,
             'diagnostic_path': 'pepper_diagnostics',

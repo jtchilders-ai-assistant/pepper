@@ -113,6 +113,91 @@ def plot_max_event_rate(data_files):
    plt.close()
 
 
+def plot_eg_runtime_distribution(data_files):
+   
+   dfs = []
+   for data_file in data_files:
+      df = pd.read_csv(data_file)
+      # adding event period
+      df['Event generation (per event)'] = df['Event Generation Runtime'] / df['batch_size'] / df['n_batches']
+      # Calculate event rate
+      df['Event Rate [1/s]'] = 1.0/df['Event generation (per event)']
+      dfs.append(df)
+
+   combined_df = pd.concat(dfs).reset_index()
+   
+   max_rate_idx = combined_df.groupby(['process', 'label'])['Event Rate [1/s]'].idxmax()
+   max_rate_df = combined_df.loc[max_rate_idx]
+
+   processes = max_rate_df['process'].unique()
+   labels = max_rate_df['label'].unique()
+
+   # Loop through each label and create a plot
+   for label in labels:
+      # Filter data for the current label
+      df_label = max_rate_df[max_rate_df['label'] == label]
+      # Calculate the fraction for each runtime column
+      runtime_cols = ['EG Recursion','EG Output','EG PDF and AlphaS evaluation','EG Phase space']
+      
+      df_frac = df_label[runtime_cols].div(df_label['Event Generation Runtime'], axis=0)
+      
+      # Plot
+      fig, ax = plt.subplots(figsize=(12, 8), dpi=120)
+      df_frac.plot(kind='bar', stacked=True, figsize=(10, 6),ax=ax)
+      ax.set_title(f'{label}')
+      ax.set_xlabel('')
+      ax.set_ylabel('Fraction of EG Runtime')
+      ax.set_ylim(0, 1)
+      ax.set_xticks(ticks=range(len(processes)), labels=processes, rotation=30)
+      ax.legend(title='Runtime Type', bbox_to_anchor=(1.05, 1), loc='upper left')
+      fig.tight_layout()
+      fig.savefig(os.path.join('plots', f'max_runtime_distribution_eg.{label}.png'))
+      plt.close()
+
+
+def plot_eg_r_runtime_distribution(data_files):
+   
+   dfs = []
+   for data_file in data_files:
+      df = pd.read_csv(data_file)
+      # adding event period
+      df['Event generation (per event)'] = df['Event Generation Runtime'] / df['batch_size'] / df['n_batches']
+      # Calculate event rate
+      df['Event Rate [1/s]'] = 1.0/df['Event generation (per event)']
+      dfs.append(df)
+
+   combined_df = pd.concat(dfs).reset_index()
+   
+   max_rate_idx = combined_df.groupby(['process', 'label'])['Event Rate [1/s]'].idxmax()
+   max_rate_df = combined_df.loc[max_rate_idx]
+
+   processes = max_rate_df['process'].unique()
+   labels = max_rate_df['label'].unique()
+
+   # Loop through each label and create a plot
+   for label in labels:
+      # Filter data for the current label
+      df_label = max_rate_df[max_rate_df['label'] == label]
+      # Calculate the fraction for each runtime column
+      runtime_cols = ["EG-R Calculate currents","EG-R Momenta preparation",
+                      "EG-R Currents preparation","EG-R IP reset",
+                      "EG-R ME update","EG-R ME reset","EG-R IC reset"]
+      
+      df_frac = df_label[runtime_cols].div(df_label['EG Recursion'], axis=0)
+      
+      # Plot
+      fig, ax = plt.subplots(figsize=(12, 8), dpi=120)
+      df_frac.plot(kind='bar', stacked=True, figsize=(10, 6),ax=ax)
+      ax.set_title(f'{label}')
+      ax.set_xlabel('')
+      ax.set_ylabel('Fraction of EG-R Runtime')
+      ax.set_ylim(0, 1)
+      ax.set_xticks(ticks=range(len(processes)), labels=processes, rotation=30)
+      ax.legend(title='Runtime Type', bbox_to_anchor=(1.05, 1), loc='upper left')
+      fig.tight_layout()
+      fig.savefig(os.path.join('plots', f'max_runtime_distribution_eg_r.{label}.png'))
+      plt.close()
+
 def plot_runtime_distribution(data_files):
    
    dfs = []
@@ -173,7 +258,7 @@ def compare_implementations(kokkos_filenames, cuda_filename):
    df_cuda = pd.read_csv(cuda_filename)
 
    # Ensure CUDA dataframe only contains V100 results
-   df_cuda = df_cuda[df_cuda['label'] == 'V100']
+   # df_cuda = df_cuda[df_cuda['label'] == 'V100']
 
    # Get the unique processes
    processes = df_kokkos['process'].unique()
@@ -208,7 +293,7 @@ def compare_implementations(kokkos_filenames, cuda_filename):
 def plot_cross_sections(kokkos_filenames, cuda_filename):
    # Load the CUDA data
    df_cuda = pd.read_csv(cuda_filename)
-   df_cuda['implementation'] = 'CUDA (V100)'
+   df_cuda['implementation'] = df_cuda['label'] + ' (CUDA)'
 
    # Load and combine the Kokkos data
    df_kokkos = pd.concat([pd.read_csv(filename) for filename in kokkos_filenames])
@@ -243,7 +328,7 @@ def plot_cross_sections(kokkos_filenames, cuda_filename):
          df_implementation = df_implementation.sort_values('batch_size')
 
          # Plot the cross section with uncertainty bounds
-         if implementation == 'CUDA (V100)':
+         if 'CUDA' in implementation:
             plt.errorbar(df_implementation['batch_size'], df_implementation['cross_section'],
                          yerr=df_implementation['cross_section_uncertainty'],
                          fmt='o', color='red', label=implementation)
@@ -288,15 +373,14 @@ def create_ppt_from_images(output_file):
    rate_image_files = sorted(glob.glob(os.path.join('plots','*_rate.png')))
    period_image_files = sorted(glob.glob(os.path.join('plots','*_period.png')))
    max_event_rate_file = os.path.join('plots','max_event_rate.png')
+   runtime_dist = sorted(glob.glob(os.path.join('plots','max_runtime_distribution*.png')))
+   
+   # Create a new PowerPoint presentation
+   presentation = Presentation()
    
    # Calculate the number of images per slide (4 images in a 2x2 grid)
    images_per_slide = 4
    num_slides = len(xs_image_files) 
-   
-   # Create a new PowerPoint presentation
-   presentation = Presentation()
-
-   # Add Max Event Rate to one slide
 
    # Create a new slide
    slide_layout = presentation.slide_layouts[6]  # Layout for a blank slide
@@ -331,6 +415,39 @@ def create_ppt_from_images(output_file):
                # Add an image placeholder to the slide
                slide.shapes.add_picture(image_file, left, top, width=image_width, height=image_height)
    
+   slide = presentation.slides.add_slide(slide_layout)
+   slide.shapes.add_picture(max_event_rate_file, Inches(0.25), Inches(0.25), width=Inches(9), height=Inches(7))
+
+   num_slides = int(len(runtime_dist) / images_per_slide)
+   # Iterate over the number of slides needed
+   for slide_num in range(num_slides):
+      # Create a new slide
+      slide_layout = presentation.slide_layouts[6]  # Layout for a blank slide
+      slide = presentation.slides.add_slide(slide_layout)
+
+      # Get the image files for the current slide
+      start_index = slide_num * images_per_slide
+      end_index = start_index + images_per_slide
+      current_image_files = [runtime_dist[slide_num*4+0],runtime_dist[slide_num*4+1],runtime_dist[slide_num*4+2],runtime_dist[slide_num*4+3]]
+      
+      # Calculate the dimensions for each image placeholder
+      image_width = Inches(4.5)
+      image_height = Inches(3.75)
+      left_positions = [Inches(0.25), Inches(5.)]
+      top_positions = [Inches(0.25), Inches(4.)]
+      
+      # Iterate over the image files and add them to the slide
+      counter = 0
+      for left in left_positions:
+         for top in top_positions:
+               image_file = current_image_files[counter]
+               print(image_file)
+               counter += 1
+               if image_file is None:
+                  continue
+               # Add an image placeholder to the slide
+               slide.shapes.add_picture(image_file, left, top, width=image_width, height=image_height)
+   
    # Save the PowerPoint presentation
    presentation.save(output_file)
 
@@ -357,6 +474,8 @@ def main():
       plot_data(args.kokkos_files,args.cuda_file)
       plot_max_event_rate(args.kokkos_files)
       plot_runtime_distribution(args.kokkos_files)
+      plot_eg_runtime_distribution(args.kokkos_files)
+      plot_eg_r_runtime_distribution(args.kokkos_files)
       compare_implementations(args.kokkos_files,args.cuda_file)
       plot_cross_sections(args.kokkos_files,args.cuda_file)
       create_ppt_from_images("pepper_runs_slides.pptx")
