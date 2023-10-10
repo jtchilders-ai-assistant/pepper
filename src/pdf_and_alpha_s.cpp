@@ -308,10 +308,12 @@ void Pdf_and_alpha_s::update_pdf(Event_data& evt,
     update_xfx(flav_proc[1], x2, mu2, xfx2);
 
     double xfx_products_sum {0.0};
+    double abs_xfx_products_sum {0.0};
     for (int j {0}; j < n_channels; ++j) {
       xfx_products[j] = xfx1[pdf_id(flav_proc[j * n_ptcl])] *
                         xfx2[pdf_id(flav_proc[j * n_ptcl + 1])];
       xfx_products_sum += xfx_products[j];
+      abs_xfx_products_sum += std::abs(xfx_products[j]);
     }
 
     evt.w(i) *= (xfx_products_sum) / (x1 * x1 * x2 * x2);
@@ -320,7 +322,7 @@ void Pdf_and_alpha_s::update_pdf(Event_data& evt,
     const double r {evt.r_flav_proc(i)};
     double selector {0.0};
     for (int j {0}; j < n_channels; ++j) {
-      selector += xfx_products[j] / xfx_products_sum;
+      selector += std::abs(xfx_products[j]) / abs_xfx_products_sum;
       if (selector > r) {
         evt.set_flav_channel(i, j);
         evt.xfx1(i) = xfx1[pdf_id(flav_proc[j * n_ptcl])];
