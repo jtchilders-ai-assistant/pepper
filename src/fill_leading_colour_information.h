@@ -17,7 +17,8 @@ inline void fill_leading_colour_information(const Event_handle& evt, int i,
   // get the actual permutation for the given flavour process channel
   std::vector<int> perm =
       proc.permutations().mapped_qcd_permutation_for_flavour_process(
-          proc.current_flavour_process(), evt.host.flav_channels(i), evt.host.active_lc_conf_idx(i));
+          proc.current_flavour_process(), evt.host.flav_channels(i),
+          evt.host.active_lc_conf_idx(i));
 
   // cycle through particles and assign leading colour information
   // "To avoid confusion it is recommended that integer tags larger than

@@ -24,9 +24,6 @@ struct Phase_space_settings {
     int n_iter {10};
     double n_nonzero_min {10000.0};
     double n_nonzero_min_growth_factor {1.0};
-    // NOTE: the following setting is currently only used during integration,
-    // but ignored during optimisation
-    bool selection_weights_ignored {true};
   };
 
   std::string generator {"Rambo"};
@@ -36,8 +33,8 @@ struct Phase_space_settings {
   std::string cache_path {"pepper_cache"};
   bool integration_info_output_enabled {false};
   bool helicity_integrator_enabled {true};
-  Warmup_settings optimisation {10, 5e3, 1.44, true};
-  Warmup_settings integration {3, 6e4, 1.0, false};
+  Warmup_settings optimisation {10, 5e3, 1.44};
+  Warmup_settings integration {3, 6e4, 1.0};
 };
 
 // user options (set to their default values)

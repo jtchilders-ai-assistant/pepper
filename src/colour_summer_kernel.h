@@ -3,6 +3,7 @@
 
 #include "event_handle.h"
 #include "kernel_macros.h"
+#include <cassert>
 
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION void update_me2_kernel(const event_data& evt, int i,
@@ -76,13 +77,16 @@ KOKKOS_INLINE_FUNCTION void select_leading_colour_configuration_kernel(
   sum = 0.0;
   int active_perm {-1};
   for (int j {0}; j < n_perm; ++j) {
+    if (!leading_colour_factors_mask[j])
+      continue;
     sum += evt.me_real(i, j);
     if (r < sum) {
       active_perm = j;
       break;
     }
   }
-
+  assert(active_perm >= 0);
+  
   evt.active_lc_conf_idx(i) = active_perm;
 }
 DEFINE_CUDA_KERNEL_NARGS_3(select_leading_colour_configuration_kernel, int,

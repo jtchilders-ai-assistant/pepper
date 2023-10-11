@@ -80,8 +80,10 @@ public:
 
   void pull_nonzero_events_from_device();
   
-  template<typename buffer_type,typename host_type>
-  void copy_buffer(const buffer_type& dev_buffer,const host_type& host_obj,const int& num_nonzero) const;
+  template<typename T, typename buffer_type,typename host_type>
+  void copy_buffer_2d(const buffer_type& dev_buffer,const host_type& host_obj,const int& num_nonzero) const;
+  template<typename T, typename buffer_type,typename host_type>
+  void copy_buffer_1d(const buffer_type& dev_buffer,const host_type& host_obj,const int& num_nonzero) const;
 
   void pull_random_numbers_from_device() const  {Kokkos::deep_copy(host._r,device._r);};
   void pull_weights_from_device() const  {Kokkos::deep_copy(host.w,device.w);};

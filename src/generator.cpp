@@ -30,7 +30,8 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
   if (s.batch_size * s.n_batches > 0) {
     event_writer = create_event_writer(s, sm);
     if (event_writer && event_writer->prints_leading_colour_information())
-      evt.add_required_nonzero_event_data_components(Event_data_component::leading_colour_configuration);
+      evt.add_required_nonzero_event_data_components(
+          Event_data_component::leading_colour_configuration);
   }
 
   if (scale_setter->is_fixed())
@@ -503,15 +504,17 @@ MC_result Generator::generate_batches(int n_batches)
       Kokkos::Profiling::pushRegion("event_writer");
       Timer timer;
 
-      if (n_nonzero != 0 || event_writer->prints_zero_events()) {
+      if (n_nonzero != 0 || event_writer->prints_zero_events() ||
+          event_writer->wants_zero_batches()) {
         // We usually only write non-zero events to not waste I/O, but if the
-        // event writer wants to print zero-weight events, we pass them on to
-        // it.
-        if (event_writer->prints_leading_colour_information()) {
+        // event writer wants to print zero-weight events or otherwise process
+        // all-zero batches, we pass them on to it.
+
+        if (n_nonzero != 0 &&
+            event_writer->prints_leading_colour_information()) {
           Kokkos::Profiling::pushRegion("select_leading_colour_configuration");
           proc.colour_summer().select_leading_colour_configuration(
               evt, hel_conf.settings());
-          Kokkos::Profiling::popRegion();
         }
 
         // TODO: In write_n() etc., we use w*me2, which is a bit weird; So do

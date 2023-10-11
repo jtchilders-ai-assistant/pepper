@@ -161,6 +161,7 @@ public:
   std::vector<MC_result> partial_results;
   std::vector<MC_result> partial_abs_results;
   std::vector<MC_result> partial_iter_results;
+  std::vector<MC_result> partial_iter_abs_results;
   std::vector<double> partial_mean_abs_weights;
   std::vector<double> partial_max_weights;
   bool optimising {false};

@@ -445,9 +445,6 @@ void Settings::read(int argc, char** argv)
               std::stod(value);
         else if (key == "n_nonzero_min")
           phase_space_settings.integration.n_nonzero_min = std::stoi(value);
-        else if (key == "selection_weights_ignored")
-          phase_space_settings.integration.selection_weights_ignored =
-              stob(value);
       }
 
       else if (section == "dev") {

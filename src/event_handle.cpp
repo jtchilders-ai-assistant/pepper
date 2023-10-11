@@ -107,27 +107,48 @@ void Event_handle::pull_nonzero_events_from_device() {
   }, num_elements);
 
   // 4. create a subview of the host-side objects and copy the device-side buffers into them
-  const auto h_me2 = Kokkos::subview(host.me2,Kokkos::make_pair(0,num_nonzero));
-  Kokkos::deep_copy(h_me2,d_buffer_me2);
-  const auto h_w = Kokkos::subview(host.w,Kokkos::make_pair(0,num_nonzero));
-  Kokkos::deep_copy(h_w,d_buffer_w);
+  // const auto h_me2 = Kokkos::subview(host.me2,Kokkos::make_pair(0,num_nonzero));
+  // Kokkos::deep_copy(h_me2,d_buffer_me2);
+  copy_buffer_1d<double>(d_buffer_me2,host.me2,num_nonzero);
+  copy_buffer_1d<double>(d_buffer_w,host.w,num_nonzero);
+  copy_buffer_1d<double>(d_buffer_alpha_s,host.alpha_s,num_nonzero);
+  copy_buffer_1d<int>(d_buffer_active_lc_conf_idx,host.active_lc_conf_idx,num_nonzero);
+  
 
-  copy_buffer(d_buffer_e, host.e, num_nonzero);
-  copy_buffer(d_buffer_px,host.px,num_nonzero);
-  copy_buffer(d_buffer_py,host.py,num_nonzero);
-  copy_buffer(d_buffer_pz,host.pz,num_nonzero);
+  copy_buffer_2d<double>(d_buffer_e, host.e, num_nonzero);
+  copy_buffer_2d<double>(d_buffer_px,host.px,num_nonzero);
+  copy_buffer_2d<double>(d_buffer_py,host.py,num_nonzero);
+  copy_buffer_2d<double>(d_buffer_pz,host.pz,num_nonzero);
+  
   Kokkos::Profiling::popRegion();
 }
 
-template<typename buffer_type,typename host_type>
-void Event_handle::copy_buffer(const buffer_type& dev_buffer,const host_type& host_obj,const int& num_nonzero) const{
+template<typename T,typename buffer_type,typename host_type>
+void Event_handle::copy_buffer_2d(const buffer_type& dev_buffer,const host_type& host_obj,const int& num_nonzero) const{
   // dev_buffer: this is the buffer where non-zero values have been copied
   // host_obj: this is the original host-side event data object
 
+  Kokkos::deep_copy(host_obj,(T)0);
   // make subview of the host-side object in to which the reduced device side buffer will be copied
   const auto reduced_host = Kokkos::subview(host_obj,Kokkos::make_pair(0,num_nonzero),Kokkos::ALL);
   // create a host-side memory-space compatible view to which the device-side buffer will be copied
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout, Kokkos::HostSpace> tmp("host_buffer_copy",dev_buffer.extent(0),dev_buffer.extent(1));
+  Kokkos::View<T**,Kokkos::DefaultExecutionSpace::array_layout, Kokkos::HostSpace> tmp("host_buffer_copy",dev_buffer.extent(0),dev_buffer.extent(1));
+  // copy the device buffer to the host-side memory-space compatible view
+  Kokkos::deep_copy(Kokkos::DefaultExecutionSpace(), tmp,  dev_buffer);
+  // copy on the host-side which maps the memory counting properly
+  Kokkos::deep_copy(reduced_host,  tmp);
+}
+
+template<typename T, typename buffer_type,typename host_type>
+void Event_handle::copy_buffer_1d(const buffer_type& dev_buffer,const host_type& host_obj,const int& num_nonzero) const{
+  // dev_buffer: this is the buffer where non-zero values have been copied
+  // host_obj: this is the original host-side event data object
+
+  Kokkos::deep_copy(host_obj,(T)0);
+  // make subview of the host-side object in to which the reduced device side buffer will be copied
+  const auto reduced_host = Kokkos::subview(host_obj,Kokkos::make_pair(0,num_nonzero));
+  // create a host-side memory-space compatible view to which the device-side buffer will be copied
+  Kokkos::View<T*,Kokkos::DefaultExecutionSpace::array_layout, Kokkos::HostSpace> tmp("host_buffer_copy",dev_buffer.extent(0));
   // copy the device buffer to the host-side memory-space compatible view
   Kokkos::deep_copy(Kokkos::DefaultExecutionSpace(), tmp,  dev_buffer);
   // copy on the host-side which maps the memory counting properly

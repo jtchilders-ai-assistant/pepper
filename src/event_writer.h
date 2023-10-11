@@ -32,7 +32,17 @@ public:
   virtual void write_n(const Event_handle&, int n, const MC_result&,
                        long n_nonzero, long n_trials, const Process&) = 0;
 
+  // Some writers might prefer to print zero-weight events. An example would be
+  // a writer used for debugging purposes.
   virtual bool prints_zero_events() const { return false; };
+
+  // Some writers might prefer that write_n is called even if all events in a
+  // batch are zero, independently of whether zero-weight events are printed or
+  // not. An example would be writers that need to synchronise via MPI, or
+  // writers that can account for n_trials independently of non-zero events.
+  virtual bool wants_zero_batches() const { return false; };
+
+  // Some writers will want event-wise leading-colour information.
   virtual bool prints_leading_colour_information() const { return false; };
 };
 

@@ -134,6 +134,8 @@ void print_right_facing_bee();
 #define MARK_DEBUG Msg::magenta, "[DEBUG] ", Msg::reset
 #define DEBUG(...)                                                             \
   do {                                                                         \
+    if (!Mpi::is_main_rank())                                                  \
+      break;                                                                   \
     if (Msg::verbosity >= Msg::Verbosity::debug)                               \
       println(MARK_DEBUG, __VA_ARGS__);                                        \
   } while (false)
