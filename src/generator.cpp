@@ -403,8 +403,8 @@ int Generator::rescaled_n_nonzero_min(int n_nonzero_min) const
   }
   // rescale n_nonzero_min by the inverse of the number of ranks
   n_nonzero_min /= Mpi::n_ranks();
-  return n_nonzero_min;
   Kokkos::Profiling::popRegion();
+  return n_nonzero_min;
 }
 
 void Generator::output_integration_info(const Timer& timer) const
@@ -515,6 +515,7 @@ MC_result Generator::generate_batches(int n_batches)
           Kokkos::Profiling::pushRegion("select_leading_colour_configuration");
           proc.colour_summer().select_leading_colour_configuration(
               evt, hel_conf.settings());
+          Kokkos::Profiling::popRegion();
         }
 
         // TODO: In write_n() etc., we use w*me2, which is a bit weird; So do
@@ -556,7 +557,6 @@ MC_result Generator::generate_batches(int n_batches)
         Kokkos::Profiling::pushRegion("write_n");
         event_writer->write_n(evt, n, result, n_nonzero, n_trials, proc);
         Kokkos::Profiling::popRegion();
-        Kokkos::Profiling::popRegion();
       }
       else {
         // We could not pass an all-zero-weight event batch to the event
@@ -570,15 +570,16 @@ MC_result Generator::generate_batches(int n_batches)
         }
       }
       write_events_duration += timer.elapsed();
+      Kokkos::Profiling::popRegion(); // end event-writer
     }
     if ((b + 1) % print_interval == 0) {
       INFO(result);
       if (b + 1 == 10 * print_interval)
         print_interval *= 10;
     }
-    Kokkos::Profiling::popRegion();
+    Kokkos::Profiling::popRegion(); // end batch_N
   }
-  Kokkos::Profiling::popRegion();
+  Kokkos::Profiling::popRegion(); // end batch_loop
 
   Kokkos::Profiling::pushRegion("batch-finalize");
 
@@ -617,8 +618,8 @@ MC_result Generator::generate_batches(int n_batches)
     VERBOSE("Done");
   }
 
-  Kokkos::Profiling::popRegion();
-  Kokkos::Profiling::popRegion();
+  Kokkos::Profiling::popRegion(); // end batch-finalize
+  Kokkos::Profiling::popRegion(); // end __func__
   return result;
 }
 
@@ -662,7 +663,7 @@ void Generator::evaluate_points(Event_handle& _evt)
     if (!should_precalculate_all_external_states) {
       Kokkos::Profiling::pushRegion("precalculate_external_states");
       hel_conf.precalculate_external_states(_evt);
-    Kokkos::Profiling::popRegion();
+      Kokkos::Profiling::popRegion();
     }
 
     perform_colour_sum(_evt, hel_conf);
@@ -673,7 +674,7 @@ void Generator::evaluate_points(Event_handle& _evt)
     proc.update_helicity_weights(_evt);
     Kokkos::Profiling::popRegion();
   }
-  Kokkos::Profiling::popRegion();
+  Kokkos::Profiling::popRegion(); // end __func__
 }
 
 void Generator::perform_colour_sum(Event_handle& _evt,
