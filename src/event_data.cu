@@ -87,21 +87,22 @@ void Event_data::pull_nonzero_events_from_device()
       Event_data_component::leading_colour_configuration) {
     auto end = thrust::remove_if(
         thrust::make_zip_iterator(thrust::make_tuple(
-            d->w.begin(), d->me2.begin(), d->alpha_s.begin(),
+            d->w.begin(), d->me2.begin(), d->mu2.begin(), d->alpha_s.begin(),
             d->active_lc_conf_idx.begin(), d->flav_channels.begin())),
         thrust::make_zip_iterator(thrust::make_tuple(
-            d->w.end(), d->me2.end(), d->alpha_s.end(),
+            d->w.end(), d->me2.end(), d->mu2.end(), d->alpha_s.end(),
             d->active_lc_conf_idx.end(), d->flav_channels.end())),
         thrust::make_zip_iterator(
             thrust::make_tuple(d->w.begin(), d->me2.begin())),
         has_zero_product());
-    thrust::copy(thrust::make_zip_iterator(thrust::make_tuple(
-                     d->w.begin(), d->me2.begin(), d->alpha_s.begin(),
-                     d->active_lc_conf_idx.begin(), d->flav_channels.begin())),
-                 end,
-                 thrust::make_zip_iterator(thrust::make_tuple(
-                     h.w.begin(), h.me2.begin(), h.alpha_s.begin(),
-                     h.active_lc_conf_idx.begin(), h.flav_channels.begin())));
+    thrust::copy(
+        thrust::make_zip_iterator(thrust::make_tuple(
+            d->w.begin(), d->me2.begin(), d->mu2.begin(), d->alpha_s.begin(),
+            d->active_lc_conf_idx.begin(), d->flav_channels.begin())),
+        end,
+        thrust::make_zip_iterator(thrust::make_tuple(
+            h.w.begin(), h.me2.begin(), h.mu2.begin(), h.alpha_s.begin(),
+            h.active_lc_conf_idx.begin(), h.flav_channels.begin())));
   }
   else {
     auto end = thrust::remove_if(
