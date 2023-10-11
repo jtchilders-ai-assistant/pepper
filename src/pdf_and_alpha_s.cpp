@@ -110,6 +110,7 @@ Pdf_and_alpha_s::~Pdf_and_alpha_s()
 
 void Pdf_and_alpha_s::update_weights(Event_handle& evt, Process& proc) const
 {
+  Kokkos::Profiling::pushRegion("Pdf_and_alpha_s::update_weights");
   Timer timer;
 
 #if !KOKKOS_LHAPDF_FOUND
@@ -168,6 +169,7 @@ void Pdf_and_alpha_s::update_weights(Event_handle& evt, Process& proc) const
 #endif
 
   fill_pdf_duration += timer.elapsed();
+  Kokkos::Profiling::popRegion();
 }
 
 void Pdf_and_alpha_s::set_fixed_mu2(double mu2)

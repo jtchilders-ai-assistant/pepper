@@ -55,7 +55,7 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
 void T_channel::fill_momenta_and_weights(Event_handle& evt) const
 {
   vegas.GeneratePoint(evt);
-  Kokkos::fence();
+  Kokkos::fence(__func__);
   const auto& _e_cms = e_cms;
   const auto& _d_etmin = d_etmin;
   const auto& _d_ms = d_ms;
@@ -78,8 +78,10 @@ void T_channel::optimise()
 
 void T_channel::update_weights(Event_handle& evt) const
 {
+  Kokkos::Profiling::pushRegion("T_channel::update_weights");
   vegas.GenerateWeight(evt);
-  Kokkos::fence();
+  Kokkos::fence("T_channel::update_weights");
+  Kokkos::Profiling::popRegion();
 }
 
 void T_channel::stop_optimisation()
