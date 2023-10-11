@@ -50,6 +50,11 @@ public:
   void Reset();
   void WriteOut(const std::string &pid);
   void ReadIn(const std::string &pid);
+  
+  void DeSerialize(std::vector<double> &x);
+  std::vector<double> Serialize() const;
+  
+  void Sync_grids();
 
   void Pull_everything_from_device();
   void Push_everything_to_device();
