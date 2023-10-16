@@ -5,6 +5,7 @@ project(Pepper
   HOMEPAGE_URL "https://spice-mc.gitlab.io/pepper"
   )
 set(DOI xx.xx/zenodo.xx)
+set(PEPPER_INSPIRE_TEXKEY Bothmann:2021nch)
 set(RELEASE_DATE 2023-xx-xx)
 
 # options to disable optional external packages

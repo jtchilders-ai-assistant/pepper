@@ -1,4 +1,5 @@
 #include "hdf5_writer.h"
+#include "citations.h"
 #include "config.h"
 #include "event_data.h"
 #include "fill_leading_colour_information.h"
@@ -43,6 +44,9 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
 void Hdf5_writer::initialise(const Process& proc,
                              const Pdf_and_alpha_s& pdf_and_alphas)
 {
+  Citations::register_citation("HDF5-based LHE storage (LHEH5) v2",
+                               "Hoeche:2019rti,Bothmann:2023ozs");
+
   colours.resize(proc.n_ptcl());
   anticolours.resize(proc.n_ptcl());
 #if MPI_FOUND && H5_HAVE_PARALLEL

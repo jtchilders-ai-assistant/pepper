@@ -1,4 +1,5 @@
 #include "rambo.h"
+#include "citations.h"
 #include "cuda_utilities.h"
 #include "event_data.h"
 #include "kernel_macros.h"
@@ -13,6 +14,7 @@ Rambo::Rambo(const Flavour_process& proc, double _e_cms)
       massless_rambo {proc, _e_cms},
       mass_dresser {proc, _e_cms}
 {
+  Citations::register_citation("Rambo", "Kleiss:1985gy");
   is_massive_case = false;
   for (int p {2}; p < proc.n_ptcl(); ++p) {
     const double m {mass(proc[p])};

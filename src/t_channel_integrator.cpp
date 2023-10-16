@@ -1,4 +1,5 @@
 #include "t_channel_integrator.h"
+#include "citations.h"
 #include "config.h"
 #include "event_data.h"
 #include "flavour_process.h"
@@ -13,6 +14,8 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
     n_ptcl {proc.n_ptcl()},
     vegas {n_random_numbers(), 100, 1}
 {
+  Citations::register_citation("Chili", "Bothmann:2023siu");
+
   init_cuts(s.cuts);
   should_optimise = true;
   type = 1;

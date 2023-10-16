@@ -1,4 +1,5 @@
 #include "lhef_writer.h"
+#include "citations.h"
 #include "event_data.h"
 #include "fill_leading_colour_information.h"
 #include "flavour_process.h"
@@ -47,6 +48,9 @@ Lhef_writer::Lhef_writer(std::ostream& _stream, const Settings& s,
 void Lhef_writer::initialise(const Process& proc,
                              const Pdf_and_alpha_s& pdf_and_alphas)
 {
+  Citations::register_citation("HepMC v3", "Buckley:2019xhk");
+  Citations::register_citation("LHEF v3", "Alwall:2006yp,Andersen:2014efa");
+
   colours.resize(proc.n_ptcl());
   anticolours.resize(proc.n_ptcl());
 
