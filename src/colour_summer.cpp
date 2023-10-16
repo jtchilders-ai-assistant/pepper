@@ -36,5 +36,4 @@ void Colour_summer::select_leading_colour_configuration(
   RUN_KERNEL(select_leading_colour_configuration_kernel, evt, _n_perm,
              cf_leading_factors_mask, cached_summing);
   Kokkos::fence(__func__);
-  evt.pull_active_lc_conf_from_device();
 }

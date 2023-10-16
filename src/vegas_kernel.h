@@ -59,11 +59,11 @@ DEFINE_CUDA_KERNEL_NARGS_4(generate_weight, const pxi_type&, p_xi, const int&, m
 // Since the methods below uses functions that are avaiable purely on the
 // defice (the atomics) we cannot use our CUDA_CALLABLE macro but have
 // to go back to __device__
-template<typename event_data, typename pxi_type, typename pd_type, typename pdi_type, typename phit_type>
+template<typename event_data, typename pxi_type, typename pd_type, typename phit_type>
 KOKKOS_INLINE_FUNCTION
 void fill_grids_kernel(const event_data& evt,
                       const int& i,
-                      const pxi_type& p_xi, const pd_type& p_d, const pdi_type& p_di,
+                      const pxi_type& p_xi, const pd_type& p_d,
                       const phit_type& p_hit, const int& m_nd, const int& m_dim) {
 
   const double w = evt.me2(i)*evt.w(i);
@@ -80,7 +80,6 @@ void fill_grids_kernel(const event_data& evt,
     if (evt.r(i,j)<p_xi(j,l)) r=l;
     int k(r);
     Kokkos::atomic_add(&p_d(j,k),v2);
-    Kokkos::atomic_add(&p_di(j,k),v2*v2);
     Kokkos::atomic_add(&p_hit(j,k),1);
   }
 }

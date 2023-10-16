@@ -34,7 +34,7 @@ def plot_data(data_files,ref_file):
          if 'CUDA' in label:
             linestyle='dashed'
          plt.plot(label_df['batch_size'], label_df['Event generation (per event)'], label=label,linestyle=linestyle)
-      plt.xlabel('batch_size')
+      plt.xlabel('thread count')
       plt.ylabel('Event Period [s]')
       plt.title(process)
       plt.legend()
@@ -54,7 +54,7 @@ def plot_data(data_files,ref_file):
          if 'CUDA' in label:
             linestyle='dashed'
          plt.plot(label_df['batch_size'], 1.0/label_df['Event generation (per event)'], label=label,linestyle=linestyle)
-      plt.xlabel('batch_size')
+      plt.xlabel('thread count')
       plt.ylabel('Event Rate [1/s]')
       plt.title(process)
       plt.legend()

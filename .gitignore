@@ -13,5 +13,9 @@ pepper_diagnostics*
 pepper_logs
 tmp
 *.dat
+*.json
 .vscode
 logs/
+vegas.txt
+*.pptx
+*.gif

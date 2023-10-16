@@ -573,7 +573,7 @@ MC_result Generator::generate_batches(int n_batches)
       Kokkos::Profiling::popRegion(); // end event-writer
     }
     if ((b + 1) % print_interval == 0) {
-      INFO(result);
+      INFO("batch: ", b+1," of ", n_batches,"\n",result);
       if (b + 1 == 10 * print_interval)
         print_interval *= 10;
     }
@@ -680,7 +680,7 @@ void Generator::evaluate_points(Event_handle& _evt)
 void Generator::perform_colour_sum(Event_handle& _evt,
                                    Helicity_configurations& _hel_conf)
 {
-  Kokkos::Profiling::pushRegion(__func__);
+  Kokkos::Profiling::pushRegion("Generator::perform_colour_sum");
   Timer timer;
   for (int qcd_perm_idx {0}, perm_idx {0};
        qcd_perm_idx < proc.permutations().n_qcd(); ++qcd_perm_idx) {

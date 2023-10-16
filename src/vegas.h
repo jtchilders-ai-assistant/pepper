@@ -17,8 +17,8 @@ private:
   int m_nd, m_dim;
   double m_alpha, m_nc;
 
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::DefaultExecutionSpace> d_p_xi, d_d, d_di, d_hit;
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::HostSpace> h_p_xi, h_d, h_di, h_hit;
+  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::DefaultExecutionSpace> d_p_xi, d_d, d_hit;
+  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::HostSpace> h_p_xi, h_d, h_hit;
 
   template<typename xi_type>
   void Rebin(const double rc, const xi_type& xi,

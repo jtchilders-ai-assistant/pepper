@@ -53,11 +53,10 @@ void Vegas::AddPoint(Event_handle& evt)
 {
   const auto& p_xi = d_p_xi;
   const auto& d = d_d;
-  const auto& di = d_di;
   const auto& hit = d_hit;
   const auto& nd = m_nd;
   const auto& dim = m_dim;
-  RUN_KERNEL(fill_grids_kernel, evt, p_xi, d, di, hit, nd, dim);
+  RUN_KERNEL(fill_grids_kernel, evt, p_xi, d, hit, nd, dim);
 }
 
 void Vegas::Push_everything_to_device() {

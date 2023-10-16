@@ -50,7 +50,7 @@ void BG_recursion::prepare(Event_handle& evt,
                            const Helicity_configurations& hel_conf,
                            const Permutations& perm, const int& perm_idx) const
 {
-  Kokkos::Profiling::pushRegion(__func__);
+  Kokkos::Profiling::pushRegion("BG_recursion::prepare");
   Timer timer;
   const bool should_resolve_helicity {hel_conf.settings().treatment ==
                                       Helicity_treatment::summed};
@@ -60,20 +60,20 @@ void BG_recursion::prepare(Event_handle& evt,
   const auto& dd = d_data;
   const auto& smprops = sm_properties::getInstance();
   RUN_KERNEL(prepare_momenta_kernel, evt, perm_idx, _perm, perm_size, dd);
-  Kokkos::fence("BG_recursion::prepare:prepare_momenta_kernel");
+  Kokkos::fence("BG_recursion::prepare:prepare_momenta_kernel::fence");
   prepare_momenta_duration += timer.elapsed();
 
   timer.reset();
   RUN_KERNEL(prepare_currents_kernel, evt, perm_idx,
              should_resolve_helicity, _perm, perm_size, dd, smprops);
-  Kokkos::fence("BG_recursion::prepare:prepare_currents_kernel");
+  Kokkos::fence("BG_recursion::prepare:prepare_currents_kernel::fence");
   prepare_currents_duration += timer.elapsed();
   Kokkos::Profiling::popRegion();
 }
 
 void BG_recursion::reset_internal_currents(Event_handle& evt)
 {
-  Kokkos::Profiling::pushRegion(__func__);
+  Kokkos::Profiling::pushRegion("BG_recursion::reset_internal_currents");
   Timer currents_timer;
   const auto& dd = d_data;
   RUN_KERNEL(reset_internal_currents_kernel, evt, dd);
@@ -126,7 +126,7 @@ void BG_recursion::update_matrix_elements(
     Event_handle& evt, const Helicity_configurations& hel_conf,
     const Permutations& perm, int qcd_perm_idx) const
 {
-  Kokkos::Profiling::pushRegion(__func__);
+  Kokkos::Profiling::pushRegion("BG_recursion::update_matrix_elements");
   Timer timer;
 
   const int final_idx {perm.get_final()};
@@ -148,7 +148,7 @@ void BG_recursion::update_matrix_elements(
                final_idx, pb, should_resolve_helicity, dd, smprops);
   }
 
-  Kokkos::fence("BG_recursion::update_matrix_elements");
+  Kokkos::fence("BG_recursion::update_matrix_elements::fence");
   update_me_duration += timer.elapsed();
   Kokkos::Profiling::popRegion();
 }
