@@ -42,6 +42,9 @@
 // name accordingly.
 #define KERNEL_EVT_DATA_T Event_handle
 
+// Convert the kernel name to a string.
+#define STR(s) #s
+
 // Now, we define a dispatch-over-events macros, which will usually just
 // iterate over all events in a for loop, if there is no device available.
 // But when CUDA is enabled, we instead take the kernel and parallelise its
@@ -55,7 +58,7 @@
     const int batch_size {EVT.host.batch_size};                                \
     const auto& _evt = EVT.device;                                             \
     Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy(0,batch_size);   \
-    Kokkos::parallel_for(__func__,policy, KOKKOS_LAMBDA(const int& i){         \
+    Kokkos::parallel_for(STR(KERNEL),policy, KOKKOS_LAMBDA(const int& i){         \
       KERNEL(_evt, i, ##__VA_ARGS__);                                          \
     });                                                                        \
   }
@@ -66,7 +69,7 @@
     const int n_helicity_blocks {EVT.host.n_helicity_blocks};                  \
     const auto& _evt = EVT.device;                                             \
     Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy(0,n_helicity_blocks);  \
-    Kokkos::parallel_for(__func__,policy, KOKKOS_LAMBDA(const int& block){     \
+    Kokkos::parallel_for(STR(KERNEL),policy, KOKKOS_LAMBDA(const int& block){     \
       KERNEL(_evt, block, ##__VA_ARGS__);                                      \
     });                                                                        \
   }
