@@ -220,9 +220,10 @@ void Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
   fill_momenta_and_weights_duration += timer.elapsed();
   if (proc.ps_generator().is_host_only()) {
     // When Pairing pepper with a host-only PS generator, we need to push
-    // the momenta to the device for the remaining processing
+    // the momenta and weights to the device for the remaining processing
     _evt.push_momenta_to_device();
     _evt.push_x12_to_device();
+    _evt.push_weights_to_device();
   }
   cuts.fill(_evt);
   phase_space_duration += timer.elapsed();

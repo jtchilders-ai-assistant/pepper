@@ -1,4 +1,6 @@
 #include "Kokkos_Core.hpp"
+#include "citations.h"
+#include "config.h"
 #include "generator.h"
 #include "mpi.h"
 #include "paths.h"
@@ -81,12 +83,18 @@ int main(int argc, char* argv[])
 
   Timing::finalise(timer.elapsed());
 
-  if (Mpi::is_main_rank() && Msg::verbosity >= Msg::Verbosity::info)
-    Run_statistics::print_occurrences(std::cerr);
-  if (Mpi::is_main_rank() && s.diagnostic_output_enabled) {
-    s.write_resolved_settings();
-    std::ofstream file {Paths::diagnostics + "/timers.csv"};
-    Timing::print_durations(file);
+  if (Mpi::is_main_rank()) {
+    Citations::register_citation("Pepper v" PROJECT_VERSION,
+                                 PEPPER_INSPIRE_TEXKEY);
+    std::ofstream citations_file {"pepper_citations.tex"};
+    Citations::print_citations(citations_file);
+    if (Msg::verbosity >= Msg::Verbosity::info)
+      Run_statistics::print_occurrences(std::cerr);
+    if (s.diagnostic_output_enabled) {
+      s.write_resolved_settings();
+      std::ofstream file {Paths::diagnostics + "/timers.csv"};
+      Timing::print_durations(file);
+    }
   }
 
   Mpi::finalise();

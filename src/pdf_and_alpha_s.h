@@ -68,7 +68,7 @@ private:
   // TODO: CuPDF should be in LHAPDF namespace
   CuPDF *cuda_pdf;
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
-  mutable thrust::device_vector<double> xfx_products;
+  mutable thrust::device_vector<double> xfx_products, abs_xfx_products;
 
   bool dummy_pdf_enabled {false};
 

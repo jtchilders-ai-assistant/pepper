@@ -1,4 +1,5 @@
 #include "t_channel_integrator.h"
+#include "citations.h"
 #include "config.h"
 #include "event_handle.h"
 #include "flavour_process.h"
@@ -17,7 +18,7 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
     d_etmin(Kokkos::ViewAllocateWithoutInitializing("etmin"),0),
     d_ms(Kokkos::ViewAllocateWithoutInitializing("ms"),0)
 {
-
+  Citations::register_citation("Chili", "Bothmann:2023siu");
   h_data() = s.cuts;
   Kokkos::deep_copy(d_data,h_data);
   

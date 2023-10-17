@@ -1,4 +1,5 @@
 #include "chili_interface.h"
+#include "citations.h"
 #include "cuts.h"
 #include "mpi.h"
 #include "paths.h"
@@ -128,6 +129,7 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
       seed_offset {s.seed_offset},
       current_point(n_ptcl)
 {
+  Citations::register_citation("Chili", "Bothmann:2023siu");
   std::vector<Ptcl_num> particles(n_ptcl, NO_PTCL);
   for (int i {0}; i < n_ptcl; ++i)
     particles[i] = proc.particle_all_outgoing(i);

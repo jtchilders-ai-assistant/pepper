@@ -11,6 +11,8 @@ set(PEPPER_LIB_SOURCES
   blockgen_legacy/color.cpp
   blockgen_legacy/color.h
   blockgen_legacy/form_string.h
+  citations.cpp
+  citations.h
   colour_factor_form_file_generator.cpp
   colour_factor_form_file_generator.h
   colour_factors.cpp

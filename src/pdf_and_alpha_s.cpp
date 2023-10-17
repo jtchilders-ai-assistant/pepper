@@ -1,11 +1,13 @@
 #include "pdf_and_alpha_s.h"
 
+#include "citations.h"
 #include "config.h"
 #include "event_handle.h"
 #include "process.h"
 #include "settings.h"
 #include "sm.h"
 #include "timing.h"
+#include "utilities.h"
 
 #if KOKKOS_LHAPDF_FOUND
 #include "compiler_warning_macros.h"
@@ -44,9 +46,11 @@ void validate_and_sync_particle_properties_with_pdf_info(const Settings& s)
       abort();
     }
   }
-  // TODO: Register reference and print on demand (e.g. using a --cite-all
-  // command line argument, note however that this must be setup-specific) else
-  // if (key == "Reference")
+  if (pdfinfo.has_key("Reference")) {
+    std::string label {s.pdfset};
+    replace_all(label, "_", "\\_");
+    Citations::register_citation(label, pdfinfo.get_entry("Reference"));
+  }
 #endif
 }
 
@@ -60,6 +64,8 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
     return;
   }
 #if LHAPDF_FOUND
+  if (s.pdfset != "dummy")
+    Citations::register_citation("LHAPDF v6", "Buckley:2014ana");
 #if KOKKOS_LHAPDF_FOUND
   if (s.pdfset == "dummy") {
     ERROR("CUDA runs do not yet support dummy PDFs. Abort.");
@@ -70,6 +76,7 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
   gridpdf  = std::make_unique<LHAPDF::GridPDF>(s.pdfset, s.pdfmember);
   VERBOSE("PDF: ", s.pdfset, "/", s.pdfmember);
   xfx_products.resize(s.batch_size);
+  abs_xfx_products.resize(s.batch_size);
 #else
   xfx1.resize(13);
   xfx2.resize(13);
@@ -239,6 +246,7 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
 #if KOKKOS_LHAPDF_FOUND
 
   thrust::fill(xfx_products.begin(), xfx_products.end(), 0.0);
+  thrust::fill(abs_xfx_products.begin(), abs_xfx_products.end(), 0.0);
   for (int j {0}; j < n_channels; ++j) {
     const auto f1 = flav_proc[j * n_ptcl];
     const auto f2 = flav_proc[j * n_ptcl + 1];
@@ -253,12 +261,20 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
         thrust::make_zip_iterator(thrust::make_tuple(
             xfx_products.end(), evt.d->xfx1.end(), evt.d->xfx2.end())),
         thrust::make_zip_function(Combine_xfx_products()));
+    thrust::for_each(
+        thrust::make_zip_iterator(thrust::make_tuple(abs_xfx_products.begin(),
+                                                     evt.d->xfx1.begin(),
+                                                     evt.d->xfx2.begin())),
+        thrust::make_zip_iterator(thrust::make_tuple(
+            abs_xfx_products.end(), evt.d->xfx1.end(), evt.d->xfx2.end())),
+        thrust::make_zip_function(Combine_abs_xfx_products()));
   }
 
   RUN_KERNEL(apply_pdf_to_weight_and_prepare_flavour_channel_selection, evt,
-            thrust::raw_pointer_cast(&xfx_products[0]));
-  Kokkos::fence(__func__);
-  
+             thrust::raw_pointer_cast(&xfx_products[0]),
+             thrust::raw_pointer_cast(&abs_xfx_products[0]));
+  CUDA_CALL(cudaDeviceSynchronize());
+
   for (int j {0}; j < n_channels; ++j) {
     const auto f1 = flav_proc[j * n_ptcl];
     const auto f2 = flav_proc[j * n_ptcl + 1];
@@ -269,8 +285,8 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
     // calculate xfx_products[i] -= xfx1[i] * xfx2[i], until it is <= 0.0; at
     // that point, we select the channel
     RUN_KERNEL(flavour_channel_selection_kernel, evt,
-               thrust::raw_pointer_cast(&xfx_products[0]), j);
-  Kokkos::fence(__func__);
+               thrust::raw_pointer_cast(&abs_xfx_products[0]), j);
+    CUDA_CALL(cudaDeviceSynchronize());
   }
 #else
 
@@ -293,10 +309,12 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
     update_xfx(flav_proc[1], x2, mu2, xfx2);
 
     double xfx_products_sum {0.0};
+    double abs_xfx_products_sum {0.0};
     for (int j {0}; j < n_channels; ++j) {
       xfx_products[j] = xfx1[pdf_id(flav_proc[j * n_ptcl])] *
                         xfx2[pdf_id(flav_proc[j * n_ptcl + 1])];
       xfx_products_sum += xfx_products[j];
+      abs_xfx_products_sum += std::abs(xfx_products[j]);
     }
 
     evt.host.w(i) *= (xfx_products_sum) / (x1 * x1 * x2 * x2);
@@ -305,7 +323,7 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
     const double r {evt.host.r_flav_proc(i)};
     double selector {0.0};
     for (int j {0}; j < n_channels; ++j) {
-      selector += xfx_products[j] / xfx_products_sum;
+      selector += std::abs(xfx_products[j]) / abs_xfx_products_sum;
       if (selector > r) {
         evt.set_flav_channel(i, j);
         evt.host.xfx1(i) = xfx1[pdf_id(flav_proc[j * n_ptcl])];

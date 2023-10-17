@@ -1,5 +1,5 @@
 #include "rambo.h"
-
+#include "citations.h"
 #include "event_handle.h"
 #include "kernel_macros.h"
 #include "mass_dresser_kernel.h"
@@ -13,6 +13,7 @@ Rambo::Rambo(const Flavour_process& proc, double _e_cms)
       massless_rambo {proc, _e_cms},
       mass_dresser {proc, _e_cms}
 {
+  Citations::register_citation("Rambo", "Kleiss:1985gy");
   is_massive_case = false;
   for (int p {2}; p < proc.n_ptcl(); ++p) {
     const double m {sm_properties::getInstance().hmass(proc[p])};
