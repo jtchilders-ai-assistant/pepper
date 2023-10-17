@@ -855,7 +855,7 @@ evaluate_ffv_vertex(KERNEL_EVT_DATA_T& evt, int i, int i1, int i2, int i3,
     //   https://gitlab.com/spice-mc/pepper/-/issues/24
     // or the corresponding MR.
     const int block {i / HELICITY_BLOCK_SIZE};
-    evt.internal_ptcl(block, i3) = PHOTON_AND_Z;
+    evt.internal_ptcl(block, i3) = Z;
   }
   else {
     const double m {mass(p)};
