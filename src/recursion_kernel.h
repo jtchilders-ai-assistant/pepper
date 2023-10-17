@@ -390,9 +390,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_ffz_vertex_kernel(const event_data& evt, in
   evt.internal_c2(i, i3, evt.internal_c2(i, i3) + j[2]);
   evt.internal_c3(i, i3, evt.internal_c3(i, i3) + j[3]);
 
-  constexpr auto _Z = Z;
   evt.internal_helicity(block, i3, Helicity::unset);
-  evt.internal_ptcl(block, i3, _Z);
 }
 
 template<typename event_data>
@@ -850,21 +848,38 @@ evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
   if (p3 == _PHOTON_AND_Z) {
     // We use the standard i3 current to evaluate the Z vertex; the Z propagator
     // will be added as usual after calculating all vertices.
-    evaluate_ffz_vertex(evt, i, i1, i2, i3, d);
     const int block {i / HELICITY_BLOCK_SIZE};
-    evt.internal_ptcl(block, i3, _PHOTON_AND_Z);
+    const Helicity h1 {evt.internal_helicity(block, i1)};
+    const Helicity h2 {evt.internal_helicity(block, i2)};
+    if (h1 != h2) {
+      evaluate_ffz_vertex(evt, i, i1, i2, i3, d);
+      evt.internal_ptcl(block, i3, _PHOTON_AND_Z);
 
-    // We use the auxiliary i3prime current to evaluate the photon vertex; as
-    // this auxiliary storage is outside the normal recursion, we have to add
-    // the propagator manually, we do it here immediately after the vertex
-    // evaluation; the auxiliary i3prime current will be added to the Z current
-    // (stored in i3) when the recursion reaches the corresponding fvf vertex.
-    const int i3prime {evt.auxiliary_photon_current_idx()};
-    evaluate_massless_ffv_vertex(evt, i, i1, i2, i3prime, PHOTON);
-    evaluate_massless_boson_propagator_kernel(evt, i, i3, i3prime);
+      // We use the auxiliary i3prime current to evaluate the photon vertex; as
+      // this auxiliary storage is outside the normal recursion, we have to add
+      // the propagator manually, we do it here immediately after the vertex
+      // evaluation; the auxiliary i3prime current will be added to the Z current
+      // (stored in i3) when the recursion reaches the corresponding fvf vertex.
+      const int i3prime {evt.auxiliary_photon_current_idx()};
+      evaluate_massless_ffv_vertex(evt, i, i1, i2, i3prime, PHOTON);
+      evaluate_massless_boson_propagator_kernel(evt, i, i3, i3prime);
+    } else {
+      constexpr auto _NO_PTCL = NO_PTCL;
+      evt.internal_ptcl(block, i3, _NO_PTCL);
+    }
   }
   else if (p3 == Z) {
     evaluate_ffz_vertex(evt, i, i1, i2, i3, d);
+
+    // We break the logic here and set the particle type here instead of in the
+    // lowest level vertex. The reason is a race condition when the lowest level
+    // vertex sets the particle type to Z and the code above sets the same
+    // particle to PHOTON_AND_Z. For more details cf:
+    //   https://gitlab.com/spice-mc/pepper/-/issues/24
+    // or the corresponding MR.
+    constexpr auto _Z = Z;
+    evt.internal_ptcl(block, i3, _Z);
+
   }
   else {
     const double m {smprops.mass(p)};
