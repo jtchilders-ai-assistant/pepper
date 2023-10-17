@@ -12,6 +12,7 @@ processes = [
    "g g -> t tb g g",
    "g g -> t tb g g g",
    "g g -> t tb g g g g",
+   # "g g -> t tb g g g g g",
 
    # "d u  -> d u",
    # "g g  -> d d*",
@@ -233,6 +234,7 @@ diagnostic_path = {diagnostic_path}
       output = {}
 
       output.update(self.config)
+      output['proc_id'] = self.proc_id
       output['run_time'] = self.duration
       output['return_code'] = self.return_code
       output['thread_count'] = self.thread_count
@@ -241,6 +243,14 @@ diagnostic_path = {diagnostic_path}
          output.update(PepperProcess.read_timers_csv(timers_filename))
       except:
          logger.exception('failed to get timers.csv for %d',self.proc_id)
+      
+      try:
+         event_data_file = os.path.join(self.config['diagnostic_path'],"/event_data.hdf5")
+         event_data_size = os.path.getsize(event_data_file)
+         output['event_data_size'] = event_data_size
+         os.remove(event_data_file)
+      except:
+         logger.exception("failed to get file size for event data in job: %s",str(self))
       
       # parse final xs:
       # Final cross section:
@@ -280,10 +290,24 @@ class DeviceManager:
 class DataLogger:
    def __init__(self, filename):
       self.filename = filename
+      self.used_proc_ids = []
       if os.path.exists(self.filename):
          self.dataframe = pd.read_csv(self.filename)
+         self.load_proc_ids()
       else:
          self.dataframe = None
+   
+   def load_proc_ids(self):
+      if 'proc_id' not in self.dataframe.columns:
+         self.dataframe['proc_id'] = self.dataframe['diagnostic_path'].apply(lambda x: int(x.split('/')[-1]))
+      self.used_proc_ids = self.dataframe['proc_id'].tolist()
+   
+   def get_next_proc_id(self):
+      proc_id = 0
+      while proc_id in self.used_proc_ids:
+         proc_id += 1
+      self.used_proc_ids.append(proc_id)
+      return proc_id
 
    def append(self, data_dict):
       # If dataframe is not yet initialized, create a new one
@@ -343,11 +367,27 @@ def run_multiple_kokkos_apps(process_strings: List[str],
 
    datalog = DataLogger(output_file)
    pepper_procs = []
-
-   if retry:
+   
+   # populate process objects:
+   for process_string in process_strings:
+      for thread_count,batch_size in batch_sizes:
+         tmp_proc = PepperProcess(datalog.get_next_proc_id(),exec,label,
+                                    openmp=openmp,
+                                    cuda=enable_cuda,rocm=enable_rocm,xpu=enable_xpu,
+                                    thread_count=thread_count,
+                                    process=process_string,
+                                    batch_size=batch_size)
+         pepper_procs.append(tmp_proc)
+   
+   # skip already completed processes
+   if skip_done and datalog.dataframe is not None:
+      pepper_procs = datalog.remove_duplicates(pepper_procs)
+   
+   # add failed processes to the list if specified
+   if retry and datalog.dataframe is not None:
       failed = datalog.dataframe[datalog.dataframe['return_code'] != 0]
       for index,row in failed.iterrows():
-         proc_id = int(row['diagnostic_path'].split('/')[1])
+         proc_id = row['proc_id']
          tmp_proc = PepperProcess(proc_id,exec,label,
                                   openmp=openmp,
                                   cuda=enable_cuda,rocm=enable_rocm,xpu=enable_xpu,
@@ -355,26 +395,15 @@ def run_multiple_kokkos_apps(process_strings: List[str],
                                   process=row['process'],
                                   batch_size=row['batch_size'])
          pepper_procs.append(tmp_proc)
-   else:
-      # populate process objects:
-      proc_id = 0
-      for process_string in process_strings:
-         for thread_count,batch_size in batch_sizes:
-            tmp_proc = PepperProcess(proc_id,exec,label,
-                                       openmp=openmp,
-                                       cuda=enable_cuda,rocm=enable_rocm,xpu=enable_xpu,
-                                       thread_count=thread_count,
-                                       process=process_string,
-                                       batch_size=batch_size)
-            pepper_procs.append(tmp_proc)
-            proc_id += 1
-   
-   if skip_done and datalog.dataframe is not None:
-      pepper_procs = datalog.remove_duplicates(pepper_procs)
+
+   logger.info('running these processes:')
+   for proc in pepper_procs:
+      logger.info("   %s",proc)
+   # sys.exit(0)
 
    running_processes = []
    completed_processes = []
-    
+
    for pepper_proc in pepper_procs:
       # Launch new processes until reaching the maximum concurrency
       while len(running_processes) >= num_concurrent:
@@ -476,7 +505,7 @@ def main():
 
    # for CUDA
    if args.cuda or args.rocm or args.xpu:
-      batch_sizes = [ (2 ** i, 2 ** i) for i in range(7,19)]
+      batch_sizes = [ (2 ** i, 2 ** i) for i in range(7,21)]
    # for OpenMP
    elif args.openmp:
       # for 2x Skylake 8180
