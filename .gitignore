@@ -11,6 +11,7 @@ install_*/
 pepper_cache
 pepper_diagnostics*
 pepper_logs
+pepper_citations.tex
 tmp
 *.dat
 *.json
