@@ -11,6 +11,8 @@ PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include <thrust/functional.h>
 #include <thrust/transform.h>
 #include <thrust/copy.h>
+#include <thrust/remove.h>
+#include <thrust/count.h>
 PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 
 using namespace thrust::placeholders;
