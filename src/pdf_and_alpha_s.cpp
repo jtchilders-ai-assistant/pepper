@@ -12,9 +12,10 @@
 #if KOKKOS_LHAPDF_FOUND
 #include "compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
-#include "LHAPDF/CuPDF.h"
+#include "LHAPDF/KKPDF.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 #include "pdf_and_alpha_s_kernel.h"
+#include "Kokkos_StdAlgorithms.hpp"
 #endif
 
 #include <cassert>
@@ -72,11 +73,13 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
     abort();
   }
   LHAPDF::setVerbosity(0);
-  cuda_pdf = new CuPDF(s.pdfset, s.pdfmember);
+  cuda_pdf = new KKPDF(s.pdfset, s.pdfmember);
   gridpdf  = std::make_unique<LHAPDF::GridPDF>(s.pdfset, s.pdfmember);
   VERBOSE("PDF: ", s.pdfset, "/", s.pdfmember);
-  xfx_products.resize(s.batch_size);
-  abs_xfx_products.resize(s.batch_size);
+  Kokkos::resize(Kokkos::WithoutInitializing, xfx_products, s.batch_size);
+  Kokkos::resize(Kokkos::WithoutInitializing, abs_xfx_products, s.batch_size);
+  // xfx_products.resize(s.batch_size);
+  // abs_xfx_products.resize(s.batch_size);
 #else
   xfx1.resize(13);
   xfx2.resize(13);
@@ -156,7 +159,7 @@ void Pdf_and_alpha_s::update_weights(Event_handle& evt, Process& proc) const
   if(_pdf_enabled) {
     update_pdf(evt,proc);
   }
-  
+
 #if !KOKKOS_LHAPDF_FOUND
   // Since PDF::update_weights() happens between other weight updates on the
   // device, we need to push our result back. This of course is very
@@ -214,11 +217,11 @@ void Pdf_and_alpha_s::set_fixed_alpha_s(Event_handle& evt, Process& proc) const
 void Pdf_and_alpha_s::update_couplings(Event_handle& evt, Process& proc) const
 {
   const auto& flav_proc {proc.current_flavour_process()};
-#if KOKKOS_LHAPDF_FOUND
-  cuda_pdf->alphasQ2(evt.d->mu2_raw(), evt.d->alpha_s_raw(), evt.batch_size());
-  RUN_KERNEL(compute_coupling_factor_kernel, evt, g_em,
-             flav_proc.n_lepton_pairs());
-  Kokkos::fence(__func__);
+#if false
+  //#if KOKKOS_LHAPDF_FOUND
+  cuda_pdf->alphasQ2(evt.device.mu2, evt.device.alpha_s);
+  RUN_KERNEL(compute_coupling_factor_kernel, evt, g_em, flav_proc.n_lepton_pairs());
+  Kokkos::fence();
 #else
   for (int i {0}; i < evt.host.batch_size; ++i) {
     if (evt.host.w(i) == 0.0)
@@ -244,49 +247,31 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
   const int n_channels {flav_proc.n_channels()};
 
 #if KOKKOS_LHAPDF_FOUND
-
-  thrust::fill(xfx_products.begin(), xfx_products.end(), 0.0);
-  thrust::fill(abs_xfx_products.begin(), abs_xfx_products.end(), 0.0);
+  Kokkos::deep_copy(xfx_products,0.0);
+  Kokkos::deep_copy(abs_xfx_products,0.0);
   for (int j {0}; j < n_channels; ++j) {
     const auto f1 = flav_proc[j * n_ptcl];
     const auto f2 = flav_proc[j * n_ptcl + 1];
-    cuda_pdf->xfxQ2(evt.d->x1_raw(), evt.d->mu2_raw(), evt.d->xfx1_raw(), f1,
-                    evt.batch_size());
-    cuda_pdf->xfxQ2(evt.d->x2_raw(), evt.d->mu2_raw(), evt.d->xfx2_raw(), f2,
-                    evt.batch_size());
-    // calculate xfx_products[i] += xfx1[i] * xfx2[i]
-    thrust::for_each(
-        thrust::make_zip_iterator(thrust::make_tuple(
-            xfx_products.begin(), evt.d->xfx1.begin(), evt.d->xfx2.begin())),
-        thrust::make_zip_iterator(thrust::make_tuple(
-            xfx_products.end(), evt.d->xfx1.end(), evt.d->xfx2.end())),
-        thrust::make_zip_function(Combine_xfx_products()));
-    thrust::for_each(
-        thrust::make_zip_iterator(thrust::make_tuple(abs_xfx_products.begin(),
-                                                     evt.d->xfx1.begin(),
-                                                     evt.d->xfx2.begin())),
-        thrust::make_zip_iterator(thrust::make_tuple(
-            abs_xfx_products.end(), evt.d->xfx1.end(), evt.d->xfx2.end())),
-        thrust::make_zip_function(Combine_abs_xfx_products()));
+    cuda_pdf->xfxQ2(evt.device.x1, evt.device.mu2, evt.device.xfx1, f1);
+    cuda_pdf->xfxQ2(evt.device.x2, evt.device.mu2, evt.device.xfx2, f2);
+    RUN_KERNEL(combine_xfxs, evt, xfx_products);
+    RUN_KERNEL(combine_abs_xfxs, evt, xfx_products);
   }
 
   RUN_KERNEL(apply_pdf_to_weight_and_prepare_flavour_channel_selection, evt,
-             thrust::raw_pointer_cast(&xfx_products[0]),
-             thrust::raw_pointer_cast(&abs_xfx_products[0]));
-  CUDA_CALL(cudaDeviceSynchronize());
+             xfx_products, abs_xfx_products);
+  Kokkos::fence();
 
   for (int j {0}; j < n_channels; ++j) {
     const auto f1 = flav_proc[j * n_ptcl];
     const auto f2 = flav_proc[j * n_ptcl + 1];
-    cuda_pdf->xfxQ2(evt.d->x1_raw(), evt.d->mu2_raw(), evt.d->xfx1_raw(), f1,
-                    evt.batch_size());
-    cuda_pdf->xfxQ2(evt.d->x2_raw(), evt.d->mu2_raw(), evt.d->xfx2_raw(), f2,
-                    evt.batch_size());
+    cuda_pdf->xfxQ2(evt.device.x1, evt.device.mu2, evt.device.xfx1, f1);
+    cuda_pdf->xfxQ2(evt.device.x2, evt.device.mu2, evt.device.xfx2, f2);
+
     // calculate xfx_products[i] -= xfx1[i] * xfx2[i], until it is <= 0.0; at
     // that point, we select the channel
-    RUN_KERNEL(flavour_channel_selection_kernel, evt,
-               thrust::raw_pointer_cast(&abs_xfx_products[0]), j);
-    CUDA_CALL(cudaDeviceSynchronize());
+    RUN_KERNEL(flavour_channel_selection_kernel, evt, abs_xfx_products, j);
+    Kokkos::fence();
   }
 #else
 

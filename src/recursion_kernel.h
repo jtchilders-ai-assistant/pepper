@@ -103,7 +103,7 @@ prepare_currents_kernel(const event_data& evt, const int& i,const int& perm_idx,
 }
 
 DEFINE_CUDA_KERNEL_NARGS_6(prepare_currents_kernel, const int&, perm_idx,
-                           const bool&, should_resolve_helicity, const Permutations_t&,
+5                           const bool&, should_resolve_helicity, const Permutations_t&,
                            perm, const int&, perm_size, const data_type&, in_d,
                            const sm_properties&, smprops)
 
