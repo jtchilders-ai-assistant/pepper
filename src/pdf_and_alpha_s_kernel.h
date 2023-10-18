@@ -34,7 +34,9 @@ DEFINE_CUDA_KERNEL_NARGS_1(combine_abs_xfxs, double*, abs_xfx_products)
 template<typename event_data, typename xfx_type, typename abs_xfx_type>
 KOKKOS_INLINE_FUNCTION
 void apply_pdf_to_weight_and_prepare_flavour_channel_selection(
-      const event_data& evt, int i, xfx_type& xfx_prods, abs_xfx_type abs_xfx_prods)
+      const event_data& evt, int i,
+      const xfx_type& xfx_prods,
+      const abs_xfx_type& abs_xfx_prods)
 {
   if (evt.w(i) != 0) {
     // apply weight
@@ -73,8 +75,8 @@ void compute_coupling_factor_kernel(const event_data& evt, int i,
 
   // directly taken from Flavour_process::coupling_factor
   const double g_s {sqrt(4.0 * M_PI * evt.alpha_s(i))};
-  const double fac1 {std::pow(g_s, 2 * (evt.n_ptcl() - 2 * _n_lepton_pairs) - 4)};
-  const double fac {fac1*std::pow(g_em, 4 * _n_lepton_pairs)};
+  const double fac1 {pow(g_s, 2 * (evt.n_ptcl - 2 * _n_lepton_pairs) - 4)};
+  const double fac {fac1*pow(g_em, 4 * _n_lepton_pairs)};
 
   evt.w(i) *= fac;
 }

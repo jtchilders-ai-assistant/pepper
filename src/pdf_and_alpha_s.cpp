@@ -214,10 +214,11 @@ void Pdf_and_alpha_s::set_fixed_alpha_s(Event_handle& evt, Process& proc) const
 void Pdf_and_alpha_s::update_couplings(Event_handle& evt, Process& proc) const
 {
   const auto& flav_proc {proc.current_flavour_process()};
-#if false
-  //#if KOKKOS_LHAPDF_FOUND
+#if KOKKOS_LHAPDF_FOUND
   cuda_pdf->alphasQ2(evt.device.mu2, evt.device.alpha_s);
-  RUN_KERNEL(compute_coupling_factor_kernel, evt, g_em, flav_proc.n_lepton_pairs());
+  const auto& _g_em {g_em};
+  const auto& _n_lepton_pairs {flav_proc.n_lepton_pairs()};
+  RUN_KERNEL(compute_coupling_factor_kernel, evt, _g_em, _n_lepton_pairs);
   Kokkos::fence();
 #else
   for (int i {0}; i < evt.host.batch_size; ++i) {
@@ -251,12 +252,15 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
     const auto f2 = flav_proc[j * n_ptcl + 1];
     cuda_pdf->xfxQ2(evt.device.x1, evt.device.mu2, evt.device.xfx1, f1);
     cuda_pdf->xfxQ2(evt.device.x2, evt.device.mu2, evt.device.xfx2, f2);
-    RUN_KERNEL(combine_xfxs, evt, xfx_products);
-    RUN_KERNEL(combine_abs_xfxs, evt, xfx_products);
+    const auto& _xfx_products {xfx_products};
+    RUN_KERNEL(combine_xfxs, evt, _xfx_products);
+    RUN_KERNEL(combine_abs_xfxs, evt, _xfx_products);
   }
 
+  const auto& _xfx_products {xfx_products};
+  const auto& _abs_xfx_products {abs_xfx_products};
   RUN_KERNEL(apply_pdf_to_weight_and_prepare_flavour_channel_selection, evt,
-             xfx_products, abs_xfx_products);
+             _xfx_products, _abs_xfx_products);
   Kokkos::fence();
 
   for (int j {0}; j < n_channels; ++j) {
@@ -267,7 +271,8 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
 
     // calculate xfx_products[i] -= xfx1[i] * xfx2[i], until it is <= 0.0; at
     // that point, we select the channel
-    RUN_KERNEL(flavour_channel_selection_kernel, evt, abs_xfx_products, j);
+    const auto& _ab_xfx_products {abs_xfx_products};
+    RUN_KERNEL(flavour_channel_selection_kernel, evt, _ab_xfx_products, j);
     Kokkos::fence();
   }
 #else

@@ -50,10 +50,10 @@ public:
   /// (always) constant coupling factors
   double g_em;
 
+  void update_couplings(Event_handle&, Process&) const;
 private:
 
   void update_pdf_weights(Event_handle&, Process&) const;
-  void update_couplings(Event_handle&, Process&) const;
   void set_fixed_alpha_s(Event_handle& , Process& ) const;
 
   /// if fixed_mu2 is zero, event-specific mu2 will be read from event data
@@ -75,7 +75,7 @@ private:
   bool dummy_pdf_enabled {false};
 
 #elif LHAPDF_FOUND
-
+  
   void update_xfx(Ptcl_num, double, double, std::vector<double>&) const;
 
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
