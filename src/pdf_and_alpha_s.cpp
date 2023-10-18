@@ -15,7 +15,6 @@ PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "LHAPDF/KKPDF.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 #include "pdf_and_alpha_s_kernel.h"
-#include "Kokkos_StdAlgorithms.hpp"
 #endif
 
 #include <cassert>
@@ -78,8 +77,6 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
   VERBOSE("PDF: ", s.pdfset, "/", s.pdfmember);
   Kokkos::resize(Kokkos::WithoutInitializing, xfx_products, s.batch_size);
   Kokkos::resize(Kokkos::WithoutInitializing, abs_xfx_products, s.batch_size);
-  // xfx_products.resize(s.batch_size);
-  // abs_xfx_products.resize(s.batch_size);
 #else
   xfx1.resize(13);
   xfx2.resize(13);
