@@ -253,8 +253,9 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
     cuda_pdf->xfxQ2(evt.device.x1, evt.device.mu2, evt.device.xfx1, f1);
     cuda_pdf->xfxQ2(evt.device.x2, evt.device.mu2, evt.device.xfx2, f2);
     const auto& _xfx_products {xfx_products};
+    const auto& _abs_xfx_products {abs_xfx_products};
     RUN_KERNEL(combine_xfxs, evt, _xfx_products);
-    RUN_KERNEL(combine_abs_xfxs, evt, _xfx_products);
+    RUN_KERNEL(combine_abs_xfxs, evt, _abs_xfx_products);
   }
 
   const auto& _xfx_products {xfx_products};
