@@ -137,6 +137,9 @@ struct Event_data {
       x1(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.x1)),
       x2(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.x2)),
 
+      xfx1(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.xfx1)),
+      xfx2(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.xfx2)),
+
       mu2(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.mu2)),
       alpha_s(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.alpha_s)),
 

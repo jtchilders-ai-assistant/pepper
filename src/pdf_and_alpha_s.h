@@ -20,7 +20,7 @@ PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 #endif
 
 class Process;
-class CuPDF;
+class KKPDF;
 
 void validate_and_sync_particle_properties_with_pdf_info(const Settings&);
 
@@ -47,14 +47,15 @@ public:
     update_couplings_duration = 0.0;
   }
 
+  /// (always) constant coupling factors
+  double g_em;
+
+  void update_couplings(Event_handle&, Process&) const;
 private:
 
   void update_pdf_weights(Event_handle&, Process&) const;
-  void update_couplings(Event_handle&, Process&) const;
   void set_fixed_alpha_s(Event_handle& , Process& ) const;
 
-  /// (always) constant coupling factors
-  double g_em;
   /// if fixed_mu2 is zero, event-specific mu2 will be read from event data
   double fixed_mu2 {-1.0};
   /// if fixed_alpha_s is zero, it is evaluated dynamically using LHAPDF
@@ -66,10 +67,11 @@ private:
   void update_xfx(Ptcl_num, double, double, std::vector<double>&) const;
 
   // TODO: CuPDF should be in LHAPDF namespace
-  CuPDF *cuda_pdf;
+  KKPDF *kk_pdf;
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
-  mutable thrust::device_vector<double> xfx_products, abs_xfx_products;
 
+  //mutable thrust::device_vector<double> xfx_products, abs_xfx_products;
+  Kokkos::View<double*>  xfx_products, abs_xfx_products;
   bool dummy_pdf_enabled {false};
 
 #elif LHAPDF_FOUND
