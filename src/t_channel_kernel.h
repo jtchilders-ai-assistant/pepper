@@ -47,11 +47,6 @@ CUDA_CALLABLE
 double MassivePropMomenta(double m, double g, double smin, double smax,
                           double ran)
 {
-#ifdef DEBUG_TCHANNEL
-  std::cout << "MassivePropMomenta in" << std::endl;
-  std::cout << m << " " << g << " " << 1 << "\n"
-	    << smin << " " << smax << " " << ran << std::endl;
-#endif
   double m2(m * m), mw(m * g), s;
   double ymax(atan((smin - m2) / mw)), ymin(atan((smax - m2) / mw));
   s = m2 + mw * tan(ymin + ran * (ymax - ymin));
@@ -152,27 +147,6 @@ inline void t_channel_fill_momenta_and_weights_kernel(
   const int nout = evt.n_ptcl() - nin;
 
   int irn {0};
-
-  //#define DEBUG_TCHANNEL
-#ifdef DEBUG_TCHANNEL
-  evt.set_r(ii,0,0.706292);
-  evt.set_r(ii,1,0.328244);
-  evt.set_r(ii,2,0.484951);
-  evt.set_r(ii,3,0.819117);
-  evt.set_r(ii,4,0.659939);
-  evt.set_r(ii,5,0.302477);
-  evt.set_r(ii,6,0.151894);
-
-  // reset moms
-  for(int i{0}; i<nin+nout; ++i) {
-    evt.e(ii,i) = 0.;
-    evt.px(ii,i) = 0.;
-    evt.py(ii,i) = 0.;
-    evt.pz(ii,i) = 0.;
-  }
-
-#endif
-
   double S = e_cms*e_cms;
   double rtS(sqrt(S)), pt2max(S/4), nnoj{static_cast<double>(m_type)};
   double weight {2*M_PI/S};
@@ -223,11 +197,7 @@ inline void t_channel_fill_momenta_and_weights_kernel(
       evt.pz(ii, i) = p_i[3];
     }
   }
-#ifdef DEBUG_TCHANNEL
-  std::cout << "1. Moms:" << std::endl;
-  for(int i{0}; i<nin+nout; ++i)
-    std::cout << "  --> " << evt.p(ii,i) << std::endl;
-#endif
+
   double m2(ms[nin]);
   if (m_type == 2) {
     const double _s {(rtS - psum.abs2()) * (rtS - psum.abs2())};
@@ -236,10 +206,6 @@ inline void t_channel_fill_momenta_and_weights_kernel(
     m2 = MassivePropMomenta(mass(Z), width(Z), smin, _s, evt.r(ii, irn++));
     weight /= 2. * M_PI * MassivePropWeight(mass(Z), width(Z), smin, _s, m2);
   }
-
-#ifdef DEBUG_TCHANNEL
-  std::cout << "  --> m2 = " << m2 << std::endl;
-#endif
 
 
   double mj2(psum.abs2()), ptj2(psum.p_perp2());
@@ -279,18 +245,11 @@ inline void t_channel_fill_momenta_and_weights_kernel(
   m_status=pp>0.&&pp<=e_cms;;
   m_status&=pm>0.&&pm<=e_cms;
 
-#ifdef DEBUG_TCHANNEL
-  std::cout << "2. Moms:" << std::endl;
-  for(int i{0}; i<nin+nout; ++i)
-    std::cout << "  --> " << evt.p(ii,i) << std::endl;
-#endif
-
-  //const Vec4 xref {1., 1., 0., 0.};
   if (m_status && m_type == 2) {
 
     Vec4 pv = evt.p(ii,2);
 
-    // TODO: eventuall, the methods should just accept the event data
+    // TODO: eventually, the methods should just accept the event data
     Vec4 p_2 = evt.p(ii, 2);
     Vec4 p_3 = evt.p(ii, 3);
     SChannelMomenta(pv, ms[2], ms[3], p_2, p_3, evt.r(ii, irn),
@@ -314,6 +273,15 @@ inline void t_channel_fill_momenta_and_weights_kernel(
   evt.x2(ii) = std::abs(-pm/2 / (e_cms / 2));
 
   evt.w(ii) = weight;
+
+  if(ii == 0) {
+    for(int j{0}; j<4; ++j) {
+      const auto ptmp {evt.p(ii,j)};
+      printf("mom = {%f, %f, %f, %f}\n", ptmp[0],ptmp[1],ptmp[2],ptmp[3]);
+    }
+    printf("weight = %f\n", evt.w(ii));
+    printf("x1 = %f, x2 = %f\n", evt.x1(ii),evt.x2(ii));
+  }
 }
 DEFINE_CUDA_KERNEL_NARGS_5(t_channel_fill_momenta_and_weights_kernel, double,
                            e_cms, const double*, etmin, const double*, ms,
