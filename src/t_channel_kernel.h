@@ -274,14 +274,6 @@ inline void t_channel_fill_momenta_and_weights_kernel(
 
   evt.w(ii) = weight;
 
-  if(ii == 0) {
-    for(int j{0}; j<4; ++j) {
-      const auto ptmp {evt.p(ii,j)};
-      printf("mom = {%f, %f, %f, %f}\n", ptmp[0],ptmp[1],ptmp[2],ptmp[3]);
-    }
-    printf("weight = %f\n", evt.w(ii));
-    printf("x1 = %f, x2 = %f\n", evt.x1(ii),evt.x2(ii));
-  }
 }
 DEFINE_CUDA_KERNEL_NARGS_5(t_channel_fill_momenta_and_weights_kernel, double,
                            e_cms, const double*, etmin, const double*, ms,
