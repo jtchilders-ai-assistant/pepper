@@ -74,6 +74,7 @@ private:
   mutable double phase_space_duration {0.0};
   mutable double fill_momenta_and_weights_duration {0.0};
   mutable double phase_space_weights_duration {0.0};
+  mutable double me2_update_duration {0.0};
 
   bool diagnostic_output_enabled;
 };

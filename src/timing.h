@@ -35,6 +35,7 @@ namespace Timing {
           Calculate_currents,
           ME_reset,
           ME_update,
+          ME2_update,
         External_states_construction,
         Pdf_and_alpha_s,
           Pdf,

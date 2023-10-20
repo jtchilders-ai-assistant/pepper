@@ -45,6 +45,8 @@ Generator::~Generator()
                     write_events_duration);
   register_duration({Task::Event_generation, Task::Recursion},
                     recursion_duration);
+  register_duration({Task::Event_generation, Task::Recursion, Task::ME2_update},
+                    me2_update_duration);
   register_duration({Task::Event_generation, Task::Phase_space},
                     phase_space_duration);
   register_duration(
@@ -696,7 +698,9 @@ void Generator::perform_colour_sum(Event_handle& _evt,
                                 qcd_perm_idx);
     }
   }
+  Timer timer_me2;
   proc.colour_summer().update_me2(_evt, _hel_conf.settings(), prefactor());
+  me2_update_duration += timer_me2.elapsed();
   recursion_duration += timer.elapsed();
   Kokkos::Profiling::popRegion();
 }

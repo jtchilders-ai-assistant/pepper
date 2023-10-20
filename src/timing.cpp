@@ -56,6 +56,8 @@ std::string to_string(Task t)
     return "ME reset";
   case Task::ME_update:
     return "ME update";
+  case Task::ME2_update:
+    return "ME2 update";
   case Task::External_states_construction:
     return "External state construction";
   case Task::Pdf_and_alpha_s:
