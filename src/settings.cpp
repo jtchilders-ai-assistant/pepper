@@ -355,6 +355,9 @@ void Settings::read(int argc, char** argv)
         else if (key == "fixed_alpha_s") {
           fixed_alpha_s = std::stod(value);
         }
+	else if (key == "max_overweight_xs_contribution") {
+	  max_eps = std::stod(value);
+	}
       }
 
 #if CUDA_FOUND
