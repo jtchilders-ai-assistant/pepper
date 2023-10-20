@@ -67,7 +67,7 @@ private:
   void update_xfx(Ptcl_num, double, double, std::vector<double>&) const;
 
   // TODO: CuPDF should be in LHAPDF namespace
-  KKPDF *cuda_pdf;
+  KKPDF *kk_pdf;
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
 
   //mutable thrust::device_vector<double> xfx_products, abs_xfx_products;
@@ -75,7 +75,7 @@ private:
   bool dummy_pdf_enabled {false};
 
 #elif LHAPDF_FOUND
-  
+
   void update_xfx(Ptcl_num, double, double, std::vector<double>&) const;
 
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;

@@ -72,7 +72,7 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
     abort();
   }
   LHAPDF::setVerbosity(0);
-  cuda_pdf = new KKPDF(s.pdfset, s.pdfmember);
+  kk_pdf = new KKPDF(s.pdfset, s.pdfmember);
   gridpdf  = std::make_unique<LHAPDF::GridPDF>(s.pdfset, s.pdfmember);
   VERBOSE("PDF: ", s.pdfset, "/", s.pdfmember);
   Kokkos::resize(Kokkos::WithoutInitializing, xfx_products, s.batch_size);
@@ -215,7 +215,7 @@ void Pdf_and_alpha_s::update_couplings(Event_handle& evt, Process& proc) const
 {
   const auto& flav_proc {proc.current_flavour_process()};
 #if KOKKOS_LHAPDF_FOUND
-  cuda_pdf->alphasQ2(evt.device.mu2, evt.device.alpha_s);
+  kk_pdf->alphasQ2(evt.device.mu2, evt.device.alpha_s);
   const auto& _g_em {g_em};
   const auto& _n_lepton_pairs {flav_proc.n_lepton_pairs()};
   RUN_KERNEL(compute_coupling_factor_kernel, evt, _g_em, _n_lepton_pairs);
@@ -250,8 +250,8 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
   for (int j {0}; j < n_channels; ++j) {
     const auto f1 = flav_proc[j * n_ptcl];
     const auto f2 = flav_proc[j * n_ptcl + 1];
-    cuda_pdf->xfxQ2(evt.device.x1, evt.device.mu2, evt.device.xfx1, f1);
-    cuda_pdf->xfxQ2(evt.device.x2, evt.device.mu2, evt.device.xfx2, f2);
+    kk_pdf->xfxQ2(evt.device.x1, evt.device.mu2, evt.device.xfx1, f1);
+    kk_pdf->xfxQ2(evt.device.x2, evt.device.mu2, evt.device.xfx2, f2);
     const auto& _xfx_products {xfx_products};
     const auto& _abs_xfx_products {abs_xfx_products};
     RUN_KERNEL(combine_xfxs, evt, _xfx_products);
@@ -267,8 +267,8 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
   for (int j {0}; j < n_channels; ++j) {
     const auto f1 = flav_proc[j * n_ptcl];
     const auto f2 = flav_proc[j * n_ptcl + 1];
-    cuda_pdf->xfxQ2(evt.device.x1, evt.device.mu2, evt.device.xfx1, f1);
-    cuda_pdf->xfxQ2(evt.device.x2, evt.device.mu2, evt.device.xfx2, f2);
+    kk_pdf->xfxQ2(evt.device.x1, evt.device.mu2, evt.device.xfx1, f1);
+    kk_pdf->xfxQ2(evt.device.x2, evt.device.mu2, evt.device.xfx2, f2);
 
     // calculate xfx_products[i] -= xfx1[i] * xfx2[i], until it is <= 0.0; at
     // that point, we select the channel
