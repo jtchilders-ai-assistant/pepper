@@ -268,6 +268,7 @@ void Vegas::Sync_grids() {
   for (int j=0;j<m_dim;++j)
     for (int i=0;i<m_nd;++i)
       p_xi[j][i]=x[j*m_nd+i];
+  Push_grid_to_device();
 #endif
 }
 
