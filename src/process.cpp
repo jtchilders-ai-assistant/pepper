@@ -11,7 +11,8 @@
 namespace fs = std::filesystem;
 
 Process::Process(Settings& s, const SM_parameters& sm)
-    : should_write_cached_results {s.phase_space_settings.write_cached_results}
+    : max_eps {s.max_eps},
+      should_write_cached_results {s.phase_space_settings.write_cached_results}
 {
   // TODO: replace the file read-in with a native mapping construction
   if (s.process_file != "") {

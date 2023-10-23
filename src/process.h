@@ -167,6 +167,9 @@ public:
   bool optimising {false};
   bool integrating {false};
 
+  // max epsilon used in the unweighting for this process
+  double max_eps {0.001};
+
 private:
   std::string _uid;
   int _n_procs {0};

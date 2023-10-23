@@ -58,6 +58,7 @@ struct Settings {
   std::string scale2_spec {"m_Z^2"};
   double fixed_alpha_s {-1.0}; /// "-1.0" -> dynamically set using LHAPDF
   double e_cms {14000};
+  double max_eps {0.001};
 
   // dev settings
   bool me2_only {false};
