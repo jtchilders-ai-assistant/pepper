@@ -12,7 +12,7 @@ struct Combine_xfx_products {
 
 struct Combine_abs_xfx_products {
   KOKKOS_INLINE_FUNCTION
-  void operator()(double& a, double b, double c) { a += abs(b * c); }
+  void operator()(double& a, double b, double c) { a += Kokkos::abs(b * c); }
 };
 
 template<typename event_data, typename xfx_type>
@@ -26,7 +26,7 @@ template<typename event_data, typename xfx_type>
 KOKKOS_INLINE_FUNCTION
 void combine_abs_xfxs(const event_data& evt, int i,
                       const xfx_type& abs_xfx_products) {
-  abs_xfx_products(i) += abs(evt.xfx1(i)*evt.xfx2(i));
+  abs_xfx_products(i) += Kokkos::abs(evt.xfx1(i)*evt.xfx2(i));
 }
 DEFINE_CUDA_KERNEL_NARGS_1(combine_abs_xfxs, double*, abs_xfx_products)
 
@@ -56,7 +56,7 @@ void flavour_channel_selection_kernel(const event_data& evt, int i,
                                       abs_xfx_type& abs_xfx_prods, int channel_idx)
 {
   if (evt.w(i) != 0 && evt.flav_channels(i) == -1) {
-    abs_xfx_prods(i) -= abs(evt.xfx1(i) * evt.xfx2(i));
+    abs_xfx_prods(i) -= Kokkos::abs(evt.xfx1(i) * evt.xfx2(i));
     if (abs_xfx_prods[i] < 0.0) {
       evt.flav_channels(i) = channel_idx;
     }
@@ -74,9 +74,9 @@ void compute_coupling_factor_kernel(const event_data& evt, int i,
     return;
 
   // directly taken from Flavour_process::coupling_factor
-  const double g_s {sqrt(4.0 * M_PI * evt.alpha_s(i))};
-  const double fac1 {pow(g_s, 2 * (evt.n_ptcl - 2 * _n_lepton_pairs) - 4)};
-  const double fac {fac1*pow(g_em, 4 * _n_lepton_pairs)};
+  const double g_s {Kokkos::sqrt(4.0 * M_PI * evt.alpha_s(i))};
+  const double fac1 {Kokkos::pow(g_s, 2 * (evt.n_ptcl - 2 * _n_lepton_pairs) - 4)};
+  const double fac {fac1*Kokkos::pow(g_em, 4 * _n_lepton_pairs)};
 
   evt.w(i) *= fac;
 }
@@ -91,12 +91,12 @@ void compute_fixed_coupling_factor_kernel(const event_data& evt, int i,
 						 int _n_lepton_pairs)
 {
   // directly taken from Flavour_process::coupling_factor
-  const double g_s {sqrt(4.0*M_PI*alphas)};
-  const double fac1 {std::pow(g_s, 2 * (evt.n_ptcl() - 2 * _n_lepton_pairs) - 4)};
-  const double fac {fac1*std::pow(g_em, 4 * _n_lepton_pairs)};
+  const double g_s {Kokkos::sqrt(4.0*M_PI*alphas)};
+  const double fac1 {Kokkos::pow(g_s, 2 * (evt.n_ptcl() - 2 * _n_lepton_pairs) - 4)};
+  const double fac {fac1*Kokkos::pow(g_em, 4 * _n_lepton_pairs)};
 
   // TODO: remove once LHAPDF is properly debugged
-  if(isnan(fac)||isinf(fac)) {
+  if(Kokkos::isnan(fac)||Kokkos::isinf(fac)) {
     return;
   }
   if(evt.w(i) != 0)
