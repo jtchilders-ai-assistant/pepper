@@ -55,5 +55,10 @@ public:
   void fill_scales(Event_data&) const override;
 };
 
+/// Implement mu2 = H_{T,M}^2 / 2 = (sum_ptcls m_perp_ptcl)^2 / 2.
+class Htm2_2_scale_setter : public Scale_setter {
+public:
+  void fill_scales(Event_data&) const override;
+};
 
 #endif
