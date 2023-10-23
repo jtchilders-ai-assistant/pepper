@@ -6,7 +6,7 @@ import seaborn as sns
 import os
 import numpy as np
 
-def plot_data(data_files,ref_file):
+def plot_data(data_files,ref_file,output_path):
    dfs = []
    for data_file in data_files:
       df = pd.read_csv(data_file)
@@ -43,7 +43,7 @@ def plot_data(data_files,ref_file):
       plt.grid(True, which='both', axis='y')
       plt.grid(True, which='major', linestyle='-', alpha=0.7)
       plt.grid(True, which='minor', linestyle='-.', alpha=0.4)
-      plt.savefig(os.path.join('plots', f'{process.replace(" ","_").replace("->", "to")}_period.png'))
+      plt.savefig(os.path.join(output_path, f'{process.replace(" ","_").replace("->", "to")}_period.png'))
       plt.close()
 
       # Second figure with "Event Rate [1/s]"
@@ -63,10 +63,10 @@ def plot_data(data_files,ref_file):
       plt.grid(True, which='both', axis='y')
       plt.grid(True, which='major', linestyle='-', alpha=0.7)
       plt.grid(True, which='minor', linestyle='-.', alpha=0.4)
-      plt.savefig(os.path.join('plots', f'{process.replace(" ","_").replace("->", "to")}_rate.png'))
+      plt.savefig(os.path.join(output_path, f'{process.replace(" ","_").replace("->", "to")}_rate.png'))
       plt.close()
 
-def plot_max_event_rate(data_files):
+def plot_max_event_rate(data_files,output_path):
    
    dfs = []
    for data_file in data_files:
@@ -109,11 +109,11 @@ def plot_max_event_rate(data_files):
    #  ax.get_yaxis().set_major_formatter(ScalarFormatter())
 
    fig.tight_layout()
-   plt.savefig(os.path.join('plots', 'max_event_rate.png'))
+   plt.savefig(os.path.join(output_path, 'max_event_rate.png'))
    plt.close()
 
 
-def plot_eg_runtime_distribution(data_files):
+def plot_eg_runtime_distribution(data_files,output_path):
    
    dfs = []
    for data_file in data_files:
@@ -151,11 +151,11 @@ def plot_eg_runtime_distribution(data_files):
       ax.set_xticks(ticks=range(len(processes)), labels=processes, rotation=30)
       ax.legend(title='Runtime Type', bbox_to_anchor=(1.05, 1), loc='upper left')
       fig.tight_layout()
-      fig.savefig(os.path.join('plots', f'max_runtime_distribution_eg.{label}.png'))
+      fig.savefig(os.path.join(output_path, f'max_runtime_distribution_eg.{label}.png'))
       plt.close()
 
 
-def plot_eg_r_runtime_distribution(data_files):
+def plot_eg_r_runtime_distribution(data_files,output_path):
    
    dfs = []
    for data_file in data_files:
@@ -181,7 +181,9 @@ def plot_eg_r_runtime_distribution(data_files):
       # Calculate the fraction for each runtime column
       runtime_cols = ["EG-R Calculate currents","EG-R Momenta preparation",
                       "EG-R Currents preparation","EG-R IP reset",
-                      "EG-R ME update","EG-R ME reset","EG-R IC reset"]
+                      "EG-R ME update",
+                      "EG-R ME2 update",
+                      "EG-R ME reset","EG-R IC reset"]
       
       df_frac = df_label[runtime_cols].div(df_label['EG Recursion'], axis=0)
       
@@ -195,10 +197,10 @@ def plot_eg_r_runtime_distribution(data_files):
       ax.set_xticks(ticks=range(len(processes)), labels=processes, rotation=30)
       ax.legend(title='Runtime Type', bbox_to_anchor=(1.05, 1), loc='upper left')
       fig.tight_layout()
-      fig.savefig(os.path.join('plots', f'max_runtime_distribution_eg_r.{label}.png'))
+      fig.savefig(os.path.join(output_path, f'max_runtime_distribution_eg_r.{label}.png'))
       plt.close()
 
-def plot_runtime_distribution(data_files):
+def plot_runtime_distribution(data_files,output_path):
    
    dfs = []
    for data_file in data_files:
@@ -237,7 +239,7 @@ def plot_runtime_distribution(data_files):
       ax.set_xticks(ticks=range(len(processes)), labels=processes, rotation=30)
       ax.legend(title='Runtime Type', bbox_to_anchor=(1.05, 1), loc='upper left')
       fig.tight_layout()
-      fig.savefig(os.path.join('plots', f'max_runtime_distribution.{label}.png'))
+      fig.savefig(os.path.join(output_path, f'max_runtime_distribution.{label}.png'))
       plt.close()
 
 def compare_implementations(kokkos_filenames, cuda_filename):
@@ -263,6 +265,10 @@ def compare_implementations(kokkos_filenames, cuda_filename):
    # Get the unique processes
    processes = df_kokkos['process'].unique()
 
+   process_str_len = 0
+   for process in processes:
+      process_str_len = max(process_str_len, len(process))
+   process_str_format = f"%-{process_str_len}s"
    # Loop over each process
    for process in processes:
       # Get the data for this process
@@ -284,13 +290,14 @@ def compare_implementations(kokkos_filenames, cuda_filename):
       total_uncertainty = (uncertainty_kokkos**2 + uncertainty_cuda**2)**0.5 / cross_section_cuda
 
       # Check if the relative difference is less than the total uncertainty
+      process_str = process_str_format % process
       if relative_difference <= total_uncertainty:
-         print(f"The cross sections for process '{process:20}' agree statistically; Kokkos: {cross_section_kokkos:8.6g} +- {uncertainty_kokkos:8.6g}; CUDA: {cross_section_cuda:8.6g} +- {uncertainty_cuda:8.6g}")
+         print(f"The cross sections for process '{process_str}' agree statistically; Kokkos: {cross_section_kokkos:8.6g} +- {uncertainty_kokkos:8.6g}; CUDA: {cross_section_cuda:8.6g} +- {uncertainty_cuda:8.6g}")
       else:
-         print(f"The cross sections for process '{process:20}' do not agree statistically; Kokkos: {cross_section_kokkos:8.6g} +- {uncertainty_kokkos:8.6g}; CUDA: {cross_section_cuda:8.6g} +- {uncertainty_cuda:8.6g}")
+         print(f"The cross sections for process '{process_str}' do not agree statistically; Kokkos: {cross_section_kokkos:8.6g} +- {uncertainty_kokkos:8.6g}; CUDA: {cross_section_cuda:8.6g} +- {uncertainty_cuda:8.6g}")
 
 
-def plot_cross_sections(kokkos_filenames, cuda_filename):
+def plot_cross_sections(kokkos_filenames, cuda_filename,output_path):
    # Load the CUDA data
    df_cuda = pd.read_csv(cuda_filename)
    df_cuda['implementation'] = df_cuda['label'] + ' (CUDA)'
@@ -357,7 +364,7 @@ def plot_cross_sections(kokkos_filenames, cuda_filename):
       # Save the figure
       if not os.path.exists('plots'):
          os.makedirs('plots')
-      plt.savefig(f'plots/{process.replace(" ", "_").replace("->", "to")}_xs.png', dpi=120)
+      plt.savefig(f'{output_path}/{process.replace(" ", "_").replace("->", "to")}_xs.png', dpi=120)
 
       # Close the figure to free up memory
       plt.close()
@@ -459,6 +466,8 @@ def main():
                      help='CSV data files from kokkos runs on different architectures to be processed ')
    parser.add_argument('-c','--cuda-file', type=str,
                      help='CSV data file from cuda runs to be processed ')
+   parser.add_argument('-o','--output-path', type=str,
+                     help='path where to save plots',default='plots')
 
    args = parser.parse_args()
 
@@ -470,15 +479,18 @@ def main():
 
    plt.rcParams.update({'font.size': 18})
 
+   if not os.path.exists(args.output_path):
+      os.makedirs(args.output_path)
+
    try:
-      plot_data(args.kokkos_files,args.cuda_file)
-      plot_max_event_rate(args.kokkos_files)
-      plot_runtime_distribution(args.kokkos_files)
-      plot_eg_runtime_distribution(args.kokkos_files)
-      plot_eg_r_runtime_distribution(args.kokkos_files)
+      plot_data(args.kokkos_files,args.cuda_file,args.output_path)
+      plot_max_event_rate(args.kokkos_files,args.output_path)
+      plot_runtime_distribution(args.kokkos_files,args.output_path)
+      plot_eg_runtime_distribution(args.kokkos_files,args.output_path)
+      plot_eg_r_runtime_distribution(args.kokkos_files,args.output_path)
       compare_implementations(args.kokkos_files,args.cuda_file)
-      plot_cross_sections(args.kokkos_files,args.cuda_file)
-      create_ppt_from_images("pepper_runs_slides.pptx")
+      plot_cross_sections(args.kokkos_files,args.cuda_file,args.output_path)
+      create_ppt_from_images(os.path.join(args.output_path,"pepper_runs_slides.pptx"))
       logging.info('Finished processing files')
    except Exception as e:
       logging.exception('Error processing files: %s', str(e))
