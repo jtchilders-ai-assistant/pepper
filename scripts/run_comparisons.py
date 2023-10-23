@@ -12,7 +12,7 @@ processes = [
    "g g -> t tb g g",
    "g g -> t tb g g g",
    "g g -> t tb g g g g",
-   # "g g -> t tb g g g g g",
+   "g g -> t tb g g g g g",
 
    # "d u  -> d u",
    # "g g  -> d d*",
@@ -183,8 +183,10 @@ diagnostic_path = {diagnostic_path}
             return False, []
 
       # Get stdout, stderr, and return code
-      stdout = open(os.path.join(self.config['diagnostic_path'],'stdout.txt')).read()
-      stderr = open(os.path.join(self.config['diagnostic_path'],'stderr.txt')).read()
+      stdout_fn = os.path.join(self.config['diagnostic_path'],'stdout.txt')
+      stdout = open(stdout_fn).read()
+      stderr_fn = os.path.join(self.config['diagnostic_path'],'stderr.txt')
+      stderr = open(stderr_fn).read()
 
       return_code = self.process.returncode
       self.end_time = time.time()
@@ -195,7 +197,7 @@ diagnostic_path = {diagnostic_path}
       self.return_code = return_code
 
       self.parse_output()
-
+      
       # Return True and the results
       return True, [self.stdout, self.stderr, return_code]
 
@@ -227,6 +229,10 @@ diagnostic_path = {diagnostic_path}
          'EG-R IC reset':                 timers.loc[timers['Task'] == 'Internal currents reset','Duration [s]'].iloc[0],
          'CSV Timer Filename':            csv_filename,
       }
+      try:
+         x['EG-R ME2 update']=            timers.loc[timers['Task'] == 'ME2 update','Duration [s]'].iloc[0]
+      except:
+         x['EG-R ME2 update']= 0
       return x
 
    def parse_output(self):
@@ -235,22 +241,30 @@ diagnostic_path = {diagnostic_path}
 
       output.update(self.config)
       output['proc_id'] = self.proc_id
+      output["label"] = self.label
       output['run_time'] = self.duration
       output['return_code'] = self.return_code
       output['thread_count'] = self.thread_count
       try:
-         timers_filename = glob.glob(self.config['diagnostic_path'] + "/*/timers.csv")[0]
+         timers_filename = glob.glob(self.config['diagnostic_path'] + "/*/timers.csv")
+         if len(timers_filename) > 1:
+            raise Exception("multiple timers.csv files in job: %s" % str(self))
+         if len(timers_filename) == 0:
+            raise Exception("no timers.csv files in job: %s" % str(self))
+         else:
+            timers_filename = timers_filename[0]
          output.update(PepperProcess.read_timers_csv(timers_filename))
       except:
          logger.exception('failed to get timers.csv for %d',self.proc_id)
       
       try:
-         event_data_file = os.path.join(self.config['diagnostic_path'],"/event_data.hdf5")
+         event_data_file = os.path.join(self.config['diagnostic_path'],"event_data.hdf5")
          event_data_size = os.path.getsize(event_data_file)
          output['event_data_size'] = event_data_size
          os.remove(event_data_file)
       except:
          logger.exception("failed to get file size for event data in job: %s",str(self))
+         output['event_data_size'] = 0
       
       # parse final xs:
       # Final cross section:
@@ -268,8 +282,17 @@ diagnostic_path = {diagnostic_path}
             logger.error('%s: returned NAN cross-section',str(self))
       except:
          logger.warning('failed to get cross section for %d',self.proc_id)
+         output["cross_section"] = 0.
+         output["cross_section_uncertainty"] = 0.
+      
+      try:
+         output['event_rate'] = output['Event Generation Runtime'] / output['batch_size'] / output['n_batches']
+         output['event_period'] = 1. / output['event_rate']
+      except:
+         logger.exception('failed to get event rate for %d: %s',self.proc_id,str(self))
+         output['event_rate'] = 0.
+         output['event_period'] = 0.
 
-      output["label"] = self.label
       self.parsed_output = output
    
    def __str__(self):
@@ -370,13 +393,20 @@ def run_multiple_kokkos_apps(process_strings: List[str],
    
    # populate process objects:
    for process_string in process_strings:
+      n_batches = 100
+      if 't tb g g g g g' in process_string:
+         n_batches = 10
+      elif 't tb g g g g' in process_string:
+         n_batches = 30
+
       for thread_count,batch_size in batch_sizes:
          tmp_proc = PepperProcess(datalog.get_next_proc_id(),exec,label,
                                     openmp=openmp,
                                     cuda=enable_cuda,rocm=enable_rocm,xpu=enable_xpu,
                                     thread_count=thread_count,
                                     process=process_string,
-                                    batch_size=batch_size)
+                                    batch_size=batch_size,
+                                    n_batches=n_batches)
          pepper_procs.append(tmp_proc)
    
    # skip already completed processes
@@ -512,7 +542,7 @@ def main():
       #   batch_sizes = [8,16,32,48,56,64,128]
       threads = [32,48,56,112]
       batch_sizes = []
-      for i in range(0,9,2):
+      for i in range(0,11,2):
          scaler = 2 ** i
          for thread_count in threads:
             batch_sizes.append((thread_count,thread_count*scaler))
