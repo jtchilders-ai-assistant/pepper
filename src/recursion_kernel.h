@@ -845,10 +845,10 @@ evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
 {
   Ptcl_num p3 {is_quark(p) ? GLUON : active_neutral_gauge_boson};
   constexpr auto _PHOTON_AND_Z = PHOTON_AND_Z;
-  const int block {i / HELICITY_BLOCK_SIZE};
   if (p3 == _PHOTON_AND_Z) {
     // We use the standard i3 current to evaluate the Z vertex; the Z propagator
     // will be added as usual after calculating all vertices.
+    const int block {i / HELICITY_BLOCK_SIZE};
     const Helicity h1 {evt.internal_helicity(block, i1)};
     const Helicity h2 {evt.internal_helicity(block, i2)};
     if (h1 != h2) {
@@ -878,6 +878,7 @@ evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
     //   https://gitlab.com/spice-mc/pepper/-/issues/24
     // or the corresponding MR.
     constexpr auto _Z = Z;
+    const int block {i / HELICITY_BLOCK_SIZE};
     evt.internal_ptcl(block, i3, _Z);
 
   }
