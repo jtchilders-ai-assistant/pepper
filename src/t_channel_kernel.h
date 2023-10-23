@@ -256,7 +256,7 @@ void t_channel_fill_momenta_and_weights_kernel(const event_data& evt,
 
     Vec4 pv = evt.p(ii,2);
 
-    // TODO: eventuall, the methods should just accept the event data
+    // TODO: eventually, the methods should just accept the event data
     Vec4 p_2 = evt.p(ii, 2);
     Vec4 p_3 = evt.p(ii, 3);
     SChannelMomenta(pv, ms[2], ms[3], p_2, p_3, evt.r(ii, irn),
