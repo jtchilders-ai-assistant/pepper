@@ -46,7 +46,7 @@ void Process_integrator::stop()
     const double mean_weight_i {proc.partial_mean_abs_weights[i]};
 
     const double allowed_overweight_weight_sum {
-        proc.max_eps * proc.partial_abs_results[i].sum};
+      proc.max_eps * proc.partial_abs_results[i].sum};
 
     const auto& h_i = weight_histograms[i];
 

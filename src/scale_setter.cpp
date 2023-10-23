@@ -46,14 +46,16 @@ void Htp2_scale_setter::fill_scales(Event_handle& evt) const
   RUN_KERNEL(htp2_scale_setter_kernel, evt);
 }
 
-/// H_Tp^2 scale setter implementation {{{
+/// H_Tp^2/2 scale setter implementation {{{
+
 
 void Htp2_2_scale_setter::fill_scales(Event_handle& evt) const
 {
   RUN_KERNEL(htp2_2_scale_setter_kernel, evt);
 }
 
-/// H_Tp^2 scale setter implementation {{{
+/// H_T^2/2 scale setter implementation {{{
+
 
 void Ht2_2_scale_setter::fill_scales(Event_handle& evt) const
 {
