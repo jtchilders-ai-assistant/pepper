@@ -248,13 +248,9 @@ def compare_implementations(kokkos_filenames, cuda_filename):
    dfs = []
    for data_file in kokkos_filenames:
       df = pd.read_csv(data_file)
-      # adding event period
-      df['Event generation (per event)'] = df['Event Generation Runtime'] / df['batch_size'] / df['n_batches']
-      # Calculate event rate
-      df['Event Rate [1/s]'] = 1.0/df['Event generation (per event)']
       dfs.append(df)
 
-   df_kokkos = pd.concat(dfs)
+   df_kokkos = pd.concat(dfs).reset_index()
 
    # Load the data
    df_cuda = pd.read_csv(cuda_filename)
@@ -280,10 +276,15 @@ def compare_implementations(kokkos_filenames, cuda_filename):
          continue
 
       # Get the cross section and its uncertainty for Kokkos and CUDA
-      cross_section_kokkos = df_kokkos_process['cross_section'].mean()
-      cross_section_cuda = df_cuda_process['cross_section'].mean()
-      uncertainty_kokkos = df_kokkos_process['cross_section_uncertainty'].mean()
-      uncertainty_cuda = df_cuda_process['cross_section_uncertainty'].mean()
+      min_row_idx = df_kokkos_process[df_kokkos_process['cross_section_uncertainty'] > 0]['cross_section_uncertainty'].idxmin()
+      min_row = df_kokkos_process.loc[min_row_idx]
+      cross_section_kokkos = min_row['cross_section']
+      uncertainty_kokkos = min_row['cross_section_uncertainty']
+
+      min_row_idx = df_cuda_process[df_cuda_process['cross_section_uncertainty'] > 0]['cross_section_uncertainty'].idxmin()
+      min_row = df_cuda_process.loc[min_row_idx]
+      cross_section_cuda = min_row['cross_section']
+      uncertainty_cuda = min_row['cross_section_uncertainty']
 
       # Calculate the relative difference and the total uncertainty
       relative_difference = abs(cross_section_kokkos - cross_section_cuda) / cross_section_cuda
@@ -292,7 +293,7 @@ def compare_implementations(kokkos_filenames, cuda_filename):
       # Check if the relative difference is less than the total uncertainty
       process_str = process_str_format % process
       if relative_difference <= total_uncertainty:
-         print(f"The cross sections for process '{process_str}' agree statistically; Kokkos: {cross_section_kokkos:8.6g} +- {uncertainty_kokkos:8.6g}; CUDA: {cross_section_cuda:8.6g} +- {uncertainty_cuda:8.6g}")
+         print(f"The cross sections for process '{process_str}'        agree statistically; Kokkos: {cross_section_kokkos:8.6g} +- {uncertainty_kokkos:8.6g}; CUDA: {cross_section_cuda:8.6g} +- {uncertainty_cuda:8.6g}")
       else:
          print(f"The cross sections for process '{process_str}' do not agree statistically; Kokkos: {cross_section_kokkos:8.6g} +- {uncertainty_kokkos:8.6g}; CUDA: {cross_section_cuda:8.6g} +- {uncertainty_cuda:8.6g}")
 
