@@ -96,6 +96,8 @@ set(PEPPER_LIB_SOURCES
   t_channel_kernel.h
   timing.h
   timing.cpp
+  progress.h
+  progress.cpp
   tree/tree.h
   unweighter.h
   unweighter.cpp
