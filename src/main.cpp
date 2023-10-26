@@ -45,10 +45,7 @@ void run_generator(Settings& s)
 #if PEPPER_TIMING_ENABLED
   if (s.batch_size * s.n_batches > 0) {
     const double event_gen_time {timer.elapsed()};
-    const auto event_gen_time_per_event {event_gen_time / (s.n_batches * s.batch_size)};
     register_duration({Task::Event_generation}, event_gen_time);
-    INFO("Time per event: ", event_gen_time_per_event, "s (",
-         3600.0 / event_gen_time_per_event, " events per hour)");
   }
 #endif
 }
@@ -72,14 +69,18 @@ int main(int argc, char* argv[])
   const int n_ranks {Mpi::n_ranks()};
   if (n_ranks > 1)
     INFO(n_ranks, " MPI ranks join the swarm");
-#if CUDA_FOUND
+#if !CUDA_FOUND
+  else
+    INFO("None (single-threaded execution on CPU)");
+#else
   const int n_devices {n_cuda_devices()};
   if (n_ranks > 1 && n_devices > 1)
     INFO(std::min(n_ranks, n_devices), " CUDA devices join the swarm");
   else
     INFO("CUDA device #", s.device_id, " joins the swarm");
-  VERBOSE("Done");
 #endif
+  VERBOSE("Done");
+  VERBOSE("");
 #endif
 
   run_generator(s);

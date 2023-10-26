@@ -196,7 +196,7 @@ inline double mass(Ptcl_num p) noexcept
 
 inline void set_mass(Ptcl_num p, double m) noexcept
 {
-  INFO(string_from_particle(p), " mass = ", m);
+  INFO(" -> ", string_from_particle(p), " mass = ", m);
   MASSES[std::abs(p)] = m;
 }
 
