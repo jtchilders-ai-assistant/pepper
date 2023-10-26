@@ -95,8 +95,8 @@ void print_right_facing_bee();
       break;                                                                   \
     did_warn = true;                                                           \
     if (Msg::verbosity >= Msg::Verbosity::warn) {                              \
-      println(Msg::yellow, "WARNING: ", Msg::reset, __VA_ARGS__);              \
-      println("Further such warnings will be suppressed.");                    \
+      println(Msg::yellow, "WARNING: ", Msg::reset, __VA_ARGS__,               \
+              " Further such warnings will be suppressed.");                   \
     }                                                                          \
   } while (false)
 
