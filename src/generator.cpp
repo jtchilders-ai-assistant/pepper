@@ -240,7 +240,7 @@ void Generator::optimise_event_generation()
   Kokkos::Profiling::pushRegion(__func__);
 
   VERBOSE("");
-  STATUS("Optimise event generation ...");
+  STATUS("Optimise event sampling ...");
 
   proc.start_optimisation();
 
@@ -421,7 +421,7 @@ void Generator::print_integration_info(double elapsed_s) const
       if (res.mean() != 0.0)
 	rel_unc = res.stddev() / res.mean();
       if (Msg::verbosity > Msg::Verbosity::info) {
-	std::cerr << "  -> " << proc[idx].uid() << " " << Msg::green
+	std::cerr << " -> " << proc[idx].uid() << " " << Msg::green
 		  << res.mean() << " +- " << res.stddev() << " pb" << Msg::reset
 		  << " (" << rel_unc * 100.0 << " %"
 		  << ")\n";
@@ -601,17 +601,23 @@ MC_result Generator::generate_batches(int n_batches)
     if (result.n_nonzero_after_cuts > 0)
       unw_eff = result.n_nonzero / double(result.n_nonzero_after_cuts);
 
-    VERBOSE("-> phase-space efficiency: ", ps_eff * 100.0, " %");
+    VERBOSE(" -> phase-space efficiency: ", ps_eff * 100.0, " %");
     if (proc.unweighter().enabled()) {
-      VERBOSE("-> unweighting efficiency: ", unw_eff * 100.0, " %");
-      VERBOSE("-> no. of overweight events: ", evt.host.n_overweight());
-      VERBOSE("-> max. overweight: ", evt.host.max_overweight());
+      VERBOSE(" -> unweighting efficiency: ", unw_eff * 100.0, " %");
+      VERBOSE(" -> no. of overweight events: ", evt.host.n_overweight());
+      VERBOSE(" -> max. overweight: ", evt.host.max_overweight());
     }
     double kish {result.kish_sample_size()};
-    VERBOSE("-> Kish sample size: ", kish, " (",
+    VERBOSE(" -> Kish sample size: ", kish, " (",
             kish / result.n_nonzero * 100.0, " %)");
-    VERBOSE("Done");
   }
+
+  const double event_gen_time_per_event {progress_observer.elapsed_s() /
+                                         (n_batches * evt.batch_size())};
+  INFO(" -> Time per event: ", event_gen_time_per_event, "s (",
+       3600.0 / event_gen_time_per_event, " events per hour)");
+
+  VERBOSE("Done");
 
   Kokkos::Profiling::popRegion(); // end batch-finalize
   Kokkos::Profiling::popRegion(); // end __func__

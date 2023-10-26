@@ -44,10 +44,7 @@ void run_generator(Settings& s)
 #if PEPPER_TIMING_ENABLED
   if (s.batch_size * s.n_batches > 0) {
     const double event_gen_time {timer.elapsed()};
-    const auto event_gen_time_per_event {event_gen_time / (s.n_batches * s.batch_size)};
     register_duration({Task::Event_generation}, event_gen_time);
-    INFO("Time per event: ", event_gen_time_per_event, "s (",
-         3600.0 / event_gen_time_per_event, " events per hour)");
   }
 #endif
 }
@@ -78,6 +75,7 @@ int main(int argc, char* argv[])
   else
     INFO("Kokkos device #", Kokkos::device_id(), " joins the swarm");
   VERBOSE("Done");
+  VERBOSE("");
 
   run_generator(s);
 

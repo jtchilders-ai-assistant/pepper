@@ -24,7 +24,7 @@ void validate_and_sync_particle_properties_with_pdf_info(const Settings& s)
   if (s.pdf_disabled || s.pdfset == "dummy")
     return;
 #if LHAPDF_FOUND
-  STATUS("Read physics properties from PDF set ", s.pdfset, " ...");
+  INFO("PDF: ", s.pdfset, "/", s.pdfmember);
   LHAPDF::PDFInfo pdfinfo {s.pdfset, s.pdfmember};
   if (pdfinfo.has_key("MTop"))
     sm_properties::getInstance().set_mass(TOP_QUARK, pdfinfo.get_entry_as<double>("MTop"));
@@ -60,7 +60,7 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
       _pdf_enabled {!s.pdf_disabled && !s.me2_only}
 {
   if (!_pdf_enabled && fixed_alpha_s != -1.0) {
-    VERBOSE("PDF: disabled");
+    INFO("PDF: disabled");
     return;
   }
 #if LHAPDF_FOUND
@@ -74,7 +74,6 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
   LHAPDF::setVerbosity(0);
   kk_pdf = new KKPDF(s.pdfset, s.pdfmember);
   gridpdf  = std::make_unique<LHAPDF::GridPDF>(s.pdfset, s.pdfmember);
-  VERBOSE("PDF: ", s.pdfset, "/", s.pdfmember);
   Kokkos::resize(Kokkos::WithoutInitializing, xfx_products, s.batch_size);
   Kokkos::resize(Kokkos::WithoutInitializing, abs_xfx_products, s.batch_size);
 #else
@@ -93,7 +92,6 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
     // since LHAPDF output can not be redirected to cerr, we can not allow it
     LHAPDF::setVerbosity(0);
     gridpdf = std::make_unique<LHAPDF::GridPDF>(s.pdfset, s.pdfmember);
-    VERBOSE("PDF: ", s.pdfset, "/", s.pdfmember);
   }
 #endif
 #else
