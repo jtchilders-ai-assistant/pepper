@@ -286,8 +286,8 @@ diagnostic_path = {diagnostic_path}
          output["cross_section_uncertainty"] = 0.
       
       try:
-         output['event_rate'] = output['Event Generation Runtime'] / output['batch_size'] / output['n_batches']
-         output['event_period'] = 1. / output['event_rate']
+         output['event_period'] = output['Event Generation Runtime'] / output['batch_size'] / output['n_batches']
+         output['event_rate'] = 1. / output['event_period']
       except:
          logger.exception('failed to get event rate for %d: %s',self.proc_id,str(self))
          output['event_rate'] = 0.
