@@ -76,9 +76,14 @@ def plot_max_event_rate(data_files,output_path):
       # Calculate event rate
       df['Event Rate [1/s]'] = 1.0/df['Event generation (per event)']
       dfs.append(df)
+   combined_df = pd.concat(dfs).reset_index()
 
-   combined_df = pd.concat(dfs)
-   
+   max_rate_df_idx = combined_df.groupby(['process', 'label'])['Event Rate [1/s]'].idxmax()
+   print('%25s %20s %20s %20s %20s' % ('Process', 'Label', 'Batch Size', 'Thread Count', 'Event Rate'))
+   for (process, label), idx in max_rate_df_idx.items():
+      row = combined_df.loc[idx]
+      print('%25s %20s %20d %20d %20f' % (process, label, row['batch_size'], row['thread_count'], row['Event Rate [1/s]']))
+
    max_rate_df = combined_df.groupby(['process', 'label'])['Event Rate [1/s]'].max().reset_index()
 
    processes = max_rate_df['process'].unique()
