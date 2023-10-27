@@ -59,6 +59,16 @@ struct Scl_vec4 : std::array<double, 4> {
     return 0.5*log(p_plus()/p_minus());
   }
   CUDA_CALLABLE
+  double cosPhi() const {
+    if(p_perp()==0) return 0.;
+    return std::max(std::min((*this)[1]/p_perp(),1.0),-1.0);
+  }
+  CUDA_CALLABLE
+  double phi() const {
+    if((*this)[2]>0.) return acos(cosPhi());
+    else return -acos(cosPhi());
+  }
+  CUDA_CALLABLE
   double vec3_abs() const {
     return sqrt(vec3_abs2());
   }
