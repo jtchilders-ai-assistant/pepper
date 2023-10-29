@@ -139,7 +139,7 @@ void Generator::find_active_helicity_configurations()
       }
 
       for (size_t i {0}; i < me2.size(); ++i) {
-        if (Msg::verbosity >= Msg::Verbosity::debug) {
+        if (Mpi::is_main_rank() && Msg::verbosity >= Msg::Verbosity::debug) {
           print(MARK_DEBUG, " - ", std::setw(3), i, " (");
           for (int p {0}; p < evt.n_ptcl(); ++p) {
             print(calculate_helicity(i, p));
@@ -151,12 +151,12 @@ void Generator::find_active_helicity_configurations()
           // this helicity configuration since the corresponding colour-summed
           // ME evaluates to zero.
           proc.set_helicity_enabled(i, false);
-          if (Msg::verbosity >= Msg::Verbosity::debug) {
+          if (Mpi::is_main_rank() && Msg::verbosity >= Msg::Verbosity::debug) {
             println(" -> disabled");
           }
         }
         else {
-          if (Msg::verbosity >= Msg::Verbosity::debug) {
+          if (Mpi::is_main_rank() && Msg::verbosity >= Msg::Verbosity::debug) {
             println();
           }
         }
