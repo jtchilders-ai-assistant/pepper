@@ -130,16 +130,13 @@ void Generator::find_active_helicity_configurations()
 
       _hel_conf.precalculate_all_external_states(_evt);
       std::vector<double> me2(_hel_conf.n_helicities(), 0.0);
-      double me2_max {0.0};
       for (_hel_conf.reset(_evt);
            _hel_conf.advance(_evt, proc.helicity_mask());) {
         proc.reset_me2(_evt);
         perform_colour_sum(_evt, _hel_conf);
         _evt.pull_me2_from_device();
         me2[_evt.hel_conf_idx()[0]] = _evt.me2(0);
-        me2_max = std::max(me2_max, std::abs(_evt.me2(0)));
       }
-      DEBUG("ME2_max = ", me2_max);
 
       for (size_t i {0}; i < me2.size(); ++i) {
         if (Msg::verbosity >= Msg::Verbosity::debug) {
