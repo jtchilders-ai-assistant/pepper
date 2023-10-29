@@ -1,6 +1,5 @@
 #include "generator.h"
 #include "config.h"
-#include "floating_point_comparisons.h"
 #include "mpi.h"
 #include "paths.h"
 #include "print.h"
@@ -150,7 +149,7 @@ void Generator::find_active_helicity_configurations()
           }
           print(") = ", std::setw(12), std::left, me2[i], std::right);
         }
-        if (almost_zero(me2[i], 1e-18 * me2_max)) {
+        if (me2[i] == 0.0) {
           // Configure the *proper* helicity configurations object to ignore
           // this helicity configuration since the corresponding colour-summed
           // ME evaluates to zero.
