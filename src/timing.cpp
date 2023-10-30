@@ -38,6 +38,10 @@ std::string to_string(Task t)
     return "Update weights";
   case Task::Output:
     return "Output";
+  case Task::Filter_nonzero_events:
+    return "Filter non-zero events";
+  case Task::Pull_nonzero_events:
+    return "Pull non-zero events";
   case Task::Hdf5_write:
     return "HDF5 write";
   case Task::Recursion:
