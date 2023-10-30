@@ -62,16 +62,24 @@ void Hdf5_writer::initialise(const Process& proc,
 
 void Hdf5_writer::finalise(const MC_result& result)
 {
-  const auto data = std::array<double, 5> {
-      result.mean(), result.stddev(), result.efficiency(),
-      result.cut_efficiency(), result.unweighting_efficiency()};
-  auto data_set =
-      file->createDataSet<double>("generatedResult", DataSpace::From(data));
-  data_set.write(data, transfer_props);
-  const std::vector<std::string> keys {"xSection", "error", "efficiency",
-                                       "cutEfficiency",
-                                       "unweightingEfficiency"};
-  data_set.createAttribute("properties", keys);
+  // write generated cross section result
+  const auto result_data =
+      std::array<double, 2> {result.mean(), result.stddev()};
+  auto result_data_set = file->createDataSet<double>(
+      "generatedResult", DataSpace::From(result_data));
+  result_data_set.write(result_data, transfer_props);
+  const std::vector<std::string> result_keys {"xSection", "error"};
+  result_data_set.createAttribute("properties", result_keys);
+
+  // write run statistics
+  const auto stats_data = std::array<long, 3> {
+      result.n_trials, result.n_nonzero_after_cuts, result.n_nonzero};
+  auto stats_data_set =
+      file->createDataSet<long>("runStatistics", DataSpace::From(stats_data));
+  stats_data_set.write(stats_data, transfer_props);
+  const std::vector<std::string> stats_keys {"trials", "nonzeroAfterCuts",
+                                             "nonzero"};
+  stats_data_set.createAttribute("properties", stats_keys);
 }
 
 void Hdf5_writer::set_expected_n_nonzero_per_batch(double n_nonzero)
