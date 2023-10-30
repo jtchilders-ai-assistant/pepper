@@ -43,6 +43,18 @@ double MC_result::integrand_stddev() const
   return std::sqrt(sum2 / n_trials - _mean * _mean);
 }
 
+double MC_result::efficiency() const { return (double)n_nonzero / n_trials; }
+
+double MC_result::cut_efficiency() const
+{
+  return (double)n_nonzero_after_cuts / n_trials;
+}
+
+double MC_result::unweighting_efficiency() const
+{
+  return (double)n_nonzero / n_nonzero_after_cuts;
+}
+
 double MC_result::kish_sample_size() const { return sum * sum / sum2; }
 
 void MC_result::all_mpi_sum()

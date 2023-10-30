@@ -62,11 +62,15 @@ void Hdf5_writer::initialise(const Process& proc,
 
 void Hdf5_writer::finalise(const MC_result& result)
 {
-  const auto data = std::array<double, 2> {result.mean(), result.stddev()};
+  const auto data = std::array<double, 5> {
+      result.mean(), result.stddev(), result.efficiency(),
+      result.cut_efficiency(), result.unweighting_efficiency()};
   auto data_set =
       file->createDataSet<double>("generatedResult", DataSpace::From(data));
   data_set.write(data, transfer_props);
-  const std::vector<std::string> keys {"xSection", "error"};
+  const std::vector<std::string> keys {"xSection", "error", "efficiency",
+                                       "cutEfficiency",
+                                       "unweightingEfficiency"};
   data_set.createAttribute("properties", keys);
 }
 
