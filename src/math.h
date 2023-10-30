@@ -28,6 +28,10 @@ struct MC_result {
   long n_nonzero {0};
 
   double mean() const;
+  double efficiency() const;
+  double cut_efficiency() const;
+  double unweighting_efficiency() const;
+
   double kish_sample_size() const;
 
   // MC estimators for the variance/standard deviation of the estimated mean
