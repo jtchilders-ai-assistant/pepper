@@ -4,6 +4,7 @@
 #include "floating_point_comparisons.h"
 #include "helicity_configurations.h"
 #include "math.h"
+#include "timing.h"
 
 #include "compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
@@ -55,10 +56,13 @@ void Event_data::pull_nonzero_events_from_device()
 {
   detail::configure_momentum_storage(h);
 
+  Timer timer;
+
   // Remove events that have a zero weight and Copy over events with a non-zero
   // weight. Note that the host data will be garbage beyond the number of
   // non-zero events.
   for (int p {0}; p < n_ptcl(); ++p) {
+    timer.reset();
     auto end = thrust::remove_if(
         thrust::make_zip_iterator(thrust::make_tuple(
                                      d->e.begin() + p * h.batch_size,
@@ -72,6 +76,8 @@ void Event_data::pull_nonzero_events_from_device()
                                      d->pz.begin() + (p + 1) * h.batch_size)),
         thrust::make_zip_iterator(thrust::make_tuple(d->w.begin(), d->me2.begin())),
         has_zero_product());
+    filter_nonzero_events_duration += timer.elapsed();
+    timer.reset();
     thrust::copy(
         thrust::make_zip_iterator(thrust::make_tuple(
                                      d->e.begin() + p * h.batch_size,
@@ -84,9 +90,11 @@ void Event_data::pull_nonzero_events_from_device()
                                      h.px.begin() + p * h.batch_size,
                                      h.py.begin() + p * h.batch_size,
                                      h.pz.begin() + p * h.batch_size)));
+    pull_nonzero_events_duration += timer.elapsed();
   }
   if (required_nonzero_event_data_components &
       Event_data_component::leading_colour_configuration) {
+    timer.reset();
     auto end = thrust::remove_if(
         thrust::make_zip_iterator(thrust::make_tuple(
             d->w.begin(), d->me2.begin(), d->mu2.begin(), d->alpha_s.begin(),
@@ -97,6 +105,8 @@ void Event_data::pull_nonzero_events_from_device()
         thrust::make_zip_iterator(
             thrust::make_tuple(d->w.begin(), d->me2.begin())),
         has_zero_product());
+    filter_nonzero_events_duration += timer.elapsed();
+    timer.reset();
     thrust::copy(
         thrust::make_zip_iterator(thrust::make_tuple(
             d->w.begin(), d->me2.begin(), d->mu2.begin(), d->alpha_s.begin(),
@@ -105,8 +115,10 @@ void Event_data::pull_nonzero_events_from_device()
         thrust::make_zip_iterator(thrust::make_tuple(
             h.w.begin(), h.me2.begin(), h.mu2.begin(), h.alpha_s.begin(),
             h.active_lc_conf_idx.begin(), h.flav_channels.begin())));
+    pull_nonzero_events_duration += timer.elapsed();
   }
   else {
+    timer.reset();
     auto end = thrust::remove_if(
         thrust::make_zip_iterator(
             thrust::make_tuple(d->w.begin(), d->me2.begin(), d->mu2.begin(),
@@ -117,6 +129,8 @@ void Event_data::pull_nonzero_events_from_device()
         thrust::make_zip_iterator(
             thrust::make_tuple(d->w.begin(), d->me2.begin())),
         has_zero_product());
+    filter_nonzero_events_duration += timer.elapsed();
+    timer.reset();
     thrust::copy(thrust::make_zip_iterator(thrust::make_tuple(
                      d->w.begin(), d->me2.begin(), d->mu2.begin(),
                      d->alpha_s.begin(), d->flav_channels.begin())),
@@ -124,6 +138,7 @@ void Event_data::pull_nonzero_events_from_device()
                  thrust::make_zip_iterator(thrust::make_tuple(
                      h.w.begin(), h.me2.begin(), h.mu2.begin(),
                      h.alpha_s.begin(), h.flav_channels.begin())));
+    pull_nonzero_events_duration += timer.elapsed();
   }
 }
 
