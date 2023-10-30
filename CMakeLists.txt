@@ -23,6 +23,9 @@ option(MANPAGES_DISABLED      "Disables building man pages."     FALSE)
 option(MANUAL_DISABLED        "Disables building the manual."    TRUE)
 option(DOXYGEN_DISABLED       "Disables building doxygen pages." TRUE)
 
+# options for instrumentation
+option(CLANG_TIDY_ENABLED "Enables clang-tidy support." FALSE)
+
 # provide install directory variables as defined by the GNU Coding Standards
 include(GNUInstallDirs)
 
@@ -52,6 +55,7 @@ include(CMake/EnableHepMC3.cmake)
 include(CMake/EnableHDF5.cmake)
 include(CMake/EnableChili.cmake)
 include(CMake/EnableCppCheck.cmake)
+include(CMake/EnableCppTidy.cmake)
 
 # these must come after including EnableCUDAAndThrust
 include(CMake/EnableLHAPDF.cmake)

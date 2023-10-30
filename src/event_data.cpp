@@ -3,6 +3,7 @@
 #include "helicity_configurations.h"
 #include "print.h"
 #include "process.h"
+#include "timing.h"
 
 #include <array>
 #include <iomanip>
@@ -14,6 +15,17 @@ Event_data::Event_data(const Process& proc_group,
   initialise_host_data(proc_group, hel_settings, _batch_size,
                        n_phase_space_random_numbers);
   initialise_device_data(proc_group, hel_settings);
+}
+
+Event_data::~Event_data()
+{
+  using namespace Timing;
+  register_duration(
+      {Task::Event_generation, Task::Output, Task::Filter_nonzero_events},
+      filter_nonzero_events_duration);
+  register_duration(
+      {Task::Event_generation, Task::Output, Task::Pull_nonzero_events},
+      pull_nonzero_events_duration);
 }
 
 Event_data::Event_data(const Event_data& evt)

@@ -39,7 +39,7 @@ private:
   // warm-up phase
   void find_active_helicity_configurations();
   void optimise_event_generation();
-  void output_integration_info(const Timer&) const;
+  void print_integration_info(double elapsed_s) const;
 
   // warm-up helpers
   int rescaled_n_nonzero_min(int n_nonzero_min) const;

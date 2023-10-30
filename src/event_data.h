@@ -44,7 +44,7 @@ class Event_data {
 public:
   Event_data(const Process&, const Helicity_settings&, int batch_size,
              int n_phase_space_random_numbers);
-
+  ~Event_data();
   Event_data(const Event_data&);
   Event_data& operator=(const Event_data&);
 
@@ -465,6 +465,8 @@ public:
   Event_data_components required_nonzero_event_data_components;
 
 private:
+  mutable double filter_nonzero_events_duration {0.0};
+  mutable double pull_nonzero_events_duration {0.0};
   void initialise_host_data(const Process&, const Helicity_settings&,
                             int _batch_size, int n_phase_space_random_numbers);
   void initialise_device_data(const Process&, const Helicity_settings&);

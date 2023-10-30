@@ -57,6 +57,14 @@ public:
   double vec3_abs2() const {
     return (*this)[1]*(*this)[1]+(*this)[2]*(*this)[2]+(*this)[3]*(*this)[3];
   }
+  double cosPhi() const {
+    if(p_perp()==0) return 0.;
+    return std::max(std::min((*this)[1]/p_perp(),1.0),-1.0);
+  }
+  double phi() const {
+    if((*this)[2]>0.) return acos(cosPhi());
+    else return -acos(cosPhi());
+  }
 
   double operator[](int i) const
   {

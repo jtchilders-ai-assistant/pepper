@@ -3,6 +3,7 @@
 
 #include "config.h"
 #include "mpi.h"
+#include <chrono>
 #include <iostream>
 #include <map>
 #include <string>
@@ -40,6 +41,8 @@ inline std::string blue {"\033[34m"};
 inline std::string magenta {"\033[35m"};
 inline std::string cyan {"\033[36m"};
 inline std::string reset {"\033[0m"};
+
+inline unsigned long long print_counter {0};
 
 void configure(const Settings&);
 
@@ -92,8 +95,8 @@ void print_right_facing_bee();
       break;                                                                   \
     did_warn = true;                                                           \
     if (Msg::verbosity >= Msg::Verbosity::warn) {                              \
-      println(Msg::yellow, "WARNING: ", Msg::reset, __VA_ARGS__);              \
-      println("Further such warnings will be suppressed.");                    \
+      println(Msg::yellow, "WARNING: ", Msg::reset, __VA_ARGS__,               \
+              " Further such warnings will be suppressed.");                   \
     }                                                                          \
   } while (false)
 
@@ -201,15 +204,19 @@ std::ostream& operator<<(std::ostream& o, const std::map<KeyT, ValueT>& m)
   return o;
 }
 
+std::ostream& operator<<(std::ostream&, std::chrono::milliseconds);
+
 // Cf. https://cppbyexample.com/just_print.html
 template <typename... Args> void print(const Args&... args)
 {
   (std::cerr << ... << args);
+  Msg::print_counter++;
 }
 
 template <typename... Args> void println(const Args&... args)
 {
   (std::cerr << ... << args) << "\n";
+  Msg::print_counter++;
 }
 
 #endif
