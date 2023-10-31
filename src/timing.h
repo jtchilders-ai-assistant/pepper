@@ -44,6 +44,7 @@ namespace Timing {
           Alpha_s,
         Rng,
       Hdf5_open,
+      Hdf5_init,
       Hdf5_close,
   };
 
