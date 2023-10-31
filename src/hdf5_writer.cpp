@@ -28,19 +28,19 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
       e_cms {s.e_cms},
       ew_alpha {sm.ew.alpha()}
 {
+  Timer timer;
 #if MPI_FOUND && H5_HAVE_PARALLEL
   INFO("Events will be written collectively in LHEH5 format to \"", filename, "\"");
   HighFive::FileAccessProps props;
   props.add(MPIOFileAccess {MPI_COMM_WORLD, MPI_INFO_NULL});
   props.add(MPIOCollectiveMetadata {});
-  Timer timer;
   file = std::make_unique<File>(filename, File::Overwrite, props);
-  timer.register_elapsed({Timing::Task::Hdf5_open});
   transfer_props.add(UseCollectiveIO {});
 #else
   INFO("Events will be written in LHEH5 format to \"", filename, "\"");
   file = std::make_unique<File>(path_with_rank_info(filename), File::Overwrite);
 #endif
+  timer.register_elapsed({Timing::Task::Hdf5_open});
 }
 
 void Hdf5_writer::initialise(const Process& proc,
