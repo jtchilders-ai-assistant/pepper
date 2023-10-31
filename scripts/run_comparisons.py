@@ -110,8 +110,8 @@ class PepperProcess:
       self.parsed_output = None
       self.thread_count = thread_count
 
-      if '-> e- e+' in self.config['process']:
-         self.config['collision_energy'] = 1000
+      # if '-> e- e+' in self.config['process']:
+      #    self.config['collision_energy'] = 1000
 
       if len(label) > 0:
          self.config['diagnostic_path'] += "/" + label
@@ -122,6 +122,8 @@ class PepperProcess:
 
       if self.dev_id >= 0:
          self.config_filename = self.config['diagnostic_path'] + f'/config{self.dev_id:03d}.ini'
+      else:
+         self.config_filename = self.config['diagnostic_path'] + f'/config.ini'
       
       # Generate the configuration file content
       config_file_content = '''[main]
@@ -325,7 +327,7 @@ diagnostic_path = {diagnostic_path}
       self.parsed_output = output
    
    def __str__(self):
-      return f"{self.proc_id} {self.config['process']} {self.thread_count} {self.config['batch_size']}"
+      return f"{self.proc_id} {self.config['process']} {self.thread_count} {self.config['batch_size']} {self.config['n_batches']}"
 
 
 class DeviceManager:
@@ -422,13 +424,96 @@ def run_multiple_kokkos_apps(process_strings: List[str],
    
    # populate process objects:
    for process_string in process_strings:
-      n_batches = 100
-      if 't tb g g g g g' in process_string:
-         n_batches = 10
-      elif 't tb g g g g' in process_string:
-         n_batches = 30
 
       for thread_count,batch_size in batch_sizes:
+         
+         if enable_cuda or enable_rocm or enable_xpu:
+            if 't tb g g g g g' in process_string:
+               n_batches = 25
+            elif 't tb g g g g' in process_string:
+               n_batches = 1e2
+            elif 't tb g g g' in process_string:
+               n_batches = 1e3
+            elif 't tb g g' in process_string:
+               n_batches = 10e3
+            elif 't tb g' in process_string:
+               n_batches = 15e3
+            elif 't tb' in process_string:
+               n_batches = 20e3
+            else:
+               logger.warn("no n_batches set for process: %s",process)
+
+            if thread_count >= 1024:
+               n_batches *= 0.9
+            if thread_count >= 2048:
+               n_batches *= 0.8
+            if thread_count >= 4096:
+               n_batches *= 0.7
+            if thread_count >= 8192:
+               n_batches *= 0.7
+            if thread_count >= 16384:
+               n_batches *= 0.6
+            if thread_count >= 32768:
+               n_batches *= 0.6
+            if thread_count >= 65536:
+               n_batches *= 0.5
+            if thread_count >= 131072:
+               n_batches *= 0.5
+            if thread_count >= 262144:
+               n_batches *= 0.5
+            if thread_count >= 524288:
+               n_batches *= 0.5
+            if thread_count >= 1048576:
+               n_batches *= 0.5
+
+         elif openmp:
+            
+            if 't tb g g g g g' in process_string:
+               n_batches = 25
+            elif 't tb g g g g' in process_string:
+               n_batches = 1e2
+            elif 't tb g g g' in process_string:
+               n_batches = 1e3
+            elif 't tb g g' in process_string:
+               n_batches = 5e3
+            elif 't tb g' in process_string:
+               n_batches = 10e3
+            elif 't tb' in process_string:
+               n_batches = 15e3
+            else:
+               logger.warn("no n_batches set for process: %s",process)
+
+            if batch_size >= 64:
+               n_batches *= 0.8
+            if batch_size >= 128:
+               n_batches *= 0.8
+            if batch_size >= 250:
+               n_batches *= 0.8
+            if batch_size >= 500:
+               n_batches *= 0.8
+            if batch_size >= 750:
+               n_batches *= 0.8
+            if batch_size >= 1000:
+               n_batches *= 0.8
+            if batch_size >= 2500:
+               n_batches *= 0.7
+            if batch_size >= 5000:
+               n_batches *= 0.7
+            if batch_size >= 7500:
+               n_batches *= 0.7
+            if batch_size >= 10000:
+               n_batches *= 0.7
+            if batch_size >= 15000:
+               n_batches *= 0.7
+            if batch_size >= 25000:
+               n_batches *= 0.6
+            if batch_size >= 35000:
+               n_batches *= 0.6
+            if batch_size >= 50000:
+               n_batches *= 0.5
+
+         n_batches = max(int(n_batches),10)
+         
          tmp_proc = PepperProcess(datalog.get_next_proc_id(),exec,label,
                                     openmp=openmp,
                                     cuda=enable_cuda,rocm=enable_rocm,xpu=enable_xpu,
