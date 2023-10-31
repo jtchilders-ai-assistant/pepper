@@ -70,6 +70,8 @@ std::string to_string(Task t)
     return "AlphaS";
   case Task::Rng:
     return "Random number generation";
+  case Task::Hdf5_open:
+    return "HDF5 open";
   case Task::Hdf5_close:
     return "HDF5 close";
   }

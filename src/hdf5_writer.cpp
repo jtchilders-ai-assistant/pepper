@@ -33,7 +33,9 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
   HighFive::FileAccessProps props;
   props.add(MPIOFileAccess {MPI_COMM_WORLD, MPI_INFO_NULL});
   props.add(MPIOCollectiveMetadata {});
+  Timer timer;
   file = std::make_unique<File>(filename, File::Overwrite, props);
+  timer.register_elapsed({Timing::Task::Hdf5_open});
   transfer_props.add(UseCollectiveIO {});
 #else
   INFO("Events will be written in LHEH5 format to \"", filename, "\"");
@@ -111,7 +113,7 @@ Hdf5_writer::~Hdf5_writer()
   // in RAM and the file system.
   timer.reset();
   file.reset();
-  register_duration({Task::Hdf5_close}, timer.elapsed());
+  timer.register_elapsed({Task::Hdf5_close});
 }
 
 void Hdf5_writer::write_header(const Process& proc,
