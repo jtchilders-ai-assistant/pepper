@@ -28,6 +28,7 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
       e_cms {s.e_cms},
       ew_alpha {sm.ew.alpha()}
 {
+  Timer timer;
 #if MPI_FOUND && H5_HAVE_PARALLEL
   INFO("Events will be written collectively in LHEH5 format to \"", filename, "\"");
   HighFive::FileAccessProps props;
@@ -39,6 +40,7 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
   INFO("Events will be written in LHEH5 format to \"", filename, "\"");
   file = std::make_unique<File>(path_with_rank_info(filename), File::Overwrite);
 #endif
+  timer.register_elapsed({Timing::Task::Hdf5_open});
 }
 
 void Hdf5_writer::initialise(const Process& proc,
@@ -111,7 +113,7 @@ Hdf5_writer::~Hdf5_writer()
   // in RAM and the file system.
   timer.reset();
   file.reset();
-  register_duration({Task::Hdf5_close}, timer.elapsed());
+  timer.register_elapsed({Task::Hdf5_close});
 }
 
 void Hdf5_writer::write_header(const Process& proc,
