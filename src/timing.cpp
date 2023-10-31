@@ -72,6 +72,8 @@ std::string to_string(Task t)
     return "Random number generation";
   case Task::Hdf5_open:
     return "HDF5 open";
+  case Task::Hdf5_init:
+    return "HDF5 init";
   case Task::Hdf5_close:
     return "HDF5 close";
   }
