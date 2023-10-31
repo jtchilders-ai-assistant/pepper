@@ -46,6 +46,7 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
 void Hdf5_writer::initialise(const Process& proc,
                              const Pdf_and_alpha_s& pdf_and_alphas)
 {
+  Timer timer;
   Citations::register_citation("HDF5-based LHE storage (LHEH5) v2",
                                "Hoeche:2019rti,Bothmann:2023ozs");
 
@@ -60,6 +61,7 @@ void Hdf5_writer::initialise(const Process& proc,
 #endif
   write_header(proc, pdf_and_alphas);
   initialised = true;
+  timer.register_elapsed({Timing::Task::Hdf5_init});
 }
 
 void Hdf5_writer::finalise(const MC_result& result)
