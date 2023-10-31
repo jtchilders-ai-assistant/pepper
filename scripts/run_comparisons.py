@@ -3,6 +3,7 @@ import argparse,logging
 import subprocess,time,os,glob,sys
 import pandas as pd
 import numpy as np
+import h5py as hp
 from typing import List,Tuple,Dict,Any
 logger = logging.getLogger(__name__)
 
@@ -38,6 +39,33 @@ processes = [
    # # "d db -> e- e+ g u ub d d db db"
 ]
 
+def extract_final_xs_hdf5(filename):
+   xs_mean = 0.
+   xs_sigma = 0.
+   if os.path.exists(filename):
+      try:
+         data = hp.File(filename)
+         xs_mean = data['generatedResult'][0]
+         xs_sigma = data['generatedResult'][1]
+         efficiency = data['generatedResult'][2]
+         cutEfficiency = data['generatedResult'][3]
+         unweightingEfficiency = data['generatedResult'][4]
+         n_trials = data['eventCounters'][0]
+         n_nonzero_after_cuts = data['eventCounters'][1]
+         n_nonzero = data['eventCounters'][2]
+      except:
+         print('failed to open file: ',filename)
+   return {
+      'xs_mean': xs_mean,
+      'xs_sigma': xs_sigma,
+      'efficiency': efficiency,
+      'cutEfficiency': cutEfficiency,
+      'unweightingEfficiency': unweightingEfficiency,
+      'n_trials': n_trials,
+      'n_nonzero_after_cuts': n_nonzero_after_cuts,
+      'n_nonzero': n_nonzero,
+      'HDF5 Filename': filename,
+   }
 
 class PepperProcess:
    def __init__(self,proc_id: int, 
@@ -261,6 +289,7 @@ diagnostic_path = {diagnostic_path}
          event_data_file = os.path.join(self.config['diagnostic_path'],"event_data.hdf5")
          event_data_size = os.path.getsize(event_data_file)
          output['event_data_size'] = event_data_size
+         output.update(extract_final_xs_hdf5(event_data_file))
          os.remove(event_data_file)
       except:
          logger.exception("failed to get file size for event data in job: %s",str(self))
