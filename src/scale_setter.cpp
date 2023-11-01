@@ -13,7 +13,7 @@ std::unique_ptr<Scale_setter> create_scale_setter(const std::string& spec)
     return std::make_unique<Fixed_scale_setter>(square(sm_properties::getInstance().hmass(Z)));
   }
   if (spec == "m_t^2") {
-    return std::make_unique<Fixed_scale_setter>(square(mass(TOP_QUARK)));
+    return std::make_unique<Fixed_scale_setter>(square(sm_properties::getInstance().hmass(TOP_QUARK)));
   }
   if (spec == "H_Tp^2") {
     return std::make_unique<Htp2_scale_setter>();

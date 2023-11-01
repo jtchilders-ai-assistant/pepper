@@ -609,7 +609,7 @@ MC_result Generator::generate_batches(int n_batches)
   }
 
   const double event_gen_time_per_event {progress_observer.elapsed_s() /
-                                         (n_batches * evt.batch_size())};
+                                         (n_batches * evt.host.batch_size)};
   INFO(" -> Time per event: ", event_gen_time_per_event, "s (",
        3600.0 / event_gen_time_per_event, " events per hour)");
 
