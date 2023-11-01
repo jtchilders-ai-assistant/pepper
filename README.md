@@ -87,3 +87,18 @@ PARTICULAR PURPOSE.  See the GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License along with
 this program.  If not, see [GNU licenses](https://www.gnu.org/licenses/).
+
+# Third party components
+
+The following components included in Pepper (or downloaded during configuration
+via CMake) are licensed under free or open source licenses. We wish to thank
+the contributors to those projects.
+
+- [HighFive - HDF5 header-only C++ Library](https://bluebrain.github.io/HighFive/)
+- [argparse](https://github.com/p-ranav/argparse)
+- [mINI](https://github.com/pulzed/mINI)
+- [VCL Vector Class Library](https://github.com/vectorclass/version2)
+- [zstr - A C++ ZLib wrapper](https://github.com/mateidavid/zstr)
+- [Bitmask](https://github.com/oliora/bitmask)
+- [Boost Histogram](https://www.boost.org/doc/libs/1_83_0/libs/histogram/doc/html/index.html)
+- [tree.hh - STL-like templated tree class](https://github.com/kpeeters/tree.hh/)
