@@ -7,13 +7,54 @@ import h5py as hp
 from typing import List,Tuple,Dict,Any
 logger = logging.getLogger(__name__)
 
+
+process_configs ={
+   'p p -> t tb': {
+      'process_file': '/projects/AtlasESP/data/pp_ttjets/pepper_data/tt0j.csv',
+      'n_batches': 50e3,
+      'pepper_cache': '/projects/AtlasESP/data/pp_ttjets/pepper_grids/tt+0j/pepper_cache',
+      'mu2': 'm_t^2',
+   },
+   'p p -> t tb j': {
+      'process_file': '/projects/AtlasESP/data/pp_ttjets/pepper_data/tt1j.csv',
+      'n_batches': 20e3,
+      'pepper_cache': '/projects/AtlasESP/data/pp_ttjets/pepper_grids/tt+1j/pepper_cache',
+      'mu2': 'm_t^2',
+   },
+   'p p -> t tb j j': {
+      'process_file': '/projects/AtlasESP/data/pp_ttjets/pepper_data/tt2j.csv',
+      'n_batches': 10e3,
+      'pepper_cache': '/projects/AtlasESP/data/pp_ttjets/pepper_grids/tt+2j/pepper_cache',
+      'mu2': 'm_t^2',
+   },
+   'p p -> t tb j j j': {
+      'process_file': '/projects/AtlasESP/data/pp_ttjets/pepper_data/tt3j.csv',
+      'n_batches': 1e3,
+      'pepper_cache': '/projects/AtlasESP/data/pp_ttjets/pepper_grids/tt+3j/pepper_cache',
+      'mu2': 'm_t^2',
+   },
+   'p p -> t tb j j j j': {
+      'process_file': '/projects/AtlasESP/data/pp_ttjets/pepper_data/tt4j.csv',
+      'n_batches': 1e3,
+      'pepper_cache': '/projects/AtlasESP/data/pp_ttjets/pepper_grids/tt+4j/pepper_cache',
+      'mu2': 'm_t^2',
+   }
+}
+
+
 processes = [
-   "g g -> t tb",
-   "g g -> t tb g",
-   "g g -> t tb g g",
-   "g g -> t tb g g g",
-   "g g -> t tb g g g g",
-   "g g -> t tb g g g g g",
+   'p p -> t tb',
+   'p p -> t tb j',
+   'p p -> t tb j j',
+   'p p -> t tb j j j',
+   'p p -> t tb j j j j',
+
+   # "g g -> t tb",
+   # "g g -> t tb g",
+   # "g g -> t tb g g",
+   # "g g -> t tb g g g",
+   # "g g -> t tb g g g g",
+   # "g g -> t tb g g g g g",
 
    # "d u  -> d u",
    # "g g  -> d d*",
@@ -74,11 +115,13 @@ class PepperProcess:
                 **kwargs: Dict[str, Any]) -> None:
       self.config = {
             'process': 'g g -> t tb g g',
+            'process_input_type': 'process',
             'batch_size': 256000,
             'n_batches': 100,
             'seed': 12345,
             'verbosity': 'info',
-            'collision_energy': 14000,
+            'collision_energy': 13000,
+            'mu2': 'm_t^2',
             'use_cached_results': True,
             'cache_path': os.environ.get('PEPPER_CACHE_PATH','/lus/gila/projects/atlas_aesp_CNDA/pepper/2023-10-06/pepper_cache'),
             'integrator': 'Chili(basic)',
@@ -94,6 +137,18 @@ class PepperProcess:
       self.cuda = cuda
       self.rocm = rocm
       self.xpu = xpu
+
+      self.process_string = kwargs['process']
+      if kwargs['process'] in process_configs:
+         proc_conf = process_configs[kwargs['process']]
+         if 'process_file' in proc_conf:
+            kwargs['process'] = proc_conf['process_file']
+            kwargs['process_input_type'] = 'process_file'
+         if 'pepper_cache' in proc_conf:
+            kwargs['cache_path'] = proc_conf['pepper_cache']
+         if 'mu2' in proc_conf:
+            kwargs['mu2'] = proc_conf['mu2']
+
       self.config.update(kwargs)
       self.config_filename = 'config.ini'
       self.stdout = ''
@@ -103,9 +158,6 @@ class PepperProcess:
       self.end_time = None
       self.parsed_output = None
       self.thread_count = thread_count
-
-      # if '-> e- e+' in self.config['process']:
-      #    self.config['collision_energy'] = 1000
 
       if len(label) > 0:
          self.config['diagnostic_path'] += "/" + label
@@ -121,13 +173,13 @@ class PepperProcess:
       
       # Generate the configuration file content
       config_file_content = '''[main]
-process = {process}
+{process_input_type} = {process}
 batch_size = {batch_size}
 n_batches = {n_batches}
 seed = {seed}
 collision_energy = {collision_energy}
 verbosity = {verbosity}
-mu2 = H_T^2/2
+mu2 = {mu2}
 
 [phase_space]
 use_cached_results = {use_cached_results}
@@ -138,17 +190,21 @@ integrator = {integrator}
 [events]
 output_path = {diagnostic_path}/event_data.hdf5
 
-[phase_space.chili]
-num_s_channels   = 99
-start_vegas_bins = 100
-max_vegas_bins   = 100
+
+[phase_space.optimisation]
+n_iter = 7
+n_nonzero_min = 30000
+n_nonzero_min_growth_factor = 1.44
+
+[phase_space.integration]
+n_iter = 3
+n_nonzero_min = 174000
+n_nonzero_min_growth_factor = 1
 
 [cuts]
-jets.pt_min = 30
-jets.nu_max = 5
+jets.pt_min = 20
+jets.nu_max = 5.0
 jets.dR_min = 0.4
-ll.m_min    = 66
-ll.m_max    = 116
 
 [dev]
 diagnostic_output_enabled = {diagnostic_output_enabled}
@@ -174,7 +230,7 @@ diagnostic_path = {diagnostic_path}
          subenv['OMP_PROC_BIND'] = 'spread'
          subenv['OMP_PLACES'] = 'threads'
       subenv['PEPPER_DATA_PATH'] = self.form_data_path
-      logger.info("launching pepper process '%s' / %d with dev_id: %d  directory: %s",self.config['process'],self.config['batch_size'],self.dev_id,self.config['diagnostic_path'])
+      logger.info("launching pepper process '%s' / %d with dev_id: %d  directory: %s",self.process_string,self.config['batch_size'],self.dev_id,self.config['diagnostic_path'])
       self.start_time = time.time()
       self.process = subprocess.Popen([self.exec, self.config_filename],env=subenv, 
                                       stdout=open(os.path.join(self.config['diagnostic_path'],'stdout.txt'),'w'),
@@ -238,12 +294,15 @@ diagnostic_path = {diagnostic_path}
          'Optimisation Runtime':          timers.loc[timers['Task'] == 'Optimisation','Duration [s]'].iloc[0],
          'Initialisation Runtime':        timers.loc[timers['Task'] == 'Initialisation','Duration [s]'].iloc[0],
          'HDF5 Close Runtime':            timers.loc[timers['Task'] == 'HDF5 close','Duration [s]'].iloc[0],
+         'HDF5 Open Runtime':             timers.loc[timers['Task'] == 'HDF5 open','Duration [s]'].iloc[0],
+         'HDF5 Init Runtime':             timers.loc[timers['Task'] == 'HDF5 init','Duration [s]'].iloc[0],
          'Unweighting Setup Runtime':     timers.loc[timers['Task'] == 'Unweighting setup','Duration [s]'].iloc[0],
          'EG Recursion':                  timers.loc[timers['Task'] == 'Recursion','Duration [s]'].iloc[0],
          'EG Output':                     timers.loc[timers['Task'] == 'Output','Duration [s]'].iloc[0],
          'EG PDF and AlphaS evaluation':  timers.loc[timers['Task'] == 'PDF and AlphaS evaluation','Duration [s]'].iloc[0],
          'EG Phase space':                timers.loc[timers['Task'] == 'Phase space','Duration [s]'].iloc[0],
-         'EG Output':                     timers.loc[timers['Task'] == 'Output','Duration [s]'].iloc[0],
+         'EG External State':             timers.loc[timers['Task'] == 'External state construction','Duration [s]'].iloc[0],
+         'EG RNG':                        timers.loc[timers['Task'] == 'Random number generation','Duration [s]'].iloc[0],
          'EG-R Calculate currents':       timers.loc[timers['Task'] == 'Calculate currents','Duration [s]'].iloc[0],
          'EG-R Momenta preparation':      timers.loc[timers['Task'] == 'Momenta preparation','Duration [s]'].iloc[0],
          'EG-R Currents preparation':     timers.loc[timers['Task'] == 'Currents preparation','Duration [s]'].iloc[0],
@@ -251,6 +310,14 @@ diagnostic_path = {diagnostic_path}
          'EG-R ME update':                timers.loc[timers['Task'] == 'ME update','Duration [s]'].iloc[0],
          'EG-R ME reset':                 timers.loc[timers['Task'] == 'ME reset','Duration [s]'].iloc[0],
          'EG-R IC reset':                 timers.loc[timers['Task'] == 'Internal currents reset','Duration [s]'].iloc[0],
+         'EG-PDF PDF':                    timers.loc[timers['Task'] == 'PDF','Duration [s]'].iloc[0],
+         'EG-PDF AlphaS':                 timers.loc[timers['Task'] == 'AlphaS','Duration [s]'].iloc[0],
+         'EG-O Filter non-zero':          timers.loc[timers['Task'] == 'Filter non-zero events','Duration [s]'].iloc[0],
+         'EG-O Pull non-zero':            timers.loc[timers['Task'] == 'Pull non-zero events','Duration [s]'].iloc[0],
+         'EG-O HDF5 write':               timers.loc[timers['Task'] == 'HDF5 write','Duration [s]'].iloc[0],
+         'EG-PS Fill Mom Weights':        timers.loc[timers['Task'] == 'Fill momenta and weights','Duration [s]'].iloc[0],
+         'EG-PS Update weights':          timers.loc[timers['Task'] == 'Update weights','Duration [s]'].iloc[0],
+         'EG-PS Cuts':                    timers.loc[timers['Task'] == 'Cuts','Duration [s]'].iloc[0],
          'CSV Timer Filename':            csv_filename,
       }
       try:
@@ -262,13 +329,14 @@ diagnostic_path = {diagnostic_path}
    def parse_output(self):
       # combine config and output info 
       output = {}
-
+      output['process_string'] = self.process_string
       output.update(self.config)
       output['proc_id'] = self.proc_id
       output["label"] = self.label
       output['run_time'] = self.duration
       output['return_code'] = self.return_code
       output['thread_count'] = self.thread_count
+      # parse timers.csv file
       try:
          timers_filename = glob.glob(self.config['diagnostic_path'] + "/*/timers.csv")
          if len(timers_filename) > 1:
@@ -280,7 +348,7 @@ diagnostic_path = {diagnostic_path}
          output.update(PepperProcess.read_timers_csv(timers_filename))
       except:
          logger.exception('failed to get timers.csv for %d',self.proc_id)
-      
+      # parse event data HDF5 file
       try:
          event_data_file = os.path.join(self.config['diagnostic_path'],"event_data.hdf5")
          event_data_size = os.path.getsize(event_data_file)
@@ -290,25 +358,6 @@ diagnostic_path = {diagnostic_path}
       except:
          logger.exception("failed to get file size for event data in job: %s",str(self))
          output['event_data_size'] = 0
-      
-      # parse final xs:
-      # Final cross section:
-      # 135.539 +- 16.9553 pb (12.5096 %)
-      # 118 of 26214400 events are non-zero (0.000450134 %)
-      try:
-         str_find = 'Final cross section:'
-         start_index = self.stderr.find(str_find) + len(str_find) + 1
-         end_index = self.stderr.find('pb',start_index)
-         substr = self.stderr[start_index:end_index]
-         parts = substr.split("+-")
-         output["cross_section"] = float(parts[0])
-         output["cross_section_uncertainty"] = float(parts[1])
-         if np.isnan(output["cross_section"]):
-            logger.error('%s: returned NAN cross-section',str(self))
-      except:
-         logger.warning('failed to get cross section for %d',self.proc_id)
-         output["cross_section"] = 0.
-         output["cross_section_uncertainty"] = 0.
       
       try:
          output['event_period'] = output['Event Generation Runtime'] / output['batch_size'] / output['n_batches']
@@ -321,7 +370,7 @@ diagnostic_path = {diagnostic_path}
       self.parsed_output = output
    
    def __str__(self):
-      return f"{self.proc_id} {self.config['process']} {self.thread_count} {self.config['batch_size']} {self.config['n_batches']}"
+      return f"{self.proc_id} {self.process_string} {self.thread_count} {self.config['batch_size']} {self.config['n_batches']}"
 
 
 class DeviceManager:
@@ -367,7 +416,7 @@ class DataLogger:
          self.dataframe = pd.concat([self.dataframe, new_row], ignore_index=True)
 
       # Write the updated dataframe to the CSV file
-      self.dataframe.sort_values(by=['process','batch_size'],inplace=True)
+      self.dataframe.sort_values(by=['process_string','batch_size'],inplace=True)
       self.dataframe.to_csv(self.filename, index=False)
    
    def remove_duplicates(self,proc_list):
@@ -395,7 +444,6 @@ class DataLogger:
       
       return pruned_list
 
-
 def run_multiple_kokkos_apps(process_strings: List[str], 
                              batch_sizes: List[Tuple[int, int]],
                              exec: str,
@@ -421,92 +469,7 @@ def run_multiple_kokkos_apps(process_strings: List[str],
 
       for thread_count,batch_size in batch_sizes:
          
-         if enable_cuda or enable_rocm or enable_xpu:
-            if 't tb g g g g g' in process_string:
-               n_batches = 25
-            elif 't tb g g g g' in process_string:
-               n_batches = 1e2
-            elif 't tb g g g' in process_string:
-               n_batches = 1e3
-            elif 't tb g g' in process_string:
-               n_batches = 10e3
-            elif 't tb g' in process_string:
-               n_batches = 15e3
-            elif 't tb' in process_string:
-               n_batches = 20e3
-            else:
-               logger.warn("no n_batches set for process: %s",process)
-
-            if thread_count >= 1024:
-               n_batches *= 0.9
-            if thread_count >= 2048:
-               n_batches *= 0.8
-            if thread_count >= 4096:
-               n_batches *= 0.7
-            if thread_count >= 8192:
-               n_batches *= 0.7
-            if thread_count >= 16384:
-               n_batches *= 0.6
-            if thread_count >= 32768:
-               n_batches *= 0.6
-            if thread_count >= 65536:
-               n_batches *= 0.5
-            if thread_count >= 131072:
-               n_batches *= 0.5
-            if thread_count >= 262144:
-               n_batches *= 0.5
-            if thread_count >= 524288:
-               n_batches *= 0.5
-            if thread_count >= 1048576:
-               n_batches *= 0.5
-
-         elif openmp:
-            
-            if 't tb g g g g g' in process_string:
-               n_batches = 25
-            elif 't tb g g g g' in process_string:
-               n_batches = 1e2
-            elif 't tb g g g' in process_string:
-               n_batches = 1e3
-            elif 't tb g g' in process_string:
-               n_batches = 5e3
-            elif 't tb g' in process_string:
-               n_batches = 10e3
-            elif 't tb' in process_string:
-               n_batches = 15e3
-            else:
-               logger.warn("no n_batches set for process: %s",process)
-
-            if batch_size >= 64:
-               n_batches *= 0.8
-            if batch_size >= 128:
-               n_batches *= 0.8
-            if batch_size >= 250:
-               n_batches *= 0.8
-            if batch_size >= 500:
-               n_batches *= 0.8
-            if batch_size >= 750:
-               n_batches *= 0.8
-            if batch_size >= 1000:
-               n_batches *= 0.8
-            if batch_size >= 2500:
-               n_batches *= 0.7
-            if batch_size >= 5000:
-               n_batches *= 0.7
-            if batch_size >= 7500:
-               n_batches *= 0.7
-            if batch_size >= 10000:
-               n_batches *= 0.7
-            if batch_size >= 15000:
-               n_batches *= 0.7
-            if batch_size >= 25000:
-               n_batches *= 0.6
-            if batch_size >= 35000:
-               n_batches *= 0.6
-            if batch_size >= 50000:
-               n_batches *= 0.5
-
-         n_batches = max(int(n_batches),10)
+         n_batches = get_n_batches(process_string,batch_size,enable_cuda or enable_rocm or enable_xpu)
          
          tmp_proc = PepperProcess(datalog.get_next_proc_id(),exec,label,
                                     openmp=openmp,
@@ -548,7 +511,7 @@ def run_multiple_kokkos_apps(process_strings: List[str],
          for process in running_processes:
             is_done, results = process.check(run_limit)
             if is_done:
-               done_process_string = process.config['process']
+               done_process_string = process.process_string
                logger.info("%25s exited with %5d and ran for %5f seconds",str(process),results[2],process.duration)
                if results[2] != 0:
                   print(results[1])
@@ -577,7 +540,7 @@ def run_multiple_kokkos_apps(process_strings: List[str],
       for process in running_processes:
          is_done, results = process.check(run_limit)
          if is_done:
-            done_process_string = process.config['process']
+            done_process_string = process.process_string
             logger.info("%15s exited with %5d and ran for %5f seconds",str(process),results[2],process.duration)
             logger.info("completed %5d out of %5d processes.",len(completed_processes),len(pepper_procs))
             completed_processes.append(results)
@@ -661,6 +624,99 @@ def main():
    run_multiple_kokkos_apps(processes,batch_sizes,args.exec,args.concur, args.run_limit, 
                             args.cuda,args.openmp,args.rocm,args.xpu,args.output,
                             args.retry,args.skip_done,args.label)
+
+
+
+def get_n_batches(process_string,batch_size,on_gpu):
+   n_jets = process_string.count(" j")
+   if on_gpu:
+      if   n_jets == 5:
+         n_batches = 25
+      elif n_jets == 4:
+         n_batches = 1e2
+      elif n_jets == 3:
+         n_batches = 1e3
+      elif n_jets == 2:
+         n_batches = 10e3
+      elif n_jets == 1:
+         n_batches = 15e3
+      elif n_jets == 0:
+         n_batches = 20e3
+      else:
+         logger.warn("no n_batches set for process: %s",process_string)
+
+      if batch_size >= 1024:
+         n_batches *= 0.9
+      if batch_size >= 2048:
+         n_batches *= 0.8
+      if batch_size >= 4096:
+         n_batches *= 0.7
+      if batch_size >= 8192:
+         n_batches *= 0.7
+      if batch_size >= 16384:
+         n_batches *= 0.6
+      if batch_size >= 32768:
+         n_batches *= 0.6
+      if batch_size >= 65536:
+         n_batches *= 0.5
+      if batch_size >= 131072:
+         n_batches *= 0.5
+      if batch_size >= 262144:
+         n_batches *= 0.5
+      if batch_size >= 524288:
+         n_batches *= 0.5
+      if batch_size >= 1048576:
+         n_batches *= 0.5
+
+   else:
+      
+      if   n_jets == 5:
+         n_batches = 25
+      elif n_jets == 4:
+         n_batches = 1e2
+      elif n_jets == 3:
+         n_batches = 1e3
+      elif n_jets == 2:
+         n_batches = 5e3
+      elif n_jets == 1:
+         n_batches = 10e3
+      elif n_jets == 0:
+         n_batches = 15e3
+      else:
+         logger.warn("no n_batches set for process: %s",process_string)
+
+      if batch_size >= 64:
+         n_batches *= 0.8
+      if batch_size >= 128:
+         n_batches *= 0.8
+      if batch_size >= 250:
+         n_batches *= 0.8
+      if batch_size >= 500:
+         n_batches *= 0.8
+      if batch_size >= 750:
+         n_batches *= 0.8
+      if batch_size >= 1000:
+         n_batches *= 0.8
+      if batch_size >= 2500:
+         n_batches *= 0.7
+      if batch_size >= 5000:
+         n_batches *= 0.7
+      if batch_size >= 7500:
+         n_batches *= 0.7
+      if batch_size >= 10000:
+         n_batches *= 0.7
+      if batch_size >= 15000:
+         n_batches *= 0.7
+      if batch_size >= 25000:
+         n_batches *= 0.6
+      if batch_size >= 35000:
+         n_batches *= 0.6
+      if batch_size >= 50000:
+         n_batches *= 0.5
+
+   n_batches = max(int(n_batches),10)
+   
+   return n_batches
 
 
 
