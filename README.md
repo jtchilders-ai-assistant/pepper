@@ -71,3 +71,19 @@ For both `<PACKAGE>_ROOT` and `<PACKAGE>_DISABLED` options,
 and must be given case-sensitively,
 i.e. `HepMC3_ROOT` is correct,
 while `HEPMC3_ROOT` is incorrect and will have no effect.
+
+# Copyright
+
+Copyright (C) 2023 The Pepper Collaboration
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE.  See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with
+this program.  If not, see [GNU licenses](https://www.gnu.org/licenses/).
