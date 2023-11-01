@@ -217,7 +217,7 @@ struct sm_properties {
 
   inline void set_mass(Ptcl_num p, double m) noexcept
   {
-    INFO(string_from_particle(p), " mass = ", m);
+    INFO(" -> ", string_from_particle(p), " mass = ", m);
     H_MASSES[std::abs(p)] = m;
     Kokkos::deep_copy(MASSES,H_MASSES);
   }

@@ -3,6 +3,7 @@
 #include "helicity_configurations.h"
 #include "print.h"
 #include "process.h"
+#include "timing.h"
 
 #include <array>
 #include <iomanip>
@@ -58,10 +59,23 @@ Event_handle::Event_handle(const Process& proc_group,
   device = host;
 }
 
+Event_handle::~Event_handle()
+{
+  using namespace Timing;
+  register_duration(
+      {Task::Event_generation, Task::Output, Task::Filter_nonzero_events},
+      filter_nonzero_events_duration);
+  register_duration(
+      {Task::Event_generation, Task::Output, Task::Pull_nonzero_events},
+      pull_nonzero_events_duration);
+}
+
 void Event_handle::pull_nonzero_events_from_device() {
   Kokkos::Profiling::pushRegion(__func__);
   // zero out host side arrays
   detail::configure_momentum_storage(host);
+
+  Timer timer;
 
   // 1. count number of non-zero MEs
   int num_nonzero = n_nonzero();
@@ -106,6 +120,9 @@ void Event_handle::pull_nonzero_events_from_device() {
     }
   }, num_elements);
 
+  filter_nonzero_events_duration += timer.elapsed();
+  timer.reset();
+
   // 4. create a subview of the host-side objects and copy the device-side buffers into them
   // const auto h_me2 = Kokkos::subview(host.me2,Kokkos::make_pair(0,num_nonzero));
   // Kokkos::deep_copy(h_me2,d_buffer_me2);
@@ -119,6 +136,8 @@ void Event_handle::pull_nonzero_events_from_device() {
   copy_buffer_2d<double>(d_buffer_px,host.px,num_nonzero);
   copy_buffer_2d<double>(d_buffer_py,host.py,num_nonzero);
   copy_buffer_2d<double>(d_buffer_pz,host.pz,num_nonzero);
+
+  pull_nonzero_events_duration += timer.elapsed();
   
   Kokkos::Profiling::popRegion();
 }

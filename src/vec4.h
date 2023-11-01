@@ -62,6 +62,16 @@ struct Scl_vec4 : std::array<double, 4> {
     return 0.5*Kokkos::log(p_plus()/p_minus());
   }
   KOKKOS_INLINE_FUNCTION
+  double cosPhi() const {
+    if(p_perp()==0) return 0.;
+    return Kokkos::max(Kokkos::min((*this)[1]/p_perp(),1.0),-1.0);
+  }
+  KOKKOS_INLINE_FUNCTION
+  double phi() const {
+    if((*this)[2]>0.) return Kokkos::acos(cosPhi());
+    else return -Kokkos::acos(cosPhi());
+  }
+  KOKKOS_INLINE_FUNCTION
   double vec3_abs() const {
     return Kokkos::sqrt(vec3_abs2());
   }

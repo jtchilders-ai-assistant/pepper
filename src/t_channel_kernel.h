@@ -155,7 +155,7 @@ void t_channel_fill_momenta_and_weights_kernel(const event_data& evt,
   int irn {0};
 
   double S = e_cms*e_cms;
-  double rtS(Kokkos::sqrt(S)), pt2max(S/4), nnoj{static_cast<double>(m_type)};
+  double rtS(Kokkos::sqrt(S)), pt2max(S/4), nnoj {1};
   double weight {2*M_PI/S};
   Vec4 psum {0.,0.,0.,0.};
   for (size_t j{0}; j<2; ++j) {
@@ -190,12 +190,10 @@ void t_channel_fill_momenta_and_weights_kernel(const event_data& evt,
       weight*=2.*M_PI;
 
       double sinhy(Kokkos::sinh(y)), coshy(Kokkos::sqrt(1+sinhy*sinhy));
-      /* double _pt(Kokkos::sqrt(pt2)), mt(Kokkos::sqrt(pt2+ms[i])); */
-      double _pt(Kokkos::sqrt(pt2));
-      //Vec4 tmp
-      pt2 = (Vec4 {0.,_pt*Kokkos::cos(phi),_pt*Kokkos::sin(phi),0.} - psum2 ).p_perp2();
+      double _pt(Kokkos::sqrt(pt2)), ref(psum.phi());;
+      pt2 = (Vec4 {0.,_pt*Kokkos::cos(phi+ref),_pt*Kokkos::sin(phi+ref),0.} - psum2 ).p_perp2();
       double mt(Kokkos::sqrt(pt2+ms[i]));
-      Vec4 p_i {mt*coshy,_pt*Kokkos::cos(phi),_pt*Kokkos::sin(phi),mt*sinhy};
+      Vec4 p_i {mt*coshy,_pt*Kokkos::cos(phi+ref),_pt*Kokkos::sin(phi+ref),mt*sinhy};
       p_i -= psum2;
       psum += p_i;
       evt.e(ii, i)  = p_i[0];
@@ -209,7 +207,6 @@ void t_channel_fill_momenta_and_weights_kernel(const event_data& evt,
   if (m_type == 2) {
     const double _s {(rtS - psum.abs2()) * (rtS - psum.abs2())};
     const double smin {cuts().ll_m2_min};
-    /* const double smax {cuts.ll_m2_max}; */
     m2 = MassivePropMomenta(smprops.mass(Z), smprops.width(Z), smin, _s, evt.r(ii, irn++));
     weight /= 2. * M_PI * MassivePropWeight(smprops.mass(Z), smprops.width(Z), smin, _s, m2);
   }

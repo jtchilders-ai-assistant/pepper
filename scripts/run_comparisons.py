@@ -47,20 +47,14 @@ def extract_final_xs_hdf5(filename):
          data = hp.File(filename)
          xs_mean = data['generatedResult'][0]
          xs_sigma = data['generatedResult'][1]
-         efficiency = data['generatedResult'][2]
-         cutEfficiency = data['generatedResult'][3]
-         unweightingEfficiency = data['generatedResult'][4]
-         n_trials = data['eventCounters'][0]
-         n_nonzero_after_cuts = data['eventCounters'][1]
-         n_nonzero = data['eventCounters'][2]
+         n_trials = data['runStatistics'][0]
+         n_nonzero_after_cuts = data['runStatistics'][1]
+         n_nonzero = data['runStatistics'][2]
       except:
          print('failed to open file: ',filename)
    return {
       'xs_mean': xs_mean,
       'xs_sigma': xs_sigma,
-      'efficiency': efficiency,
-      'cutEfficiency': cutEfficiency,
-      'unweightingEfficiency': unweightingEfficiency,
       'n_trials': n_trials,
       'n_nonzero_after_cuts': n_nonzero_after_cuts,
       'n_nonzero': n_nonzero,

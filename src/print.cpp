@@ -1,6 +1,9 @@
 #include "print.h"
 #include "settings.h"
 #include "system.h"
+
+#include <iomanip>
+#include <optional>
 #include <unistd.h>
 
 using namespace Msg;
@@ -130,4 +133,41 @@ void Msg::print_right_facing_bee()
   println(R"(   \\//)");
   println(" -<", yellow, "(((", reset, "°)");
   println("   ´´´");
+}
+
+// adapted from https://stackoverflow.com/a/58127222
+std::ostream& operator<<(std::ostream& os, std::chrono::milliseconds ms)
+{
+  using namespace std::chrono;
+  using days = duration<int, std::ratio<86400>>;
+  auto d = duration_cast<days>(ms);
+  ms -= d;
+  auto h = duration_cast<hours>(ms);
+  ms -= h;
+  auto m = duration_cast<minutes>(ms);
+  ms -= m;
+  auto s = duration_cast<seconds>(ms);
+  ms -= s;
+
+  std::optional<int> fs_count;
+  switch (os.precision()) {
+  case 3:
+    fs_count = duration_cast<milliseconds>(ms).count();
+    break;
+  }
+
+  char fill = os.fill('0');
+  if (d.count())
+    os << d.count() << "d ";
+  if (d.count() || h.count())
+    os << std::setw(2) << h.count() << "h ";
+  if (d.count() || h.count() || m.count())
+    os << std::setw(d.count() || h.count() ? 2 : 1) << m.count() << "min ";
+  os << std::setw(d.count() || h.count() || m.count() ? 2 : 1) << s.count();
+  if (fs_count.has_value())
+    os << "." << std::setw(os.precision()) << fs_count.value();
+  os << "s";
+
+  os.fill(fill);
+  return os;
 }

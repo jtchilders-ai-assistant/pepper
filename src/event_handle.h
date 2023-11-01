@@ -36,6 +36,7 @@ class Event_handle {
 public:
   Event_handle(const Process&, const Helicity_settings&, long batch_size,
              int n_phase_space_random_numbers);
+  ~Event_handle();
 
   Event_handle(const Event_handle& rhs){device = rhs.device; host = rhs.host; };
   Event_handle& operator=(const Event_handle& rhs) {device= rhs.device;host=rhs.host; return (*this); };
@@ -186,6 +187,10 @@ public:
   // pull_nonzero_events_from_device. Note that momenta, weights and squared
   // matrix elements are always considered to be required.
   Event_data_components required_nonzero_event_data_components;
+
+private:
+  mutable double filter_nonzero_events_duration {0.0};
+  mutable double pull_nonzero_events_duration {0.0};
 };
 
 namespace detail {

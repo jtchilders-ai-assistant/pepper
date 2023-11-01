@@ -6,6 +6,12 @@ set(PEPPER_COMMON_TARGET_PROPERTIES
   CXX_EXTENSIONS OFF
 )
 
+if (CLANG_TIDY_ENABLED)
+  set(PEPPER_COMMON_TARGET_PROPERTIES ${PEPPER_COMMON_TARGET_PROPERTIES}
+    CXX_CLANG_TIDY "${CLANG_TIDY_COMMAND}"
+  )
+endif()
+
 set(PEPPER_LIB_SOURCES
   bitmask/bitmask.h
   blockgen_legacy/color.cpp
@@ -96,6 +102,8 @@ set(PEPPER_LIB_SOURCES
   t_channel_kernel.h
   timing.h
   timing.cpp
+  progress.h
+  progress.cpp
   tree/tree.h
   unweighter.h
   unweighter.cpp

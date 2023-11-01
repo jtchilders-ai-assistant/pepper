@@ -38,6 +38,10 @@ std::string to_string(Task t)
     return "Update weights";
   case Task::Output:
     return "Output";
+  case Task::Filter_nonzero_events:
+    return "Filter non-zero events";
+  case Task::Pull_nonzero_events:
+    return "Pull non-zero events";
   case Task::Hdf5_write:
     return "HDF5 write";
   case Task::Recursion:
@@ -68,6 +72,10 @@ std::string to_string(Task t)
     return "AlphaS";
   case Task::Rng:
     return "Random number generation";
+  case Task::Hdf5_open:
+    return "HDF5 open";
+  case Task::Hdf5_init:
+    return "HDF5 init";
   case Task::Hdf5_close:
     return "HDF5 close";
   }

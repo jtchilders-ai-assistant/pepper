@@ -28,6 +28,7 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
       e_cms {s.e_cms},
       ew_alpha {sm.ew.alpha()}
 {
+  Timer timer;
 #if MPI_FOUND && H5_HAVE_PARALLEL
   INFO("Events will be written collectively in LHEH5 format to \"", filename, "\"");
   HighFive::FileAccessProps props;
@@ -39,11 +40,13 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
   INFO("Events will be written in LHEH5 format to \"", filename, "\"");
   file = std::make_unique<File>(path_with_rank_info(filename), File::Overwrite);
 #endif
+  timer.register_elapsed({Timing::Task::Hdf5_open});
 }
 
 void Hdf5_writer::initialise(const Process& proc,
                              const Pdf_and_alpha_s& pdf_and_alphas)
 {
+  Timer timer;
   Citations::register_citation("HDF5-based LHE storage (LHEH5) v2",
                                "Hoeche:2019rti,Bothmann:2023ozs");
 
@@ -58,33 +61,29 @@ void Hdf5_writer::initialise(const Process& proc,
 #endif
   write_header(proc, pdf_and_alphas);
   initialised = true;
+  timer.register_elapsed({Timing::Task::Hdf5_init});
 }
 
 void Hdf5_writer::finalise(const MC_result& result)
 {
-  {
-    const auto data = std::array<double, 5> {
-        result.mean(), result.stddev(), result.efficiency(),
-        result.cut_efficiency(), result.unweighting_efficiency()};
+  // write generated cross section result
+  const auto result_data =
+      std::array<double, 2> {result.mean(), result.stddev()};
+  auto result_data_set = file->createDataSet<double>(
+      "generatedResult", DataSpace::From(result_data));
+  result_data_set.write(result_data, transfer_props);
+  const std::vector<std::string> result_keys {"xSection", "error"};
+  result_data_set.createAttribute("properties", result_keys);
 
-    auto data_set =
-        file->createDataSet<double>("generatedResult", DataSpace::From(data));
-    data_set.write(data, transfer_props);
-    const std::vector<std::string> keys {"xSection", "error", "efficiency",
-                                        "cutEfficiency",
-                                        "unweightingEfficiency"};
-    data_set.createAttribute("properties", keys);
-  }
-
-  {
-    const auto data = std::array<long, 3> {
-        result.n_trials, result.n_nonzero_after_cuts, result.n_nonzero};
-    auto data_set = 
-        file->createDataSet<long>("eventCounters", DataSpace::From(data));
-    data_set.write(data, transfer_props);
-    const std::vector<std::string> keys {"nTrials", "nNonzeroAfterCuts", "nNonzero"};
-    data_set.createAttribute("properties", keys);
-  }
+  // write run statistics
+  const auto stats_data = std::array<long, 3> {
+      result.n_trials, result.n_nonzero_after_cuts, result.n_nonzero};
+  auto stats_data_set =
+      file->createDataSet<long>("runStatistics", DataSpace::From(stats_data));
+  stats_data_set.write(stats_data, transfer_props);
+  const std::vector<std::string> stats_keys {"trials", "nonzeroAfterCuts",
+                                             "nonzero"};
+  stats_data_set.createAttribute("properties", stats_keys);
 }
 
 void Hdf5_writer::set_expected_n_nonzero_per_batch(double n_nonzero)
@@ -116,7 +115,7 @@ Hdf5_writer::~Hdf5_writer()
   // in RAM and the file system.
   timer.reset();
   file.reset();
-  register_duration({Task::Hdf5_close}, timer.elapsed());
+  timer.register_elapsed({Task::Hdf5_close});
 }
 
 void Hdf5_writer::write_header(const Process& proc,

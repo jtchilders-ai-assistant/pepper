@@ -1,10 +1,10 @@
 #include "generator.h"
 #include "config.h"
-#include "floating_point_comparisons.h"
 #include "mpi.h"
 #include "paths.h"
 #include "print.h"
 #include "process_integrator.h"
+#include "progress.h"
 #include "settings.h"
 #include "shuffle_z_direction.h"
 #include "timing.h"
@@ -134,36 +134,33 @@ void Generator::find_active_helicity_configurations()
 
       _hel_conf.precalculate_all_external_states(_evt);
       std::vector<double> me2(_hel_conf.n_helicities(), 0.0);
-      double me2_max {0.0};
       for (_hel_conf.reset(_evt);
            _hel_conf.advance(_evt, proc.helicity_mask());) {
         proc.reset_me2(_evt);
         perform_colour_sum(_evt, _hel_conf);
         _evt.pull_me2_from_device();
         me2[_evt.host.hel_conf_idx(0)] = _evt.host.me2(0);
-        me2_max = std::max(me2_max, std::abs(_evt.host.me2(0)));
       }
-      DEBUG("ME2_max = ", me2_max);
 
       for (size_t i {0}; i < me2.size(); ++i) {
-        if (Msg::verbosity >= Msg::Verbosity::debug) {
+        if (Mpi::is_main_rank() && Msg::verbosity >= Msg::Verbosity::debug) {
           print(MARK_DEBUG, " - ", std::setw(3), i, " (");
           for (int p {0}; p < evt.host.n_ptcl; ++p) {
             print(calculate_helicity(i, p));
           }
           print(") = ", std::setw(12), std::left, me2[i], std::right);
         }
-        if (almost_zero(me2[i], 1e-18 * me2_max)) {
+        if (me2[i] == 0.0) {
           // Configure the *proper* helicity configurations object to ignore
           // this helicity configuration since the corresponding colour-summed
           // ME evaluates to zero.
           proc.set_helicity_enabled(i, false);
-          if (Msg::verbosity >= Msg::Verbosity::debug) {
+          if (Mpi::is_main_rank() && Msg::verbosity >= Msg::Verbosity::debug) {
             println(" -> disabled");
           }
         }
         else {
-          if (Msg::verbosity >= Msg::Verbosity::debug) {
+          if (Mpi::is_main_rank() && Msg::verbosity >= Msg::Verbosity::debug) {
             println();
           }
         }
@@ -239,7 +236,7 @@ void Generator::optimise_event_generation()
   Kokkos::Profiling::pushRegion(__func__);
 
   VERBOSE("");
-  STATUS("Optimise event generation ...");
+  STATUS("Optimise event sampling ...");
 
   proc.start_optimisation();
 
@@ -247,7 +244,9 @@ void Generator::optimise_event_generation()
   double n_nonzero_min {ps_settings.optimisation.n_nonzero_min};
   n_nonzero_min = rescaled_n_nonzero_min(static_cast<int>(n_nonzero_min));
 
-  Timer timer;
+  Progress::Optimisation_observer progress_observer {
+      ps_settings.optimisation.n_iter,
+      ps_settings.optimisation.n_nonzero_min_growth_factor};
   for (int n_iter {0}; n_iter < ps_settings.optimisation.n_iter ||
                        !proc.training_has_saturated();
        n_iter++) {
@@ -296,10 +295,8 @@ void Generator::optimise_event_generation()
 
     proc.stop_iteration();
 
-    INFO("Step ", n_iter + 1, "/", ps_settings.optimisation.n_iter, ": ",
-         proc.result);
-
-    output_integration_info(timer);
+    progress_observer.print_info(proc.result, n_iter + 1);
+    print_integration_info(progress_observer.elapsed_s());
 
     n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
     if (ps_settings.helicity_integrator_enabled &&
@@ -335,7 +332,9 @@ void Generator::setup_and_optimise_event_unweighting()
   double n_nonzero_min {ps_settings.integration.n_nonzero_min};
   n_nonzero_min = rescaled_n_nonzero_min(static_cast<int>(n_nonzero_min));
 
-  Timer timer;
+  Progress::Optimisation_observer progress_observer {
+      ps_settings.integration.n_iter,
+      ps_settings.integration.n_nonzero_min_growth_factor};
   for (int n_iter {0};
        n_iter < ps_settings.integration.n_iter || !integrator.has_saturated();
        n_iter++) {
@@ -369,10 +368,8 @@ void Generator::setup_and_optimise_event_unweighting()
 
     proc.stop_iteration();
 
-    INFO("Step ", n_iter + 1, "/", ps_settings.integration.n_iter, ": ",
-         proc.result);
-
-    output_integration_info(timer);
+    progress_observer.print_info(proc.result, n_iter + 1);
+    print_integration_info(progress_observer.elapsed_s());
 
     n_nonzero_min *= ps_settings.integration.n_nonzero_min_growth_factor;
 
@@ -410,7 +407,7 @@ int Generator::rescaled_n_nonzero_min(int n_nonzero_min) const
   return n_nonzero_min;
 }
 
-void Generator::output_integration_info(const Timer& timer) const
+void Generator::print_integration_info(double elapsed_s) const
 {
   Kokkos::Profiling::pushRegion(__func__);
   if (Mpi::is_main_rank()) {
@@ -420,7 +417,7 @@ void Generator::output_integration_info(const Timer& timer) const
       if (res.mean() != 0.0)
 	rel_unc = res.stddev() / res.mean();
       if (Msg::verbosity > Msg::Verbosity::info) {
-	std::cerr << "  -> " << proc[idx].uid() << " " << Msg::green
+	std::cerr << " -> " << proc[idx].uid() << " " << Msg::green
 		  << res.mean() << " +- " << res.stddev() << " pb" << Msg::reset
 		  << " (" << rel_unc * 100.0 << " %"
 		  << ")\n";
@@ -433,7 +430,7 @@ void Generator::output_integration_info(const Timer& timer) const
     const auto oldprecision = std::cout.precision(15);
     std::cout << "sum_w: " << proc.result.sum
               << ", sum_w2: " << proc.result.sum2
-              << ", time elapsed: " << timer.elapsed() << " s"
+              << ", time elapsed: " << elapsed_s << " s"
               << ", n_nonzero: " << proc.result.n_nonzero
               << " of " << proc.result.n_trials << "\n";
     std::cout.precision(oldprecision);
@@ -466,9 +463,8 @@ MC_result Generator::generate_batches(int n_batches)
   proc.ps_generator().reset_rng();
 
   Kokkos::Profiling::pushRegion(std::string(__func__) + "::batch-loop");
-  for (int b {0}, n_zero_batches_since_last_event_output {0},
-       print_interval {1};
-       b < n_batches; ++b) {
+  Progress::Event_generation_observer progress_observer {n_batches, 1.0};
+  for (int b {0}, n_zero_batches_since_last_write {0}; b < n_batches; ++b) {
 
     Kokkos::Profiling::pushRegion(std::string("batch_") + std::to_string(b));
     fill_rng(evt);
@@ -530,9 +526,8 @@ MC_result Generator::generate_batches(int n_batches)
         // into account here also, by adding
         // n_zero_batches_since_last_event_output * batch_size to calculate
         // n_batch.
-        const int n_trials {(1 + n_zero_batches_since_last_event_output) *
-                            batch_size};
-        n_zero_batches_since_last_event_output = 0;
+        const int n_trials {(1 + n_zero_batches_since_last_write) * batch_size};
+        n_zero_batches_since_last_write = 0;
 
         // Now the weights are correct and we can pass the event batch data to
         // the write.
@@ -564,7 +559,7 @@ MC_result Generator::generate_batches(int n_batches)
       else {
         // We could not pass an all-zero-weight event batch to the event
         // writer, remember this for a correct weight normalisation later.
-        n_zero_batches_since_last_event_output++;
+        n_zero_batches_since_last_write++;
         if (b == n_batches - 1) {
           // We do not want to end with an all-zero batch, as this would break
           // the normalisation of our event writeout. So, try again.
@@ -575,25 +570,18 @@ MC_result Generator::generate_batches(int n_batches)
       write_events_duration += timer.elapsed();
       Kokkos::Profiling::popRegion(); // end event-writer
     }
-    if ((b + 1) % print_interval == 0) {
-      INFO("batch: ", b+1," of ", n_batches,"\n",result);
-      if (b + 1 == 10 * print_interval)
-        print_interval *= 10;
-    }
+    progress_observer.print_info(result, b + 1);
     Kokkos::Profiling::popRegion(); // end batch_N
   }
   Kokkos::Profiling::popRegion(); // end batch_loop
 
   Kokkos::Profiling::pushRegion("batch-finalize");
 
-  result.all_mpi_sum();
-  if (Mpi::n_ranks() > 1 && Mpi::is_main_rank()) {
-    INFO("Final cross section for all nodes:");
+  if (Mpi::n_ranks() > 1) {
+    result.all_mpi_sum();
+    STATUS("Report event generation results for all nodes ...");
+    INFO(result);
   }
-  else {
-    INFO("Final cross section:");
-  }
-  INFO(result);
 
   if (event_writer)
     event_writer->finalise(result);
@@ -609,17 +597,23 @@ MC_result Generator::generate_batches(int n_batches)
     if (result.n_nonzero_after_cuts > 0)
       unw_eff = result.n_nonzero / double(result.n_nonzero_after_cuts);
 
-    VERBOSE("-> phase-space efficiency: ", ps_eff * 100.0, " %");
+    VERBOSE(" -> phase-space efficiency: ", ps_eff * 100.0, " %");
     if (proc.unweighter().enabled()) {
-      VERBOSE("-> unweighting efficiency: ", unw_eff * 100.0, " %");
-      VERBOSE("-> no. of overweight events: ", evt.host.n_overweight());
-      VERBOSE("-> max. overweight: ", evt.host.max_overweight());
+      VERBOSE(" -> unweighting efficiency: ", unw_eff * 100.0, " %");
+      VERBOSE(" -> no. of overweight events: ", evt.host.n_overweight());
+      VERBOSE(" -> max. overweight: ", evt.host.max_overweight());
     }
     double kish {result.kish_sample_size()};
-    VERBOSE("-> Kish sample size: ", kish, " (",
+    VERBOSE(" -> Kish sample size: ", kish, " (",
             kish / result.n_nonzero * 100.0, " %)");
-    VERBOSE("Done");
   }
+
+  const double event_gen_time_per_event {progress_observer.elapsed_s() /
+                                         (n_batches * evt.host.batch_size)};
+  INFO(" -> Time per event: ", event_gen_time_per_event, "s (",
+       3600.0 / event_gen_time_per_event, " events per hour)");
+
+  VERBOSE("Done");
 
   Kokkos::Profiling::popRegion(); // end batch-finalize
   Kokkos::Profiling::popRegion(); // end __func__

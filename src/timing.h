@@ -26,6 +26,8 @@ namespace Timing {
           Momenta_and_weights,
           Update_weights,
         Output,
+          Filter_nonzero_events,
+          Pull_nonzero_events,
           Hdf5_write,
         Recursion,
           Momenta_preparation,
@@ -41,6 +43,8 @@ namespace Timing {
           Pdf,
           Alpha_s,
         Rng,
+      Hdf5_open,
+      Hdf5_init,
       Hdf5_close,
   };
 
