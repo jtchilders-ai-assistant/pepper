@@ -80,12 +80,13 @@ void Event_handle::pull_nonzero_events_from_device() {
   // 1. count number of non-zero MEs
   int num_nonzero = n_nonzero();
 
-    
   // 2. Create Device-side buffers that are sized to the number of non-zero MEs.
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_me2(Kokkos::ViewAllocateWithoutInitializing("buffer_me2"),num_nonzero);
+  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_mu2(Kokkos::ViewAllocateWithoutInitializing("buffer_mu2"),num_nonzero);
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_w(Kokkos::ViewAllocateWithoutInitializing("buffer_w"),num_nonzero);
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_alpha_s(Kokkos::ViewAllocateWithoutInitializing("buffer_alpha_s"),num_nonzero);
   Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_active_lc_conf_idx(Kokkos::ViewAllocateWithoutInitializing("buffer_active_lc_conf_idx"),num_nonzero);
+  Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_flav_channels(Kokkos::ViewAllocateWithoutInitializing("buffer_flav_channels"),num_nonzero);
 
   Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_e(Kokkos::ViewAllocateWithoutInitializing("buffer_e"),num_nonzero,host.e.extent(1));
   Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_px(Kokkos::ViewAllocateWithoutInitializing("buffer_px"),num_nonzero,host.px.extent(1));
@@ -100,21 +101,22 @@ void Event_handle::pull_nonzero_events_from_device() {
   // shared counter that returns sum
   Kokkos::parallel_reduce("copy_nonzero_events_on_device",devdata.w.extent(0), KOKKOS_LAMBDA(const int& i, int& sum) {
     if(devdata.w(i) != 0 && devdata.me2(i) != 0) {
-      // non-zero index is same for all threads 
+      // non-zero index is same for all threads
       unsigned int idx = Kokkos::atomic_fetch_add(&counter(),1);
       if(idx<d_buffer_w.extent(0)) { // just a sanity check
         d_buffer_w(idx) = devdata.w(i);
         d_buffer_me2(idx) = devdata.me2(i);
+        d_buffer_mu2(idx) = devdata.mu2(i);
         d_buffer_alpha_s(idx) = devdata.alpha_s(i);
         d_buffer_active_lc_conf_idx(idx) = devdata.active_lc_conf_idx(i);
-        
+        d_buffer_flav_channels(idx) = devdata.flav_channels(i);
         for(unsigned int j=0;j<d_buffer_e.extent(1);++j){
           d_buffer_e(idx,j)  = devdata.e(i,j);
           d_buffer_px(idx,j) = devdata.px(i,j);
           d_buffer_py(idx,j) = devdata.py(i,j);
           d_buffer_pz(idx,j) = devdata.pz(i,j);
         }
-        
+
       }
       sum++;
     }
@@ -127,10 +129,11 @@ void Event_handle::pull_nonzero_events_from_device() {
   // const auto h_me2 = Kokkos::subview(host.me2,Kokkos::make_pair(0,num_nonzero));
   // Kokkos::deep_copy(h_me2,d_buffer_me2);
   copy_buffer_1d<double>(d_buffer_me2,host.me2,num_nonzero);
+  copy_buffer_1d<double>(d_buffer_mu2,host.mu2,num_nonzero);
   copy_buffer_1d<double>(d_buffer_w,host.w,num_nonzero);
   copy_buffer_1d<double>(d_buffer_alpha_s,host.alpha_s,num_nonzero);
   copy_buffer_1d<int>(d_buffer_active_lc_conf_idx,host.active_lc_conf_idx,num_nonzero);
-  
+  copy_buffer_1d<int>(d_buffer_flav_channels,host.flav_channels,num_nonzero);
 
   copy_buffer_2d<double>(d_buffer_e, host.e, num_nonzero);
   copy_buffer_2d<double>(d_buffer_px,host.px,num_nonzero);
@@ -138,7 +141,7 @@ void Event_handle::pull_nonzero_events_from_device() {
   copy_buffer_2d<double>(d_buffer_pz,host.pz,num_nonzero);
 
   pull_nonzero_events_duration += timer.elapsed();
-  
+
   Kokkos::Profiling::popRegion();
 }
 
