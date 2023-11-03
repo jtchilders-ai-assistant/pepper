@@ -7,36 +7,39 @@ import h5py as hp
 from typing import List,Tuple,Dict,Any
 logger = logging.getLogger(__name__)
 
-
+pepper_data = '/projects/AtlasESP/data/pp_ttjets/pepper_data'
+# pepper_data = '/home/jchilders/pepper_data'
+# pepper_grids = '/home/jchilders/pepper_grids'
+pepper_grids = '/projects/AtlasESP/data/pp_ttjets/pepper_grids'
 process_configs ={
    'p p -> t tb': {
-      'process_file': '/projects/AtlasESP/data/pp_ttjets/pepper_data/tt0j.csv',
+      'process_file': pepper_data + '/tt0j.csv',
       'n_batches': 50e3,
-      'pepper_cache': '/projects/AtlasESP/data/pp_ttjets/pepper_grids/tt+0j/pepper_cache',
+      'pepper_cache': pepper_grids + '/tt+0j/pepper_cache',
       'mu2': 'm_t^2',
    },
    'p p -> t tb j': {
-      'process_file': '/projects/AtlasESP/data/pp_ttjets/pepper_data/tt1j.csv',
+      'process_file': pepper_data + '/tt1j.csv',
       'n_batches': 20e3,
-      'pepper_cache': '/projects/AtlasESP/data/pp_ttjets/pepper_grids/tt+1j/pepper_cache',
+      'pepper_cache': pepper_grids + '/tt+1j/pepper_cache',
       'mu2': 'm_t^2',
    },
    'p p -> t tb j j': {
-      'process_file': '/projects/AtlasESP/data/pp_ttjets/pepper_data/tt2j.csv',
+      'process_file': pepper_data + '/tt2j.csv',
       'n_batches': 10e3,
-      'pepper_cache': '/projects/AtlasESP/data/pp_ttjets/pepper_grids/tt+2j/pepper_cache',
+      'pepper_cache': pepper_grids + '/tt+2j/pepper_cache',
       'mu2': 'm_t^2',
    },
    'p p -> t tb j j j': {
-      'process_file': '/projects/AtlasESP/data/pp_ttjets/pepper_data/tt3j.csv',
+      'process_file': pepper_data + '/tt3j.csv',
       'n_batches': 1e3,
-      'pepper_cache': '/projects/AtlasESP/data/pp_ttjets/pepper_grids/tt+3j/pepper_cache',
+      'pepper_cache': pepper_grids + '/tt+3j/pepper_cache',
       'mu2': 'm_t^2',
    },
    'p p -> t tb j j j j': {
-      'process_file': '/projects/AtlasESP/data/pp_ttjets/pepper_data/tt4j.csv',
+      'process_file': pepper_data + '/tt4j.csv',
       'n_batches': 1e3,
-      'pepper_cache': '/projects/AtlasESP/data/pp_ttjets/pepper_grids/tt+4j/pepper_cache',
+      'pepper_cache': pepper_grids + '/tt+4j/pepper_cache',
       'mu2': 'm_t^2',
    }
 }
@@ -654,19 +657,19 @@ def get_n_batches(process_string,batch_size,on_gpu):
       if batch_size >= 8192:
          n_batches *= 0.7
       if batch_size >= 16384:
-         n_batches *= 0.6
+         n_batches *= 0.7
       if batch_size >= 32768:
-         n_batches *= 0.6
+         n_batches *= 0.8
       if batch_size >= 65536:
-         n_batches *= 0.5
+         n_batches *= 0.8
       if batch_size >= 131072:
-         n_batches *= 0.5
+         n_batches *= 0.8
       if batch_size >= 262144:
-         n_batches *= 0.5
+         n_batches *= 0.8
       if batch_size >= 524288:
-         n_batches *= 0.5
+         n_batches *= 0.9
       if batch_size >= 1048576:
-         n_batches *= 0.5
+         n_batches *= 0.9
 
    else:
       
