@@ -5,12 +5,15 @@ import pandas as pd
 import numpy as np
 import h5py as hp
 from typing import List,Tuple,Dict,Any
+import socket
+hostname = socket.gethostname()
 logger = logging.getLogger(__name__)
 
-pepper_data = '/projects/AtlasESP/data/pp_ttjets/pepper_data'
-# pepper_data = '/home/jchilders/pepper_data'
-# pepper_grids = '/home/jchilders/pepper_grids'
-pepper_grids = '/projects/AtlasESP/data/pp_ttjets/pepper_grids'
+base = '/projects/AtlasESP/data/pp_ttjets' # JLSE
+if 'hopper' in hostname:
+   base = '/tmp' # H100
+pepper_data = base + '/pepper_data'
+pepper_grids = base + '/pepper_grids'
 process_configs ={
    'p p -> t tb': {
       'process_file': pepper_data + '/tt0j.csv',
@@ -41,16 +44,52 @@ process_configs ={
       'n_batches': 1e3,
       'pepper_cache': pepper_grids + '/tt+4j/pepper_cache',
       'mu2': 'm_t^2',
+   },
+   'p p -> Z': {
+      'process_file': pepper_data + '/z0j.csv',
+      'n_batches': 50e3,
+      'pepper_cache': pepper_grids + '/Z+0j/pepper_cache',
+      'mu2': 'm_Z^2',
+   },
+   'p p -> Z j': {
+      'process_file': pepper_data + '/z1j.csv',
+      'n_batches': 20e3,
+      'pepper_cache': pepper_grids + '/Z+1j/pepper_cache',
+      'mu2': 'm_Z^2',
+   },
+   'p p -> Z j j': {
+      'process_file': pepper_data + '/z2j.csv',
+      'n_batches': 10e3,
+      'pepper_cache': pepper_grids + '/Z+2j/pepper_cache',
+      'mu2': 'm_Z^2',
+   },
+   'p p -> Z j j j': {
+      'process_file': pepper_data + '/z3j.csv',
+      'n_batches': 1e3,
+      'pepper_cache': pepper_grids + '/Z+3j/pepper_cache',
+      'mu2': 'm_Z^2',
+   },
+   'p p -> Z j j j j': {
+      'process_file': pepper_data + '/z4j.csv',
+      'n_batches': 1e3,
+      'pepper_cache': pepper_grids + '/Z+4j/pepper_cache',
+      'mu2': 'm_Z^2',
    }
 }
 
 
 processes = [
-   'p p -> t tb',
-   'p p -> t tb j',
-   'p p -> t tb j j',
-   'p p -> t tb j j j',
-   'p p -> t tb j j j j',
+   # 'p p -> t tb',
+   # 'p p -> t tb j',
+   # 'p p -> t tb j j',
+   # 'p p -> t tb j j j',
+   # 'p p -> t tb j j j j',
+
+   'p p -> Z',
+   'p p -> Z j',
+   'p p -> Z j j',
+   'p p -> Z j j j',
+   'p p -> Z j j j j',
 
    # "g g -> t tb",
    # "g g -> t tb g",
@@ -74,13 +113,11 @@ processes = [
 
    # "d db -> u ub s sb c cb",
 
-   # "d db -> e- e+ g",
-   # "d db -> e- e+ d db",
-   # "d db -> e- e+ g d db",
-   # "d db -> e- e+ d d db db",
-   # # "d db -> e- e+ g d d db db",
-   # # "d db -> e- e+ u ub d d db db",
-   # # "d db -> e- e+ g u ub d d db db"
+   # "u ub -> e- e+",
+   # "u ub -> e- e+ g",
+   # "u ub -> e- e+ g g",
+   # "u ub -> e- e+ g g g",
+   # "u ub -> e- e+ g g g g",
 ]
 
 def extract_final_xs_hdf5(filename):
@@ -142,6 +179,7 @@ class PepperProcess:
       self.xpu = xpu
 
       self.process_string = kwargs['process']
+      self.process_formatted_string = self.process_string.replace(' ','_').replace('->','')
       if kwargs['process'] in process_configs:
          proc_conf = process_configs[kwargs['process']]
          if 'process_file' in proc_conf:
@@ -162,6 +200,9 @@ class PepperProcess:
       self.parsed_output = None
       self.thread_count = thread_count
 
+      if 'hopper' in hostname:
+         self.config['diagnostic_path'] += '_h100'
+      self.config["diagnostic_path"] += "/" + self.process_formatted_string
       if len(label) > 0:
          self.config['diagnostic_path'] += "/" + label
       self.config['diagnostic_path'] += "/" + ("%05d" % proc_id)
@@ -183,6 +224,7 @@ seed = {seed}
 collision_energy = {collision_energy}
 verbosity = {verbosity}
 mu2 = {mu2}
+max_overweight_xs_contribution = 0.01
 
 [phase_space]
 use_cached_results = {use_cached_results}
@@ -632,6 +674,8 @@ def main():
 
 def get_n_batches(process_string,batch_size,on_gpu):
    n_jets = process_string.count(" j")
+   n_gluons = process_string.count(" g")
+   n_jets += n_gluons
    if on_gpu:
       if   n_jets == 5:
          n_batches = 25
