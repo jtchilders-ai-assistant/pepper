@@ -47,7 +47,7 @@ private:
   void print_integration_info(double elapsed_s) const;
 
   // warm-up helpers
-  int rescaled_n_nonzero_min(int n_nonzero_min) const;
+  double rescaled_n_nonzero_min(double n_nonzero_min) const;
 
   // event-generation helpers
   void evaluate_points(Event_data&);
