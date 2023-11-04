@@ -6,12 +6,14 @@ import numpy as np
 import h5py as hp
 from typing import List,Tuple,Dict,Any
 import socket
-hostname = socket.gethostname()
+hostname = socket.getfqdn()
 logger = logging.getLogger(__name__)
 
 base = '/projects/AtlasESP/data/pp_ttjets' # JLSE
 if 'hopper' in hostname:
    base = '/tmp' # H100
+if 'americas' in hostname:
+   base = '/lus/gila/projects/atlas_aesp_CNDA/pepper/2023-10-27'
 pepper_data = base + '/pepper_data'
 pepper_grids = base + '/pepper_grids'
 process_configs ={
