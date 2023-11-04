@@ -102,3 +102,4 @@ the contributors to those projects.
 - [Bitmask](https://github.com/oliora/bitmask)
 - [Boost Histogram](https://www.boost.org/doc/libs/1_83_0/libs/histogram/doc/html/index.html)
 - [tree.hh - STL-like templated tree class](https://github.com/kpeeters/tree.hh/)
+- [doctest.h - the lightest feature-rich C++ single-header testing framework for unit tests and TDD](https://github.com/doctest)
