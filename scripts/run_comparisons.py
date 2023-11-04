@@ -85,18 +85,18 @@ processes = [
    # 'p p -> t tb j j j',
    # 'p p -> t tb j j j j',
 
-   'p p -> Z',
-   'p p -> Z j',
-   'p p -> Z j j',
-   'p p -> Z j j j',
-   'p p -> Z j j j j',
+   # 'p p -> Z',
+   # 'p p -> Z j',
+   # 'p p -> Z j j',
+   # 'p p -> Z j j j',
+   # 'p p -> Z j j j j',
 
-   # "g g -> t tb",
-   # "g g -> t tb g",
-   # "g g -> t tb g g",
-   # "g g -> t tb g g g",
-   # "g g -> t tb g g g g",
-   # "g g -> t tb g g g g g",
+   "g g -> t tb",
+   "g g -> t tb g",
+   "g g -> t tb g g",
+   "g g -> t tb g g g",
+   "g g -> t tb g g g g",
+   "g g -> t tb g g g g g",
 
    # "d u  -> d u",
    # "g g  -> d d*",
@@ -673,8 +673,9 @@ def main():
 
 
 def get_n_batches(process_string,batch_size,on_gpu):
-   n_jets = process_string.count(" j")
-   n_gluons = process_string.count(" g")
+   outgoing_string = process_string[process_string.find('->')+2:]
+   n_jets = outgoing_string.count(" j")
+   n_gluons = outgoing_string.count(" g")
    n_jets += n_gluons
    if on_gpu:
       if   n_jets == 5:
@@ -690,7 +691,7 @@ def get_n_batches(process_string,batch_size,on_gpu):
       elif n_jets == 0:
          n_batches = 20e3
       else:
-         logger.warn("no n_batches set for process: %s",process_string)
+         logger.warning("gpu: no n_batches set for process: %s",process_string)
 
       if batch_size >= 1024:
          n_batches *= 0.9
@@ -730,7 +731,7 @@ def get_n_batches(process_string,batch_size,on_gpu):
       elif n_jets == 0:
          n_batches = 15e3
       else:
-         logger.warn("no n_batches set for process: %s",process_string)
+         logger.warning("cpu: no n_batches set for process: %s",process_string)
 
       if batch_size >= 64:
          n_batches *= 0.8
