@@ -9,13 +9,15 @@ import socket
 hostname = socket.getfqdn()
 logger = logging.getLogger(__name__)
 
-base = '/projects/AtlasESP/data/pp_ttjets' # JLSE
+base = '/projects/AtlasESP/data/multiprocess' # JLSE
 if 'hopper' in hostname:
    base = '/tmp' # H100
 if 'americas' in hostname:
    base = '/lus/gila/projects/atlas_aesp_CNDA/pepper/2023-10-27'
 pepper_data = base + '/pepper_data'
 pepper_grids = base + '/pepper_grids'
+if 'ftm.alcf' in hostname:
+   os.environ["PEPPER_DATA_PATH"] = "/projects/AtlasESP/data/multiprocess/pepper_data"
 process_configs ={
    'p p -> t tb': {
       'process_file': pepper_data + '/tt0j.csv',
@@ -76,6 +78,12 @@ process_configs ={
       'n_batches': 1e3,
       'pepper_cache': pepper_grids + '/Z+4j/pepper_cache',
       'mu2': 'm_Z^2',
+   },
+   'p p -> Z j j j j j': {
+      'process_file': pepper_data + '/z5j.csv',
+      'n_batches': 1e3,
+      'pepper_cache': pepper_grids + '/Z+5j/pepper_cache',
+      'mu2': 'm_Z^2',
    }
 }
 
@@ -87,18 +95,19 @@ processes = [
    # 'p p -> t tb j j j',
    # 'p p -> t tb j j j j',
 
-   # 'p p -> Z',
-   # 'p p -> Z j',
-   # 'p p -> Z j j',
-   # 'p p -> Z j j j',
-   # 'p p -> Z j j j j',
+   'p p -> Z',
+   'p p -> Z j',
+   'p p -> Z j j',
+   'p p -> Z j j j',
+   'p p -> Z j j j j',
+   'p p -> Z j j j j j',
 
-   "g g -> t tb",
-   "g g -> t tb g",
-   "g g -> t tb g g",
-   "g g -> t tb g g g",
-   "g g -> t tb g g g g",
-   "g g -> t tb g g g g g",
+   # "g g -> t tb",
+   # "g g -> t tb g",
+   # "g g -> t tb g g",
+   # "g g -> t tb g g g",
+   # "g g -> t tb g g g g",
+   # "g g -> t tb g g g g g",
 
    # "d u  -> d u",
    # "g g  -> d d*",
@@ -651,6 +660,11 @@ def main():
    #  can be larger to save on data motion. 
    #  For GPUs, I expect these values to be identical
 
+   if not os.path.exists(os.environ["PEPPER_DATA_PATH"]):
+      logger.error("PEPPER_DATA_PATH not set")
+      sys.exit(1)
+   else:
+      logger.info("PEPPER_DATA_PATH set to %s",os.environ["PEPPER_DATA_PATH"])
    # for CUDA
    if args.cuda or args.rocm or args.xpu:
       batch_sizes = [ (2 ** i, 2 ** i) for i in range(7,21)]
