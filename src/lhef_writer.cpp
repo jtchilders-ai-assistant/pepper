@@ -13,6 +13,7 @@
 #include "utilities.h"
 
 #include "HepMC3/LHEFAttributes.h"
+#include <random>
 
 enum class Lhef_particle_status {
   incoming = -1,
@@ -110,21 +111,28 @@ void Lhef_writer::finalise(const MC_result&)
   lhef_writer.reset();
 }
 
-void Lhef_writer::write_n(const Event_data& evt, int n,
-                          const MC_result& mc_result, int n_nonzero,
-                          int n_trials, const Process& proc)
+void Lhef_writer::write_n(const Event_data& evt, int n, const MC_result&,
+                          int n_nonzero, int n_trials, const Process& proc)
 {
-  long i_nonzero {static_cast<int>(mc_result.n_nonzero - n_nonzero)};
+  // To ensure proper normalization of the total cross section, the "trials"
+  // needs to be evenly distributed over all the events in the batch.
+  // Otherwise, when events are rejected the total cross section will be modified.
+  size_t trials_add = n_trials / n_nonzero;
+  std::vector<size_t> trials_remainder(n_nonzero, 0);
+  for(size_t i = 0; i < n_trials-trials_add*n_nonzero; ++i) {
+    trials_remainder[i] = 1;
+  }
+  std::random_device device;
+  std::mt19937 gen(device());
+  std::shuffle(trials_remainder.begin(), trials_remainder.end(), gen);
+
+  size_t remainder_idx = 0;
   for (int i {0}; i < n; ++i) {
 
     if (evt.w(i) == 0.0)
       continue;
 
-    // The first (non-zero) event absorbs reports via its "trials" the number
-    // of events that have been zero, all other will just set "trials" to 1.
-    const auto n_evt_trials {(i_nonzero == mc_result.n_nonzero - n_nonzero)
-      ? 1 + n_trials - n_nonzero
-        : 1};
+    const auto n_evt_trials = trials_add + trials_remainder[remainder_idx++];
     lhef_writer->hepeup.ntries = n_evt_trials;
 
     lhef_writer->hepeup.resize(evt.n_ptcl());
@@ -179,7 +187,6 @@ void Lhef_writer::write_n(const Event_data& evt, int n,
     lhef_writer->hepeup.heprup =  &(lhef_writer->heprup);
     lhef_writer->writeEvent();
 
-    i_nonzero++;
     n_written++;
   }
 }

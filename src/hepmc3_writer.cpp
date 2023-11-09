@@ -14,6 +14,7 @@
 
 #include "HepMC3/GenParticle.h"
 #include "HepMC3/GenVertex.h"
+#include <random>
 
 enum class Hepmc3_particle_status {
   undefined = 0,
@@ -106,8 +107,20 @@ void Hepmc3_writer::write_n(const Event_data& evt, int n,
                             const MC_result& mc_result, int n_nonzero,
                             int n_trials, const Process& proc)
 {
+  // To ensure proper normalization of the total cross section, the "trials"
+  // needs to be evenly distributed over all the events in the batch.
+  // Otherwise, when events are rejected the total cross section will be modified.
+  size_t trials_add = n_trials / n_nonzero;
+  std::vector<size_t> trials_remainder(n_nonzero, 0);
+  for(size_t i = 0; i < n_trials-trials_add*n_nonzero; ++i) {
+    trials_remainder[i] = 1;
+  }
+  std::random_device device;
+  std::mt19937 gen(device());
+  std::shuffle(trials_remainder.begin(), trials_remainder.end(), gen);
+
+  size_t remainder_idx = 0;
   const int batch_size {evt.batch_size()};
-  long i_nonzero {static_cast<int>(mc_result.n_nonzero - n_nonzero)};
   for (int i {0}; i < n; ++i) {
 
     if (evt.w(i) == 0.0)
@@ -116,11 +129,7 @@ void Hepmc3_writer::write_n(const Event_data& evt, int n,
     GenEvent gen_evt {gen_run_info, Units::GEV, Units::MM};
     gen_evt.set_event_number(n_written);
 
-    // The first (non-zero) event absorbs reports via its "trials" the number
-    // of events that have been zero, all other will just set "trials" to 1.
-    const auto n_evt_trials {(i_nonzero == mc_result.n_nonzero - n_nonzero)
-                                 ? 1 + n_trials - n_nonzero
-                                 : 1};
+    const auto n_evt_trials = trials_add + trials_remainder[remainder_idx++];
 
     gen_evt.weights() = {evt.w(i) * evt.me2(i),
                          static_cast<double>(n_evt_trials)};
@@ -232,7 +241,6 @@ void Hepmc3_writer::write_n(const Event_data& evt, int n,
 
     ascii_writer->write_event(gen_evt);
 
-    i_nonzero++;
     n_written++;
   }
 }
