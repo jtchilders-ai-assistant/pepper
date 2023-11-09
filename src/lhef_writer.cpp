@@ -111,9 +111,8 @@ void Lhef_writer::finalise(const MC_result&)
   lhef_writer.reset();
 }
 
-void Lhef_writer::write_n(const Event_data& evt, int n,
-                          const MC_result& mc_result, int n_nonzero,
-                          int n_trials, const Process& proc)
+void Lhef_writer::write_n(const Event_data& evt, int n, const MC_result&,
+                          int n_nonzero, int n_trials, const Process& proc)
 {
   // To ensure proper normalization of the total cross section, the "trials"
   // needs to be evenly distributed over all the events in the batch.
