@@ -266,11 +266,16 @@ void Hdf5_writer::write_n(const Event_data& evt, int n, const MC_result&,
     // To ensure proper normalization of the total cross section, the "trials"
     // needs to be evenly distributed over all the events in the batch.
     // Otherwise, when events are rejected the total cross section will be modified.
+    // TODO: reduce duplication of this trials remainder treatment between this
+    // and other writers (e.g. by moving the implementation to the common base
+    // class)
     size_t trials_add = (n_trials + n_zero_events) / n_nonzero;
     std::vector<size_t> trials_remainder(n_nonzero, 0);
     for(size_t i = 0; i < n_trials-trials_add*n_nonzero; ++i) {
       trials_remainder[i] = 1;
     }
+    // TODO: remove non-determinism of trial remainder treatment by using the
+    // global rng instead of creating a new one here with random device seeding
     std::random_device device;
     std::mt19937 gen(device());
     std::shuffle(trials_remainder.begin(), trials_remainder.end(), gen);
