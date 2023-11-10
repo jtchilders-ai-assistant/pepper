@@ -271,9 +271,10 @@ void Hdf5_writer::write_n(const Event_data& evt, int n, const MC_result&,
     // class)
     size_t trials_add = (n_trials + n_zero_events) / n_nonzero;
     std::vector<size_t> trials_remainder(n_nonzero, 0);
-    for(size_t i = 0; i < n_trials-trials_add*n_nonzero; ++i) {
+    for (size_t i = 0; i < (n_trials + n_zero_events) - trials_add * n_nonzero; ++i) {
       trials_remainder[i] = 1;
     }
+    n_zero_events = 0;
     // TODO: remove non-determinism of trial remainder treatment by using the
     // global rng instead of creating a new one here with random device seeding
     std::random_device device;
@@ -287,7 +288,6 @@ void Hdf5_writer::write_n(const Event_data& evt, int n, const MC_result&,
         continue;
 
       const auto n_evt_trials = trials_add + trials_remainder[remainder_idx++];
-      n_zero_events = 0;
 
       // The start index in the particle
       const auto ptcl_start_idx {(n_written_across_all_ranks + evt_cache.size()) *
