@@ -67,6 +67,7 @@ if (HepMC3_FOUND)
   add_subdirectory(extern/zstr)
 endif()
 
+include(CMake/FetchProcessData.cmake)
 include(CMake/ConfigureBuildType.cmake)
 
 include_directories(.)
