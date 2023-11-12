@@ -6,7 +6,7 @@ project(Pepper
   )
 set(DOI xx.xx/zenodo.xx)
 set(PEPPER_INSPIRE_TEXKEY Bothmann:2021nch)
-set(RELEASE_DATE 2023-xx-xx)
+set(RELEASE_DATE 2023-11-13)
 
 # options to disable optional external packages
 option(CUDA_DISABLED   "Disables CUDA support."   FALSE)
