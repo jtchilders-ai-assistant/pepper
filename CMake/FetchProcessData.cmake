@@ -2,7 +2,7 @@ include(FetchContent)
 message(CHECK_START "Making sure process data is available (download and extract if necessary)")
 FetchContent_Declare(
   process_data
-  URL        https://www.theorie.physik.uni-goettingen.de/~max.knobbe/pepper_data/for_taylor/pepper_data.tar.gz
+  URL        https://zenodo.org/records/10116719/files/pepper_data.tar.gz?download=1
   URL_HASH   MD5=9ba9f3469874c0b9b40c4bf2f57aaf54
   SOURCE_DIR data
   DOWNLOAD_EXTRACT_TIMESTAMP true
