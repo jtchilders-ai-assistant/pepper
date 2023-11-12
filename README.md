@@ -14,7 +14,7 @@ because both Pepper and a bee hive embrace parallelism and efficiency.
         ´´´
 ````
 
-Configuring the project requires `CMake` v3.22.1,
+Configuring the project requires `CMake` v3.17.0,
 `git` and a compiler supporting C++17.
 
 To configure:
