@@ -1,3 +1,8 @@
+// This file is part of the portable parton-level event generator Pepper.
+// Copyright (C) 2023 The Pepper Collaboration
+// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Please respect the MCnet academic usage guidelines, see GUIDELINES.
+
 #ifndef PEPPER_GENERATOR_H
 #define PEPPER_GENERATOR_H
 
@@ -42,7 +47,7 @@ private:
   void print_integration_info(double elapsed_s) const;
 
   // warm-up helpers
-  int rescaled_n_nonzero_min(int n_nonzero_min) const;
+  double rescaled_n_nonzero_min(double n_nonzero_min) const;
 
   // event-generation helpers
   void evaluate_points(Event_data&);

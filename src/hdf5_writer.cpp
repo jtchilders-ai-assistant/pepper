@@ -1,3 +1,8 @@
+// This file is part of the portable parton-level event generator Pepper.
+// Copyright (C) 2023 The Pepper Collaboration
+// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Please respect the MCnet academic usage guidelines, see GUIDELINES.
+
 #include "hdf5_writer.h"
 #include "citations.h"
 #include "config.h"
@@ -11,6 +16,7 @@
 #include "timing.h"
 
 #include <array>
+#include <random>
 
 // Sherpa might expect us to use a single process, which we emulate by labelling
 // all processes with the same index ("1"), and adding a single proc to the
@@ -244,9 +250,8 @@ void Hdf5_writer::write_header(const Process& proc,
       .createAttribute("properties", ptcl_data_keys);
 }
 
-void Hdf5_writer::write_n(const Event_data& evt, int n,
-                          const MC_result& mc_result, int n_nonzero,
-                          int n_trials, const Process& proc)
+void Hdf5_writer::write_n(const Event_data& evt, int n, const MC_result&,
+                          int n_nonzero, int n_trials, const Process& proc)
 {
   assert(initialised);
 
@@ -258,19 +263,31 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
     n_zero_events += n_trials;
   }
   else {
-    long i_nonzero {static_cast<int>(mc_result.n_nonzero - n_nonzero)};
+    // To ensure proper normalization of the total cross section, the "trials"
+    // needs to be evenly distributed over all the events in the batch.
+    // Otherwise, when events are rejected the total cross section will be modified.
+    // TODO: reduce duplication of this trials remainder treatment between this
+    // and other writers (e.g. by moving the implementation to the common base
+    // class)
+    size_t trials_add = (n_trials + n_zero_events) / n_nonzero;
+    std::vector<size_t> trials_remainder(n_nonzero, 0);
+    for (size_t i = 0; i < (n_trials + n_zero_events) - trials_add * n_nonzero; ++i) {
+      trials_remainder[i] = 1;
+    }
+    n_zero_events = 0;
+    // TODO: remove non-determinism of trial remainder treatment by using the
+    // global rng instead of creating a new one here with random device seeding
+    std::random_device device;
+    std::mt19937 gen(device());
+    std::shuffle(trials_remainder.begin(), trials_remainder.end(), gen);
+
+    size_t remainder_idx = 0;
     for (int i {0}; i < n; ++i) {
 
       if (evt.w(i) == 0.0)
         continue;
 
-      // The first (non-zero) event absorbs reports via its "trials" the number
-      // of events that have been zero (in this batch and previous all-zero
-      // batches via n_zero_events), all other will just set "trials" to 1.
-      const auto n_evt_trials {(i_nonzero == mc_result.n_nonzero - n_nonzero)
-        ? 1 + n_trials - n_nonzero + n_zero_events
-          : 1};
-      n_zero_events = 0;
+      const auto n_evt_trials = trials_add + trials_remainder[remainder_idx++];
 
       // The start index in the particle
       const auto ptcl_start_idx {(n_written_across_all_ranks + evt_cache.size()) *
@@ -337,7 +354,6 @@ void Hdf5_writer::write_n(const Event_data& evt, int n,
             2 * spin(ptcl_num)
             });
       }
-      i_nonzero++;
 
       if (event_cache_size > 0 && evt_cache.size() == event_cache_size)
         flush_cache();

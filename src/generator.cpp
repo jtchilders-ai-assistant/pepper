@@ -1,3 +1,8 @@
+// This file is part of the portable parton-level event generator Pepper.
+// Copyright (C) 2023 The Pepper Collaboration
+// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Please respect the MCnet academic usage guidelines, see GUIDELINES.
+
 #include "generator.h"
 #include "config.h"
 #include "mpi.h"
@@ -232,7 +237,7 @@ void Generator::optimise_event_generation()
 
   const int batch_size {evt.batch_size()};
   double n_nonzero_min {ps_settings.optimisation.n_nonzero_min};
-  n_nonzero_min = rescaled_n_nonzero_min(static_cast<int>(n_nonzero_min));
+  n_nonzero_min = rescaled_n_nonzero_min(n_nonzero_min);
 
   Progress::Optimisation_observer progress_observer {
       ps_settings.optimisation.n_iter,
@@ -318,7 +323,7 @@ void Generator::setup_and_optimise_event_unweighting()
 
   const int batch_size {evt.batch_size()};
   double n_nonzero_min {ps_settings.integration.n_nonzero_min};
-  n_nonzero_min = rescaled_n_nonzero_min(static_cast<int>(n_nonzero_min));
+  n_nonzero_min = rescaled_n_nonzero_min(n_nonzero_min);
 
   Progress::Optimisation_observer progress_observer {
       ps_settings.integration.n_iter,
@@ -368,7 +373,7 @@ void Generator::setup_and_optimise_event_unweighting()
   VERBOSE("Done");
 }
 
-int Generator::rescaled_n_nonzero_min(int n_nonzero_min) const
+double Generator::rescaled_n_nonzero_min(double n_nonzero_min) const
 {
   // rescale n_nonzero_min by the number of distinct "buckets" of the
   // Monte-Carlo
