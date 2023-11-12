@@ -4,6 +4,8 @@ Pepper
 (**P**ortable **E**ngine for the **P**roduction of **P**arton-level **E**vent **R**ecords)
 is an efficent parton-level event generator
 to simulate high-energy physics at colliders such as the LHC.
+It is scalable from a laptop
+to a Leadership Class HPC Facility.
 
 Pepper's mascot is a racing honey bee,
 because both Pepper and a bee hive embrace parallelism and efficiency.
@@ -14,7 +16,26 @@ because both Pepper and a bee hive embrace parallelism and efficiency.
         ´´´
 ````
 
-Configuring the project requires `CMake` v3.22.1,
+As of version 1.0.0, Pepper releases come in two variants:
+1. A variant written in C++ and optionally enabled Nvidia CUDA,
+   which supports running on CPU and Nvidia GPU hardware.
+   Note that this variant might be removed in later releases.
+2. A variant written in C++ and using the Kokkos portability
+   framework, which has been
+   validated by us for running on CPU (single- or multi-threaded),
+   Nvidia, Intel and AMD GPU,
+   see [arXiv:2311.xxxxx](https://arxiv.org/abs/2311.xxxxx).
+   For a full list of hardware supported by Kokkos,
+   see [the Kokkos README](https://github.com/kokkos/kokkos).  
+   **NOTE:** The installation procedure for the Kokkos variant
+   is not yet documented,
+   the steps below are written for the non-Kokkos variant.
+   Please contact us if you need help.
+
+Both variants support parallel execution using MPI
+(Message Passing Interface).
+
+Configuring the project requires `CMake` v3.17.0,
 `git` and a compiler supporting C++17.
 
 To configure:

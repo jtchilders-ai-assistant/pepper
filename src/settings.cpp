@@ -35,6 +35,7 @@ bool stob(const std::string& s)
 
 Settings::Settings()
 {
+  data_path = fs::path {PEPPER_INSTALL_DATADIR} / "pepper_data";
   data_path = get_environment_variable("PEPPER_DATA_PATH", data_path);
   device_id = std::stoi(get_environment_variable("PEPPER_DEVICE_ID", "0"));
 }

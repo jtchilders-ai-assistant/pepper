@@ -90,7 +90,7 @@ struct Settings {
   detail::Cuts_data cuts;
 
   // other settings
-  std::string data_path {"."};
+  std::string data_path;
 
 private:
   std::shared_ptr<mINI::INIFile> ini_file;
