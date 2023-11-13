@@ -1,3 +1,8 @@
+// This file is part of the portable parton-level event generator Pepper.
+// Copyright (C) 2023 The Pepper Collaboration
+// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Please respect the MCnet academic usage guidelines, see GUIDELINES.
+
 #ifndef PEPPER_VEGAS
 #define PEPPER_VEGAS
 
@@ -50,7 +55,7 @@ public:
   void Reset();
   void WriteOut(const std::string &pid);
   void ReadIn(const std::string &pid);
-  
+
   void DeSerialize(std::vector<double> &x);
   std::vector<double> Serialize() const;
   

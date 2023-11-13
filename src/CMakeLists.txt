@@ -125,6 +125,8 @@ if (HepMC3_FOUND)
   set(PEPPER_LIB_SOURCES ${PEPPER_LIB_SOURCES}
     hepmc3_writer.h
     hepmc3_writer.cpp
+    lhef_writer.h
+    lhef_writer.cpp
   )
 endif()
 
@@ -196,6 +198,5 @@ endif()
 
 target_compile_features(pepper PRIVATE ${PEPPER_COMMON_TARGET_COMPILE_FEATURES})
 set_target_properties(pepper PROPERTIES ${PEPPER_COMMON_TARGET_PROPERTIES})
-
 
 install(TARGETS pepper DESTINATION bin)

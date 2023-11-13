@@ -1,3 +1,8 @@
+// This file is part of the portable parton-level event generator Pepper.
+// Copyright (C) 2023 The Pepper Collaboration
+// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Please respect the MCnet academic usage guidelines, see GUIDELINES.
+
 #include "recursion.h"
 #include "cvec4.h"
 #include "event_handle.h"
@@ -43,7 +48,6 @@ BG_recursion::~BG_recursion()
                     reset_me_duration);
   register_duration({Task::Event_generation, Task::Recursion, Task::ME_update},
                     update_me_duration);
-
 }
 
 void BG_recursion::prepare(Event_handle& evt,

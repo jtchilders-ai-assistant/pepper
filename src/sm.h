@@ -1,3 +1,8 @@
+// This file is part of the portable parton-level event generator Pepper.
+// Copyright (C) 2023 The Pepper Collaboration
+// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Please respect the MCnet academic usage guidelines, see GUIDELINES.
+
 #ifndef PEPPER_SM_H
 #define PEPPER_SM_H
 
@@ -84,8 +89,7 @@ Ptcl_num particle_from_string(const std::string&);
 std::string string_from_particle(Ptcl_num);
 std::string particles_to_process_spec_n(const std::vector<Ptcl_num>&, int n);
 
-
-// Technical (psuedo-)particle codes
+// Technical (pseudo-)particle codes
 // Only non-zero numbers are used by the Monte-Carlo numbering scheme,
 // so we can use zero to denote "no particle".
 constexpr inline Ptcl_num NO_PTCL           {0};
@@ -284,6 +288,7 @@ KOKKOS_INLINE_FUNCTION bool is_neutral_gauge_boson(Ptcl_num p) noexcept
 {
   return (p == PHOTON || p == Z || p == PHOTON_AND_Z);
 }
+
 bool is_colour_charged(Ptcl_num) noexcept;
 double n_colour_states(Ptcl_num) noexcept;
 double spin(Ptcl_num) noexcept;

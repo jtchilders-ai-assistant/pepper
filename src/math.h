@@ -1,3 +1,8 @@
+// This file is part of the portable parton-level event generator Pepper.
+// Copyright (C) 2023 The Pepper Collaboration
+// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Please respect the MCnet academic usage guidelines, see GUIDELINES.
+
 #ifndef PEPPER_MATH_H
 #define PEPPER_MATH_H
 
@@ -31,7 +36,6 @@ struct MC_result {
   double efficiency() const;
   double cut_efficiency() const;
   double unweighting_efficiency() const;
-
   double kish_sample_size() const;
 
   // MC estimators for the variance/standard deviation of the estimated mean
