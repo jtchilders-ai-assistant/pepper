@@ -4,7 +4,7 @@ project(Pepper
   DESCRIPTION "efficiently generate simulated parton-level events"
   HOMEPAGE_URL "https://spice-mc.gitlab.io/pepper"
   )
-set(DOI xx.xx/zenodo.xx)
+set(DOI 10.48550/arXiv.2311.06198)
 set(PEPPER_INSPIRE_TEXKEY Bothmann:2023xxx)
 set(RELEASE_DATE 2023-11-13)
 
