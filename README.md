@@ -24,7 +24,7 @@ As of version 1.0.0, Pepper releases come in two variants:
    framework, which has been
    validated by us for running on CPU (single- or multi-threaded),
    Nvidia, Intel and AMD GPU,
-   see [arXiv:2311.xxxxx](https://arxiv.org/abs/2311.xxxxx).
+   see [arXiv:2311.06198](https://arxiv.org/abs/2311.06198).
    For a full list of hardware supported by Kokkos,
    see [the Kokkos README](https://github.com/kokkos/kokkos).  
    **NOTE:** The installation procedure for the Kokkos variant
