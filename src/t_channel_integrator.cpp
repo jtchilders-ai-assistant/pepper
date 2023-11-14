@@ -99,7 +99,4 @@ void T_channel::update_weights(Event_data& evt) const
 void T_channel::stop_optimisation()
 {
   should_optimise = false;
-#if !CUDA_FOUND
-  vegas.WriteOut("vegas.txt");
-#endif
 }
