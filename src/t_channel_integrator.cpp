@@ -93,5 +93,4 @@ void T_channel::update_weights(Event_handle& evt) const
 void T_channel::stop_optimisation()
 {
   should_optimise = false;
-  vegas.WriteOut("vegas.txt");
 }
