@@ -52,3 +52,40 @@ bool case_insensitive_equal(const string& lhs, const string& rhs)
   return equal(lhs.begin(), lhs.end(), rhs.begin(), rhs.end(),
                [](char a, char b) { return tolower(a) == tolower(b); });
 }
+
+// cf. https://stackoverflow.com/a/217605
+void ltrim(std::string& s)
+{
+  s.erase(s.begin(), std::find_if(s.begin(), s.end(), [](unsigned char ch) {
+            return !std::isspace(ch);
+          }));
+}
+
+void rtrim(std::string& s)
+{
+  s.erase(std::find_if(s.rbegin(), s.rend(),
+                       [](unsigned char ch) { return !std::isspace(ch); })
+              .base(),
+          s.end());
+}
+
+// trim from both ends (in place)
+void trim(std::string& s)
+{
+  rtrim(s);
+  ltrim(s);
+}
+
+bool contains_space(const std::string& s)
+{
+  return std::find_if(s.begin(), s.end(), [](unsigned char c) {
+           return std::isspace(c);
+         }) != s.end();
+}
+
+std::string to_lowercase(std::string s)
+{
+  std::transform(s.begin(), s.end(), s.begin(),
+                 [](unsigned char c) { return std::tolower(c); });
+  return s;
+}
