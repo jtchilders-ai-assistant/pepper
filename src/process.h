@@ -191,6 +191,9 @@ private:
   std::vector<std::unique_ptr<Phase_space_generator>> ps_gens;
   std::vector<Unweighter> unweighters;
 
+  void add_processes_from_file_spec(const Settings&, std::string);
+  void add_process_from_partonic_spec(const Settings&, const std::string&);
+
   // optimisation
   bool should_optimise_active_helicities {true};
   bool should_optimise_event_generation {true};

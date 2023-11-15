@@ -35,7 +35,9 @@ high-energy physics collider such as the LHC.
   Display version information and exit.
 
 * `-p`, `--process` <process>:
-  Generate events for the given <process>. Defaults to "d u -> d u".
+  Generate events for the given <process>. This can be a single partonic
+  channel, e.g. "d u -> d u", a comma-separated list of partonic channels, e.g.
+  "d u -> d u, d c -> d c", or a process specification, e.g. "ppjj" or "ppzjjj".
 
 * `-b`, `--batch-size` <batch_size>:
   Set the number of events per batch.
