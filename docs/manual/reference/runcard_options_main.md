@@ -14,9 +14,14 @@ random_seed = 1234
 ```
 
 Available options are:
-- `process`: A whitespace-separated list of particles using `->` to separate initial and final state particles.
-  Anti-quarks are denoted using a trailing `b`.
-  - Default: `d db -> u ub`
+- `process`: This can one of `ppjj`, `ppee` or `pptt`. Appending the character
+  `j` $n$ times will add $n$ additional final-state jets to the process.
+  Alternatively, a partonic channel can be specified by giving a
+  whitespace-separated list of particles using `->` to separate initial and
+  final state particles. An example would be `d db -> u ub`. More than one
+  channel can be specified by giving them as a comma-separated list,
+  e.g. `d db -> u ub, d db -> c cb, ...`
+  - Default: There is no default.
 - `batch_size`: The number of events processed simultaneously as a so-called batch.
   This is particularly important for tuning performance on GPU.
   - Default: `1`

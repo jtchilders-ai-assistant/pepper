@@ -22,6 +22,20 @@ bool case_insensitive_ends_with(const string& str, const string& end)
   return (case_insensitive_equal(str.substr(str.size() - end.size()), end));
 }
 
+bool begins_with(const string& str, const string& begin)
+{
+  if (begin.size() > str.size())
+    return false;
+  return (str.substr(0, begin.size()) == begin);
+}
+
+bool case_insensitive_begins_with(const string& str, const string& begin)
+{
+  if (begin.size() > str.size())
+    return false;
+  return (case_insensitive_equal(str.substr(0, begin.size()), begin));
+}
+
 size_t replace_all(string& inout, string_view what, string_view with)
 {
   size_t count {};

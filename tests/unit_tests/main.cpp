@@ -27,6 +27,7 @@ int main(int argc, char** argv)
   doctest::Context context(argc, argv);
   dt_removed args(argv);
   settings.msg_verbosity = Msg::Verbosity::warn;
+  settings.process_specs = {"d u -> d u"};
   settings.read(args.argc(), args.argv());
   Msg::configure(settings);
   cuda_set_device(settings.device_id);
