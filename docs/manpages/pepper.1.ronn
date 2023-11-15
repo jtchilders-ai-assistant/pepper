@@ -70,7 +70,7 @@ high-energy physics collider such as the LHC.
 * `-D`, `--device` <device_uid>:
   Select the GPU with the given <device_uid>.
   This is ignored when pepper(1) is configured without GPU support.
-  Defaults to "0"
+  Defaults to "0".
 
 * `-s`, `--seed` <seed>:
   Set the random seed for the Monte-Carlo simulation.
