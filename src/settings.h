@@ -51,8 +51,7 @@ struct Settings {
   std::filesystem::path ini_path {"pepper.ini"};
 
   // main settings
-  std::vector<std::string> process_specs {"d u -> d u"};
-  std::string process_file;
+  std::vector<std::string> process_specs;
   long batch_size {1};
   long n_batches {1};
   Helicity_settings helicity_settings;
@@ -94,6 +93,7 @@ struct Settings {
   std::string data_path;
 
 private:
+  void print_basic_help_and_exit_with_epilog(const std::string&);
   std::shared_ptr<mINI::INIFile> ini_file;
   mINI::INIStructure ini_structure;
 

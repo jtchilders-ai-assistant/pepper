@@ -5,7 +5,7 @@ project(Pepper
   HOMEPAGE_URL "https://spice-mc.gitlab.io/pepper"
   )
 set(DOI 10.48550/arXiv.2311.06198)
-set(PEPPER_INSPIRE_TEXKEY Bothmann:2023xxx)
+set(PEPPER_INSPIRE_TEXKEY Bothmann:2023gew)
 set(RELEASE_DATE 2023-11-13)
 
 # options to disable optional external packages
