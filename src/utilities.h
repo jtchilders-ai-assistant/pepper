@@ -51,39 +51,18 @@ template <typename T> std::string join(const T& v, const std::string& delim)
 bool case_insensitive_equal(const std::string&, const std::string&);
 
 // trim from start (in place)
-// cf. https://stackoverflow.com/a/217605
-inline void ltrim(std::string &s) {
-    s.erase(s.begin(), std::find_if(s.begin(), s.end(), [](unsigned char ch) {
-        return !std::isspace(ch);
-    }));
-}
+void ltrim(std::string&);
 
 // trim from end (in place)
-inline void rtrim(std::string &s) {
-    s.erase(std::find_if(s.rbegin(), s.rend(), [](unsigned char ch) {
-        return !std::isspace(ch);
-    }).base(), s.end());
-}
+void rtrim(std::string&);
 
 // trim from both ends (in place)
-inline void trim(std::string &s) {
-    rtrim(s);
-    ltrim(s);
-}
+void trim(std::string&);
 
-inline bool contains_space(const std::string& s)
-{
-  return std::find_if(s.begin(), s.end(), [](unsigned char c) {
-           return std::isspace(c);
-         }) != s.end();
-}
+// check if any whitespace is present
+bool contains_space(const std::string&);
 
-inline std::string to_lowercase(std::string s)
-{
-  std::transform(s.begin(), s.end(), s.begin(),
-                 [](unsigned char c) { return std::tolower(c); }
-  );
-  return s;
-}
+// transform to lower case (in place)
+std::string to_lowercase(std::string);
 
 #endif
