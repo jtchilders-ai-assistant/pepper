@@ -82,7 +82,7 @@ void Settings::read(int argc, char** argv)
   //    usage.
   // 4. Update documentation (manpages, manual, ...)
 
-  argparse::ArgumentParser parser(PROJECT_NAME, PROJECT_VERSION,
+  argparse::ArgumentParser parser(to_lowercase(PROJECT_NAME), PROJECT_VERSION,
                                   argparse::default_arguments::none);
 
   parser.add_argument("-h", "--help")
