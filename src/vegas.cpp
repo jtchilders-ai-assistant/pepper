@@ -1,3 +1,8 @@
+// This file is part of the portable parton-level event generator Pepper.
+// Copyright (C) 2023 The Pepper Collaboration
+// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Please respect the MCnet academic usage guidelines, see GUIDELINES.
+
 #include "vegas.h"
 #include "vegas_kernel.h"
 #include "print.h"
@@ -166,7 +171,6 @@ void Vegas::Sync_grids() {
   for (int j=0;j<m_dim;++j)
     for (int i=0;i<m_nd;++i)
       h_p_xi(j,i)=x[j*m_nd+i];
-  
   Push_grid_to_device();
 #endif
 }

@@ -1,3 +1,8 @@
+// This file is part of the portable parton-level event generator Pepper.
+// Copyright (C) 2023 The Pepper Collaboration
+// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Please respect the MCnet academic usage guidelines, see GUIDELINES.
+
 #ifndef PEPPER_PROCESS_GROUP_H
 #define PEPPER_PROCESS_GROUP_H
 
@@ -185,6 +190,9 @@ private:
   std::vector<Helicity_configurations_mask> helicities_masks;
   std::vector<std::unique_ptr<Phase_space_generator>> ps_gens;
   std::vector<Unweighter> unweighters;
+
+  void add_processes_from_file_spec(const Settings&, std::string);
+  void add_process_from_partonic_spec(const Settings&, const std::string&);
 
   // optimisation
   bool should_optimise_active_helicities {true};

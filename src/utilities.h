@@ -1,3 +1,8 @@
+// This file is part of the portable parton-level event generator Pepper.
+// Copyright (C) 2023 The Pepper Collaboration
+// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Please respect the MCnet academic usage guidelines, see GUIDELINES.
+
 #ifndef PEPPER_UTILITIES_H
 #define PEPPER_UTILITIES_H
 
@@ -7,6 +12,9 @@
 
 bool ends_with(const std::string& str, const std::string& end);
 bool case_insensitive_ends_with(const std::string& str, const std::string& end);
+
+bool begins_with(const std::string& str, const std::string& begin);
+bool case_insensitive_begins_with(const std::string& str, const std::string& begin);
 
 std::size_t replace_all(std::string& inout, std::string_view what,
                         std::string_view with);
@@ -41,5 +49,20 @@ template <typename T> std::string join(const T& v, const std::string& delim)
 }
 
 bool case_insensitive_equal(const std::string&, const std::string&);
+
+// trim from start (in place)
+void ltrim(std::string&);
+
+// trim from end (in place)
+void rtrim(std::string&);
+
+// trim from both ends (in place)
+void trim(std::string&);
+
+// check if any whitespace is present
+bool contains_space(const std::string&);
+
+// transform to lower case (in place)
+std::string to_lowercase(std::string);
 
 #endif

@@ -1,3 +1,8 @@
+// This file is part of the portable parton-level event generator Pepper.
+// Copyright (C) 2023 The Pepper Collaboration
+// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Please respect the MCnet academic usage guidelines, see GUIDELINES.
+
 #ifndef PEPPER_SETTINGS_H
 #define PEPPER_SETTINGS_H
 
@@ -46,8 +51,7 @@ struct Settings {
   std::filesystem::path ini_path {"pepper.ini"};
 
   // main settings
-  std::vector<std::string> process_specs {"d u -> d u"};
-  std::string process_file;
+  std::vector<std::string> process_specs;
   long batch_size {1};
   long n_batches {1};
   Helicity_settings helicity_settings;
@@ -86,9 +90,10 @@ struct Settings {
   detail::Cuts_data cuts;
 
   // other settings
-  std::string data_path {"."};
+  std::string data_path;
 
 private:
+  void print_basic_help_and_exit_with_epilog(const std::string&);
   std::shared_ptr<mINI::INIFile> ini_file;
   mINI::INIStructure ini_structure;
 

@@ -1,3 +1,8 @@
+// This file is part of the portable parton-level event generator Pepper.
+// Copyright (C) 2023 The Pepper Collaboration
+// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Please respect the MCnet academic usage guidelines, see GUIDELINES.
+
 #include "process.h"
 #include "config.h"
 #include "event_handle.h"
@@ -5,6 +10,7 @@
 #include "process_kernel.h"
 #include "rng.h"
 #include "settings.h"
+#include "utilities.h"
 #include <filesystem>
 #include <numeric>
 
@@ -14,56 +20,30 @@ Process::Process(Settings& s, const SM_parameters& sm)
     : max_eps {s.max_eps},
       should_write_cached_results {s.phase_space_settings.write_cached_results}
 {
-  // TODO: replace the file read-in with a native mapping construction
-  if (s.process_file != "") {
+  if (s.process_specs.empty()) {
+    ERROR("At least one process must be specified. Abort.");
+    abort();
+  }
 
-    // search for the file, first locally, then in the data_path
-    std::ifstream process_file;
-    if (fs::exists(s.process_file)) {
-      process_file.open(s.process_file);
-    }
-    else if (fs::exists(s.data_path + "/" + s.process_file)) {
-      process_file.open(s.data_path + "/" + s.process_file);
+  // if a process spec has no spaces, we'll try to find a corresponding process
+  // spec file; if it has spaces, we parse the particles
+
+  for (auto spec : s.process_specs) {
+    trim(spec);
+    if (contains_space(spec)) {
+      // treat this as a partonic channel
+      add_process_from_partonic_spec(s, spec);
     }
     else {
-      ERROR("Process file `" + s.process_file + "` not found. Abort.");
-      abort();
-    }
-
-    std::string line;
-    int current_flavour_process_index {-1};
-    while (std::getline(process_file, line)) {
-      if (line[0] == '#')
-        continue;
-      size_t delim_pos = line.find(",");
-      int flavour_process_index = std::stoi(line.substr(0, delim_pos));
-      auto spec = line.substr(delim_pos + 1);
-      if (flavour_process_index != current_flavour_process_index) {
-        // add new flavour process
-        procs.emplace_back(spec);
-        perms.emplace_back(procs.back());
-        unweighters.emplace_back();
-        ps_gens.emplace_back(create_phase_space_generator(s, procs.back()));
-        current_flavour_process_index = flavour_process_index;
-        DEBUG("Adding flavour process ", spec);
+      // treat this as a potential process file that contains groups of partonic
+      // channels; curently, this is exclusive, i.e. one can not use other
+      // process specs if also a process file is given
+      if (!procs.empty()) {
+        ERROR("Only one process file can be used. Abort.");
+        abort();
       }
-      else {
-        // add mapping
-        procs.back().add_flavour_channel(spec);
-        DEBUG("-> Adding flavour channel ", spec);
-      }
+      add_processes_from_file_spec(s, spec);
     }
-    process_file.close();
-    _uid = fs::path{s.process_file}.stem();
-  }
-  else {
-    for (const auto& spec : s.process_specs) {
-      procs.emplace_back(spec);
-      perms.emplace_back(procs.back());
-      unweighters.emplace_back();
-      ps_gens.emplace_back(create_phase_space_generator(s, procs.back()));
-    }
-    _uid = join(procs, ",");
   }
 
   // make sure at least one process has been initialised
@@ -242,6 +222,74 @@ Process::Process(Settings& s, const SM_parameters& sm)
     }
 
   }
+}
+
+void Process::add_processes_from_file_spec(const Settings& s, std::string spec)
+{
+  // we allow the user to specify OL-like process specs, e.g. ppzjjj for "p p ->
+  // Z j j j", translate this into our shorter filename convention, e.g. z3j.csv
+  if (begins_with(spec, "pp")) {
+    spec = spec.substr(2);
+    std::stringstream spec_stream {spec};
+    int n_jets {0};
+    while (spec.back() == 'j') {
+      spec.pop_back();
+      n_jets++;
+    }
+    spec_stream << n_jets << "j.csv";
+    spec = spec_stream.str();
+  }
+
+  // search for the file, first locally, then in the data_path
+  std::ifstream process_file;
+  if (fs::exists(spec)) {
+    process_file.open(spec);
+  }
+  else if (fs::exists(s.data_path + "/" + spec)) {
+    process_file.open(s.data_path + "/" + spec);
+  }
+  else {
+    ERROR("Process file `" + spec + "` not found. Abort.");
+    abort();
+  }
+
+  std::string line;
+  int current_flavour_process_index {-1};
+  while (std::getline(process_file, line)) {
+    if (line[0] == '#')
+      continue;
+    size_t delim_pos = line.find(',');
+    int flavour_process_index = std::stoi(line.substr(0, delim_pos));
+    auto channel = line.substr(delim_pos + 1);
+    if (flavour_process_index != current_flavour_process_index) {
+      // add new flavour process
+      procs.emplace_back(channel);
+      perms.emplace_back(channel);
+      unweighters.emplace_back();
+      ps_gens.emplace_back(create_phase_space_generator(s, channel));
+      current_flavour_process_index = flavour_process_index;
+      DEBUG("Adding flavour process ", channel);
+    }
+    else {
+      // add mapping
+      procs.back().add_flavour_channel(channel);
+      DEBUG("-> Adding flavour channel ", channel);
+    }
+  }
+  process_file.close();
+  _uid = fs::path{spec}.stem();
+}
+
+void Process::add_process_from_partonic_spec(const Settings& s,
+                                             const std::string& spec)
+{
+  if (!procs.empty())
+    _uid.push_back(',');
+  _uid += spec;
+  procs.emplace_back(spec);
+  perms.emplace_back(spec);
+  unweighters.emplace_back();
+  ps_gens.emplace_back(create_phase_space_generator(s, spec));
 }
 
 void Process::start_active_helicity_optimisation()

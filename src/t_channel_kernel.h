@@ -1,3 +1,8 @@
+// This file is part of the portable parton-level event generator Pepper.
+// Copyright (C) 2023 The Pepper Collaboration
+// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Please respect the MCnet academic usage guidelines, see GUIDELINES.
+
 #ifndef PEPPER_T_CHANNEL_KERNEL_H
 #define PEPPER_T_CHANNEL_KERNEL_H
 
@@ -285,5 +290,4 @@ DEFINE_CUDA_KERNEL_NARGS_6(t_channel_fill_momenta_kernel, double, e_cms,
 			                     const detail::Cuts_data&, cuts, int, m_type,
                            const sm_properties&, smprops)
 
-# endif
-
+#endif

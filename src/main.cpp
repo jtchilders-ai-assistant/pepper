@@ -1,3 +1,8 @@
+// This file is part of the portable parton-level event generator Pepper.
+// Copyright (C) 2023 The Pepper Collaboration
+// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Please respect the MCnet academic usage guidelines, see GUIDELINES.
+
 #include "Kokkos_Core.hpp"
 #include "citations.h"
 #include "config.h"
@@ -17,10 +22,7 @@ using namespace Timing;
 void run_generator(Settings& s)
 {
   STATUS("Initialise processes and event generation ...");
-  if (s.process_file != "")
-    INFO("Process file: ", s.process_file);
-  else
-    INFO("Process: ", s.process_specs);
+  INFO("Process: ", s.process_specs);
   Timer timer;
 
   validate_and_sync_particle_properties_with_pdf_info(s);

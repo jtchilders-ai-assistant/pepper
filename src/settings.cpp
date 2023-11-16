@@ -1,3 +1,8 @@
+// This file is part of the portable parton-level event generator Pepper.
+// Copyright (C) 2023 The Pepper Collaboration
+// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Please respect the MCnet academic usage guidelines, see GUIDELINES.
+
 #include "settings.h"
 #include "config.h"
 #include "mpi.h"
@@ -19,6 +24,25 @@ void print_help_and_exit_with_error(const argparse::ArgumentParser& parser)
   std::exit(1);
 }
 
+void Settings::print_basic_help_and_exit_with_epilog(const std::string& epilog)
+{
+  // generate a dummy parser to print only the most basic usage
+  argparse::ArgumentParser parser(to_lowercase(PROJECT_NAME), PROJECT_VERSION);
+  parser.add_argument("runcard_path")
+      .help("set runcard path")
+      .nargs(argparse::nargs_pattern::optional)
+      .default_value(std::string {ini_path});
+  std::stringstream desc;
+  desc << PROJECT_NAME
+       << " is a portable program that generates parton-level events\n"
+          "for a process at a high-energy physics collider such as "
+          "the LHC.";
+  parser.add_description(desc.str());
+  parser.add_epilog(epilog);
+  std::cerr << parser;
+  std::exit(1);
+}
+
 bool stob(const std::string& s)
 {
   if (case_insensitive_equal(s, "false") || case_insensitive_equal(s, "no") ||
@@ -30,6 +54,7 @@ bool stob(const std::string& s)
 
 Settings::Settings()
 {
+  data_path = fs::path {PEPPER_INSTALL_DATADIR} / "pepper_data";
   data_path = get_environment_variable("PEPPER_DATA_PATH", data_path);
   device_id = std::stoi(get_environment_variable("PEPPER_DEVICE_ID", "0"));
 }
@@ -57,7 +82,7 @@ void Settings::read(int argc, char** argv)
   //    usage.
   // 4. Update documentation (manpages, manual, ...)
 
-  argparse::ArgumentParser parser(PROJECT_NAME, PROJECT_VERSION,
+  argparse::ArgumentParser parser(to_lowercase(PROJECT_NAME), PROJECT_VERSION,
                                   argparse::default_arguments::none);
 
   parser.add_argument("-h", "--help")
@@ -311,10 +336,11 @@ void Settings::read(int argc, char** argv)
     // println(key, " = ", value);
 
       if (section == "main") {
-        if (key == "process")
-          process_specs = split(value, ',');
-        else if (key == "process_file")
-          process_file = value;
+        if (key == "process" || key == "process_file") {
+          const auto specs = split(value, ',');
+          std::copy(specs.begin(), specs.end(),
+                    std::back_inserter(process_specs));
+        }
         else if (key == "batch_size")
           batch_size = std::stoi(value);
         else if (key == "n_batches")
@@ -470,6 +496,18 @@ void Settings::read(int argc, char** argv)
         }
       }
     }
+  }
+
+  if (process_specs.empty()) {
+    std::stringstream epilog;
+    epilog << "A process must either be specified using `-p <process>` or "
+              "using the\n`process = <process>` setting in the `[main]` "
+              "section of a runcard.\n\n"
+           << "Dijet production example:\n\n"
+           << "    " << to_lowercase(PROJECT_NAME) << " -p ppjj\n\n"
+           << "For a listing of options, use " << to_lowercase(PROJECT_NAME)
+           << " --help.";
+    print_basic_help_and_exit_with_epilog(epilog.str());
   }
 }
 

@@ -1,3 +1,8 @@
+// This file is part of the portable parton-level event generator Pepper.
+// Copyright (C) 2023 The Pepper Collaboration
+// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Please respect the MCnet academic usage guidelines, see GUIDELINES.
+
 #include "helicity_configurations.h"
 #include "event_handle.h"
 #include "helicity_configurations_kernel.h"
@@ -74,7 +79,6 @@ Helicity_configurations::~Helicity_configurations()
   register_duration(
       {Task::Event_generation, Task::External_states_construction},
       kernel_duration);
-
 }
 
 void Helicity_configurations::reset(Event_handle& evt)

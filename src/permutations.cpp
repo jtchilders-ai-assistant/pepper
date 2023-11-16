@@ -1,3 +1,8 @@
+// This file is part of the portable parton-level event generator Pepper.
+// Copyright (C) 2023 The Pepper Collaboration
+// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Please respect the MCnet academic usage guidelines, see GUIDELINES.
+
 #include "permutations.h"
 #include "config.h"
 #include "flavour_process.h"
@@ -6,6 +11,8 @@
 #include "melia_dyck_words.h"
 #include "print.h"
 #include "sm.h"
+
+#include <algorithm>
 #include <cassert>
 #include <numeric>
 #include <stack>
@@ -223,4 +230,3 @@ std::vector<int> Permutations::mapped_qcd_permutation_for_flavour_process(
 
   return qcdperm;
 }
-
