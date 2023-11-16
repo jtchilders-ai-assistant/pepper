@@ -16,6 +16,8 @@ color_map = {
    'MI250': 'lime',
    'MI100': 'green',
    'A100 (CUDA)': 'red',
+   'V100 (CUDA)': 'red',
+   '2xSkylake8180 (CUDA)': 'red',
    'PVC': 'orange',
 }
 
@@ -31,7 +33,7 @@ def plot_data(df,output_path,x_col='batch_size',y_col='event_rate',label_col='im
          linestyle='solid'
          if 'CUDA' in label:
             linestyle='dashed'
-         plt.plot(label_df[x_col], label_df[y_col], label=label,linestyle=linestyle, color=color_map[label])
+         plt.plot(label_df[x_col], label_df[y_col], label=label,linestyle=linestyle, color=color_map[label],marker='o')
       plt.xlabel(xlabel)
       plt.ylabel(ylabel)
       plt.title(process)
@@ -57,33 +59,89 @@ def plot_rate_period(combined_df,output_path):
 
    combined_df['bytes_per_event'] = combined_df['event_data_size'] / combined_df['n_nonzero']
 
+   combined_df['unweightingEfficiency'] = combined_df['n_nonzero'] / combined_df['n_nonzero_after_cuts']
+
    kokkos_df = combined_df[combined_df['reference'] == False]
 
    plot_data(combined_df,output_path,x_col='batch_size',y_col='me_rate',label_col='impl',ylabel='Matrix Element Rate [1/s]',xlabel='Thread Count',fn_extensions=['png','pdf'])
    plot_data(combined_df,output_path,x_col='batch_size',y_col='me_period',label_col='impl',ylabel='Matrix Element Period [s]',xlabel='Thread Count',fn_extensions=['png','pdf'])
-   idx = plot_max_comparison(kokkos_df,output_path,y_col='me_rate',ylabel='Matrix Element Rate [1/s]',fn_extensions=['png','pdf'])
+   idx = plot_max_comparison(combined_df,output_path,y_col='me_rate',ylabel='Matrix Element Rate [1/s]',fn_extensions=['png','pdf'])
    # plot_comparison_for_idx(kokkos_df,idx,output_path,y_col='unweightingEfficiency',ylabel='Unweighting Efficiency [%]')
 
    plot_data(combined_df,output_path,x_col='batch_size',y_col='unw_evt_rate',label_col='impl',ylabel='Unw. Event Rate [1/s]',xlabel='Thread Count',fn_extensions=['png','pdf'])
    plot_data(combined_df,output_path,x_col='batch_size',y_col='unw_evt_period',label_col='impl',ylabel='Unw. Event Period [s]',xlabel='Thread Count',fn_extensions=['png','pdf'])
-   idx = plot_max_comparison(kokkos_df,output_path,y_col='unw_evt_rate',ylabel='Unw. Event Rate [1/s]',fn_extensions=['png','pdf'])
-   plot_comparison_for_idx(kokkos_df,idx,output_path,y_col='unweightingEfficiency',ylabel='Unweighting Efficiency [%]',fn_extensions=['png','pdf'])
-   plot_comparison_for_idx(kokkos_df,idx,output_path,y_col='n_nonzero',ylabel='Event Generated',fn_extensions=['png','pdf'])
-   plot_comparison_for_idx(kokkos_df,idx,output_path,y_col='bytes_per_event',ylabel='Event Size [bytes]',fn_extensions=['png','pdf'])
+   idx = plot_max_comparison(combined_df,output_path,y_col='unw_evt_rate',ylabel='Unw. Event Rate [1/s]',fn_extensions=['png','pdf'])
+   plot_comparison_for_idx(combined_df,idx,output_path,y_col='unweightingEfficiency',ylabel='Unweighting Efficiency [%]',fn_extensions=['png','pdf'])
+   plot_comparison_for_idx(combined_df,idx,output_path,y_col='n_nonzero',ylabel='n_nonzero',fn_extensions=['png','pdf'])
+   plot_comparison_for_idx(combined_df,idx,output_path,y_col='n_trials',ylabel='n_trials',fn_extensions=['png','pdf'])
+   plot_comparison_for_idx(combined_df,idx,output_path,y_col='bytes_per_event',ylabel='Event Size [bytes]',fn_extensions=['png','pdf'])
+
+   # Calculate the fraction for each runtime column
+   top_level_columns = ['Event Generation Runtime',
+                        'Optimisation Runtime',
+                        'Initialisation Runtime',
+                        'HDF5 Close Runtime',
+                        'HDF5 Open Runtime',
+                        'HDF5 Init Runtime',
+                        'Unweighting Setup Runtime'
+                       ]
+
+   event_generation_columns = ['EG Recursion',
+                               'EG Output',
+                               'EG PDF and AlphaS evaluation',
+                               'EG Phase space',
+                               'EG External State',
+                               'EG RNG'
+                              ]
+
+   recursion_columns = ["EG-R Calculate currents",
+                        "EG-R Momenta preparation",
+                        "EG-R Currents preparation",
+                        "EG-R IP reset",
+                        "EG-R ME update",
+                        "EG-R ME2 update",
+                        "EG-R ME reset",
+                        "EG-R IC reset"]
+
+
+   pdf_columns = [
+                  "EG-PDF PDF",
+                  "EG-PDF AlphaS",
+                 ]
+   
+   output_columns = [
+                     "EG-O Filter non-zero",
+                     "EG-O Pull non-zero",
+                     "EG-O HDF5 write",
+                    ]
+   
+   ps_columns = [
+                  "EG-PS Fill Mom Weights",
+                  "EG-PS Update weights",
+                  "EG-PS Cuts",
+                  ]
+   
+   idx_plot_runtime_distribution(combined_df,idx,output_path,'runtime_fraction',top_level_columns,'Total Runtime',fn_extensions=['png','pdf'])
+   idx_plot_runtime_distribution(combined_df,idx,output_path,'runtime_fraction.eg',event_generation_columns,'Event Generation Runtime',fn_extensions=['png','pdf'])
+   idx_plot_runtime_distribution(combined_df,idx,output_path,'runtime_fraction.eg-r',recursion_columns,'EG Recursion',fn_extensions=['png','pdf'])
+   idx_plot_runtime_distribution(combined_df,idx,output_path,'runtime_fraction.eg-pdf',pdf_columns,'EG PDF and AlphaS evaluation',fn_extensions=['png','pdf'])
+   idx_plot_runtime_distribution(combined_df,idx,output_path,'runtime_fraction.eg-o',output_columns,'EG Output',fn_extensions=['png','pdf'])
+   idx_plot_runtime_distribution(combined_df,idx,output_path,'runtime_fraction.eg-ps',ps_columns,'EG Phase space',fn_extensions=['png','pdf'])
    
 
 def plot_max_comparison(combined_df,output_path,y_col='event_rate',ylabel='Event Rate [1/s]',fn_extensions=['png']):
 
-   max_rate_df_idx = combined_df.groupby(['process_string', 'label'])[y_col].idxmax()
+   max_rate_df_idx = combined_df.groupby(['process_string', 'impl'])[y_col].idxmax()
    print('%25s %20s %20s %20s %20s' % ('Process', 'Label', 'Batch Size', 'Thread Count', y_col))
    for (process, label), idx in max_rate_df_idx.items():
       row = combined_df.loc[idx]
       print('%25s %20s %20d %20d %20f' % (process, label, row['batch_size'], row['thread_count'], row[y_col]))
 
-   max_rate_df = combined_df.groupby(['process_string', 'label'])[y_col].max().reset_index()
+   max_rate_df = combined_df.groupby(['process_string', 'impl'])[y_col].max().reset_index()
 
    processes = max_rate_df['process_string'].unique()
-   labels = max_rate_df['label'].unique()
+   labels = max_rate_df['impl'].unique()
+   print(labels)
    labels = [item for item in color_map.keys() if item in labels]
 
    x = np.arange(len(processes))  # the label locations
@@ -91,7 +149,7 @@ def plot_max_comparison(combined_df,output_path,y_col='event_rate',ylabel='Event
 
    fig, ax = plt.subplots(figsize=(12, 8), dpi=120)
    for i, label in enumerate(labels):
-      label_df = max_rate_df[max_rate_df['label'] == label]
+      label_df = max_rate_df[max_rate_df['impl'] == label]
       tmp_x = x + i * width
       tmp_y = [0. for _ in range(len(tmp_x))]
       tmp_y[0:len(label_df[y_col])] = label_df[y_col].to_list()
@@ -122,7 +180,7 @@ def plot_comparison_for_idx(combined_df,idx,output_path,y_col='event_rate',ylabe
    comp_df = combined_df.loc[idx]
 
    processes = comp_df['process_string'].unique()
-   labels = comp_df['label'].unique()
+   labels = comp_df['impl'].unique()
    labels = [item for item in color_map.keys() if item in labels]
 
    x = np.arange(len(processes))  # the label locations
@@ -130,7 +188,7 @@ def plot_comparison_for_idx(combined_df,idx,output_path,y_col='event_rate',ylabe
 
    fig, ax = plt.subplots(figsize=(12, 8), dpi=120)
    for i, label in enumerate(labels):
-      label_df = comp_df[comp_df['label'] == label]
+      label_df = comp_df[comp_df['impl'] == label]
       tmp_x = x + i * width
       tmp_y = [0. for _ in range(len(tmp_x))]
       tmp_y[0:len(label_df[y_col])] = label_df[y_col].to_list()
@@ -155,90 +213,18 @@ def plot_comparison_for_idx(combined_df,idx,output_path,y_col='event_rate',ylabe
    plt.close()
 
 
-def plot_eg_runtime_distribution(combined_df,output_path,fn_extensions=['png']):
+def idx_plot_runtime_distribution(combined_df,idx,output_path,output_name,runtime_cols,ref_col,fn_extensions=['png']):
    
-   max_rate_idx = combined_df.groupby(['process_string', 'label'])['event_rate'].idxmax()
-   max_rate_df = combined_df.loc[max_rate_idx]
+   max_rate_df = combined_df.loc[idx]
 
    processes = max_rate_df['process_string'].unique()
-   labels = max_rate_df['label'].unique()
+   labels = max_rate_df['impl'].unique()
 
    # Loop through each label and create a plot
    for label in labels:
       # Filter data for the current label
-      df_label = max_rate_df[max_rate_df['label'] == label]
-      # Calculate the fraction for each runtime column
-      runtime_cols = ['EG Recursion','EG Output','EG PDF and AlphaS evaluation','EG Phase space']
-      
-      df_frac = df_label[runtime_cols].div(df_label['Event Generation Runtime'], axis=0)
-      
-      # Plot
-      fig, ax = plt.subplots(figsize=(12, 8), dpi=120)
-      df_frac.plot(kind='bar', stacked=True, figsize=(10, 6),ax=ax)
-      ax.set_title(f'{label}')
-      ax.set_xlabel('')
-      ax.set_ylabel('Fraction of EG Runtime')
-      ax.set_ylim(0, 1)
-      ax.set_xticks(ticks=range(len(processes)), labels=processes, rotation=30,ha='right')
-      ax.legend(title='Runtime Type', bbox_to_anchor=(1.05, 1), loc='upper left')
-      fig.tight_layout()
-      for fn_extension in fn_extensions:
-         fig.savefig(os.path.join(output_path, f'max_runtime_distribution_eg.{label}.{fn_extension}'))
-      plt.close()
-
-
-def plot_eg_r_runtime_distribution(combined_df,output_path,fn_extensions=['png']):
-   
-   max_rate_idx = combined_df.groupby(['process_string', 'label'])['event_rate'].idxmax()
-   max_rate_df = combined_df.loc[max_rate_idx]
-
-   processes = max_rate_df['process_string'].unique()
-   labels = max_rate_df['label'].unique()
-
-   # Loop through each label and create a plot
-   for label in labels:
-      # Filter data for the current label
-      df_label = max_rate_df[max_rate_df['label'] == label]
-      # Calculate the fraction for each runtime column
-      runtime_cols = ["EG-R Calculate currents","EG-R Momenta preparation",
-                      "EG-R Currents preparation","EG-R IP reset",
-                      "EG-R ME update",
-                      "EG-R ME2 update",
-                      "EG-R ME reset","EG-R IC reset"]
-      
-      df_frac = df_label[runtime_cols].div(df_label['EG Recursion'], axis=0)
-      
-      # Plot
-      fig, ax = plt.subplots(figsize=(12, 8), dpi=120)
-      df_frac.plot(kind='bar', stacked=True, figsize=(10, 6),ax=ax)
-      ax.set_title(f'{label}')
-      ax.set_xlabel('')
-      ax.set_ylabel('Fraction of EG-R Runtime')
-      ax.set_ylim(0, 1)
-      ax.set_xticks(ticks=range(len(processes)), labels=processes, rotation=30, ha='right')
-      ax.legend(title='Runtime Type', bbox_to_anchor=(1.05, 1), loc='upper left')
-      fig.tight_layout()
-      for fn_extension in fn_extensions:
-         fig.savefig(os.path.join(output_path, f'max_runtime_distribution_eg_r.{label}.{fn_extension}'))
-      plt.close()
-
-def plot_runtime_distribution(combined_df,output_path,fn_extensions=['png']):
-   
-   max_rate_idx = combined_df.groupby(['process_string', 'label'])['event_rate'].idxmax()
-   max_rate_df = combined_df.loc[max_rate_idx]
-
-   processes = max_rate_df['process_string'].unique()
-   labels = max_rate_df['label'].unique()
-
-   # Loop through each label and create a plot
-   for label in labels:
-      # Filter data for the current label
-      df_label = max_rate_df[max_rate_df['label'] == label]
-      # Calculate the fraction for each runtime column
-      runtime_cols = ['Event Generation Runtime', 'Optimisation Runtime',
-                     'Initialisation Runtime', 'HDF5 Close Runtime',
-                     'Unweighting Setup Runtime']
-      df_frac = df_label[runtime_cols].div(df_label['Total Runtime'], axis=0)
+      df_label = max_rate_df[max_rate_df['impl'] == label]
+      df_frac = df_label[runtime_cols].div(df_label[ref_col], axis=0)
       
       # Plot
       fig, ax = plt.subplots(figsize=(12, 8), dpi=120)
@@ -251,7 +237,7 @@ def plot_runtime_distribution(combined_df,output_path,fn_extensions=['png']):
       ax.legend(title='Runtime Type', bbox_to_anchor=(1.05, 1), loc='upper left')
       fig.tight_layout()
       for fn_extension in fn_extensions:
-         fig.savefig(os.path.join(output_path, f'max_runtime_distribution.{label}.{fn_extension}'))
+         fig.savefig(os.path.join(output_path, f'{output_name}.{label}.{fn_extension}'))
       plt.close()
 
 def compare_implementations(df):
@@ -457,6 +443,51 @@ def create_ppt_from_images(output_file,output_path):
    # Save the PowerPoint presentation
    presentation.save(output_file)
 
+from pptx import Presentation
+from pptx.util import Inches
+
+def add_images_to_slide_2x2(prs, image_files):
+    slide_layout = prs.slide_layouts[5]  # Use a blank slide layout
+    slide = prs.slides.add_slide(slide_layout)
+    
+    # Assuming the slide size is standard with a 4:3 aspect ratio
+    slide_width = prs.slide_width
+    slide_height = prs.slide_height
+    
+    # Calculate image size (half the slide size, minus a small margin)
+    img_width = slide_width / 2
+    img_height = slide_height / 2
+    
+    positions = [(0, 0), (img_width, 0), (0, img_height), (img_width, img_height)]
+    
+    for idx, img_file in enumerate(image_files):
+        left = positions[idx][0]
+        top = positions[idx][1]
+        slide.shapes.add_picture(img_file, left, top, width=img_width, height=img_height)
+
+def add_images_to_slide_3x2(prs, image_files):
+    slide_layout = prs.slide_layouts[5]  # Use a blank slide layout
+    slide = prs.slides.add_slide(slide_layout)
+    
+    # Assuming the slide size is standard with a 4:3 aspect ratio
+    slide_width = prs.slide_width
+    slide_height = prs.slide_height
+    
+    # Calculate image size (one-third the slide width and half the slide height, minus a small margin)
+    img_width = slide_width / 3
+    img_height = slide_height / 2
+    
+    positions = [
+        (0, 0), (img_width, 0), (2 * img_width, 0),
+        (0, img_height), (img_width, img_height), (2 * img_width, img_height)
+    ]
+    
+    for idx, img_file in enumerate(image_files):
+        left = positions[idx][0]
+        top = positions[idx][1]
+        slide.shapes.add_picture(img_file, left, top, width=img_width, height=img_height)
+
+
 
 def combined_datafiles(data_files,ref_file):
    dfs = []
@@ -518,10 +549,6 @@ def main():
 
    try:
       plot_rate_period(combined_df,args.output_path)
-      # plot_max_event_rate(kokkos_df,args.output_path)
-      plot_runtime_distribution(kokkos_df,args.output_path,fn_extensions=['png','pdf'])
-      plot_eg_runtime_distribution(kokkos_df,args.output_path,fn_extensions=['png','pdf'])
-      plot_eg_r_runtime_distribution(kokkos_df,args.output_path,fn_extensions=['png','pdf'])
       compare_implementations(combined_df)
       plot_cross_sections(combined_df,args.output_path,fn_extensions=['png','pdf'])
       # create_ppt_from_images(os.path.join(args.output_path,"pepper_runs_slides.pptx"))

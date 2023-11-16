@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 
 base = '/projects/AtlasESP/data/multiprocess' # JLSE
 if 'hopper' in hostname:
-   base = '/tmp' # H100
+   base = '/tmp/jchilders' # H100
 if 'americas' in hostname:
    base = '/lus/gila/projects/atlas_aesp_CNDA/pepper/2023-10-27'
 pepper_data = base + '/pepper_data'
@@ -89,18 +89,18 @@ process_configs ={
 
 
 processes = [
-   # 'p p -> t tb',
-   # 'p p -> t tb j',
-   # 'p p -> t tb j j',
-   # 'p p -> t tb j j j',
-   # 'p p -> t tb j j j j',
+   'p p -> t tb',
+   'p p -> t tb j',
+   'p p -> t tb j j',
+   'p p -> t tb j j j',
+   'p p -> t tb j j j j',
 
-   'p p -> Z',
-   'p p -> Z j',
-   'p p -> Z j j',
-   'p p -> Z j j j',
-   'p p -> Z j j j j',
-   'p p -> Z j j j j j',
+   # 'p p -> Z',
+   # 'p p -> Z j',
+   # 'p p -> Z j j',
+   # 'p p -> Z j j j',
+   # 'p p -> Z j j j j',
+   # 'p p -> Z j j j j j',
 
    # "g g -> t tb",
    # "g g -> t tb g",
@@ -162,6 +162,7 @@ class PepperProcess:
                 cuda: bool = False,
                 rocm: bool = False,
                 xpu: bool = False,
+                openmpi: bool = False,
                 thread_count = 0,
                 **kwargs: Dict[str, Any]) -> None:
       self.config = {
@@ -188,6 +189,7 @@ class PepperProcess:
       self.cuda = cuda
       self.rocm = rocm
       self.xpu = xpu
+      self.openmpi = openmpi
 
       self.process_string = kwargs['process']
       self.process_formatted_string = self.process_string.replace(' ','_').replace('->','')
@@ -288,7 +290,11 @@ diagnostic_path = {diagnostic_path}
       subenv['PEPPER_DATA_PATH'] = self.form_data_path
       logger.info("launching pepper process '%s' / %d with dev_id: %d  directory: %s",self.process_string,self.config['batch_size'],self.dev_id,self.config['diagnostic_path'])
       self.start_time = time.time()
-      self.process = subprocess.Popen([self.exec, self.config_filename],env=subenv, 
+      exec = self.exec
+      if self.openmpi:
+         exec = 'mpiexec -n ' + str(self.thread_count) + ' --oversubscribe ' + self.exec
+      exec += ' ' + self.config_filename
+      self.process = subprocess.Popen(exec.split(' '),env=subenv, 
                                       stdout=open(os.path.join(self.config['diagnostic_path'],'stdout.txt'),'w'),
                                       stderr=open(os.path.join(self.config['diagnostic_path'],'stderr.txt'),'w'))
       logger.debug('started %s  with PID: %d',str(self),self.process.pid)
@@ -406,7 +412,7 @@ diagnostic_path = {diagnostic_path}
          logger.exception('failed to get timers.csv for %d',self.proc_id)
       # parse event data HDF5 file
       try:
-         event_data_file = os.path.join(self.config['diagnostic_path'],"event_data.hdf5")
+         event_data_file = glob.glob(os.path.join(self.config['diagnostic_path'],"event_data*.hdf5"))[0]
          event_data_size = os.path.getsize(event_data_file)
          output['event_data_size'] = event_data_size
          output.update(extract_final_xs_hdf5(event_data_file))
@@ -509,6 +515,7 @@ def run_multiple_kokkos_apps(process_strings: List[str],
                              openmp: bool = False,
                              enable_rocm: bool = False,
                              enable_xpu: bool = False,
+                             openmpi: bool = False,
                              output_file: str = 'output.csv',
                              retry: bool = False,
                              skip_done: bool = False,
@@ -529,7 +536,7 @@ def run_multiple_kokkos_apps(process_strings: List[str],
          
          tmp_proc = PepperProcess(datalog.get_next_proc_id(),exec,label,
                                     openmp=openmp,
-                                    cuda=enable_cuda,rocm=enable_rocm,xpu=enable_xpu,
+                                    cuda=enable_cuda,rocm=enable_rocm,xpu=enable_xpu,openmpi=openmpi,
                                     thread_count=thread_count,
                                     process=process_string,
                                     batch_size=batch_size,
@@ -547,7 +554,7 @@ def run_multiple_kokkos_apps(process_strings: List[str],
          proc_id = row['proc_id']
          tmp_proc = PepperProcess(proc_id,exec,label,
                                   openmp=openmp,
-                                  cuda=enable_cuda,rocm=enable_rocm,xpu=enable_xpu,
+                                  cuda=enable_cuda,rocm=enable_rocm,xpu=enable_xpu,openmpi=openmpi,
                                   thread_count=row['thread_count'],
                                   process=row['process'],
                                   batch_size=row['batch_size'])
@@ -631,6 +638,7 @@ def main():
    parser.add_argument('--openmp', default=False, action='store_true', help="enable openmp")
    parser.add_argument('--rocm', default=False, action='store_true', help="enable rocm")
    parser.add_argument('--xpu', default=False, action='store_true', help="enable Intel GPU")
+   parser.add_argument('--openmpi', default=False, action='store_true', help="enable OpenMPI, only works for CUDA/Serial-CPU version")
 
    parser.add_argument('--retry', default=False, action='store_true', help="retry entries in output file with nonzero return codes")
    parser.add_argument('--skip-done', default=False, action='store_true', help="run again but skip processes that have already run")
@@ -678,12 +686,19 @@ def main():
          scaler = 2 ** i
          for thread_count in threads:
             batch_sizes.append((thread_count,thread_count*scaler))
+   elif args.openmpi:
+      # for serial, single node runs with OpenMPI
+      threads = [16,32,48,56,112]
+      batch_sizes = []
+      for batch_size in [50,100,250]:
+         for thread_count in threads:
+            batch_sizes.append((thread_count,batch_size))
    
    global processes
    processes = sorted(processes)
 
    run_multiple_kokkos_apps(processes,batch_sizes,args.exec,args.concur, args.run_limit, 
-                            args.cuda,args.openmp,args.rocm,args.xpu,args.output,
+                            args.cuda,args.openmp,args.rocm,args.xpu,args.openmpi,args.output,
                             args.retry,args.skip_done,args.label)
 
 
@@ -730,7 +745,7 @@ def get_n_batches(process_string,batch_size,on_gpu):
       if batch_size >= 524288:
          n_batches *= 0.9
       if batch_size >= 1048576:
-         n_batches *= 0.9
+         n_batches *= 0.3
 
    else:
       
