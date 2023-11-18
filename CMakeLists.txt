@@ -26,6 +26,9 @@ option(DOXYGEN_DISABLED       "Disables building doxygen pages." TRUE)
 # options for instrumentation
 option(CLANG_TIDY_ENABLED "Enables clang-tidy support." FALSE)
 
+# provide a way to fetch external dependencies
+include(FetchContent)
+
 # provide install directory variables as defined by the GNU Coding Standards
 include(GNUInstallDirs)
 
@@ -45,34 +48,27 @@ endif()
 set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 
 set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/CMake")
-include(CMake/DetermineGitVersionAndSetupSubmodules.cmake)
 
+# enable features and non-optional external dependencies
+include(CMake/ConfigureBuildType.cmake)
+include(CMake/DetermineGitVersion.cmake)
+include(CMake/EnableArgParse.cmake)
+include(CMake/EnableMIni.cmake)
+include(CMake/FetchProcessData.cmake)
 
 # try to enable external dependencies and/or features
-
 include(CMake/EnableCUDAAndThrust.cmake)
 include(CMake/EnableHepMC3.cmake)
 include(CMake/EnableHDF5.cmake)
 include(CMake/EnableChili.cmake)
 include(CMake/EnableCppCheck.cmake)
 include(CMake/EnableCppTidy.cmake)
-
-# these must come after including EnableCUDAAndThrust
+# the following must come after including EnableCUDAAndThrust
 include(CMake/EnableLHAPDF.cmake)
 include(CMake/EnableVCL.cmake)
 
-add_subdirectory(extern/argparse)
-
-if (HepMC3_FOUND)
-  add_subdirectory(extern/zstr)
-endif()
-
-include(CMake/FetchProcessData.cmake)
-include(CMake/ConfigureBuildType.cmake)
-
 include_directories(.)
 include_directories(BEFORE SYSTEM src/boost)
-include_directories(BEFORE SYSTEM extern/mINI/src)
 
 find_package(Filesystem QUIET)
 if (NOT Filesystem_FOUND)
