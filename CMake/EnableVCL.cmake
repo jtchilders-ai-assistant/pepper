@@ -17,6 +17,15 @@ if (NOT VCL_DISABLED)
     set(VCL_ENABLED TRUE)
     message(STATUS "This build will use vector instructions.")
 
+    # make VCL available
+    FetchContent_Declare(
+      vcl
+      GIT_REPOSITORY https://github.com/vectorclass/version2.git
+      GIT_TAG v2.02.01
+      )
+    FetchContent_MakeAvailable(vcl)
+    include_directories(BEFORE SYSTEM "${vcl_SOURCE_DIR}")
+
   endif()
 
 else()

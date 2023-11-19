@@ -7,6 +7,14 @@ if (NOT HepMC3_DISABLED)
     message(STATUS "This build will use HepMC3.")
     include_directories("${HEPMC3_INCLUDE_DIR}")
 
+    # make zstr available for compressing on the fly
+    FetchContent_Declare(
+      zstr
+      GIT_REPOSITORY https://github.com/mateidavid/zstr.git
+      GIT_TAG v1.0.7
+      )
+    FetchContent_MakeAvailable(zstr)
+
   else()
 
     message(STATUS "This build will not use HepMC3 (not found).")
