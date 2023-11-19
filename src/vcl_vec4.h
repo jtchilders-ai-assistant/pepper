@@ -9,7 +9,7 @@
 #include "compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #define VCL_NAMESPACE Vcl
-#include "extern/vcl/vectorclass.h"
+#include <vectorclass.h>
 PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 
 #include "math.h"
