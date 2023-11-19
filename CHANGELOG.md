@@ -112,3 +112,4 @@ of the initial state.
 [1.0.0-kokkos]: https://gitlab.com/spice-mc/pepper/-/compare/0.0.3...1.0.0-kokkos
 [0.0.3]: https://gitlab.com/spice-mc/pepper/-/compare/0.0.2...0.0.3
 [0.0.2]: https://gitlab.com/spice-mc/pepper/-/compare/0.0.1...0.0.2
+[0.0.1]: https://gitlab.com/spice-mc/pepper/-/compare/0.0.0...0.0.1
