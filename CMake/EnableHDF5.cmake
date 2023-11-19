@@ -5,16 +5,23 @@ if (NOT HDF5_DISABLED)
 
   if (HDF5_FOUND)
 
-    # turn off everything we can
+    message(STATUS "This build will use HDF5 support.")
+
+    # turn off everything we can before fetching HighFive
     set(HIGHFIVE_UNIT_TESTS Off CACHE STRING "Enable unit tests (requires Catch2 to be present)")
     mark_as_advanced(HIGHFIVE_UNIT_TESTS)
     set(HIGHFIVE_EXAMPLES Off)
     set(HIGHFIVE_BUILD_DOCS Off)
     set(HIGHFIVE_USE_BOOST Off)
 
-    add_subdirectory(extern/HighFive EXCLUDE_FROM_ALL)
-
-    message(STATUS "This build will use HDF5 support.")
+    # make HighFive available
+    FetchContent_Declare(
+      highfive
+      GIT_REPOSITORY https://github.com/BlueBrain/HighFive.git
+      GIT_TAG v2.6.2
+      EXCLUDE_FROM_ALL
+      )
+    FetchContent_MakeAvailable(highfive)
 
   else()
 
