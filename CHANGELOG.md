@@ -7,7 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-No unreleased changes logged yet.
+### Added
+
+- Correct Pepper release paper Inspire TexKey as used in the
+  `pepper_citations.tex` file written out after a run
+- Summary of the most important switches after the configuration
+
+### Fixed
+
+- Remove accidental writeout of a `vegas.txt` file into the working directory
+- Typos in manpage and command line help output
+
+### Changed
+
+- Simplify process specification (#34)
+    - The process_file setting is deprecated. It can still be used, but is
+      now equivalent to the process setting. This also means that process
+      files can now also be specified on the cmd line using `-p|--process`.
+    - It is still possible to directly specifiy the process filename, e.g.
+      "z2j.csv". However, it is now also possible, and preferred, to give a
+      specification that follows the OpenLoops conventions. For the above
+      example, this would be "ppzjj", which is then parsed and transformed
+      to the correct Pepper filename before trying to read the file.
+    - There is no longer a default process.
+- Change default of `phasespace.optimisation.n_steps` to 7 and
+  `phasespace.integration.n_nonzero_min` to 45000
+- Use CMake's FetchContent method instead of git submodules to fetch external
+  codes during the configuration (#36)
 
 ## [1.0.0-native] [1.0.0-kokkos] - 2023-11-13
 
