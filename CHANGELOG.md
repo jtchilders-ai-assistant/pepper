@@ -14,7 +14,57 @@ No unreleased changes logged yet.
 Version 1.0.0 comes in a "native" (= not Kokkos-based, with native CUDA
 support) and a Kokkos-based variant.
 
-A description of changes with respect to 0.0.3 will be given here soon.
+### Added
+
+- Citation file (CITATIONS.cff) and command line flag `--cite` to print it (#18)
+- Writeout of a `pepper_citations.tex` file that can be uploaded to
+  [bibliography-generator](https://inspirehep.net/bibliography-generator) to
+  generate a bibliography for the given setup
+- `H_TM^2/2` and `m_t^2` scale setters
+- Max epsilon setting (!104)
+- Output of remaining time (#29)
+- Support enabling clang tidy
+- Add run stats to hdf5 writeout (!111)
+- Timers for event filtering and pulling
+- Copyright notices, acknowledgements, GPLv3 license and MCnet guidelines
+
+### Fixed
+
+- Properly sync VEGAS grids for t-channel integrator "Chili(mild)" across MPI
+  ranks
+- On-device performance when using the t-channel integrator "Chili(mild)" (#17)
+- Colour factor generation via FORM when using MPI (#13)
+- Bug when CuPDF.h is found while CUDA itself is not found
+- Bug in colour factor generation for `g g -> t tb g g g g g` (!94)
+- Wrong HDF5 database size calculation
+- Flavour selection when some partonic fluxes are zero (#23)
+- Scale writeout when generating events on device
+- Compilation with Thrust v2.0.1 (#26)
+- Race condition in on-device production of Drell-Yan events (#24)
+- Fix helicity survey dependence on the phase space point (3929facc7)
+- Integer overflow for optimisation/integration phases with large nonzero event
+  numbers (approx. > 2 billion)
+- Distribution of no. of trials over the nonzero events that are written out
+  (this is now done statistically) (#32)
+
+### Removed
+
+- Obsolete GPU workflow topic guide (#11)
+- Unused `selection_weights_ignored` setting
+
+### Changed
+
+- The short-form command line options -c|-C are not longer associated with the
+  long-form --color|--no-color flags.
+- Synchronise particle properties with the used PDF set
+- Event generation output is now updated instead of appended (if colored output
+  is enabled) (#29)
+
+### Performance
+
+- Improve performance when using HDF5 and on-device event generation (!90)
+- Improve t-channel integrator "Chili(mild)" by using smarter variable offsets (!109)
+
 
 ## [0.0.3] - 2023-09-28
 
