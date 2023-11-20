@@ -93,6 +93,10 @@ and must be given case-sensitively,
 i.e. `HepMC3_ROOT` is correct,
 while `HEPMC3_ROOT` is incorrect and will have no effect.
 
+# Detailed Compilation Instructions
+Detailed compilation instructions can be found here:
+* [BUILD](BUILD.md)
+
 # Copyright
 
 Copyright (C) 2023 The Pepper Collaboration
