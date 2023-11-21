@@ -118,7 +118,6 @@ set(PEPPER_LIB_SOURCES
   weyl.h
 )
 
-option(BUILD_SHARED_LIBS "Build using shared libraries" ON)
 find_package(Kokkos REQUIRED)
 
 if (HepMC3_FOUND)
