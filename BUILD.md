@@ -4,6 +4,8 @@ These instructions cover installing Pepper and its dependencies. While Kokkos is
 
 These instructions assume your environment has a reasonable compiler installed, e.g. g++ 11+, and a recent version of CMake, e.g. 3.23+.
 
+There is an example [Build Script](scripts/build_pepper.sh) with configurable parameters on the top that will go through the process of building Kokkos, dependencies, and Pepper. You can run it using `bash scripts/build_pepper.sh  <install-path>`.
+
 # Kokkos installation
 
 Pepper uses [Kokkos](https://github.com/kokkos/kokkos) to provide cross-platform support with parallel algorithm implementations. The [Kokkos Documentation](https://kokkos.github.io/kokkos-core-wiki/index.html) is a good source for their many CMake build flags, but we will present a few basic installation examples to get you started.
