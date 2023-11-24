@@ -285,11 +285,11 @@ void Process::add_process_from_partonic_spec(const Settings& s,
 {
   if (!procs.empty())
     _uid.push_back(',');
-  _uid += spec;
   procs.emplace_back(spec);
   perms.emplace_back(spec);
   unweighters.emplace_back();
   ps_gens.emplace_back(create_phase_space_generator(s, spec));
+  _uid += procs.back().uid();
 }
 
 void Process::start_active_helicity_optimisation()
