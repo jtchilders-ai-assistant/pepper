@@ -9,8 +9,8 @@ Pepper's mascot is a racing honey bee,
 because both Pepper and a bee hive embrace parallelism and efficiency.
 
 ````
-        \\//
- (((  -<(((°)
+  _ _   \\//
+ -_-_ -<(((°)
         ´´´
 ````
 

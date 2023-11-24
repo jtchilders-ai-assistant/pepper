@@ -128,8 +128,8 @@ void Msg::print_banner()
 
 void Msg::print_left_facing_bee_with_label(const std::string& label)
 {
-  println(R"(   \\//)");
-  println("  (°", yellow, ")))", reset, ">-  )))   ", label);
+  println(R"(   \\//   _ _)");
+  println("  (°", yellow, ")))", reset, ">- _-_-   ", label);
   println("    ```");
 }
 
