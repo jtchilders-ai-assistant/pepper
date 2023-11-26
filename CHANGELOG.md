@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Correct Pepper release paper Inspire TexKey as used in the
   `pepper_citations.tex` file written out after a run
 - Summary of the most important switches after the configuration
+- New logo
+- Detailed build instructions and bootstrap scripts; this was in particular
+  lacking before for the Kokkos variant
 
 ### Fixed
 

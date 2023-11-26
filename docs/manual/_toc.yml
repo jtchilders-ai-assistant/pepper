@@ -6,7 +6,8 @@ root: intro
 parts:
   - caption: Tutorials
     chapters:
-      - file: tutorials/getting_started
+      - file: tutorials/getting_started-kokkos
+      - file: tutorials/getting_started-native
       - file: tutorials/create_your_first_event_sample
   - caption: Topic Guides
     chapters:
