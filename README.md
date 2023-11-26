@@ -88,6 +88,14 @@ and must be given case-sensitively,
 i.e. `HepMC3_ROOT` is correct,
 while `HEPMC3_ROOT` is incorrect and will have no effect.
 
+# Detailed compilation instructions
+
+Detailed compilation instructions can be found in the manual:
+* [Getting started (native version)](docs/manual/tutorials/getting_started-native.md)
+  [HTML version](https://spice-mc.gitlab.io/pepper/tutorials/getting_started-native.html)
+* [Getting started (Kokkos version)](docs/manual/tutorials/getting_started-kokkos.md)
+  [HTML version](https://spice-mc.gitlab.io/pepper/tutorials/getting_started-kokkos.html)
+
 # Copyright
 
 Copyright (C) 2023 The Pepper Collaboration
