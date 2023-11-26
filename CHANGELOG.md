@@ -19,7 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Remove accidental writeout of a `vegas.txt` file into the working directory
-- Typos in manpage and command line help output
+- Fix typos in manpage and command line help output
+- Add missing colour factors in the downloaded process data
 
 ### Changed
 
