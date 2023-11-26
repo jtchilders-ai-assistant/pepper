@@ -2,8 +2,8 @@ include(FetchContent)
 message(CHECK_START "Making sure process data is available (download and extract if necessary)")
 FetchContent_Declare(
   process_data
-  URL        https://zenodo.org/records/10116719/files/pepper_data.tar.gz?download=1
-  URL_HASH   MD5=9ba9f3469874c0b9b40c4bf2f57aaf54
+  URL        https://zenodo.org/records/10207811/files/pepper_data.tar.gz?download=1
+  URL_HASH   MD5=403b975806cfac870a010080e2a6d194
   SOURCE_DIR data
   DOWNLOAD_EXTRACT_TIMESTAMP true
   )
@@ -17,4 +17,3 @@ install(
   DESTINATION "${CMAKE_INSTALL_DATADIR}/pepper_data"
   MESSAGE_NEVER
   )
-
