@@ -1,12 +1,12 @@
 cmake_minimum_required(VERSION 3.17.0)
 project(Pepper
-  VERSION 1.0.0
+  VERSION 1.0.1
   DESCRIPTION "efficiently generate simulated parton-level events"
   HOMEPAGE_URL "https://spice-mc.gitlab.io/pepper"
   )
 set(DOI 10.48550/arXiv.2311.06198)
 set(PEPPER_INSPIRE_TEXKEY Bothmann:2023gew)
-set(RELEASE_DATE 2023-11-13)
+set(RELEASE_DATE 2023-11-26)
 
 # options to disable optional external packages
 option(CUDA_DISABLED   "Disables CUDA support."   FALSE)

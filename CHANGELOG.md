@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+There are no unreleased changes yet.
+
+## [1.0.1-kokkos] [1.0.1-native] - 2023-11-26
+
+Version 1.0.1 comes in a portable main Kokkos-based variant
+and a "native" variant
+that only supports serial execution on CPU
+and parallel execution on CUDA devices using native CUDA bindings.
+
 ### Added
 
 - Correct Pepper release paper Inspire TexKey as used in the
@@ -25,24 +34,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Simplify process specification (#34)
-    - The process_file setting is deprecated. It can still be used, but is
+    - The `process_file` setting is deprecated. It can still be used, but is
       now equivalent to the process setting. This also means that process
       files can now also be specified on the cmd line using `-p|--process`.
-    - It is still possible to directly specifiy the process filename, e.g.
+    - It is still possible to directly specify the process filename, e.g.
       "z2j.csv". However, it is now also possible, and preferred, to give a
-      specification that follows the OpenLoops conventions. For the above
+      specification that follows the [OpenLoops conventions](https://openloops.hepforge.org/process_library_ol.php?repo=public&version=2). For the above
       example, this would be "ppzjj", which is then parsed and transformed
       to the correct Pepper filename before trying to read the file.
     - There is no longer a default process.
 - Change default of `phasespace.optimisation.n_steps` to 7 and
   `phasespace.integration.n_nonzero_min` to 45000
 - Use CMake's FetchContent method instead of git submodules to fetch external
-  codes during the configuration (#36)
+  codes during the configuration (#36). This allows us to generate working tarballs.
 
-## [1.0.0-native] [1.0.0-kokkos] - 2023-11-13
+## [1.0.0-kokkos] [1.0.0-native] - 2023-11-13
 
-Version 1.0.0 comes in a "native" (= not Kokkos-based, with native CUDA
-support) and a Kokkos-based variant.
+Version 1.0.0 comes in a portable main Kokkos-based variant
+and a "native" variant
+that only supports serial execution on CPU
+and parallel execution on CUDA devices using native CUDA bindings.
 
 ### Added
 
@@ -187,9 +198,11 @@ This is the first version capable of generating physical (parton-level)
 LHC events, with the last building block being the proper symmetrisation
 of the initial state.
 
-[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.0.0-native...main
-[1.0.0-native]: https://gitlab.com/spice-mc/pepper/-/compare/0.0.3...1.0.0-native
+[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.0.1-kokkos...main
+[1.0.1-kokkos]: https://gitlab.com/spice-mc/pepper/-/compare/1.0.0-kokkos...1.0.1-kokkos
+[1.0.1-native]: https://gitlab.com/spice-mc/pepper/-/compare/1.0.0-native...1.0.1-native
 [1.0.0-kokkos]: https://gitlab.com/spice-mc/pepper/-/compare/0.0.3...1.0.0-kokkos
+[1.0.0-native]: https://gitlab.com/spice-mc/pepper/-/compare/0.0.3...1.0.0-native
 [0.0.3]: https://gitlab.com/spice-mc/pepper/-/compare/0.0.2...0.0.3
 [0.0.2]: https://gitlab.com/spice-mc/pepper/-/compare/0.0.1...0.0.2
 [0.0.1]: https://gitlab.com/spice-mc/pepper/-/compare/0.0.0...0.0.1
