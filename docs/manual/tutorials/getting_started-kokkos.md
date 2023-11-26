@@ -1,18 +1,19 @@
-# Build instructions for Pepper
+# Getting started (main Kokkos version)
 
-These instructions cover installing Pepper and its dependencies. While Kokkos is required, other packages such as LHAPDF are optional.
+These instructions cover installing Pepper and its dependencies.
+While Kokkos is required, other packages such as LHAPDF are optional.
 
-These instructions assume your environment has a reasonable compiler installed, e.g. g++ v11 or later, and a recent version of CMake, e.g. v3.23 or later.
+These instructions assume your environment has a reasonable compiler installed, e.g. g++ v11 or later, and a recent version of CMake, e.g. v3.17 or later.
 
 There is an example [Build Script](scripts/build_pepper.sh) with configurable parameters on the top that will go through the process of building Kokkos, dependencies, and Pepper. You can run it using `bash scripts/build_pepper.sh <install-path>`.
 
-# Kokkos installation
+## Kokkos installation
 
 Pepper uses [Kokkos](https://github.com/kokkos/kokkos) to provide cross-platform support with parallel algorithm implementations. The [Kokkos Documentation](https://kokkos.github.io/kokkos-core-wiki/index.html) is a good source for their many CMake build flags, but we will present a few basic installation examples to get you started.
 
 You will need to build Kokkos and Pepper for each hardware on which you intend to run. We will present instructions that help organize the different builds using the same source code directories, but it is up to the user to decide how best to organize.
 
-## Installing Kokkos for CUDA devices
+### Installing Kokkos for CUDA devices
 
 This installation assumes the CUDA Toolkit (>=11.8) is included in the `PATH` and `LD_LIBRARY_PATH`.
 
@@ -51,7 +52,7 @@ export KOKKOS_HOME=$PWD/install/kokkos-$KOKKOS_TAG/$ARCH_FLAG/$BUILD_TYPE
 
 In the CMake command you'll notice we had to `ENABLE_CUDA` and then tell Kokkos for which CUDA device to compile via our `ARCH_FLAG`. In this case it was for `AMPERE80` for the A100, but we can swap that out for other CUDA architectures. All the flags are listed on the [Kokkos CMake Keywords](https://kokkos.github.io/kokkos-core-wiki/keywords.html) page. We also have a few custom CUDA flags for Kokkos that enable some CUDA functionality we need, like lambda support and `constexpr`.
 
-## Installing Kokkos for CPUs with OpenMP threading
+### Installing Kokkos for CPUs with OpenMP threading
 
 This installation uses the OpenMP built into GCC to run parallel portions of the code across multiple CPU cores. In the CUDA example, we can simply change from CUDA to OpenMP, and the architecture to whatever CPU you are using. In this example, we'll be running on an Intel Skylake so our `ARCH_FLAG` changes to `Kokkos_ARCH_SKX`.
 
@@ -79,7 +80,7 @@ make -C build/kokkos-$KOKKOS_TAG/$ARCH_FLAG/$BUILD_TYPE -j install
 export KOKKOS_HOME=$PWD/install/kokkos-$KOKKOS_TAG/$ARCH_FLAG/$BUILD_TYPE
 ```
 
-## Installing Kokkos on AMD GPUs with HIP/ROCM
+### Installing Kokkos on AMD GPUs with HIP/ROCM
 
 This installation uses the HIP/ROCM to run parallel portions of the code on AMD GPUs. We can enable HIP and change the `ARCH_FLAG` to `Kokkos_ARCH_AMD_GFX90A` for MI250.
 
@@ -107,7 +108,7 @@ make -C build/kokkos-$KOKKOS_TAG/$ARCH_FLAG/$BUILD_TYPE -j install
 export KOKKOS_HOME=$PWD/install/kokkos-$KOKKOS_TAG/$ARCH_FLAG/$BUILD_TYPE
 ```
 
-## Add Kokkos to your environment
+### Add Kokkos to your environment
 
 These will need to be added to your environment to build against Kokkos:
 ```bash
@@ -116,11 +117,11 @@ export LD_LIBRARY_PATH=$KOKKOS_HOME/lib:$LD_LIBRARY_PATH
 export PATH=$KOKKOS_HOME/bin:$PATH
 ```
 
-# Third party libraries
+## Third party libraries
 
 Some things, like MPI or Parallel HPDF5, are best when they are provided by the local system admins. For instance, if you are going to run with MPI on a large HPC system, you want to pull MPI from the system installations, not install them yourself as you will not get the proper performance. If you must install HPDF5 ensure you are using the correct MPI installations or you may not get the performance you expect.
 
-## LHAPDF
+### LHAPDF
 
 ```bash
 git clone -b kokkos_version https://gitlab.com/hepcedar/lhapdf.git
@@ -133,7 +134,7 @@ export PKG_CONFIG_PATH=$LHAPDF_HOME/lib/pkgconfig:$PKG_CONFIG_PATH
 wget https://lhapdfsets.web.cern.ch/current/NNPDF30_nlo_as_0118.tar.gz -O- | tar xz -C $LHAPDF_HOME/share/LHAPDF
 ```
 
-## FORM
+### FORM
 
 For standard processes and jet multiplicities, color factors are pre-installed by Pepper.
 Beyond this, FORM is required to calculate them.
@@ -149,7 +150,7 @@ export FORM_HOME=$PWD/install
 export PATH=$FORM_HOME/bin:$PATH
 ```
 
-## HPDF5
+### HPDF5
 
 ```bash
 git clone https://github.com/HDFGroup/hdf5.git -b hdf5-1_14_2
@@ -157,23 +158,23 @@ cd hdf5
 # here we grab mpi from our environment so ensure it has been setup prior to execution
 ./configure --prefix=$PWD/install CC=$(which mpicc) CXX=$(which mpicxx) --enable-parallel --enable-parallel-tools
 make -j install
-export HPDF5_HOME=$PWD/install
-export PATH=$HPDF5_HOME/bin:$PATH
-export LD_LIBRARY_PATH=$HPDF5_HOME/lib:$LD_LIBRARY_PATH
+export HDF5_HOME=$PWD/install
+export PATH=$HDF5_HOME/bin:$PATH
+export LD_LIBRARY_PATH=$HDF5_HOME/lib:$LD_LIBRARY_PATH
 ```
 
-## Chili
+### Chili
 
 Pepper has internal phase space generators such as Rambo and "Chili(light)".
 Alternatively, the standalone `Chili` library can be used.
 We will provide installation instructions soon.
 
-# Building Pepper
+## Building Pepper
 
 Finally, we can build and install Pepper. The external packages will be found and used automatically when the environment is set up as described above.
 
 ```bash
-git clone -b kokkos git@gitlab.com:spice-mc/pepper.git
+git clone -b main git@gitlab.com:spice-mc/pepper.git
 cd pepper
 
 cmake -S . -B build/kokkos-$KOKKOS_TAG/$ARCH_FLAG/$BUILD_TYPE \

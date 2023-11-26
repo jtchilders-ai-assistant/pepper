@@ -109,7 +109,7 @@ HDF5_VERSION=1_14_2
 FORM_VERSION=v4.3.1
 
 # PEPPER Related settings
-PEPPER_VERSION=kokkos
+PEPPER_VERSION=main
 
 
 
