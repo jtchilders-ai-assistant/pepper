@@ -111,8 +111,8 @@ void Lhef_writer::finalise(const MC_result&)
   lhef_writer.reset();
 }
 
-void Lhef_writer::write_n(const Event_data& evt, int n, const MC_result&,
-                          int n_nonzero, int n_trials, const Process& proc)
+void Lhef_writer::write_n(const Event_handle& evt, int n, const MC_result&,
+                          long n_nonzero, long n_trials, const Process& proc)
 {
   // To ensure proper normalization of the total cross section, the "trials"
   // needs to be evenly distributed over all the events in the batch.
@@ -135,27 +135,27 @@ void Lhef_writer::write_n(const Event_data& evt, int n, const MC_result&,
     const auto n_evt_trials = trials_add + trials_remainder[remainder_idx++];
     lhef_writer->hepeup.ntries = n_evt_trials;
 
-    lhef_writer->hepeup.resize(evt.n_ptcl());
+    lhef_writer->hepeup.resize(evt.host.n_ptcl);
     lhef_writer->hepeup.IDPRUP = evt.proc_idx;
     if (unweighting_disabled)
-      lhef_writer->hepeup.XWGTUP = evt.w(i) * evt.me2(i);
+      lhef_writer->hepeup.XWGTUP = evt.host.w(i) * evt.host.me2(i);
     else
-      lhef_writer->hepeup.XWGTUP = (evt.w(i) < 0.0) ? -1.0 : 1.0;
-    lhef_writer->hepeup.SCALUP = std::sqrt(evt.mu2(i));
+      lhef_writer->hepeup.XWGTUP = (evt.host.w(i) < 0.0) ? -1.0 : 1.0;
+    lhef_writer->hepeup.SCALUP = std::sqrt(evt.host.mu2(i));
     lhef_writer->hepeup.AQEDUP = ew_alpha;
-    lhef_writer->hepeup.AQCDUP = evt.alpha_s(i);
+    lhef_writer->hepeup.AQCDUP = evt.host.alpha_s(i);
 
     if (leading_colour_flow_output_enabled) {
       fill_leading_colour_information(evt, i, proc, colours, anticolours);
     }
 
-    for (int p {0}; p < evt.n_ptcl(); ++p) {
+    for (int p {0}; p < evt.host.n_ptcl; ++p) {
       const bool is_incoming {p < 2};
       const Ptcl_num ptcl_num {proc.current_flavour_process().unmapped_ptcl(evt.flav_channel(i), p)};
       lhef_writer->hepeup.IDUP[p] = ptcl_num;
       int mother_p1 {0};
       int mother_p2 {0};
-      Vec4 mom {evt.p(i, p)};
+      Vec4 mom {evt.host.p(i, p)};
       Lhef_particle_status status {Lhef_particle_status::outgoing};
       if (is_incoming) {
         mom *= -1;
@@ -172,7 +172,7 @@ void Lhef_writer::write_n(const Event_data& evt, int n, const MC_result&,
       lhef_writer->hepeup.PUP[p][1] = mom[2];
       lhef_writer->hepeup.PUP[p][2] = mom[3];
       lhef_writer->hepeup.PUP[p][3] = mom[0];
-      lhef_writer->hepeup.PUP[p][4] = mass(ptcl_num);
+      lhef_writer->hepeup.PUP[p][4] = sm_properties::getInstance().hmass(ptcl_num);
       lhef_writer->hepeup.VTIMUP[p] = 0.0;
       lhef_writer->hepeup.SPINUP[p] = lhef_spin_unknown_or_unpolarized;
       if (leading_colour_flow_output_enabled) {

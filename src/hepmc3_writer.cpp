@@ -104,8 +104,8 @@ void Hepmc3_writer::finalise(const MC_result&)
 }
 
 void Hepmc3_writer::write_n(const Event_handle& evt, int n,
-                            const MC_result& mc_result, int n_nonzero,
-                            int n_trials, const Process& proc)
+                            const MC_result& mc_result, long n_nonzero,
+                            long n_trials, const Process& proc)
 {
   // To ensure proper normalization of the total cross section, the "trials"
   // needs to be evenly distributed over all the events in the batch.

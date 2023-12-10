@@ -30,8 +30,8 @@ public:
   void initialise(const Process&, const Pdf_and_alpha_s&) override;
   void finalise(const MC_result&) override;
 
-  void write_n(const Event_data&, int n, const MC_result&, int n_nonzero,
-               int n_trials, const Process&) override;
+  void write_n(const Event_handle&, int n, const MC_result&, long n_nonzero,
+               long n_trials, const Process&) override;
 
   bool prints_leading_colour_information() const override
   {
