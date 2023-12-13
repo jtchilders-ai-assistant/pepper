@@ -64,7 +64,7 @@ inline void fill_grids_kernel(KERNEL_EVT_DATA_T& evt, int i,
                               double *p_xi, double *p_d, double* p_di,
                               double *p_hit, int m_nd, int m_dim) {
 
-  const double w = evt.me2(i)*evt.w(i);
+  const double w = evt.me2(i)*evt.w(i)*evt.ps_bias(i);
   double v2=w*w;
   for (int j=0;j<m_dim;j++) {
     size_t l(0), r(m_nd-1), c((l+r)/2);

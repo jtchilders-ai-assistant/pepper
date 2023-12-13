@@ -13,6 +13,7 @@
 #include "settings.h"
 #include "t_channel_kernel.h"
 #include "utilities.h"
+#include "phase_space_manipulator.h"
 
 T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   : Phase_space_generator {s.e_cms},
@@ -24,6 +25,10 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   init_cuts(s.cuts);
   should_optimise = true;
   type = 1;
+  if(should_bias_phase_space) {
+    // add option to settings
+    biaser = std::move(create_phase_space_manipulator("Zpt"));
+  }
 
   // fill masses and et's
   for(int i{0}; i<n_ptcl; ++i) {
@@ -82,6 +87,9 @@ void T_channel::fill_momenta_and_weights(Event_data& evt) const
 
 void T_channel::add_training_data(Event_data& evt)
 {
+  if(should_bias_phase_space)
+    biaser->fill_biasing_factor(evt);
+
   vegas.AddPoint(evt);
 }
 

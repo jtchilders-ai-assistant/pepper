@@ -12,6 +12,7 @@
 
 class Event_data;
 class Flavour_process;
+class Phase_space_manipulator;
 
 namespace detail {
   struct Cuts_data;
@@ -53,7 +54,7 @@ private:
   int n_ptcl;
   int type;
   mutable Vegas vegas;
-
+  bool should_bias_phase_space {true};
 #if CUDA_FOUND
   detail::Cuts_data* data;
   double *d_etmin;
@@ -61,6 +62,7 @@ private:
 #else
   std::unique_ptr<detail::Cuts_data> data;
 #endif
+  std::unique_ptr<Phase_space_manipulator> biaser;
   std::vector<double> etmin;
   std::vector<double> ms;
 };
