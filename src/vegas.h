@@ -21,6 +21,7 @@ class Vegas {
 private:
   int m_nd, m_dim;
   double m_alpha, m_nc;
+  bool should_bias_phase_space;
 
 #if CUDA_FOUND
   double *d_p_xi, *d_d, *d_di, *d_hit;
@@ -46,7 +47,7 @@ public:
 
   void DeSerialize(std::vector<double> &x);
   std::vector<double> Serialize() const;
-  
+
   void Sync_grids();
 
   void Pull_everything_from_device();

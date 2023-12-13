@@ -12,21 +12,19 @@
 class Event_data;
 
 class Phase_space_manipulator {
- public:
+public:
   virtual ~Phase_space_manipulator() = default;
 
   virtual void fill_biasing_factor(Event_data&) const = 0;
-}
+};
 
-std::unique_ptr<Phase_space_manipulator > create_phase_space_manipulator(const std::string& spec);
+std::unique_ptr<Phase_space_manipulator>
+create_phase_space_manipulator(const std::string& spec);
 
 class Zpt_phase_space_biaser : public Phase_space_manipulator {
 public:
   void fill_biasing_factor(Event_data&) const override;
 };
-
-
-
 
 #endif
 

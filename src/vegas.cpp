@@ -13,7 +13,8 @@
 Vegas::Vegas(int dim, int ndx, double alpha)
     : m_nd {ndx},
       m_dim {dim},
-      m_alpha {alpha}
+      m_alpha {alpha},
+      should_bias_phase_space {false}
 {
    p_xi.resize(m_dim, std::vector<double>(m_nd, 1.));
    p_d.resize(m_dim, std::vector<double>(m_nd, 0.));
