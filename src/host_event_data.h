@@ -53,6 +53,9 @@ struct Host_event_data {
   // Dynamic coupling factors
   std::vector<double> alpha_s;
 
+  // phase space biasing factor
+  std::vector<double> ps_bias;
+
 #if !CUDA_FOUND
   // Rapidities and azimuthal angles of final-state particles
   std::vector<double> y;
