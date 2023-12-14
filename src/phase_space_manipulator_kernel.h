@@ -23,6 +23,23 @@ inline void zpt_phase_space_bias(KERNEL_EVT_DATA_T& evt, int i)
 }
 DEFINE_CUDA_KERNEL_NARGS_0(zpt_phase_space_bias)
 
-
+CUDA_CALLABLE
+inline void max_htp_zpt_phase_space_bias(KERNEL_EVT_DATA_T& evt, int i)
+{
+  double h_tp {0.0};
+  Vec4 z_mom {0.0, 0.0, 0.0, 0.0};
+  const int n_ptcl {evt.n_ptcl()};
+  for (int p {2}; p < n_ptcl; p++) {
+    if (is_lepton(evt.ptcl(p)))
+      z_mom += evt.p(i, p);
+    else
+      h_tp += evt.p(i, p).p_perp();
+  }
+  const double htp2 = h_tp * h_tp;
+  const double zpt  = z_mom.m_perp2();
+  const double bias = (htp2 > zpt) ? htp2 : zpt;
+  evt.ps_bias(i) = bias / 400;
+}
+DEFINE_CUDA_KERNEL_NARGS_0(max_htp_zpt_phase_space_bias)
 
 #endif

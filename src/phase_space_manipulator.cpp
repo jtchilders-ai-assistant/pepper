@@ -17,10 +17,19 @@ create_phase_space_manipulator(const std::string& spec)
   if (spec == "Zpt") {
     return std::make_unique<Zpt_phase_space_biaser>();
   }
+  if (spec == "Max(Htp,Zpt)") {
+    return std::make_unique<Max_htp_zpt_phase_space_biaser>();
+  }
+
   throw std::invalid_argument {"Unknown phase space biaser: " + spec};
 }
 
 void Zpt_phase_space_biaser::fill_biasing_factor(Event_data& evt) const
 {
   RUN_KERNEL(zpt_phase_space_bias, evt);
+}
+
+void Max_htp_zpt_phase_space_biaser::fill_biasing_factor(Event_data& evt) const
+{
+  RUN_KERNEL(max_htp_zpt_phase_space_bias, evt);
 }

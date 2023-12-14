@@ -35,9 +35,6 @@ CUDA_CALLABLE inline void unweight_kernel(KERNEL_EVT_DATA_T& evt, int i,
     // (helicity sampled/summed), but nothing else. When cleaning it up like
     // this, we should revisit this particular issue.
     evt.me2(i) = sign * std::max(1.0, rel_w) * w_max / evt.w(i) / evt.ps_bias(i);
-    const double px = evt.px(i,2) + evt.px(i,3);
-    const double py = evt.py(i,2) + evt.py(i,3);
-    const double zpt = px*px + py*py;
   }
   else {
     evt.w(i) = 0.0;
