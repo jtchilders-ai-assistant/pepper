@@ -89,7 +89,7 @@ set(PEPPER_LIB_SOURCES
   run_statistics.h
   scale_setter.h
   scale_setter.cpp
-  scale_setter_kernels.h
+  scale_setter_kernel.h
   settings.cpp
   settings.h
   shuffle_z_direction.h
