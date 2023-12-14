@@ -83,13 +83,13 @@ void T_channel::fill_momenta_and_weights(Event_data& evt) const
   RUN_KERNEL(t_channel_fill_momenta_and_weights_kernel, evt, e_cms, &etmin[0],
              &ms[0], *data, type);
 #endif
+  if(should_bias_phase_space)
+    biaser->fill_biasing_factor(evt);
+
 }
 
 void T_channel::add_training_data(Event_data& evt)
 {
-  if(should_bias_phase_space)
-    biaser->fill_biasing_factor(evt);
-
   vegas.AddPoint(evt);
 }
 

@@ -14,7 +14,13 @@
 CUDA_CALLABLE
 inline void zpt_phase_space_bias(KERNEL_EVT_DATA_T& evt, int i)
 {
-  evt.ps_bias(i) = 1.0;
+  const double px = evt.px(i,2) + evt.px(i,3);
+  const double py = evt.py(i,2) + evt.py(i,3);
+  const double zpt = px*px + py*py;
+  // following the biasing in:
+  // https://inspirehep.net/literature/2146367, Listing 1
+  evt.ps_bias(i) = zpt / 40;
+  //evt.ps_bias(i) = 1.0;
 }
 DEFINE_CUDA_KERNEL_NARGS_0(zpt_phase_space_bias)
 
