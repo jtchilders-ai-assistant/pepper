@@ -42,4 +42,29 @@ inline void max_htp_zpt_phase_space_bias(KERNEL_EVT_DATA_T& evt, int i)
 }
 DEFINE_CUDA_KERNEL_NARGS_0(max_htp_zpt_phase_space_bias)
 
+// corresponds to Sherpa notation:
+// VAR { pow ( max ( sqrt ( H_T2 ) - PPerp ( p [2]) - PPerp ( p [3]) ,
+//       ( PPerp( p [2]) + PPerp ( p[3]) ) /2) /30.0 ,2) }
+
+CUDA_CALLABLE
+inline void max_htp_ttpt_phase_space_bias(KERNEL_EVT_DATA_T& evt, int i)
+{
+  double h_tp {0.0};
+  double tt_tp {0.0};
+  const int n_ptcl {evt.n_ptcl()};
+  for (int p {2}; p < n_ptcl; p++) {
+    if (evt.ptcl(p) == 6 || evt.ptcl(p) == -6) {
+      tt_tp += evt.p(i, p).p_perp();
+    }
+    else {
+      h_tp += evt.p(i, p).p_perp();
+    }
+  }
+  const double htp2  = h_tp * h_tp;
+  const double tt_pt2 = tt_tp*tt_tp / 2.0;
+  const double bias = (htp2 > tt_pt2) ? htp2 : tt_pt2;
+  evt.ps_bias(i) = bias*bias / 30;
+}
+DEFINE_CUDA_KERNEL_NARGS_0(max_htp_ttpt_phase_space_bias)
+
 #endif

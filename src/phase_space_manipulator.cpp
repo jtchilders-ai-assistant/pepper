@@ -17,8 +17,17 @@ create_phase_space_manipulator(const std::string& spec)
   if (spec == "Zpt") {
     return std::make_unique<Zpt_phase_space_biaser>();
   }
-  if (spec == "Max(Htp,Zpt)") {
+  // corresponds to Sherpa notation:
+  // VAR { max ( pow ( sqrt ( H_T2 ) - PPerp ( p [2]) - PPerp ( p [3]) ,2) ,
+  //       PPerp2 ( p [2]+ p [3]) ) /400.0}
+  if (spec == "Max(Htp2,Zpt2)") {
     return std::make_unique<Max_htp_zpt_phase_space_biaser>();
+  }
+  // corresponds to Sherpa notation:
+  // VAR { pow ( max ( sqrt ( H_T2 ) - PPerp ( p [2]) - PPerp ( p [3]) ,
+  //       ( PPerp( p [2]) + PPerp ( p[3]) ) /2) /30.0 ,2) }
+  if (spec == "Max(Htp2,ttpt2)") {
+    return std::make_unique<Max_htp_ttpt_phase_space_biaser>();
   }
 
   throw std::invalid_argument {"Unknown phase space biaser: " + spec};
@@ -32,4 +41,9 @@ void Zpt_phase_space_biaser::fill_biasing_factor(Event_data& evt) const
 void Max_htp_zpt_phase_space_biaser::fill_biasing_factor(Event_data& evt) const
 {
   RUN_KERNEL(max_htp_zpt_phase_space_bias, evt);
+}
+
+void Max_htp_ttpt_phase_space_biaser::fill_biasing_factor(Event_data& evt) const
+{
+  RUN_KERNEL(max_htp_ttpt_phase_space_bias, evt);
 }

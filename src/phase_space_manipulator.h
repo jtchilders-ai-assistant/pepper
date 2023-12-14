@@ -31,6 +31,11 @@ public:
   void fill_biasing_factor(Event_data&) const override;
 };
 
+class Max_htp_ttpt_phase_space_biaser : public Phase_space_manipulator {
+public:
+  void fill_biasing_factor(Event_data&) const override;
+};
+
 
 #endif
 
