@@ -22,5 +22,6 @@ create_phase_space_manipulator(const std::string& spec)
 
 void Zpt_phase_space_biaser::fill_biasing_factor(Event_data& evt) const
 {
+  std::cout << "Zpt biasing" << std::endl;
   RUN_KERNEL(zpt_phase_space_bias, evt);
 }
