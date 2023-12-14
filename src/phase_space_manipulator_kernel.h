@@ -19,8 +19,7 @@ inline void zpt_phase_space_bias(KERNEL_EVT_DATA_T& evt, int i)
   const double zpt = px*px + py*py;
   // following the biasing in:
   // https://inspirehep.net/literature/2146367, Listing 1
-  evt.ps_bias(i) = zpt / 40;
-  //evt.ps_bias(i) = 1.0;
+  evt.ps_bias(i) = zpt / 400;
 }
 DEFINE_CUDA_KERNEL_NARGS_0(zpt_phase_space_bias)
 

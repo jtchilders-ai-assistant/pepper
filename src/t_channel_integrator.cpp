@@ -25,9 +25,10 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   init_cuts(s.cuts);
   should_optimise = true;
   type = 1;
-  if(should_bias_phase_space) {
-    // add option to settings
-    biaser = std::move(create_phase_space_manipulator("Zpt"));
+  if (s.phase_space_settings.bias != "None") {
+    should_bias_phase_space = true;
+    biaser =
+        std::move(create_phase_space_manipulator(s.phase_space_settings.bias));
   }
 
   // fill masses and et's
@@ -83,9 +84,9 @@ void T_channel::fill_momenta_and_weights(Event_data& evt) const
   RUN_KERNEL(t_channel_fill_momenta_and_weights_kernel, evt, e_cms, &etmin[0],
              &ms[0], *data, type);
 #endif
+
   if(should_bias_phase_space)
     biaser->fill_biasing_factor(evt);
-
 }
 
 void T_channel::add_training_data(Event_data& evt)

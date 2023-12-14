@@ -54,7 +54,7 @@ private:
   int n_ptcl;
   int type;
   mutable Vegas vegas;
-  bool should_bias_phase_space {true};
+  bool should_bias_phase_space {false};
 #if CUDA_FOUND
   detail::Cuts_data* data;
   double *d_etmin;
