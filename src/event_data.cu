@@ -171,6 +171,11 @@ void Event_data::pull_scales_from_device()
   thrust::copy(d->mu2.begin(), d->mu2.end(), &mu2(0));
 }
 
+void Event_data::pull_biases_from_device()
+{
+  thrust::copy(d->ps_bias.begin(), d->ps_bias.end(), &ps_bias(0));
+}
+
 void Event_data::pull_alpha_s_from_device()
 {
   thrust::copy(d->alpha_s.begin(), d->alpha_s.end(), &alpha_s(0));

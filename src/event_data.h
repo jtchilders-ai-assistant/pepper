@@ -435,6 +435,7 @@ public:
   void pull_weights_from_device();
   void pull_x12_from_device();
   void pull_scales_from_device();
+  void pull_biases_from_device();
   void pull_alpha_s_from_device();
   void pull_momenta_from_device();
   void pull_internal_momenta_from_device();
