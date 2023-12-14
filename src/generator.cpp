@@ -348,7 +348,7 @@ void Generator::setup_and_optimise_event_unweighting()
 
         evt.pull_weights_from_device();
         evt.pull_me2_from_device();
-	// TODO: pull bias from device
+	evt.pull_biases_from_device();
 
         // update running Monte-Carlo sums and fill weight histogram
         for (int i {0}; i < batch_size; ++i) {

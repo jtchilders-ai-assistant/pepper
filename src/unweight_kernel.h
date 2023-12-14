@@ -38,7 +38,6 @@ CUDA_CALLABLE inline void unweight_kernel(KERNEL_EVT_DATA_T& evt, int i,
     const double px = evt.px(i,2) + evt.px(i,3);
     const double py = evt.py(i,2) + evt.py(i,3);
     const double zpt = px*px + py*py;
-    std::cout << "zpt = " << zpt << std::endl;
   }
   else {
     evt.w(i) = 0.0;
