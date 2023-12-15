@@ -21,29 +21,34 @@ std::unique_ptr<Phase_space_generator>
 create_phase_space_generator(const Settings& s, const Flavour_process& proc)
 {
   if (case_insensitive_equal(s.phase_space_settings.generator, "Rambo")) {
+    CHECK_WARN_ONCE(s.phase_space_settings.bias == "None",
+                    "Rambo is not compatible with phase space biasing. Will "
+                    "disable biasing.");
     return std::make_unique<Rambo>(proc, s.e_cms);
   }
-  else if (case_insensitive_equal(s.phase_space_settings.generator, "Chili")) {
+  if (case_insensitive_equal(s.phase_space_settings.generator, "Chili")) {
 #if !Chili_FOUND
     throw std::invalid_argument {"Can not use Chili as phase space generator "
                                  "because it has not been found"
                                  " at configuration."};
-#elif CUDA_FOUND
-    INFO("Falling back to Chili(basic) phase-space generator because"
-	 " Chili is not fully avaiable on the GPU yet");
-    return std::make_unique<T_channel>(proc, s);
 #else
+    CHECK_WARN_ONCE(
+        s.phase_space_settings.bias == "None",
+        "Chili does not support phase space biasing. Will disable biasing.");
+#if CUDA_FOUND
+    WARN_ONCE(
+        "Chili does not support GPU processing. Event generation might be "
+        "slow. Consider using \"Chili(basic)\" instead.")
+#endif
     return std::make_unique<Chili>(proc, s);
 #endif
   }
-  else if (case_insensitive_equal(s.phase_space_settings.generator, "Chili(basic)")) {
+  if (case_insensitive_equal(s.phase_space_settings.generator, "Chili(basic)")) {
     return std::make_unique<T_channel>(proc, s);
   }
-  else {
-    throw std::invalid_argument {"Phase Space Generator " +
-                                 s.phase_space_settings.generator +
-                                 " could not be found"};
-  }
+  throw std::invalid_argument {"Phase Space Generator " +
+                               s.phase_space_settings.generator +
+                               " could not be found"};
 }
 
 void Phase_space_generator::update_weights_and_train(Event_data& evt)
