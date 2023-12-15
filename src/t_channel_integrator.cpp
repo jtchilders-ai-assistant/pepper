@@ -28,7 +28,7 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   if (s.phase_space_settings.bias != "None") {
     should_bias_phase_space = true;
     biaser =
-        std::move(create_phase_space_manipulator(s.phase_space_settings.bias));
+      create_phase_space_manipulator(s.phase_space_settings.bias);
   }
 
   // fill masses and et's
