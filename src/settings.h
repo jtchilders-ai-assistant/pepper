@@ -39,6 +39,8 @@ struct Phase_space_settings {
   bool helicity_integrator_enabled {true};
   Warmup_settings optimisation {7, 5e3, 1.44};
   Warmup_settings integration {3, 45e3, 1.0};
+
+  std::string bias {"None"};
 };
 
 // user options (set to their default values)

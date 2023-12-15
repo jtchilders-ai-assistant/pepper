@@ -446,6 +446,8 @@ void Settings::read(int argc, char** argv)
           phase_space_settings.use_cached_results_if_possible = stob(value);
         else if (key == "integration_info_output_enabled")
           phase_space_settings.integration_info_output_enabled = stob(value);
+	else if (key == "enhance_function")
+          phase_space_settings.bias = value;
       }
 
       else if (section == "phase_space.chili") {

@@ -61,7 +61,8 @@ Device_event_data::Device_event_data(const Device_event_data& other)
       pz {other.pz},
       x1 {other.x1}, x2 {other.x2},
       xfx1 {other.xfx1}, xfx2 {other.xfx2},
-      mu2 {other.mu2}, alpha_s {other.alpha_s},
+      mu2 {other.mu2}, ps_bias {other.ps_bias},
+      alpha_s {other.alpha_s},
       y {other.y}, phi {other.phi},
       c0 {other.c0}, c1 {other.c1}, c2 {other.c2}, c3 {other.c3},
       ptcl {other.ptcl}, hels {other.hels},
@@ -100,6 +101,7 @@ Device_event_data& Device_event_data::operator=(const Device_event_data& other)
   xfx1 = other.xfx1;
   xfx2 = other.xfx2;
   mu2 = other.mu2;
+  ps_bias = other.ps_bias;
   alpha_s = other.alpha_s;
   y = other.y;
   phi = other.phi;
@@ -147,6 +149,7 @@ void Device_event_data::update_device_data()
   data._xfx1 = thrust::raw_pointer_cast(&xfx1[0]);
   data._xfx2 = thrust::raw_pointer_cast(&xfx2[0]);
   data._mu2 = mu2_raw();
+  data._ps_bias = ps_bias_raw();
   data._alpha_s = alpha_s_raw();
   data._y = thrust::raw_pointer_cast(&y[0]);
   data._phi = thrust::raw_pointer_cast(&phi[0]);

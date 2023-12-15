@@ -144,6 +144,9 @@ public:
   double& mu2(int evt) { return h.mu2[evt]; }
   double mu2(int evt) const { return h.mu2[evt]; }
 
+  double& ps_bias(int evt) { return h.ps_bias[evt]; }
+  double ps_bias(int evt) const { return h.ps_bias[evt]; }
+
   double& alpha_s(int evt) { return h.alpha_s[evt]; }
   double alpha_s(int evt) const { return h.alpha_s[evt]; }
 
@@ -432,6 +435,7 @@ public:
   void pull_weights_from_device();
   void pull_x12_from_device();
   void pull_scales_from_device();
+  void pull_biases_from_device();
   void pull_alpha_s_from_device();
   void pull_momenta_from_device();
   void pull_internal_momenta_from_device();
@@ -518,6 +522,12 @@ template <typename T>
 void configure_scale_storage(T& data)
 {
   data.mu2.resize(data.batch_size, 1.0);
+}
+
+template <typename T>
+void configure_biasing_storage(T& data)
+{
+  data.ps_bias.resize(data.batch_size, 1.0);
 }
 
 template <typename T>

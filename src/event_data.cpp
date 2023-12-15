@@ -83,6 +83,7 @@ void Event_data::initialise_host_data(const Process& proc_group,
   detail::configure_particle_and_helicity_storage(h, hel_settings.treatment);
   detail::configure_weight_and_me2_storage(h);
   detail::configure_scale_storage(h);
+  detail::configure_biasing_storage(h);
   detail::configure_coupling_storage(h);
   detail::configure_xfx12_storage(h);
   detail::configure_flavour_channel_storage(h);
@@ -95,6 +96,7 @@ void Event_data::pull_random_numbers_from_device() {}
 void Event_data::pull_weights_from_device() {}
 void Event_data::pull_x12_from_device() {}
 void Event_data::pull_scales_from_device() {}
+void Event_data::pull_biases_from_device() {}
 void Event_data::pull_alpha_s_from_device() {}
 void Event_data::pull_momenta_from_device() {}
 void Event_data::pull_internal_momenta_from_device() {}

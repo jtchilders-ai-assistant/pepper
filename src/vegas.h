@@ -46,7 +46,7 @@ public:
 
   void DeSerialize(std::vector<double> &x);
   std::vector<double> Serialize() const;
-  
+
   void Sync_grids();
 
   void Pull_everything_from_device();

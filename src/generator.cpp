@@ -348,13 +348,14 @@ void Generator::setup_and_optimise_event_unweighting()
 
         evt.pull_weights_from_device();
         evt.pull_me2_from_device();
+	evt.pull_biases_from_device();
 
         // update running Monte-Carlo sums and fill weight histogram
         for (int i {0}; i < batch_size; ++i) {
           // TODO: Use w (= phase space weight * me2) instead of w (= phase
           // space weight), such that we do not need to multiply w and me2
           // whenever we want to get the full event weight.
-          integrator.add_weight(evt.w(i) * evt.me2(i));
+          integrator.add_weight(evt.w(i) * evt.me2(i) * evt.ps_bias(i));
         }
       }
     }

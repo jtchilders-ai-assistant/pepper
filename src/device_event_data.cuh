@@ -51,6 +51,7 @@ struct Device_event_data {
   thrust::device_vector<double> e, px, py, pz;
   thrust::device_vector<double> x1, x2, xfx1, xfx2;
   thrust::device_vector<double> mu2;
+  thrust::device_vector<double> ps_bias;
   thrust::device_vector<double> alpha_s;
   thrust::device_vector<double> y, phi;
   thrust::device_vector<C> c0, c1, c2, c3;
@@ -67,6 +68,7 @@ struct Device_event_data {
 
   // convenience getters
   double* mu2_raw() { return thrust::raw_pointer_cast(&mu2[0]); }
+  double* ps_bias_raw() { return thrust::raw_pointer_cast(&ps_bias[0]); }
   double* alpha_s_raw() { return thrust::raw_pointer_cast(&alpha_s[0]); }
   double* x1_raw() { return thrust::raw_pointer_cast(&x1[0]); }
   double* x2_raw() { return thrust::raw_pointer_cast(&x2[0]); }
@@ -97,6 +99,7 @@ struct D_device_event_data {
   double* _xfx1;
   double* _xfx2;
   double* _mu2;
+  double* _ps_bias;
   double* _alpha_s;
   double* _y;
   double* _phi;
@@ -359,6 +362,9 @@ struct D_device_event_data {
 
   CUDA_CALLABLE double& mu2(int evt) { return _mu2[evt]; }
   CUDA_CALLABLE double mu2(int evt) const { return _mu2[evt]; }
+
+  CUDA_CALLABLE double& ps_bias(int evt) { return _ps_bias[evt]; }
+  CUDA_CALLABLE double ps_bias(int evt) const { return _ps_bias[evt]; }
 
   CUDA_CALLABLE double& alpha_s(int evt) { return _alpha_s[evt]; }
   CUDA_CALLABLE double alpha_s(int evt) const { return _alpha_s[evt]; }

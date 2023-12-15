@@ -107,6 +107,9 @@ set(PEPPER_LIB_SOURCES
   scale_setter.h
   scale_setter.cpp
   scale_setter_kernels.h
+  phase_space_manipulator.h
+  phase_space_manipulator.cpp
+  phase_space_manipulator_kernel.h
   timing.h
   timing.cpp
   progress.h
