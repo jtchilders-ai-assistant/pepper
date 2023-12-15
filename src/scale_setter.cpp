@@ -6,7 +6,7 @@
 #include "scale_setter.h"
 #include "event_data.h"
 #include "math.h"
-#include "scale_setter_kernels.h"
+#include "scale_setter_kernel.h"
 #include "sm.h"
 
 

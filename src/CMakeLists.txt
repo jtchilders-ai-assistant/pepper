@@ -106,7 +106,7 @@ set(PEPPER_LIB_SOURCES
   run_statistics.h
   scale_setter.h
   scale_setter.cpp
-  scale_setter_kernels.h
+  scale_setter_kernel.h
   phase_space_manipulator.h
   phase_space_manipulator.cpp
   phase_space_manipulator_kernel.h
