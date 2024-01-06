@@ -47,7 +47,7 @@ endif()
 # cf. https://gitlab.kitware.com/cmake/community/-/wikis/doc/cmake/RPATH-handling
 set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 
-set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/CMake")
+set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/CMake/Modules")
 
 # enable features and non-optional external dependencies
 include(CMake/ConfigureBuildType.cmake)
