@@ -3,6 +3,11 @@ set(CUDA_LHAPDF_FOUND FALSE)
 
 if (NOT LHAPDF_DISABLED)
 
+  # FindLHAPDF will only use LHAPDF_ROOT_DIR, but for consistency we prefer the
+  # LHAPDF_ROOT variable
+  if (EXISTS LHAPDF_ROOT)
+    set (LHAPDF_ROOT_DIR "${LHAPDF_ROOT}")
+  endif()
   find_package(LHAPDF 6.5)
 
   if (LHAPDF_FOUND)
