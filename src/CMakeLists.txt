@@ -261,8 +261,8 @@ if (Chili_FOUND)
 endif()
 
 if (LHAPDF_FOUND)
-  target_link_libraries(pepper ${LHAPDF_LIBRARIES})
-  target_include_directories(pepperlib PUBLIC ${LHAPDF_INCLUDE_DIRS})
+  target_link_libraries(pepper LHAPDF::lhapdf)
+  target_link_libraries(pepperlib LHAPDF::lhapdf)
 endif()
 
 target_compile_features(pepper PRIVATE ${PEPPER_COMMON_TARGET_COMPILE_FEATURES})
