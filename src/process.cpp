@@ -81,7 +81,12 @@ Process::Process(Settings& s, const SM_parameters& sm)
   const int n_helicities {
       Helicity_configurations {s.helicity_settings, n}.n_helicities()};
   helicities_masks.resize(_n_procs, Helicity_configurations_mask {n_helicities});
-  if (s.phase_space_settings.use_cached_results_if_possible) {
+  if (s.helicity_settings.treatment == Helicity_treatment::fixed) {
+    // there is no need to mask or load anything when the helicity configuration
+    // is fixed
+    should_optimise_active_helicities = false;
+  }
+  else if (s.phase_space_settings.use_cached_results_if_possible) {
     // try to load helicity mask data from the cache
     fs::path helmask_path {Paths::cache + "/helicity_mask"};
     if (fs::exists(helmask_path)) {
@@ -136,6 +141,16 @@ Process::Process(Settings& s, const SM_parameters& sm)
         }
       }
     }
+  }
+
+  // the phase-space generator might not support/allow optimisation, adapt
+  // settings accordingly
+  if (!ps_generator().allows_optimisation()) {
+    s.phase_space_settings.use_cached_results_if_possible = false;
+    s.phase_space_settings.write_cached_results = false;
+    should_write_cached_results = false;
+    should_optimise_event_generation = false;
+    should_optimise_event_unweighting = false;
   }
 
   // TODO: On MPI, we should load the data below only on the main rank, and

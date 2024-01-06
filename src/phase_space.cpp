@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
+// Copyright (C) 2023-2024 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -8,6 +8,7 @@
 #include "print.h"
 #include "rambo.h"
 #include "t_channel_integrator.h"
+#include "hdf5_phase_space_reader.h"
 #include "settings.h"
 #include "utilities.h"
 #include <stdexcept>
@@ -45,6 +46,9 @@ create_phase_space_generator(const Settings& s, const Flavour_process& proc)
   }
   if (case_insensitive_equal(s.phase_space_settings.generator, "Chili(basic)")) {
     return std::make_unique<T_channel>(proc, s);
+  }
+  if (case_insensitive_ends_with(s.phase_space_settings.generator, ".hdf5")) {
+    return std::make_unique<Hdf5_phase_space_reader>(proc, s);
   }
   throw std::invalid_argument {"Phase Space Generator " +
                                s.phase_space_settings.generator +
