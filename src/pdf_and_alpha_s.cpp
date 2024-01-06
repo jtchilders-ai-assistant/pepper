@@ -215,6 +215,7 @@ void Pdf_and_alpha_s::set_fixed_alpha_s(Event_data& evt, Process& proc) const
 
 void Pdf_and_alpha_s::update_couplings(Event_data& evt, Process& proc) const
 {
+#if LHAPDF_FOUND
   const auto& flav_proc {proc.current_flavour_process()};
 #if CUDA_LHAPDF_FOUND
   cuda_pdf->alphasQ2(evt.d->mu2_raw(), evt.d->alpha_s_raw(), evt.batch_size());
@@ -236,11 +237,17 @@ void Pdf_and_alpha_s::update_couplings(Event_data& evt, Process& proc) const
     evt.alpha_s(i) = alpha_s;
   }
 #endif
+#else
+  (void)evt;
+  (void)proc;
+#endif
 }
 
 void Pdf_and_alpha_s::update_pdf(Event_data& evt,
 				 Process& proc) const
 {
+#if LHAPDF_FOUND
+
   const auto& flav_proc {proc.current_flavour_process()};
   const int n_ptcl {flav_proc.n_ptcl()};
   const int n_channels {flav_proc.n_channels()};
@@ -335,11 +342,16 @@ void Pdf_and_alpha_s::update_pdf(Event_data& evt,
     }
   }
 #endif
+#else
+  (void)evt;
+  (void)proc;
+#endif
 }
 
 void Pdf_and_alpha_s::update_xfx(Ptcl_num p, double x, double mu2,
                                  std::vector<double>& xfx) const
 {
+#if LHAPDF_FOUND
   if (dummy_pdf_enabled) {
     std::fill(xfx.begin(), xfx.end(), x);
     return;
@@ -354,4 +366,10 @@ void Pdf_and_alpha_s::update_xfx(Ptcl_num p, double x, double mu2,
   else {
     gridpdf->xfxQ2(x, mu2, xfx);
   }
+#else
+  (void)p;
+  (void)x;
+  (void)mu2;
+  (void)xfx;
+#endif
 }

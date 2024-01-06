@@ -54,6 +54,7 @@ public:
 
 private:
 
+  void update_xfx(Ptcl_num, double, double, std::vector<double>&) const;
   void update_pdf_weights(Event_data&, Process&) const;
   void update_couplings(Event_data&, Process&) const;
   void set_fixed_alpha_s(Event_data& , Process& ) const;
@@ -64,11 +65,12 @@ private:
   double fixed_mu2 {-1.0};
   /// if fixed_alpha_s is zero, it is evaluated dynamically using LHAPDF
   double fixed_alpha_s {-1.0};
+  /// are PDFs enabled? (as determined from user settings and LHAPDF_FOUND)
   bool _pdf_enabled;
+  /// should weights be updated on the host even if CUDA is enabled?
+  mutable bool should_update_weights_on_host {false};
 
 #if CUDA_LHAPDF_FOUND
-
-  void update_xfx(Ptcl_num, double, double, std::vector<double>&) const;
 
   // TODO: CuPDF should be in LHAPDF namespace
   CuPDF *cuda_pdf;
@@ -79,11 +81,8 @@ private:
 
 #elif LHAPDF_FOUND
 
-  void update_xfx(Ptcl_num, double, double, std::vector<double>&) const;
-
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
   mutable std::vector<double> xfx1, xfx2, xfx_products;
-  mutable bool should_update_weights_on_host {false};
 
   bool dummy_pdf_enabled {false};
 
