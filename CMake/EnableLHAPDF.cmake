@@ -3,7 +3,7 @@ set(CUDA_LHAPDF_FOUND FALSE)
 
 if (NOT LHAPDF_DISABLED)
 
-  find_package(LHAPDF 6.5.4 QUIET)
+  find_package(LHAPDF 6.5)
 
   if (LHAPDF_FOUND)
 

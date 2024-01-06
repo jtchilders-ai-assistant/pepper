@@ -84,17 +84,17 @@ endif()
 # (/usr/lib64 (Redhat), lib/i386-linux-gnu (Debian)).
 
 find_path( LHAPDF_INCLUDE_DIR
-  NAMES lhapdf/lhapdf.h
+  NAMES LHAPDF/LHAPDF.h
   HINTS ${LHAPDF_ROOT_DIR}/include ${LHAPDF_INCLUDEDIR}
 )
 find_library( LHAPDF_LIBRARY
-  NAMES lhapdf
+  NAMES LHAPDF
   HINTS ${LHAPDF_ROOT_DIR}/lib ${LHAPDF_LIBDIR}
   PATH_SUFFIXES Release Debug
 )
 # Do we also have debug versions?
 find_library( LHAPDF_LIBRARY_DEBUG
-  NAMES lhapdfd lhapdf
+  NAMES LHAPDFd LHAPDF
   HINTS ${LHAPDF_ROOT_DIR}/lib ${LHAPDF_LIBDIR}
   PATH_SUFFIXES Debug
 )
@@ -117,8 +117,8 @@ if( NOT LHAPDF_VERSION )
   endif()
 
   # 2. If lhapdf-config is not available, try looking in lhapdf/Version.h
-  if( NOT LHAPDF_VERSION AND EXISTS "${LHAPDF_INCLUDE_DIRS}/lhapdf/Version.h" )
-    file( STRINGS "${LHAPDF_INCLUDE_DIRS}/lhapdf/Version.h" lhapdf_version_h_contents REGEX "define LHAPDF_VERSION" )
+  if( NOT LHAPDF_VERSION AND EXISTS "${LHAPDF_INCLUDE_DIRS}/LHAPDF/Version.h" )
+    file( STRINGS "${LHAPDF_INCLUDE_DIRS}/LHAPDF/Version.h" lhapdf_version_h_contents REGEX "define LHAPDF_VERSION" )
     string( REGEX REPLACE ".*define[ ]+LHAPDF_VERSION[ ]+\"([^\"]*)\".*" "\\1" LHAPDF_VERSION ${lhapdf_version_h_contents} )
   endif()
 
@@ -138,9 +138,9 @@ find_package_handle_standard_args( LHAPDF
     LHAPDF_VERSION
     )
 
-  mark_as_advanced( LHAPDF_ROOT_DIR LHAPDF_VERSION LHAPDF_LIBRARY LHAPDF_INCLUDE_DIR
-    LHPADF_LIBRARY_DEBUG 
-    LHAPDF_USE_PKGCONFIG LHAPDF_CONFIG )
+mark_as_advanced( LHAPDF_ROOT_DIR LHAPDF_VERSION LHAPDF_LIBRARY LHAPDF_INCLUDE_DIR
+  LHPADF_LIBRARY_DEBUG
+  LHAPDF_USE_PKGCONFIG LHAPDF_CONFIG )
 
 #=============================================================================
 # Register imported libraries:
