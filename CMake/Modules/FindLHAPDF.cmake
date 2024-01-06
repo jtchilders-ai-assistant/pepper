@@ -138,9 +138,9 @@ find_package_handle_standard_args( LHAPDF
     LHAPDF_VERSION
     )
 
-  mark_as_advanced( LHAPDF_ROOT_DIR LHAPDF_VERSION LHAPDF_LIBRARY LHAPDF_INCLUDE_DIR
-    LHPADF_LIBRARY_DEBUG 
-    LHAPDF_USE_PKGCONFIG LHAPDF_CONFIG )
+mark_as_advanced( LHAPDF_ROOT_DIR LHAPDF_VERSION LHAPDF_LIBRARY LHAPDF_INCLUDE_DIR
+  LHPADF_LIBRARY_DEBUG
+  LHAPDF_USE_PKGCONFIG LHAPDF_CONFIG )
 
 #=============================================================================
 # Register imported libraries:
