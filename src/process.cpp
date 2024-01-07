@@ -228,13 +228,14 @@ void Process::add_processes_from_file_spec(const Settings& s, std::string spec)
 {
   // we allow the user to specify OL-like process specs, e.g. ppzjjj for "p p ->
   // Z j j j", translate this into our shorter filename convention, e.g. z3j.csv
-  const std::vector<std::vector<std::string>> replacement_rules {{"ee", "z"}, {"Z", "z"}};
+  const std::vector<std::vector<std::string>> replacement_rules {{"ee", "z"},
+                                                                 {"Z", "z"}};
 
   if (begins_with(spec, "pp")) {
     for (const auto& rule : replacement_rules) {
       auto found = spec.find(rule[0]);
-      if(found != std::string::npos)
-	spec.replace(found, rule[0].length(), rule[1]);
+      if (found != std::string::npos)
+        spec.replace(found, rule[0].length(), rule[1]);
     }
 
     spec = spec.substr(2);
