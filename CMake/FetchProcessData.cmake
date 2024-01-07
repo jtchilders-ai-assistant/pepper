@@ -12,8 +12,9 @@ cmake_policy(SET CMP0135 OLD)
 FetchContent_MakeAvailable(process_data)
 cmake_policy(POP)
 message(CHECK_PASS "done")
+set(PEPPER_BUILD_DATADIR "${CMAKE_CURRENT_BINARY_DIR}/data/")
 install(
-  DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/data/"
+  DIRECTORY "${PEPPER_BUILD_DATADIR}"
   DESTINATION "${CMAKE_INSTALL_DATADIR}/pepper_data"
   MESSAGE_NEVER
   )

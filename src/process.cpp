@@ -245,8 +245,8 @@ void Process::add_processes_from_file_spec(const Settings& s, std::string spec)
   if (fs::exists(spec)) {
     process_file.open(spec);
   }
-  else if (fs::exists(s.data_path + "/" + spec)) {
-    process_file.open(s.data_path + "/" + spec);
+  else if (fs::exists(s.data_path / spec)) {
+    process_file.open(s.data_path / spec);
   }
   else {
     ERROR("Process file `" + spec + "` not found. Abort.");

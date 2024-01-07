@@ -91,7 +91,7 @@ struct Settings {
   detail::Cuts_data cuts;
 
   // other settings
-  std::string data_path;
+  std::filesystem::path data_path;
 
 private:
   void print_basic_help_and_exit_with_epilog(const std::string&);
