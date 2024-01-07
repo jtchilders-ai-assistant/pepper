@@ -236,7 +236,7 @@ void Process::add_processes_from_file_spec(const Settings& s, std::string spec)
       spec.pop_back();
       n_jets++;
     }
-    spec_stream << n_jets << "j.csv";
+    spec_stream << spec << n_jets << "j.csv";
     spec = spec_stream.str();
   }
 
