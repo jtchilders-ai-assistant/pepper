@@ -58,20 +58,33 @@ if( EXISTS "$ENV{LHAPDF_ROOT_DIR}" )
   file( TO_CMAKE_PATH "$ENV{LHAPDF_ROOT_DIR}" LHAPDF_ROOT_DIR )
   set( LHAPDF_ROOT_DIR "${LHAPDF_ROOT_DIR}" CACHE PATH "Prefix for LHAPDF installation." )
 endif()
-if( NOT EXISTS "${LHAPDF_ROOT_DIR}" )
-    set( LHAPDF_USE_PKGCONFIG ON )
-endif()
 
 #=============================================================================
 # As a first try, use the PkgConfig module.  This will work on many
 # *NIX systems.  See :module:`findpkgconfig`
 # This will return ``LHAPDF_INCLUDEDIR`` and ``LHAPDF_LIBDIR`` used below.
-if( LHAPDF_USE_PKGCONFIG )
+if( NOT EXISTS "${LHAPDF_ROOT_DIR}" )
   find_package(PkgConfig QUIET)
   pkg_check_modules( LHAPDF QUIET lhapdf )
 
   if( EXISTS "${LHAPDF_INCLUDEDIR}" )
     get_filename_component( LHAPDF_ROOT_DIR "${LHAPDF_INCLUDEDIR}" DIRECTORY CACHE)
+    set( LHAPDF_USE_PKGCONFIG ON )
+  endif()
+endif()
+
+#=============================================================================
+# As a second try, use the lhapdf-config executable.
+if( NOT EXISTS "${LHAPDF_ROOT_DIR}" )
+  find_program( LHAPDF_CONFIG_EXECUTABLE
+    NAMES lhapdf-config
+    )
+  if( EXISTS "${LHAPDF_CONFIG_EXECUTABLE}" )
+    execute_process(
+      COMMAND "${LHAPDF_CONFIG_EXECUTABLE}" --prefix
+      OUTPUT_VARIABLE LHAPDF_ROOT_DIR
+      OUTPUT_STRIP_TRAILING_WHITESPACE )
+    set( LHAPDF_USE_CONFIG ON )
   endif()
 endif()
 
@@ -140,7 +153,7 @@ find_package_handle_standard_args( LHAPDF
 
 mark_as_advanced( LHAPDF_ROOT_DIR LHAPDF_VERSION LHAPDF_LIBRARY LHAPDF_INCLUDE_DIR
   LHPADF_LIBRARY_DEBUG
-  LHAPDF_USE_PKGCONFIG LHAPDF_CONFIG )
+  LHAPDF_USE_PKGCONFIG LHAPDF_USE_CONFIG LHAPDF_CONFIG )
 
 #=============================================================================
 # Register imported libraries:
