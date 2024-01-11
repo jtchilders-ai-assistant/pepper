@@ -184,6 +184,7 @@ if (CUDA_FOUND)
     weyl.cpp
     t_channel_integrator.cpp
     pdf_and_alpha_s.cpp
+    phase_space_manipulator.cpp
     vegas.cpp
     PROPERTIES LANGUAGE CUDA)
   # The following is a workaround. Currently, we need to compile generator.cpp
