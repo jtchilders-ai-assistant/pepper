@@ -38,7 +38,7 @@ create_phase_space_generator(const Settings& s, const Flavour_process& proc)
 #if CUDA_FOUND
     WARN_ONCE(
         "Chili does not support GPU processing. Event generation might be "
-        "slow. Consider using \"Chili(basic)\" instead.")
+        "slow. Consider using \"Chili(basic)\" instead.");
 #endif
     return std::make_unique<Chili>(proc, s);
 #endif
