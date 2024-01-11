@@ -7,7 +7,10 @@
 #include "config.h"
 #include "event_data.h"
 #include "fill_leading_colour_information.h"
+#include "paths.h"
 #include "settings.h"
+
+using namespace Paths;
 
 Debug_writer::Debug_writer(const std::string& filepath, const Settings& s)
     : out {path_with_rank_info(filepath)},
