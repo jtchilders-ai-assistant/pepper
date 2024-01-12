@@ -52,6 +52,11 @@ public:
     update_couplings_duration = 0.0;
   }
 
+  // Declare whether the PDF/AlphaS weight updates will happen on the device.
+  // We expose this because Generator::evaluate_points is responsible for making
+  // sure that the weights are on the host or on the device, as needed.
+  bool updates_weights_on_device() const;
+
 private:
 
   void update_pdf_weights(Event_data&, Process&) const;

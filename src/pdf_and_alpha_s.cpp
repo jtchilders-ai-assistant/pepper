@@ -119,28 +119,33 @@ Pdf_and_alpha_s::~Pdf_and_alpha_s()
                     update_couplings_duration);
 }
 
+bool Pdf_and_alpha_s::updates_weights_on_device() const
+{
+#if CUDA_LHAPDF_FOUND
+  // if running with CUDA support, we will always update weights on the device
+  return true;
+#endif
+  // otherwise, we might still update weights on the device, but only if the
+  // only thing we have to do is to apply a constant coupling factor via
+  // set_fixed_alpha_s()
+  return (fixed_alpha_s != -1.0 && !_pdf_enabled);
+}
+
 void Pdf_and_alpha_s::update_weights(Event_data& evt, Process& proc) const
 {
   Timer timer;
 
 #if !CUDA_LHAPDF_FOUND
-  if (proc.ps_generator().is_host_only() ||
-      (fixed_alpha_s == -1.0 || _pdf_enabled))
-    should_update_weights_on_host = true;
-
-  // If the phase-space generator is host-only, we need to pull all the data
-  // required (and below push back the modified weights).
+  // If we update weights on the host, we need to make sure that we pull all the
+  // data needed:
+  // - If the phase-space generation happens on-device, we need to pull x12 data.
+  // - If there are dynamic scales, we need to pull them, too.
   // Note that the random numbers, required for flavour channel sampling, should
-  // already have been pulled by Generator. Note also, if a host-only phase-space
-  // generator is used, x12 and w is already present on the host and do not need
-  // to be pulled again.
-  const bool needs_to_pull_push_data {fixed_alpha_s == -1.0 || _pdf_enabled};
-  if (needs_to_pull_push_data) {
-    if (!proc.ps_generator().is_host_only()) {
-      evt.pull_weights_from_device();
-      if (_pdf_enabled)
-        evt.pull_x12_from_device();
-    }
+  // already have been pulled by Generator. Generator::evaluate_points is also
+  // responsible for making sure that the weights are where we need them.
+  if (!updates_weights_on_device()) {
+    if (_pdf_enabled && !proc.ps_generator().is_host_only())
+      evt.pull_x12_from_device();
     if (fixed_mu2 == -1.0)
       evt.pull_scales_from_device();
   }
@@ -161,20 +166,18 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt, Process& proc) const
   }
 
 #if !CUDA_LHAPDF_FOUND
-  // Since PDF::update_weights() happens between other weight updates on the
-  // device, we need to push our result back. This of course is very
-  // inefficient, but should give correct results. Note that if a host-only
-  // phase-space generator is used, we will push later anyway.
+  // If we update weights on the host, we need to make sure that we push all the
+  // data generated.
   // Note that we do not push the flav_channel data, because it anyway is only
   // read on the host at this point, specifically by the event writers, that
   // need to know which initial-state flavours to write out, and by the
   // leading-colour filling, which needs to know the actual unmapped flavour
   // structure.
-  if (needs_to_pull_push_data && !proc.ps_generator().is_host_only()) {
-    evt.push_weights_to_device();
-    if (fixed_alpha_s == -1.0) {
+  // As above, we can ignore the weights, because Generator::evaluate_points is
+  // responsible for them.
+  if (!updates_weights_on_device()) {
+    if (fixed_alpha_s == -1.0)
       evt.push_alpha_s_to_device();
-    }
   }
 #endif
 
@@ -202,7 +205,7 @@ void Pdf_and_alpha_s::set_fixed_alpha_s(Event_data& evt, Process& proc) const
 #if CUDA_LHAPDF_FOUND
   evt.apply_weight_prefactor(fac);
 #else
-  if (should_update_weights_on_host) {
+  if (!updates_weights_on_device()) {
     for (auto& w_i : evt.h.w)
       w_i *= fac;
   }
