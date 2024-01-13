@@ -1,6 +1,12 @@
+### General CI settings {{{
+
 stages:
   - build
+  - test
   - deploy
+
+
+### Build and deploy documentation {{{
 
 jupyter-build:
   stage: build
@@ -35,3 +41,28 @@ pages:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       changes:
       - docs/manual/**/*
+
+
+### Build and test pepper {{{
+
+build:
+  stage: build
+  image: gcc
+  before_script:
+    - apt update && apt -y install cmake
+  script:
+    - cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+  artifacts:
+    paths:
+      - build
+  cache:
+    paths:
+      - build
+
+test:
+  stage: test
+  image: gcc
+  before_script:
+    - apt update && apt -y install cmake
+  script:
+    - ctest --test-dir build
