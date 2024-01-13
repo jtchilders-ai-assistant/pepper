@@ -23,7 +23,7 @@ add_test(
   ${PP_JJ} 1.17672e+08 75031.4)
 
 # label tests as a "system_test" to exclude them from the tests target
-set_tests_properties(du_du_partonic
+set_tests_properties(du_du_partonic pp_jj
   PROPERTIES LABELS system_test
   ENVIRONMENT PEPPER_DATA_PATH=${CMAKE_BINARY_DIR}/data)
 
@@ -37,7 +37,7 @@ if (Chili_FOUND)
     ddbar_eeg
     /bin/bash ${DRIVER}
     ddbar_eeg 22.6554 0.0166994)
-  set_tests_properties(pp_jj ddbar_ee ddbar_eeg
+  set_tests_properties(ddbar_ee ddbar_eeg
     PROPERTIES LABELS system_test
     ENVIRONMENT PEPPER_DATA_PATH=${CMAKE_BINARY_DIR}/data)
 endif()
