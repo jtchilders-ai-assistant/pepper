@@ -52,7 +52,7 @@ if (Chili_FOUND)
 endif()
 
 if (LHAPDF_FOUND)
-  target_link_libraries(pepper_test ${LHAPDF_LIBRARIES})
+  target_link_libraries(pepper_test LHAPDF::lhapdf)
 endif()
 
 add_test(NAME pepper_test COMMAND pepper_test)

@@ -55,6 +55,9 @@ bool stob(const std::string& s)
 Settings::Settings()
 {
   data_path = fs::path {PEPPER_INSTALL_DATADIR} / "pepper_data";
+  if (!fs::exists(fs::path {PEPPER_INSTALL_DATADIR} / "pepper_data")) {
+    data_path = fs::path {PEPPER_BUILD_DATADIR};
+  }
   data_path = get_environment_variable("PEPPER_DATA_PATH", data_path);
   device_id = std::stoi(get_environment_variable("PEPPER_DEVICE_ID", "0"));
 }
@@ -214,6 +217,9 @@ void Settings::read(int argc, char** argv)
     else if (parser.is_used("runcard_path")) {
       ERROR("There is not file at the given runcard path `", ini_path, "'.");
       std::exit(1);
+    }
+    else {
+      ini_path = "";
     }
   }
 

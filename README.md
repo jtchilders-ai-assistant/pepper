@@ -72,10 +72,9 @@ e.g. if it is not in a standard location:
 ```
 cmake -D<PACKAGE>_ROOT=/path/to/package/prefix
 ```
-The exception is `LHAPDF`. In this case,
-instead of setting `<PACKAGE_ROOT>`,
-make sure that the directory containing
-the file `lhapdf.pc` is included in the `PKG_CONFIG_PATH` environment variable.
+Packages that install `pkg-config` package definition files
+will additionally be found when the `PKG_CONFIG_PATH` environment variable
+includes the directory containing the `<package_name>.pc` file.
 
 You can prevent Pepper from trying to find these packages:
 ```

@@ -71,6 +71,7 @@ private:
   double fixed_mu2 {-1.0};
   /// if fixed_alpha_s is zero, it is evaluated dynamically using LHAPDF
   double fixed_alpha_s {-1.0};
+  /// are PDFs enabled? (as determined from user settings and LHAPDF_FOUND)
   bool _pdf_enabled;
   /// when using a dummy PDF, we will use x_i f(x_i, mu2) = x_i
   bool dummy_pdf_enabled {false};

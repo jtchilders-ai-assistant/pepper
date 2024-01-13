@@ -251,7 +251,16 @@ void Process::add_processes_from_file_spec(const Settings& s, std::string spec)
 {
   // we allow the user to specify OL-like process specs, e.g. ppzjjj for "p p ->
   // Z j j j", translate this into our shorter filename convention, e.g. z3j.csv
+  const std::vector<std::vector<std::string>> replacement_rules {{"ee", "z"},
+                                                                 {"Z", "z"}};
+
   if (begins_with(spec, "pp")) {
+    for (const auto& rule : replacement_rules) {
+      auto found = spec.find(rule[0]);
+      if (found != std::string::npos)
+        spec.replace(found, rule[0].length(), rule[1]);
+    }
+
     spec = spec.substr(2);
     std::stringstream spec_stream {spec};
     int n_jets {0};
@@ -259,7 +268,7 @@ void Process::add_processes_from_file_spec(const Settings& s, std::string spec)
       spec.pop_back();
       n_jets++;
     }
-    spec_stream << n_jets << "j.csv";
+    spec_stream << spec << n_jets << "j.csv";
     spec = spec_stream.str();
   }
 
@@ -268,8 +277,8 @@ void Process::add_processes_from_file_spec(const Settings& s, std::string spec)
   if (fs::exists(spec)) {
     process_file.open(spec);
   }
-  else if (fs::exists(s.data_path + "/" + spec)) {
-    process_file.open(s.data_path + "/" + spec);
+  else if (fs::exists(s.data_path / spec)) {
+    process_file.open(s.data_path / spec);
   }
   else {
     ERROR("Process file `" + spec + "` not found. Abort.");
