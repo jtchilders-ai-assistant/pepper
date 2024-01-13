@@ -59,9 +59,11 @@ public:
 
 private:
 
-  void update_pdf_weights(Event_data&, Process&) const;
-  void update_couplings(Event_data&, Process&) const;
+  void enable_dummy_pdf();
   void set_fixed_alpha_s(Event_data& , Process& ) const;
+  void update_couplings(Event_data&, Process&) const;
+  void update_pdf_weights(Event_data&, Process&) const;
+  void update_xfx(Ptcl_num, double, double, std::vector<double>&) const;
 
   /// (always) constant coupling factors
   double g_em;
@@ -70,28 +72,21 @@ private:
   /// if fixed_alpha_s is zero, it is evaluated dynamically using LHAPDF
   double fixed_alpha_s {-1.0};
   bool _pdf_enabled;
+  /// when using a dummy PDF, we will use x_i f(x_i, mu2) = x_i
+  bool dummy_pdf_enabled {false};
 
 #if CUDA_LHAPDF_FOUND
-
-  void update_xfx(Ptcl_num, double, double, std::vector<double>&) const;
-
   // TODO: CuPDF should be in LHAPDF namespace
   CuPDF *cuda_pdf;
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
-  mutable thrust::device_vector<double> xfx_products, abs_xfx_products;
-
-  bool dummy_pdf_enabled {false};
-
 #elif LHAPDF_FOUND
-
-  void update_xfx(Ptcl_num, double, double, std::vector<double>&) const;
-
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
+#endif
+
+#if CUDA_LHAPDF_FOUND
+  mutable thrust::device_vector<double> xfx_products, abs_xfx_products;
+#else
   mutable std::vector<double> xfx1, xfx2, xfx_products;
-  mutable bool should_update_weights_on_host {false};
-
-  bool dummy_pdf_enabled {false};
-
 #endif
 
   mutable double fill_pdf_duration {0};

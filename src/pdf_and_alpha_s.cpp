@@ -86,13 +86,7 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
   xfx1.resize(13);
   xfx2.resize(13);
   if (s.pdfset == "dummy") {
-    dummy_pdf_enabled = true;
-    VERBOSE("PDF: dummy, i.e. constant f(x, Q^2) = 1.0");
-    if (fixed_alpha_s == -1.0) {
-      WARN("A dummy PDF must be paired with a fixed value for alpha_s."
-           " Will use alpha_s = 0.118.");
-      fixed_alpha_s = 0.118;
-    }
+    enable_dummy_pdf();
   }
   else {
     // since LHAPDF output can not be redirected to cerr, we can not allow it
@@ -101,10 +95,18 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
   }
 #endif
 #else
-  WARN("Disabling PDFs and using fixed alpha_s = 0.118,"
-       " because LHAPDF is not available.");
-  _pdf_enabled = false;
-  fixed_alpha_s = 0.118;
+  // without LHAPDF, the best we can do is to allow using a dummy PDF
+  if (s.pdfset == "dummy") {
+    xfx1.resize(13);
+    xfx2.resize(13);
+    enable_dummy_pdf();
+  }
+  else {
+    WARN("Disabling PDFs and using fixed alpha_s = 0.118,"
+         " because LHAPDF is not available.");
+    _pdf_enabled = false;
+    fixed_alpha_s = 0.118;
+  }
 #endif
 }
 
@@ -117,6 +119,17 @@ Pdf_and_alpha_s::~Pdf_and_alpha_s()
                     fill_pdf_duration);
   register_duration({Task::Event_generation, Task::Pdf_and_alpha_s, Task::Alpha_s},
                     update_couplings_duration);
+}
+
+void Pdf_and_alpha_s::enable_dummy_pdf()
+{
+  dummy_pdf_enabled = true;
+  VERBOSE("PDF: dummy, i.e. constant f(x, Q^2) = 1.0");
+  if (fixed_alpha_s == -1.0) {
+    WARN("A dummy PDF must be paired with a fixed value for alpha_s."
+         " Will use alpha_s = 0.118.");
+    fixed_alpha_s = 0.118;
+  }
 }
 
 bool Pdf_and_alpha_s::updates_weights_on_device() const
@@ -218,6 +231,13 @@ void Pdf_and_alpha_s::set_fixed_alpha_s(Event_data& evt, Process& proc) const
 
 void Pdf_and_alpha_s::update_couplings(Event_data& evt, Process& proc) const
 {
+#if !LHAPDF_FOUND
+  // update_couplings should not have been called if !LHAPDF_FOUND;
+  // this should be prevented by setting fixed_alpha_s = 0.118 in the ctor
+  (void)evt;
+  (void)proc;
+  assert(false);
+#else
   const auto& flav_proc {proc.current_flavour_process()};
 #if CUDA_LHAPDF_FOUND
   cuda_pdf->alphasQ2(evt.d->mu2_raw(), evt.d->alpha_s_raw(), evt.batch_size());
@@ -238,6 +258,7 @@ void Pdf_and_alpha_s::update_couplings(Event_data& evt, Process& proc) const
     evt.w(i) *= fac;
     evt.alpha_s(i) = alpha_s;
   }
+#endif
 #endif
 }
 
@@ -347,6 +368,14 @@ void Pdf_and_alpha_s::update_xfx(Ptcl_num p, double x, double mu2,
     std::fill(xfx.begin(), xfx.end(), x);
     return;
   }
+#if !LHAPDF_FOUND
+  // we should never arrive here if LHAPDF is not used; only a dummy PDF set is
+  // allowed when being configured without LHAPDF; this should be ensured in the
+  // ctor
+  (void)p;
+  (void)mu2;
+  assert(false);
+#else
   assert(gridpdf);
   /// fill xfx vectors in the PDF ID order [-6, -5, ..., -1, 21, 1, ... 5, 6],
   /// i.e. quark PDF values will be at vector index pid+6 and the gluon at
@@ -357,4 +386,5 @@ void Pdf_and_alpha_s::update_xfx(Ptcl_num p, double x, double mu2,
   else {
     gridpdf->xfxQ2(x, mu2, xfx);
   }
+#endif
 }
