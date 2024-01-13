@@ -16,7 +16,11 @@ jupyter-build:
       - docs/manual/_build/
     expire_in: 1 week
   rules:
-    - changes:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes:
+      - docs/manual/**/*
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+      changes:
       - docs/manual/**/*
 
 pages:
