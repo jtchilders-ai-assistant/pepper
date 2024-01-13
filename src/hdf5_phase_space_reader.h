@@ -26,11 +26,14 @@ public:
   bool is_host_only() const override { return true; }
   bool allows_optimisation() const override { return false; }
 
+  // for now, the implementation assumes that there is a single file for a
+  // single flavour process
+  bool allows_multiple_flavour_processes() const override { return false; }
+
 private:
   std::unique_ptr<HighFive::File> file;
-  std::unordered_map<std::string, HighFive::DataSet> datasets;
   HighFive::DataTransferProps transfer_props;
-  std::vector<std::vector<double> > evts, parts, pinfo;
+  std::vector<std::vector<double> > events, particles, pinfo;
   mutable int n_events_read {0};
 };
 

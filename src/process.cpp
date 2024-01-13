@@ -153,6 +153,14 @@ Process::Process(Settings& s, const SM_parameters& sm)
     should_optimise_event_unweighting = false;
   }
 
+  // the phase-space generator might not support/allow multiple flavour
+  // processes
+  if (_n_procs > 1 && !ps_generator().allows_multiple_flavour_processes()) {
+    ERROR("The phase-space generator `", s.phase_space_settings.generator,
+          "' does not support multiple flavour processes. Abort.");
+    abort();
+  }
+
   // TODO: On MPI, we should load the data below only on the main rank, and
   // then broadcast, to reduce file I/O.
   if (s.phase_space_settings.use_cached_results_if_possible) {
