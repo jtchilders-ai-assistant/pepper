@@ -8,7 +8,6 @@
 #include "print.h"
 #include "rambo.h"
 #include "t_channel_integrator.h"
-#include "hdf5_phase_space_reader.h"
 #include "settings.h"
 #include "utilities.h"
 #include <stdexcept>
@@ -16,6 +15,11 @@
 #if Chili_FOUND
 #include "chili_interface.h"
 #endif
+
+#if HDF5_FOUND
+#include "hdf5_phase_space_reader.h"
+#endif
+
 
 // factory to create PS generators
 std::unique_ptr<Phase_space_generator>
@@ -48,7 +52,14 @@ create_phase_space_generator(const Settings& s, const Flavour_process& proc)
     return std::make_unique<T_channel>(proc, s);
   }
   if (case_insensitive_ends_with(s.phase_space_settings.generator, ".hdf5")) {
+#if HDF5_FOUND
     return std::make_unique<Hdf5_phase_space_reader>(proc, s);
+#else
+    throw std::invalid_argument {
+        "Can not read phase-space points from `" +
+        s.phase_space_settings.generator +
+        "' because HDF5 has not been found at configuration."};
+#endif
   }
   throw std::invalid_argument {"Phase Space Generator " +
                                s.phase_space_settings.generator +

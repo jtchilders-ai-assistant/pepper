@@ -77,8 +77,6 @@ set(PEPPER_LIB_SOURCES
   t_channel_integrator.cpp
   t_channel_integrator.h
   t_channel_kernel.h
-  hdf5_phase_space_reader.cpp
-  hdf5_phase_space_reader.h
   mass_dresser_kernel.h
   pdf_and_alpha_s.cpp
   pdf_and_alpha_s.h
@@ -139,6 +137,8 @@ if (HDF5_FOUND)
   set(PEPPER_LIB_SOURCES ${PEPPER_LIB_SOURCES}
     hdf5_writer.cpp
     hdf5_writer.h
+    hdf5_phase_space_reader.cpp
+    hdf5_phase_space_reader.h
   )
 endif()
 
