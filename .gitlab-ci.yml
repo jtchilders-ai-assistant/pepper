@@ -65,7 +65,7 @@ test:
   stage: test
   image: gcc
   before_script:
-    - apt update && apt -y install cmake
+    - apt update && apt -y install cmake python3
   script:
     - ctest --test-dir build
   artifacts:
