@@ -52,9 +52,11 @@ build:
     - apt update && apt -y install cmake
   script:
     - cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+    - cmake --build build
   artifacts:
     paths:
       - build
+    expire_in: 1 week
   cache:
     paths:
       - build
@@ -66,3 +68,6 @@ test:
     - apt update && apt -y install cmake
   script:
     - ctest --test-dir build
+  artifacts:
+    paths:
+      - build/Testing/Temporary/LastTest.log
