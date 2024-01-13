@@ -71,3 +71,4 @@ test:
   artifacts:
     paths:
       - build/Testing/Temporary/LastTest.log
+    when: always
