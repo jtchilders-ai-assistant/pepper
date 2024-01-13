@@ -137,6 +137,8 @@ if (HDF5_FOUND)
   set(PEPPER_LIB_SOURCES ${PEPPER_LIB_SOURCES}
     hdf5_writer.cpp
     hdf5_writer.h
+    hdf5_phase_space_reader.cpp
+    hdf5_phase_space_reader.h
   )
 endif()
 
@@ -184,6 +186,7 @@ if (CUDA_FOUND)
     weyl.cpp
     t_channel_integrator.cpp
     pdf_and_alpha_s.cpp
+    phase_space_manipulator.cpp
     vegas.cpp
     PROPERTIES LANGUAGE CUDA)
   # The following is a workaround. Currently, we need to compile generator.cpp

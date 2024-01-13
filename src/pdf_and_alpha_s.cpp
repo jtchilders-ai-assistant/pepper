@@ -86,13 +86,7 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
   xfx1.resize(13);
   xfx2.resize(13);
   if (s.pdfset == "dummy") {
-    dummy_pdf_enabled = true;
-    VERBOSE("PDF: dummy, i.e. constant f(x, Q^2) = 1.0");
-    if (fixed_alpha_s == -1.0) {
-      WARN("A dummy PDF must be paired with a fixed value for alpha_s."
-           " Will use alpha_s = 0.118.");
-      fixed_alpha_s = 0.118;
-    }
+    enable_dummy_pdf();
   }
   else {
     // since LHAPDF output can not be redirected to cerr, we can not allow it
@@ -101,10 +95,18 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
   }
 #endif
 #else
-  WARN("Disabling PDFs and using fixed alpha_s = 0.118,"
-       " because LHAPDF is not available.");
-  _pdf_enabled = false;
-  fixed_alpha_s = 0.118;
+  // without LHAPDF, the best we can do is to allow using a dummy PDF
+  if (s.pdfset == "dummy") {
+    xfx1.resize(13);
+    xfx2.resize(13);
+    enable_dummy_pdf();
+  }
+  else {
+    WARN("Disabling PDFs and using fixed alpha_s = 0.118,"
+         " because LHAPDF is not available.");
+    _pdf_enabled = false;
+    fixed_alpha_s = 0.118;
+  }
 #endif
 }
 
@@ -119,28 +121,44 @@ Pdf_and_alpha_s::~Pdf_and_alpha_s()
                     update_couplings_duration);
 }
 
+void Pdf_and_alpha_s::enable_dummy_pdf()
+{
+  dummy_pdf_enabled = true;
+  VERBOSE("PDF: dummy, i.e. constant f(x, Q^2) = 1.0");
+  if (fixed_alpha_s == -1.0) {
+    WARN("A dummy PDF must be paired with a fixed value for alpha_s."
+         " Will use alpha_s = 0.118.");
+    fixed_alpha_s = 0.118;
+  }
+}
+
+bool Pdf_and_alpha_s::updates_weights_on_device() const
+{
+#if CUDA_LHAPDF_FOUND
+  // if running with CUDA support, we will always update weights on the device
+  return true;
+#endif
+  // otherwise, we might still update weights on the device, but only if the
+  // only thing we have to do is to apply a constant coupling factor via
+  // set_fixed_alpha_s()
+  return (fixed_alpha_s != -1.0 && !_pdf_enabled);
+}
+
 void Pdf_and_alpha_s::update_weights(Event_data& evt, Process& proc) const
 {
   Timer timer;
 
 #if !CUDA_LHAPDF_FOUND
-  if (proc.ps_generator().is_host_only() ||
-      (fixed_alpha_s == -1.0 || _pdf_enabled))
-    should_update_weights_on_host = true;
-
-  // If the phase-space generator is host-only, we need to pull all the data
-  // required (and below push back the modified weights).
+  // If we update weights on the host, we need to make sure that we pull all the
+  // data needed:
+  // - If the phase-space generation happens on-device, we need to pull x12 data.
+  // - If there are dynamic scales, we need to pull them, too.
   // Note that the random numbers, required for flavour channel sampling, should
-  // already have been pulled by Generator. Note also, if a host-only phase-space
-  // generator is used, x12 and w is already present on the host and do not need
-  // to be pulled again.
-  const bool needs_to_pull_push_data {fixed_alpha_s == -1.0 || _pdf_enabled};
-  if (needs_to_pull_push_data) {
-    if (!proc.ps_generator().is_host_only()) {
-      evt.pull_weights_from_device();
-      if (_pdf_enabled)
-        evt.pull_x12_from_device();
-    }
+  // already have been pulled by Generator. Generator::evaluate_points is also
+  // responsible for making sure that the weights are where we need them.
+  if (!updates_weights_on_device()) {
+    if (_pdf_enabled && !proc.ps_generator().is_host_only())
+      evt.pull_x12_from_device();
     if (fixed_mu2 == -1.0)
       evt.pull_scales_from_device();
   }
@@ -161,20 +179,18 @@ void Pdf_and_alpha_s::update_weights(Event_data& evt, Process& proc) const
   }
 
 #if !CUDA_LHAPDF_FOUND
-  // Since PDF::update_weights() happens between other weight updates on the
-  // device, we need to push our result back. This of course is very
-  // inefficient, but should give correct results. Note that if a host-only
-  // phase-space generator is used, we will push later anyway.
+  // If we update weights on the host, we need to make sure that we push all the
+  // data generated.
   // Note that we do not push the flav_channel data, because it anyway is only
   // read on the host at this point, specifically by the event writers, that
   // need to know which initial-state flavours to write out, and by the
   // leading-colour filling, which needs to know the actual unmapped flavour
   // structure.
-  if (needs_to_pull_push_data && !proc.ps_generator().is_host_only()) {
-    evt.push_weights_to_device();
-    if (fixed_alpha_s == -1.0) {
+  // As above, we can ignore the weights, because Generator::evaluate_points is
+  // responsible for them.
+  if (!updates_weights_on_device()) {
+    if (fixed_alpha_s == -1.0)
       evt.push_alpha_s_to_device();
-    }
   }
 #endif
 
@@ -202,7 +218,7 @@ void Pdf_and_alpha_s::set_fixed_alpha_s(Event_data& evt, Process& proc) const
 #if CUDA_LHAPDF_FOUND
   evt.apply_weight_prefactor(fac);
 #else
-  if (should_update_weights_on_host) {
+  if (!updates_weights_on_device()) {
     for (auto& w_i : evt.h.w)
       w_i *= fac;
   }
@@ -215,7 +231,13 @@ void Pdf_and_alpha_s::set_fixed_alpha_s(Event_data& evt, Process& proc) const
 
 void Pdf_and_alpha_s::update_couplings(Event_data& evt, Process& proc) const
 {
-#if LHAPDF_FOUND
+#if !LHAPDF_FOUND
+  // update_couplings should not have been called if !LHAPDF_FOUND;
+  // this should be prevented by setting fixed_alpha_s = 0.118 in the ctor
+  (void)evt;
+  (void)proc;
+  assert(false);
+#else
   const auto& flav_proc {proc.current_flavour_process()};
 #if CUDA_LHAPDF_FOUND
   cuda_pdf->alphasQ2(evt.d->mu2_raw(), evt.d->alpha_s_raw(), evt.batch_size());
@@ -237,17 +259,12 @@ void Pdf_and_alpha_s::update_couplings(Event_data& evt, Process& proc) const
     evt.alpha_s(i) = alpha_s;
   }
 #endif
-#else
-  (void)evt;
-  (void)proc;
 #endif
 }
 
 void Pdf_and_alpha_s::update_pdf(Event_data& evt,
 				 Process& proc) const
 {
-#if LHAPDF_FOUND
-
   const auto& flav_proc {proc.current_flavour_process()};
   const int n_ptcl {flav_proc.n_ptcl()};
   const int n_channels {flav_proc.n_channels()};
@@ -342,20 +359,23 @@ void Pdf_and_alpha_s::update_pdf(Event_data& evt,
     }
   }
 #endif
-#else
-  (void)evt;
-  (void)proc;
-#endif
 }
 
 void Pdf_and_alpha_s::update_xfx(Ptcl_num p, double x, double mu2,
                                  std::vector<double>& xfx) const
 {
-#if LHAPDF_FOUND
   if (dummy_pdf_enabled) {
     std::fill(xfx.begin(), xfx.end(), x);
     return;
   }
+#if !LHAPDF_FOUND
+  // we should never arrive here if LHAPDF is not used; only a dummy PDF set is
+  // allowed when being configured without LHAPDF; this should be ensured in the
+  // ctor
+  (void)p;
+  (void)mu2;
+  assert(false);
+#else
   assert(gridpdf);
   /// fill xfx vectors in the PDF ID order [-6, -5, ..., -1, 21, 1, ... 5, 6],
   /// i.e. quark PDF values will be at vector index pid+6 and the gluon at
@@ -366,10 +386,5 @@ void Pdf_and_alpha_s::update_xfx(Ptcl_num p, double x, double mu2,
   else {
     gridpdf->xfxQ2(x, mu2, xfx);
   }
-#else
-  (void)p;
-  (void)x;
-  (void)mu2;
-  (void)xfx;
 #endif
 }

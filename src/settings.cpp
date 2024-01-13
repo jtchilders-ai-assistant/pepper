@@ -444,7 +444,7 @@ void Settings::read(int argc, char** argv)
       }
 
       else if (section == "phase_space") {
-        if (key == "integrator")
+        if (key == "integrator" || key == "points_file")
           phase_space_settings.generator = value;
         else if (key == "write_cached_results")
           phase_space_settings.write_cached_results = stob(value);

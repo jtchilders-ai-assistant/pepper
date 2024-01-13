@@ -9,6 +9,7 @@
 #include "event_data.h"
 #include "fill_leading_colour_information.h"
 #include "mpi.h"
+#include "paths.h"
 #include "pdf_and_alpha_s.h"
 #include "process.h"
 #include "settings.h"
@@ -23,6 +24,7 @@
 // "procInfo" data, with the summed cross section of all procs
 #define SHERPA_READIN_COMPAT_MODE 1
 
+using namespace Paths;
 using namespace HighFive;
 
 Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,

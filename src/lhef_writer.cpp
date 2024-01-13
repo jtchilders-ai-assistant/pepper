@@ -8,6 +8,7 @@
 #include "event_data.h"
 #include "fill_leading_colour_information.h"
 #include "flavour_process.h"
+#include "paths.h"
 #include "pdf_and_alpha_s.h"
 #include "process.h"
 #include "utilities.h"
@@ -26,6 +27,7 @@ enum class Lhef_particle_status {
 // SPINUP = 9 denotes unknown/unpolarized spin, see hep-ph/0109068
 constexpr double lhef_spin_unknown_or_unpolarized {9.0};
 
+using namespace Paths;
 using namespace HepMC3;
 
 Lhef_writer::Lhef_writer(const std::string& _filepath, const Settings& s,

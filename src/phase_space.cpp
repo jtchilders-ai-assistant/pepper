@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
+// Copyright (C) 2023-2024 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -15,6 +15,11 @@
 #if Chili_FOUND
 #include "chili_interface.h"
 #endif
+
+#if HDF5_FOUND
+#include "hdf5_phase_space_reader.h"
+#endif
+
 
 // factory to create PS generators
 std::unique_ptr<Phase_space_generator>
@@ -38,13 +43,23 @@ create_phase_space_generator(const Settings& s, const Flavour_process& proc)
 #if CUDA_FOUND
     WARN_ONCE(
         "Chili does not support GPU processing. Event generation might be "
-        "slow. Consider using \"Chili(basic)\" instead.")
+        "slow. Consider using \"Chili(basic)\" instead.");
 #endif
     return std::make_unique<Chili>(proc, s);
 #endif
   }
   if (case_insensitive_equal(s.phase_space_settings.generator, "Chili(basic)")) {
     return std::make_unique<T_channel>(proc, s);
+  }
+  if (case_insensitive_ends_with(s.phase_space_settings.generator, ".hdf5")) {
+#if HDF5_FOUND
+    return std::make_unique<Hdf5_phase_space_reader>(proc, s);
+#else
+    throw std::invalid_argument {
+        "Can not read phase-space points from `" +
+        s.phase_space_settings.generator +
+        "' because HDF5 has not been found at configuration."};
+#endif
   }
   throw std::invalid_argument {"Phase Space Generator " +
                                s.phase_space_settings.generator +

@@ -55,6 +55,14 @@ public:
   // The default implementation returns false.
   virtual bool is_host_only() const { return false; }
 
+  // Optionally declare that the generator allows optimisation.
+  // The default implementation returns true.
+  virtual bool allows_optimisation() const { return true; }
+
+  // Optionally declare that the generator supports multiple flavour procs.
+  // The default implementation returns true.
+  virtual bool allows_multiple_flavour_processes() const { return true; }
+
   // Optionally reset random number generator if the phasespace uses its own.
   // The default implementation does nothing.
   virtual void reset_rng() {}

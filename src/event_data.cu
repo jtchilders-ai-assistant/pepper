@@ -173,6 +173,7 @@ void Event_data::pull_scales_from_device()
 
 void Event_data::pull_biases_from_device()
 {
+  h.ps_bias.resize(h.batch_size);
   thrust::copy(d->ps_bias.begin(), d->ps_bias.end(), &ps_bias(0));
 }
 

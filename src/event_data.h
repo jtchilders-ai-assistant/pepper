@@ -603,6 +603,7 @@ void configure_storage(T& data, const Helicity_treatment hel_treatment)
 
   configure_momentum_storage(data);
   configure_x12_storage(data);
+  configure_biasing_storage(data);
 
   // Kinematic information (redundant, but we need some scratch storage for
   // calculations)

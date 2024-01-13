@@ -52,12 +52,18 @@ public:
     update_couplings_duration = 0.0;
   }
 
+  // Declare whether the PDF/AlphaS weight updates will happen on the device.
+  // We expose this because Generator::evaluate_points is responsible for making
+  // sure that the weights are on the host or on the device, as needed.
+  bool updates_weights_on_device() const;
+
 private:
 
-  void update_xfx(Ptcl_num, double, double, std::vector<double>&) const;
-  void update_pdf_weights(Event_data&, Process&) const;
-  void update_couplings(Event_data&, Process&) const;
+  void enable_dummy_pdf();
   void set_fixed_alpha_s(Event_data& , Process& ) const;
+  void update_couplings(Event_data&, Process&) const;
+  void update_pdf_weights(Event_data&, Process&) const;
+  void update_xfx(Ptcl_num, double, double, std::vector<double>&) const;
 
   /// (always) constant coupling factors
   double g_em;
@@ -67,25 +73,21 @@ private:
   double fixed_alpha_s {-1.0};
   /// are PDFs enabled? (as determined from user settings and LHAPDF_FOUND)
   bool _pdf_enabled;
-  /// should weights be updated on the host even if CUDA is enabled?
-  mutable bool should_update_weights_on_host {false};
+  /// when using a dummy PDF, we will use x_i f(x_i, mu2) = x_i
+  bool dummy_pdf_enabled {false};
 
 #if CUDA_LHAPDF_FOUND
-
   // TODO: CuPDF should be in LHAPDF namespace
   CuPDF *cuda_pdf;
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
-  mutable thrust::device_vector<double> xfx_products, abs_xfx_products;
-
-  bool dummy_pdf_enabled {false};
-
 #elif LHAPDF_FOUND
-
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
+#endif
+
+#if CUDA_LHAPDF_FOUND
+  mutable thrust::device_vector<double> xfx_products, abs_xfx_products;
+#else
   mutable std::vector<double> xfx1, xfx2, xfx_products;
-
-  bool dummy_pdf_enabled {false};
-
 #endif
 
   mutable double fill_pdf_duration {0};
