@@ -5,12 +5,15 @@ FetchContent_Declare(
   URL        https://zenodo.org/records/10207811/files/pepper_data.tar.gz?download=1
   URL_HASH   MD5=403b975806cfac870a010080e2a6d194
   SOURCE_DIR data
-  DOWNLOAD_EXTRACT_TIMESTAMP true
   )
-cmake_policy(PUSH)
-cmake_policy(SET CMP0135 OLD)
+if(POLICY CMP0135)
+  cmake_policy(PUSH)
+  cmake_policy(SET CMP0135 NEW)
+endif()
 FetchContent_MakeAvailable(process_data)
-cmake_policy(POP)
+if(POLICY CMP0135)
+  cmake_policy(POP)
+endif()
 message(CHECK_PASS "done")
 set(PEPPER_BUILD_DATADIR "${CMAKE_CURRENT_BINARY_DIR}/data/")
 install(
