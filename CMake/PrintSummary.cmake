@@ -12,6 +12,7 @@ function(PrintLine label var)
 endfunction()
 
 message(STATUS "┌────────── SUMMARY ──────────┐")
+PrintLine("MPI parallelisation     " "${MPI_FOUND}")
 PrintLine("CUDA parallelisation    " "${CUDA_FOUND}")
 PrintLine("VCL vectorisation       " "${VCL_ENABLED}")
 PrintLine("HepMC3/LHEF output      " "${HepMC3_FOUND}")

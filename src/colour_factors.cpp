@@ -54,7 +54,12 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
         Full_colour_factor_form_file_generator gen {flav_proc};
 
         // run FORM; using "-F" ensures that all output is piped to a log file
-        std::system(("form -F " + stem + ".frm").c_str());
+        const int stat {std::system(("form -F " + stem + ".frm").c_str())};
+        if (WIFEXITED(stat) && WEXITSTATUS(stat) != 0) {
+          ERROR("The call to FORM exited with status \"", WEXITSTATUS(stat),
+                "\". Abort.");
+          abort();
+        }
 
         // cd to the previous directory
         fs::current_path(cwd);
@@ -113,7 +118,12 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
         Leading_colour_factor_form_file_generator gen_lc {flav_proc};
 
         // run FORM; using "-F" ensures that all output is piped to a log file
-        std::system(("form -F " + stem_lc + ".frm").c_str());
+        const int stat {std::system(("form -F " + stem_lc + ".frm").c_str())};
+        if (WIFEXITED(stat) && WEXITSTATUS(stat) != 0) {
+          ERROR("The call to FORM exited with status \"", WEXITSTATUS(stat),
+                "\". Abort.");
+          abort();
+        }
 
         // cd to the previous directory
         fs::current_path(cwd);
