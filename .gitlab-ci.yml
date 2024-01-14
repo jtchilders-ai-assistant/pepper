@@ -93,6 +93,17 @@ build-mpi:
   variables:
     BUILD_NAME: "mpi"
 
+# Build Pepper with CUDA available.
+build-cuda:
+  extends: .build
+  #image: nvcr.io/nvidia/cuda:12.1.1-base-ubuntu22.04
+  image: nvcr.io/nvidia/cuda:12.3.1-devel-ubuntu22.04
+  before_script:
+    - apt update && apt -y install git cmake ccache
+    - !reference [.build, before_script]
+  variables:
+    BUILD_NAME: "cuda"
+
 
 ### Test pepper {{{
 
