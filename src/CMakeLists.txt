@@ -251,7 +251,7 @@ if (HepMC3_FOUND)
   target_link_libraries(pepper ${HEPMC3_LIBRARIES})
 endif()
 
-if (NOT MPI_DISABLED)
+if (MPI_FOUND)
   target_link_libraries(pepperlib MPI::MPI_CXX)
   if (CUDA_FOUND)
     target_link_libraries(peppercudalib MPI::MPI_CXX)
