@@ -43,15 +43,15 @@ pages:
       - docs/manual/**/*
 
 
-### Build and test pepper {{{
+### Build pepper {{{
 
-build:
+# This hidden job is not run itself, but defines the base configuration for the
+# build jobs below.
+.build:
   stage: build
-  image: gcc
   before_script:
-    - apt update && apt -y install cmake ccache
-    - export CCACHE_BASEDIR="$PWD"
-    - export CCACHE_DIR="$PWD/ccache"
+    - export CCACHE_BASEDIR="$PWD/build-cache-$BUILD_NAME"
+    - export CCACHE_DIR="$PWD/build-cache-$BUILD_NAME/ccache"
     - export CCACHE_COMPILERCHECK=content
     - ccache --zero-stats || true
     - ccache --show-stats || true
@@ -59,18 +59,44 @@ build:
     - cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
     - cmake --build build
   after_script:
-    - export CCACHE_DIR="$PWD/ccache"
+    - export CCACHE_DIR="$PWD/build-cache-$BUILD_NAME/ccache"
     - ccache --show-stats
   artifacts:
     paths:
       - build
     expire_in: 1 week
   cache:
-    paths:
-      - build
-      - ccache
+    - key: build-cache-$BUILD_NAME
+      paths:
+        - build-cache-$BUILD_NAME
 
-test:
+# Build Pepper's base configuration, without any external dependencies.
+build-base:
+  extends: .build
+  image: gcc
+  before_script:
+    - apt update && apt -y install cmake ccache
+    - !reference [.build, before_script]
+  variables:
+    BUILD_NAME: "base"
+
+# Build Pepper with OpenMPI available.
+build-mpi:
+  extends: .build
+  image: p7113/openmpi4.1.0-ubuntu20.04:v1
+  before_script:
+    - wget https://github.com/Kitware/CMake/releases/download/v3.28.1/cmake-3.28.1-linux-x86_64.tar.gz
+    - tar xzf cmake-3.28.1-linux-x86_64.tar.gz
+    - export PATH="$PWD/cmake-3.28.1-linux-x86_64/bin:$PATH"
+    - apt update && apt -y install ccache
+    - !reference [.build, before_script]
+  variables:
+    BUILD_NAME: "mpi"
+
+
+### Test pepper {{{
+
+.test:
   stage: test
   image: gcc
   before_script:
@@ -81,3 +107,8 @@ test:
     paths:
       - build/Testing/Temporary/LastTest.log
     when: always
+
+test-base:
+  extends: .test
+  needs:
+    - job: build-base
