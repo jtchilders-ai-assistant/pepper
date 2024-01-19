@@ -100,10 +100,20 @@ void Lhef_writer::initialise(const Process& proc,
   lhef_writer->heprup.IDWTUP = unweighting_disabled ? -1 : -3;
   lhef_writer->heprup.resize(n_procs);
   for (int i {0}; i < n_procs; i++) {
-    lhef_writer->heprup.XSECUP[i] = proc.partial_results[i].mean();
-    lhef_writer->heprup.XERRUP[i] = proc.partial_results[i].stddev();
-    if (!unweighting_disabled)
-      lhef_writer->heprup.XMAXUP[i] = proc.partial_max_weights[i];
+    if (proc.has_partial_results()) {
+      lhef_writer->heprup.XSECUP[i] = proc.partial_results[i].mean();
+      lhef_writer->heprup.XERRUP[i] = proc.partial_results[i].stddev();
+      if (!unweighting_disabled) {
+        lhef_writer->heprup.XMAXUP[i] = proc.partial_max_weights[i];
+      }
+    }
+    else {
+      lhef_writer->heprup.XSECUP[i] = NAN;
+      lhef_writer->heprup.XERRUP[i] = NAN;
+      if (!unweighting_disabled) {
+        lhef_writer->heprup.XMAXUP[i] = NAN;
+      }
+    }
   }
   lhef_writer->init();
 }

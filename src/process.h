@@ -143,6 +143,10 @@ public:
   {
     return !should_optimise_event_unweighting;
   }
+  bool has_partial_results() const
+  {
+    return !partial_results.empty();
+  }
   void start_active_helicity_optimisation();
   void stop_active_helicity_optimisation();
   void start_optimisation();
