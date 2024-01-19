@@ -284,6 +284,9 @@ void Settings::read(int argc, char** argv)
   if (auto fn = parser.present("--helicity-summing-options")) {
     ini_structure["main"]["helicity_summing_options"] = *fn;
   }
+  if (auto fn = parser.present("--fixed-helicities")) {
+    ini_structure["dev"]["fixed_helicities"] = *fn;
+  };
 
   // write events options to ini structure
   if (auto fn = parser.present("--output")) {
@@ -380,6 +383,10 @@ void Settings::read(int argc, char** argv)
         else if (key == "helicity_summing_options") {
           helicity_settings.summing_options =
               to_helicity_summing_options(value);
+        }
+        else if (key == "fixed_helicities" && stob(value)) {
+          helicity_settings.fixed_helicities = value;
+          helicity_settings.treatment = Helicity_treatment::fixed;
         }
         else if (key == "mu2") {
           scale2_spec = value;
@@ -503,15 +510,6 @@ void Settings::read(int argc, char** argv)
           diagnostic_output_enabled = stob(value);
         else if (key == "diagnostic_path")
           diagnostic_path = value;
-        else if (key == "fixed_helicities" && stob(value)) {
-          helicity_settings.fixed_helicities = value;
-          if (helicity_settings.fixed_helicities != "") {
-            WARN("`-F|--fixed-helicities' is a debugging option.\n",
-                 "Its ordering is not related to the ordering of the particles in\n"
-                 "the process definition, but to the so-called base dyck ordering.");
-          }
-          helicity_settings.treatment = Helicity_treatment::fixed;
-        }
       }
     }
   }

@@ -60,8 +60,10 @@ Helicity_configurations::Helicity_configurations(const Helicity_settings& s,
     for (int i {0}; i < n_ptcl; ++i) {
       const char helicity_spec {s.fixed_helicities[i]};
       assert(helicity_spec == '+' || helicity_spec == '-');
-      const Helicity helicity {helicity_spec == '+' ? Helicity::plus
-                                                    : Helicity::minus};
+      Helicity helicity {helicity_spec == '+' ? Helicity::plus
+                                              : Helicity::minus};
+      if (i < 2)
+        helicity = flip_helicity(helicity);
       const int h {static_cast<int>(helicity)};
       if (h == 1)
         fixed_current |= (1 << i);
