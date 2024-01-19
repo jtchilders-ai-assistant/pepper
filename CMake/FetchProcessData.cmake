@@ -1,15 +1,15 @@
 include(FetchContent)
 message(CHECK_START "Making sure process data is available (download and extract if necessary)")
+if(POLICY CMP0135)
+  cmake_policy(PUSH)
+  cmake_policy(SET CMP0135 NEW)
+endif()
 FetchContent_Declare(
   process_data
   URL        https://zenodo.org/records/10207811/files/pepper_data.tar.gz?download=1
   URL_HASH   MD5=403b975806cfac870a010080e2a6d194
   SOURCE_DIR data
   )
-if(POLICY CMP0135)
-  cmake_policy(PUSH)
-  cmake_policy(SET CMP0135 NEW)
-endif()
 FetchContent_MakeAvailable(process_data)
 if(POLICY CMP0135)
   cmake_policy(POP)
