@@ -67,6 +67,8 @@ struct Settings {
 
   // dev settings
   bool me2_only {false};
+  bool dummy_averaging_factors_enabled {false};
+  bool dummy_symmetry_factors_enabled {false};
   bool dummy_colour_factors_allowed {false};
   bool diagnostic_output_enabled {false};
   std::string diagnostic_path {"pepper_diagnostics"};

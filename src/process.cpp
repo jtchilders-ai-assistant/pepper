@@ -18,7 +18,9 @@ namespace fs = std::filesystem;
 
 Process::Process(Settings& s, const SM_parameters& sm)
     : max_eps {s.max_eps},
-      should_write_cached_results {s.phase_space_settings.write_cached_results}
+      should_write_cached_results {s.phase_space_settings.write_cached_results},
+      dummy_averaging_factors_enabled {s.dummy_averaging_factors_enabled},
+      dummy_symmetry_factors_enabled {s.dummy_symmetry_factors_enabled}
 {
   if (s.process_specs.empty()) {
     ERROR("At least one process must be specified. Abort.");

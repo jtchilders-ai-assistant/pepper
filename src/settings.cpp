@@ -193,6 +193,10 @@ void Settings::read(int argc, char** argv)
       .implicit_value(true);
   parser.add_argument("--dummy-color-factors-allowed")
       .help("set colour factors to `1' if no colour factor file is found");
+  parser.add_argument("--dummy-averaging-factors-enabled")
+      .help("set initial state averaging factors to `1'");
+  parser.add_argument("--dummy-symmetry-factors-enabled")
+      .help("set initial and final state symmetry factors to `1'");
   parser.add_argument("--fixed-helicities")
       .help("select a fixed helicity configuration");
 
@@ -323,8 +327,11 @@ void Settings::read(int argc, char** argv)
   if (parser.is_used("--dummy-color-factors-allowed")) {
     ini_structure["dev"]["dummy_color_factors_allowed"] = "true";
   };
-  if (auto fn = parser.present("--fixed-helicities")) {
-    ini_structure["dev"]["fixed_helicities"] = *fn;
+  if (parser.is_used("--dummy-averaging-factors-enabled")) {
+    ini_structure["dev"]["dummy_averaging_factors_enabled"] = "true";
+  };
+  if (parser.is_used("--dummy-symmetry-factors-enabled")) {
+    ini_structure["dev"]["dummy_symmetry_factors_enabled"] = "true";
   };
 
   // Before iterating over the sections in the runcard, we sort them. The
@@ -506,6 +513,10 @@ void Settings::read(int argc, char** argv)
           me2_only = stob(value);
         else if (key == "dummy_color_factors_allowed")
           dummy_colour_factors_allowed = stob(value);
+        else if (key == "dummy_averaging_factors_enabled")
+          dummy_averaging_factors_enabled = stob(value);
+        else if (key == "dummy_symmetry_factors_enabled")
+          dummy_symmetry_factors_enabled = stob(value);
         else if (key == "diagnostic_output_enabled")
           diagnostic_output_enabled = stob(value);
         else if (key == "diagnostic_path")

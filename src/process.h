@@ -78,14 +78,20 @@ public:
 
   double averaging_factor(const Helicity_settings& s) const
   {
+    if (dummy_averaging_factors_enabled)
+      return 1.0;
     return procs[_current].averaging_factor(s);
   }
   double initial_state_symmetry_factor() const
   {
+    if (dummy_symmetry_factors_enabled)
+      return 1.0;
     return procs[_current].initial_state_symmetry_factor();
   }
   double final_state_symmetry_factor() const
   {
+    if (dummy_symmetry_factors_enabled)
+      return 1.0;
     return procs[_current].final_state_symmetry_factor();
   }
   double sampling_factor() const
@@ -187,6 +193,8 @@ private:
   int _last {-1};
   bool needs_reset {false};
   bool should_write_cached_results {true};
+  bool dummy_averaging_factors_enabled {false};
+  bool dummy_symmetry_factors_enabled {false};
 
   std::vector<Flavour_process> procs;
   std::vector<Permutations> perms;
