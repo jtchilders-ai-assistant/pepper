@@ -4,3 +4,6 @@ FetchContent_Declare(
   GIT_TAG v3.0
   )
 FetchContent_MakeAvailable(argparse)
+if (NOT BUILD_SHARED_LIBS)
+  install(TARGETS argparse EXPORT PepperTargets)
+endif()

@@ -29,6 +29,9 @@ if (NOT HDF5_DISABLED)
       FetchContent_Populate(highfive)
       add_subdirectory(${highfive_SOURCE_DIR} ${highfive_BINARY_DIR} EXCLUDE_FROM_ALL)
     endif()
+    if (NOT BUILD_SHARED_LIBS)
+      install(TARGETS HighFive libheaders libdeps EXPORT PepperTargets)
+    endif()
 
   else()
 

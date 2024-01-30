@@ -47,6 +47,10 @@ if (HepMC3_FOUND)
   target_link_libraries(pepper_test ${HEPMC3_LIBRARIES})
 endif()
 
+if (MPI_FOUND)
+  target_link_libraries(pepper_test MPI::MPI_CXX)
+endif()
+
 if (Chili_FOUND)
   target_link_libraries(pepper_test Chili::Chili)
 endif()

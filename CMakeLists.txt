@@ -89,6 +89,7 @@ configure_file (
   "${PROJECT_BINARY_DIR}/config.h"
   )
 include_directories("${PROJECT_BINARY_DIR}")
+install(FILES "${PROJECT_BINARY_DIR}/config.h" DESTINATION include/pepper)
 
 # configure and install CITATION file
 configure_file (
@@ -116,5 +117,39 @@ endif("${isSystemDir}" STREQUAL "-1")
 if((CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME) AND BUILD_TESTING)
   add_subdirectory(tests)
 endif()
+
+# Export Pepper targets, such that they can be made available to third-party
+# software that wants to use Pepper as a library.
+install(EXPORT PepperTargets
+  FILE PepperTargets.cmake
+  NAMESPACE Pepper::
+  DESTINATION lib/cmake/Pepper
+)
+
+# To make using Pepper as a library convenient, we also generate a CMake Config
+# file. It imports the targets and makes sure that the Pepper dependencies are
+# available.
+include(CMakePackageConfigHelpers)
+configure_package_config_file(
+  "${CMAKE_CURRENT_SOURCE_DIR}/CMake/PepperConfig.cmake.in"
+  "${CMAKE_CURRENT_BINARY_DIR}/PepperConfig.cmake"
+  INSTALL_DESTINATION "lib/cmake/Pepper"
+  )
+
+# We also generate a CMake Config Version file such that Pepper library users
+# can ask for specific Pepper versions.
+write_basic_package_version_file(
+  "${CMAKE_CURRENT_BINARY_DIR}/PepperConfigVersion.cmake"
+  VERSION "${Pepper_VERSION_MAJOR}.${Pepper_VERSION_MINOR}"
+  COMPATIBILITY AnyNewerVersion
+)
+
+# Finally, we install the CMake Config files for using Pepper as a library from
+# the install tree.
+install(FILES
+  ${CMAKE_CURRENT_BINARY_DIR}/PepperConfig.cmake
+  ${CMAKE_CURRENT_BINARY_DIR}/PepperConfigVersion.cmake
+  DESTINATION lib/cmake/Pepper
+  )
 
 include(CMake/PrintSummary.cmake)

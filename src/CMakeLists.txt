@@ -158,14 +158,14 @@ endif()
 
 add_library(pepperlib ${PEPPER_LIB_SOURCES})
 
-target_link_libraries(pepperlib argparse)
+target_link_libraries(pepperlib PRIVATE argparse)
 
 if (HepMC3_FOUND)
-  target_link_libraries(pepperlib zstr::zstr)
+  target_link_libraries(pepperlib PRIVATE zstr::zstr)
 endif()
 
 if (HDF5_FOUND)
-  target_link_libraries(pepperlib HighFive)
+  target_link_libraries(pepperlib PRIVATE HighFive)
 endif()
 
 if (CUDA_FOUND)
@@ -232,7 +232,7 @@ if (CUDA_FOUND)
 
   if (TARGET Thrust)
     # use modern method to add the include directory for Thrust
-    target_link_libraries(pepperlib Thrust)
+    target_link_libraries(pepperlib PRIVATE Thrust)
     target_link_libraries(peppercudalib Thrust)
     target_link_libraries(pepper Thrust)
   else()
@@ -252,7 +252,8 @@ if (HepMC3_FOUND)
 endif()
 
 if (MPI_FOUND)
-  target_link_libraries(pepperlib MPI::MPI_CXX)
+  target_link_libraries(pepper MPI::MPI_CXX)
+  target_link_libraries(pepperlib PRIVATE MPI::MPI_CXX)
   if (CUDA_FOUND)
     target_link_libraries(peppercudalib MPI::MPI_CXX)
   endif()
@@ -260,15 +261,22 @@ endif()
 
 if (Chili_FOUND)
   target_link_libraries(pepper Chili::Chili)
-  target_link_libraries(pepperlib Chili::Chili)
+  target_link_libraries(pepperlib PRIVATE Chili::Chili)
 endif()
 
 if (LHAPDF_FOUND)
   target_link_libraries(pepper LHAPDF::lhapdf)
-  target_link_libraries(pepperlib LHAPDF::lhapdf)
+  target_link_libraries(pepperlib PRIVATE LHAPDF::lhapdf)
 endif()
 
 target_compile_features(pepper PRIVATE ${PEPPER_COMMON_TARGET_COMPILE_FEATURES})
 set_target_properties(pepper PROPERTIES ${PEPPER_COMMON_TARGET_PROPERTIES})
 
 install(TARGETS pepper DESTINATION bin)
+install(TARGETS pepperlib EXPORT PepperTargets
+  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+
+# TODO: Define a proper set of public headers that do not expose any internal
+# functionality.
+install(FILES generator.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/pepper)

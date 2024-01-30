@@ -28,6 +28,13 @@ if (NOT LHAPDF_DISABLED)
       message(STATUS "This build will use LHAPDF.")
     endif()
 
+    # In order to make Pepper available as a library, we need to make our
+    # FindLHAPDF CMake script available, such that we can use it when adding
+    # Pepper as a dependency. We can remove this later, when we can be sure
+    # that all LHAPDF versions we support ship such a script themselves.
+    install(FILES "${PROJECT_SOURCE_DIR}/CMake/Modules/FindLHAPDF.cmake"
+      DESTINATION lib/cmake/Pepper/Modules)
+
   else()
 
     message(STATUS "This build will not use LHAPDF (not found).")
