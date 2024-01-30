@@ -12,6 +12,7 @@
 #include "pdf_and_alpha_s.h"
 #include "process.h"
 #include "utilities.h"
+#include "zstr.hpp"
 
 #include "HepMC3/GenParticle.h"
 #include "HepMC3/GenVertex.h"

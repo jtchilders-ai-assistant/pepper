@@ -18,8 +18,6 @@
 #include "HepMC3/GenRunInfo.h"
 #include "HepMC3/WriterAscii.h"
 
-#include "zstr.hpp"
-
 class Hepmc3_writer : public Event_writer {
 
 public:
