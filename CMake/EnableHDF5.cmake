@@ -1,4 +1,4 @@
-if (NOT HDF5_DISABLED)
+if (NOT PEPPER_HDF5_DISABLED)
 
   set(HDF5_PREFER_PARALLEL true)
   find_package(HDF5 QUIET)

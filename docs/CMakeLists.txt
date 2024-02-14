@@ -1,6 +1,6 @@
-if(NOT MANPAGES_DISABLED)
+if(NOT PEPPER_MANPAGES_DISABLED)
   add_subdirectory(manpages)
 endif()
-if(NOT MANUAL_DISABLED)
+if(NOT PEPPER_MANUAL_DISABLED)
   add_subdirectory(manual)
 endif()

@@ -1,7 +1,7 @@
 set(CUDA_FOUND 0)
-if(CUDA_DISABLED)
+if(PEPPER_CUDA_DISABLED)
 
-  message(STATUS "Disable CUDA support (CUDA_DISABLED=TRUE)")
+  message(STATUS "Disable CUDA support (PEPPER_CUDA_DISABLED=TRUE)")
 
 else()
 
