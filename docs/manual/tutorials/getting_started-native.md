@@ -69,7 +69,7 @@ If the CUDA Toolkit (>=11.8) is included in the `PATH` and `LD_LIBRARY_PATH`,
 Pepper finds it automatically during configuration and compiles for running on CUDA GPU.
 If there is no CUDA in the environment, Pepper will compile for running serially on the CPU.
 The automatic configuration for CUDA can be explicitly disabled
-by adding `-DCUDA_DISABLED=1` to the `cmake` invocation below.
+by adding `-DPEPPER_CUDA_DISABLED=1` to the `cmake` invocation below.
 
 ```bash
 git clone -b native git@gitlab.com:spice-mc/pepper.git
