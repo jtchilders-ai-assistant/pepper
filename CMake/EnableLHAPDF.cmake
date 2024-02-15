@@ -1,7 +1,7 @@
 set(LHAPDF_FOUND FALSE)
 set(CUDA_LHAPDF_FOUND FALSE)
 
-if (NOT LHAPDF_DISABLED)
+if (NOT PEPPER_LHAPDF_DISABLED)
 
   # FindLHAPDF will only use LHAPDF_ROOT_DIR, but for consistency we prefer the
   # LHAPDF_ROOT variable
@@ -27,6 +27,13 @@ if (NOT LHAPDF_DISABLED)
     else()
       message(STATUS "This build will use LHAPDF.")
     endif()
+
+    # In order to make Pepper available as a library, we need to make our
+    # FindLHAPDF CMake script available, such that we can use it when adding
+    # Pepper as a dependency. We can remove this later, when we can be sure
+    # that all LHAPDF versions we support ship such a script themselves.
+    install(FILES "${PROJECT_SOURCE_DIR}/CMake/Modules/FindLHAPDF.cmake"
+      DESTINATION lib/cmake/Pepper/Modules)
 
   else()
 
