@@ -1,6 +1,12 @@
+### General CI settings {{{
+
 stages:
   - build
+  - test
   - deploy
+
+
+### Build and deploy documentation {{{
 
 jupyter-build:
   stage: build
@@ -16,7 +22,11 @@ jupyter-build:
       - docs/manual/_build/
     expire_in: 1 week
   rules:
-    - changes:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes:
+      - docs/manual/**/*
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+      changes:
       - docs/manual/**/*
 
 pages:
@@ -31,3 +41,85 @@ pages:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       changes:
       - docs/manual/**/*
+
+
+### Build pepper {{{
+
+# This hidden job is not run itself, but defines the base configuration for the
+# build jobs below.
+.build:
+  stage: build
+  before_script:
+    - export CCACHE_BASEDIR="$PWD/build-cache-$BUILD_NAME"
+    - export CCACHE_DIR="$PWD/build-cache-$BUILD_NAME/ccache"
+    - export CCACHE_COMPILERCHECK=content
+    - ccache --zero-stats || true
+    - ccache --show-stats || true
+  script:
+    - cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+    - cmake --build build
+  after_script:
+    - export CCACHE_DIR="$PWD/build-cache-$BUILD_NAME/ccache"
+    - ccache --show-stats
+  artifacts:
+    paths:
+      - build
+    expire_in: 1 week
+  cache:
+    - key: build-cache-$BUILD_NAME
+      paths:
+        - build-cache-$BUILD_NAME
+
+# Build Pepper's base configuration, without any external dependencies.
+build-base:
+  extends: .build
+  image: gcc
+  before_script:
+    - apt update && apt -y install cmake ccache
+    - !reference [.build, before_script]
+  variables:
+    BUILD_NAME: "base"
+
+# Build Pepper with OpenMPI available.
+build-mpi:
+  extends: .build
+  image: p7113/openmpi4.1.0-ubuntu20.04:v1
+  before_script:
+    - wget https://github.com/Kitware/CMake/releases/download/v3.28.1/cmake-3.28.1-linux-x86_64.tar.gz
+    - tar xzf cmake-3.28.1-linux-x86_64.tar.gz
+    - export PATH="$PWD/cmake-3.28.1-linux-x86_64/bin:$PATH"
+    - apt update && apt -y install ccache
+    - !reference [.build, before_script]
+  variables:
+    BUILD_NAME: "mpi"
+
+# Build Pepper with CUDA available.
+build-cuda:
+  extends: .build
+  #image: nvcr.io/nvidia/cuda:12.1.1-base-ubuntu22.04
+  image: nvcr.io/nvidia/cuda:12.3.1-devel-ubuntu22.04
+  before_script:
+    - apt update && apt -y install git cmake ccache
+    - !reference [.build, before_script]
+  variables:
+    BUILD_NAME: "cuda"
+
+
+### Test pepper {{{
+
+.test:
+  stage: test
+  image: gcc
+  before_script:
+    - apt update && apt -y install cmake
+  script:
+    - ctest --test-dir build
+  artifacts:
+    paths:
+      - build/Testing/Temporary/LastTest.log
+    when: always
+
+test-base:
+  extends: .test
+  needs:
+    - job: build-base

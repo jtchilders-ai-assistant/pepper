@@ -31,12 +31,16 @@ if (HepMC3_FOUND)
   target_link_libraries(pepper_test ${HEPMC3_LIBRARIES})
 endif()
 
+if (MPI_FOUND)
+  target_link_libraries(pepper_test MPI::MPI_CXX)
+endif()
+
 if (Chili_FOUND)
   target_link_libraries(pepper_test Chili::Chili)
 endif()
 
 if (LHAPDF_FOUND)
-  target_link_libraries(pepper_test ${LHAPDF_LIBRARIES})
+  target_link_libraries(pepper_test LHAPDF::lhapdf)
 endif()
 
 add_test(NAME pepper_test COMMAND pepper_test)

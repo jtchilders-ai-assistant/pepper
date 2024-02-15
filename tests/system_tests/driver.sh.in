@@ -19,7 +19,7 @@ wsum2=${wsum2:0:${#wsum2}-1}
 
 # check deviation; this will return "1" (= error), if the deviation is larger
 # than 4 sigma
-python \
+@Python3_EXECUTABLE@ \
 	"@PROJECT_SOURCE_DIR@/tests/system_tests/check_deviation.py" \
 	4 \
 	$wsum $wsum2 $n_trials \

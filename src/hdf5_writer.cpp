@@ -9,6 +9,7 @@
 #include "event_handle.h"
 #include "fill_leading_colour_information.h"
 #include "mpi.h"
+#include "paths.h"
 #include "pdf_and_alpha_s.h"
 #include "process.h"
 #include "settings.h"
@@ -23,6 +24,7 @@
 // "procInfo" data, with the summed cross section of all procs
 #define SHERPA_READIN_COMPAT_MODE 1
 
+using namespace Paths;
 using namespace HighFive;
 
 Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
@@ -179,11 +181,16 @@ void Hdf5_writer::write_header(const Process& proc,
   // We do not support NLO processes yet.
   proc_data[0][2] = -1;
   Value_with_error xs;
-  for (int i {0}; i < n_procs; i++) {
-    xs.value += proc.partial_results[i].mean();
-    xs.error += square(proc.partial_results[i].stddev());
+  if (proc.has_partial_results()) {
+    for (int i {0}; i < n_procs; i++) {
+      xs.value += proc.partial_results[i].mean();
+      xs.error += square(proc.partial_results[i].stddev());
+    }
+    xs.error = std::sqrt(xs.error);
   }
-  xs.error = std::sqrt(xs.error);
+  else {
+    xs.value = xs.error = NAN;
+  }
   proc_data[0][3] = xs.value;
   proc_data[0][4] = xs.error;
   if (unweighting_disabled) {
@@ -205,9 +212,14 @@ void Hdf5_writer::write_header(const Process& proc,
     proc_data[i][1] = proc.n_ptcl();
     // We do not support NLO processes yet.
     proc_data[i][2] = -1;
-    proc_data[i][3] = proc.partial_results[i].mean();
-    proc_data[i][4] = proc.partial_results[i].stddev();
-    proc_data[i][5] = proc.partial_max_weights[i];
+    if (proc.has_partial_results()) {
+      proc_data[i][3] = proc.partial_results[i].mean();
+      proc_data[i][4] = proc.partial_results[i].stddev();
+      proc_data[i][5] = proc.partial_max_weights[i];
+    }
+    else {
+      proc_data[i][3] = proc_data[i][4] = proc_data[i][5] = NAN;
+    }
     n_ptcl_max = std::max(n_ptcl_max, proc.n_ptcl());
   }
 #endif

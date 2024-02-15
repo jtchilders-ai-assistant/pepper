@@ -18,7 +18,9 @@ namespace fs = std::filesystem;
 
 Process::Process(Settings& s, const SM_parameters& sm)
     : max_eps {s.max_eps},
-      should_write_cached_results {s.phase_space_settings.write_cached_results}
+      should_write_cached_results {s.phase_space_settings.write_cached_results},
+      dummy_averaging_factors_enabled {s.dummy_averaging_factors_enabled},
+      dummy_symmetry_factors_enabled {s.dummy_symmetry_factors_enabled}
 {
   if (s.process_specs.empty()) {
     ERROR("At least one process must be specified. Abort.");
@@ -81,7 +83,12 @@ Process::Process(Settings& s, const SM_parameters& sm)
   const int n_helicities {
       Helicity_configurations {s.helicity_settings, n}.n_helicities()};
   helicities_masks.resize(_n_procs, Helicity_configurations_mask {n_helicities});
-  if (s.phase_space_settings.use_cached_results_if_possible) {
+  if (s.helicity_settings.treatment == Helicity_treatment::fixed) {
+    // there is no need to mask or load anything when the helicity configuration
+    // is fixed
+    should_optimise_active_helicities = false;
+  }
+  else if (s.phase_space_settings.use_cached_results_if_possible) {
     // try to load helicity mask data from the cache
     fs::path helmask_path {Paths::cache + "/helicity_mask"};
     if (fs::exists(helmask_path)) {
@@ -136,6 +143,24 @@ Process::Process(Settings& s, const SM_parameters& sm)
         }
       }
     }
+  }
+
+  // the phase-space generator might not support/allow optimisation, adapt
+  // settings accordingly
+  if (!ps_generator().allows_optimisation()) {
+    s.phase_space_settings.use_cached_results_if_possible = false;
+    s.phase_space_settings.write_cached_results = false;
+    should_write_cached_results = false;
+    should_optimise_event_generation = false;
+    should_optimise_event_unweighting = false;
+  }
+
+  // the phase-space generator might not support/allow multiple flavour
+  // processes
+  if (_n_procs > 1 && !ps_generator().allows_multiple_flavour_processes()) {
+    ERROR("The phase-space generator `", s.phase_space_settings.generator,
+          "' does not support multiple flavour processes. Abort.");
+    abort();
   }
 
   // TODO: On MPI, we should load the data below only on the main rank, and
@@ -228,7 +253,16 @@ void Process::add_processes_from_file_spec(const Settings& s, std::string spec)
 {
   // we allow the user to specify OL-like process specs, e.g. ppzjjj for "p p ->
   // Z j j j", translate this into our shorter filename convention, e.g. z3j.csv
+  const std::vector<std::vector<std::string>> replacement_rules {{"ee", "z"},
+                                                                 {"Z", "z"}};
+
   if (begins_with(spec, "pp")) {
+    for (const auto& rule : replacement_rules) {
+      auto found = spec.find(rule[0]);
+      if (found != std::string::npos)
+        spec.replace(found, rule[0].length(), rule[1]);
+    }
+
     spec = spec.substr(2);
     std::stringstream spec_stream {spec};
     int n_jets {0};
@@ -236,7 +270,7 @@ void Process::add_processes_from_file_spec(const Settings& s, std::string spec)
       spec.pop_back();
       n_jets++;
     }
-    spec_stream << n_jets << "j.csv";
+    spec_stream << spec << n_jets << "j.csv";
     spec = spec_stream.str();
   }
 
@@ -245,8 +279,8 @@ void Process::add_processes_from_file_spec(const Settings& s, std::string spec)
   if (fs::exists(spec)) {
     process_file.open(spec);
   }
-  else if (fs::exists(s.data_path + "/" + spec)) {
-    process_file.open(s.data_path + "/" + spec);
+  else if (fs::exists(s.data_path / spec)) {
+    process_file.open(s.data_path / spec);
   }
   else {
     ERROR("Process file `" + spec + "` not found. Abort.");

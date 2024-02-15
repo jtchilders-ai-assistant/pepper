@@ -83,6 +83,8 @@ std::string to_string(Task t)
     return "HDF5 init";
   case Task::Hdf5_close:
     return "HDF5 close";
+  case Task::Hdf5_phase_space_points_open:
+    return "HDF5 open phase-space points";
   }
   assert(false);
   return "Unknown";

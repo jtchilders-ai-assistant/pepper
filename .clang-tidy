@@ -10,3 +10,5 @@ Checks: >-
   readability-*,-readability-identifier-length,
   -readability-braces-around-statements,-readability-isolate-declaration,
   -readability-magic-numbers,-readability-named-parameter
+CheckOptions:
+  cppcoreguidelines-avoid-do-while.IgnoreMacros: true

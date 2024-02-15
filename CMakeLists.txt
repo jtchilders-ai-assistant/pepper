@@ -9,21 +9,21 @@ set(PEPPER_INSPIRE_TEXKEY Bothmann:2023gew)
 set(RELEASE_DATE 2023-11-26)
 
 # options to disable optional external packages
-option(HepMC3_DISABLED "Disables HepMC3 support." FALSE)
-option(HDF5_DISABLED   "Disables HDF5 support."   FALSE)
-option(MPI_DISABLED    "Disables MPI support."    FALSE)
-option(Chili_DISABLED  "Disables Chili support."  FALSE)
-option(LHAPDF_DISABLED "Disables LHAPDF support." FALSE)
-option(VCL_DISABLED    "Disables VCL support."    FALSE)
+option(PEPPER_HepMC3_DISABLED "Disables HepMC3 support." FALSE)
+option(PEPPER_HDF5_DISABLED   "Disables HDF5 support."   FALSE)
+option(PEPPER_MPI_DISABLED    "Disables MPI support."    FALSE)
+option(PEPPER_Chili_DISABLED  "Disables Chili support."  FALSE)
+option(PEPPER_LHAPDF_DISABLED "Disables LHAPDF support." FALSE)
+option(PEPPER_VCL_DISABLED    "Disables VCL support."    FALSE)
 
 # options to disable optional targets
-option(DOCUMENTATION_DISABLED "Disables all documentation."      FALSE)
-option(MANPAGES_DISABLED      "Disables building man pages."     FALSE)
-option(MANUAL_DISABLED        "Disables building the manual."    TRUE)
-option(DOXYGEN_DISABLED       "Disables building doxygen pages." TRUE)
+option(PEPPER_DOCUMENTATION_DISABLED "Disables all documentation."      FALSE)
+option(PEPPER_MANPAGES_DISABLED      "Disables building man pages."     FALSE)
+option(PEPPER_MANUAL_DISABLED        "Disables building the manual."    TRUE)
+option(PEPPER_DOXYGEN_DISABLED       "Disables building doxygen pages." TRUE)
 
 # options for instrumentation
-option(CLANG_TIDY_ENABLED "Enables clang-tidy support." FALSE)
+option(PEPPER_CLANG_TIDY_ENABLED "Enables clang-tidy support." FALSE)
 
 # provide a way to fetch external dependencies
 include(FetchContent)
@@ -46,7 +46,7 @@ endif()
 # cf. https://gitlab.kitware.com/cmake/community/-/wikis/doc/cmake/RPATH-handling
 set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 
-set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/CMake")
+set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/CMake/Modules")
 
 # enable features and non-optional external dependencies
 include(CMake/ConfigureBuildType.cmake)
@@ -61,7 +61,6 @@ include(CMake/EnableHDF5.cmake)
 include(CMake/EnableChili.cmake)
 include(CMake/EnableCppCheck.cmake)
 include(CMake/EnableCppTidy.cmake)
-# the following must come after including EnableCUDAAndThrust
 include(CMake/EnableLHAPDF.cmake)
 include(CMake/EnableVCL.cmake)
 
@@ -77,8 +76,19 @@ if (NOT Filesystem_FOUND)
   message(STATUS "Falling back to implicitly linking with std::filesystem.")
 endif()
 
-if (NOT MPI_DISABLED)
+if (NOT PEPPER_MPI_DISABLED)
   find_package(MPI COMPONENTS CXX)
+
+  if(NOT TARGET MPI::MPI_CXX)
+    add_library(MPI::MPI_CXX IMPORTED INTERFACE)
+
+    set_property(TARGET MPI::MPI_CXX
+                 PROPERTY INTERFACE_COMPILE_OPTIONS ${MPI_CXX_COMPILE_FLAGS})
+    set_property(TARGET MPI::MPI_CXX
+                 PROPERTY INTERFACE_INCLUDE_DIRECTORIES "${MPI_CXX_INCLUDE_PATH}")
+    set_property(TARGET MPI::MPI_CXX
+                 PROPERTY INTERFACE_LINK_LIBRARIES ${MPI_CXX_LINK_FLAGS} ${MPI_CXX_LIBRARIES})
+  endif() 
 endif()
 
 set(PEPPER_INSTALL_DATADIR "${CMAKE_INSTALL_FULL_DATADIR}")
@@ -87,6 +97,7 @@ configure_file (
   "${PROJECT_BINARY_DIR}/config.h"
   )
 include_directories("${PROJECT_BINARY_DIR}")
+install(FILES "${PROJECT_BINARY_DIR}/config.h" DESTINATION include/pepper)
 
 # configure and install CITATION file
 configure_file (
@@ -99,7 +110,7 @@ install(
   )
 
 add_subdirectory(src)
-if(NOT DOCUMENTATION_DISABLED)
+if(NOT PEPPER_DOCUMENTATION_DISABLED)
   add_subdirectory(docs)
 endif()
 add_subdirectory(examples)
@@ -114,5 +125,39 @@ endif("${isSystemDir}" STREQUAL "-1")
 if((CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME) AND BUILD_TESTING)
   add_subdirectory(tests)
 endif()
+
+# Export Pepper targets, such that they can be made available to third-party
+# software that wants to use Pepper as a library.
+install(EXPORT PepperTargets
+  FILE PepperTargets.cmake
+  NAMESPACE Pepper::
+  DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Pepper
+)
+
+# To make using Pepper as a library convenient, we also generate a CMake Config
+# file. It imports the targets and makes sure that the Pepper dependencies are
+# available.
+include(CMakePackageConfigHelpers)
+configure_package_config_file(
+  "${CMAKE_CURRENT_SOURCE_DIR}/CMake/PepperConfig.cmake.in"
+  "${CMAKE_CURRENT_BINARY_DIR}/PepperConfig.cmake"
+  INSTALL_DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/Pepper"
+  )
+
+# We also generate a CMake Config Version file such that Pepper library users
+# can ask for specific Pepper versions.
+write_basic_package_version_file(
+  "${CMAKE_CURRENT_BINARY_DIR}/PepperConfigVersion.cmake"
+  VERSION "${Pepper_VERSION_MAJOR}.${Pepper_VERSION_MINOR}"
+  COMPATIBILITY AnyNewerVersion
+)
+
+# Finally, we install the CMake Config files for using Pepper as a library from
+# the install tree.
+install(FILES
+  ${CMAKE_CURRENT_BINARY_DIR}/PepperConfig.cmake
+  ${CMAKE_CURRENT_BINARY_DIR}/PepperConfigVersion.cmake
+  DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Pepper
+  )
 
 include(CMake/PrintSummary.cmake)

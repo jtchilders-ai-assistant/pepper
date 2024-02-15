@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
+// Copyright (C) 2023-2024 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -16,33 +16,53 @@
 #include "chili_interface.h"
 #endif
 
+#if HDF5_FOUND
+#include "hdf5_phase_space_reader.h"
+#endif
+
+
 // factory to create PS generators
 std::unique_ptr<Phase_space_generator>
 create_phase_space_generator(const Settings& s, const Flavour_process& proc)
 {
   if (case_insensitive_equal(s.phase_space_settings.generator, "Rambo")) {
-    INFO("Using Rambo Phase Space Integrator");
+    CHECK_WARN_ONCE(s.phase_space_settings.bias == "None",
+                    "Rambo is not compatible with phase space biasing. Will "
+                    "disable biasing.");
     return std::make_unique<Rambo>(proc, s.e_cms);
   }
-  else if (case_insensitive_equal(s.phase_space_settings.generator, "Chili")) {
+  if (case_insensitive_equal(s.phase_space_settings.generator, "Chili")) {
 #if !Chili_FOUND
     throw std::invalid_argument {"Can not use Chili as phase space generator "
                                  "because it has not been found"
                                  " at configuration."};
 #else
-    INFO("Using Chili Phase Space Integrator");
+    CHECK_WARN_ONCE(
+        s.phase_space_settings.bias == "None",
+        "Chili does not support phase space biasing. Will disable biasing.");
+    CHECK_WARN_ONCE(
+        Kokkos::device_id() == -1,
+        "Chili does not support GPU processing. Event generation might be "
+        "slow. Consider using \"Chili(basic)\" instead.");
     return std::make_unique<Chili>(proc, s);
 #endif
   }
-  else if (case_insensitive_equal(s.phase_space_settings.generator, "Chili(basic)")) {
-    INFO("Using Mild Chili Phase Space Integrator");
+  if (case_insensitive_equal(s.phase_space_settings.generator, "Chili(basic)")) {
     return std::make_unique<T_channel>(proc, s);
   }
-  else {
-    throw std::invalid_argument {"Phase Space Generator " +
-                                 s.phase_space_settings.generator +
-                                 " could not be found"};
+  if (case_insensitive_ends_with(s.phase_space_settings.generator, ".hdf5")) {
+#if HDF5_FOUND
+    return std::make_unique<Hdf5_phase_space_reader>(proc, s);
+#else
+    throw std::invalid_argument {
+        "Can not read phase-space points from `" +
+        s.phase_space_settings.generator +
+        "' because HDF5 has not been found at configuration."};
+#endif
   }
+  throw std::invalid_argument {"Phase Space Generator " +
+                               s.phase_space_settings.generator +
+                               " could not be found"};
 }
 
 void Phase_space_generator::update_weights_and_train(Event_handle& evt)

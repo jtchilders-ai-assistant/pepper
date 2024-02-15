@@ -90,54 +90,72 @@ public:
   template<typename T, typename buffer_type,typename host_type>
   void copy_buffer_1d(const buffer_type& dev_buffer,const host_type& host_obj,const int& num_nonzero) const;
 
-  void pull_random_numbers_from_device() const  {Kokkos::deep_copy(host._r,device._r);};
-  void pull_weights_from_device() const  {Kokkos::deep_copy(host.w,device.w);};
-  void pull_x12_from_device() const {
-    Kokkos::deep_copy(host.x1,device.x1);
-    Kokkos::deep_copy(host.x2,device.x2);
+  void pull_random_numbers_from_device() const
+  {
+    Kokkos::deep_copy(host._r, device._r);
   };
-  void pull_scales_from_device() const {
-    Kokkos::deep_copy(host.mu2,device.mu2);
+  void pull_weights_from_device() const
+  {
+    Kokkos::deep_copy(host.w, device.w);
   };
-  void pull_alpha_s_from_device(){
-    Kokkos::deep_copy(host.alpha_s,device.alpha_s);
+  void pull_x12_from_device() const
+  {
+    Kokkos::deep_copy(host.x1, device.x1);
+    Kokkos::deep_copy(host.x2, device.x2);
   }
-  void pull_momenta_from_device() const {
-    Kokkos::deep_copy(host.e,device.e);
-    Kokkos::deep_copy(host.px,device.px);
-    Kokkos::deep_copy(host.py,device.py);
-    Kokkos::deep_copy(host.pz,device.pz);
-  };
-  void pull_internal_momenta_from_device() const {
-    Kokkos::deep_copy(host.e,device.e);
-    Kokkos::deep_copy(host.px,device.px);
-    Kokkos::deep_copy(host.py,device.py);
-    Kokkos::deep_copy(host.pz,device.pz);
-  };
-  void pull_current_from_device(int c) const {(void)c;};
-  void pull_currents_from_device() const  {
-    Kokkos::deep_copy(host._c0,device._c0);
-    Kokkos::deep_copy(host._c1,device._c1);
-    Kokkos::deep_copy(host._c2,device._c2);
-    Kokkos::deep_copy(host._c3,device._c3);
-  };
-  void pull_me2_from_device() const  {
-    Kokkos::deep_copy(host.me2,device.me2);
-  };
-  void pull_internal_particles_from_device() const  {
-    Kokkos::deep_copy(host.ptcl,device.ptcl);
-  };
-  void pull_helicities_from_device() const  {
-    Kokkos::deep_copy(host.hels,device.hels);
-  };
-  void pull_active_helicity_configuration_indexes_from_device() const  {
-    Kokkos::deep_copy(host.active_hel_conf_idx,device.active_hel_conf_idx);
-  };
-  void pull_flavour_channels() const{
-    Kokkos::deep_copy(host.flav_channels,device.flav_channels);
+  void pull_scales_from_device() const
+  {
+    Kokkos::deep_copy(host.mu2, device.mu2);
   }
-  void pull_active_lc_conf_from_device() const {
-    Kokkos::deep_copy(host.active_lc_conf_idx,device.active_lc_conf_idx);
+  void pull_biases_from_device() const
+  {
+    Kokkos::deep_copy(host.ps_bias, device.ps_bias);
+  }
+  void pull_alpha_s_from_device() const
+  {
+    Kokkos::deep_copy(host.alpha_s, device.alpha_s);
+  }
+  void pull_momenta_from_device() const
+  {
+    Kokkos::deep_copy(host.e, device.e);
+    Kokkos::deep_copy(host.px, device.px);
+    Kokkos::deep_copy(host.py, device.py);
+    Kokkos::deep_copy(host.pz, device.pz);
+  }
+  void pull_internal_momenta_from_device() const
+  {
+    Kokkos::deep_copy(host.e, device.e);
+    Kokkos::deep_copy(host.px, device.px);
+    Kokkos::deep_copy(host.py, device.py);
+    Kokkos::deep_copy(host.pz, device.pz);
+  }
+  void pull_currents_from_device() const
+  {
+    Kokkos::deep_copy(host._c0, device._c0);
+    Kokkos::deep_copy(host._c1, device._c1);
+    Kokkos::deep_copy(host._c2, device._c2);
+    Kokkos::deep_copy(host._c3, device._c3);
+  }
+  void pull_me2_from_device() const { Kokkos::deep_copy(host.me2, device.me2); }
+  void pull_internal_particles_from_device() const
+  {
+    Kokkos::deep_copy(host.ptcl, device.ptcl);
+  }
+  void pull_helicities_from_device() const
+  {
+    Kokkos::deep_copy(host.hels, device.hels);
+  }
+  void pull_active_helicity_configuration_indexes_from_device() const
+  {
+    Kokkos::deep_copy(host.active_hel_conf_idx, device.active_hel_conf_idx);
+  }
+  void pull_flavour_channels() const
+  {
+    Kokkos::deep_copy(host.flav_channels, device.flav_channels);
+  }
+  void pull_active_lc_conf_from_device() const
+  {
+    Kokkos::deep_copy(host.active_lc_conf_idx, device.active_lc_conf_idx);
   }
 
   void push_random_numbers_to_device() {Kokkos::deep_copy(device._r,host._r);};
@@ -246,6 +264,12 @@ void configure_scale_storage(T& data)
 }
 
 template <typename T>
+void configure_biasing_storage(T& data)
+{
+  resize_and_init_1d(data.ps_bias,data.batch_size,1.0);
+}
+
+template <typename T>
 void configure_coupling_storage(T& data)
 {
   resize_and_init_1d(data.alpha_s,data.batch_size,1.0);
@@ -319,10 +343,11 @@ void configure_storage(T& data, const Helicity_treatment hel_treatment)
   // Optionally add one random number for helicity sampling
   if (hel_treatment == Helicity_treatment::sampled)
     n_random_numbers += data.n_helicity_blocks;
-  resize_and_init_1d(data._r,n_random_numbers,-1);
+  resize_and_init_1d(data._r, n_random_numbers, -1.0);
 
   configure_momentum_storage(data);
   configure_x12_storage(data);
+  configure_biasing_storage(data);
 
   // Kinematic information (redundant, but we need some scratch storage for
   // calculations)

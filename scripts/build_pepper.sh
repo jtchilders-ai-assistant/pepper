@@ -280,7 +280,7 @@ echo Installing pepper $PEPPER_VERSION
       -DCMAKE_INSTALL_PREFIX=install/kokkos-$KOKKOS_TAG/$KOKKOS_BUILD \
       -DCMAKE_BUILD_TYPE=$KOKKOS_BUILD \
       -DCMAKE_CXX_COMPILER=$CXX \
-      -DVCL_DISABLED=1 \
+      -DPEPPER_VCL_DISABLED=1 \
       $EXTRA_FLAGS
    check_exit_status "pepper cmake"
 

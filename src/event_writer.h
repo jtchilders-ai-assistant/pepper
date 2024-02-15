@@ -54,7 +54,4 @@ public:
 std::unique_ptr<Event_writer> create_event_writer(const Settings&,
                                                   const SM_parameters&);
 
-std::string path_with_rank_pattern(const std::string&);
-std::string path_with_rank_info(const std::string&);
-
 #endif

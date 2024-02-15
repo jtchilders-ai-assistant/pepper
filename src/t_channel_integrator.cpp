@@ -29,6 +29,11 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   
   should_optimise = true;
   type = 1;
+  if (s.phase_space_settings.bias != "None") {
+    should_bias_phase_space = true;
+    biaser =
+      create_phase_space_manipulator(s.phase_space_settings.bias);
+  }
 
 
   const auto& smprops = sm_properties::getInstance();
@@ -70,6 +75,9 @@ void T_channel::fill_momenta_and_weights(Event_handle& evt) const
   const auto& _type = type;
   RUN_KERNEL(t_channel_fill_momenta_and_weights_kernel, evt, _e_cms, _d_etmin, _d_ms, _d_data,
              _type,smprops);
+
+  if(should_bias_phase_space)
+    biaser->fill_biasing_factor(evt);
 }
 
 void T_channel::add_training_data(Event_handle& evt)

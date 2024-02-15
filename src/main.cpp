@@ -66,6 +66,12 @@ int main(int argc, char* argv[])
   if (Mpi::is_main_rank())
     Msg::print_banner();
 
+  STATUS("Determine paths ...");
+  if (!s.ini_path.empty())
+    INFO("Runcard: ", s.ini_path);
+  INFO("Data: ", s.data_path);
+  VERBOSE("");
+
   STATUS("Prepare parallel execution ...");
   const int n_ranks {Mpi::n_ranks()};
   if (n_ranks > 1)

@@ -1,4 +1,4 @@
-if (NOT Chili_DISABLED)
+if (NOT PEPPER_Chili_DISABLED)
 
   find_package(Chili QUIET)
 
