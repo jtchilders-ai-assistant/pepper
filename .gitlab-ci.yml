@@ -56,8 +56,32 @@ pages:
     - ccache --zero-stats || true
     - ccache --show-stats || true
   script:
-    - cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
-    - cmake --build build
+    # first build Kokkos
+    - git clone -b 4.1.00 --depth 1 https://github.com/kokkos/kokkos.git
+    - >
+      cmake -S kokkos -B kokkos-build
+      -DCMAKE_INSTALL_PREFIX=kokkos-install
+      -DCMAKE_BUILD_TYPE=Release
+      -DCMAKE_CXX_STANDARD=17
+      -D$KOKKOS_ARCH_FLAG=ON
+      -D$KOKKOS_ENABLED=ON
+      $EXTRA_FLAGS
+      $EXTRA_KOKKOS_FLAGS
+    - cmake --build kokkos-build -j 3 --target install
+    - export KOKKOS_HOME="$PWD/kokkos-install"
+    - export CMAKE_PREFIX_PATH="$KOKKOS_HOME/lib64/cmake/Kokkos:$CMAKE_PREFIX_PATH"
+    - export CPATH="$KOKKOS_HOME/include:$CPATH"
+    - export PATH="$KOKKOS_HOME/bin:$PATH"
+    - export LD_LIBRARY_PATH="$KOKKOS_HOME/lib64:$LD_LIBRARY_PATH"
+    # now build Pepper
+    - >
+      cmake -S . -B build
+      -DCMAKE_INSTALL_PREFIX=install
+      -DCMAKE_BUILD_TYPE=Release
+      -DPEPPER_VCL_DISABLED=1
+      $EXTRA_FLAGS
+      $EXTRA_PEPPER_FLAGS
+    - cmake --build build -j 3 --target install
   after_script:
     - export CCACHE_DIR="$PWD/build-cache-$BUILD_NAME/ccache"
     - ccache --show-stats
@@ -76,6 +100,9 @@ build-base:
   image: gcc
   before_script:
     - apt update && apt -y install cmake ccache
+    - export KOKKOS_ENABLED="Kokkos_ENABLE_OPENMP"
+    - export KOKKOS_ARCH_FLAG="Kokkos_ARCH_NATIVE"
+    - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
     - !reference [.build, before_script]
   variables:
     BUILD_NAME: "base"
@@ -89,6 +116,9 @@ build-mpi:
     - tar xzf cmake-3.28.1-linux-x86_64.tar.gz
     - export PATH="$PWD/cmake-3.28.1-linux-x86_64/bin:$PATH"
     - apt update && apt -y install ccache
+    - export KOKKOS_ENABLED="Kokkos_ENABLE_OPENMP"
+    - export KOKKOS_ARCH_FLAG="Kokkos_ARCH_NATIVE"
+    - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
     - !reference [.build, before_script]
   variables:
     BUILD_NAME: "mpi"
@@ -100,6 +130,9 @@ build-cuda:
   image: nvcr.io/nvidia/cuda:12.3.1-devel-ubuntu22.04
   before_script:
     - apt update && apt -y install git cmake ccache
+    - export KOKKOS_ENABLED="Kokkos_ENABLE_CUDA"
+    - export KOKKOS_ARCH_FLAG="Kokkos_ARCH_VOLTA70"
+    - export EXTRA_FLAGS="-DKokkos_ENABLE_CUDA_LAMBDA=On -DKokkos_ENABLE_CUDA_CONSTEXPR=On"
     - !reference [.build, before_script]
   variables:
     BUILD_NAME: "cuda"
