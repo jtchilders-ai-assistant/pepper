@@ -17,8 +17,9 @@
 #include <type_traits>
 
 template <typename MemSpace> 
-struct Event_data {
+class Event_data {
 
+public:
   Event_data():
       n_active_helicities("n_active_helicities"),
       w(Kokkos::ViewAllocateWithoutInitializing("w"),0),
@@ -35,6 +36,7 @@ struct Event_data {
       x2(Kokkos::ViewAllocateWithoutInitializing("x2"),0),
 
       mu2(Kokkos::ViewAllocateWithoutInitializing("mu2"),0),
+      ps_bias(Kokkos::ViewAllocateWithoutInitializing("ps_bias"),0),
       alpha_s(Kokkos::ViewAllocateWithoutInitializing("alpha_s"),0),
 
       y(Kokkos::ViewAllocateWithoutInitializing("y"),0,0),
@@ -91,6 +93,7 @@ struct Event_data {
       x2(Kokkos::create_mirror_view(lhs.x2)),
 
       mu2(Kokkos::create_mirror_view(lhs.mu2)),
+      ps_bias(Kokkos::create_mirror_view(lhs.ps_bias)),
       alpha_s(Kokkos::create_mirror_view(alpha_s)),
 
       y(Kokkos::create_mirror_view(lhs.y)),
@@ -146,6 +149,7 @@ struct Event_data {
       xfx2(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.xfx2)),
 
       mu2(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.mu2)),
+      ps_bias(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.ps_bias)),
       alpha_s(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.alpha_s)),
 
       y(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.y)),
@@ -204,6 +208,9 @@ struct Event_data {
 
   // Scale factors
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> mu2;
+
+  // Phase space biasing factors
+  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> ps_bias;
 
   // Dynamic coupling factors
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> alpha_s;

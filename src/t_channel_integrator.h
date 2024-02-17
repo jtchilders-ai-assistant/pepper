@@ -7,15 +7,19 @@
 #define PEPPER_T_CHANNEL_INTEGRATOR
 
 #include "Kokkos_Core.hpp"
+
 #include "config.h"
 #include "phase_space.h"
 #include "settings.h"
 #include "paths.h"
-#include <filesystem>
+#include "phase_space_manipulator.h"
 #include "vegas.h"
+
+#include <filesystem>
 
 class Event_handle;
 class Flavour_process;
+class Phase_space_manipulator;
 
 namespace detail {
   struct Cuts_data;
@@ -57,13 +61,12 @@ private:
   int n_ptcl;
   int type;
   mutable Vegas vegas;
-
+  bool should_bias_phase_space {false};
   Kokkos::View<detail::Cuts_data> d_data;
   Kokkos::View<detail::Cuts_data,Kokkos::HostSpace> h_data;
-
   Kokkos::View<double*> d_etmin;
+  std::unique_ptr<Phase_space_manipulator> biaser;
   std::vector<double> etmin;
-
   Kokkos::View<double*> d_ms;
   std::vector<double> ms;
 };

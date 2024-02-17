@@ -45,4 +45,36 @@ void erase_cache()
   fs::remove_all("pepper_cache");
 }
 
+std::string path_with_secondary_extension(const std::string& filepath,
+                                          const std::string& extension)
+{
+  // find first "." from the right
+  size_t pos {filepath.rfind('.')};
+  assert(pos != std::string::npos);
+
+  // if the extension is ".gz", we want to go further, to the second "."
+  if (filepath.substr(pos) == ".gz")
+    pos = filepath.rfind('.', pos - 1);
+  assert(pos != std::string::npos);
+
+  // insert ".<extension>" before the extension(s) and return
+  std::string ret {filepath};
+  ret.insert(pos, "." + extension);
+  return ret;
+}
+
+std::string path_with_rank_pattern(const std::string& filepath)
+{
+  if (!Mpi::has_workers())
+    return filepath;
+  return path_with_secondary_extension(filepath, "{rank}");
+}
+
+std::string path_with_rank_info(const std::string& filepath)
+{
+  if (!Mpi::has_workers())
+    return filepath;
+  return path_with_secondary_extension(filepath, std::to_string(Mpi::rank()));
+}
+
 } // namespace Paths

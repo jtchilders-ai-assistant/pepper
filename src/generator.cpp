@@ -360,13 +360,15 @@ void Generator::setup_and_optimise_event_unweighting()
 
         evt.pull_weights_from_device();
         evt.pull_me2_from_device();
+	evt.pull_biases_from_device();
 
         // update running Monte-Carlo sums and fill weight histogram
         for (int i {0}; i < batch_size; ++i) {
           // TODO: Use w (= phase space weight * me2) instead of w (= phase
           // space weight), such that we do not need to multiply w and me2
           // whenever we want to get the full event weight.
-          integrator.add_weight(evt.host.w(i) * evt.host.me2(i));
+          integrator.add_weight(evt.host.w(i) * evt.host.me2(i) *
+                                evt.host.ps_bias(i));
         }
       }
     }
@@ -632,26 +634,51 @@ void Generator::evaluate_points(Event_handle& _evt)
   scale_setter->fill_scales(_evt);
   Kokkos::Profiling::popRegion();
 
-  if (proc.ps_generator().is_host_only()) {
-    // For now, Chili is run on the host only, so we need to pull the weights
-    // first, which have been updated on the device e.g. when applying the
-    // phase-space cuts.
-    // Note that we do this regardless of me2_only, because we need the weights
-    // also for applying PDF/AlphaS below, which is also host-only for now.
-    _evt.pull_weights_from_device();
-  }
   Kokkos::Profiling::pushRegion("update_weights");
+
+  // We need to keep track of where the weights have been updated last, on
+  // device or on host, in the following, because both the phase-space weight
+  // and the pdf/alphas weights might either be host-only or not, depending on
+  // the compile-time configuration and the run-time settings.
+  // Note that we don't need to bother whether we actually have a host/device
+  // split or not here, because the pull/push functions will just do nothgin if
+  // there is only a host to begin with.
+  bool last_weight_update_on_device {true};
+
   if (!me2_only) {
+    // make sure the weights are where we need them to be
+    if (last_weight_update_on_device && proc.ps_generator().is_host_only()) {
+      _evt.pull_weights_from_device();
+      last_weight_update_on_device = false;
+    }
+    // update phase-space weights
     Timer timer;
     proc.ps_generator().update_weights(_evt);
     const double duration {timer.elapsed()};
     phase_space_weights_duration += duration;
     phase_space_duration += duration;
   }
+
+  // make sure the weights are where we need them to be
+  if (last_weight_update_on_device &&
+      !pdf_and_alpha_s.updates_weights_on_device()) {
+    _evt.pull_weights_from_device();
+    last_weight_update_on_device = false;
+  }
+  else if (!last_weight_update_on_device &&
+           pdf_and_alpha_s.updates_weights_on_device()) {
+    _evt.push_weights_to_device();
+    last_weight_update_on_device = true;
+  }
+
+  // update PDF and AlphaS weights
   pdf_and_alpha_s.update_weights(_evt, proc);
-  if (proc.ps_generator().is_host_only()) {
+
+  // push back weights if they have been updated on the host last
+  if (!last_weight_update_on_device) {
     _evt.push_weights_to_device();
   }
+
   Kokkos::Profiling::popRegion();
 
   if (should_precalculate_all_external_states) {

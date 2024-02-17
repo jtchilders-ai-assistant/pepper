@@ -55,6 +55,9 @@ bool stob(const std::string& s)
 Settings::Settings()
 {
   data_path = fs::path {PEPPER_INSTALL_DATADIR} / "pepper_data";
+  if (!fs::exists(fs::path {PEPPER_INSTALL_DATADIR} / "pepper_data")) {
+    data_path = fs::path {PEPPER_BUILD_DATADIR};
+  }
   data_path = get_environment_variable("PEPPER_DATA_PATH", data_path);
   device_id = std::stoi(get_environment_variable("PEPPER_DEVICE_ID", "0"));
 }
@@ -190,6 +193,10 @@ void Settings::read(int argc, char** argv)
       .implicit_value(true);
   parser.add_argument("--dummy-color-factors-allowed")
       .help("set colour factors to `1' if no colour factor file is found");
+  parser.add_argument("--dummy-averaging-factors-enabled")
+      .help("set initial state averaging factors to `1'");
+  parser.add_argument("--dummy-symmetry-factors-enabled")
+      .help("set initial and final state symmetry factors to `1'");
   parser.add_argument("--fixed-helicities")
       .help("select a fixed helicity configuration");
 
@@ -214,6 +221,9 @@ void Settings::read(int argc, char** argv)
     else if (parser.is_used("runcard_path")) {
       ERROR("There is not file at the given runcard path `", ini_path, "'.");
       std::exit(1);
+    }
+    else {
+      ini_path = "";
     }
   }
 
@@ -278,6 +288,9 @@ void Settings::read(int argc, char** argv)
   if (auto fn = parser.present("--helicity-summing-options")) {
     ini_structure["main"]["helicity_summing_options"] = *fn;
   }
+  if (auto fn = parser.present("--fixed-helicities")) {
+    ini_structure["dev"]["fixed_helicities"] = *fn;
+  };
 
   // write events options to ini structure
   if (auto fn = parser.present("--output")) {
@@ -314,8 +327,11 @@ void Settings::read(int argc, char** argv)
   if (parser.is_used("--dummy-color-factors-allowed")) {
     ini_structure["dev"]["dummy_color_factors_allowed"] = "true";
   };
-  if (auto fn = parser.present("--fixed-helicities")) {
-    ini_structure["dev"]["fixed_helicities"] = *fn;
+  if (parser.is_used("--dummy-averaging-factors-enabled")) {
+    ini_structure["dev"]["dummy_averaging_factors_enabled"] = "true";
+  };
+  if (parser.is_used("--dummy-symmetry-factors-enabled")) {
+    ini_structure["dev"]["dummy_symmetry_factors_enabled"] = "true";
   };
 
   // Before iterating over the sections in the runcard, we sort them. The
@@ -375,6 +391,10 @@ void Settings::read(int argc, char** argv)
           helicity_settings.summing_options =
               to_helicity_summing_options(value);
         }
+        else if (key == "fixed_helicities" && stob(value)) {
+          helicity_settings.fixed_helicities = value;
+          helicity_settings.treatment = Helicity_treatment::fixed;
+        }
         else if (key == "mu2") {
           scale2_spec = value;
         }
@@ -426,7 +446,7 @@ void Settings::read(int argc, char** argv)
       }
 
       else if (section == "phase_space") {
-        if (key == "integrator")
+        if (key == "integrator" || key == "points_file")
           phase_space_settings.generator = value;
         else if (key == "write_cached_results")
           phase_space_settings.write_cached_results = stob(value);
@@ -436,6 +456,8 @@ void Settings::read(int argc, char** argv)
           phase_space_settings.use_cached_results_if_possible = stob(value);
         else if (key == "integration_info_output_enabled")
           phase_space_settings.integration_info_output_enabled = stob(value);
+	else if (key == "enhance_function")
+          phase_space_settings.bias = value;
       }
 
       else if (section == "phase_space.chili") {
@@ -481,19 +503,14 @@ void Settings::read(int argc, char** argv)
           me2_only = stob(value);
         else if (key == "dummy_color_factors_allowed")
           dummy_colour_factors_allowed = stob(value);
+        else if (key == "dummy_averaging_factors_enabled")
+          dummy_averaging_factors_enabled = stob(value);
+        else if (key == "dummy_symmetry_factors_enabled")
+          dummy_symmetry_factors_enabled = stob(value);
         else if (key == "diagnostic_output_enabled")
           diagnostic_output_enabled = stob(value);
         else if (key == "diagnostic_path")
           diagnostic_path = value;
-        else if (key == "fixed_helicities" && stob(value)) {
-          helicity_settings.fixed_helicities = value;
-          if (helicity_settings.fixed_helicities != "") {
-            WARN("`-F|--fixed-helicities' is a debugging option.\n",
-                 "Its ordering is not related to the ordering of the particles in\n"
-                 "the process definition, but to the so-called base dyck ordering.");
-          }
-          helicity_settings.treatment = Helicity_treatment::fixed;
-        }
       }
     }
   }

@@ -1,4 +1,4 @@
-if (NOT HDF5_DISABLED)
+if (NOT PEPPER_HDF5_DISABLED)
 
   set(HDF5_PREFER_PARALLEL true)
   find_package(HDF5 QUIET)
@@ -19,9 +19,19 @@ if (NOT HDF5_DISABLED)
       highfive
       GIT_REPOSITORY https://github.com/BlueBrain/HighFive.git
       GIT_TAG v2.6.2
-      EXCLUDE_FROM_ALL
       )
-    FetchContent_MakeAvailable(highfive)
+    # WORKAROUND: Use the following instead of FetchContent_MakeAvailable,
+    # because EXCLUDE_FROM_ALL needs to be added via an explicit call to
+    # add_subdirectory before CMake 3.28 (which we do not require yet).
+    # See https://stackoverflow.com/questions/65527126/disable-install-for-fetchcontent
+    FetchContent_GetProperties(highfive)
+    if(NOT highfive_POPULATED)
+      FetchContent_Populate(highfive)
+      add_subdirectory(${highfive_SOURCE_DIR} ${highfive_BINARY_DIR} EXCLUDE_FROM_ALL)
+    endif()
+    if (NOT BUILD_SHARED_LIBS)
+      install(TARGETS HighFive libheaders libdeps EXPORT PepperTargets)
+    endif()
 
   else()
 

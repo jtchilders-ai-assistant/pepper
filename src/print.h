@@ -91,6 +91,22 @@ void print_right_facing_bee();
     println(Msg::red, "ERROR: ", Msg::reset, __VA_ARGS__);                     \
   } while (false)
 
+#define CHECK_WARN_ONCE(check, ...)                                            \
+  do {                                                                         \
+    if (!Mpi::is_main_rank())                                                  \
+      break;                                                                   \
+    static bool did_check {false};                                             \
+    if (did_check)                                                             \
+      break;                                                                   \
+    did_check = true;                                                          \
+    if (!(check)) {                                                              \
+      if (Msg::verbosity >= Msg::Verbosity::warn) {                            \
+        println(Msg::yellow, "WARNING: ", Msg::reset, __VA_ARGS__,             \
+                " Further such warnings will be suppressed.");                 \
+      }                                                                        \
+    }                                                                          \
+  } while (false)
+
 #define WARN_ONCE(...)                                                         \
   do {                                                                         \
     if (!Mpi::is_main_rank())                                                  \

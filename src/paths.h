@@ -22,6 +22,9 @@ void create_paths(const Settings&, const Process&);
 
 void erase_cache();
 
+std::string path_with_rank_pattern(const std::string&);
+std::string path_with_rank_info(const std::string&);
+
 } // namespace Paths
 
 #endif

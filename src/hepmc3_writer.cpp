@@ -8,9 +8,11 @@
 #include "event_handle.h"
 #include "fill_leading_colour_information.h"
 #include "flavour_process.h"
+#include "paths.h"
 #include "pdf_and_alpha_s.h"
 #include "process.h"
 #include "utilities.h"
+#include "zstr.hpp"
 
 #include "HepMC3/GenParticle.h"
 #include "HepMC3/GenVertex.h"
@@ -30,6 +32,7 @@ enum class Hepmc3_particle_status {
 // the numbers 11-200 are reserved for generator-dependent usage, but for now we
 // have no need for additional status codes.
 
+using namespace Paths;
 using namespace HepMC3;
 
 Hepmc3_writer::Hepmc3_writer(const std::string& _filepath, const Settings& s,

@@ -40,6 +40,8 @@ struct Phase_space_settings {
   bool helicity_integrator_enabled {true};
   Warmup_settings optimisation {7, 5e3, 1.44};
   Warmup_settings integration {3, 45e3, 1.0};
+
+  std::string bias {"None"};
 };
 
 // user options (set to their default values)
@@ -66,6 +68,8 @@ struct Settings {
 
   // dev settings
   bool me2_only {false};
+  bool dummy_averaging_factors_enabled {false};
+  bool dummy_symmetry_factors_enabled {false};
   bool dummy_colour_factors_allowed {false};
   bool diagnostic_output_enabled {false};
   std::string diagnostic_path {"pepper_diagnostics"};
@@ -74,7 +78,7 @@ struct Settings {
   std::string event_output_path {""};
   bool event_output_disabled {false};
   bool lhef_event_output_enabled {false};
-  bool zero_weight_event_output_enabled {false};
+  bool zero_weight_event_output_enabled {true};
   bool unweighting_disabled {false};
   bool leading_colour_flow_output_enabled {true};
 
@@ -90,7 +94,7 @@ struct Settings {
   detail::Cuts_data cuts;
 
   // other settings
-  std::string data_path;
+  std::filesystem::path data_path;
 
 private:
   void print_basic_help_and_exit_with_epilog(const std::string&);

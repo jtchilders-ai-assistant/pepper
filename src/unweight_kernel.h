@@ -18,7 +18,7 @@ KOKKOS_INLINE_FUNCTION void unweight_kernel(const event_data& evt, int i,
   if (evt.w(i) == 0.0) {
     return;
   }
-  double rel_w {evt.w(i) * evt.me2(i) / w_max};
+  double rel_w {evt.w(i) * evt.me2(i) * evt.ps_bias(i) / w_max};
   double sign {rel_w < 0.0 ? -1.0 : 1.0};
   rel_w = std::abs(rel_w);
   if (rel_w > 1.0)
@@ -32,7 +32,7 @@ KOKKOS_INLINE_FUNCTION void unweight_kernel(const event_data& evt, int i,
     // the full event weight, and me2 only the colour-summed matrix element
     // (helicity sampled/summed), but nothing else. When cleaning it up like
     // this, we should revisit this particular issue.
-    evt.me2(i) = sign * std::max(1.0, rel_w) * w_max / evt.w(i);
+    evt.me2(i) = sign * std::max(1.0, rel_w) * w_max / evt.w(i) / evt.ps_bias(i);
   }
   else {
     evt.w(i) = 0.0;

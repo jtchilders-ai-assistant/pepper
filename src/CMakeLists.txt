@@ -6,7 +6,7 @@ set(PEPPER_COMMON_TARGET_PROPERTIES
   CXX_EXTENSIONS OFF
 )
 
-if (CLANG_TIDY_ENABLED)
+if (PEPPER_CLANG_TIDY_ENABLED)
   set(PEPPER_COMMON_TARGET_PROPERTIES ${PEPPER_COMMON_TARGET_PROPERTIES}
     CXX_CLANG_TIDY "${CLANG_TIDY_COMMAND}"
   )
@@ -100,6 +100,9 @@ set(PEPPER_LIB_SOURCES
   t_channel_integrator.cpp
   t_channel_integrator.h
   t_channel_kernel.h
+  phase_space_manipulator.h
+  phase_space_manipulator.cpp
+  phase_space_manipulator_kernel.h
   timing.h
   timing.cpp
   progress.h
@@ -150,6 +153,8 @@ if (HDF5_FOUND)
   set(PEPPER_LIB_SOURCES ${PEPPER_LIB_SOURCES}
     hdf5_writer.cpp
     hdf5_writer.h
+    hdf5_phase_space_reader.cpp
+    hdf5_phase_space_reader.h
   )
 endif()
 
@@ -169,25 +174,24 @@ endif()
 
 add_library(pepperlib ${PEPPER_LIB_SOURCES})
 
-target_link_libraries(pepperlib argparse)
+target_link_libraries(pepperlib PRIVATE argparse)
 
 if (HepMC3_FOUND)
-  target_link_libraries(pepperlib zstr::zstr)
+  target_link_libraries(pepperlib PRIVATE zstr::zstr)
 endif()
 
 if (HDF5_FOUND)
-  target_link_libraries(pepperlib HighFive)
+  target_link_libraries(pepperlib PRIVATE HighFive)
 endif()
 
 target_compile_features(pepperlib PUBLIC ${PEPPER_COMMON_TARGET_COMPILE_FEATURES})
 set_target_properties(pepperlib PROPERTIES ${PEPPER_COMMON_TARGET_PROPERTIES})
 
-
 add_executable(pepper main.cpp)
 
 target_link_libraries(pepper pepperlib)
 target_link_libraries(pepper Kokkos::kokkos)
-target_link_libraries(pepperlib Kokkos::kokkos)
+target_link_libraries(pepperlib PUBLIC Kokkos::kokkos)
 
 if (Filesystem_FOUND)
   target_link_libraries(pepper std::filesystem)
@@ -197,22 +201,29 @@ if (HepMC3_FOUND)
   target_link_libraries(pepper ${HEPMC3_LIBRARIES})
 endif()
 
-if (NOT MPI_DISABLED)
-  target_include_directories(pepperlib PUBLIC ${MPI_CXX_COMPILER_INCLUDE_DIRS})
-  target_link_libraries(pepperlib MPI::MPI_CXX)
+if (MPI_FOUND)
+  target_link_libraries(pepper MPI::MPI_CXX)
+  target_link_libraries(pepperlib PRIVATE MPI::MPI_CXX)
 endif()
 
 if (Chili_FOUND)
   target_link_libraries(pepper Chili::Chili)
-  target_link_libraries(pepperlib Chili::Chili)
+  target_link_libraries(pepperlib PRIVATE Chili::Chili)
 endif()
 
 if (LHAPDF_FOUND)
-  target_link_libraries(pepper ${LHAPDF_LIBRARIES})
-  target_include_directories(pepperlib PUBLIC ${LHAPDF_INCLUDE_DIRS})
+  target_link_libraries(pepper LHAPDF::lhapdf)
+  target_link_libraries(pepperlib PRIVATE LHAPDF::lhapdf)
 endif()
 
 target_compile_features(pepper PRIVATE ${PEPPER_COMMON_TARGET_COMPILE_FEATURES})
 set_target_properties(pepper PROPERTIES ${PEPPER_COMMON_TARGET_PROPERTIES})
 
 install(TARGETS pepper DESTINATION bin)
+install(TARGETS pepperlib EXPORT PepperTargets
+  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+
+# TODO: Define a proper set of public headers that do not expose any internal
+# functionality.
+install(FILES generator.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/pepper)

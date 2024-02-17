@@ -51,6 +51,7 @@ namespace Timing {
       Hdf5_open,
       Hdf5_init,
       Hdf5_close,
+      Hdf5_phase_space_points_open,
   };
 
 void initialise();

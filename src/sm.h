@@ -81,7 +81,6 @@ struct SM_parameters {
 
 // Particle numbers are assigned according to the Monte-Carlo numbering scheme,
 // doi:10.1007/BF02683426
-
 using Ptcl_num = int;
 
 // Translate between particle numbers and string representations
