@@ -7,7 +7,7 @@ if (JUPYTERBOOK_COMMAND)
   # use dummy OUTPUT, such that the command is always run, since jupyter-book
   # can figure out by itself if it needs to update anything
   add_custom_command(
-    OUTPUT "dummy"
+    OUTPUT "dummy-build"
     COMMAND "${JUPYTERBOOK_COMMAND}" build
     --path-output="${CMAKE_CURRENT_BINARY_DIR}"
     "${CMAKE_CURRENT_SOURCE_DIR}"
@@ -15,7 +15,20 @@ if (JUPYTERBOOK_COMMAND)
 
   add_custom_target(
     manual ALL
-    DEPENDS "dummy"
+    DEPENDS "dummy-build"
+  )
+
+  # use dummy OUTPUT, such that the command is always run, as is appropriate
+  # for a "clean" target
+  add_custom_command(
+    OUTPUT "dummy-clean"
+    COMMAND "${JUPYTERBOOK_COMMAND}" clean
+    "${CMAKE_CURRENT_SOURCE_DIR}"
+  )
+
+  add_custom_target(
+    manual-clean
+    DEPENDS "dummy-clean"
   )
 
   install(
