@@ -7,7 +7,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-There are no unreleased changes yet.
+Version 1.0.1 comes in a portable main Kokkos-based variant
+and a "native" variant
+that only supports serial execution on CPU
+and parallel execution on CUDA devices using native CUDA bindings.
+
+### Added
+
+- Add the option to bias the phase space e.g. to create more events in the
+  tails of distributions. This can be enabled using the `enhance_function`
+  option in the `[phase_space]` settings. Possible values are `Zpt`,
+  `Max(Htp2,Zpt2)` and `Max(Htp2,ttpt2)`. Phase-space biasing is currently
+  only supported by the `Chili(basic)` phase-space generator.
+- An HDF5 phase space file reader has been added, this can be enabled by
+  specifying the `points_file` option in the `[phase_space]` settings.
+- The helicity configuration can now be fixed using the `fixed_helicities`
+  option in the `[main]` settings section. This option was previously in the
+  `[dev]` section, and not very useful for users because the helicities were
+  assigned in an unexpected way. This is not rectified and the option should
+  behave as expected.
+- More details have been added to the "Getting started" tutorials
+- Pepper's configuration now prints additional helpful details when it fails
+  because Kokkos is not found.
+
+### Fixed
+
+- The detection of the LHAPDF package has been improved
+- Compilations and runtime issues when LHAPDF was not found have been fixed
+- Tests can now be run without recalculating colour factors when Pepper
+  has not been installed; this is achieved by falling back to the colour factor
+  data files in the build directory if they have not been installed yet.
+- Fix parsing of process strings that are not purely made of jets
+- Fix compilation error when using CUDA and external Chili in the native
+  variant
+- Fix weight handling if phase-space is generated on the host, but the PDF are
+  evaluated on the device
+- Fix configuration issue when certain CMake variables ended up being empty
+- Fix phase space compilation if HDF5 is not found
+- Improve finding the right python executable to be used for running tests
+- Fix a CMake check for availability of an MPI library; this might fix CMake
+  configuration in situations where MPI is not found (but not explicitly
+  disabled).
+- Fix configurations on CMake versions before v3.24
+- HighFive headers are not erroneously installed any longer
+
+### Changed
+
+- Reduce LHAPDF version requirement from 6.5.4 to 6.5
+- The `fixed_helicities` option is moved from `[dev
 
 ## [1.0.1-kokkos] [1.0.1-native] - 2023-11-26
 
