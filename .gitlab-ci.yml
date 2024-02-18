@@ -24,10 +24,10 @@ jupyter-build:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       changes:
-      - docs/manual/**/*
+        - docs/manual/**/*
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
       changes:
-      - docs/manual/**/*
+        - docs/manual/**/*
 
 pages:
   stage: deploy
@@ -40,7 +40,8 @@ pages:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       changes:
-      - docs/manual/**/*
+        - docs/manual/**/*
+  needs: ["jupyter-build"]
 
 
 ### Build pepper {{{
