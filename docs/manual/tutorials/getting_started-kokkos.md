@@ -15,7 +15,7 @@ You will need to build Kokkos and Pepper for each hardware on which you intend t
 
 ### Installing Kokkos for CUDA devices
 
-This installation assumes the CUDA Toolkit (>=11.8) is included in the `PATH` and `LD_LIBRARY_PATH`.
+This installation assumes the CUDA Toolkit (>=11.8) is available.
 
 It is usually a good idea to use a tagged release. In these instructions we'll build Kokkos version 4.1.00.
 
@@ -113,25 +113,63 @@ export KOKKOS_HOME=$PWD/install/kokkos-$KOKKOS_TAG/$ARCH_FLAG/$BUILD_TYPE
 These will need to be added to your environment to build against Kokkos:
 ```bash
 export CMAKE_PREFIX_PATH=$KOKKOS_HOME/lib64/cmake/Kokkos:$CMAKE_PREFIX_PATH
-export LD_LIBRARY_PATH=$KOKKOS_HOME/lib:$LD_LIBRARY_PATH
 export PATH=$KOKKOS_HOME/bin:$PATH
 ```
 
 ## Third party libraries
 
-Some things, like MPI or Parallel HPDF5, are best when they are provided by the local system admins. For instance, if you are going to run with MPI on a large HPC system, you want to pull MPI from the system installations, not install them yourself as you will not get the proper performance. If you must install HPDF5 ensure you are using the correct MPI installations or you may not get the performance you expect.
+In the following we describe how optional external libraries are used by Pepper,
+and provide compilation instructions for most of them.
+Your mileage with these instructions might vary;
+in doubt please refer to the manual of the respective package.
+
+### Message Passing Interface (MPI)
+
+Pepper uses MPI to utilize many CPU cores in parallel.
+Excellent scaling has been shown for up to 1000 cores
+on the Polaris system at ALCF {cite}`Bothmann:2023gew`.
+
+An MPI installation is usually best provided by the local system admins
+to ensure best performance.
+
+### HDF5
+
+Pepper uses the HDF5 database library to write partonic events to persistent storage,
+see [](../guides/writing_events.md).
+
+To achieve best performance,
+and combine all events generated across all MPI nodes into a single output file,
+HDF5 needs to be configured with `--enable-parallel`.
+
+If you must install HDF5 yourself, ensure you are using the correct MPI installation or you may not get the performance you expect.
+
+The following snippet provides an example of installing HDF5 yourself:
+```bash
+git clone https://github.com/HDFGroup/hdf5.git -b hdf5-1_14_2
+./configure --prefix=$PWD/install --enable-parallel --enable-parallel-tools
+make -j install
+export HDF5_PATH="$PWD/install"
+export PATH="$PATH:$HDF5_PATH/bin"
+```
 
 ### LHAPDF
 
+Pepper uses the LHAPDF library to evaluate parton density functions (PDF).
+
+You will need to install the PDF set used by your setup via LHAPDF, e.g. using `lhapdf install <pdf set name>`.
+
+For best performance, you can use the `kokkos_version` branch of LHAPDF, which will enable Pepper to evaluate PDF on the GPU for best performance.
+
+The following snippet provides an example of installing LHAPDF yourself:
 ```bash
 git clone -b kokkos_version https://gitlab.com/hepcedar/lhapdf.git
 cd lhapdf
 autoreconf -i --force
-./configure --prefix=$PWD/install --disable-python --enable-mpi
+./configure --prefix=$PWD/install --enable-mpi
 make -j install
 export LHAPDF_HOME=$PWD/install
 export PKG_CONFIG_PATH=$LHAPDF_HOME/lib/pkgconfig:$PKG_CONFIG_PATH
-wget https://lhapdfsets.web.cern.ch/current/NNPDF30_nlo_as_0118.tar.gz -O- | tar xz -C $LHAPDF_HOME/share/LHAPDF
+lhapdf install NNPDF30_nlo_as_0118.tar.gz
 ```
 
 ### FORM
@@ -140,6 +178,7 @@ For standard processes and jet multiplicities, color factors are pre-installed b
 Beyond this, FORM is required to calculate them.
 Pepper will do this automatically, as long as FORM is found in the `PATH`.
 
+The following snippet provides an example of installing FORM yourself:
 ```bash
 git clone https://github.com/vermaseren/form.git
 cd form
@@ -150,22 +189,9 @@ export FORM_HOME=$PWD/install
 export PATH=$FORM_HOME/bin:$PATH
 ```
 
-### HPDF5
-
-```bash
-git clone https://github.com/HDFGroup/hdf5.git -b hdf5-1_14_2
-cd hdf5
-# here we grab mpi from our environment so ensure it has been setup prior to execution
-./configure --prefix=$PWD/install CC=$(which mpicc) CXX=$(which mpicxx) --enable-parallel --enable-parallel-tools
-make -j install
-export HDF5_HOME=$PWD/install
-export PATH=$HDF5_HOME/bin:$PATH
-export LD_LIBRARY_PATH=$HDF5_HOME/lib:$LD_LIBRARY_PATH
-```
-
 ### Chili
 
-Pepper has internal phase space generators such as Rambo and "Chili(light)".
+Pepper has internal phase space generators such as Rambo and "Chili(mild)".
 Alternatively, the standalone `Chili` library can be used.
 We will provide installation instructions soon.
 

@@ -13,6 +13,7 @@ parts:
     chapters:
       - file: guides/using_cuda
       - file: guides/reusing_cached_results
+      - file: guides/writing_events
   - caption: Reference
     chapters:
       - file: reference/cmd_line_interface
@@ -22,6 +23,7 @@ parts:
           - file: reference/runcard_options_events
           - file: reference/runcard_options_pdf
       - file: reference/api
+      - file: reference/bibliography
   - caption: About Pepper
     chapters:
       - file: about/citing_pepper
