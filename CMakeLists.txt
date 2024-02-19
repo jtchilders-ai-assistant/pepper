@@ -110,6 +110,10 @@ install(
   DESTINATION "${CMAKE_INSTALL_DATADIR}"
   )
 
+# configure public API
+add_subdirectory(include/pepper)
+include_directories(include)
+
 add_subdirectory(src)
 if(NOT PEPPER_DOCUMENTATION_DISABLED)
   add_subdirectory(docs)

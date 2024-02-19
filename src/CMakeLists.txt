@@ -13,6 +13,8 @@ if (PEPPER_CLANG_TIDY_ENABLED)
 endif()
 
 set(PEPPER_LIB_SOURCES
+  ../include/pepper/pepper.h
+  pepper.cpp
   bitmask/bitmask.h
   blockgen_legacy/color.cpp
   blockgen_legacy/color.h
@@ -204,7 +206,3 @@ install(TARGETS pepper DESTINATION bin)
 install(TARGETS pepperlib EXPORT PepperTargets
   LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
   INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-
-# TODO: Define a proper set of public headers that do not expose any internal
-# functionality.
-install(FILES generator.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/pepper)

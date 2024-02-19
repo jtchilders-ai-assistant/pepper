@@ -1,0 +1,1 @@
+install(FILES pepper.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/pepper)
