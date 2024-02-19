@@ -51,6 +51,7 @@ set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/CMake/Modules")
 # enable features and non-optional external dependencies
 include(CMake/ConfigureBuildType.cmake)
 include(CMake/DetermineGitVersion.cmake)
+include(CMake/EnableKokkos.cmake)
 include(CMake/EnableArgParse.cmake)
 include(CMake/EnableMIni.cmake)
 include(CMake/FetchProcessData.cmake)

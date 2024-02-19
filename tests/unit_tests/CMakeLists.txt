@@ -23,6 +23,8 @@ endif()
 add_executable(pepper_test ${PEPPER_TEST_SOURCES})
 target_link_libraries(pepper_test pepperlib)
 
+target_link_libraries(pepper_test Kokkos::kokkos)
+
 if (Filesystem_FOUND)
   target_link_libraries(pepper_test std::filesystem)
 endif()
