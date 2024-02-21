@@ -36,8 +36,11 @@ If you must install HDF5 yourself, ensure you are using the correct MPI installa
 
 The following snippet provides an example of installing HDF5 yourself:
 ```bash
-git clone https://github.com/HDFGroup/hdf5.git -b hdf5-1_14_2
+git clone -b hdf5-1_14_2 https://github.com/HDFGroup/hdf5.git 
+cd hdf5
+
 ./configure --prefix=$PWD/install --enable-parallel --enable-parallel-tools
+
 make -j install
 export HDF5_PATH="$PWD/install"
 export PATH="$PATH:$HDF5_PATH/bin"
@@ -56,8 +59,10 @@ The following snippet provides an example of installing LHAPDF yourself:
 # NOTE: The kokkos_version tag of LHAPDF includes interfaces for both CUDA and Kokkos
 git clone -b kokkos_version https://gitlab.com/hepcedar/lhapdf.git
 cd lhapdf
+
 autoreconf -i --force
 ./configure --prefix=$PWD/install --enable-mpi
+
 make -j install
 export LHAPDF_HOME=$PWD/install
 export PKG_CONFIG_PATH=$LHAPDF_HOME/lib/pkgconfig:$PKG_CONFIG_PATH
@@ -74,8 +79,10 @@ The following snippet provides an example of installing FORM yourself:
 ```bash
 git clone https://github.com/vermaseren/form.git
 cd form
+
 autoreconf -i
 ./configure --prefix=$PWD/install --enable-parform
+
 make -j install
 export FORM_HOME=$PWD/install
 export PATH=$FORM_HOME/bin:$PATH
@@ -109,4 +116,5 @@ cmake -S . -B build/native/$BUILD_TYPE \
       -DCMAKE_INSTALL_PREFIX=install/native/$BUILD_TYPE
 
 make -C build/native/$BUILD_TYPE -j install
+export PATH=$FORM_HOME/bin:$PATH
 ```
