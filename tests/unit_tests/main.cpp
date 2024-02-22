@@ -23,8 +23,8 @@ public:
 
 int main(int argc, char** argv)
 {
-  Kokkos::ScopeGuard kokkos(argc, argv);
   Mpi::initialise();
+  Kokkos::ScopeGuard kokkos(argc, argv);
   doctest::Context context(argc, argv);
   dt_removed args(argv);
   settings.msg_verbosity = Msg::Verbosity::warn;
