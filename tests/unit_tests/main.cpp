@@ -24,6 +24,7 @@ public:
 int main(int argc, char** argv)
 {
   Mpi::initialise();
+  std::atexit(Mpi::finalise);
   Kokkos::ScopeGuard kokkos(argc, argv);
   doctest::Context context(argc, argv);
   dt_removed args(argv);
@@ -33,6 +34,5 @@ int main(int argc, char** argv)
   Msg::configure(settings);
   // cuda_set_device(settings.device_id);
   const int result {context.run()};
-  Mpi::finalise();
   return result;
 }
