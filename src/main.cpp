@@ -3,10 +3,10 @@
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
-#include "Kokkos_Core.hpp"
 #include "citations.h"
 #include "config.h"
 #include "generator.h"
+#include "kokkos.h"
 #include "mpi.h"
 #include "paths.h"
 #include "print.h"
@@ -54,7 +54,7 @@ void run_generator(Settings& s)
 int main(int argc, char* argv[])
 {
   Mpi::initialise_and_register_finalise();
-  Kokkos::ScopeGuard kokkos(argc, argv);
+  Pepper_kokkos::initialise_and_register_finalise(argc, argv);
   Timing::initialise();
   Timer timer;
 

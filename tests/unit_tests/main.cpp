@@ -1,7 +1,7 @@
 #define DOCTEST_CONFIG_IMPLEMENT
 #define DOCTEST_CONFIG_NO_UNPREFIXED_OPTIONS
 #include "tests.h"
-#include "Kokkos_Core.hpp"
+#include "src/kokkos.h"
 #include "src/mpi.h"
 
 // Cf.
@@ -24,7 +24,7 @@ public:
 int main(int argc, char** argv)
 {
   Mpi::initialise_and_register_finalise();
-  Kokkos::ScopeGuard kokkos(argc, argv);
+  Pepper_kokkos::initialise_and_register_finalise(argc, argv);
   doctest::Context context(argc, argv);
   dt_removed args(argv);
   settings.msg_verbosity = Msg::Verbosity::warn;

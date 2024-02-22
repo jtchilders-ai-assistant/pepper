@@ -90,6 +90,8 @@ void Settings::read(int argc, char** argv)
 
   parser.add_argument("-h", "--help")
       .action([&](const std::string&) {
+        parser.add_epilog("You can use `--kokkos-help` to display help that is "
+                          "specific to Kokkos.");
         if (Mpi::is_main_rank())
           print(parser.help().str());
         std::exit(0);
