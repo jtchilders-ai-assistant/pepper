@@ -23,8 +23,7 @@ public:
 
 int main(int argc, char** argv)
 {
-  Mpi::initialise();
-  std::atexit(Mpi::finalise);
+  Mpi::initialise_and_register_finalise();
   Kokkos::ScopeGuard kokkos(argc, argv);
   doctest::Context context(argc, argv);
   dt_removed args(argv);

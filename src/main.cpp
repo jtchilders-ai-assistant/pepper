@@ -53,8 +53,7 @@ void run_generator(Settings& s)
 
 int main(int argc, char* argv[])
 {
-  Mpi::initialise();
-  std::atexit(Mpi::finalise);
+  Mpi::initialise_and_register_finalise();
   Kokkos::ScopeGuard kokkos(argc, argv);
   Timing::initialise();
   Timer timer;
