@@ -8,7 +8,7 @@ parts:
     chapters:
       - file: tutorials/getting_started-kokkos
       - file: tutorials/getting_started-native
-      - file: tutorials/create_your_first_event_sample
+      - file: tutorials/running_pepper_for_the_first_time
   - caption: Topic Guides
     chapters:
       - file: guides/using_cuda
