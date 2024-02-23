@@ -236,7 +236,7 @@ PEPPER_ROOT="$HOME/.opt/pepper-$ARCH_FLAG"
 cmake -S . -B build/kokkos-$ARCH_FLAG -DCMAKE_INSTALL_PREFIX="$PEPPER_ROOT"
 cmake --build build/kokkos-$ARCH_FLAG -j --target install
 
-PATH="$PEPPER_HOME/bin:$PATH"
+PATH="$PEPPER_ROOT/bin:$PATH"
 ```
 
 You should now be able to run Pepper, and e.g. display its help using
