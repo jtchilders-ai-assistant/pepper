@@ -1,7 +1,7 @@
 #define DOCTEST_CONFIG_IMPLEMENT
 #define DOCTEST_CONFIG_NO_UNPREFIXED_OPTIONS
 #include "tests.h"
-#include "Kokkos_Core.hpp"
+#include "src/kokkos.h"
 #include "src/mpi.h"
 
 // Cf.
@@ -23,8 +23,8 @@ public:
 
 int main(int argc, char** argv)
 {
-  Kokkos::ScopeGuard kokkos(argc, argv);
-  Mpi::initialise();
+  Mpi::initialise_and_register_finalise();
+  Pepper_kokkos::initialise_and_register_finalise(argc, argv);
   doctest::Context context(argc, argv);
   dt_removed args(argv);
   settings.msg_verbosity = Msg::Verbosity::warn;
@@ -33,6 +33,5 @@ int main(int argc, char** argv)
   Msg::configure(settings);
   // cuda_set_device(settings.device_id);
   const int result {context.run()};
-  Mpi::finalise();
   return result;
 }

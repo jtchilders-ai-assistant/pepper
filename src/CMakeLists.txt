@@ -52,6 +52,8 @@ set(PEPPER_LIB_SOURCES
   helicity_configurations_mask.h
   histogram.h
   kernel_macros.h
+  kokkos.cpp
+  kokkos.h
   massless_rambo_kernel.h
   mass_dresser_kernel.h
   math.h

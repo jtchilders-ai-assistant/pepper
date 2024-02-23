@@ -3,10 +3,10 @@
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
-#include "Kokkos_Core.hpp"
 #include "citations.h"
 #include "config.h"
 #include "generator.h"
+#include "kokkos.h"
 #include "mpi.h"
 #include "paths.h"
 #include "print.h"
@@ -53,15 +53,14 @@ void run_generator(Settings& s)
 
 int main(int argc, char* argv[])
 {
-  Kokkos::ScopeGuard kokkos(argc, argv);
-  Mpi::initialise();
+  Mpi::initialise_and_register_finalise();
+  Pepper_kokkos::initialise_and_register_finalise(argc, argv);
   Timing::initialise();
   Timer timer;
 
   Settings s;
   s.read(argc, argv);
   Msg::configure(s);
-  Kokkos::DefaultExecutionSpace{}.print_configuration(std::cout);
 
   if (Mpi::is_main_rank())
     Msg::print_banner();
@@ -73,14 +72,11 @@ int main(int argc, char* argv[])
   VERBOSE("");
 
   STATUS("Prepare parallel execution ...");
+  Kokkos::DefaultExecutionSpace{}.print_configuration(std::cerr);
   const int n_ranks {Mpi::n_ranks()};
   if (n_ranks > 1)
     INFO(n_ranks, " MPI ranks join the swarm");
-
-  const int n_devices {1};
-  if (n_ranks > 1 && n_devices > 1)
-    INFO(std::min(n_ranks, n_devices), "Kokkos devices join the swarm");
-  else
+  if (Kokkos::device_id() != -1)
     INFO("Kokkos device #", Kokkos::device_id(), " joins the swarm");
   VERBOSE("Done");
   VERBOSE("");
@@ -102,8 +98,6 @@ int main(int argc, char* argv[])
       Timing::print_durations(file);
     }
   }
-
-  Mpi::finalise();
 
   return EXIT_SUCCESS;
 }

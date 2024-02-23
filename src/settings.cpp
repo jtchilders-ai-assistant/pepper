@@ -92,17 +92,19 @@ void Settings::read(int argc, char** argv)
       .action([&](const std::string&) {
         if (Mpi::is_main_rank())
           print(parser.help().str());
-        Mpi::finalise();
         std::exit(0);
       })
       .help("show help message and exit")
+      .implicit_value(true);
+
+  parser.add_argument("--kokkos-help")
+      .help("show Kokkos help message and exit")
       .implicit_value(true);
 
   parser.add_argument("-v", "--version")
       .action([&](const std::string&) {
         if (Mpi::is_main_rank())
           println(Msg::version_string());
-        Mpi::finalise();
         std::exit(0);
       })
       .help("show version information and exit")
@@ -115,7 +117,6 @@ void Settings::read(int argc, char** argv)
           if (f.is_open())
             std::cout << f.rdbuf();
         }
-        Mpi::finalise();
         std::exit(0);
       })
       .help("show citation information and exit")

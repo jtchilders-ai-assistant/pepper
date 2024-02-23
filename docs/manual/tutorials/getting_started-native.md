@@ -29,38 +29,70 @@ to ensure best performance.
 Pepper uses the HDF5 database library to write partonic events to persistent storage,
 see [](../guides/writing_events.md).
 
-To achieve best performance, and combine all events generated across all MPI nodes into a single output file,
-HDF5 needs to have been configures with `--enable-parallel`.
+To achieve best performance when using MPI,
+writing all events generated across all MPI nodes into a single output file,
+HDF5 needs to have been configured with `--enable-parallel`.
 
-If you must install HDF5 yourself, ensure you are using the correct MPI installation or you may not get the performance you expect.
-
-The following snippet provides an example of installing HDF5 yourself:
+The following snippet provides an example of installing HDF5 yourself,
+assuming that MPI is available
+(if not,
+remove the `--enable-parallel` and `--enable-parallel-tools` arguments):
 ```bash
-git clone https://github.com/HDFGroup/hdf5.git -b hdf5-1_14_2
-./configure --prefix=$PWD/install --enable-parallel --enable-parallel-tools
+git clone -b hdf5-1_14_2 https://github.com/HDFGroup/hdf5.git 
+cd hdf5
+
+HDF5_ROOT="$HOME/.opt/hdf5-1.14.2"
+
+autoreconf -i
+./configure --prefix="$HDF5_ROOT" --enable-parallel --enable-parallel-tools
 make -j install
-export HDF5_PATH="$PWD/install"
-export PATH="$PATH:$HDF5_PATH/bin"
+
+# exporting this variable allows Pepper's configuration to find HDF5
+export HDF5_ROOT
 ```
+Note that we install HDF5 to `$HOME/.opt/hdf5-1.14.2`.
+We will follow this convention in the snippets below, too,
+but you can of course use any other place to install the tools.
 
 ### LHAPDF
 
 Pepper uses the LHAPDF library to evaluate parton density functions (PDF).
 
-You will need to install the PDF set used by your setup via LHAPDF, e.g. using `lhapdf install <pdf set name>`.
+Using `lhapdf install <pdf set name>`,
+you can install the PDF set you would like to use
+for your Pepper event generation.
 
-For best performance, you can use the `kokkos_version` branch of LHAPDF, which will enable Pepper to evaluate PDF on the GPU for best performance.
+For best performance when running on GPU,
+you should install LHAPDF using its `kokkos_version` branch,
+which will enable Pepper to evaluate PDF directly on the GPU.
+Despite the name of the branch,
+interfaces are provided for both Kokkos and native CUDA compilations.
 
-The following snippet provides an example of installing LHAPDF yourself:
+To achieve best performance when using MPI,
+LHAPDF needs to have been configured with `--enable-mpi`.
+Then LHAPDF will load PDF sets only once for all ranks,
+not on each rank individually.
+
+The following snippet provides an example of installing LHAPDF yourself,
+assuming that MPI is available
+(if not, remove the `--enable-mpi` argument):
 ```bash
-# NOTE: The kokkos_version tag of LHAPDF includes interfaces for both CUDA and Kokkos
 git clone -b kokkos_version https://gitlab.com/hepcedar/lhapdf.git
 cd lhapdf
-autoreconf -i --force
-./configure --prefix=$PWD/install --enable-mpi
+
+LHAPDF_ROOT="$HOME/.opt/lhapdf-kokkos_version"
+
+autoreconf -i
+./configure --prefix="$LHAPDF_ROOT" --enable-mpi
 make -j install
-export LHAPDF_HOME=$PWD/install
-export PKG_CONFIG_PATH=$LHAPDF_HOME/lib/pkgconfig:$PKG_CONFIG_PATH
+
+PATH="$LHAPDF_ROOT/bin:$PATH"
+
+# exporting this variable allows Pepper's configuration to find LHAPDF
+export PKG_CONFIG_PATH="$(lhapdf-config --libdir)/pkgconfig:$PKG_CONFIG_PATH"
+
+# install the PDF set used by your setup; in this case we install the default
+# one used by Pepper
 lhapdf install NNPDF30_nlo_as_0118.tar.gz
 ```
 
@@ -74,39 +106,55 @@ The following snippet provides an example of installing FORM yourself:
 ```bash
 git clone https://github.com/vermaseren/form.git
 cd form
+
+FORM_ROOT="$HOME/.opt/form"
+
 autoreconf -i
-./configure --prefix=$PWD/install --enable-parform
+./configure --prefix="$FORM_ROOT" --enable-parform
 make -j install
-export FORM_HOME=$PWD/install
-export PATH=$FORM_HOME/bin:$PATH
+
+# make sure to export PATH such that Pepper can find the form executable at
+# runtime
+export PATH="$FORM_ROOT/bin:$PATH"
 ```
 
 ### Chili
 
-Pepper has internal phase space generators such as Rambo and "Chili(light)".
-Alternatively, the standalone `Chili` library can be used.
-We will provide installation instructions soon.
+Pepper has internal phase space generators such as Rambo and "Chili(basic)".
+Alternatively, the standalone Chili library can be used
+as an external generator.
+Let us know if you need installation instructions for using Chili with Pepper.
 
 ## Building Pepper
 
-Finally, we can build and install Pepper. The external packages will be found and used automatically when the environment is set up as described above.
+Finally, with the above dependencies in place,
+we can build and install Pepper itself.
+The dependencies will be found and used automatically
+when the environment is set up as described above.
 
-This installation assumes the CUDA Toolkit (>=11.8) is available.
-Pepper then finds it automatically during configuration
+Provided that the CUDA Toolkit (v11.8 or later) is available,
+Pepper will find it automatically during configuration
 and compiles for running on CUDA GPU.
 If there is no CUDA in the environment,
-Pepper will compile for running serially on the CPU.
+Pepper will compile for running serially on the CPU instead.
 The automatic configuration for CUDA can be explicitly disabled
 by adding `-DPEPPER_CUDA_DISABLED=1` to the `cmake` invocation below.
+Similar flags exist for disabling other external dependencies.
 
 ```bash
 git clone -b native git@gitlab.com:spice-mc/pepper.git
 cd pepper
 
-export BUILD_TYPE=Release
+PEPPER_ROOT="$HOME/.opt/pepper"
 
-cmake -S . -B build/native/$BUILD_TYPE \
-      -DCMAKE_INSTALL_PREFIX=install/native/$BUILD_TYPE
+cmake -S . -B build -DCMAKE_INSTALL_PREFIX="$PEPPER_ROOT"
+cmake --build build -j --target install
 
-make -C build/native/$BUILD_TYPE -j install
+PATH="$PEPPER_ROOT/bin:$PATH"
+```
+
+You should now be able to run Pepper, and e.g. display its help using
+
+```bash
+pepper -h
 ```
