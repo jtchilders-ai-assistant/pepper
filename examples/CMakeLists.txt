@@ -1,1 +1,1 @@
-install(FILES defaults.ini DESTINATION share/pepper/examples)
+install(FILES defaults.ini pp_jj.ini DESTINATION share/pepper/examples)
