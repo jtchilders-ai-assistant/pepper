@@ -27,6 +27,8 @@ class Initialization_settings {
 public:
   Initialization_settings(int argc, char** argv);
   ~Initialization_settings();
+  void disable_mpi_initialization();
+  void disable_kokkos_initialization();
 private:
   struct Impl;
   std::unique_ptr<Impl> pimpl;

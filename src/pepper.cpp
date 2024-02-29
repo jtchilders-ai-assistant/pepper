@@ -13,11 +13,6 @@ std::string Pepper::version()
   return Msg::version_string();
 }
 
-Pepper::Initialization_settings::Initialization_settings(int argc, char** argv):
-  pimpl {std::make_unique<Impl>(argc, argv)}
-{
-}
-
 struct Pepper::Initialization_settings::Impl {
   Impl(int _argc, char** _argv)
       : argc {_argc},
@@ -27,10 +22,25 @@ struct Pepper::Initialization_settings::Impl {
   }
   int argc {0};
   char** argv {nullptr};
-  bool initialize_mpi {true};
-  bool initialize_kokkos {true};
+  bool mpi_initialization_enabled {true};
+  bool kokkos_initialization_enabled {true};
   std::unique_ptr<Settings> run_settings {nullptr};
 };
+
+Pepper::Initialization_settings::Initialization_settings(int argc, char** argv):
+  pimpl {std::make_unique<Impl>(argc, argv)}
+{
+}
+
+void Pepper::Initialization_settings::disable_mpi_initialization()
+{
+  pimpl->mpi_initialization_enabled = false;
+}
+
+void Pepper::Initialization_settings::disable_kokkos_initialization()
+{
+  pimpl->kokkos_initialization_enabled = false;
+}
 
 // This dtor must be defined here (not implicitly in pepper.h), see
 // https://stackoverflow.com/questions/34072862/why-is-error-invalid-application-of-sizeof-to-an-incomplete-type-using-uniqu
