@@ -6,8 +6,50 @@
 #include "pepper/pepper.h"
 
 #include "print.h"
+#include "settings.h"
 
 std::string Pepper::version()
 {
   return Msg::version_string();
+}
+
+Pepper::Initialization_settings::Initialization_settings(int argc, char** argv):
+  pimpl {std::make_unique<Impl>(argc, argv)}
+{
+}
+
+struct Pepper::Initialization_settings::Impl {
+  Impl(int _argc, char** _argv)
+      : argc {_argc},
+        argv {_argv},
+        run_settings {std::make_unique<Settings>()}
+  {
+  }
+  int argc {0};
+  char** argv {nullptr};
+  bool initialize_mpi {true};
+  bool initialize_kokkos {true};
+  std::unique_ptr<Settings> run_settings {nullptr};
+};
+
+// This dtor must be defined here (not implicitly in pepper.h), see
+// https://stackoverflow.com/questions/34072862/why-is-error-invalid-application-of-sizeof-to-an-incomplete-type-using-uniqu
+Pepper::Initialization_settings::~Initialization_settings() = default;
+
+void Pepper::initialize(int argc, char** argv)
+{
+  Initialization_settings init_settings {argc, argv};
+  initialize(init_settings);
+}
+
+void Pepper::initialize(const Initialization_settings& init_settings)
+{
+  (void)init_settings;
+  // TODO: initialize MPI and Kokkos, then read settings and create a Generator
+  // instance, just as in the main function of Pepper itself
+}
+
+void Pepper::finalize()
+{
+  // TODO: Anything to do here?
 }

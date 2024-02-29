@@ -6,11 +6,31 @@
 #ifndef PEPPER_PEPPER_H
 #define PEPPER_PEPPER_H
 
+#include <memory>
 #include <string>
+#include <experimental/propagate_const>
 
 namespace Pepper {
 
-  std::string version();
+struct Vec4;
+class Initialization_settings;
+
+std::string version();
+
+void initialize(int argc, char** argv);
+void initialize(const Initialization_settings&);
+void finalize();
+
+double me2(const std::vector<Vec4>& momenta);
+
+class Initialization_settings {
+public:
+  Initialization_settings(int argc, char** argv);
+  ~Initialization_settings();
+private:
+  struct Impl;
+  std::unique_ptr<Impl> pimpl;
+};
 
 }
 
