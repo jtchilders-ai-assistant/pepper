@@ -8,6 +8,7 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 #include <experimental/propagate_const>
 
 namespace Pepper {
