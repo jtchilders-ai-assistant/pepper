@@ -4,10 +4,11 @@
 
 int main(int argc, char* argv[])
 {
-  Pepper::Initialization_settings pepper_init_settings {argc, argv};
-  Pepper::initialize(pepper_init_settings);
-  std::atexit(Pepper::finalize);
-  std::cout << Pepper::version() << '\n';
+  using namespace Pepper;
+  Initialization_settings pepper_init_settings {argc, argv};
+  pepper_init_settings.set_process("g g -> g g");
+  initialize(pepper_init_settings);
+  std::atexit(finalize);
 
   return EXIT_SUCCESS;
 }

@@ -37,6 +37,7 @@ public:
   char** argv();
   void disable_mpi_initialization();
   void disable_kokkos_initialization();
+  void set_process(std::string);
 private:
   struct Impl;
   std::unique_ptr<Impl> pimpl;

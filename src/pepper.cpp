@@ -6,8 +6,10 @@
 #include "pepper/pepper.h"
 
 #include "citations.h"
+#include "generator.h"
 #include "kokkos.h"
 #include "paths.h"
+#include "pdf_and_alpha_s.h"
 #include "print.h"
 #include "run_statistics.h"
 #include "settings.h"
@@ -56,6 +58,11 @@ void Pepper::Initialization_settings::disable_kokkos_initialization()
   pimpl->kokkos_initialization_enabled = false;
 }
 
+void Pepper::Initialization_settings::set_process(std::string proc)
+{
+  pimpl->run_settings.process_specs = {std::move(proc)};
+}
+
 // This dtor must be defined here (not implicitly in pepper.h), see
 // https://stackoverflow.com/questions/34072862/why-is-error-invalid-application-of-sizeof-to-an-incomplete-type-using-uniqu
 Pepper::Initialization_settings::~Initialization_settings() = default;
@@ -64,6 +71,14 @@ void Pepper::initialize(int& argc, char** argv)
 {
   Initialization_settings init_settings {argc, argv};
   initialize(init_settings);
+}
+
+void initialize_generator(Settings& s)
+{
+  validate_and_sync_particle_properties_with_pdf_info(s);
+
+  SM_parameters sm;
+  Generator gen {s, sm};
 }
 
 void Pepper::initialize(Initialization_settings& init_settings)
@@ -84,7 +99,7 @@ void Pepper::initialize(Initialization_settings& init_settings)
   if (Mpi::is_main_rank())
     Msg::print_banner();
 
-  // TODO: Set up generator instance for on-demand usage
+  initialize_generator(s);
 
   Timing::finalise(timer.elapsed());
 
