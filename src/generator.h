@@ -6,7 +6,8 @@
 #ifndef PEPPER_GENERATOR_H
 #define PEPPER_GENERATOR_H
 
-#include "config.h"
+#include "pepper/config.h"
+
 #include "cuts.h"
 #include "event_handle.h"
 #include "event_writer.h"

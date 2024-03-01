@@ -6,7 +6,8 @@
 #ifndef PEPPER_HOST_EVENT_DATA_H
 #define PEPPER_HOST_EVENT_DATA_H
 
-#include "config.h"
+#include "pepper/config.h"
+
 #include "helicity.h"
 #include "math.h"
 #include "sm.h"

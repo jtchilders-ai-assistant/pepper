@@ -4,7 +4,9 @@
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "flavour_process.h"
-#include "config.h"
+
+#include "pepper/config.h"
+
 #include "helicity_configurations.h"
 #include "math.h"
 #include "print.h"

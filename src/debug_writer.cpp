@@ -4,7 +4,9 @@
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "debug_writer.h"
-#include "config.h"
+
+#include "pepper/config.h"
+
 #include "event_handle.h"
 #include "fill_leading_colour_information.h"
 #include "paths.h"

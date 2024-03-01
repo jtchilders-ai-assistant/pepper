@@ -4,7 +4,9 @@
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "process.h"
-#include "config.h"
+
+#include "pepper/config.h"
+
 #include "event_handle.h"
 #include "paths.h"
 #include "process_kernel.h"

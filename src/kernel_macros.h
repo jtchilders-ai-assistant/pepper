@@ -6,7 +6,7 @@
 #ifndef PEPPER_KERNEL_MACROS_H
 #define PEPPER_KERNEL_MACROS_H
 
-#include "config.h"
+#include "pepper/config.h"
 
 // All of the below is set up to eventually use two macros in client code.
 // First, we want to define compute kernels that can run on the host or the

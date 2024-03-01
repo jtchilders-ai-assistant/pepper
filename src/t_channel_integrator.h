@@ -6,9 +6,10 @@
 #ifndef PEPPER_T_CHANNEL_INTEGRATOR
 #define PEPPER_T_CHANNEL_INTEGRATOR
 
+#include "pepper/config.h"
+
 #include "Kokkos_Core.hpp"
 
-#include "config.h"
 #include "phase_space.h"
 #include "settings.h"
 #include "paths.h"

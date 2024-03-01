@@ -6,7 +6,7 @@
 #ifndef PEPPER_VEC4_H
 #define PEPPER_VEC4_H
 
-#include "config.h"
+#include "pepper/config.h"
 
 #if VCL_ENABLED
 

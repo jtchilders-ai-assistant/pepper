@@ -1,6 +1,7 @@
 #include "tests.h"
 
-#include "config.h"
+#include "pepper/config.h"
+
 #include "src/cuts.h"
 #include "src/event_data.h"
 #include "src/flavour_process.h"

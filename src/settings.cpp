@@ -4,8 +4,10 @@
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "settings.h"
+
+#include "pepper/config.h"
+
 #include "argument_parser.h"
-#include "config.h"
 #include "paths.h"
 #include "system.h"
 #include "utilities.h"

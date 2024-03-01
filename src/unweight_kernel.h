@@ -6,8 +6,6 @@
 #ifndef GENERATOR_KERNEL_H
 #define GENERATOR_KERNEL_H
 
-#include "config.h"
-
 #include "event_handle.h"
 #include "kernel_macros.h"
 

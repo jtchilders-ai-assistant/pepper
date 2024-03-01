@@ -4,7 +4,6 @@
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "generator.h"
-#include "config.h"
 #include "mpi.h"
 #include "paths.h"
 #include "print.h"

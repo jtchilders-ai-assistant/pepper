@@ -6,7 +6,8 @@
 #ifndef PEPPER_HDF5_WRITER_H
 #define PEPPER_HDF5_WRITER_H
 
-#include "config.h"
+#include "pepper/config.h"
+
 #include "event_writer.h"
 #include "highfive/H5File.hpp"
 #include "highfive/H5PropertyList.hpp"

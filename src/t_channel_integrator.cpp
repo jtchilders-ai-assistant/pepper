@@ -4,8 +4,8 @@
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "t_channel_integrator.h"
+
 #include "citations.h"
-#include "config.h"
 #include "event_handle.h"
 #include "flavour_process.h"
 #include "phase_space.h"

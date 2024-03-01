@@ -1,4 +1,5 @@
-#include "config.h"
+#include "pepper/config.h"
+
 #include "tests.h"
 
 #include "Kokkos_Core.hpp"

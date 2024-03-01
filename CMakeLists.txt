@@ -92,14 +92,6 @@ if (NOT PEPPER_MPI_DISABLED)
   endif() 
 endif()
 
-set(PEPPER_INSTALL_DATADIR "${CMAKE_INSTALL_FULL_DATADIR}")
-configure_file (
-  "${PROJECT_SOURCE_DIR}/config.h.in"
-  "${PROJECT_BINARY_DIR}/config.h"
-  )
-include_directories("${PROJECT_BINARY_DIR}")
-install(FILES "${PROJECT_BINARY_DIR}/config.h" DESTINATION include/pepper)
-
 # configure and install CITATION file
 configure_file (
   "${PROJECT_SOURCE_DIR}/CITATION.cff.in"
@@ -113,6 +105,7 @@ install(
 # configure public API
 add_subdirectory(include/pepper)
 include_directories(include)
+include_directories("${PROJECT_BINARY_DIR}/include")
 
 add_subdirectory(src)
 if(NOT PEPPER_DOCUMENTATION_DISABLED)

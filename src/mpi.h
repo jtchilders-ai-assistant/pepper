@@ -6,7 +6,8 @@
 #ifndef PEPPER_MPI_H
 #define PEPPER_MPI_H
 
-#include "config.h"
+#include "pepper/config.h"
+
 #include <array>
 #include <cstddef>
 #include <vector>

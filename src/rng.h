@@ -6,7 +6,8 @@
 #ifndef PEPPER_RNG_H
 #define PEPPER_RNG_H
 
-#include "config.h"
+#include "pepper/config.h"
+
 #include "Kokkos_Core.hpp"
 
 #include "print.h"
