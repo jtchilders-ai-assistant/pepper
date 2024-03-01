@@ -5,8 +5,13 @@
 
 #include "pepper/pepper.h"
 
+#include "citations.h"
+#include "kokkos.h"
+#include "paths.h"
 #include "print.h"
+#include "run_statistics.h"
 #include "settings.h"
+#include "timing.h"
 
 std::string Pepper::version()
 {
@@ -14,22 +19,31 @@ std::string Pepper::version()
 }
 
 struct Pepper::Initialization_settings::Impl {
-  Impl(int _argc, char** _argv)
-      : argc {_argc},
-        argv {_argv},
-        run_settings {std::make_unique<Settings>()}
+  Impl(int& _argc, char** _argv)
+      : argc {&_argc},
+        argv {_argv}
   {
   }
-  int argc {0};
+  int* argc;
   char** argv {nullptr};
   bool mpi_initialization_enabled {true};
   bool kokkos_initialization_enabled {true};
-  std::unique_ptr<Settings> run_settings {nullptr};
+  Settings run_settings;
 };
 
-Pepper::Initialization_settings::Initialization_settings(int argc, char** argv):
+Pepper::Initialization_settings::Initialization_settings(int& argc, char** argv):
   pimpl {std::make_unique<Impl>(argc, argv)}
 {
+}
+
+int& Pepper::Initialization_settings::argc()
+{
+  return *pimpl->argc;
+}
+
+char** Pepper::Initialization_settings::argv()
+{
+  return pimpl->argv;
 }
 
 void Pepper::Initialization_settings::disable_mpi_initialization()
@@ -46,17 +60,45 @@ void Pepper::Initialization_settings::disable_kokkos_initialization()
 // https://stackoverflow.com/questions/34072862/why-is-error-invalid-application-of-sizeof-to-an-incomplete-type-using-uniqu
 Pepper::Initialization_settings::~Initialization_settings() = default;
 
-void Pepper::initialize(int argc, char** argv)
+void Pepper::initialize(int& argc, char** argv)
 {
   Initialization_settings init_settings {argc, argv};
   initialize(init_settings);
 }
 
-void Pepper::initialize(const Initialization_settings& init_settings)
+void Pepper::initialize(Initialization_settings& init_settings)
 {
-  (void)init_settings;
-  // TODO: initialize MPI and Kokkos, then read settings and create a Generator
-  // instance, just as in the main function of Pepper itself
+  // TODO: Reduce duplication between this and main & test/main
+  Mpi::initialise_and_register_finalise();
+  Pepper_kokkos::initialise_and_register_finalise(init_settings.argc(),
+                                                  init_settings.argv());
+  Timing::initialise();
+  Timer timer;
+
+  Settings& s {init_settings.pimpl->run_settings};
+
+  s.read(init_settings.argc(), init_settings.argv());
+
+  if (Mpi::is_main_rank())
+    Msg::print_banner();
+
+  // TODO: Set up generator instance for on-demand usage
+
+  Timing::finalise(timer.elapsed());
+
+  if (Mpi::is_main_rank()) {
+    Citations::register_citation("Pepper v" PROJECT_VERSION,
+                                 PEPPER_INSPIRE_TEXKEY);
+    std::ofstream citations_file {"pepper_citations.tex"};
+    Citations::print_citations(citations_file);
+    if (Msg::verbosity >= Msg::Verbosity::info)
+      Run_statistics::print_occurrences(std::cerr);
+    if (s.diagnostic_output_enabled) {
+      s.write_resolved_settings();
+      std::ofstream file {Paths::diagnostics + "/timers.csv"};
+      Timing::print_durations(file);
+    }
+  }
 }
 
 void Pepper::finalize()

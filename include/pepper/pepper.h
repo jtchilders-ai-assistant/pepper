@@ -18,16 +18,23 @@ class Initialization_settings;
 
 std::string version();
 
-void initialize(int argc, char** argv);
-void initialize(const Initialization_settings&);
-void finalize();
-
 double me2(const std::vector<Vec4>& momenta);
+
+void initialize(int& argc, char** argv);
+void initialize(Initialization_settings&);
+void finalize();
 
 class Initialization_settings {
 public:
-  Initialization_settings(int argc, char** argv);
+
+  friend void initialize(int& argc, char** argv);
+  friend void initialize(Initialization_settings&);
+  friend void finalize();
+
+  Initialization_settings(int& argc, char** argv);
   ~Initialization_settings();
+  int& argc();
+  char** argv();
   void disable_mpi_initialization();
   void disable_kokkos_initialization();
 private:
