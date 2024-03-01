@@ -164,6 +164,7 @@ add_library(pepperlib ${PEPPER_LIB_SOURCES})
 target_link_libraries(pepperlib PRIVATE argparse)
 
 if (HepMC3_FOUND)
+  target_link_libraries(pepperlib PRIVATE ${HEPMC3_LIBRARIES})
   target_link_libraries(pepperlib PRIVATE zstr::zstr)
 endif()
 
@@ -182,10 +183,6 @@ target_link_libraries(pepperlib PRIVATE Kokkos::kokkos)
 
 if (Filesystem_FOUND)
   target_link_libraries(pepper std::filesystem)
-endif()
-
-if (HepMC3_FOUND)
-  target_link_libraries(pepper ${HEPMC3_LIBRARIES})
 endif()
 
 if (MPI_FOUND)

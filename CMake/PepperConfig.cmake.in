@@ -5,6 +5,7 @@ include(CMakeFindDependencyMacro)
 find_dependency(Kokkos)
 
 if ("@HepMC3_FOUND@")
+  find_dependency(HepMC3 3.02.04)
   find_dependency(ZLIB 1.2.3)
 endif()
 
