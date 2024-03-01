@@ -40,6 +40,7 @@ public:
   const BG_recursion& bg_recursion() const { return bg; }
   Process& process_group() { return proc; }
   Helicity_configurations& helicity_configurations() { return hel_conf; }
+  double me2(const std::vector<Vec4>&);
 
 private:
   // warm-up phase

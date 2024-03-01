@@ -15,6 +15,9 @@
 #include "settings.h"
 #include "timing.h"
 
+std::unique_ptr<Generator> generator;
+Timer timer;
+
 std::string Pepper::version()
 {
   return Msg::version_string();
@@ -78,7 +81,7 @@ void initialize_generator(Settings& s)
   validate_and_sync_particle_properties_with_pdf_info(s);
 
   SM_parameters sm;
-  Generator gen {s, sm};
+  generator = std::make_unique<Generator>(s, sm);
 }
 
 void Pepper::initialize(Initialization_settings& init_settings)
@@ -88,20 +91,30 @@ void Pepper::initialize(Initialization_settings& init_settings)
   Pepper_kokkos::initialise_and_register_finalise(init_settings.argc(),
                                                   init_settings.argv());
   Timing::initialise();
-  Timer timer;
+  timer.reset();
 
   Settings& s {init_settings.pimpl->run_settings};
+
+  s.msg_verbosity = Msg::Verbosity::warn;
+  s.helicity_settings.treatment = Helicity_treatment::summed;
+  s.batch_size = 1;
+  s.n_batches = 1;
+  s.me2_only = true;
+  s.event_output_disabled = true;
+  s.phase_space_settings.use_cached_results_if_possible = false;
+  s.cuts.ll_m2_min = 0.0;
+  s.cuts.ll_m2_max = std::numeric_limits<double>::max();
+  s.fixed_alpha_s = 0.118;
 
   // read command line arguments (with "pepper" as a prefix, e.g.
   // "--pepper-help") and an input file if present
   s.read(init_settings.argc(), init_settings.argv(), "pepper");
+  Msg::configure(s);
 
   if (Mpi::is_main_rank())
     Msg::print_banner();
 
   initialize_generator(s);
-
-  Timing::finalise(timer.elapsed());
 
   if (Mpi::is_main_rank()) {
     Citations::register_citation("Pepper v" PROJECT_VERSION,
@@ -120,5 +133,11 @@ void Pepper::initialize(Initialization_settings& init_settings)
 
 void Pepper::finalize()
 {
-  // TODO: Anything to do here?
+  generator.reset();
+  Timing::finalise(timer.elapsed());
+}
+
+double Pepper::me2(const std::vector<Vec4>& momenta)
+{
+  return generator->me2(momenta);
 }

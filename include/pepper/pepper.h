@@ -11,18 +11,20 @@
 #include <vector>
 #include <experimental/propagate_const>
 
+// TODO: move Vec4 etc. to Pepper namespace
+#include <pepper/vec4.h>
+
 namespace Pepper {
 
-struct Vec4;
 class Initialization_settings;
 
 std::string version();
 
-double me2(const std::vector<Vec4>& momenta);
-
 void initialize(int& argc, char** argv);
 void initialize(Initialization_settings&);
 void finalize();
+
+double me2(const std::vector<Vec4>& momenta);
 
 class Initialization_settings {
 public:

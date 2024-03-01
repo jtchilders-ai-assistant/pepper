@@ -14,6 +14,8 @@ endif()
 
 set(PEPPER_LIB_SOURCES
   ../include/pepper/pepper.h
+  ../include/pepper/vec3.h
+  ../include/pepper/vec4.h
   pepper.cpp
   argument_parser.cpp
   argument_parser.h
@@ -119,8 +121,6 @@ set(PEPPER_LIB_SOURCES
   unweight_kernel.h
   utilities.h
   utilities.cpp
-  vec3.h
-  vec4.h
   vegas.cpp
   vegas.h
   vegas_kernel.h

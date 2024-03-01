@@ -3,6 +3,8 @@
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
+#include "pepper/vec4.h"
+
 #include "recursion.h"
 #include "cvec4.h"
 #include "event_handle.h"
@@ -12,7 +14,6 @@
 #include "print.h"
 #include "recursion_kernel.h"
 #include "timing.h"
-#include "vec4.h"
 #include "Kokkos_Core.hpp"
 
 BG_recursion::BG_recursion(int n_ptcl, const SM_parameters& sm)

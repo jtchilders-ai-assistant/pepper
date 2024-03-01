@@ -1,4 +1,5 @@
-#include "src/vec4.h"
+#include "pepper/vec4.h"
+
 #include <vector>
 
 const std::vector<std::vector<Vec4>> phase_space_points_n4_ht_scale {

@@ -6,11 +6,12 @@
 #ifndef PEPPER_T_CHANNEL_KERNEL_H
 #define PEPPER_T_CHANNEL_KERNEL_H
 
+#include "pepper/vec4.h"
+
 #include "Kokkos_Core.hpp"
 #include "event_data.h"
 #include "kernel_macros.h"
 #include "math.h"
-#include "vec4.h"
 #include "sm.h"
 #include <random>
 

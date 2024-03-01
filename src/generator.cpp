@@ -626,6 +626,29 @@ MC_result Generator::generate_batches(int n_batches)
   return result;
 }
 
+double Generator::me2(const std::vector<Vec4>& p)
+{
+  for (int ptcl {0}; ptcl < evt.host.n_ptcl; ptcl++)
+    evt.host.set_p(0, ptcl, p[ptcl]);
+  evt.push_momenta_to_device();
+
+  proc.reset_me2(evt);
+  for (proc.reset(); proc.advance(evt, rng);) {
+    if (should_precalculate_all_external_states) {
+      hel_conf.precalculate_all_external_states(evt);
+    }
+    for (hel_conf.reset(evt); hel_conf.advance(evt, proc.helicity_mask());) {
+      if (!should_precalculate_all_external_states) {
+        hel_conf.precalculate_external_states(evt);
+      }
+      perform_colour_sum(evt, hel_conf);
+    }
+  }
+
+  evt.pull_me2_from_device();
+  return evt.host.me2(0);
+}
+
 void Generator::evaluate_points(Event_handle& _evt)
 {
   Kokkos::Profiling::pushRegion(__func__);

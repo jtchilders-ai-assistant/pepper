@@ -6,10 +6,10 @@
 #ifndef PEPPER_WEYL_H
 #define PEPPER_WEYL_H
 
-#include "helicity.h"
+#include "pepper/vec4.h"
 
-#include "vec4.h"
 #include "floating_point_comparisons.h"
+#include "helicity.h"
 #include <cassert>
 
 struct Weyl : std::array<C, 2> {

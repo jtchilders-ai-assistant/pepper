@@ -20,7 +20,8 @@ using Vec4 = Scl_vec4;
 
 #endif
 
-#include "vec3.h"
+#include "pepper/vec3.h"
+
 #include <array>
 #include <cmath>
 #include <ostream>
@@ -28,14 +29,15 @@ using Vec4 = Scl_vec4;
 struct Scl_vec4 : std::array<double, 4> {
   KOKKOS_INLINE_FUNCTION 
   Vec3 vec3() const { return {(*this)[1], (*this)[2], (*this)[3]}; }
+
+  KOKKOS_INLINE_FUNCTION Scl_vec4() : std::array<double, 4> {} {};
+  KOKKOS_INLINE_FUNCTION Scl_vec4(double e, double px, double py, double pz) {
+    (*this)[0] = e;(*this)[1]=px;(*this)[2]=py;(*this)[3]=pz;
+  };
   // NOTE: The following signed_abs member function is not physical, but can be
   // used to print the invariant mass of four vectors. Negative values then
   // mean that the invariant mass squared is negative (which is usually due to
   // numerics).
-
-  KOKKOS_INLINE_FUNCTION Scl_vec4(double e, double px, double py, double pz) {
-    (*this)[0] = e;(*this)[1]=px;(*this)[2]=py;(*this)[3]=pz;
-  };
   KOKKOS_FUNCTION
   double signed_abs() const
   {
