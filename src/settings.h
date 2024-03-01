@@ -44,11 +44,13 @@ struct Phase_space_settings {
   std::string bias {"None"};
 };
 
+class Argument_parser;
+
 // user options (set to their default values)
 struct Settings {
 
   Settings();
-  void read(int argc, char** argv);
+  void read(int argc, char** argv, const std::string& argprefix = "");
   void write_resolved_settings();
   std::filesystem::path ini_path {"pepper.ini"};
 
@@ -97,7 +99,6 @@ struct Settings {
   std::filesystem::path data_path;
 
 private:
-  void print_basic_help_and_exit_with_epilog(const std::string&);
   std::shared_ptr<mINI::INIFile> ini_file;
   mINI::INIStructure ini_structure;
 

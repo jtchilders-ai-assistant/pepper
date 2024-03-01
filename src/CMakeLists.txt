@@ -15,6 +15,8 @@ endif()
 set(PEPPER_LIB_SOURCES
   ../include/pepper/pepper.h
   pepper.cpp
+  argument_parser.cpp
+  argument_parser.h
   bitmask/bitmask.h
   blockgen_legacy/color.cpp
   blockgen_legacy/color.h

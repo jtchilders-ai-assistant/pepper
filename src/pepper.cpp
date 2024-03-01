@@ -77,7 +77,9 @@ void Pepper::initialize(Initialization_settings& init_settings)
 
   Settings& s {init_settings.pimpl->run_settings};
 
-  s.read(init_settings.argc(), init_settings.argv());
+  // read command line arguments (with "pepper" as a prefix, e.g.
+  // "--pepper-help") and an input file if present
+  s.read(init_settings.argc(), init_settings.argv(), "pepper");
 
   if (Mpi::is_main_rank())
     Msg::print_banner();
