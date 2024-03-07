@@ -3,6 +3,8 @@
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
+#include "pepper/vec4.h"
+
 #include "generator.h"
 #include "mpi.h"
 #include "paths.h"
@@ -626,7 +628,7 @@ MC_result Generator::generate_batches(int n_batches)
   return result;
 }
 
-double Generator::me2(const std::vector<Vec4>& p)
+double Generator::me2(const std::vector<Pepper::Vec4>& p)
 {
   for (int ptcl {0}; ptcl < evt.host.n_ptcl; ptcl++)
     evt.host.set_p(0, ptcl, p[ptcl]);

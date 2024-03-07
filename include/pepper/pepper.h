@@ -11,12 +11,10 @@
 #include <vector>
 #include <experimental/propagate_const>
 
-// TODO: move Vec4 etc. to Pepper namespace
-#include <pepper/vec4.h>
-
 namespace Pepper {
 
 class Initialization_settings;
+struct Vec4;
 
 std::string version();
 

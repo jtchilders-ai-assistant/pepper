@@ -6,8 +6,7 @@
 #ifndef PEPPER_PHASE_SPACE_H
 #define PEPPER_PHASE_SPACE_H
 
-#include "pepper/vec4.h"
-
+#include "vec4.h"
 #include <memory>
 #include <vector>
 

@@ -7,7 +7,6 @@
 #define PEPPER_EVENT_DATA_H
 
 #include "pepper/config.h"
-#include "pepper/vec4.h"
 
 #include "compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
@@ -16,6 +15,7 @@ PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 #include "cvec4.h"
 #include "helicity_configurations.h"
 #include "event_data.h"
+#include "vec4.h"
 #include "Kokkos_Core.hpp"
 #include <algorithm>
 #include <memory>

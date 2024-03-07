@@ -20,6 +20,10 @@
 #include "scale_setter.h"
 #include <memory>
 
+namespace Pepper {
+struct Vec4;
+}
+
 struct Settings;
 struct SM_parameters;
 
@@ -40,7 +44,7 @@ public:
   const BG_recursion& bg_recursion() const { return bg; }
   Process& process_group() { return proc; }
   Helicity_configurations& helicity_configurations() { return hel_conf; }
-  double me2(const std::vector<Vec4>&);
+  double me2(const std::vector<Pepper::Vec4>&);
 
 private:
   // warm-up phase

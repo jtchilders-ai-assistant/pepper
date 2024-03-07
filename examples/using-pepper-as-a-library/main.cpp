@@ -1,6 +1,10 @@
 #include <pepper/pepper.h>
+#include <pepper/vec4.h>
 #include <cstdlib>
 #include <iostream>
+#include <vector>
+
+using namespace Pepper;
 
 const std::vector<std::vector<Vec4>> phase_space_points_n4 {
   {
@@ -19,7 +23,6 @@ const std::vector<std::vector<Vec4>> phase_space_points_n4 {
 
 int main(int argc, char* argv[])
 {
-  using namespace Pepper;
   Initialization_settings pepper_init_settings {argc, argv};
   pepper_init_settings.set_process("g g -> g g");
   initialize(pepper_init_settings);

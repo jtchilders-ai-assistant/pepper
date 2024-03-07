@@ -7,11 +7,11 @@
 #define PEPPER_HOST_EVENT_DATA_H
 
 #include "pepper/config.h"
-#include "pepper/vec4.h"
 
 #include "helicity.h"
 #include "math.h"
 #include "sm.h"
+#include "vec4.h"
 #include "cvec4.h"
 #include "Kokkos_Vector.hpp"
 #include <vector>

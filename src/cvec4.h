@@ -7,7 +7,6 @@
 #define PEPPER_CVEC4_H
 
 #include "pepper/config.h"
-#include "pepper/vec4.h"
 
 #if VCL_ENABLED
 
@@ -23,6 +22,7 @@ using CVec4 = Scl_cvec4;
 
 
 #include "math.h"
+#include "vec4.h"
 #include "weyl.h"
 #include <array>
 #include <cmath>
