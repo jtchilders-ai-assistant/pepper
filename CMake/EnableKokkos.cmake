@@ -14,4 +14,4 @@ endif()
 include(CMake/FixMacPortsKokkos.cmake)
 install(
   FILES "${PROJECT_SOURCE_DIR}/CMake/FixMacPortsKokkos.cmake"
-  DESTINATION lib/cmake/Pepper/Utilities)
+  DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/Pepper/Utilities")

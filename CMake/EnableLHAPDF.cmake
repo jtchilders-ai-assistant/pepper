@@ -33,7 +33,7 @@ if (NOT PEPPER_LHAPDF_DISABLED)
     # Pepper as a dependency. We can remove this later, when we can be sure
     # that all LHAPDF versions we support ship such a script themselves.
     install(FILES "${PROJECT_SOURCE_DIR}/CMake/Modules/FindLHAPDF.cmake"
-      DESTINATION lib/cmake/Pepper/Modules)
+      DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/Pepper/Modules")
 
   else()
 
