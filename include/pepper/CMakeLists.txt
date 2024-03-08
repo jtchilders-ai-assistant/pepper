@@ -5,4 +5,5 @@ configure_file (
   "${PROJECT_SOURCE_DIR}/config.h.in"
   "${PROJECT_BINARY_DIR}/include/pepper/config.h"
   )
-install(FILES "${PROJECT_BINARY_DIR}/config.h" DESTINATION include/pepper)
+install(FILES "${PROJECT_BINARY_DIR}/include/pepper/config.h"
+        DESTINATION include/pepper)
