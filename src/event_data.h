@@ -7,6 +7,7 @@
 #define PEPPER_HOST_EVENT_DATA_H
 
 #include "pepper/config.h"
+#include "pepper/vec4.h"
 
 #include "helicity.h"
 #include "math.h"
@@ -274,13 +275,13 @@ public:
     return x;
   }
 
-  KOKKOS_INLINE_FUNCTION void set_p(const int& evt, const int& _ptcl,
-                                    const Vec4 p) const
+  template <typename T>
+  KOKKOS_INLINE_FUNCTION void set_p(int evt, int _ptcl, const T& v)
   {
-    e(evt, _ptcl) = p[0];
-    px(evt, _ptcl) = p[1];
-    py(evt, _ptcl) = p[2];
-    pz(evt, _ptcl) = p[3];
+    e(evt, _ptcl) = v[0];
+    px(evt, _ptcl) = v[1];
+    py(evt, _ptcl) = v[2];
+    pz(evt, _ptcl) = v[3];
   }
 
   KOKKOS_INLINE_FUNCTION Vec4 internal_p(const int& evt, const int& i) const
