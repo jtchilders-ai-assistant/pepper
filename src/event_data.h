@@ -6,7 +6,8 @@
 #ifndef PEPPER_HOST_EVENT_DATA_H
 #define PEPPER_HOST_EVENT_DATA_H
 
-#include "config.h"
+#include "pepper/config.h"
+
 #include "helicity.h"
 #include "math.h"
 #include "sm.h"
@@ -272,6 +273,16 @@ public:
     Vec4 x = {e(evt, _ptcl), px(evt, _ptcl), py(evt, _ptcl), pz(evt, _ptcl)};
     return x;
   }
+
+  KOKKOS_INLINE_FUNCTION void set_p(const int& evt, const int& _ptcl,
+                                    const Vec4 p) const
+  {
+    e(evt, _ptcl) = p[0];
+    px(evt, _ptcl) = p[1];
+    py(evt, _ptcl) = p[2];
+    pz(evt, _ptcl) = p[3];
+  }
+
   KOKKOS_INLINE_FUNCTION Vec4 internal_p(const int& evt, const int& i) const
   {
     return {internal_e(evt, i), internal_px(evt, i), internal_py(evt, i),

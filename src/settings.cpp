@@ -1,16 +1,16 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
+// Copyright (C) 2023-2024 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "settings.h"
-#include "config.h"
-#include "mpi.h"
+
+#include "pepper/config.h"
+
+#include "argument_parser.h"
 #include "paths.h"
-#include "print.h"
 #include "system.h"
 #include "utilities.h"
-#include <argparse/argparse.hpp>
 #include <cassert>
 #include <iostream>
 #include <mini/ini.h>
@@ -18,27 +18,8 @@
 
 namespace fs = std::filesystem;
 
-void print_help_and_exit_with_error(const argparse::ArgumentParser& parser)
+void print_help_and_exit_with_error(const Argument_parser& parser)
 {
-  std::cerr << parser;
-  std::exit(1);
-}
-
-void Settings::print_basic_help_and_exit_with_epilog(const std::string& epilog)
-{
-  // generate a dummy parser to print only the most basic usage
-  argparse::ArgumentParser parser(to_lowercase(PROJECT_NAME), PROJECT_VERSION);
-  parser.add_argument("runcard_path")
-      .help("set runcard path")
-      .nargs(argparse::nargs_pattern::optional)
-      .default_value(std::string {ini_path});
-  std::stringstream desc;
-  desc << PROJECT_NAME
-       << " is a portable program that generates parton-level events\n"
-          "for a process at a high-energy physics collider such as "
-          "the LHC.";
-  parser.add_description(desc.str());
-  parser.add_epilog(epilog);
   std::cerr << parser;
   std::exit(1);
 }
@@ -62,7 +43,7 @@ Settings::Settings()
   device_id = std::stoi(get_environment_variable("PEPPER_DEVICE_ID", "0"));
 }
 
-void Settings::read(int argc, char** argv)
+void Settings::read(int argc, char** argv, const std::string& argprefix)
 {
   // The parsing logic is as follows:
   // 1. Read positional cmd line argument to possibly override the ini file path.
@@ -85,48 +66,10 @@ void Settings::read(int argc, char** argv)
   //    usage.
   // 4. Update documentation (manpages, manual, ...)
 
-  argparse::ArgumentParser parser(to_lowercase(PROJECT_NAME), PROJECT_VERSION,
-                                  argparse::default_arguments::none);
+  const std::string program_name {fs::path(argv[0]).filename()};
+  Argument_parser parser(program_name, argprefix);
 
-  parser.add_argument("-h", "--help")
-      .action([&](const std::string&) {
-        if (Mpi::is_main_rank())
-          print(parser.help().str());
-        std::exit(0);
-      })
-      .help("show help message and exit")
-      .implicit_value(true);
-
-  parser.add_argument("--kokkos-help")
-      .help("show Kokkos help message and exit")
-      .implicit_value(true);
-
-  parser.add_argument("-v", "--version")
-      .action([&](const std::string&) {
-        if (Mpi::is_main_rank())
-          println(Msg::version_string());
-        std::exit(0);
-      })
-      .help("show version information and exit")
-      .implicit_value(true);
-
-  parser.add_argument("--cite")
-      .action([&](const std::string&) {
-        if (Mpi::is_main_rank()) {
-          std::ifstream f {fs::path {PEPPER_INSTALL_DATADIR} / "CITATION.cff"};
-          if (f.is_open())
-            std::cout << f.rdbuf();
-        }
-        std::exit(0);
-      })
-      .help("show citation information and exit")
-      .implicit_value(true);
-
-  // the ini path can optionally be set as a positional argument
-  parser.add_argument("runcard_path")
-      .help("set runcard path")
-      .nargs(argparse::nargs_pattern::optional)
-      .default_value(std::string{ini_path});
+  parser.add_runcard_path_argument(ini_path);
 
   // declare main options
   parser.add_argument("-p", "--process")
@@ -212,14 +155,14 @@ void Settings::read(int argc, char** argv)
     std::exit(1);
   }
 
-  ini_path = parser.get<std::string>("runcard_path");
+  ini_path = parser.runcard_path();
   if (ini_path == "-")
     ini_path = "";
   if (ini_path != "") {
     if (fs::exists(ini_path)) {
       ini_file = std::make_shared<mINI::INIFile>(ini_path);
     }
-    else if (parser.is_used("runcard_path")) {
+    else if (parser.runcard_path_is_used()) {
       ERROR("There is not file at the given runcard path `", ini_path, "'.");
       std::exit(1);
     }
@@ -518,14 +461,31 @@ void Settings::read(int argc, char** argv)
 
   if (process_specs.empty()) {
     std::stringstream epilog;
-    epilog << "A process must either be specified using `-p <process>` or "
-              "using the\n`process = <process>` setting in the `[main]` "
-              "section of a runcard.\n\n"
-           << "Dijet production example:\n\n"
-           << "    " << to_lowercase(PROJECT_NAME) << " -p ppjj\n\n"
-           << "For a listing of options, use " << to_lowercase(PROJECT_NAME)
-           << " --help.";
-    print_basic_help_and_exit_with_epilog(epilog.str());
+    epilog << "A process must either be specified using `"
+           << parser.prefixed_argument("--process")
+           << " <process>` or using the\n"
+           << "`process = <process>` setting in the `[main]` "
+           << "section of a runcard.";
+    if (argprefix.empty()) {
+      epilog << "\n\nDijet production example:\n\n"
+             << "    " << program_name << " -p ppjj\n\n"
+             << "For a listing of options, use " << program_name
+             << " --help.";
+    }
+    // generate a dummy parser to print only the most basic usage
+    Argument_parser dummy_parser {program_name, argprefix};
+    dummy_parser.add_runcard_path_argument(ini_path);
+    std::stringstream desc;
+    std::string current_type {argprefix.empty() ? "program" : "library"};
+    desc << PROJECT_NAME
+         << " is a portable " + current_type +
+                " that generates parton-level events\n"
+                "for a process at a high-energy physics collider such as "
+                "the LHC.";
+    dummy_parser.add_description(desc.str());
+    dummy_parser.add_epilog(epilog.str());
+    std::cerr << dummy_parser;
+    std::exit(1);
   }
 }
 

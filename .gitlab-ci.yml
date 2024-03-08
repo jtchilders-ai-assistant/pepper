@@ -67,7 +67,6 @@ pages:
       -D$KOKKOS_ARCH_FLAG=ON
       -D$KOKKOS_ENABLED=ON
       $EXTRA_FLAGS
-      $EXTRA_KOKKOS_FLAGS
     - cmake --build kokkos-build -j 3 --target install
     - export KOKKOS_HOME="$PWD/kokkos-install"
     - export CMAKE_PREFIX_PATH="$KOKKOS_HOME/lib64/cmake/Kokkos:$CMAKE_PREFIX_PATH"
@@ -81,8 +80,11 @@ pages:
       -DCMAKE_BUILD_TYPE=Release
       -DPEPPER_VCL_DISABLED=1
       $EXTRA_FLAGS
-      $EXTRA_PEPPER_FLAGS
     - cmake --build build -j 3 --target install
+    # lastly, build the using-pepper-as-a-library test app
+    - export Pepper_ROOT="$PWD/install"
+    - cd examples/using-pepper-as-a-library
+    - cmake -S . -B build $EXTRA_FLAGS
   after_script:
     - export CCACHE_DIR="$PWD/build-cache-$BUILD_NAME/ccache"
     - ccache --show-stats

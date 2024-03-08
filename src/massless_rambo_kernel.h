@@ -9,7 +9,6 @@
 #include "event_handle.h"
 #include "kernel_macros.h"
 #include "math.h"
-#include "vec3.h"
 #include "vec4.h"
 
 template<typename event_data>

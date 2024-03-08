@@ -4,7 +4,8 @@
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "cuts.h"
-#include "config.h"
+
+#include "pepper/config.h"
 
 #include "cuts_kernel.h"
 #include "event_handle.h"

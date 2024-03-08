@@ -6,7 +6,7 @@
 #ifndef PEPPER_EXTERNAL_STATE_BUILDERS_H
 #define PEPPER_EXTERNAL_STATE_BUILDERS_H
 
-#include "config.h"
+#include "pepper/config.h"
 
 #include "sm.h"
 #include "weyl.h"

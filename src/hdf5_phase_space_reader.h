@@ -6,7 +6,8 @@
 #ifndef HDF5_PHASE_SPACE_READER_H
 #define HDF5_PHASE_SPACE_READER_H
 
-#include "config.h"
+#include "pepper/config.h"
+
 #include "phase_space.h"
 #include "highfive/H5File.hpp"
 #include "highfive/H5PropertyList.hpp"

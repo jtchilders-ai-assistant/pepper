@@ -10,7 +10,8 @@
 #include <string>
 #include <vector>
 
-#include "config.h"
+#include "pepper/config.h"
+
 #include "Kokkos_Core.hpp"
 #include "math.h"
 #include "print.h"

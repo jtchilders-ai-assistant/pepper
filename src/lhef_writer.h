@@ -6,7 +6,8 @@
 #ifndef PEPPER_LHEF_WRITER_H
 #define PEPPER_LHEF_WRITER_H
 
-#include "config.h"
+#include "pepper/config.h"
+
 #include "event_writer.h"
 #include "sm.h"
 

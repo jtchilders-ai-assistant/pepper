@@ -6,7 +6,8 @@
 #ifndef PEPPER_CUTS_H
 #define PEPPER_CUTS_H
 
-#include "config.h"
+#include "pepper/config.h"
+
 #include "Kokkos_Core.hpp"
 #include "math.h"
 #include <memory>

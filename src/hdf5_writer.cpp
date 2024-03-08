@@ -4,8 +4,8 @@
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "hdf5_writer.h"
+
 #include "citations.h"
-#include "config.h"
 #include "event_handle.h"
 #include "fill_leading_colour_information.h"
 #include "mpi.h"

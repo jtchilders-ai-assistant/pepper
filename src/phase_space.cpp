@@ -4,7 +4,9 @@
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "phase_space.h"
-#include "config.h"
+
+#include "pepper/config.h"
+
 #include "print.h"
 #include "rambo.h"
 #include "t_channel_integrator.h"

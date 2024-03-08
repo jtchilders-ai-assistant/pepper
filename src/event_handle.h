@@ -6,11 +6,12 @@
 #ifndef PEPPER_EVENT_DATA_H
 #define PEPPER_EVENT_DATA_H
 
+#include "pepper/config.h"
+
 #include "compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "bitmask/bitmask.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_POP
-#include "config.h"
 #include "cvec4.h"
 #include "helicity_configurations.h"
 #include "event_data.h"

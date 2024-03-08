@@ -4,7 +4,7 @@
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "permutations.h"
-#include "config.h"
+
 #include "flavour_process.h"
 #include "math.h"
 #include "melia_dyck_permutator.h"

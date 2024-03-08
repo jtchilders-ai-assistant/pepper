@@ -3,9 +3,10 @@
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
+#include "pepper/config.h"
+
 #include "colour_summer.h"
 #include "colour_summer_kernel.h"
-#include "config.h"
 #include "helicity_configurations.h"
 
 Colour_summer::Colour_summer(const Flavour_process& flav_proc, int _n_perm,

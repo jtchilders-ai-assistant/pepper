@@ -6,7 +6,8 @@
 #ifndef PEPPER_CHILI_INTERFACE_H
 #define PEPPER_CHILI_INTERFACE_H
 
-#include "config.h"
+#include "pepper/config.h"
+
 #include "event_handle.h"
 #include "phase_space.h"
 #include "flavour_process.h"

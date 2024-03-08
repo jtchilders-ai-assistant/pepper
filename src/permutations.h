@@ -6,7 +6,8 @@
 #ifndef PEPPER_PERMUTATION_H
 #define PEPPER_PERMUTATION_H
 
-#include "config.h"
+#include "pepper/config.h"
+
 #include <numeric>
 #include <vector>
 #include "Kokkos_Core.hpp"

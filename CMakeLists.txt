@@ -51,6 +51,7 @@ set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/CMake/Modules")
 # enable features and non-optional external dependencies
 include(CMake/ConfigureBuildType.cmake)
 include(CMake/DetermineGitVersion.cmake)
+include(CMake/EnableKokkos.cmake)
 include(CMake/EnableArgParse.cmake)
 include(CMake/EnableMIni.cmake)
 include(CMake/FetchProcessData.cmake)
@@ -91,14 +92,6 @@ if (NOT PEPPER_MPI_DISABLED)
   endif() 
 endif()
 
-set(PEPPER_INSTALL_DATADIR "${CMAKE_INSTALL_FULL_DATADIR}")
-configure_file (
-  "${PROJECT_SOURCE_DIR}/config.h.in"
-  "${PROJECT_BINARY_DIR}/config.h"
-  )
-include_directories("${PROJECT_BINARY_DIR}")
-install(FILES "${PROJECT_BINARY_DIR}/config.h" DESTINATION include/pepper)
-
 # configure and install CITATION file
 configure_file (
   "${PROJECT_SOURCE_DIR}/CITATION.cff.in"
@@ -109,6 +102,11 @@ install(
   DESTINATION "${CMAKE_INSTALL_DATADIR}"
   )
 
+# configure public API
+add_subdirectory(include/pepper)
+include_directories(include)
+include_directories("${PROJECT_BINARY_DIR}/include")
+
 add_subdirectory(src)
 if(NOT PEPPER_DOCUMENTATION_DISABLED)
   add_subdirectory(docs)
@@ -117,9 +115,9 @@ add_subdirectory(examples)
 
 # the RPATH to be used when installing, but only if it's not a system directory,
 # cf. https://gitlab.kitware.com/cmake/community/-/wikis/doc/cmake/RPATH-handling
-list(FIND CMAKE_PLATFORM_IMPLICIT_LINK_DIRECTORIES "${CMAKE_INSTALL_PREFIX}/lib" isSystemDir)
+list(FIND CMAKE_PLATFORM_IMPLICIT_LINK_DIRECTORIES "${CMAKE_INSTALL_LIBDIR}" isSystemDir)
 if("${isSystemDir}" STREQUAL "-1")
-  set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/lib")
+  set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_LIBDIR}")
 endif("${isSystemDir}" STREQUAL "-1")
 
 if((CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME) AND BUILD_TESTING)

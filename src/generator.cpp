@@ -3,8 +3,9 @@
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
+#include "pepper/vec4.h"
+
 #include "generator.h"
-#include "config.h"
 #include "mpi.h"
 #include "paths.h"
 #include "print.h"
@@ -625,6 +626,35 @@ MC_result Generator::generate_batches(int n_batches)
   Kokkos::Profiling::popRegion(); // end batch-finalize
   Kokkos::Profiling::popRegion(); // end __func__
   return result;
+}
+
+double Generator::me2(const std::vector<Pepper::Vec4>& p)
+{
+  for (int ptcl {0}; ptcl < evt.host.n_ptcl; ptcl++)
+    evt.host.set_p(0, ptcl, p[ptcl]);
+  evt.push_momenta_to_device();
+
+  evt.host.w(0) = 1.0;
+  evt.push_weights_to_device();
+
+  proc.reset_me2(evt);
+  for (proc.reset(); proc.advance(evt, rng);) {
+    scale_setter->fill_scales(evt);
+    pdf_and_alpha_s.update_weights(evt, proc);
+    if (should_precalculate_all_external_states) {
+      hel_conf.precalculate_all_external_states(evt);
+    }
+    for (hel_conf.reset(evt); hel_conf.advance(evt, proc.helicity_mask());) {
+      if (!should_precalculate_all_external_states) {
+        hel_conf.precalculate_external_states(evt);
+      }
+      perform_colour_sum(evt, hel_conf);
+    }
+  }
+
+  evt.pull_me2_from_device();
+  evt.pull_weights_from_device();
+  return evt.host.me2(0) * evt.host.w(0);
 }
 
 void Generator::evaluate_points(Event_handle& _evt)

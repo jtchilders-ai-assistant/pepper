@@ -3,8 +3,9 @@
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
+#include "pepper/config.h"
+
 #include "citations.h"
-#include "config.h"
 #include "generator.h"
 #include "kokkos.h"
 #include "mpi.h"

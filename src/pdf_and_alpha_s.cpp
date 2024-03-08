@@ -5,8 +5,9 @@
 
 #include "pdf_and_alpha_s.h"
 
+#include "pepper/config.h"
+
 #include "citations.h"
-#include "config.h"
 #include "event_handle.h"
 #include "process.h"
 #include "settings.h"

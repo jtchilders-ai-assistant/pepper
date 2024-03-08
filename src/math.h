@@ -6,7 +6,7 @@
 #ifndef PEPPER_MATH_H
 #define PEPPER_MATH_H
 
-#include "config.h"
+#include "pepper/config.h"
 
 #include <cassert>
 #include <vector>

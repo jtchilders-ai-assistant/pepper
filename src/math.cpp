@@ -4,7 +4,6 @@
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "math.h"
-#include "config.h"
 #include "mpi.h"
 #include "print.h"
 #include <array>

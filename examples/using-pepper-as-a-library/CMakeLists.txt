@@ -6,5 +6,10 @@ project(UsingPepperAsALibrary
 
 find_package(Pepper REQUIRED)
 
+find_package(Kokkos)
+
+get_filename_component(PEPPER_CMAKE_DIR "${Pepper_CONFIG}" DIRECTORY)
+include("${PEPPER_CMAKE_DIR}/Utilities/FixMacPortsKokkos.cmake")
+
 add_executable(using_pepper_as_a_library main.cpp)
-target_link_libraries(using_pepper_as_a_library Pepper::pepperlib)
+target_link_libraries(using_pepper_as_a_library Pepper::pepperlib Kokkos::kokkos)

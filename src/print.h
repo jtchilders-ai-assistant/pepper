@@ -6,7 +6,8 @@
 #ifndef PEPPER_PRINT_H
 #define PEPPER_PRINT_H
 
-#include "config.h"
+#include "pepper/config.h"
+
 #include "mpi.h"
 #include <chrono>
 #include <iostream>
