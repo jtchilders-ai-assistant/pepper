@@ -86,13 +86,13 @@ pages:
     - cd examples/using-pepper-as-a-library
     - cmake -S . -B build -DCMAKE_BUILD_TYPE=Release $EXTRA_FLAGS
     - cmake --build build -j 3
-    - ./build/using_pepper_as_a_library
   after_script:
     - export CCACHE_DIR="$PWD/build-cache-$BUILD_NAME/ccache"
     - ccache --show-stats
   artifacts:
     paths:
       - build
+      - examples/using-pepper-as-a-library/build
     expire_in: 1 week
   cache:
     - key: build-cache-$BUILD_NAME
@@ -157,6 +157,7 @@ build-cuda:
     - apt update && apt -y install cmake
   script:
     - ctest --test-dir build
+    - ./examples/using-pepper-as-a-library/build/using_pepper_as_a_library
   artifacts:
     paths:
       - build/Testing/Temporary/LastTest.log
