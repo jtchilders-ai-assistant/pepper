@@ -30,9 +30,7 @@ KOKKOS_INLINE_FUNCTION bool almost_equal(T a, T b, T max_diff = 1e-16,
   b = std::abs(b);
   T largest = (b > a) ? b : a;
 
-  if (diff <= largest * max_rel_diff)
-    return true;
-  return false;
+  return static_cast<bool>(diff <= largest * max_rel_diff);
 }
 
 template <typename T>
