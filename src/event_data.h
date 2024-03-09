@@ -7,7 +7,6 @@
 #define PEPPER_HOST_EVENT_DATA_H
 
 #include "pepper/config.h"
-#include "pepper/vec4.h"
 
 #include "helicity.h"
 #include "math.h"
