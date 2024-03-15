@@ -6,6 +6,8 @@
 #ifndef PEPPER_PEPPER_H
 #define PEPPER_PEPPER_H
 
+#include <pepper/vec4.h>
+
 #include <memory>
 #include <string>
 #include <vector>
@@ -14,7 +16,6 @@
 namespace Pepper {
 
 class Initialization_settings;
-struct Vec4;
 
 std::string version();
 
