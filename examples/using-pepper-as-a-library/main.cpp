@@ -1,29 +1,41 @@
 #include <pepper/pepper.h>
+
 #include <iostream>
 
 #include "reference_results.h"
 #include "utilities.h"
 
-using namespace Pepper;
-
 int main(int argc, char* argv[])
 {
-  Initialization_settings pepper_init_settings {argc, argv};
-  pepper_init_settings.set_process("g g -> g g");
-  initialize(pepper_init_settings);
-  std::atexit(finalize);
+  // initialize Pepper and register its finalization
+  Pepper::initialize(argc, argv);
+  std::atexit(Pepper::finalize);
 
+  // build a map of processes for our reference results
+  std::map<std::string, Pepper::Process> process_map;
+  for (const auto& [proc_spec, _] : me2_results_comix) {
+
+    // each key in me2_results_comix is a string that specifies a process,
+    // e.g. "d u -> d u", "d d* -> u u*", etc.
+    process_map.emplace(proc_spec, proc_spec);
+  }
+
+  // now calculate results for each process in the reference results
   bool incorrect_result_found {false};
+  for (const auto& proc_results_pair : me2_results_comix) {
+    Pepper::Process& proc {process_map.at(proc_results_pair.first)};
 
-  for (size_t i {0}; i < phase_space_points.size(); i++) {
+    // iterate through the phase space points and reference results
+    for (size_t i {0}; i < phase_space_points.size(); i++) {
+      const double result {proc.me2(phase_space_points[i])};
+      std::cout << "point " << i << ": |ME|^2 = " << result << '\n';
 
-    const double result {me2(phase_space_points[i])};
-    std::cout << "point " << i << ": |ME2| = " << result << '\n';
-    if (!almost_equal(result, me2_results_comix[i], 1e-6)) {
-      incorrect_result_found = true;
-      std::cerr << "ERROR: Incorrect result.\n";
+      // compare against reference result
+      if (!almost_equal(result, proc_results_pair.second[i], 1e-6)) {
+        incorrect_result_found = true;
+        std::cerr << "ERROR: Incorrect result.\n";
+      }
     }
-
   }
 
   if (incorrect_result_found)

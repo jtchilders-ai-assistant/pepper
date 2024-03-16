@@ -3,8 +3,8 @@
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
-#ifndef PEPPER_PROCESS_H
-#define PEPPER_PROCESS_H
+#ifndef PEPPER_FLAVOUR_PROCESS_H
+#define PEPPER_FLAVOUR_PROCESS_H
 
 #include "sm.h"
 

@@ -1,4 +1,9 @@
-install(FILES pepper.h vec4.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/pepper)
+install(FILES
+  pepper.h
+  process.h
+  vec4.h
+  initialization_settings.h
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/pepper)
 
 set(PEPPER_INSTALL_DATADIR "${CMAKE_INSTALL_FULL_DATADIR}")
 configure_file (

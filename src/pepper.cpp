@@ -15,7 +15,7 @@
 #include "settings.h"
 #include "timing.h"
 
-std::unique_ptr<Generator> generator;
+Settings base_settings;
 Timer timer;
 
 std::string Pepper::version()
@@ -23,21 +23,43 @@ std::string Pepper::version()
   return Msg::version_string();
 }
 
+Pepper::Process::Process(const std::string& process_spec)
+{
+  Settings s {base_settings};
+  s.process_specs = {process_spec};
+  pimpl = std::make_unique<Impl>(s);
+}
+
 struct Pepper::Initialization_settings::Impl {
-  Impl(int& _argc, char** _argv)
-      : argc {&_argc},
-        argv {_argv}
-  {
-  }
+  Impl(int& _argc, char** _argv) : argc {&_argc}, argv {_argv} {}
   int* argc;
   char** argv {nullptr};
   bool mpi_initialization_enabled {true};
   bool kokkos_initialization_enabled {true};
-  Settings run_settings;
 };
 
-Pepper::Initialization_settings::Initialization_settings(int& argc, char** argv):
-  pimpl {std::make_unique<Impl>(argc, argv)}
+struct Pepper::Process::Impl {
+  Impl(const Settings& s) : settings {s}
+  {
+    validate_and_sync_particle_properties_with_pdf_info(settings);
+    gen = std::make_unique<Generator>(settings, sm);
+  }
+  double me2(const std::vector<Vec4>& momenta) const
+  {
+    return gen->me2(momenta);
+  }
+  Settings settings;
+  SM_parameters sm;
+  std::unique_ptr<Generator> gen;
+};
+
+double Pepper::Process::me2(const std::vector<Vec4>& momenta)
+{
+  return pimpl->me2(momenta);
+}
+
+Pepper::Initialization_settings::Initialization_settings(int& argc, char** argv)
+    : pimpl {std::make_unique<Impl>(argc, argv)}
 {
 }
 
@@ -61,27 +83,10 @@ void Pepper::Initialization_settings::disable_kokkos_initialization()
   pimpl->kokkos_initialization_enabled = false;
 }
 
-void Pepper::Initialization_settings::set_process(std::string proc)
-{
-  pimpl->run_settings.process_specs = {std::move(proc)};
-}
-
-// This dtor must be defined here (not implicitly in pepper.h), see
-// https://stackoverflow.com/questions/34072862/why-is-error-invalid-application-of-sizeof-to-an-incomplete-type-using-uniqu
-Pepper::Initialization_settings::~Initialization_settings() = default;
-
 void Pepper::initialize(int& argc, char** argv)
 {
   Initialization_settings init_settings {argc, argv};
   initialize(init_settings);
-}
-
-void initialize_generator(Settings& s)
-{
-  validate_and_sync_particle_properties_with_pdf_info(s);
-
-  SM_parameters sm;
-  generator = std::make_unique<Generator>(s, sm);
 }
 
 void Pepper::initialize(Initialization_settings& init_settings)
@@ -93,8 +98,9 @@ void Pepper::initialize(Initialization_settings& init_settings)
   Timing::initialise();
   timer.reset();
 
-  Settings& s {init_settings.pimpl->run_settings};
+  Settings& s {base_settings};
 
+  s.process_specs = {"g g -> g g"};
   s.msg_verbosity = Msg::Verbosity::warn;
   s.helicity_settings.treatment = Helicity_treatment::summed;
   s.batch_size = 1;
@@ -114,8 +120,6 @@ void Pepper::initialize(Initialization_settings& init_settings)
   if (Mpi::is_main_rank())
     Msg::print_banner();
 
-  initialize_generator(s);
-
   if (Mpi::is_main_rank()) {
     Citations::register_citation("Pepper v" PROJECT_VERSION,
                                  PEPPER_INSPIRE_TEXKEY);
@@ -133,11 +137,13 @@ void Pepper::initialize(Initialization_settings& init_settings)
 
 void Pepper::finalize()
 {
-  generator.reset();
   Timing::finalise(timer.elapsed());
 }
 
-double Pepper::me2(const std::vector<Vec4>& momenta)
-{
-  return generator->me2(momenta);
-}
+Pepper::Initialization_settings::Initialization_settings(Pepper::Initialization_settings&&) noexcept = default;
+Pepper::Initialization_settings::~Initialization_settings() = default;
+Pepper::Initialization_settings& Pepper::Initialization_settings::operator=(Pepper::Initialization_settings&&) noexcept = default;
+
+Pepper::Process::Process(Pepper::Process&&) noexcept = default;
+Pepper::Process::~Process() = default;
+Pepper::Process& Pepper::Process::operator=(Pepper::Process&&) noexcept = default;
