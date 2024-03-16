@@ -21,6 +21,10 @@ struct Vec4 : std::array<double, 4> {
   {
     return o << "(" << v[0] << ", " << v[1] << ", " << v[2] << ", " << v[3] << ")";
   }
+  Vec4 operator-() const
+  {
+    return {-(*this)[0], -(*this)[1], -(*this)[2], -(*this)[3]};
+  }
 };
 
 }

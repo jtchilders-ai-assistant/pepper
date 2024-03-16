@@ -631,8 +631,9 @@ MC_result Generator::generate_batches(int n_batches)
 double Generator::me2(const std::vector<Pepper::Vec4>& p)
 {
   detail::configure_momentum_storage(evt.host);
-  for (int ptcl {0}; ptcl < evt.host.n_ptcl; ptcl++)
-    evt.host.set_p(0, ptcl, p[ptcl]);
+  for (int ptcl {0}; ptcl < evt.n_ptcl(); ptcl++) {
+    evt.host.set_p(0, ptcl, (ptcl < 2) ? -p[ptcl] : p[ptcl]);
+  }
   evt.push_momenta_to_device();
 
   evt.host.w(0) = 1.0;

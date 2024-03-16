@@ -41,8 +41,10 @@ public:
   /** \brief Calculate the matrix element squared for a set of external momenta.
    *
    * The result is usually summed over colors and helicities, but this behaviour
-   * might be customized by user settings.
-   * TODO: use physical conventions for momenta, not all-outgoing
+   * might be customized by user settings. The first two momenta are considered
+   * to be incoming, while all other momenta are considered to be outgoing. The
+   * ordering corresponds to the process specification passed to the
+   * constructor.
    */
   double me2(const std::vector<Vec4>& momenta);
 
