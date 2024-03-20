@@ -72,10 +72,6 @@ public:
 
   void debug_current(const Event_handle& evt) const;
 
-  void add_training_data(Event_handle& evt);
-  void optimise();
-  void stop_optimisation() { should_optimise = false; }
-
   void reset_timing() const { kernel_duration = 0.0; }
 
   void set_fixed_current(int index, const CVec4&);
@@ -86,7 +82,6 @@ private:
   int _n_helicities;
   int fixed_current;
   bool needs_reset;
-  bool should_optimise;
   int fixed_pol_vec_idx {-1};
   CVec4 fixed_pol_vec;
   mutable double kernel_duration {0};
