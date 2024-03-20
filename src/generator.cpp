@@ -708,9 +708,9 @@ double Generator::me2(const std::vector<Pepper::Vec4>& p,
       _hel_conf.precalculate_all_external_states(evt);
     }
     Helicity_configurations_mask mask {proc.helicity_mask()};
-    for (int i {0}; i < mask.n(); i++) {
-      if (i & (1 << fixed_external_current_idx))
-        mask.set_enabled(i, false);
+    for (size_t i {0}; i < mask.n(); i++) {
+      if ((i & (1 << fixed_external_current_idx)) != 0)
+        mask.set_enabled(static_cast<int>(i), false);
     }
     for (_hel_conf.reset(evt); _hel_conf.advance(evt, mask);) {
       if (!should_precalculate_all_external_states) {
