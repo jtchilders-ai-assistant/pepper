@@ -2,6 +2,7 @@
 
 #include <iostream>
 #include <set>
+#include <vector>
 
 #include "reference_results.h"
 #include "utilities.h"

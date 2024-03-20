@@ -1,7 +1,11 @@
 #include <pepper/pepper.h>
 
+#include <algorithm>
 #include <iostream>
+#include <iterator>
 #include <set>
+#include <string>
+#include <vector>
 
 #include "reference_results.h"
 #include "utilities.h"
