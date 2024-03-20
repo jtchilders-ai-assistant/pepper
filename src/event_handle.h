@@ -132,6 +132,37 @@ public:
     Kokkos::deep_copy(h.py, device.py);
     Kokkos::deep_copy(h.pz, device.pz);
   }
+  void pull_current_from_device(int c) const
+  {
+    auto dc0 = Kokkos::subview(
+        device._c0, Kokkos::ALL,
+        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
+    auto hc0 = Kokkos::subview(
+        h._c0, Kokkos::ALL,
+        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
+    Kokkos::deep_copy(hc0, dc0);
+    auto dc1 = Kokkos::subview(
+        device._c1, Kokkos::ALL,
+        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
+    auto hc1 = Kokkos::subview(
+        h._c1, Kokkos::ALL,
+        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
+    Kokkos::deep_copy(hc1, dc1);
+    auto dc2 = Kokkos::subview(
+        device._c2, Kokkos::ALL,
+        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
+    auto hc2 = Kokkos::subview(
+        h._c2, Kokkos::ALL,
+        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
+    Kokkos::deep_copy(hc2, dc2);
+    auto dc3 = Kokkos::subview(
+        device._c3, Kokkos::ALL,
+        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
+    auto hc3 = Kokkos::subview(
+        h._c3, Kokkos::ALL,
+        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
+    Kokkos::deep_copy(hc3, dc3);
+  }
   void pull_currents_from_device() const
   {
     Kokkos::deep_copy(h._c0, device._c0);
@@ -176,8 +207,35 @@ public:
     Kokkos::deep_copy(device.py,h.py);
     Kokkos::deep_copy(device.pz,h.pz);
   };
-  void push_current_to_device(int) {
-    // TODO: missing implementation
+  void push_current_to_device(int c) {
+    auto dc0 = Kokkos::subview(
+        device._c0, Kokkos::ALL,
+        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
+    auto hc0 = Kokkos::subview(
+        h._c0, Kokkos::ALL,
+        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
+    Kokkos::deep_copy(dc0, hc0);
+    auto dc1 = Kokkos::subview(
+        device._c1, Kokkos::ALL,
+        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
+    auto hc1 = Kokkos::subview(
+        h._c1, Kokkos::ALL,
+        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
+    Kokkos::deep_copy(dc1, hc1);
+    auto dc2 = Kokkos::subview(
+        device._c2, Kokkos::ALL,
+        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
+    auto hc2 = Kokkos::subview(
+        h._c2, Kokkos::ALL,
+        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
+    Kokkos::deep_copy(dc2, hc2);
+    auto dc3 = Kokkos::subview(
+        device._c3, Kokkos::ALL,
+        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
+    auto hc3 = Kokkos::subview(
+        h._c3, Kokkos::ALL,
+        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
+    Kokkos::deep_copy(dc3, hc3);
   }
   void push_currents_to_device() {
     Kokkos::deep_copy(device._c0,h._c0);
