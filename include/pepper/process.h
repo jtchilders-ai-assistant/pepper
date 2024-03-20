@@ -8,7 +8,6 @@
 
 #include <pepper/vec4.h>
 
-#include <experimental/propagate_const>
 #include <memory>
 #include <string>
 #include <vector>
@@ -47,6 +46,16 @@ public:
    * constructor.
    */
   double me2(const std::vector<Vec4>& momenta);
+
+  /// Same, but with a fixed external current for one external leg.
+  double me2(const std::vector<Vec4>& momenta, int fixed_external_current_idx,
+             const CVec4& fixed_external_current);
+
+  void precalculate_all_external_states(const std::vector<Pepper::Vec4>&);
+
+  CVec4 external_state(int ptcl_idx, char hel);
+
+  void set_fixed_current(int ptcl_idx, Pepper::CVec4);
 
 private:
   struct Impl;

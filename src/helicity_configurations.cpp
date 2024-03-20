@@ -157,8 +157,15 @@ void Helicity_configurations::construct_external_state(Event_handle& evt,
   const int n_ptcl = evt.h.n_ptcl;
   const auto& smprop = sm_properties::getInstance();
   for (int p {0}; p < n_ptcl; ++p) {
-    const Ptcl_num ptcl {evt.h.ptcl(p)};
-    RUN_KERNEL(construct_external_state_kernel, evt, p, ptcl, helicity, smprop);
+    if (p == fixed_pol_vec_idx) {
+      for (int i {0}; i < evt.h.batch_size; i++)
+        evt.h.set_c(i, p, fixed_pol_vec);
+      evt.push_current_to_device(p);
+    }
+    else {
+      const Ptcl_num ptcl {evt.h.ptcl(p)};
+      RUN_KERNEL(construct_external_state_kernel, evt, p, ptcl, helicity, smprop);
+    }
   }
   kernel_duration += timer.elapsed();
 }
@@ -175,4 +182,10 @@ void Helicity_configurations::debug_current(const Event_handle& evt) const
     }
     println(")");
   }
+}
+
+void Helicity_configurations::set_fixed_current(int index, const CVec4& c)
+{
+  fixed_pol_vec_idx = index;
+  fixed_pol_vec = c;
 }

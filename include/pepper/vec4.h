@@ -7,6 +7,7 @@
 #define PEPPER_PUBLIC_VEC4_H
 
 #include <array>
+#include <complex>
 #include <ostream>
 
 namespace Pepper {
@@ -22,6 +23,17 @@ struct Vec4 : std::array<double, 4> {
     return o << "(" << v[0] << ", " << v[1] << ", " << v[2] << ", " << v[3] << ")";
   }
   Vec4 operator-() const
+  {
+    return {-(*this)[0], -(*this)[1], -(*this)[2], -(*this)[3]};
+  }
+};
+
+struct CVec4 : std::array<std::complex<double>, 4> {
+  friend std::ostream& operator<<(std::ostream& o, const CVec4& v)
+  {
+    return o << "(" << v[0] << ", " << v[1] << ", " << v[2] << ", " << v[3] << ")";
+  }
+  CVec4 operator-() const
   {
     return {-(*this)[0], -(*this)[1], -(*this)[2], -(*this)[3]};
   }

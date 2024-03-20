@@ -176,6 +176,9 @@ public:
     Kokkos::deep_copy(device.py,h.py);
     Kokkos::deep_copy(device.pz,h.pz);
   };
+  void push_current_to_device(int) {
+    // TODO: missing implementation
+  }
   void push_currents_to_device() {
     Kokkos::deep_copy(device._c0,h._c0);
     Kokkos::deep_copy(device._c1,h._c1);

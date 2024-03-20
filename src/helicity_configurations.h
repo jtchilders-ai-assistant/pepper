@@ -7,6 +7,7 @@
 #define PEPPER_HELICITY_CONFIGURATIONS_H
 
 #include "compiler_warning_macros.h"
+#include "cvec4.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "bitmask/bitmask.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_POP
@@ -77,6 +78,7 @@ public:
 
   void reset_timing() const { kernel_duration = 0.0; }
 
+  void set_fixed_current(int index, const CVec4&);
   void construct_external_state(Event_handle&,
                                 Helicity helicity = Helicity::unset) const;
 private:
@@ -85,6 +87,8 @@ private:
   int fixed_current;
   bool needs_reset;
   bool should_optimise;
+  int fixed_pol_vec_idx {-1};
+  CVec4 fixed_pol_vec;
   mutable double kernel_duration {0};
 };
 

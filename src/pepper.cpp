@@ -48,6 +48,22 @@ struct Pepper::Process::Impl {
   {
     return gen->me2(momenta);
   }
+  double me2(const std::vector<Vec4>& momenta, int fixed_external_current_idx,
+             const CVec4& fixed_external_current)
+  {
+    return gen->me2(momenta, fixed_external_current_idx,
+                    fixed_external_current);
+  }
+  void
+  precalculate_all_external_states(const std::vector<Pepper::Vec4>& momenta)
+  {
+    gen->precalculate_all_external_states(momenta);
+  }
+  Pepper::CVec4 external_state(int ptcl_idx, char hel)
+  {
+    Helicity helicity {hel == '+' ? Helicity::plus : Helicity::minus};
+    return gen->external_state(ptcl_idx, helicity);
+  }
   Settings settings;
   SM_parameters sm;
   std::unique_ptr<Generator> gen;
@@ -56,6 +72,25 @@ struct Pepper::Process::Impl {
 double Pepper::Process::me2(const std::vector<Vec4>& momenta)
 {
   return pimpl->me2(momenta);
+}
+
+double Pepper::Process::me2(const std::vector<Vec4>& momenta,
+                            int fixed_external_current_idx,
+                            const CVec4& fixed_external_current)
+{
+  return pimpl->me2(momenta, fixed_external_current_idx,
+                    fixed_external_current);
+}
+
+void Pepper::Process::precalculate_all_external_states(
+    const std::vector<Pepper::Vec4>& momenta)
+{
+  pimpl->precalculate_all_external_states(momenta);
+}
+
+Pepper::CVec4 Pepper::Process::external_state(int ptcl_idx, char hel)
+{
+  return pimpl->external_state(ptcl_idx, hel);
 }
 
 Pepper::Initialization_settings::Initialization_settings(int& argc, char** argv)

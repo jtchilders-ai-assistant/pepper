@@ -44,7 +44,23 @@ public:
   const BG_recursion& bg_recursion() const { return bg; }
   Process& process_group() { return proc; }
   Helicity_configurations& helicity_configurations() { return hel_conf; }
+
+  /// return |ME|^2 for the given set of external momenta
   double me2(const std::vector<Pepper::Vec4>&);
+
+  /// return |ME|^2 for the given set of external momenta, with one external
+  /// polarization vector fixed
+  double me2(const std::vector<Pepper::Vec4>&, int fixed_external_current_idx,
+             const Pepper::CVec4& fixed_external_current);
+
+  /// precalculates all external currents (for a physical process group,
+  /// the resulting currents will correspond to the last flavour process group
+  /// only, if process summing is enabled, and to a random flavour process group
+  /// otherwise, hence this function probably makes sense only when a single
+  /// partonic channel is used)
+  void precalculate_all_external_states(const std::vector<Pepper::Vec4>&);
+
+  Pepper::CVec4 external_state(int ptcl_idx, Helicity hel);
 
 private:
   // warm-up phase

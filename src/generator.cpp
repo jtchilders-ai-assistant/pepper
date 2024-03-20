@@ -628,6 +628,30 @@ MC_result Generator::generate_batches(int n_batches)
   return result;
 }
 
+void Generator::precalculate_all_external_states(
+    const std::vector<Pepper::Vec4>& p)
+{
+  detail::configure_momentum_storage(evt.h);
+  for (int ptcl {0}; ptcl < evt.n_ptcl(); ptcl++) {
+    evt.h.set_p(0, ptcl, (ptcl < 2) ? -p[ptcl] : p[ptcl]);
+  }
+  evt.push_momenta_to_device();
+  for (proc.reset(); proc.advance(evt, rng);) {
+    hel_conf.precalculate_all_external_states(evt);
+  }
+  evt.pull_currents_from_device();
+}
+
+Pepper::CVec4 Generator::external_state(int ptcl_idx, Helicity hel)
+{
+  Pepper::CVec4 c;
+  c[0] = evt.h.c0(0, ptcl_idx, hel);
+  c[1] = evt.h.c1(0, ptcl_idx, hel);
+  c[2] = evt.h.c2(0, ptcl_idx, hel);
+  c[3] = evt.h.c3(0, ptcl_idx, hel);
+  return c;
+}
+
 double Generator::me2(const std::vector<Pepper::Vec4>& p)
 {
   detail::configure_momentum_storage(evt.h);
@@ -651,6 +675,48 @@ double Generator::me2(const std::vector<Pepper::Vec4>& p)
         hel_conf.precalculate_external_states(evt);
       }
       perform_colour_sum(evt, hel_conf);
+    }
+  }
+
+  evt.pull_me2_from_device();
+  evt.pull_weights_from_device();
+  return evt.h.me2(0) * evt.h.w(0);
+}
+
+double Generator::me2(const std::vector<Pepper::Vec4>& p,
+                      int fixed_external_current_idx,
+                      const Pepper::CVec4& fixed_external_current)
+{
+  detail::configure_momentum_storage(evt.h);
+  for (int ptcl {0}; ptcl < evt.n_ptcl(); ptcl++) {
+    evt.h.set_p(0, ptcl, (ptcl < 2) ? -p[ptcl] : p[ptcl]);
+  }
+  evt.push_momenta_to_device();
+
+  evt.h.w(0) = 1.0;
+  evt.push_weights_to_device();
+
+  Helicity_configurations _hel_conf {hel_conf};
+  _hel_conf.set_fixed_current(fixed_external_current_idx,
+                              fixed_external_current);
+
+  proc.reset_me2(evt);
+  for (proc.reset(); proc.advance(evt, rng);) {
+    scale_setter->fill_scales(evt);
+    pdf_and_alpha_s.update_weights(evt, proc);
+    if (should_precalculate_all_external_states) {
+      _hel_conf.precalculate_all_external_states(evt);
+    }
+    Helicity_configurations_mask mask {proc.helicity_mask()};
+    for (int i {0}; i < mask.n(); i++) {
+      if (i & (1 << fixed_external_current_idx))
+        mask.set_enabled(i, false);
+    }
+    for (_hel_conf.reset(evt); _hel_conf.advance(evt, mask);) {
+      if (!should_precalculate_all_external_states) {
+        _hel_conf.precalculate_external_states(evt);
+      }
+      perform_colour_sum(evt, _hel_conf);
     }
   }
 
@@ -780,6 +846,7 @@ double Generator::prefactor() const
   if (pdf_and_alpha_s.pdf_enabled())
     prefac *= proc.initial_state_symmetry_factor();
   Kokkos::Profiling::popRegion();
+  // TODO: divide by the number of fixed currents times 2.0
   return prefac;
 }
 
