@@ -17,3 +17,8 @@ add_executable(me2_with_fixed_polarisation_vector
   main_me2_with_fixed_polarisation_vector.cpp reference_results.h utilities.h)
 target_link_libraries(me2_with_fixed_polarisation_vector
   Pepper::pepperlib Kokkos::kokkos)
+
+add_executable(minimal_me2_with_fixed_polarisation_vector
+  minimal_main_me2_with_fixed_polarisation_vector.cpp utilities.h)
+target_link_libraries(minimal_me2_with_fixed_polarisation_vector
+  Pepper::pepperlib Kokkos::kokkos)
