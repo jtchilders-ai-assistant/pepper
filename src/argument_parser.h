@@ -46,7 +46,7 @@ public:
     if (prefix.empty() && sizeof...(Targs) > 1)
       return std::apply(
           lambda,
-          std::tuple_cat(std::make_tuple(arg_specs.front().substr(1)), args));
+          std::tuple_cat(std::make_tuple(arg_specs.front()), args));
 
     // ... otherwise, we simply forward our long-form arg only
     return std::apply(lambda, args);
