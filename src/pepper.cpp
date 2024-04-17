@@ -43,6 +43,7 @@ struct Pepper::Process::Impl {
   {
     validate_and_sync_particle_properties_with_pdf_info(settings);
     gen = std::make_unique<Generator>(settings, sm);
+    gen->find_active_helicity_configurations();
   }
   double me2(const std::vector<Vec4>& momenta) const
   {
