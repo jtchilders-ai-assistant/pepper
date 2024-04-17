@@ -37,7 +37,8 @@ class Generator {
 public:
   Generator(Settings&, const SM_parameters&);
   ~Generator();
-  void optimise();
+  void find_active_helicity_configurations();
+  void optimise_event_generation();
   void setup_and_optimise_event_unweighting();
   MC_result generate_batches(int);
   const Event_handle& event_data() const { return evt; }
@@ -63,12 +64,8 @@ public:
   Pepper::CVec4 external_state(int ptcl_idx, Helicity hel);
 
 private:
-  // warm-up phase
-  void find_active_helicity_configurations();
-  void optimise_event_generation();
-  void print_integration_info(double elapsed_s) const;
-
   // warm-up helpers
+  void print_integration_info(double elapsed_s) const;
   double rescaled_n_nonzero_min(double n_nonzero_min) const;
 
   // event-generation helpers

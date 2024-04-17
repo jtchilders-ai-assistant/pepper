@@ -9,7 +9,8 @@
 MC_result generate_result(Settings& s)
 {
   Generator gen {s, sm};
-  gen.optimise();
+  gen.find_active_helicity_configurations();
+  gen.optimise_event_generation();
   if (!s.unweighting_disabled)
     gen.setup_and_optimise_event_unweighting();
   return gen.generate_batches(s.n_batches);

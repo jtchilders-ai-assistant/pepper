@@ -63,12 +63,6 @@ Generator::~Generator()
       phase_space_weights_duration);
 }
 
-void Generator::optimise()
-{
-  find_active_helicity_configurations();
-  optimise_event_generation();
-}
-
 void Generator::find_active_helicity_configurations()
 {
   if (proc.has_optimised_active_helicities())
