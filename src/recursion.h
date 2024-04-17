@@ -80,7 +80,7 @@ KOKKOS_INLINE_FUNCTION int index(int k, int l, int n)
   return n * (m - 1) + k - (m * (m - 1)) / 2;
   // Alternate form (with double--int-conversions and double division, and
   // therefore not very efficient):
-  // return (m-1)*(h.n-m/2.) + k;
+  // return (m-1)*(n-m/2.) + k;
 }
 
 KOKKOS_INLINE_FUNCTION int row(int k, int n)
