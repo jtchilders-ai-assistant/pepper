@@ -27,7 +27,7 @@ PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 
 void validate_and_sync_particle_properties_with_pdf_info(const Settings& s)
 {
-  if (s.pdf_disabled || s.pdfset == "dummy")
+  if (s.pdf_disabled || s.me2_only || s.pdfset == "dummy")
     return;
 #if LHAPDF_FOUND
   INFO("PDF: ", s.pdfset, "/", s.pdfmember);
