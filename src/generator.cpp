@@ -646,6 +646,23 @@ Pepper::CVec4 Generator::external_state(int ptcl_idx, Helicity hel)
   return c;
 }
 
+std::vector<Pepper::Vec4> Generator::generate_momenta()
+{
+  detail::configure_momentum_storage(evt.h);
+  fill_rng(evt);
+  proc.ps_generator().fill_momenta_and_weights(evt);
+  if (!proc.ps_generator().is_host_only()) {
+    evt.pull_momenta_from_device();
+  }
+  std::vector<Pepper::Vec4> p (evt.n_ptcl());
+  for (int ptcl {0}; ptcl < evt.n_ptcl(); ptcl++) {
+    p[ptcl] = {evt.h.e(0, ptcl), evt.h.px(0, ptcl), evt.h.py(0, ptcl), evt.h.pz(0, ptcl)};
+    if (ptcl < 2)
+      p[ptcl] = -p[ptcl];
+  }
+  return p;
+}
+
 double Generator::me2(const std::vector<Pepper::Vec4>& p)
 {
   detail::configure_momentum_storage(evt.h);

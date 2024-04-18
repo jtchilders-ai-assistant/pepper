@@ -37,6 +37,14 @@ public:
   Process& operator=(Process&&) noexcept;
   Process& operator=(const Process&) = delete;
 
+  /** \brief Generate a phase-space point and return the external momenta.
+   *
+   * The first two momenta are considered to be incoming, while all other
+   * momenta are considered to be outgoing. The ordering corresponds to the
+   * process specification passed to the constructor.
+   */
+  std::vector<Pepper::Vec4> generate_momenta();
+
   /** \brief Calculate the matrix element squared for a set of external momenta.
    *
    * The result is usually summed over colors and helicities, but this behaviour

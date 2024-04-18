@@ -46,6 +46,9 @@ public:
   Process& process_group() { return proc; }
   Helicity_configurations& helicity_configurations() { return hel_conf; }
 
+  /// generate a phase-space point and return external momenta
+  std::vector<Pepper::Vec4> generate_momenta();
+
   /// return |ME|^2 for the given set of external momenta
   double me2(const std::vector<Pepper::Vec4>&);
 
