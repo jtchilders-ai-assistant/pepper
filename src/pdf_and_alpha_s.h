@@ -56,13 +56,12 @@ public:
   // We expose this because Generator::evaluate_points is responsible for making
   // sure that the weights are on the host or on the device, as needed.
   bool updates_weights_on_device() const;
-  
-  void update_couplings(Event_handle&, Process&) const;
 
 private:
 
   void enable_dummy_pdf();
   void set_fixed_alpha_s(Event_handle& , Process& ) const;
+  void update_couplings(Event_handle&, Process&) const;
   void update_pdf_weights(Event_handle&, Process&) const;
   void update_xfx(Ptcl_num, double, double, std::vector<double>&) const;
 
