@@ -5,6 +5,7 @@
 
 #include "phase_space.h"
 
+#include "importance_sampler.h"
 #include "pepper/config.h"
 
 #include "print.h"

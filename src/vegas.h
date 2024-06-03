@@ -13,11 +13,12 @@
 #include "Kokkos_Core.hpp"
 #include "paths.h"
 #include "settings.h"
+#include "importance_sampler.h"
 #include <filesystem>
 
 namespace fs = std::filesystem;
 
-class Vegas {
+class Vegas : public ImportanceSampler {
 private:
   int m_nd, m_dim;
   double m_alpha, m_nc;

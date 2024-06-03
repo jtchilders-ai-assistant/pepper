@@ -14,7 +14,7 @@
 #include "settings.h"
 #include "paths.h"
 #include "phase_space_manipulator.h"
-#include "vegas.h"
+#include "importance_sampler.h"
 
 #include <filesystem>
 
@@ -48,20 +48,20 @@ public:
   {
     fs::path out_path {Paths::cache + "/t_channel/"};
     fs::create_directories({out_path});
-    vegas.WriteOut(out_path.string() + procname + ".vegas");
+    sampler -> WriteOut(out_path.string() + procname + ".sampler");
   }
 
   void read_from_cache(const std::string& procname) override
   {
     fs::path out_path {Paths::cache + "/t_channel/"};
     fs::create_directories({out_path});
-    vegas.ReadIn(out_path.string() + procname + ".vegas");
+    sampler -> ReadIn(out_path.string() + procname + ".sampler");
   }
 
 private:
   int n_ptcl;
   int type;
-  mutable Vegas vegas;
+  mutable std::unique_ptr<Pepper::ImportanceSampler> sampler;
   bool should_bias_phase_space {false};
   Kokkos::View<detail::Cuts_data> d_data;
   Kokkos::View<detail::Cuts_data,Kokkos::HostSpace> h_data;
