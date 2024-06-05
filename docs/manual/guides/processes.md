@@ -1,5 +1,8 @@
 # Processes
 
+Before discussing the physics processes currently supported by Pepper,
+we stress that all processes are currently available at leading order only.
+
 ## LHC processes
 
 Pepper's focus is on those physics processes at the LHC
@@ -10,11 +13,11 @@ large high-fidelity samples are required for these processes,
 and their production takes up most of the event generation computing resources.
 Currently, Pepper can generate events for the following processes:
 
-| Process                     | Base specifier | Max. additional jets |
-| --------------------------- | -------------- | -------------------- |
-| Drell-Yan production        | ppee           | 5 (= ppeejjjjj)      |
-| Top-antitop pair production | pptt           | 4 (= ppttjjjj)       |
-| Dijet production            | ppjj           | 4 (= ppjjjjjj)       |
+| Process                     | Base specifier | Max. additional jets | $\alpha_{\text{ew}}$ order | $\alpha_\text{s}$ order |
+| --------------------------- | -------------- | -------------------- | -------- | ---------- |
+| Drell-Yan production        | ppee           | 5 (= ppeejjjjj)      | 2        | 0$\ldots$5 |
+| Top-antitop pair production | pptt           | 4 (= ppttjjjj)       | 0        | 2$\ldots$6 |
+| Dijet production            | ppjj           | 4 (= ppjjjjjj)       | 0        | 2$\ldots$6 |
 
 On request, we can consider to add support for additional processes.
 In particular W boson production is a process that we can easily add on-demand.
@@ -30,6 +33,13 @@ The current maximum number of jets are given in the table above.
 This restriction is purely technical.
 Please contact us if you need to generate events with higher jet multiplicities,
 and we will try to add the required process data files.
+
+```{note}
+Jets are understood to be QCD-only jets;
+as Pepper is a parton-level event generator, this simply means
+that a jet is an (anti-)quark or a gluon which passes all the jet cuts.
+In particular, photons are not included in the jet definition.
+```
 
 As an example, to select Drell-Yan production
 in association with 4 additional jets,
@@ -50,7 +60,7 @@ channel can be specified by giving them as a comma-separated list,
 e.g. `d db -> u ub, d db -> c cb, ...`.
 As whitespace is involved,
 you need to use quotation marks on the command line,
-e.g. `pepper --process `d db -> u ub`.
+e.g. `pepper --process "d db -> u ub"`.
 
 ## Partonic channel files
 
