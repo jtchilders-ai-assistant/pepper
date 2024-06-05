@@ -17,11 +17,12 @@ Available options are:
 - `process`: This can one of `ppjj`, `ppee` or `pptt`. Appending the character
   `j` $n$ times will add $n$ additional final-state jets to the process.
   Alternatively, a partonic channel can be specified by giving a
-  whitespace-separated list of particles using `->` to separate initial and
-  final state particles. An example would be `d db -> u ub`. More than one
+  whitespace-separated list of particles using `->` to separate initial- and
+  final-state particles. An example would be `d db -> u ub`. More than one
   channel can be specified by giving them as a comma-separated list,
   e.g. `d db -> u ub, d db -> c cb, ...`
-  - Default: There is no default.
+  - Default: There is no default. This option must be set explicitly,
+    either in the runcard or by using the `-p|--process` command line argument.
 - `batch_size`: The number of events processed simultaneously as a so-called batch.
   This is particularly important for tuning performance on GPU.
   - Default: `1`

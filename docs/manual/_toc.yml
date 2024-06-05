@@ -11,6 +11,7 @@ parts:
       - file: tutorials/running_pepper_for_the_first_time
   - caption: Topic Guides
     chapters:
+      - file: guides/processes
       - file: guides/using_cuda
       - file: guides/reusing_cached_results
       - file: guides/writing_events

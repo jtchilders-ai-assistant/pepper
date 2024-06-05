@@ -7,7 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-There are no unreleased changes yet.
+### Added
+
+- A manual guide on which processes are supported by Pepper,
+  and how to select them.
 
 ## [1.1.0-kokkos] [1.1.0-native] - 2024-05-28
 
