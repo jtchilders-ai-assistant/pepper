@@ -1,12 +1,12 @@
 cmake_minimum_required(VERSION 3.17.0)
 project(Pepper
-  VERSION 1.1.0
+  VERSION 1.1.1
   DESCRIPTION "efficiently generate simulated parton-level events"
   HOMEPAGE_URL "https://spice-mc.gitlab.io/pepper"
   )
 set(DOI 10.48550/arXiv.2311.06198)
 set(PEPPER_INSPIRE_TEXKEY Bothmann:2023gew)
-set(RELEASE_DATE 2024-05-28)
+set(RELEASE_DATE 2024-06-06)
 
 # options to disable optional external packages
 option(PEPPER_HepMC3_DISABLED "Disables HepMC3 support." FALSE)
