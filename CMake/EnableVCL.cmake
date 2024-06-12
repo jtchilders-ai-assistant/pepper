@@ -1,5 +1,10 @@
 set(VCL_ENABLED FALSE)
 
+# NOTE: For now there is a compilation issue when trying to compile with VCL
+# support. This is specific to the main/Kokkos variant of Pepper.
+message(STATUS "This build will not use VCL support (currently only available in the \"native\" variant).")
+return()
+
 if (NOT PEPPER_VCL_DISABLED)
 
   if (CUDA_FOUND)
