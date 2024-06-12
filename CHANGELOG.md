@@ -7,7 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-There are no unreleased changes yet.
+### Fixed
+
+- [main] Always disable VCL support, since trying to enable it currently causes
+  compilation issues.
 
 ## [1.1.1-kokkos] [1.1.1-native] - 2024-06-06
 
