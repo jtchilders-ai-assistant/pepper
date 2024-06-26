@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.17.0)
+cmake_minimum_required(VERSION 3.19.0)
 project(Pepper
   VERSION 1.1.1
   DESCRIPTION "efficiently generate simulated parton-level events"
