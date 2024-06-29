@@ -6,7 +6,7 @@
 #ifndef PEPPER_IMPORTANCE_SAMPLER
 #define PEPPER_IMPORTANCE_SAMPLER
 
-#include "event_data.h"
+#include "event_handle.h"
 
 namespace Pepper {
 
@@ -15,9 +15,9 @@ public:
   ImportanceSampler() = default;
   virtual ~ImportanceSampler() = default;
   
-  virtual void GeneratePoint(Event_data &evt) = 0;
-  virtual void GenerateWeight(Event_data &evt) = 0;
-  virtual void AddPoint(Event_data &evt) = 0;
+  virtual void GeneratePoint(Event_handle &evt) = 0;
+  virtual void GenerateWeight(Event_handle &evt) const = 0;
+  virtual void AddPoint(Event_handle &evt) = 0;
   virtual void Optimize() = 0;
   virtual void WriteOut(const std::string &pid) = 0;
   virtual void ReadIn(const std::string &pid) = 0;

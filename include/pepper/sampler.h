@@ -11,20 +11,16 @@
 
 namespace Pepper {
 
-class ExternalSampler {
-
-std::string version();
-
-void initialize(int& argc, char** argv);
-void initialize(Initialization_settings&);
-void finalize();
-
-Kokkos::View<double*> evaluate(const Kokkos::View<double**>& x);
+class Python_Interface {
+public:
+  Python_Interface(int& argc, char** argv);
+  template<typename MemSpace>
+  Kokkos::View<double*, MemSpace> evaluate(const Kokkos::View<double*, MemSpace>& x);
+  std::string version();
 
 private:
   struct Impl;
   std::unique_ptr<Impl> pimpl;
-
 };
 
 } // namespace Pepper

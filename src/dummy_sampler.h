@@ -10,17 +10,16 @@
 
 namespace Pepper {
 
-class Python : public ImportanceSampler {
+class DummySampler : public ImportanceSampler {
 public:
-  Python() = default;
+  DummySampler() {}
 
-  void GeneratePoint(Event_data &evt) override;
-  void GenerateWeight(Event_data &evt) override;
-  void AddPoint(Event_data &evt) override;
-  void Optimize() override;
-  void WriteOut(const std::string &pid) override;
-  void ReadIn(const std::string &pid) override;
-
+  void GeneratePoint(Event_handle&) override {}
+  void GenerateWeight(Event_handle&) const override {}
+  void AddPoint(Event_handle&) override {}
+  void Optimize() override {}
+  void WriteOut(const std::string&) override {}
+  void ReadIn(const std::string&) override {}
 };
 
 } // end of namespace Pepper

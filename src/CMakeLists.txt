@@ -14,7 +14,9 @@ endif()
 
 set(PEPPER_LIB_SOURCES
   ../include/pepper/pepper.h
+  ../include/pepper/sampler.h
   pepper.cpp
+  sampler.cpp
   argument_parser.cpp
   argument_parser.h
   bitmask/bitmask.h

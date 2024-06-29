@@ -18,7 +18,7 @@
 
 namespace fs = std::filesystem;
 
-class Vegas : public ImportanceSampler {
+class Vegas : public Pepper::ImportanceSampler {
 private:
   int m_nd, m_dim;
   double m_alpha, m_nc;
@@ -48,14 +48,14 @@ public:
   Vegas(int dim,int ndx,double alpha);
   Vegas() {
   }
-  void GeneratePoint(Event_handle& evt);
-  void GenerateWeight(Event_handle& evt) const;
-  void AddPoint(Event_handle& evt);
+  void GeneratePoint(Event_handle& evt) override;
+  void GenerateWeight(Event_handle& evt) const override;
+  void AddPoint(Event_handle& evt) override;
   void Push_grid_to_device();
-  void Optimize();
+  void Optimize() override;
   void Reset();
-  void WriteOut(const std::string &pid);
-  void ReadIn(const std::string &pid);
+  void WriteOut(const std::string &pid) override;
+  void ReadIn(const std::string &pid) override;
 
   void DeSerialize(std::vector<double> &x);
   std::vector<double> Serialize() const;

@@ -628,6 +628,18 @@ MC_result Generator::generate_batches(int n_batches)
   return result;
 }
 
+void Generator::external_batch() {
+    proc.reset_me2(evt);
+    int n_passed {0};
+    for (proc.reset(); proc.advance(evt, rng);) {
+      fill_momenta_and_apply_cuts(evt);
+      n_passed = evt.n_nonzero();
+      if (n_passed != 0) {
+        evaluate_points(evt);
+      }
+    }
+}
+
 double Generator::me2(const std::vector<Pepper::Vec4>& p)
 {
   detail::configure_momentum_storage(evt.host);

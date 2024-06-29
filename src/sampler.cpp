@@ -1,43 +1,57 @@
 #include "pepper/sampler.h"
 
 #include "citations.h"
+#include "generator.h"
+#include "kokkos.h"
+#include "mpi.h"
+#include "paths.h"
+#include "pdf_and_alpha_s.h"
+#include "print.h"
+#include "run_statistics.h"
+#include "settings.h"
+#include "timing.h"
 
-
-std::string Pepper::ExternalSampler::version()
+std::string Pepper::Python_Interface::version()
 {
   return Msg::version_string();
 }
 
-struct Pepper::ExternalSampler::Impl {
+struct Pepper::Python_Interface::Impl {
   Impl(int& _argc, char** _argv)
   {
-      MPI::initialise_and_register_finalise();
+      Mpi::initialise_and_register_finalise();
       Pepper_kokkos::initialise_and_register_finalise(_argc, _argv);
 
       run_settings.read(_argc, _argv);
       Msg::configure(run_settings);
 
       validate_and_sync_particle_properties_with_pdf_info(run_settings);
-      gen{run_settings, sm};
+      gen = std::make_unique<Generator>(run_settings, sm);
   }
 
-  Kokkos::View<double*> evaluate(const Kokkos::View<double**>& x)
+  template <typename MemSpace>
+  Kokkos::View<double*, MemSpace> evaluate(const Kokkos::View<double*, MemSpace>& rans)
   {
+    auto evt = gen->event_data();
+    evt.device._r = rans;
+    gen->external_batch();
+    return gen->event_data().device.me2;
   }
 
   int* argc;
   char** argv {nullptr};
   Settings run_settings;
   SM_parameters sm;
-  Generator gen;
+  std::unique_ptr<Generator> gen;
 };
 
-Pepper::ExternalSampler::ExternalSampler(int& argc, char** argv):
+Pepper::Python_Interface::Python_Interface(int& argc, char** argv):
   pimpl{std::make_unique<Impl>(argc, argv)}
 {
 }
 
-Kokkos::View<double*> Pepper::ExternalSampler::evaluate(const Kokkos::View<double**>& x)
+template <typename MemSpace>
+Kokkos::View<double*, MemSpace> Pepper::Python_Interface::evaluate(const Kokkos::View<double*, MemSpace>& x)
 {
   return pimpl->evaluate(x);
 }

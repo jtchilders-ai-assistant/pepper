@@ -13,3 +13,6 @@ include("${PEPPER_CMAKE_DIR}/Utilities/FixMacPortsKokkos.cmake")
 
 add_executable(using_pepper_as_a_library main.cpp)
 target_link_libraries(using_pepper_as_a_library Pepper::pepperlib Kokkos::kokkos)
+
+add_executable(pepper_with_custom_ran main_custom_ran.cpp)
+target_link_libraries(pepper_with_custom_ran Pepper::pepperlib Kokkos::kokkos)

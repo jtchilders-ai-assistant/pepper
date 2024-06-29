@@ -12,6 +12,8 @@
 #include "print.h"
 #include "timing.h"
 #include "t_channel_kernel.h"
+#include "dummy_sampler.h"
+#include "vegas.h"
 #include "utilities.h"
 
 T_channel::T_channel(const Flavour_process& proc, const Settings& s)
@@ -25,14 +27,6 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   Citations::register_citation("Chili", "Bothmann:2023siu");
   h_data() = s.cuts;
   Kokkos::deep_copy(d_data,h_data);
-
-  if(case_insensitive_equal(s.phase_space_settings.sampler, "Vegas") {
-    sampler = std::make_unique<Vegas>(n_random_numbers(), 100, 1);
-  } else if(case_insensitive_equal(s.phase_space_settings.sampler, "Python") {
-    sampler = std::make_unique<Python>(n_random_numbers());
-  } else {
-    throw std::invalid_argument {"Unknown sampler"};
-  }
   
   should_optimise = true;
   type = 1;
@@ -68,6 +62,14 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   Kokkos::resize(d_ms,ms.size());
   Kokkos::View<double*,Kokkos::HostSpace> h_ms(&ms[0],ms.size());
   Kokkos::deep_copy(d_ms,h_ms);
+
+  if(case_insensitive_equal(s.phase_space_settings.sampler, "Vegas")) {
+    sampler = std::make_unique<Vegas>(n_random_numbers(), 100, 1);
+  } else if(case_insensitive_equal(s.phase_space_settings.sampler, "Python")) {
+    sampler = std::make_unique<Pepper::DummySampler>();
+  } else {
+    throw std::invalid_argument {"Unknown sampler"};
+  }
 }
 
 void T_channel::fill_momenta_and_weights(Event_handle& evt) const

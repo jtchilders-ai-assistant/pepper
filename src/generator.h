@@ -45,6 +45,7 @@ public:
   Process& process_group() { return proc; }
   Helicity_configurations& helicity_configurations() { return hel_conf; }
   double me2(const std::vector<Pepper::Vec4>&);
+  void external_batch();
 
 private:
   // warm-up phase
