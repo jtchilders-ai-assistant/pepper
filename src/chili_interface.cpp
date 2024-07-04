@@ -313,14 +313,14 @@ void Chili::reset_rng()
 
 void Chili::write_to_cache(const std::string& procname)
 {
-  fs::path out_path {Paths::cache + "/Chili/"};
+  fs::path out_path {Paths::cache + "/chili/"};
   fs::create_directories({out_path});
   integrator.SaveAs(integrand, out_path.string() + procname + ".chili");
 }
 
 void Chili::read_from_cache(const std::string& procname)
 {
-  fs::path out_path {Paths::cache + "/Chili/"};
+  fs::path out_path {Paths::cache + "/chili/"};
   fs::create_directories({out_path});
   integrator.LoadFrom(integrand, out_path.string() + procname + ".chili");
 }
