@@ -8,6 +8,8 @@ set(DOI 10.48550/arXiv.2311.06198)
 set(PEPPER_INSPIRE_TEXKEY Bothmann:2023gew)
 set(RELEASE_DATE 2024-06-06)
 
+list(APPEND CMAKE_MESSAGE_CONTEXT "pepper")
+
 # options to disable optional external packages
 option(PEPPER_HepMC3_DISABLED "Disables HepMC3 support."         FALSE)
 option(PEPPER_HDF5_DISABLED   "Disables HDF5 support."           FALSE)
@@ -159,3 +161,5 @@ install(FILES
   )
 
 include(CMake/PrintSummary.cmake)
+
+list(POP_BACK CMAKE_MESSAGE_CONTEXT)
