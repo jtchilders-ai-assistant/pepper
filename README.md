@@ -63,7 +63,7 @@ Pepper tries to find the following external packages:
 - `HepMC3`
 - `HDF5`
 - `MPI`
-- `Chili`
+- `Chili` (as an external package; the internal basic implementation of the Chili phase space integrator is always available)
 - `LHAPDF`
 
 Use the following option to manually specify

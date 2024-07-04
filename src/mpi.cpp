@@ -35,7 +35,8 @@ void finalise()
 {
 #if MPI_FOUND
 #if CHILI_ENABLE_MPI
-  // finalise via Chili (implicitly via its MPI handler's dtor)
+  // finalise via the external Chili library (implicitly via its MPI handler's
+  // dtor)
 #else
   MPI_Finalize();
 #endif
@@ -46,7 +47,8 @@ void Mpi::initialise_and_register_finalise()
 {
 #if MPI_FOUND
 #if CHILI_ENABLE_MPI
-  // init via Chili (such that it can do its registration of MPI types)
+  // init via the external Chili library (such that it can do its registration
+  // of MPI types)
   auto& mpi = chili::MPIHandler::Instance();
   mpi.Init(0, NULL);
 #else

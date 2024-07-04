@@ -31,7 +31,7 @@ struct Phase_space_settings {
     double n_nonzero_min_growth_factor {1.0};
   };
 
-  std::string generator {"Rambo"};
+  std::string generator {"Basic Chili"};
   Chili_settings generator_settings;
   bool write_cached_results {true};
   bool use_cached_results_if_possible {true};

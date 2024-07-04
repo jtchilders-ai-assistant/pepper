@@ -11,6 +11,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - [main] Always disable VCL support, since trying to enable it currently causes
   compilation issues.
+- Increase required CMake version to 3.19.0 to avoid reported issues with
+  versions 3.17 and 3.18. Thanks to @dakonst. (!139)
+
+### Removed
+
+- Remove the chili_integration.ini example, since it did not contribute much.
+  In the end, it comes down to changing the `phase_space.generator` setting.
+
+### Changed
+
+- Change the default phase-space generator to the internal "Basic Chili"
+  implementation and use "Basic Chili" instead of "Chili(basic)" to refer to
+  it (the old name can still be used, but the new one is preferred).
 
 ## [1.1.1-kokkos] [1.1.1-native] - 2024-06-06
 
