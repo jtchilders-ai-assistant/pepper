@@ -14,8 +14,9 @@ namespace Pepper {
 class Python_Interface {
 public:
   Python_Interface(int& argc, char** argv);
-  template<typename MemSpace>
-  Kokkos::View<double*, MemSpace> evaluate(const Kokkos::View<double*, MemSpace>& x);
+  ~Python_Interface();
+  template<typename MemSpace, typename MemTrait>
+  Kokkos::View<double*, MemSpace> evaluate(const Kokkos::View<double*, MemSpace, MemTrait>& x);
   std::string version();
 
 private:

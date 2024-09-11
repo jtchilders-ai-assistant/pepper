@@ -1,0 +1,88 @@
+#include <pybind11/pybind11.h>
+#include <pybind11/stl.h>  // For std::vector binding
+#include "pepper/sampler.h"
+#include "Kokkos_Core.hpp"
+#include <iostream>
+
+namespace py = pybind11;
+using namespace Pepper;
+
+struct TensorData {
+    uintptr_t data_ptr;
+    std::size_t size;
+};
+
+void processRng(Python_Interface& self, TensorData& input, TensorData& output) {
+
+    double* actual_input_ptr = reinterpret_cast<double*>(input.data_ptr);
+    double* actual_output_ptr = reinterpret_cast<double*>(output.data_ptr);
+
+    // access tensor data
+    Kokkos::View<double*, Kokkos::DefaultExecutionSpace, Kokkos::MemoryTraits<Kokkos::Unmanaged>> input_view(actual_input_ptr, input.size);
+    Kokkos::View<double*, Kokkos::DefaultExecutionSpace, Kokkos::MemoryTraits<Kokkos::Unmanaged>> output_view(actual_output_ptr, output.size);
+
+    std::cout << "input_view:" << std::endl;
+    Kokkos::parallel_for("scale_data", input_view.extent(0), [=] __device__(const int i) {
+        printf("thread %d %g \n", i, input_view(i));
+    });
+
+  // compile-time unmanaged
+    Kokkos::View<double*, Kokkos::DefaultExecutionSpace, Kokkos::MemoryTraits<Kokkos::Unmanaged>> u_result(self.evaluate(input_view));
+
+    std::cout << "u_result:" << std::endl;
+    Kokkos::parallel_for("scale_data", u_result.extent(0), [=] __device__(const int i) {
+        printf("thread %d %g \n", i, u_result(i));
+    });
+
+    // Pytorch tensor be the result
+    Kokkos::deep_copy(output_view, u_result);
+
+    std::cout << "output_view:" << std::endl;
+    Kokkos::parallel_for("scale_data", output_view.extent(0)-1, [=] __device__(const int i) {
+        printf("thread %d %g \n", i, output_view(i));
+    });
+}
+
+Python_Interface* createSettings(std::vector<std::string> args) {
+    std::vector<char*> cstrs;
+    cstrs.reserve(args.size());
+    for (std::string& s : args) {
+        // Allocate memory for each argument's char*
+        char* cstr = new char[s.size() + 1]; // +1 for null terminator
+        std::strcpy(cstr, s.c_str());
+        cstrs.push_back(cstr);
+    }
+
+    // Create Python_Interface instance
+    int size = static_cast<int>(cstrs.size());
+    int& argc = size;
+
+    Python_Interface* obj = new Python_Interface(argc, cstrs.data());
+
+    // Free allocated memory for char*
+    for (char* cstr : cstrs) {
+        delete[] cstr;
+    }
+
+    return obj;
+}
+
+PYBIND11_MODULE(sampex, m) {
+    m.doc() = "Python bindings for sampler.h";
+
+    // Bind Python_Interface class
+    py::class_<Python_Interface>(m, "Python_Interface")
+        .def(py::init([](std::vector<std::string> args) {
+            return createSettings(args);
+        }))
+        .def("eval", [](Python_Interface &self, TensorData& input, TensorData& output){
+            return processRng(self, input, output);
+        })
+        .def("version", &Python_Interface::version);
+
+    // Register the TensorData structure
+    py::class_<TensorData>(m, "TensorData")
+        .def(py::init<>())  // Default constructor
+        .def_readwrite("data_ptr", &TensorData::data_ptr, "Device pointer to the data")
+        .def_readwrite("size", &TensorData::size, "Size of the data array");
+}

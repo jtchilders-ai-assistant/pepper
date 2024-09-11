@@ -9,12 +9,13 @@ set(PEPPER_INSPIRE_TEXKEY Bothmann:2023gew)
 set(RELEASE_DATE 2023-11-26)
 
 # options to disable optional external packages
-option(PEPPER_HepMC3_DISABLED "Disables HepMC3 support." FALSE)
-option(PEPPER_HDF5_DISABLED   "Disables HDF5 support."   FALSE)
-option(PEPPER_MPI_DISABLED    "Disables MPI support."    FALSE)
-option(PEPPER_Chili_DISABLED  "Disables Chili support."  FALSE)
-option(PEPPER_LHAPDF_DISABLED "Disables LHAPDF support." FALSE)
-option(PEPPER_VCL_DISABLED    "Disables VCL support."    FALSE)
+option(PEPPER_HepMC3_DISABLED       "Disables HepMC3 support."        FALSE)
+option(PEPPER_HDF5_DISABLED         "Disables HDF5 support."          FALSE)
+option(PEPPER_MPI_DISABLED          "Disables MPI support."           FALSE)
+option(PEPPER_Chili_DISABLED        "Disables Chili support."         FALSE)
+option(PEPPER_LHAPDF_DISABLED       "Disables LHAPDF support."        FALSE)
+option(PEPPER_VCL_DISABLED          "Disables VCL support."           FALSE)
+option(PEPPER_PYBIND11_DISABLED     "Disables Pybind11 support."      FALSE)
 
 # options to disable optional targets
 option(PEPPER_DOCUMENTATION_DISABLED "Disables all documentation."      FALSE)
@@ -64,6 +65,7 @@ include(CMake/EnableCppCheck.cmake)
 include(CMake/EnableCppTidy.cmake)
 include(CMake/EnableLHAPDF.cmake)
 include(CMake/EnableVCL.cmake)
+include(CMake/EnablePybind11.cmake)
 
 include_directories(.)
 include_directories(BEFORE SYSTEM src/boost)
@@ -112,6 +114,8 @@ if(NOT PEPPER_DOCUMENTATION_DISABLED)
   add_subdirectory(docs)
 endif()
 add_subdirectory(examples)
+
+add_subdirectory(pyper)
 
 # the RPATH to be used when installing, but only if it's not a system directory,
 # cf. https://gitlab.kitware.com/cmake/community/-/wikis/doc/cmake/RPATH-handling

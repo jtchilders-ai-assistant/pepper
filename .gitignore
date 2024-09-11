@@ -21,3 +21,4 @@ vegas.txt
 *.pptx
 *.gif
 *.pdf
+__pycache__

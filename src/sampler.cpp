@@ -29,8 +29,8 @@ struct Pepper::Python_Interface::Impl {
       gen = std::make_unique<Generator>(run_settings, sm);
   }
 
-  template <typename MemSpace>
-  Kokkos::View<double*, MemSpace> evaluate(const Kokkos::View<double*, MemSpace>& rans)
+  template <typename MemSpace, typename MemTrait>
+  Kokkos::View<double*, MemSpace> evaluate(const Kokkos::View<double*, MemSpace, MemTrait>& rans)
   {
     auto evt = gen->event_data();
     evt.device._r = rans;
@@ -50,8 +50,14 @@ Pepper::Python_Interface::Python_Interface(int& argc, char** argv):
 {
 }
 
-template <typename MemSpace>
-Kokkos::View<double*, MemSpace> Pepper::Python_Interface::evaluate(const Kokkos::View<double*, MemSpace>& x)
+Pepper::Python_Interface::~Python_Interface() = default;
+
+template <typename MemSpace, typename MemTrait>
+Kokkos::View<double*, MemSpace> Pepper::Python_Interface::evaluate(const Kokkos::View<double*, MemSpace, MemTrait>& x)
 {
   return pimpl->evaluate(x);
 }
+
+template Kokkos::View<double*, Kokkos::DefaultExecutionSpace>
+  Pepper::Python_Interface::evaluate<Kokkos::DefaultExecutionSpace>
+    (const Kokkos::View<double*, Kokkos::DefaultExecutionSpace, Kokkos::MemoryTraits<Kokkos::Unmanaged>> &x);
