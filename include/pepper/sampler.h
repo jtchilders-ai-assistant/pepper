@@ -18,10 +18,14 @@ public:
   template<typename MemSpace, typename MemTrait>
   Kokkos::View<double*, MemSpace> evaluate(const Kokkos::View<double*, MemSpace, MemTrait>& x);
   std::string version();
+  int random_numbers_per_batch() const { return rn_per_batch; }
+  int batch_size() const { return data_batch_size; }
 
 private:
   struct Impl;
   std::unique_ptr<Impl> pimpl;
+  int rn_per_batch = 0;
+  int data_batch_size = 0;
 };
 
 } // namespace Pepper

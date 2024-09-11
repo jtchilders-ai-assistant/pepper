@@ -78,7 +78,9 @@ PYBIND11_MODULE(sampex, m) {
         .def("eval", [](Python_Interface &self, TensorData& input, TensorData& output){
             return processRng(self, input, output);
         })
-        .def("version", &Python_Interface::version);
+        .def("version", &Python_Interface::version)
+        .def("random_numbers_per_batch", &Python_Interface::random_numbers_per_batch)
+        .def("batch_size", &Python_Interface::batch_size);
 
     // Register the TensorData structure
     py::class_<TensorData>(m, "TensorData")

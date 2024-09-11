@@ -24,6 +24,14 @@ def evaluate(rns):
 
     return result
 
+def random_numbers_per_batch():
+    global pyi
+    return pyi.random_numbers_per_batch()
+
+def batch_size():
+    global pyi
+    return pyi.batch_size()
+
 def version():
     global pyi
 

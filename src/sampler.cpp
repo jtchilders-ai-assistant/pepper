@@ -48,6 +48,9 @@ struct Pepper::Python_Interface::Impl {
 Pepper::Python_Interface::Python_Interface(int& argc, char** argv):
   pimpl{std::make_unique<Impl>(argc, argv)}
 {
+  auto evt = pimpl->gen->event_data();
+  rn_per_batch = evt.device._r.extent(0);
+  data_batch_size = evt.device.batch_size;
 }
 
 Pepper::Python_Interface::~Python_Interface() = default;
