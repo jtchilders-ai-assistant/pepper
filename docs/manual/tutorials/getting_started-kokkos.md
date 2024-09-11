@@ -40,7 +40,10 @@ cmake -S . -B build/$ARCH_FLAG \
       -DCMAKE_BUILD_TYPE=Release \
       -DKokkos_ENABLE_CUDA=On -D$ARCH_FLAG=On \
       -DKokkos_ENABLE_CUDA_LAMBDA=On \
-      -DKokkos_ENABLE_CUDA_CONSTEXPR=On
+      -DKokkos_ENABLE_CUDA_CONSTEXPR=On \
+      -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+      -DBUILD_SHARED_LIBS=ON
+
 cmake --build build/$ARCH_FLAG -j --target install
 
 # exporting this variable allows Pepper's configuration to find Kokkos
@@ -99,7 +102,9 @@ cmake -S . -B build/$ARCH_FLAG \
       -DCMAKE_INSTALL_PREFIX="$KOKKOS_ROOT" \
       -DCMAKE_BUILD_TYPE=Release \
       -DKokkos_ENABLE_HIP=On -D$ARCH_FLAG=On \
-      -DCMAKE_CXX_COMPILER=$(which hpcc)
+      -DCMAKE_CXX_COMPILER=$(which hpcc) \
+      -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+      -DBUILD_SHARED_LIBS=ON
 cmake --build build/$ARCH_FLAG -j --target install
 
 # exporting this variable allows Pepper's configuration to find Kokkos
@@ -220,6 +225,10 @@ Alternatively, the standalone Chili library can be used
 as an external generator.
 Let us know if you need installation instructions for using Chili with Pepper.
 
+### PyBind11
+
+Pepper has a pybind11 interface that allows users to make calls into the library from Python. For the python interface to be built, simply build Pepper with a python installation included in the environment which has pybind11 installed. Pybind11 is easy to install using `python -m pip install "pybind11[global]"`. Note the `[global]` piece is important because it installs the development header needed for compilation. 
+
 ## Building Pepper
 
 Finally, with the above dependencies in place,
@@ -233,11 +242,13 @@ cd pepper
 
 PEPPER_ROOT="$HOME/.opt/pepper-$ARCH_FLAG"
 
-cmake -S . -B build/kokkos-$ARCH_FLAG -DCMAKE_INSTALL_PREFIX="$PEPPER_ROOT"
+cmake -S . -B build/kokkos-$ARCH_FLAG -DCMAKE_INSTALL_PREFIX="$PEPPER_ROOT" -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DBUILD_SHARED_LIBS=ON -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF
 cmake --build build/kokkos-$ARCH_FLAG -j --target install
 
 PATH="$PEPPER_ROOT/bin:$PATH"
 ```
+
+NOTE: `-DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF` is included for the moment because without disabling `-flto` one gets linking collisions due to doubly defined symbols. 
 
 You should now be able to run Pepper, and e.g. display its help using
 

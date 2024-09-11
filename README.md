@@ -65,6 +65,7 @@ Pepper tries to find the following external packages:
 - `MPI`
 - `Chili`
 - `LHAPDF`
+- `pybind11`
 
 Use the following option to manually specify
 the location of a package,
