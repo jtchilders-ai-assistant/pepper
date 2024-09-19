@@ -15,7 +15,7 @@ def evaluate(rns):
     data.size = rns.size(0)
     
     # using ones for debug reasons as kokkos inits views to 0
-    result = torch.ones(data.size, device=rns.device, dtype=rns.dtype)
+    result = torch.ones(pyi.batch_size(), device=rns.device, dtype=rns.dtype)
     res = sampex.TensorData()
     res.data_ptr = result.data_ptr()
     res.size = result.size(0)

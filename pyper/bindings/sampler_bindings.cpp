@@ -17,30 +17,30 @@ void processRng(Python_Interface& self, TensorData& input, TensorData& output) {
     double* actual_input_ptr = reinterpret_cast<double*>(input.data_ptr);
     double* actual_output_ptr = reinterpret_cast<double*>(output.data_ptr);
 
-    // access tensor data
+    // access tensor data from pytorch
     Kokkos::View<double*, Kokkos::DefaultExecutionSpace, Kokkos::MemoryTraits<Kokkos::Unmanaged>> input_view(actual_input_ptr, input.size);
     Kokkos::View<double*, Kokkos::DefaultExecutionSpace, Kokkos::MemoryTraits<Kokkos::Unmanaged>> output_view(actual_output_ptr, output.size);
 
-    std::cout << "input_view:" << std::endl;
-    Kokkos::parallel_for("scale_data", input_view.extent(0), [=] __device__(const int i) {
-        printf("thread %d %g \n", i, input_view(i));
+    // print input on device
+    Kokkos::parallel_for("input",input_view.extent(0), KOKKOS_LAMBDA (int i) {
+        // only first, last, and fourth elements will be printed
+        if (i == 0 || i == input_view.extent(0) - 1 || i == 3)
+            printf("i = %d, input = %f\n", i, input_view(i));
     });
 
-  // compile-time unmanaged
+    // run evaluate function
     Kokkos::View<double*, Kokkos::DefaultExecutionSpace, Kokkos::MemoryTraits<Kokkos::Unmanaged>> u_result(self.evaluate(input_view));
 
-    std::cout << "u_result:" << std::endl;
-    Kokkos::parallel_for("scale_data", u_result.extent(0), [=] __device__(const int i) {
-        printf("thread %d %g \n", i, u_result(i));
+    // print result on device
+    Kokkos::parallel_for("output",u_result.extent(0), KOKKOS_LAMBDA (int i) {
+        // only first, last, and fourth elements will be printed
+        if (i == 0 || i == u_result.extent(0) - 1 || i == 3)
+            printf("i = %d, result = %f\n", i, u_result(i));
     });
 
     // Pytorch tensor be the result
     Kokkos::deep_copy(output_view, u_result);
 
-    std::cout << "output_view:" << std::endl;
-    Kokkos::parallel_for("scale_data", output_view.extent(0)-1, [=] __device__(const int i) {
-        printf("thread %d %g \n", i, output_view(i));
-    });
 }
 
 Python_Interface* createSettings(std::vector<std::string> args) {
