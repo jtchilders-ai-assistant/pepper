@@ -109,7 +109,7 @@ HDF5_VERSION=1_14_2
 FORM_VERSION=v4.3.1
 
 # PEPPER Related settings
-PEPPER_VERSION=main
+PEPPER_VERSION=41-add-api-for-ml-applications
 
 
 
@@ -162,6 +162,21 @@ echo Installing Kokkos ARCH=$KOKKOS_ARCH_FLAG
 if [ ! -f "$KOKKOS_INSTALL_DIR/lib64/libkokkoscore.a" ]; then
    echo Installing Kokkos=$INSTALL_DIR
    {  
+
+      # patch kokkos
+      wget https://raw.githubusercontent.com/jtchilders/python_kokkos_tests/main/extern/kokkos_4_3_00.patch
+      # apply patch
+      git apply kokkos_4_3_00.patch
+
+      echo Kokkos CMAKE command:
+      echo cmake -S . -B $KOKKOS_BUILD_DIR \
+      -DCMAKE_INSTALL_PREFIX=$KOKKOS_INSTALL_DIR \
+      -DCMAKE_BUILD_TYPE=$KOKKOS_BUILD \
+      -DCMAKE_CXX_STANDARD=17 \
+      -D$KOKKOS_ARCH_FLAG=ON \
+      -D$KOKKOS_ENABLED=ON \
+      $EXTRA_FLAGS
+
       cmake -S . -B $KOKKOS_BUILD_DIR \
       -DCMAKE_INSTALL_PREFIX=$KOKKOS_INSTALL_DIR \
       -DCMAKE_BUILD_TYPE=$KOKKOS_BUILD \
@@ -366,7 +381,7 @@ PEPPER_DIR="$TARGET_DIR/pepper"
 PEPPER_BUILD_DIR="$PEPPER_DIR/$BUILD_DIR"
 PEPPER_INSTALL_DIR="$INSTALL_DIR"
 
-ensure_dir "$PEPPER_DIR" https://gitlab.com/spice-mc/pepper.git "41-add-api-for-ml-applications"
+ensure_dir "$PEPPER_DIR" https://gitlab.com/spice-mc/pepper.git "$PEPPER_VERSION" 1> $LOGDIR/pepper_git.stdout.txt 2> $LOGDIR/pepper_git.stderr.txt
 
 cd $PEPPER_DIR
 
@@ -374,6 +389,16 @@ if [ ! -f "$PEPPER_INSTALL_DIR/bin/pepper" ]; then
    echo Installing pepper $PEPPER_INSTALL_DIR
    {
       sed -i 's\option(BUILD_SHARED_LIBS "Build using shared libraries" ON)\\g' src/CMakeLists.txt
+
+      echo PEPPER CMAKE command:
+      echo cmake -S . -B $PEPPER_BUILD_DIR \
+         -DCMAKE_INSTALL_PREFIX=$PEPPER_INSTALL_DIR \
+         -DCMAKE_BUILD_TYPE=$KOKKOS_BUILD \
+         -DCMAKE_CXX_COMPILER=$CXX \
+         -DPEPPER_VCL_DISABLED=1 \
+         $EXTRA_FLAGS \
+         "${CRAY_EXTRA_FLAGS[@]}"
+
       cmake -S . -B $PEPPER_BUILD_DIR \
          -DCMAKE_INSTALL_PREFIX=$PEPPER_INSTALL_DIR \
          -DCMAKE_BUILD_TYPE=$KOKKOS_BUILD \
