@@ -32,8 +32,9 @@ struct Pepper::Python_Interface::Impl {
   template <typename MemSpace, typename MemTrait>
   Kokkos::View<double*, MemSpace> evaluate(const Kokkos::View<double*, MemSpace, MemTrait>& rans)
   {
-    auto evt = gen->event_data();
-    evt.device._r = rans;
+    auto &evt = gen->event_data();
+    // TODO: Figure out how to remove this copy
+    Kokkos::deep_copy(evt.device._r, rans);
     gen->external_batch();
     return gen->event_data().device.me2;
   }
@@ -50,7 +51,7 @@ Pepper::Python_Interface::Python_Interface(int& argc, char** argv):
 {
   auto evt = pimpl->gen->event_data();
   rn_per_batch = evt.device._r.extent(0);
-  data_batch_size = evt.device.batch_size;
+  data_batch_size = pimpl->run_settings.batch_size;
 }
 
 Pepper::Python_Interface::~Python_Interface() = default;
