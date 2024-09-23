@@ -634,6 +634,7 @@ void Generator::external_batch() {
     for (proc.reset(); proc.advance(evt, rng);) {
       fill_momenta_and_apply_cuts(evt);
       n_passed = evt.n_nonzero();
+      DEBUG("Number of events passed: ", n_passed);
       if (n_passed != 0) {
         evaluate_points(evt);
       }
