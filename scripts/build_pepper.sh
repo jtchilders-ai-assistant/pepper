@@ -175,7 +175,9 @@ if [ ! -f "$KOKKOS_INSTALL_DIR/lib64/libkokkoscore.a" ]; then
       -DCMAKE_CXX_STANDARD=17 \
       -D$KOKKOS_ARCH_FLAG=ON \
       -D$KOKKOS_ENABLED=ON \
-      $EXTRA_FLAGS
+      $EXTRA_FLAGS \
+      -DCMAKE_CXX_COMPILER=$CXX \
+      -DCMAKE_C_COMPILER=$CC
 
       cmake -S . -B $KOKKOS_BUILD_DIR \
       -DCMAKE_INSTALL_PREFIX=$KOKKOS_INSTALL_DIR \
@@ -183,7 +185,9 @@ if [ ! -f "$KOKKOS_INSTALL_DIR/lib64/libkokkoscore.a" ]; then
       -DCMAKE_CXX_STANDARD=17 \
       -D$KOKKOS_ARCH_FLAG=ON \
       -D$KOKKOS_ENABLED=ON \
-      $EXTRA_FLAGS
+      $EXTRA_FLAGS \
+      -DCMAKE_CXX_COMPILER=$CXX \
+      -DCMAKE_C_COMPILER=$CC
       check_exit_status "kokkos cmake"
       
       make -C $KOKKOS_BUILD_DIR -j install
