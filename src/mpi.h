@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
+// Copyright (C) 2024 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -31,15 +31,36 @@ inline bool is_main_rank() { return rank() == main_rank; };
 inline bool is_worker_rank() { return !is_main_rank(); };
 inline bool has_workers() { return n_ranks() > 1; }
 
-inline void barrier() {
+inline void barrier()
+{
 #if MPI_FOUND
   MPI_Barrier(MPI_COMM_WORLD);
 #endif
 }
 
+inline void abort()
+{
+#if MPI_FOUND
+  MPI_Abort(MPI_COMM_WORLD, 1);
+#else
+  abort();
+#endif
+}
+
+
 void cast_d(double&);
 void cast_i(int&);
+void cast_b(bool&);
 void cast_d(std::vector<double>&);
+void cast_i(std::vector<int>&);
+template <size_t N> void cast_i(std::array<int, N>& a)
+{
+#if MPI_FOUND
+  MPI_Bcast(&a, N, MPI_INT, Mpi::main_rank, MPI_COMM_WORLD);
+#else
+  (void)a;
+#endif
+}
 void max_d(double&);
 bool equal_i(int);
 
