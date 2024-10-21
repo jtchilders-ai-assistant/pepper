@@ -25,6 +25,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   implementation and use "Basic Chili" instead of "Chili(basic)" to refer to
   it (the old name can still be used, but the new one is preferred).
 
+### Performance
+
+- Only generate and read in colour factor files on the main MPI node. The
+  results are then broadcasted to the other nodes. This should reduce filesystem
+  I/O on large HPC systems.
+
 ## [1.1.1-kokkos] [1.1.1-native] - 2024-06-06
 
 ### Added
