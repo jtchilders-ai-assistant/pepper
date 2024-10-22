@@ -3,6 +3,7 @@
 #include "tests.h"
 #include "src/kokkos.h"
 #include "src/mpi.h"
+#include "src/system.h"
 
 // Cf.
 // https://github.com/doctest/doctest/blob/master/doc/markdown/commandline.md
@@ -24,14 +25,17 @@ public:
 int main(int argc, char** argv)
 {
   Mpi::initialise_and_register_finalise();
-  Pepper_kokkos::initialise_and_register_finalise(argc, argv);
   doctest::Context context(argc, argv);
   dt_removed args(argv);
   settings.msg_verbosity = Msg::Verbosity::warn;
   settings.process_specs = {"d u -> d u"};
   settings.read(args.argc(), args.argv());
   Msg::configure(settings);
-  // cuda_set_device(settings.device_id);
+  if (settings.device_id != -1) {
+    set_environment_variable("KOKKOS_DEVICE_ID",
+                             std::to_string(settings.device_id));
+  }
+  Pepper_kokkos::initialise_and_register_finalise(argc, argv);
   const int result {context.run()};
   return result;
 }

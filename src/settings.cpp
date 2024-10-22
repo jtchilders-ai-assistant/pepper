@@ -40,7 +40,7 @@ Settings::Settings()
     data_path = fs::path {PEPPER_BUILD_DATADIR};
   }
   data_path = get_environment_variable("PEPPER_DATA_PATH", data_path);
-  device_id = std::stoi(get_environment_variable("PEPPER_DEVICE_ID", "0"));
+  device_id = std::stoi(get_environment_variable("PEPPER_DEVICE_ID", "-1"));
 }
 
 void Settings::read(int argc, char** argv, const std::string& argprefix)
@@ -148,7 +148,13 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
 
   // parse command line arguments
   try {
-    parser.parse_args(argc, argv);
+    auto unknown_args = parser.parse_known_args(argc, argv);
+    for (const auto& arg : unknown_args) {
+      static const std::string kokkos_prefix {"--kokkos-"};
+      if (arg.compare(0, kokkos_prefix.size(), kokkos_prefix) != 0) {
+        throw std::runtime_error("Unknown argument: " + arg);
+      }
+    }
   }
   catch (const std::runtime_error& err) {
     ERROR(err.what());

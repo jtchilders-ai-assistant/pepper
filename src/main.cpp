@@ -14,6 +14,7 @@
 #include "run_statistics.h"
 #include "settings.h"
 #include "sm.h"
+#include "system.h"
 #include "timing.h"
 #include <cstdlib>
 #include <fstream>
@@ -55,13 +56,16 @@ void run_generator(Settings& s)
 int main(int argc, char* argv[])
 {
   Mpi::initialise_and_register_finalise();
-  Pepper_kokkos::initialise_and_register_finalise(argc, argv);
   Timing::initialise();
   Timer timer;
 
   Settings s;
   s.read(argc, argv);
   Msg::configure(s);
+  if (s.device_id != -1) {
+    set_environment_variable("KOKKOS_DEVICE_ID", std::to_string(s.device_id));
+  }
+  Pepper_kokkos::initialise_and_register_finalise(argc, argv);
 
   if (Mpi::is_main_rank())
     Msg::print_banner();
