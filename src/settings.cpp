@@ -165,7 +165,7 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
       ini_file = std::make_shared<mINI::INIFile>(ini_path);
     }
     else if (parser.runcard_path_is_used()) {
-      ERROR("There is not file at the given runcard path `", ini_path, "'.");
+      ERROR("There is no file at the given runcard path `", ini_path, "'.");
       std::exit(1);
     }
     else {
