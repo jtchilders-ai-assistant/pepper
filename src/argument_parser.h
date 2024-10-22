@@ -65,6 +65,12 @@ public:
     parser.parse_args(argc, argv);
   }
 
+  // NOLINTNEXTLINE(cppcoreguidelines-avoid-c-arrays)
+  std::vector<std::string> parse_known_args(int argc, const char* const argv[])
+  {
+    return parser.parse_known_args(argc, argv);
+  }
+
   template <typename T = std::string> T get(std::string_view arg_name) const
   {
     return parser.get<T>(prefixed_argument(arg_name));
