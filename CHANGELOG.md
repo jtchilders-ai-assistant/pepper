@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   compilation issues.
 - Increase required CMake version to 3.19.0 to avoid reported issues with
   versions 3.17 and 3.18. Thanks to @dakonst. (!139)
+- [main] Make sure that Kokkos picks up Pepper's device_id setting. (!143)
 
 ### Removed
 
@@ -24,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Change the default phase-space generator to the internal "Basic Chili"
   implementation and use "Basic Chili" instead of "Chili(basic)" to refer to
   it (the old name can still be used, but the new one is preferred).
+- Change setting name device|--device -> device_id|--device-id
 
 ### Performance
 
