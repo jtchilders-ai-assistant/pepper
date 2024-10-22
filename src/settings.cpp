@@ -93,8 +93,10 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
   parser.add_argument("--color")
       .help("always use colored output")
       .implicit_value(true);
-  parser.add_argument("-D", "--device")
+  auto& device_id_arg =
+  parser.add_argument("-D", "--device-id")
       .help("select GPU device ID");
+  parser.add_hidden_alias_for(device_id_arg, "--device");
   parser.add_argument("-s", "--seed")
       .help("select random generator seed (offset)");
   parser.add_argument("-e", "--collision-energy")
@@ -217,8 +219,8 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
     ERROR("Only one of --color or --no-color may be used.");
     print_help_and_exit_with_error(parser);
   }
-  if (auto fn = parser.present("--device")) {
-    ini_structure["main"]["device"] = *fn;
+  if (auto fn = parser.present("--device-id")) {
+    ini_structure["main"]["device_id"] = *fn;
   }
   if (auto fn = parser.present("--seed")) {
     ini_structure["main"]["seed"] = *fn;
@@ -309,7 +311,7 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
           msg_verbosity = Msg::to_verbosity(value);
         else if (key == "color")
           msg_colourfulness = Msg::to_colourfulness(value);
-        else if (key == "device")
+        else if (key == "device_id" || key == "device")
           device_id = std::stoi(value);
         else if (key == "seed")
           seed_offset = std::stoi(value);
