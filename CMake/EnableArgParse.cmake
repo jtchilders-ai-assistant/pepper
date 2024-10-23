@@ -1,3 +1,8 @@
+option(ARGPARSE_INSTALL "Include an install target" Off)
+option(ARGPARSE_BUILD_TESTS "Build tests" Off)
+option(ARGPARSE_BUILD_SAMPLES "Build samples" Off)
+mark_as_advanced(ARGPARSE_INSTALL ARGPARSE_BUILD_TESTS ARGPARSE_BUILD_SAMPLES)
+
 FetchContent_Declare(
   argparse
   GIT_REPOSITORY https://github.com/p-ranav/argparse.git
