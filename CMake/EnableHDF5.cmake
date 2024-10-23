@@ -19,6 +19,14 @@ if (NOT PEPPER_HDF5_DISABLED)
       highfive
       GIT_REPOSITORY https://github.com/BlueBrain/HighFive.git
       GIT_TAG v2.6.2
+      # apply patch to fix a CMake deprecation warning for the old minimum
+      # version requirement used by HighFive v2.6; we simply replace it with
+      # our own more recent version requirement
+      PATCH_COMMAND git apply "${CMAKE_CURRENT_SOURCE_DIR}/CMake/HDF5-cmake-deprecation.patch"
+      # use UPDATE_DISCONNECTED to prevent the patch from being applied (and
+      # then fail) again under certain conditions, see
+      # https://stackoverflow.com/questions/73718516/modifying-or-injecting-headers-after-fetching-a-git-repo-using-fetchcontent
+      UPDATE_DISCONNECTED On
       )
     # WORKAROUND: Use the following instead of FetchContent_MakeAvailable,
     # because EXCLUDE_FROM_ALL needs to be added via an explicit call to
