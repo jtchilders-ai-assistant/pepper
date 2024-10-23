@@ -67,7 +67,7 @@ high-energy physics collider such as the LHC.
 * `--color`:
   Always enable the using colors in the output.
 
-* `-D`, `--device` <device_uid>:
+* `-D`, `--device-id` <device_uid>:
   Select the GPU with the given <device_uid>.
   This is ignored when pepper(1) is configured without GPU support.
   Defaults to "0".

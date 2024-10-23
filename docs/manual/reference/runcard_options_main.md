@@ -34,8 +34,8 @@ Available options are:
 - `color`: The colourfulness of Pepper's output.
   - Default: `automatic`
   - Options: `automatic`, `always`, `never`
-- `device`: The device ID when running on machines equipped with multiple CUDA devices.
-  - Default: `0`
+- `device_id`: The device ID when running on machines equipped with multiple CUDA devices.
+  - Default: `-1`
 - `seed`: The random seed used in the simulation.
   (Or rather, the offset from the internally used default random seed.)
   - Default: `0`

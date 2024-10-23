@@ -40,7 +40,7 @@ Settings::Settings()
     data_path = fs::path {PEPPER_BUILD_DATADIR};
   }
   data_path = get_environment_variable("PEPPER_DATA_PATH", data_path);
-  device_id = std::stoi(get_environment_variable("PEPPER_DEVICE_ID", "0"));
+  device_id = std::stoi(get_environment_variable("PEPPER_DEVICE_ID", "-1"));
 }
 
 void Settings::read(int argc, char** argv, const std::string& argprefix)
@@ -93,8 +93,10 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
   parser.add_argument("--color")
       .help("always use colored output")
       .implicit_value(true);
-  parser.add_argument("-D", "--device")
+  auto& device_id_arg =
+  parser.add_argument("-D", "--device-id")
       .help("select GPU device ID");
+  parser.add_hidden_alias_for(device_id_arg, "--device");
   parser.add_argument("-s", "--seed")
       .help("select random generator seed (offset)");
   parser.add_argument("-e", "--collision-energy")
@@ -146,7 +148,13 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
 
   // parse command line arguments
   try {
-    parser.parse_args(argc, argv);
+    auto unknown_args = parser.parse_known_args(argc, argv);
+    for (const auto& arg : unknown_args) {
+      static const std::string kokkos_prefix {"--kokkos-"};
+      if (arg.compare(0, kokkos_prefix.size(), kokkos_prefix) != 0) {
+        throw std::runtime_error("Unknown argument: " + arg);
+      }
+    }
   }
   catch (const std::runtime_error& err) {
     ERROR(err.what());
@@ -163,7 +171,7 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
       ini_file = std::make_shared<mINI::INIFile>(ini_path);
     }
     else if (parser.runcard_path_is_used()) {
-      ERROR("There is not file at the given runcard path `", ini_path, "'.");
+      ERROR("There is no file at the given runcard path `", ini_path, "'.");
       std::exit(1);
     }
     else {
@@ -217,8 +225,8 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
     ERROR("Only one of --color or --no-color may be used.");
     print_help_and_exit_with_error(parser);
   }
-  if (auto fn = parser.present("--device")) {
-    ini_structure["main"]["device"] = *fn;
+  if (auto fn = parser.present("--device-id")) {
+    ini_structure["main"]["device_id"] = *fn;
   }
   if (auto fn = parser.present("--seed")) {
     ini_structure["main"]["seed"] = *fn;
@@ -309,7 +317,7 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
           msg_verbosity = Msg::to_verbosity(value);
         else if (key == "color")
           msg_colourfulness = Msg::to_colourfulness(value);
-        else if (key == "device")
+        else if (key == "device_id" || key == "device")
           device_id = std::stoi(value);
         else if (key == "seed")
           seed_offset = std::stoi(value);

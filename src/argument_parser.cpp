@@ -19,11 +19,6 @@ Argument_parser::Argument_parser(std::string program_name, std::string _prefix)
       .help("show help message and exit")
       .implicit_value(true);
 
-  // we do not want to apply our prefix to the already prefix --kokkos-help
-  parser.add_argument("--kokkos-help")
-      .help("show Kokkos help message and exit")
-      .implicit_value(true);
-
   add_argument("-v", "--version")
       .action([&](const std::string&) {
         if (Mpi::is_main_rank())

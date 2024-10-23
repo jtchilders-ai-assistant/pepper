@@ -13,6 +13,7 @@
 #include "print.h"
 #include "run_statistics.h"
 #include "settings.h"
+#include "system.h"
 #include "timing.h"
 
 std::unique_ptr<Generator> generator;
@@ -88,8 +89,6 @@ void Pepper::initialize(Initialization_settings& init_settings)
 {
   // TODO: Reduce duplication between this and main & test/main
   Mpi::initialise_and_register_finalise();
-  Pepper_kokkos::initialise_and_register_finalise(init_settings.argc(),
-                                                  init_settings.argv());
   Timing::initialise();
   timer.reset();
 
@@ -110,6 +109,11 @@ void Pepper::initialize(Initialization_settings& init_settings)
   // "--pepper-help") and an input file if present
   s.read(init_settings.argc(), init_settings.argv(), "pepper");
   Msg::configure(s);
+  if (s.device_id != -1) {
+    set_environment_variable("KOKKOS_DEVICE_ID", std::to_string(s.device_id));
+  }
+  Pepper_kokkos::initialise_and_register_finalise(init_settings.argc(),
+                                                  init_settings.argv());
 
   if (Mpi::is_main_rank())
     Msg::print_banner();
