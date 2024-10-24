@@ -80,8 +80,7 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
       // run FORM; using "-F" ensures that all output is piped to a log file
       const int stat {std::system(("form -F " + basenames[i] + ".frm").c_str())};
       if (WIFEXITED(stat) && WEXITSTATUS(stat) != 0) {
-        ERROR("The call to FORM exited with status \"", WEXITSTATUS(stat),
-              "\". Abort.");
+        ERROR("The call to FORM exited with status \"", WEXITSTATUS(stat), "\".");
         status = 2;
         break;
       }

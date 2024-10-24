@@ -44,7 +44,7 @@ public:
   virtual void report_run_statistics(const Flavour_process&) {}
 
   // Optional optimisation function that can be overridden by derived classes.
-  // The default implementation prints an error and aborts execution.
+  // The default implementation prints an error and exits.
   virtual void set_fixed_momenta(const std::vector<Vec4>&);
 
   // Optionally reserve n random numbers to be generated for each event.

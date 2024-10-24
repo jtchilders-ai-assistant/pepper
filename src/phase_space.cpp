@@ -87,8 +87,8 @@ void Phase_space_generator::stop_optimisation() { should_optimise = false; }
 void Phase_space_generator::set_fixed_momenta(const std::vector<Vec4>&)
 {
   ERROR("Fixed momenta are not supported by this phase-space generator "
-        "interface. Abort.");
-  abort();
+        "interface.");
+  std::exit(1);
 }
 
 void Phase_space_generator::write_to_cache(const std::string& procname)

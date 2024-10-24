@@ -25,8 +25,8 @@ Process::Process(Settings& s, const SM_parameters& sm)
       dummy_symmetry_factors_enabled {s.dummy_symmetry_factors_enabled}
 {
   if (s.process_specs.empty()) {
-    ERROR("At least one process must be specified. Abort.");
-    abort();
+    ERROR("At least one process must be specified.");
+    std::exit(1);
   }
 
   // if a process spec has no spaces, we'll try to find a corresponding process
@@ -43,8 +43,8 @@ Process::Process(Settings& s, const SM_parameters& sm)
       // channels; curently, this is exclusive, i.e. one can not use other
       // process specs if also a process file is given
       if (!procs.empty()) {
-        ERROR("Only one process file can be used. Abort.");
-        abort();
+        ERROR("Only one process file can be used.");
+        std::exit(1);
       }
       add_processes_from_file_spec(s, spec);
     }
@@ -52,8 +52,8 @@ Process::Process(Settings& s, const SM_parameters& sm)
 
   // make sure at least one process has been initialised
   if (procs.empty()) {
-    ERROR("No process has been found. Abort.");
-    abort();
+    ERROR("No process has been found.");
+    std::exit(1);
   }
 
   n = procs.front().n_ptcl();
@@ -161,8 +161,8 @@ Process::Process(Settings& s, const SM_parameters& sm)
   // processes
   if (_n_procs > 1 && !ps_generator().allows_multiple_flavour_processes()) {
     ERROR("The phase-space generator `", s.phase_space_settings.generator,
-          "' does not support multiple flavour processes. Abort.");
-    abort();
+          "' does not support multiple flavour processes.");
+    std::exit(1);
   }
 
   // TODO: On MPI, we should load the data below only on the main rank, and
@@ -285,8 +285,8 @@ void Process::add_processes_from_file_spec(const Settings& s, std::string spec)
     process_file.open(s.data_path / spec);
   }
   else {
-    ERROR("Process file `" + spec + "` not found. Abort.");
-    abort();
+    ERROR("Process file `" + spec + "` not found.");
+    std::exit(1);
   }
 
   std::string line;

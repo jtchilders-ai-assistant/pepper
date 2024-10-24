@@ -180,8 +180,7 @@ void Generator::find_active_helicity_configurations()
         ERROR("All helicity configurations gave a vanishing amplitude during "
               "optimisation for `" +
               proc.current_uid() +
-              "'. This indicates that this process is invalid. "
-              "Will exit.");
+              "'. This indicates that this process is invalid.");
         exit(1);
       }
 
