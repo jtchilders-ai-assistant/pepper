@@ -36,7 +36,11 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
   const std::array<fs::path, 2> paths {s.data_path / (basenames[0] + ".dat"),
                                        s.data_path / (basenames[1] + ".dat")};
 
-  bool should_use_dummy_colour_factors {false};
+  // - 0: colour factors read in successfully
+  // - 1: colour factors not read successfully, fall back to using dummy colour factors
+  // - 2: colour factors not read successfully, exit with error
+  int status {0};
+
   std::array<std::ifstream, 2> ifstreams;
   if (Mpi::is_main_rank())
   {
@@ -51,7 +55,7 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
       if (i == 0 && s.dummy_colour_factors_allowed) {
         // There is no (full) colour factor file, but we are allowed to fall
         // back on using dummy factors.
-        should_use_dummy_colour_factors = true;
+        status = 1;
         break;
       }
 
@@ -78,7 +82,8 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
       if (WIFEXITED(stat) && WEXITSTATUS(stat) != 0) {
         ERROR("The call to FORM exited with status \"", WEXITSTATUS(stat),
               "\". Abort.");
-        Mpi::abort();
+        status = 2;
+        break;
       }
 
       // cd to the previous directory
@@ -101,68 +106,66 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
     }
   }
 
+  Mpi::cast_i(status);
+  assert(status >= 0 || status < 3);
+
+  if (status == 2) {
+    std::exit(1);
+  }
+
   std::array<int, 2> n {(n_perm * (n_perm + 1)) / 2, n_perm};
 
-  Mpi::cast_b(should_use_dummy_colour_factors);
-  if (should_use_dummy_colour_factors) {
+  // set colour factors and leading colour mask
+  if (status == 0) {
+    factors.resize(n[0]);
+    leading_factors_mask.resize(n[1]);
+    // read in factors from the input streams
+    if (Mpi::is_main_rank()) {
+      for (int i {0}; i < 2; i++) {
+        std::string line;
+        for (int j = 0; j < n[i]; j++) {
+          getline(ifstreams[i], line);
+          line.erase(std::remove(line.begin(), line.end(), ' '), line.end());
+          const size_t pos {line.find('/')};
+          double fac {0.0};
+          if (pos != std::string::npos) {
+            fac = std::stod(line.substr(0, pos)) /
+              std::stod(line.substr(pos + 1, line.length()));
+          }
+          else {
+            fac = std::stod(line);
+          }
+          if (i == 0)
+            factors[j] = fac;
+          else
+            leading_factors_mask[j] = (fac == 0.0) ? 0 : 1;
+        }
+      }
+    }
+    Mpi::cast_d(factors);
+    Mpi::cast_i(leading_factors_mask);
+  }
+  else {
     // If no file is found, but dummy colour factors are allowed (an option
     // only useful for development), set all factors to 1.0.
     factors.resize(n[0], 1.0);
-    Kokkos::resize(d_factors, n[0]);
-    Kokkos::View<double*, Kokkos::HostSpace> h_factors(factors.data(),
-                                                       factors.size());
-    Kokkos::deep_copy(d_factors, h_factors);
-    factors.clear();
-
     leading_factors_mask.resize(n[1], 1);
-    Kokkos::resize(d_leading_factors_mask, n[1]);
-    Kokkos::View<int*, Kokkos::HostSpace> h_leading_factors_mask(
-        leading_factors_mask.data(), leading_factors_mask.size());
-    Kokkos::deep_copy(d_leading_factors_mask, h_leading_factors_mask);
-    leading_factors_mask.clear();
-    return;
   }
 
-  // read in factors from the input streams
-  factors.resize(n[0]);
-  leading_factors_mask.resize(n[1]);
-  if (Mpi::is_main_rank()) {
-    for (int i {0}; i < 2; i++) {
-      std::string line;
-      for (int j = 0; j < n[i]; j++) {
-        getline(ifstreams[i], line);
-        line.erase(std::remove(line.begin(), line.end(), ' '), line.end());
-        const size_t pos {line.find('/')};
-        double fac {0.0};
-        if (pos != std::string::npos) {
-          fac = std::stod(line.substr(0, pos)) /
-                std::stod(line.substr(pos + 1, line.length()));
-        }
-        else {
-          fac = std::stod(line);
-        }
-        if (i == 0)
-          factors[j] = fac;
-        else
-          leading_factors_mask[j] = (fac == 0.0) ? 0 : 1;
-      }
-    }
-  }
-  Mpi::cast_d(factors);
-  Mpi::cast_i(leading_factors_mask);
-
-  // copy factors to device
+  // copy colour factors to device
   Kokkos::resize(d_factors, n[0]);
   Kokkos::View<double*, Kokkos::HostSpace> h_factors(factors.data(),
                                                      factors.size());
   Kokkos::deep_copy(d_factors, h_factors);
-  factors.clear();
 
   // copy leading_factors_mask to device
   Kokkos::resize(d_leading_factors_mask, n[1]);
   Kokkos::View<int*, Kokkos::HostSpace> h_leading_factors_mask(
       leading_factors_mask.data(), leading_factors_mask.size());
   Kokkos::deep_copy(d_leading_factors_mask, h_leading_factors_mask);
+
+  // clear host memory
+  factors.clear();
   leading_factors_mask.clear();
 }
 
