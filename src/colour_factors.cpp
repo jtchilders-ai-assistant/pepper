@@ -112,12 +112,14 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
     Kokkos::View<double*, Kokkos::HostSpace> h_factors(factors.data(),
                                                        factors.size());
     Kokkos::deep_copy(d_factors, h_factors);
+    factors.clear();
 
     leading_factors_mask.resize(n[1], 1);
     Kokkos::resize(d_leading_factors_mask, n[1]);
     Kokkos::View<int*, Kokkos::HostSpace> h_leading_factors_mask(
         leading_factors_mask.data(), leading_factors_mask.size());
     Kokkos::deep_copy(d_leading_factors_mask, h_leading_factors_mask);
+    leading_factors_mask.clear();
     return;
   }
 
