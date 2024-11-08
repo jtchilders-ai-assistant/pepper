@@ -136,9 +136,11 @@ build-mpi:
 # Build Pepper with CUDA available.
 build-cuda:
   extends: .build
+  tags:
+  - saas-linux-medium-amd64-gpu-standard
   image: nvcr.io/nvidia/cuda:12.3.1-devel-ubuntu22.04
   before_script:
-    - apt update && apt -y install git cmake ccache
+    - apt update && apt -y install git cmake ccache python3
     - export KOKKOS_ENABLED="Kokkos_ENABLE_CUDA"
     - export KOKKOS_ARCH_FLAG="Kokkos_ARCH_VOLTA70"
     - export EXTRA_FLAGS="-DKokkos_ENABLE_CUDA_LAMBDA=On -DKokkos_ENABLE_CUDA_CONSTEXPR=On"
@@ -151,7 +153,6 @@ build-cuda:
 
 .test:
   stage: test
-  image: gcc
   before_script:
     - apt update && apt -y install cmake
   script:
@@ -168,5 +169,18 @@ build-cuda:
 
 test-base:
   extends: .test
+  image: gcc
   needs:
     - job: build-base
+
+test-cuda:
+  extends: .test
+  tags:
+  - saas-linux-medium-amd64-gpu-standard
+  image: nvcr.io/nvidia/cuda:12.3.1-devel-ubuntu22.04
+  needs:
+    - job: build-cuda
+  before_script:
+    - apt update && apt -y install python3
+    - nvidia-smi
+    - !reference [.test, before_script]
