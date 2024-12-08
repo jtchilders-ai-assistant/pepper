@@ -73,6 +73,7 @@ struct Settings {
   bool dummy_averaging_factors_enabled {false};
   bool dummy_symmetry_factors_enabled {false};
   bool dummy_colour_factors_allowed {false};
+  bool deterministic_random_numbers_on_cuda_enabled {false};
   bool diagnostic_output_enabled {false};
   std::string diagnostic_path {"pepper_diagnostics"};
 

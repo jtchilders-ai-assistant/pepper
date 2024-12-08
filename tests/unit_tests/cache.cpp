@@ -24,11 +24,14 @@ void run_cache_test(Settings& s)
   s.event_output_disabled = true;
 
   s.n_batches = 1;
-  if(Kokkos::device_id() != -1)
+  if(Kokkos::device_id() != -1) {
     s.batch_size = 9216;
-  else
+    // this test requires that random number generation is fully deterministic
+    s.deterministic_random_numbers_on_cuda_enabled = true;
+  }
+  else {
     s.batch_size = 100;
-
+  }
 
   // run making sure that there is no cache to be read in
   Paths::erase_cache();

@@ -459,6 +459,8 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
           dummy_averaging_factors_enabled = stob(value);
         else if (key == "dummy_symmetry_factors_enabled")
           dummy_symmetry_factors_enabled = stob(value);
+        else if (key == "deterministic_random_numbers_on_cuda_enabled")
+          deterministic_random_numbers_on_cuda_enabled = stob(value);
         else if (key == "diagnostic_output_enabled")
           diagnostic_output_enabled = stob(value);
         else if (key == "diagnostic_path")
