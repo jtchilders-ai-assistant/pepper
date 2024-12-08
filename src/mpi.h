@@ -10,6 +10,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdlib>
 #include <vector>
 
 #if MPI_FOUND
@@ -43,7 +44,7 @@ inline void abort()
 #if MPI_FOUND
   MPI_Abort(MPI_COMM_WORLD, 1);
 #else
-  abort();
+  std::abort();
 #endif
 }
 

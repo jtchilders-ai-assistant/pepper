@@ -24,14 +24,15 @@ void Rng::fill(Event_handle& evt)
 #endif
 }
 
-Rng::Rng(int _seed_offset) : 
+Rng::Rng(const Settings& s)
+    :
 #if !FORCE_HOST_RNG
-    random_pool(_seed_offset + Mpi::rank()),
+      ensure_deterministic_generation {
+          s.deterministic_random_numbers_on_cuda_enabled},
 #endif
-    seed_offset(_seed_offset + Mpi::rank())
-{ 
-  DEBUG("Rng::seed_offset = ",seed_offset);
-  reset(); 
+      seed_offset(s.seed_offset + Mpi::rank())
+{
+  reset();
 }
 
 Rng::~Rng()
@@ -46,6 +47,10 @@ void Rng::reset() {
   gen.seed(seed_offset);
 #if !FORCE_HOST_RNG
   random_pool = Kokkos::Random_XorShift64_Pool<>(seed_offset);
+  if (ensure_deterministic_generation) {
+    Kokkos::Experimental::UniqueToken<> token;
+    random_pool.init(seed_offset, token.size());
+  }
 #endif
 }
 

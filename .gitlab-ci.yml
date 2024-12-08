@@ -57,18 +57,19 @@ pages:
     - ccache --zero-stats || true
     - ccache --show-stats || true
   script:
+    - export KOKKOS_HOME="$PWD/kokkos-install"
+    - export Pepper_ROOT="$PWD/install"
     # first build Kokkos
     - git clone -b 4.1.00 --depth 1 https://github.com/kokkos/kokkos.git
     - >
       cmake -S kokkos -B kokkos-build
-      -DCMAKE_INSTALL_PREFIX=kokkos-install
       -DCMAKE_BUILD_TYPE=Release
+      -DCMAKE_INSTALL_PREFIX="$KOKKOS_HOME"
       -DCMAKE_CXX_STANDARD=17
       -D$KOKKOS_ARCH_FLAG=ON
       -D$KOKKOS_ENABLED=ON
       $EXTRA_FLAGS
     - cmake --build kokkos-build -j 3 --target install
-    - export KOKKOS_HOME="$PWD/kokkos-install"
     - export CMAKE_PREFIX_PATH="$KOKKOS_HOME/lib64/cmake/Kokkos:$CMAKE_PREFIX_PATH"
     - export CPATH="$KOKKOS_HOME/include:$CPATH"
     - export PATH="$KOKKOS_HOME/bin:$PATH"
@@ -76,15 +77,17 @@ pages:
     # now build Pepper
     - >
       cmake -S . -B build
-      -DCMAKE_INSTALL_PREFIX=install
       -DCMAKE_BUILD_TYPE=Release
+      -DCMAKE_INSTALL_PREFIX="$Pepper_ROOT"
       -DPEPPER_VCL_DISABLED=1
       $EXTRA_FLAGS
     - cmake --build build -j 3 --target install
     # lastly, build and run the using-pepper-as-a-library test app
-    - export Pepper_ROOT="$PWD/install"
     - cd examples/using-pepper-as-a-library
-    - cmake -S . -B build -DCMAKE_BUILD_TYPE=Release $EXTRA_FLAGS
+    - >
+       cmake -S . -B build
+       -DCMAKE_BUILD_TYPE=Release
+       $EXTRA_FLAGS
     - cmake --build build -j 3
   after_script:
     - export CCACHE_DIR="$PWD/build-cache-$BUILD_NAME/ccache"
@@ -117,6 +120,28 @@ build-base:
   variables:
     BUILD_NAME: "base"
 
+# Same, but on a macOS runner
+build-macos:
+  extends: .build
+  tags:
+    - saas-macos-medium-m1
+  before_script:
+    - brew install cmake ccache llvm
+    - export KOKKOS_ENABLED="Kokkos_ENABLE_OPENMP"
+    - export KOKKOS_ARCH_FLAG="Kokkos_ARCH_NATIVE"
+    - export CC=/opt/homebrew/opt/llvm/bin/clang
+    - export CXX=/opt/homebrew/opt/llvm/bin/clang++
+    - export LDFLAGS="-L/opt/homebrew/opt/llvm/lib"
+    - export CPPFLAGS="-I/opt/homebrew/opt/llvm/include"
+    - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
+    - !reference [.build, before_script]
+  variables:
+    BUILD_NAME: "macos"
+  variables:
+    # reduce build time by disabling automatic Homebrew updates
+    HOMEBREW_NO_AUTO_UPDATE: 1
+    HOMEBREW_NO_INSTALL_CLEANUP: 1
+
 # Build Pepper with OpenMPI available.
 build-mpi:
   extends: .build
@@ -136,10 +161,11 @@ build-mpi:
 # Build Pepper with CUDA available.
 build-cuda:
   extends: .build
-  #image: nvcr.io/nvidia/cuda:12.1.1-base-ubuntu22.04
+  tags:
+  - saas-linux-medium-amd64-gpu-standard
   image: nvcr.io/nvidia/cuda:12.3.1-devel-ubuntu22.04
   before_script:
-    - apt update && apt -y install git cmake ccache
+    - apt update && apt -y install git cmake ccache python3
     - export KOKKOS_ENABLED="Kokkos_ENABLE_CUDA"
     - export KOKKOS_ARCH_FLAG="Kokkos_ARCH_VOLTA70"
     - export EXTRA_FLAGS="-DKokkos_ENABLE_CUDA_LAMBDA=On -DKokkos_ENABLE_CUDA_CONSTEXPR=On"
@@ -152,9 +178,6 @@ build-cuda:
 
 .test:
   stage: test
-  image: gcc
-  before_script:
-    - apt update && apt -y install cmake
   script:
     - ctest --test-dir build
     - ./examples/using-pepper-as-a-library/build/using_pepper_as_a_library
@@ -169,5 +192,33 @@ build-cuda:
 
 test-base:
   extends: .test
+  image: gcc
   needs:
     - job: build-base
+  before_script:
+    - apt update && apt -y install cmake
+
+test-macos:
+  extends: .test
+  tags:
+    - saas-macos-medium-m1
+  needs:
+    - job: build-macos
+  before_script:
+    - brew install cmake llvm
+    - export LDFLAGS="-L/opt/homebrew/opt/llvm/lib"
+  variables:
+    # reduce build time by disabling automatic Homebrew updates
+    HOMEBREW_NO_AUTO_UPDATE: 1
+    HOMEBREW_NO_INSTALL_CLEANUP: 1
+
+test-cuda:
+  extends: .test
+  tags:
+  - saas-linux-medium-amd64-gpu-standard
+  image: nvcr.io/nvidia/cuda:12.3.1-devel-ubuntu22.04
+  needs:
+    - job: build-cuda
+  before_script:
+    - apt update && apt -y install cmake python3
+    - nvidia-smi

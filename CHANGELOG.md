@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Improved quality control by adding build and test jobs for macOS and CUDA
+  images in the GitLab CI. This should help to prevent bugs in the future. (!144)
+
 ### Fixed
 
 - [main] Always disable VCL support, since trying to enable it currently causes
