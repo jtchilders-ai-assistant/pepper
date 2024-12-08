@@ -126,9 +126,13 @@ build-macos:
   tags:
     - saas-macos-medium-m1
   before_script:
-    - brew install cmake ccache
+    - brew install cmake ccache llvm
     - export KOKKOS_ENABLED="Kokkos_ENABLE_OPENMP"
     - export KOKKOS_ARCH_FLAG="Kokkos_ARCH_NATIVE"
+    - export CC=/opt/homebrew/opt/llvm/bin/clang
+    - export CXX=/opt/homebrew/opt/llvm/bin/clang++
+    - export LDFLAGS="-L/opt/homebrew/opt/llvm/lib"
+    - export CPPFLAGS="-I/opt/homebrew/opt/llvm/include"
     - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
     - !reference [.build, before_script]
   variables:
@@ -201,7 +205,8 @@ test-macos:
   needs:
     - job: build-macos
   before_script:
-    - brew install cmake
+    - brew install cmake llvm
+    - export LDFLAGS="-L/opt/homebrew/opt/llvm/lib"
   variables:
     # reduce build time by disabling automatic Homebrew updates
     HOMEBREW_NO_AUTO_UPDATE: 1
