@@ -95,7 +95,9 @@ pages:
   artifacts:
     paths:
       - build
+      - install
       - examples/using-pepper-as-a-library/build
+      - examples/external-random-numbers-and-weights
     expire_in: 1 week
   cache:
     - key: build-cache-$BUILD_NAME
@@ -182,8 +184,14 @@ build-cuda:
 .test:
   stage: test
   script:
+    - Pepper_ROOT="$PWD/install"
     - ctest --test-dir build
     - ./examples/using-pepper-as-a-library/build/using_pepper_as_a_library
+    - cd ./examples/external-random-numbers-and-weights
+    - $PYTHON generate_input_datasets.py
+    - $Pepper_ROOT/bin/pepper
+    # Check that the input random numbers are the same as the output random numbers
+    - h5diff -p 1e-12 -v random_numbers.hdf5 pepper_events.hdf5 /randomNumbers
   artifacts:
     paths:
       - build/Testing/Temporary/LastTest.log
