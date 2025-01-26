@@ -15,6 +15,7 @@ parts:
       - file: guides/using_cuda
       - file: guides/reusing_cached_results
       - file: guides/writing_events
+      - file: guides/reading_events
   - caption: Reference
     chapters:
       - file: reference/cmd_line_interface
