@@ -24,8 +24,12 @@ PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 
 class Process;
 
-enum class Event_data_component { leading_colour_configuration = 1 };
-BITMASK_DEFINE_MAX_ELEMENT(Event_data_component, leading_colour_configuration)
+enum class Event_data_component {
+  none = 0,
+  leading_colour_configuration = 1<<0,
+  random_numbers = 1<<1,
+};
+BITMASK_DEFINE_MAX_ELEMENT(Event_data_component, random_numbers);
 using Event_data_components = bitmask::bitmask<Event_data_component>;
 
 namespace detail{

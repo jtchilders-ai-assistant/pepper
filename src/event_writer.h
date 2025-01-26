@@ -49,6 +49,9 @@ public:
 
   // Some writers will want event-wise leading-colour information.
   virtual bool prints_leading_colour_information() const { return false; };
+
+  // Some writers might opt for event-wise random-numbers information.
+  virtual bool prints_random_number_information() const { return false; };
 };
 
 std::unique_ptr<Event_writer> create_event_writer(const Settings&,

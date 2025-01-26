@@ -369,8 +369,12 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
           zero_weight_event_output_enabled = !stob(value);
         else if (key == "unweighting_disabled")
           unweighting_disabled = stob(value);
+        else if (key == "particles_output_enabled")
+          particles_output_enabled = stob(value);
         else if (key == "leading_colour_flow_output_enabled")
           leading_colour_flow_output_enabled = stob(value);
+        else if (key == "random_numbers_output_enabled")
+          random_numbers_output_enabled = stob(value);
       }
 
       else if (section == "pdf") {

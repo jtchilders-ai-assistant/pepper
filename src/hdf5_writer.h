@@ -9,8 +9,11 @@
 #include "pepper/config.h"
 
 #include "event_writer.h"
+#include "helicity_configurations.h"
+
 #include "highfive/H5File.hpp"
 #include "highfive/H5PropertyList.hpp"
+
 #include <string>
 #include <unordered_map>
 
@@ -27,6 +30,8 @@ public:
   void write_n(const Event_handle&, int n, const MC_result&, long n_nonzero,
                long n_trials, const Process&) override;
 
+  bool prints_zero_events() const override { return true; }
+
   // This writer wants all-zero batches for two reasons:
   // - When MPI is used, we will need to do some calls within write_n
   //   collectively across all ranks, otherwise execution would freeze.
@@ -42,6 +47,10 @@ public:
     return leading_colour_flow_output_enabled;
   }
 
+  bool prints_random_number_information() const override
+  {
+    return random_numbers_output_enabled;
+  };
 
 private:
   void write_header(const Process&, const Pdf_and_alpha_s&);
@@ -57,7 +66,10 @@ private:
   long batch_size;
   long n_batches;
   bool unweighting_disabled;
+  bool ptcl_output_enabled;
   bool leading_colour_flow_output_enabled;
+  bool random_numbers_output_enabled;
+  Helicity_treatment hel_treatment;
   std::vector<int> colours;
   std::vector<int> anticolours;
   double e_cms;
@@ -67,6 +79,7 @@ private:
   std::unordered_map<std::string, HighFive::DataSet> datasets;
   HighFive::DataTransferProps transfer_props;
   int n_ptcl_max {0};
+  int n_random_numbers {0};
 
   // Control when the cache is flushed, either after a number of (non-zero)
   // events, or after a number of batches. Only one of the two is expected to
@@ -80,6 +93,7 @@ private:
   size_t n_zero_events {0};
   std::vector<std::array<double, 10>> evt_cache;
   std::vector<std::array<double, 13>> ptcl_cache;
+  std::vector<std::vector<double>> random_numbers_cache;
 
   mutable double write_events_duration {0.0};
 };

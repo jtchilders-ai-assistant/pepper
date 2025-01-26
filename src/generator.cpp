@@ -35,9 +35,22 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
 {
   if (s.batch_size * s.n_batches > 0) {
     event_writer = create_event_writer(s, sm);
-    if (event_writer && event_writer->prints_leading_colour_information())
-      evt.add_required_nonzero_event_data_components(
-          Event_data_component::leading_colour_configuration);
+    if (event_writer) {
+      if (event_writer->prints_leading_colour_information())
+        evt.add_required_nonzero_event_data_components(
+            Event_data_component::leading_colour_configuration);
+      if (event_writer->prints_random_number_information()) {
+        if (Kokkos::device_id() != -1) {
+          if (!s.unweighting_disabled) {
+            ERROR("Random number output is not yet supported for unweighted "
+                  "event generation on CUDA devices.");
+            std::exit(1);
+          }
+	}
+        evt.add_required_nonzero_event_data_components(
+            Event_data_component::random_numbers);
+        }
+    }
   }
 
   if (scale_setter->is_fixed())
@@ -549,6 +562,9 @@ MC_result Generator::generate_batches(int n_batches)
           evt.pull_flavour_channels();
           if (event_writer->prints_leading_colour_information()) {
             evt.pull_active_lc_conf_from_device();
+          }
+          if (event_writer->prints_random_number_information()) {
+            evt.pull_random_numbers_from_device();
           }
           Kokkos::Profiling::popRegion();
         }
