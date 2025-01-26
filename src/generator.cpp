@@ -227,7 +227,7 @@ void Generator::find_active_helicity_configurations()
   Kokkos::Profiling::popRegion();
 }
 
-void Generator::fill_rng(Event_handle& _evt)
+void Generator::fill_random_numbers(Event_handle& _evt)
 {
   Kokkos::Profiling::pushRegion(__func__);
   rng.fill(_evt);
@@ -235,9 +235,11 @@ void Generator::fill_rng(Event_handle& _evt)
   // In case the KOKKOS LHAPDF version is not used, we should fall back to
   // the CPU LHAPDF version
   if (pdf_and_alpha_s.pdf_enabled()) {
-    WARN_ONCE("Pulling random numbers from device due to missing device "
-              "implementation.");
-    evt.pull_random_numbers_from_device();
+    WARN_ONCE(
+        "Pulling random numbers for flavour process selection from "
+        "device due to missing device implementation. To avoid this, "
+        "configure Pepper with an LHAPDF version featuring device support.");
+    evt.pull_flav_proc_random_numbers_from_device();
   }
 #endif
   Kokkos::Profiling::popRegion();
@@ -297,7 +299,7 @@ void Generator::optimise_event_generation()
     proc.start_iteration();
 
     while (proc.iter_result.n_nonzero < n_nonzero_min) {
-      fill_rng(evt);
+      fill_random_numbers(evt);
 
       for (proc.reset(); proc.advance(evt, rng);) {
         evt.reset_weights();
@@ -413,7 +415,7 @@ void Generator::setup_and_optimise_event_unweighting()
     proc.start_iteration();
 
     while (proc.iter_result.n_nonzero < n_nonzero_min) {
-      fill_rng(evt);
+      fill_random_numbers(evt);
 
       for (proc.reset(); proc.advance(evt, rng);) {
         evt.reset_weights();
@@ -545,7 +547,7 @@ MC_result Generator::generate_batches(int n_batches)
 
     event_reader.set_offset(b * static_cast<size_t>(batch_size));
 
-    fill_rng(evt);
+    fill_random_numbers(evt);
 
     // give the event reader a chance to overwrite random numbers (note that
     // currently we always fill all random numbers first and then the event

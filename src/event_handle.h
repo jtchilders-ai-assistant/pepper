@@ -90,11 +90,21 @@ public:
   }
 
   void pull_nonzero_events_from_device();
-  
+
   template<typename T, typename buffer_type,typename host_type>
   void copy_buffer_2d(const buffer_type& dev_buffer,const host_type& host_obj,const int& num_nonzero) const;
   template<typename T, typename buffer_type,typename host_type>
   void copy_buffer_1d(const buffer_type& dev_buffer,const host_type& host_obj,const int& num_nonzero) const;
+
+  void pull_flav_proc_random_numbers_from_device() const
+  {
+    auto range = std::make_pair(
+        (host.n_phase_space_random_numbers + 1) * host.batch_size,
+        (host.n_phase_space_random_numbers + 2) * host.batch_size);
+    auto h = subview(host._r, range);
+    auto d = subview(device._r, range);
+    Kokkos::deep_copy(h, d);
+  };
 
   void pull_random_numbers_from_device() const
   {

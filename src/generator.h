@@ -60,7 +60,7 @@ private:
   void evaluate_points(Event_handle&);
   void perform_colour_sum(Event_handle&, Helicity_configurations&);
   double prefactor() const;
-  void fill_rng(Event_handle&);
+  void fill_random_numbers(Event_handle&);
 public:
   void fill_momenta_and_apply_cuts(Event_handle&);
 private:
