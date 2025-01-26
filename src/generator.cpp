@@ -6,6 +6,7 @@
 #include "pepper/vec4.h"
 
 #include "generator.h"
+#include "math.h"
 #include "mpi.h"
 #include "paths.h"
 #include "print.h"
@@ -275,9 +276,20 @@ void Generator::optimise_event_generation()
   double n_nonzero_min {ps_settings.optimisation.n_nonzero_min};
   n_nonzero_min = rescaled_n_nonzero_min(n_nonzero_min);
 
+  // set up objects that observe and statistically analyse the iteration
   Progress::Optimisation_observer progress_observer {
       ps_settings.optimisation.n_iter,
       ps_settings.optimisation.n_nonzero_min_growth_factor};
+  Common_mean_estimator mean_estimator;
+  mean_estimator.reserve(ps_settings.optimisation.n_iter);
+
+  // if diagnostics are requested, we write out addition iteration data
+  std::ofstream summary_ofstream;
+  if (!Paths::diagnostics.empty()) {
+    summary_ofstream.open(Paths::diagnostics + "/optimisation.csv");
+    summary_ofstream << "itn, xs, xs_err, wgt_avg, wgt_avg_err, chi2/dof, Q\n";
+  }
+
   for (int n_iter {0}; n_iter < ps_settings.optimisation.n_iter ||
                        !proc.training_has_saturated();
        n_iter++) {
@@ -326,8 +338,27 @@ void Generator::optimise_event_generation()
 
     proc.stop_iteration();
 
+    mean_estimator.add_observation(proc.iter_result.mean(),
+                                   proc.iter_result.variance());
+
     progress_observer.print_info(proc.result, n_iter + 1);
     print_integration_info(progress_observer.elapsed_s());
+    if (mean_estimator.qvalue() < 0.1) {
+      WARN("The Q value = ", mean_estimator.qvalue(), " is below 0.1.");
+      WARN_ONCE("A low Q value indicates that the cross section estimates of "
+                "the optimisation steps do not seem to agree with each other "
+                "within errors. Consider to increase the value of the "
+                "phase_space.optimisation.n_iter setting.");
+    }
+    if (summary_ofstream.is_open()) {
+      summary_ofstream << n_iter + 1 << ", "
+                       << proc.iter_result.mean() << ", "
+                       << proc.iter_result.stddev() << ", "
+                       << mean_estimator.mean() << ", "
+                       << mean_estimator.stddev() << ", "
+                       << mean_estimator.chi2() / mean_estimator.dof() << ", "
+                       << mean_estimator.qvalue() << '\n';
+    }
 
     n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
     if (ps_settings.helicity_integrator_enabled &&
@@ -343,6 +374,15 @@ void Generator::optimise_event_generation()
   // reset everything
   proc.full_reset();
 
+  // print weighted average over iteration results
+  double rel_unc {1.0};
+  if (mean_estimator.mean() != 0.0)
+    rel_unc = mean_estimator.stddev() / mean_estimator.mean();
+  println("Weighted average: ",
+          Msg::green,
+          mean_estimator.mean(), " +- ", mean_estimator.stddev(), " pb",
+          Msg::reset,
+          " (", rel_unc * 100.0, " %", ")");
   VERBOSE("Done");
   Kokkos::Profiling::popRegion();
 }

@@ -485,7 +485,7 @@ void Process::start_iteration()
   else
     for (auto& res : partial_iter_abs_results)
       res.clear();
-
+  iter_result.clear();
 }
 
 void Process::stop_iteration()
@@ -499,7 +499,6 @@ void Process::stop_iteration()
 
   iter_result.all_mpi_sum();
   result += iter_result;
-  iter_result.clear();
 
   // adapt phase space generator
   if (optimising)
