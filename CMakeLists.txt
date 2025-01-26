@@ -110,9 +110,7 @@ include_directories(include)
 include_directories("${PROJECT_BINARY_DIR}/include")
 
 add_subdirectory(src)
-if(NOT PEPPER_DOCUMENTATION_DISABLED)
-  add_subdirectory(docs)
-endif()
+add_subdirectory(docs)
 add_subdirectory(examples)
 
 # the RPATH to be used when installing, but only if it's not a system directory,

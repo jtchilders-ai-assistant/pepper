@@ -1,5 +1,7 @@
 find_program(RONN_COMMAND NAMES ronn)
+
 if (RONN_COMMAND)
+
   message(STATUS "This build will generate man files using ronn.")
 
   file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
@@ -25,4 +27,9 @@ if (RONN_COMMAND)
     FILES "${CMAKE_CURRENT_BINARY_DIR}/pepper.1"
     DESTINATION ${CMAKE_INSTALL_MANDIR}/man1
   )
+
+else()
+
+  message(STATUS "This build will not generate man files (ronn not found).")
+
 endif()
