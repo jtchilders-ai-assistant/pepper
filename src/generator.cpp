@@ -48,6 +48,16 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
             std::exit(1);
           }
 	}
+#if HELICITY_BLOCK_SIZE > 1
+        if (s.helicity_settings.treatment == Helicity_treatment::sampled) {
+          WARN("Random numbers output is enabled, but the helicity block size"
+               " is set to", HELICITY_BLOCK_SIZE, ". All events within an"
+               " helicity block will share the same random number"
+               " used for helicity sampling. If you need uncorrelated"
+               " helicity sampling, the helicity block size must be set to 1."
+               " Please contact the authors for additional information.");
+        }
+#endif
         evt.add_required_nonzero_event_data_components(
             Event_data_component::random_numbers);
         }
