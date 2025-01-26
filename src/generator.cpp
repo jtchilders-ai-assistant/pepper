@@ -51,12 +51,13 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
           }
 	}
 #if HELICITY_BLOCK_SIZE > 1
-        if (s.helicity_settings.treatment == Helicity_treatment::sampled) {
-          WARN("Random numbers output is enabled, but the helicity block size"
-               " is set to", HELICITY_BLOCK_SIZE, ". All events within an"
-               " helicity block will share the same random number"
-               " used for helicity sampling. If you need uncorrelated"
-               " helicity sampling, the helicity block size must be set to 1."
+        if (s.helicity_settings.treatment == Helicity_treatment::sampled &&
+            s.batch_size > 1) {
+          WARN("Random number output is enabled, but event batch size (= ",
+               s.batch_size, ") > 1. Blocks of ", HELICITY_BLOCK_SIZE,
+               " will share the same random number used for helicity sampling."
+	       " If you need uncorrelated helicity sampling,"
+	       " then the event batch size must be set to 1."
                " Please contact the authors for additional information.");
         }
 #endif

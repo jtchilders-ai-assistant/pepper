@@ -125,12 +125,14 @@ void Event_reader::validate(int n_batches, const Event_handle& evt,
   if (path.empty())
     return;
 #if HELICITY_BLOCK_SIZE > 1
-  if (_has_random_numbers && hel_treatment == Helicity_treatment::sampled) {
-    ERROR("Random numbers input is enabled, but helicity sampling is enabled"
-          " and the helicity block size is set to", HELICITY_BLOCK_SIZE, "."
-          " This is not supported. If you need helicity sampling,"
-          " the helicity block size must be set to 1."
-          " Please contact the authors for additional information.");
+  if (_has_random_numbers && hel_treatment == Helicity_treatment::sampled &&
+      evt.host.batch_size > 1) {
+    ERROR("Random number input is enabled, but helicity sampling is enabled"
+          " and the event batch size (= ", evt.host.batch_size, ") > 1."
+          " Since blocks of up to ", HELICITY_BLOCK_SIZE, " events share"
+          " the same helicity configuration, this is currently not supported."
+          " Please set the event batch size to 1,"
+          " or contact the authors for additional information.");
     std::exit(1);
   }
 #endif
