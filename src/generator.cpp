@@ -286,7 +286,6 @@ void Generator::optimise_event_generation()
 
     while (proc.iter_result.n_nonzero < n_nonzero_min) {
       fill_rng(evt);
-      proc.reset_me2(evt);
 
       for (proc.reset(); proc.advance(evt, rng);) {
         evt.reset_weights();
@@ -375,7 +374,6 @@ void Generator::setup_and_optimise_event_unweighting()
 
     while (proc.iter_result.n_nonzero < n_nonzero_min) {
       fill_rng(evt);
-      proc.reset_me2(evt);
 
       for (proc.reset(); proc.advance(evt, rng);) {
         evt.reset_weights();
@@ -504,7 +502,6 @@ MC_result Generator::generate_batches(int n_batches)
   Progress::Event_generation_observer progress_observer {n_batches, 1.0};
   for (int b {0}, n_zero_batches_since_last_write {0}; b < n_batches; ++b) {
     Kokkos::Profiling::pushRegion(std::string("batch_") + std::to_string(b));
-    proc.reset_me2(evt);
 
     event_reader.set_offset(b * static_cast<size_t>(batch_size));
 
@@ -713,6 +710,10 @@ void Generator::evaluate_points(Event_handle& _evt)
   Kokkos::Profiling::popRegion();
 
   Kokkos::Profiling::pushRegion("update_weights");
+
+  // before computing any new matrix elements we should reset the old ones
+  proc.reset_me2(_evt);
+
 
   // We need to keep track of where the weights have been updated last, on
   // device or on host, in the following, because both the phase-space weight
