@@ -8,6 +8,7 @@
 
 #include "pepper/config.h"
 
+#include "chili_outlier_filter.h"
 #include "cuts.h"
 #include "event_handle.h"
 #include "event_reader.h"
@@ -70,11 +71,11 @@ private:
   Event_reader event_reader;
   Rng rng;
   Cuts cuts;
+  Chili_outlier_filter chili_outlier_filter;
   Helicity_configurations hel_conf;
   bool should_precalculate_all_external_states;
   Event_handle evt;
   BG_recursion bg;
-
   bool me2_only;
   std::unique_ptr<Event_writer> event_writer;
   std::unique_ptr<Scale_setter> scale_setter;

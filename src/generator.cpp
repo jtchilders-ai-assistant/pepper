@@ -23,6 +23,7 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
       event_reader {s.event_input_path},
       rng {s},
       cuts {s.cuts},
+      chili_outlier_filter {s.e_cms},
       hel_conf {s.helicity_settings, proc.n_ptcl()},
       should_precalculate_all_external_states {hel_conf.settings().treatment ==
                                                Helicity_treatment::summed},
@@ -257,6 +258,9 @@ void Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
     _evt.push_momenta_to_device();
     _evt.push_x12_to_device();
     _evt.push_weights_to_device();
+  }
+  if (proc.ps_generator().requires_chili_outlier_filter()) {
+    chili_outlier_filter.run(_evt);
   }
   cuts.fill(_evt);
   phase_space_duration += timer.elapsed();
@@ -881,6 +885,7 @@ void Generator::reset_timing() const
   phase_space_weights_duration = 0.0;
   bg.reset_timing();
   cuts.reset_timing();
+  chili_outlier_filter.reset_diagnostics();
   proc.ps_generator().reset_timing();
   hel_conf.reset_timing();
   rng.reset_timing();

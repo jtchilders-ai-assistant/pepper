@@ -37,6 +37,8 @@ std::string to_string(Task t)
     return "Phase space";
   case Task::Cuts:
     return "Cuts";
+  case Task::Chili_outlier_filter:
+    return "Chili outliers filter";
   case Task::Momenta_and_weights:
     return "Fill momenta and weights";
   case Task::Update_weights:

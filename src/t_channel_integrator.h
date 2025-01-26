@@ -43,6 +43,7 @@ public:
   void stop_optimisation() override;
 
   bool is_host_only() const override { return false; }
+  bool requires_chili_outlier_filter() const override { return true; }
 
   void write_to_cache(const std::string& procname) override
   {
