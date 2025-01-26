@@ -208,7 +208,7 @@ void Generator::find_active_helicity_configurations()
               "optimisation for `" +
               proc.current_uid() +
               "'. This indicates that this process is invalid.");
-        exit(1);
+        std::exit(1);
       }
 
       VERBOSE(proc.current_uid(), " -> ",
