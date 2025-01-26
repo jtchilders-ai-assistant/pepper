@@ -375,6 +375,8 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
           event_output_disabled = stob(value);
         else if (key == "lhef")
           lhef_event_output_enabled = stob(value);
+        else if (key == "input_path" && stob(value))
+          event_input_path = value;
         else if (key == "output_path" && stob(value))
           event_output_path = value;
         else if (key == "zero_weight_output_disabled")

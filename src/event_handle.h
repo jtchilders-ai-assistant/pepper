@@ -56,6 +56,7 @@ public:
   double xs2_sum() const;
 
   int n_nonzero() const;
+  void reset_weights();
   void apply_weight_prefactor(double);
 
   int flav_channel(const int& evt) const { return host.flav_channels[evt]; }

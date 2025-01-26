@@ -267,6 +267,9 @@ public:
   KOKKOS_INLINE_FUNCTION double r_hel(const int& block) const {
     return r(block, n_phase_space_random_numbers + 3);
   }
+  KOKKOS_INLINE_FUNCTION void set_r_hel(int block, double v) {
+    set_r(block, n_phase_space_random_numbers + 3, v);
+  }
 
   KOKKOS_INLINE_FUNCTION Vec4 p(const int& evt, const int& _ptcl) const
   {

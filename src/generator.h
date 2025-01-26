@@ -10,6 +10,7 @@
 
 #include "cuts.h"
 #include "event_handle.h"
+#include "event_reader.h"
 #include "event_writer.h"
 #include "helicity_configurations.h"
 #include "math.h"
@@ -66,6 +67,7 @@ private:
   void reset_timing() const;
 
   Process proc;
+  Event_reader event_reader;
   Rng rng;
   Cuts cuts;
   Helicity_configurations hel_conf;

@@ -83,6 +83,7 @@ struct Settings {
   std::string diagnostic_path {"pepper_diagnostics"};
 
   // events settings
+  std::string event_input_path {""};
   std::string event_output_path {""};
   bool event_output_disabled {false};
   bool lhef_event_output_enabled {false};

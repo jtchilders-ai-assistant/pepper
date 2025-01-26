@@ -19,6 +19,7 @@
 
 Generator::Generator(Settings& s, const SM_parameters& sm)
     : proc {s, sm},
+      event_reader {s.event_input_path},
       rng {s},
       cuts {s.cuts},
       hel_conf {s.helicity_settings, proc.n_ptcl()},
@@ -137,6 +138,8 @@ void Generator::find_active_helicity_configurations()
     // Could this be the most numerically stable way even to find them?
     // You can test this by just commenting out the fill line.
     rng.fill(_evt);
+
+    _evt.reset_weights();
 
     // We can use the same phase-space point for all flavour channels of our
     // process. Hence let's fill it and check cuts once for all of them.
@@ -276,6 +279,7 @@ void Generator::optimise_event_generation()
       proc.reset_me2(evt);
 
       for (proc.reset(); proc.advance(evt, rng);) {
+        evt.reset_weights();
         fill_momenta_and_apply_cuts(evt);
         int n_passed = evt.n_nonzero();
         // TODO: Add shortcut in case there are zero events that passed the cuts.
@@ -364,6 +368,7 @@ void Generator::setup_and_optimise_event_unweighting()
       proc.reset_me2(evt);
 
       for (proc.reset(); proc.advance(evt, rng);) {
+        evt.reset_weights();
         fill_momenta_and_apply_cuts(evt);
         int n_passed = evt.n_nonzero();
         if (n_passed != 0) {
@@ -476,6 +481,9 @@ MC_result Generator::generate_batches(int n_batches)
   VERBOSE();
   STATUS("Begin generating ", n_batches, " event batch(es) ...");
 
+  event_reader.initialise();
+  event_reader.validate(n_batches, evt, proc, hel_conf.settings().treatment);
+
   if (event_writer)
     event_writer->initialise(proc, pdf_and_alpha_s);
 
@@ -485,14 +493,28 @@ MC_result Generator::generate_batches(int n_batches)
   Kokkos::Profiling::pushRegion(std::string(__func__) + "::batch-loop");
   Progress::Event_generation_observer progress_observer {n_batches, 1.0};
   for (int b {0}, n_zero_batches_since_last_write {0}; b < n_batches; ++b) {
-
     Kokkos::Profiling::pushRegion(std::string("batch_") + std::to_string(b));
-    fill_rng(evt);
     proc.reset_me2(evt);
+
+    event_reader.set_offset(b * static_cast<size_t>(batch_size));
+
+    fill_rng(evt);
+
+    // give the event reader a chance to overwrite random numbers (note that
+    // currently we always fill all random numbers first and then the event
+    // reader can overwrite whatever it feels like; it would be more efficient
+    // to only fill random numbers that are not read in, but that would also
+    // complicate the implementation for a use case that's not performance
+    // critical so far)
+    event_reader.read_random_numbers_if_available(evt);
 
     int n_passed {0}, n_nonzero {0};
 
     for (proc.reset(); proc.advance(evt, rng);) {
+
+      // give the event reader a chance to set weights, otherwise reset them
+      if (!event_reader.read_weights_if_available(evt))
+        evt.reset_weights();
 
       fill_momenta_and_apply_cuts(evt);
       n_passed = evt.n_nonzero();
