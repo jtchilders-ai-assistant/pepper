@@ -30,7 +30,7 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
       me2_only {s.me2_only},
       scale_setter {create_scale_setter(s.scale2_spec)},
       pdf_and_alpha_s {s, sm},
-      ps_settings {s.phase_space_settings},
+      ps_settings {s.phase_space},
       diagnostic_output_enabled {s.diagnostic_output_enabled}
 {
   if (s.batch_size * s.n_batches > 0) {

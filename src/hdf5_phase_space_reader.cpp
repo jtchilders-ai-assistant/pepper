@@ -22,7 +22,7 @@ Hdf5_phase_space_reader::Hdf5_phase_space_reader(const Flavour_process& proc,
   // exists
 
   // the input filename is given by the "generator" setting
-  const std::string& filename {s.phase_space_settings.generator};
+  const std::string& filename {s.phase_space.generator};
 
   Timer timer;
 #if MPI_FOUND && H5_HAVE_PARALLEL

@@ -17,7 +17,7 @@
 T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   : Phase_space_generator {s.e_cms},
     n_ptcl {proc.n_ptcl()},
-    vegas {n_random_numbers(), 100, 1},
+    vegas {n_random_numbers(), s.phase_space.vegas},
     d_data(Kokkos::ViewAllocateWithoutInitializing("cuts_data")),
     h_data(Kokkos::create_mirror_view(d_data)),
     d_etmin(Kokkos::ViewAllocateWithoutInitializing("etmin"),0),
@@ -29,10 +29,9 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   
   should_optimise = true;
   type = 1;
-  if (s.phase_space_settings.bias != "None") {
+  if (s.phase_space.bias != "None") {
     should_bias_phase_space = true;
-    biaser =
-      create_phase_space_manipulator(s.phase_space_settings.bias);
+    biaser = create_phase_space_manipulator(s.phase_space.bias);
   }
 
 

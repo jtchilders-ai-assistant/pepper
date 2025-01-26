@@ -349,7 +349,7 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
         }
         else if (key == "helicity_integrator") {
           // TODO: should probably move this to helicity settings
-          phase_space_settings.helicity_integrator_enabled = stob(value);
+          phase_space.helicity_integrator_enabled = stob(value);
         }
         else if (key == "helicity_summing_options") {
           helicity_settings.summing_options =
@@ -415,55 +415,55 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
 
       else if (section == "phase_space") {
         if (key == "integrator" || key == "points_file")
-          phase_space_settings.generator = value;
+          phase_space.generator = value;
         else if (key == "write_cached_results")
-          phase_space_settings.write_cached_results = stob(value);
+          phase_space.write_cached_results = stob(value);
         else if (key == "cache_path")
-          phase_space_settings.cache_path = value;
+          phase_space.cache_path = value;
         else if (key == "use_cached_results")
-          phase_space_settings.use_cached_results_if_possible = stob(value);
+          phase_space.use_cached_results_if_possible = stob(value);
         else if (key == "integration_info_output_enabled")
-          phase_space_settings.integration_info_output_enabled = stob(value);
+          phase_space.integration_info_output_enabled = stob(value);
 	else if (key == "enhance_function")
-          phase_space_settings.bias = value;
+          phase_space.bias = value;
       }
 
       else if (section == "phase_space.chili") {
         if (key == "n_s_channels")
-          phase_space_settings.generator_settings.n_s_channels =
-              std::stoi(value);
-        else if (key == "start_vegas_bins")
-          phase_space_settings.generator_settings.start_vegas_bins =
-              std::stoi(value);
-        else if (key == "max_vegas_bins")
-          phase_space_settings.generator_settings.max_vegas_bins =
-              std::stoi(value);
-	else if (key == "beta")
-          phase_space_settings.generator_settings.beta = std::stod(value);
-	else if (key == "should_optimize")
-	  phase_space_settings.generator_settings.should_optimize
-	    = stob(value);
+          phase_space.chili.n_s_channels = std::stoi(value);
+        else if (key == "beta")
+          phase_space.chili.beta = std::stod(value);
+      }
 
+      else if (section == "phase_space.vegas") {
+        if (key == "disabled")
+          phase_space.vegas.disabled = stob(value);
+        else if (key == "n_bins_start")
+          phase_space.vegas.n_bins_start = std::stoi(value);
+        else if (key == "n_bins_max")
+          phase_space.vegas.n_bins_max = std::stoi(value);
+        else if (key == "alpha")
+          phase_space.vegas.alpha = std::stod(value);
       }
 
       else if (section == "phase_space.optimisation") {
         if (key == "n_iter")
-          phase_space_settings.optimisation.n_iter = std::stoi(value);
+          phase_space.optimisation.n_iter = std::stoi(value);
         else if (key == "n_nonzero_min_growth_factor")
-          phase_space_settings.optimisation.n_nonzero_min_growth_factor =
+          phase_space.optimisation.n_nonzero_min_growth_factor =
               std::stod(value);
         else if (key == "n_nonzero_min")
-          phase_space_settings.optimisation.n_nonzero_min = std::stoi(value);
+          phase_space.optimisation.n_nonzero_min = std::stoi(value);
       }
 
       else if (section == "phase_space.integration") {
         if (key == "n_iter")
-          phase_space_settings.integration.n_iter = std::stoi(value);
+          phase_space.integration.n_iter = std::stoi(value);
         else if (key == "n_nonzero_min_growth_factor")
-          phase_space_settings.integration.n_nonzero_min_growth_factor =
+          phase_space.integration.n_nonzero_min_growth_factor =
               std::stod(value);
         else if (key == "n_nonzero_min")
-          phase_space_settings.integration.n_nonzero_min = std::stoi(value);
+          phase_space.integration.n_nonzero_min = std::stoi(value);
       }
 
       else if (section == "dev") {
