@@ -115,8 +115,14 @@ high-energy physics collider such as the LHC.
 * `-w`, `--unweighting-disabled`:
   Disable unweighting events prior to outputting them.
 
-* `-c`, `--leading-colour-output-disabled`:
+* `--particle-output-disabled`:
+  Disable particle output.
+
+* `--leading-colour-output-disabled`:
   Disable leading colour flow information output.
+
+* `--random-number-output-disabled`:
+  Disable random number output.
 
 ### PHASESPACE OPTIONS
 
@@ -132,7 +138,7 @@ Generate 1000 gluon scattering trial events:
 
 ## SEE ALSO
 
-* Sherpa(1) 
+* Sherpa(1)
 
 ## ENVIRONMENT
 

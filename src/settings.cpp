@@ -122,8 +122,14 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
   parser.add_argument("-w", "--unweighting-disabled")
       .help("disable event unweighting")
       .implicit_value(true);
-  parser.add_argument("-c", "--leading-colour-flow-output-disabled")
+  parser.add_argument("--particle-output-disabled")
+      .help("disable particle output")
+      .implicit_value(true);
+  parser.add_argument("--leading-colour-flow-output-disabled")
       .help("disable leading colour flow output")
+      .implicit_value(true);
+  parser.add_argument("--random-number-output-disabled")
+      .help("disable random number output")
       .implicit_value(true);
 
   // declare phase space options
@@ -260,8 +266,14 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
   if (parser.is_used("--lhef")) {
     ini_structure["events"]["lhef"] = "true";
   }
+  if (parser.is_used("--particle-output-disabled")) {
+    ini_structure["events"]["particles_output_enabled"] = "false";
+  }
   if (parser.is_used("--leading-colour-flow-output-disabled")) {
     ini_structure["events"]["leading_colour_flow_output_enabled"] = "false";
+  }
+  if (parser.is_used("--random-number-output-disabled")) {
+    ini_structure["events"]["random_numbers_output_enabled"] = "false";
   }
 
   // write phase space options to ini structure
