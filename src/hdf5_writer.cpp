@@ -17,6 +17,7 @@
 #include "timing.h"
 
 #include <array>
+#include <random>
 
 // Sherpa might expect us to use a single process, which we emulate by labelling
 // all processes with the same index ("1"), and adding a single proc to the
@@ -31,6 +32,7 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
     : batch_size {s.batch_size},
       n_batches {s.n_batches},
       unweighting_disabled {s.unweighting_disabled},
+      zero_weight_event_output_enabled {s.zero_weight_event_output_enabled},
       ptcl_output_enabled {s.particles_output_enabled},
       leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
       random_numbers_output_enabled {s.random_numbers_output_enabled},
@@ -319,96 +321,127 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
                           const MC_result&, long n_nonzero,
                           long n_trials, const Process& proc)
 {
-  (void)n_nonzero;
-  (void)n_trials;
   assert(initialised);
 
   Timer timer;
 
   n_cached_batches++;
 
-  for (int i {0}; i < n; ++i) {
+  if (!zero_weight_event_output_enabled && n_nonzero == 0) {
+    n_zero_events += n_trials;
+  }
+  else {
+    size_t trials_add {0};
+    std::vector<size_t> trials_remainder;
+    size_t remainder_idx = 0;
+    if (!zero_weight_event_output_enabled) {
+      // To ensure proper normalization of the total cross section, the "trials"
+      // needs to be evenly distributed over all the events in the batch.
+      // Otherwise, when events are rejected the total cross section will be modified.
+      // TODO: reduce duplication of this trials remainder treatment between this
+      // and other writers (e.g. by moving the implementation to the common base
+      // class)
+      trials_add = (n_trials + n_zero_events) / n_nonzero;
+      trials_remainder.resize(n_nonzero, 0);
+      for (size_t i = 0; i < (n_trials + n_zero_events) - trials_add * n_nonzero; ++i) {
+        trials_remainder[i] = 1;
+      }
+      n_zero_events = 0;
+      // TODO: remove non-determinism of trial remainder treatment by using the
+      // global rng instead of creating a new one here with random device seeding
+      std::random_device device;
+      std::mt19937 gen(device());
+      std::shuffle(trials_remainder.begin(), trials_remainder.end(), gen);
+    }
+    for (int i {0}; i < n; ++i) {
 
-    // start index in the particles dataset
-    const size_t ptcl_start_idx {
-        (n_written_across_all_ranks + evt_cache.size()) * n_ptcl_max};
+      if (!zero_weight_event_output_enabled && evt.host.w(i) == 0.0)
+        continue;
 
-    // fill event information
-    evt_cache.push_back({
+      size_t n_evt_trials {1};
+      if (!zero_weight_event_output_enabled)
+        n_evt_trials = trials_add + trials_remainder[remainder_idx++];
+
+      // start index in the particles dataset
+      const size_t ptcl_start_idx {
+          (n_written_across_all_ranks + evt_cache.size()) * n_ptcl_max};
+
+      // fill event information
+      evt_cache.push_back({
 #if SHERPA_READIN_COMPAT_MODE
-        static_cast<double>(1),
+          static_cast<double>(1),
 #else
-        static_cast<double>(evt.host.proc_idx + 1),
+          static_cast<double>(evt.host.proc_idx + 1),
 #endif
-        static_cast<double>(evt.host.n_ptcl),
-        static_cast<double>(ptcl_output_enabled ? ptcl_start_idx : -1),
-        static_cast<double>(1),
-        std::sqrt(evt.host.mu2(i)), // muq
-        std::sqrt(evt.host.mu2(i)), // muf
-        std::sqrt(evt.host.mu2(i)), // mur
-        ew_alpha,
-        evt.host.alpha_s(i),
-        evt.host.w(i) * evt.host.me2(i)
-        });
+          static_cast<double>(evt.host.n_ptcl),
+          static_cast<double>(ptcl_output_enabled ? ptcl_start_idx : -1),
+          static_cast<double>(n_evt_trials),
+          std::sqrt(evt.host.mu2(i)), // muq
+          std::sqrt(evt.host.mu2(i)), // muf
+          std::sqrt(evt.host.mu2(i)), // mur
+          ew_alpha,
+          evt.host.alpha_s(i),
+          evt.host.w(i) * evt.host.me2(i)
+          });
 
-    // fill particles information
-    if (ptcl_output_enabled) {
-      if (leading_colour_flow_output_enabled) {
-        fill_leading_colour_information(evt, i, proc, colours, anticolours);
-      }
-      for (int p {0}; p < evt.host.n_ptcl; ++p) {
-        const bool is_incoming {p < 2};
-        Ptcl_num ptcl_num {proc.current_flavour_process().unmapped_ptcl(
-            evt.host.flav_channels(i), p)};
-        int mother_p1 {0};
-        int mother_p2 {0};
-        int colour {0};
-        int anticolour {0};
-        Vec4 mom {evt.host.p(i, p)};
-        if (is_incoming) {
-          mom *= -1;
-        }
-        else {
-          // outgoing particles have the incoming ones as mothers
-          mother_p1 = 1;
-          mother_p2 = 2;
-        }
+      // fill particles information
+      if (ptcl_output_enabled) {
         if (leading_colour_flow_output_enabled) {
-          colour = colours[p];
-          anticolour = anticolours[p];
-          if (is_incoming)
-            std::swap(colour, anticolour);
+          fill_leading_colour_information(evt, i, proc, colours, anticolours);
         }
-        ptcl_cache.push_back({
-            static_cast<double>(ptcl_num),
-            1,
-            static_cast<double>(mother_p1),
-            static_cast<double>(mother_p2),
-            static_cast<double>(colour),
-            static_cast<double>(anticolour),
-            mom[1],
-            mom[2],
-            mom[3],
-            mom[0],
-            sm_properties::getInstance().hmass(ptcl_num),
-            0,
-            2 * spin(ptcl_num)
-            });
+        for (int p {0}; p < evt.host.n_ptcl; ++p) {
+          const bool is_incoming {p < 2};
+          Ptcl_num ptcl_num {proc.current_flavour_process().unmapped_ptcl(
+              evt.host.flav_channels(i), p)};
+          int mother_p1 {0};
+          int mother_p2 {0};
+          int colour {0};
+          int anticolour {0};
+          Vec4 mom {evt.host.p(i, p)};
+          if (is_incoming) {
+            mom *= -1;
+          }
+          else {
+            // outgoing particles have the incoming ones as mothers
+            mother_p1 = 1;
+            mother_p2 = 2;
+          }
+          if (leading_colour_flow_output_enabled) {
+            colour = colours[p];
+            anticolour = anticolours[p];
+            if (is_incoming)
+              std::swap(colour, anticolour);
+          }
+          ptcl_cache.push_back({
+              static_cast<double>(ptcl_num),
+              1,
+              static_cast<double>(mother_p1),
+              static_cast<double>(mother_p2),
+              static_cast<double>(colour),
+              static_cast<double>(anticolour),
+              mom[1],
+              mom[2],
+              mom[3],
+              mom[0],
+              sm_properties::getInstance().hmass(ptcl_num),
+              0,
+              2 * spin(ptcl_num)
+              });
+        }
       }
-    }
+      // fill random numbers
+      if (random_numbers_output_enabled) {
+        random_numbers_cache.push_back(
+            std::vector<double>(n_random_numbers, 0.0));
+        for (int j {0}; j < n_random_numbers - 1; ++j)
+          random_numbers_cache.back()[j] = evt.host.r(i, j);
+        const int block {i / HELICITY_BLOCK_SIZE};
+        random_numbers_cache.back()[n_random_numbers - 1] = evt.host.r_hel(block);
+      }
 
-    // fill random numbers
-    if (random_numbers_output_enabled) {
-      random_numbers_cache.push_back(
-          std::vector<double>(n_random_numbers, 0.0));
-      for (int j {0}; j < n_random_numbers - 1; ++j)
-        random_numbers_cache.back()[j] = evt.host.r(i, j);
-      const int block {i / HELICITY_BLOCK_SIZE};
-      random_numbers_cache.back()[n_random_numbers - 1] = evt.host.r_hel(block);
+      if (event_cache_size > 0 && evt_cache.size() == event_cache_size)
+        flush_cache();
     }
-
-    if (event_cache_size > 0 && evt_cache.size() == event_cache_size)
-      flush_cache();
   }
 
   if (batch_cache_size > 0 && n_cached_batches == batch_cache_size)

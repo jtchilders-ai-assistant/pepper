@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
+// Copyright (C) 2023-2025 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -30,7 +30,10 @@ public:
   void write_n(const Event_handle&, int n, const MC_result&, long n_nonzero,
                long n_trials, const Process&) override;
 
-  bool prints_zero_events() const override { return true; }
+  bool prints_zero_events() const override
+  {
+    return zero_weight_event_output_enabled;
+  }
 
   // This writer wants all-zero batches for two reasons:
   // - When MPI is used, we will need to do some calls within write_n
@@ -66,6 +69,7 @@ private:
   long batch_size;
   long n_batches;
   bool unweighting_disabled;
+  bool zero_weight_event_output_enabled {false};
   bool ptcl_output_enabled;
   bool leading_colour_flow_output_enabled;
   bool random_numbers_output_enabled;
