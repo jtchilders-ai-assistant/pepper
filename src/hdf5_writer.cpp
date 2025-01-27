@@ -164,8 +164,17 @@ void Hdf5_writer::write_header(const Process& proc,
     beams[1] = proc[0][1];
   }
 
-  // write version
-  const auto version_data = std::array<int, 3> {2, 0, 1};
+  // Here is a short Changelog for the output file versions:
+  // - v2.0.2: Add an optional "randomNumbers" dataset. If it is present, an
+  //   additional column "numRandomNumbers" is appended to the "procInfo" dataset.
+  //   Also, the "particles" is now optional. If it is not present, the "start"
+  //   field of an event is always set to "-1".
+  // - v2.0.1: The current standard is, that the 2.0.0 version contain weights
+  //   without the pb/GeV^2 conversion factor. Since ours write out hdf5 *with*
+  //   that factor, we increment the version number.
+  // - v2.0.0: Initial version implemented in Pepper, as specified
+  //   in Phys.Rev.D 109 (2024) 014013 [arXiv:2309.13154].
+  const auto version_data = std::array<int, 3> {2, 0, 2};
   auto version_data_set =
       file->createDataSet<int>("version", DataSpace::From(version_data));
   version_data_set.write(version_data, transfer_props);
@@ -190,10 +199,13 @@ void Hdf5_writer::write_header(const Process& proc,
   init_data_set.createAttribute("properties", init_data_keys);
 
   // write process data and find n_ptcl_max
-  const std::vector<std::string> proc_data_keys {
-      "procId", "npLO", "npNLO", "xSection", "error", "unitWeight", "numRandomNumbers"};
+  std::vector<std::string> proc_data_keys {"procId",   "npLO",  "npNLO",
+                                           "xSection", "error", "unitWeight"};
+  if (random_numbers_output_enabled)
+    proc_data_keys.push_back("numRandomNumbers");
 #if SHERPA_READIN_COMPAT_MODE
-  std::vector<std::vector<double>> proc_data(1, std::vector<double>(7, 0));
+  std::vector<std::vector<double>> proc_data(
+      1, std::vector<double>(proc_data_keys.size(), 0.0));
   proc_data[0][0] = 1;
   proc_data[0][1] = proc.n_ptcl();
   // We do not support NLO processes yet.
@@ -221,11 +233,12 @@ void Hdf5_writer::write_header(const Process& proc,
     }
     proc_data[0][5] = w_max;
   }
-  proc_data[0][6] = n_random_numbers;
+  if (random_numbers_output_enabled)
+    proc_data[0][6] = n_random_numbers;
   n_ptcl_max = proc.n_ptcl();
 #else
-  std::vector<std::vector<double>> proc_data(n_procs,
-                                             std::vector<double>(6, 0));
+  std::vector<std::vector<double>> proc_data(
+      n_procs, std::vector<double>(proc_data_keys.size(), 0.0));
   for (int i {0}; i < n_procs; i++) {
     proc_data[i][0] = i + 1;
     proc_data[i][1] = proc.n_ptcl();
@@ -239,7 +252,8 @@ void Hdf5_writer::write_header(const Process& proc,
     else {
       proc_data[i][3] = proc_data[i][4] = proc_data[i][5] = NAN;
     }
-    proc_data[i][6] = n_random_numbers;
+    if (random_numbers_output_enabled)
+      proc_data[i][6] = n_random_numbers;
     n_ptcl_max = std::max(n_ptcl_max, proc.n_ptcl());
   }
 #endif
