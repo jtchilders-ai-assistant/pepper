@@ -274,6 +274,11 @@ void Generator::optimise_event_generation()
     return;
   Kokkos::Profiling::pushRegion(__func__);
 
+  if (ps_settings.optimisation.n_iter < 1) {
+    proc.skip_optimisation();
+    return;
+  }
+
   VERBOSE("");
   STATUS("Optimise event sampling ...");
 

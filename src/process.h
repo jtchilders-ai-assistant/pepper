@@ -161,6 +161,7 @@ public:
   void stop_active_helicity_optimisation();
   void start_optimisation();
   void stop_optimisation();
+  void skip_optimisation();
   void start_integration();
   void stop_integration();
   void start_iteration();

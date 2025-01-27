@@ -366,7 +366,6 @@ void Process::start_optimisation()
     procs[i].helicity_mc_results().resize(active_hels);
     procs[i].init_default_selection_weights(active_hels);
   }
-
 }
 
 void Process::stop_optimisation()
@@ -411,6 +410,18 @@ void Process::stop_optimisation()
     for (int i {0}; i < _n_procs; ++i) {
       ps_generator(i).write_to_cache(procs[i].uid());
     }
+  }
+}
+
+void Process::skip_optimisation()
+{
+  // If optimisation should be skipped,
+  // then at least init unoptimised helicity selection.
+  // TODO: this should only happen in case we are helicity sampling, but
+  // currently the process does not know about that ...
+  for (int i {0}; i < _n_procs; ++i) {
+    const size_t active_hels = helicities_masks[i].n_enabled();
+    procs[i].init_default_selection_weights(active_hels);
   }
 }
 
