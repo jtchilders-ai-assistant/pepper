@@ -116,8 +116,8 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
       .implicit_value(true);
   parser.add_argument("-o", "--output")
       .help("set event output path");
-  parser.add_argument("-z", "--zero-weight-output-disabled")
-      .help("disable zero-weight event output")
+  parser.add_argument("-z", "--zero-weight-output-enabled")
+      .help("enable zero-weight event output")
       .implicit_value(true);
   parser.add_argument("-w", "--unweighting-disabled")
       .help("disable event unweighting")
@@ -254,8 +254,8 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
   if (auto fn = parser.present("--output")) {
     ini_structure["events"]["output_path"] = *fn;
   }
-  if (parser.is_used("--zero-weight-output-disabled")) {
-    ini_structure["events"]["zero_weight_output_disabled"] = "true";
+  if (parser.is_used("--zero-weight-output-enabled")) {
+    ini_structure["events"]["zero_weight_output_disabled"] = "false";
   }
   if (parser.is_used("--unweighting-disabled")) {
     ini_structure["events"]["unweighting_disabled"] = "true";

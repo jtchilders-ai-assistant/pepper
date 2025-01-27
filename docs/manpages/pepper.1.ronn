@@ -109,8 +109,10 @@ high-energy physics collider such as the LHC.
   `.hepmc3[.gz]`, `.lhef[.gz]`, `.hdf5` and `.debug`. For some formats,
   pepper(1) must have been configured to support them.
 
-* `-z`, `--zero-weight-output-disabled`:
-  Disable outputting events with a zero weight.
+* `-z`, `--zero-weight-output-event-enabled`:
+  Enable outputting events with a zero weight. Without this setting,
+  zero-weight events are omitted in the output, but are instead accounted for
+  via the number of trials information in the non-zero-weight events.
 
 * `-w`, `--unweighting-disabled`:
   Disable unweighting events prior to outputting them.

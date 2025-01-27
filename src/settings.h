@@ -87,7 +87,7 @@ struct Settings {
   std::string event_output_path {""};
   bool event_output_disabled {false};
   bool lhef_event_output_enabled {false};
-  bool zero_weight_event_output_enabled {true};
+  bool zero_weight_event_output_enabled {false};
   bool unweighting_disabled {false};
   bool particles_output_enabled {true};
   bool leading_colour_flow_output_enabled {true};
