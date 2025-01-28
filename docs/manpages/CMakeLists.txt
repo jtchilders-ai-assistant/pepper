@@ -1,4 +1,7 @@
-find_program(RONN_COMMAND NAMES ronn)
+# The version suffixes do not necessarily correspond to the ronn/ronn-ng
+# version, but potentially to the ruby version (e.g. when installing one of the
+# versioned rb*-ronn-ng package using MacPorts).
+find_program(RONN_COMMAND NAMES ronn ronn-2.7 ronn-3.0 ronn-3.1 ronn-3.2 ronn-3.3)
 
 if (RONN_COMMAND)
 
