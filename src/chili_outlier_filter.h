@@ -14,7 +14,7 @@
 class Event_handle;
 
 namespace detail {
-struct Nan_replacer_data {
+struct Chili_outlier_filter_data {
   mutable int n_initial_state_nan_energy {0};
   mutable int n_final_state_nan_energy {0};
   mutable int n_initial_state_invariant_mass_violation {0};
@@ -38,8 +38,8 @@ private:
   void pull_from_device() const;
   double e_cms {0.0};
   mutable double kernel_duration {0};
-  mutable Kokkos::View<detail::Nan_replacer_data> d;
-  mutable Kokkos::View<detail::Nan_replacer_data, Kokkos::HostSpace> h;
+  mutable Kokkos::View<detail::Chili_outlier_filter_data> d;
+  mutable Kokkos::View<detail::Chili_outlier_filter_data, Kokkos::HostSpace> h;
 };
 
 #endif
