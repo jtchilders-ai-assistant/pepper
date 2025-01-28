@@ -31,6 +31,7 @@ set(PEPPER_LIB_SOURCES
   colour_summer.cpp
   colour_summer.h
   compiler_warning_macros.h
+  chili_outlier_filter_kernel.h
   chili_outlier_filter.cpp
   chili_outlier_filter.h
   cuts.cpp
