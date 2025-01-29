@@ -11,26 +11,18 @@
 #include "event_handle.h"
 #include "kernel_macros.h"
 
-KOKKOS_INLINE_FUNCTION
-int safe_increment(int& i)
-{
-#if __CUDA_ARCH__
-  return atomicAdd(&i, 1);
-#else
-  return ++i;
-#endif
-}
-
 template <typename evt_type, typename replacer_data_type>
-KOKKOS_INLINE_FUNCTION void nan_replacement_kernel(const evt_type& evt, int i,
-                                                   double e_cms,
-                                                   replacer_data_type& data)
+KOKKOS_INLINE_FUNCTION void nan_replacement_kernel(const evt_type& evt, const int& i,
+                                                   const double& e_cms,
+                                                   const replacer_data_type& in_data)
 {
+  using Kokkos::atomic_inc;
+  auto& data = in_data();
   const int n_ptcl {evt.n_ptcl};
 
   // check if momenta are valid
   for (int p {0}; p < n_ptcl; p++) {
-    if (std::isnan(evt.e(i, p))) {
+    if (Kokkos::isnan(evt.e(i, p))) {
       evt.w(i) = 0.0;
       if (p < 2) {
         // In Chili, we first build the final-state phase space, particle by
@@ -38,11 +30,11 @@ KOKKOS_INLINE_FUNCTION void nan_replacement_kernel(const evt_type& evt, int i,
         // the energy becomes NaN (why?) In my opinion, this should be catched
         // within the Chili phase space, instead of relying on an additional
         // filter like this.
-        safe_increment(data.n_initial_state_nan_energy);
+        atomic_inc(&data.n_initial_state_nan_energy);
       }
       else {
         // see https://gitlab.com/spice-mc/Chili/-/issues/5
-        safe_increment(data.n_final_state_nan_energy);
+        atomic_inc(&data.n_final_state_nan_energy);
       }
       return;
     }
@@ -53,7 +45,7 @@ KOKKOS_INLINE_FUNCTION void nan_replacement_kernel(const evt_type& evt, int i,
   if ((m2 > e_cms * e_cms) ||
       (-evt.e(i, 0) > e_cms / 2. || -evt.e(i, 1) > e_cms / 2.)) {
     evt.w(i) = 0.0;
-    safe_increment(data.n_initial_state_invariant_mass_violation);
+    atomic_inc(&data.n_initial_state_invariant_mass_violation);
     return;
   }
 }
