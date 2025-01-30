@@ -9,7 +9,10 @@ as suggested in [](https://common-changelog.org).
 
 ## [Unreleased]
 
-There are no unrelease changes yet.
+### Fixed
+
+- [native] Add missing [phase_space].cache_path setting
+  ([b0278169](https://gitlab.com/spice-mc/pepper/-/commit/b0278169))
 
 ## [1.2.0-kokkos] [1.2.0-native] - 2025-01-30
 
