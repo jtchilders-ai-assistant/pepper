@@ -9,6 +9,10 @@ if ("@HepMC3_FOUND@")
   find_dependency(ZLIB 1.2.3)
 endif()
 
+if ("@HDF5_FOUND@")
+  find_dependency(HDF5)
+endif()
+
 if ("@MPI_FOUND@")
   find_dependency(MPI COMPONENTS CXX)
 

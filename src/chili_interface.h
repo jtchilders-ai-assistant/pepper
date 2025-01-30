@@ -43,6 +43,7 @@ public:
   void report_run_statistics(const Flavour_process&) override;
 
   bool is_host_only() const override { return true; }
+  bool requires_chili_outlier_filter() const override { return true; }
   void reset_rng() override;
 
   void write_to_cache(const std::string& procname) override;
@@ -78,7 +79,7 @@ private:
   mutable std::vector<std::vector<double>> densities;
 
   // diagnostics
-  mutable int n_nonfinite_weight_occurrences {0};
+  mutable size_t n_nonfinite_weight_occurrences {0};
 };
 
 #endif

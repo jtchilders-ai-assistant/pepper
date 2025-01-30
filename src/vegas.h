@@ -44,9 +44,7 @@ private:
     for (i=0;i<m_nd;i++) xi[i]=xin[i];
   }
 public:
-  Vegas(int dim,int ndx,double alpha);
-  Vegas() {
-  }
+  Vegas(int dim, const Phase_space_settings::Vegas_settings&);
   void GeneratePoint(Event_handle& evt);
   void GenerateWeight(Event_handle& evt) const;
   void AddPoint(Event_handle& evt);

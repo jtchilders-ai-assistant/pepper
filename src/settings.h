@@ -19,10 +19,14 @@
 struct Phase_space_settings {
   struct Chili_settings {
     int n_s_channels {99};
-    int start_vegas_bins {100};
-    int max_vegas_bins {100};
-    bool should_optimize {true};
     double beta {1.0};
+  };
+
+  struct Vegas_settings {
+    bool disabled {false};
+    int n_bins_start {100};
+    int n_bins_max {100};
+    double alpha {1.0};
   };
 
   struct Warmup_settings {
@@ -32,7 +36,8 @@ struct Phase_space_settings {
   };
 
   std::string generator {"Basic Chili"};
-  Chili_settings generator_settings;
+  Chili_settings chili;
+  Vegas_settings vegas;
   bool write_cached_results {true};
   bool use_cached_results_if_possible {true};
   std::string cache_path {"pepper_cache"};
@@ -78,15 +83,18 @@ struct Settings {
   std::string diagnostic_path {"pepper_diagnostics"};
 
   // events settings
+  std::string event_input_path {""};
   std::string event_output_path {""};
   bool event_output_disabled {false};
   bool lhef_event_output_enabled {false};
-  bool zero_weight_event_output_enabled {true};
+  bool zero_weight_event_output_enabled {false};
   bool unweighting_disabled {false};
+  bool particles_output_enabled {true};
   bool leading_colour_flow_output_enabled {true};
+  bool random_numbers_output_enabled {false};
 
   // phase-space settings
-  Phase_space_settings phase_space_settings;
+  Phase_space_settings phase_space;
 
   // PDF settings
   bool pdf_disabled {false};

@@ -69,9 +69,6 @@ void massless_rambo_fill_momenta_and_weights_kernel(const event_data& evt, int i
     evt.e(i, p) = gamma_factor * (e - beta * pz);
     evt.pz(i, p) = gamma_factor * (pz - beta * e);
   }
-
-  // fill weight
-  evt.w(i) = 1.0;
 }
 DEFINE_CUDA_KERNEL_NARGS_1(massless_rambo_fill_momenta_and_weights_kernel, double, e_cms)
 

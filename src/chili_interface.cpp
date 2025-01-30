@@ -143,12 +143,10 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
   const auto model = create_chili_model();
   auto cuts = create_chili_cuts(model, s.cuts, particles);
 
-  // init Chili settings
-  auto settings = s.phase_space_settings.generator_settings;
-
   // construct channels, last number is the number of s-channels
-  auto mappings = chili::ConstructChannels(s.e_cms, particles, model, cuts,
-                                           settings.n_s_channels);
+  auto mappings =
+      chili::ConstructChannels(s.e_cms, particles, model, cuts,
+                               s.phase_space.chili.n_s_channels);
 
   // Setup integrator
   for (auto& mapping : mappings) {
@@ -156,7 +154,9 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
     channel.mapping = std::move(mapping);
     // The constructor takes the number of integration dimensions and the
     // number of bins for vegas to start with.
-    chili::AdaptiveMap map(channel.mapping->NDims(), settings.start_vegas_bins);
+    chili::AdaptiveMap map(
+        channel.mapping->NDims(),
+        s.phase_space.vegas.disabled ? 1 : s.phase_space.vegas.n_bins_start);
     // The constructor takes the adaptive map and settings (found in the
     // VegasParams struct).
     channel.integrator = chili::Vegas(map, chili::VegasParams {});
@@ -167,9 +167,9 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
 
   // set some of the remaining multi-channel parameters
   auto& params = integrator.Parameters();
-  params.max_bins = settings.max_vegas_bins;
-  params.beta = settings.beta;
-  params.should_optimize = settings.should_optimize;
+  params.max_bins =
+      s.phase_space.vegas.disabled ? 1 : s.phase_space.vegas.n_bins_max;
+  params.beta = s.phase_space.chili.beta;
 
   nchannels = integrator.NChannels();
   ndims = integrator.Dimensions();

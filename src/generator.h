@@ -8,8 +8,10 @@
 
 #include "pepper/config.h"
 
+#include "chili_outlier_filter.h"
 #include "cuts.h"
 #include "event_handle.h"
+#include "event_reader.h"
 #include "event_writer.h"
 #include "helicity_configurations.h"
 #include "math.h"
@@ -59,20 +61,21 @@ private:
   void evaluate_points(Event_handle&);
   void perform_colour_sum(Event_handle&, Helicity_configurations&);
   double prefactor() const;
-  void fill_rng(Event_handle&);
+  void fill_random_numbers(Event_handle&);
 public:
   void fill_momenta_and_apply_cuts(Event_handle&);
 private:
   void reset_timing() const;
 
   Process proc;
+  Event_reader event_reader;
   Rng rng;
   Cuts cuts;
+  Chili_outlier_filter chili_outlier_filter;
   Helicity_configurations hel_conf;
   bool should_precalculate_all_external_states;
   Event_handle evt;
   BG_recursion bg;
-
   bool me2_only;
   std::unique_ptr<Event_writer> event_writer;
   std::unique_ptr<Scale_setter> scale_setter;

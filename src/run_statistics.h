@@ -12,10 +12,10 @@
 
 namespace Run_statistics {
 namespace detail {
-extern std::map<std::string, int> occurrences;
+extern std::map<std::string, size_t> occurrences;
 };
 
-inline void register_occurences(const std::string& label, int n_occurrences)
+inline void register_occurences(const std::string& label, size_t n_occurrences)
 {
   detail::occurrences[label] = n_occurrences;
 }

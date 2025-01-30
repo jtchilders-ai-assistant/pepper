@@ -28,6 +28,7 @@ namespace Timing {
       Event_generation,
         Phase_space,
           Cuts,
+          Chili_outlier_filter,
           Momenta_and_weights,
           Update_weights,
         Output,

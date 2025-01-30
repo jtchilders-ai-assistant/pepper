@@ -63,6 +63,12 @@ public:
   // The default implementation returns true.
   virtual bool allows_multiple_flavour_processes() const { return true; }
 
+  // Optionally declare that points can be generated,
+  // where the energy of initial- and/or final-state particles becomes NaN,
+  // and where the invariant mass of the initial state
+  // might exceed the centre-of-mass energy.
+  virtual bool requires_chili_outlier_filter() const { return false; }
+
   // Optionally reset random number generator if the phasespace uses its own.
   // The default implementation does nothing.
   virtual void reset_rng() {}

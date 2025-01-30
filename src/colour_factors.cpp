@@ -99,7 +99,7 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
 
       // now try to read colour factor file again
       ifstreams[i].open(paths[i]);
-      assert(ifstream[i].is_open());
+      assert(ifstreams[i].is_open());
 
       VERBOSE("Done");
     }

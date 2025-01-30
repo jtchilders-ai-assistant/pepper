@@ -71,6 +71,10 @@ public:
   {
     return helicities_masks[_current].n_enabled();
   }
+  int n_active_helicities(int idx) const
+  {
+    return helicities_masks[idx].n_enabled();
+  }
   void set_helicity_enabled(int idx, bool flag)
   {
     helicities_masks[_current].set_enabled(idx, flag);
@@ -157,6 +161,7 @@ public:
   void stop_active_helicity_optimisation();
   void start_optimisation();
   void stop_optimisation();
+  void skip_optimisation();
   void start_integration();
   void stop_integration();
   void start_iteration();

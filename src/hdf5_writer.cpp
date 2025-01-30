@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
+// Copyright (C) 2023-2025 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -32,7 +32,11 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
     : batch_size {s.batch_size},
       n_batches {s.n_batches},
       unweighting_disabled {s.unweighting_disabled},
+      zero_weight_event_output_enabled {s.zero_weight_event_output_enabled},
+      ptcl_output_enabled {s.particles_output_enabled},
       leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
+      random_numbers_output_enabled {s.random_numbers_output_enabled},
+      hel_treatment {s.helicity_settings.treatment},
       e_cms {s.e_cms},
       ew_alpha {sm.ew.alpha()}
 {
@@ -58,14 +62,25 @@ void Hdf5_writer::initialise(const Process& proc,
   Citations::register_citation("HDF5-based LHE storage (LHEH5) v2",
                                "Hoeche:2019rti,Bothmann:2023ozs");
 
-  colours.resize(proc.n_ptcl());
-  anticolours.resize(proc.n_ptcl());
+  if (ptcl_output_enabled) {
+    colours.resize(proc.n_ptcl());
+    anticolours.resize(proc.n_ptcl());
+  }
+  if (random_numbers_output_enabled) {
+    n_random_numbers = proc.ps_generator().n_random_numbers();
+    // if available, add one random number for the helicity selection
+    if (hel_treatment == Helicity_treatment::sampled)
+      n_random_numbers++;
+  }
 #if MPI_FOUND && H5_HAVE_PARALLEL
   set_expected_n_nonzero_per_batch(batch_size);
 #else
   event_cache_size = 100;
   evt_cache.reserve(100);
-  ptcl_cache.reserve(100);
+  if (ptcl_output_enabled)
+    ptcl_cache.reserve(100);
+  if (random_numbers_output_enabled)
+    random_numbers_cache.reserve(100);
 #endif
   write_header(proc, pdf_and_alphas);
   initialised = true;
@@ -99,7 +114,10 @@ void Hdf5_writer::set_expected_n_nonzero_per_batch(double n_nonzero)
 #if MPI_FOUND && H5_HAVE_PARALLEL
   batch_cache_size = int(std::max(1.0, 100 / n_nonzero));
   evt_cache.reserve(200);
-  ptcl_cache.reserve(200);
+  if (ptcl_output_enabled)
+    ptcl_cache.reserve(200);
+  if (random_numbers_output_enabled)
+    random_numbers_cache.reserve(200);
 #else
   (void)n_nonzero;
 #endif
@@ -146,8 +164,17 @@ void Hdf5_writer::write_header(const Process& proc,
     beams[1] = proc[0][1];
   }
 
-  // write version
-  const auto version_data = std::array<int, 3> {2, 0, 1};
+  // Here is a short Changelog for the output file versions:
+  // - v2.0.2: Add an optional "randomNumbers" dataset. If it is present, an
+  //   additional column "numRandomNumbers" is appended to the "procInfo" dataset.
+  //   Also, the "particles" is now optional. If it is not present, the "start"
+  //   field of an event is always set to "-1".
+  // - v2.0.1: The current standard is, that the 2.0.0 version contain weights
+  //   without the pb/GeV^2 conversion factor. Since ours write out hdf5 *with*
+  //   that factor, we increment the version number.
+  // - v2.0.0: Initial version implemented in Pepper, as specified
+  //   in Phys.Rev.D 109 (2024) 014013 [arXiv:2309.13154].
+  const auto version_data = std::array<int, 3> {2, 0, 2};
   auto version_data_set =
       file->createDataSet<int>("version", DataSpace::From(version_data));
   version_data_set.write(version_data, transfer_props);
@@ -172,10 +199,13 @@ void Hdf5_writer::write_header(const Process& proc,
   init_data_set.createAttribute("properties", init_data_keys);
 
   // write process data and find n_ptcl_max
-  const std::vector<std::string> proc_data_keys {
-      "procId", "npLO", "npNLO", "xSection", "error", "unitWeight"};
+  std::vector<std::string> proc_data_keys {"procId",   "npLO",  "npNLO",
+                                           "xSection", "error", "unitWeight"};
+  if (random_numbers_output_enabled)
+    proc_data_keys.push_back("numRandomNumbers");
 #if SHERPA_READIN_COMPAT_MODE
-  std::vector<std::vector<double>> proc_data(1, std::vector<double>(6, 0));
+  std::vector<std::vector<double>> proc_data(
+      1, std::vector<double>(proc_data_keys.size(), 0.0));
   proc_data[0][0] = 1;
   proc_data[0][1] = proc.n_ptcl();
   // We do not support NLO processes yet.
@@ -203,10 +233,12 @@ void Hdf5_writer::write_header(const Process& proc,
     }
     proc_data[0][5] = w_max;
   }
+  if (random_numbers_output_enabled)
+    proc_data[0][6] = n_random_numbers;
   n_ptcl_max = proc.n_ptcl();
 #else
-  std::vector<std::vector<double>> proc_data(n_procs,
-                                             std::vector<double>(6, 0));
+  std::vector<std::vector<double>> proc_data(
+      n_procs, std::vector<double>(proc_data_keys.size(), 0.0));
   for (int i {0}; i < n_procs; i++) {
     proc_data[i][0] = i + 1;
     proc_data[i][1] = proc.n_ptcl();
@@ -220,6 +252,8 @@ void Hdf5_writer::write_header(const Process& proc,
     else {
       proc_data[i][3] = proc_data[i][4] = proc_data[i][5] = NAN;
     }
+    if (random_numbers_output_enabled)
+      proc_data[i][6] = n_random_numbers;
     n_ptcl_max = std::max(n_ptcl_max, proc.n_ptcl());
   }
 #endif
@@ -248,18 +282,53 @@ void Hdf5_writer::write_header(const Process& proc,
       .createAttribute("events", evt_data_keys);
 
   // LHEF particle information
-  std::vector<std::string> ptcl_data_keys {
-      "id", "status", "mother1", "mother2", "color1",   "color2", "px",
-      "py", "pz",     "e",       "m",       "lifetime", "spin"};
-  DataSetCreateProps ptcl_props {};
-  ptcl_props.add(Chunking({static_cast<size_t>(100*n_ptcl_max), evt_data_keys.size()}));
-  std::vector<size_t> ptcl_data_dimensions_min {0, ptcl_data_keys.size()};
-  std::vector<size_t> ptcl_data_dimensions_max {
-      static_cast<size_t>(n_events_max * n_ptcl_max), ptcl_data_keys.size()};
-  auto ptcl_data_space {
-      DataSpace(ptcl_data_dimensions_min, ptcl_data_dimensions_max)};
-  file->createDataSet<double>("particles", ptcl_data_space, ptcl_props)
-      .createAttribute("properties", ptcl_data_keys);
+  if (ptcl_output_enabled) {
+    std::vector<std::string> ptcl_data_keys {
+        "id", "status", "mother1", "mother2", "color1",   "color2", "px",
+        "py", "pz",     "e",       "m",       "lifetime", "spin"};
+    DataSetCreateProps ptcl_props {};
+    ptcl_props.add(Chunking(
+        {static_cast<size_t>(100 * n_ptcl_max), evt_data_keys.size()}));
+    std::vector<size_t> ptcl_data_dimensions_min {0, ptcl_data_keys.size()};
+    std::vector<size_t> ptcl_data_dimensions_max {
+        static_cast<size_t>(n_events_max * n_ptcl_max), ptcl_data_keys.size()};
+    auto ptcl_data_space {
+        DataSpace(ptcl_data_dimensions_min, ptcl_data_dimensions_max)};
+    file->createDataSet<double>("particles", ptcl_data_space, ptcl_props)
+        .createAttribute("properties", ptcl_data_keys);
+  }
+
+  // Random numbers
+  if (random_numbers_output_enabled) {
+
+    // randomNumbers dataset: actual random numbers data
+    DataSetCreateProps r_props {};
+    r_props.add(Chunking({100, static_cast<size_t>(n_random_numbers)}));
+    std::vector<size_t> r_data_dimensions_min {
+        0, static_cast<size_t>(n_random_numbers)};
+    std::vector<size_t> r_data_dimensions_max {
+        static_cast<size_t>(n_events_max),
+        static_cast<size_t>(n_random_numbers)};
+    auto r_data_space {DataSpace(r_data_dimensions_min, r_data_dimensions_max)};
+    file->createDataSet<double>("randomNumbers", r_data_space, r_props);
+
+    // randomNumbersInfo dataset:
+    // metadata for interpretation, one row per flavour process
+    std::vector<std::vector<int>> rng_data;
+    for (int i {0}; i < n_procs; i++) {
+      // NOTE: for now, the number of random numbers is assumed to be the same
+      // for all flavour processes
+      rng_data.push_back(
+          {i + 1, n_random_numbers, proc.n_active_helicities(i)});
+    }
+    auto rng_data_set = file->createDataSet<int>("randomNumbersInfo",
+                                                 DataSpace::From(rng_data));
+    rng_data_set.write(rng_data, transfer_props);
+    const std::vector<std::string> rng_keys {"proc_id", "n_random_numbers",
+                                             "n_nonzero_helicities"};
+    rng_data_set.createAttribute("properties", rng_keys);
+
+  }
 }
 
 void Hdf5_writer::write_n(const Event_handle& evt, int n,
@@ -272,39 +341,44 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
 
   n_cached_batches++;
 
-  if (n_nonzero == 0) {
+  if (!zero_weight_event_output_enabled && n_nonzero == 0) {
     n_zero_events += n_trials;
   }
   else {
-    // To ensure proper normalization of the total cross section, the "trials"
-    // needs to be evenly distributed over all the events in the batch.
-    // Otherwise, when events are rejected the total cross section will be modified.
-    // TODO: reduce duplication of this trials remainder treatment between this
-    // and other writers (e.g. by moving the implementation to the common base
-    // class)
-    size_t trials_add = (n_trials + n_zero_events) / n_nonzero;
-    std::vector<size_t> trials_remainder(n_nonzero, 0);
-    for (size_t i = 0; i < (n_trials + n_zero_events) - trials_add * n_nonzero; ++i) {
-      trials_remainder[i] = 1;
-    }
-    n_zero_events = 0;
-    // TODO: remove non-determinism of trial remainder treatment by using the
-    // global rng instead of creating a new one here with random device seeding
-    std::random_device device;
-    std::mt19937 gen(device());
-    std::shuffle(trials_remainder.begin(), trials_remainder.end(), gen);
-
+    size_t trials_add {0};
+    std::vector<size_t> trials_remainder;
     size_t remainder_idx = 0;
+    if (!zero_weight_event_output_enabled) {
+      // To ensure proper normalization of the total cross section, the "trials"
+      // needs to be evenly distributed over all the events in the batch.
+      // Otherwise, when events are rejected the total cross section will be modified.
+      // TODO: reduce duplication of this trials remainder treatment between this
+      // and other writers (e.g. by moving the implementation to the common base
+      // class)
+      trials_add = (n_trials + n_zero_events) / n_nonzero;
+      trials_remainder.resize(n_nonzero, 0);
+      for (size_t i = 0; i < (n_trials + n_zero_events) - trials_add * n_nonzero; ++i) {
+        trials_remainder[i] = 1;
+      }
+      n_zero_events = 0;
+      // TODO: remove non-determinism of trial remainder treatment by using the
+      // global rng instead of creating a new one here with random device seeding
+      std::random_device device;
+      std::mt19937 gen(device());
+      std::shuffle(trials_remainder.begin(), trials_remainder.end(), gen);
+    }
     for (int i {0}; i < n; ++i) {
 
-      if (evt.host.w(i) == 0.0)
+      if (!zero_weight_event_output_enabled && evt.host.w(i) == 0.0)
         continue;
 
-      const auto n_evt_trials = trials_add + trials_remainder[remainder_idx++];
+      size_t n_evt_trials {1};
+      if (!zero_weight_event_output_enabled)
+        n_evt_trials = trials_add + trials_remainder[remainder_idx++];
 
-      // The start index in the particle
-      const auto ptcl_start_idx {(n_written_across_all_ranks + evt_cache.size()) *
-        n_ptcl_max};
+      // start index in the particles dataset
+      const size_t ptcl_start_idx {
+          (n_written_across_all_ranks + evt_cache.size()) * n_ptcl_max};
 
       // fill event information
       evt_cache.push_back({
@@ -314,7 +388,7 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
           static_cast<double>(evt.host.proc_idx + 1),
 #endif
           static_cast<double>(evt.host.n_ptcl),
-          static_cast<double>(ptcl_start_idx),
+          static_cast<double>(ptcl_output_enabled ? ptcl_start_idx : -1),
           static_cast<double>(n_evt_trials),
           std::sqrt(evt.host.mu2(i)), // muq
           std::sqrt(evt.host.mu2(i)), // muf
@@ -324,48 +398,59 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
           evt.host.w(i) * evt.host.me2(i)
           });
 
-      if (leading_colour_flow_output_enabled) {
-        fill_leading_colour_information(evt, i, proc, colours, anticolours);
-      }
-
-      for (int p {0}; p < evt.host.n_ptcl; ++p) {
-        const bool is_incoming {p < 2};
-        Ptcl_num ptcl_num {proc.current_flavour_process().unmapped_ptcl(
-            evt.host.flav_channels(i), p)};
-        int mother_p1 {0};
-        int mother_p2 {0};
-        int colour {0};
-        int anticolour {0};
-        Vec4 mom {evt.host.p(i, p)};
-        if (is_incoming) {
-          mom *= -1;
-        }
-        else {
-          // outgoing particles have the incoming ones as mothers
-          mother_p1 = 1;
-          mother_p2 = 2;
-        }
+      // fill particles information
+      if (ptcl_output_enabled) {
         if (leading_colour_flow_output_enabled) {
-          colour = colours[p];
-          anticolour = anticolours[p];
-          if (is_incoming)
-            std::swap(colour, anticolour);
+          fill_leading_colour_information(evt, i, proc, colours, anticolours);
         }
-        ptcl_cache.push_back({
-            static_cast<double>(ptcl_num),
-            1,
-            static_cast<double>(mother_p1),
-            static_cast<double>(mother_p2),
-            static_cast<double>(colour),
-            static_cast<double>(anticolour),
-            mom[1],
-            mom[2],
-            mom[3],
-            mom[0],
-            sm_properties::getInstance().hmass(ptcl_num),
-            0,
-            2 * spin(ptcl_num)
-            });
+        for (int p {0}; p < evt.host.n_ptcl; ++p) {
+          const bool is_incoming {p < 2};
+          Ptcl_num ptcl_num {proc.current_flavour_process().unmapped_ptcl(
+              evt.host.flav_channels(i), p)};
+          int mother_p1 {0};
+          int mother_p2 {0};
+          int colour {0};
+          int anticolour {0};
+          Vec4 mom {evt.host.p(i, p)};
+          if (is_incoming) {
+            mom *= -1;
+          }
+          else {
+            // outgoing particles have the incoming ones as mothers
+            mother_p1 = 1;
+            mother_p2 = 2;
+          }
+          if (leading_colour_flow_output_enabled) {
+            colour = colours[p];
+            anticolour = anticolours[p];
+            if (is_incoming)
+              std::swap(colour, anticolour);
+          }
+          ptcl_cache.push_back({
+              static_cast<double>(ptcl_num),
+              1,
+              static_cast<double>(mother_p1),
+              static_cast<double>(mother_p2),
+              static_cast<double>(colour),
+              static_cast<double>(anticolour),
+              mom[1],
+              mom[2],
+              mom[3],
+              mom[0],
+              sm_properties::getInstance().hmass(ptcl_num),
+              0,
+              2 * spin(ptcl_num)
+              });
+        }
+      }
+      // fill random numbers
+      if (random_numbers_output_enabled) {
+        random_numbers_cache.push_back(
+            std::vector<double>(n_random_numbers, 0.0));
+        for (int j {0}; j < n_random_numbers - 1; ++j)
+          random_numbers_cache.back()[j] = evt.host.r(i, j);
+        const int block {i / HELICITY_BLOCK_SIZE};
+        random_numbers_cache.back()[n_random_numbers - 1] = evt.host.r_hel(block);
       }
 
       if (event_cache_size > 0 && evt_cache.size() == event_cache_size)
@@ -425,8 +510,10 @@ void Hdf5_writer::write_cache()
   Mpi::all_gather_i(n_all);
   const size_t n_total = std::reduce(n_all.begin(), n_all.end());
   size_t relative_evt_idx = std::reduce(n_all.begin(), n_all.begin() + rank);
-  for (auto& evt : evt_cache) {
-    evt[2] += relative_evt_idx * n_ptcl_max;
+  if (ptcl_output_enabled) {
+    for (auto& evt : evt_cache) {
+      evt[2] += relative_evt_idx * n_ptcl_max;
+    }
   }
 #else
   const size_t n_total {n};
@@ -437,21 +524,29 @@ void Hdf5_writer::write_cache()
     return;
 
   auto evt_data_set {file->getDataSet("events")};
-  auto ptcl_data_set {file->getDataSet("particles")};
-
   evt_data_set.resize({n_written_across_all_ranks + n_total, 10});
-  ptcl_data_set.resize(
-      {(n_written_across_all_ranks + n_total) * n_ptcl_max, 13});
-
   const size_t absolute_evt_idx {n_written_across_all_ranks + relative_evt_idx};
-
   evt_data_set
     .select({absolute_evt_idx, 0}, {n, 10})
     .write(evt_cache, transfer_props);
 
-  ptcl_data_set
-    .select({absolute_evt_idx * n_ptcl_max, 0}, {n * n_ptcl_max, 13})
-    .write(ptcl_cache, transfer_props);
+  if (ptcl_output_enabled) {
+    auto ptcl_data_set {file->getDataSet("particles")};
+    ptcl_data_set.resize(
+        {(n_written_across_all_ranks + n_total) * n_ptcl_max, 13});
+    ptcl_data_set
+        .select({absolute_evt_idx * n_ptcl_max, 0}, {n * n_ptcl_max, 13})
+        .write(ptcl_cache, transfer_props);
+  }
+
+  if (random_numbers_output_enabled) {
+    auto r_data_set {file->getDataSet("randomNumbers")};
+    r_data_set.resize({n_written_across_all_ranks + n_total,
+                       static_cast<size_t>(n_random_numbers)});
+    r_data_set
+      .select({absolute_evt_idx, 0}, {n, static_cast<size_t>(n_random_numbers)})
+      .write(random_numbers_cache, transfer_props);
+  }
 
   n_written_across_all_ranks += n_total;
 }
@@ -460,5 +555,6 @@ void Hdf5_writer::clear_cache()
 {
   evt_cache.clear();
   ptcl_cache.clear();
+  random_numbers_cache.clear();
   n_cached_batches = 0;
 }

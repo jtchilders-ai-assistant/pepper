@@ -1,12 +1,13 @@
 cmake_minimum_required(VERSION 3.19.0)
 project(Pepper
-  VERSION 1.1.1
+  VERSION 1.2.0
   DESCRIPTION "efficiently generate simulated parton-level events"
   HOMEPAGE_URL "https://spice-mc.gitlab.io/pepper"
   )
-set(DOI 10.48550/arXiv.2311.06198)
+set(PEPPER_V1_ARTICLE_DOI 10.48550/arXiv.2311.06198)
 set(PEPPER_INSPIRE_TEXKEY Bothmann:2023gew)
-set(RELEASE_DATE 2024-06-06)
+set(RELEASE_DATE 2025-01-30)
+set(PEPPER_REPOSITORY "https://gitlab.com/spice-mc/pepper")
 
 list(APPEND CMAKE_MESSAGE_CONTEXT "pepper")
 
@@ -110,9 +111,7 @@ include_directories(include)
 include_directories("${PROJECT_BINARY_DIR}/include")
 
 add_subdirectory(src)
-if(NOT PEPPER_DOCUMENTATION_DISABLED)
-  add_subdirectory(docs)
-endif()
+add_subdirectory(docs)
 add_subdirectory(examples)
 
 # the RPATH to be used when installing, but only if it's not a system directory,

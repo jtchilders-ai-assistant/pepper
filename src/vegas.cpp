@@ -11,10 +11,10 @@
 #include <fstream>
 #include <cmath>
 
-Vegas::Vegas(int dim, int ndx, double alpha)
-    : m_nd {ndx},
+Vegas::Vegas(int dim, const Phase_space_settings::Vegas_settings& s)
+    : m_nd {s.disabled ? 1 : s.n_bins_start},
       m_dim {dim},
-      m_alpha {alpha},
+      m_alpha {s.disabled ? 0.0 : s.alpha},
       d_p_xi(Kokkos::ViewAllocateWithoutInitializing("p_xi"),m_dim,m_nd),
       d_d(Kokkos::ViewAllocateWithoutInitializing("d"),m_dim,m_nd),
       d_hit(Kokkos::ViewAllocateWithoutInitializing("hit"),m_dim,m_nd),
@@ -22,7 +22,15 @@ Vegas::Vegas(int dim, int ndx, double alpha)
       h_d(Kokkos::create_mirror_view(d_d)),
       h_hit(Kokkos::create_mirror_view(d_hit))
 {
-
+  if (!s.disabled && s.n_bins_start != s.n_bins_max) {
+    WARN_ONCE(
+        "The settings phase_space.vegas.n_bins_start (= ", s.n_bins_start,
+        ") and phase_space.vegas.n_bins_max (= ", s.n_bins_max,
+        ") are not set equal. However, the VEGAS implementation of the "
+        "internal \"Basic Chili\" phase-space generator "
+        "does not support a variable number of bins. The value of "
+        "phase_space.vegas.n_bins_max will be ignored.");
+  }
   Kokkos::deep_copy(h_p_xi,1.);
   Kokkos::deep_copy(h_d,0.);
   Kokkos::deep_copy(h_hit,0.);

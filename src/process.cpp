@@ -20,7 +20,7 @@ namespace fs = std::filesystem;
 
 Process::Process(Settings& s, const SM_parameters& sm)
     : max_eps {s.max_eps},
-      should_write_cached_results {s.phase_space_settings.write_cached_results},
+      should_write_cached_results {s.phase_space.write_cached_results},
       dummy_averaging_factors_enabled {s.dummy_averaging_factors_enabled},
       dummy_symmetry_factors_enabled {s.dummy_symmetry_factors_enabled}
 {
@@ -90,7 +90,7 @@ Process::Process(Settings& s, const SM_parameters& sm)
     // is fixed
     should_optimise_active_helicities = false;
   }
-  else if (s.phase_space_settings.use_cached_results_if_possible) {
+  else if (s.phase_space.use_cached_results_if_possible) {
     // try to load helicity mask data from the cache
     fs::path helmask_path {Paths::cache + "/helicity_mask"};
     if (fs::exists(helmask_path)) {
@@ -150,8 +150,8 @@ Process::Process(Settings& s, const SM_parameters& sm)
   // the phase-space generator might not support/allow optimisation, adapt
   // settings accordingly
   if (!ps_generator().allows_optimisation()) {
-    s.phase_space_settings.use_cached_results_if_possible = false;
-    s.phase_space_settings.write_cached_results = false;
+    s.phase_space.use_cached_results_if_possible = false;
+    s.phase_space.write_cached_results = false;
     should_write_cached_results = false;
     should_optimise_event_generation = false;
     should_optimise_event_unweighting = false;
@@ -160,14 +160,14 @@ Process::Process(Settings& s, const SM_parameters& sm)
   // the phase-space generator might not support/allow multiple flavour
   // processes
   if (_n_procs > 1 && !ps_generator().allows_multiple_flavour_processes()) {
-    ERROR("The phase-space generator `", s.phase_space_settings.generator,
+    ERROR("The phase-space generator `", s.phase_space.generator,
           "' does not support multiple flavour processes.");
     std::exit(1);
   }
 
   // TODO: On MPI, we should load the data below only on the main rank, and
   // then broadcast, to reduce file I/O.
-  if (s.phase_space_settings.use_cached_results_if_possible) {
+  if (s.phase_space.use_cached_results_if_possible) {
 
     // try to load event generation data from the cache
     fs::path evtgen_path {Paths::cache + "/event_generation"};
@@ -366,7 +366,6 @@ void Process::start_optimisation()
     procs[i].helicity_mc_results().resize(active_hels);
     procs[i].init_default_selection_weights(active_hels);
   }
-
 }
 
 void Process::stop_optimisation()
@@ -411,6 +410,18 @@ void Process::stop_optimisation()
     for (int i {0}; i < _n_procs; ++i) {
       ps_generator(i).write_to_cache(procs[i].uid());
     }
+  }
+}
+
+void Process::skip_optimisation()
+{
+  // If optimisation should be skipped,
+  // then at least init unoptimised helicity selection.
+  // TODO: this should only happen in case we are helicity sampling, but
+  // currently the process does not know about that ...
+  for (int i {0}; i < _n_procs; ++i) {
+    const size_t active_hels = helicities_masks[i].n_enabled();
+    procs[i].init_default_selection_weights(active_hels);
   }
 }
 
@@ -485,7 +496,7 @@ void Process::start_iteration()
   else
     for (auto& res : partial_iter_abs_results)
       res.clear();
-
+  iter_result.clear();
 }
 
 void Process::stop_iteration()
@@ -499,7 +510,6 @@ void Process::stop_iteration()
 
   iter_result.all_mpi_sum();
   result += iter_result;
-  iter_result.clear();
 
   // adapt phase space generator
   if (optimising)

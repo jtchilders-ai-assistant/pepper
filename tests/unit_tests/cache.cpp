@@ -60,11 +60,11 @@ void run_cache_test(Settings& s)
 DOCTEST_TEST_CASE("cache test (Rambo)")
 {
   Settings s {settings};
-  s.phase_space_settings.generator = "Rambo";
+  s.phase_space.generator = "Rambo";
   // Rambo's unweighting efficiency is terrible, so let's just disable it
   s.unweighting_disabled = true;
   // Rambo does not optimise in any case, so disable it to save time
-  s.phase_space_settings.optimisation.n_iter = 0;
+  s.phase_space.optimisation.n_iter = 0;
   // Rambo is not compatible with PDF usage
   s.pdf_disabled = true;
   run_cache_test(s);
@@ -76,8 +76,8 @@ DOCTEST_TEST_CASE("cache test (Rambo)")
 DOCTEST_TEST_CASE("cache test (External Chili)")
 {
   Settings s {settings};
-  s.phase_space_settings.generator = "Chili";
-  s.phase_space_settings.optimisation.n_iter = 3;
+  s.phase_space.generator = "Chili";
+  s.phase_space.optimisation.n_iter = 3;
   run_cache_test(s);
 }
 #endif
@@ -87,7 +87,7 @@ DOCTEST_TEST_CASE("cache test (External Chili)")
 DOCTEST_TEST_CASE("cache test (Basic Chili)")
 {
   Settings s {settings};
-  s.phase_space_settings.generator = "Basic Chili";
-  s.phase_space_settings.optimisation.n_iter = 3;
+  s.phase_space.generator = "Basic Chili";
+  s.phase_space.optimisation.n_iter = 3;
   run_cache_test(s);
 }
