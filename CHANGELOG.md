@@ -4,8 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+As of the version 1.2.0 releases, breaking changes are marked
+as suggested in [](https://common-changelog.org).
 
 ## [Unreleased]
+
+There are no unrelease changes yet.
+
+## [1.2.0-kokkos] [1.2.0-native] - 2025-01-30
 
 ### Added
 
@@ -346,7 +352,9 @@ This is the first version capable of generating physical (parton-level)
 LHC events, with the last building block being the proper symmetrisation
 of the initial state.
 
-[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.0.1-kokkos...main
+[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.2.0-kokkos...main
+[1.2.0-kokkos]: https://gitlab.com/spice-mc/pepper/-/compare/1.1.1-kokkos...1.2.0-kokkos
+[1.2.0-native]: https://gitlab.com/spice-mc/pepper/-/compare/1.1.1-native...1.2.0-native
 [1.1.1-kokkos]: https://gitlab.com/spice-mc/pepper/-/compare/1.1.0-kokkos...1.1.1-kokkos
 [1.1.1-native]: https://gitlab.com/spice-mc/pepper/-/compare/1.1.0-native...1.1.1-native
 [1.1.0-kokkos]: https://gitlab.com/spice-mc/pepper/-/compare/1.0.1-kokkos...1.1.0-kokkos
