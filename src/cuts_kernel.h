@@ -17,6 +17,9 @@ KOKKOS_INLINE_FUNCTION
 void cuts_kernel(const evt_type& evt,const int& i,
                         const cuts_type& in_cuts)
 {
+  if (evt.w(i) == 0.0)
+    return;
+
   const auto& cuts = in_cuts();
   const int n_ptcl {evt.n_ptcl};
 
