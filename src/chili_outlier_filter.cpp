@@ -46,7 +46,7 @@ void Chili_outlier_filter::run(Event_handle& evt) const
   Timer timer;
   const auto& _e_cms = e_cms;
   const auto& data = d;
-  RUN_KERNEL(nan_replacement_kernel, evt, _e_cms, data);
+  RUN_KERNEL(chili_outlier_filter_kernel, evt, _e_cms, data);
   Kokkos::fence(__func__);
   kernel_duration += timer.elapsed();
 }

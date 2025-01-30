@@ -12,9 +12,10 @@
 #include "kernel_macros.h"
 
 template <typename evt_type, typename replacer_data_type>
-KOKKOS_INLINE_FUNCTION void nan_replacement_kernel(const evt_type& evt, const int& i,
-                                                   const double& e_cms,
-                                                   const replacer_data_type& in_data)
+KOKKOS_INLINE_FUNCTION void
+chili_outlier_filter_kernel(const evt_type& evt, const int& i,
+                            const double& e_cms,
+                            const replacer_data_type& in_data)
 {
   using Kokkos::atomic_inc;
   auto& data = in_data();
