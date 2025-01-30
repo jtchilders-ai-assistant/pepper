@@ -17,6 +17,8 @@ if (NOT PEPPER_HDF5_DISABLED)
     # make HighFive available
     FetchContent_Declare(
       highfive
+      # NOTE: when updating the version, one should consider to switch
+      # to the new repository at https://github.com/highfive-devs/highfive
       GIT_REPOSITORY https://github.com/BlueBrain/HighFive.git
       GIT_TAG v2.6.2
       # apply patch to fix a CMake deprecation warning for the old minimum
