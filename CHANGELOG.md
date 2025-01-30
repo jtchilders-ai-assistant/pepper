@@ -52,27 +52,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **Breaking:** The `-C` short option flag
+  (long form: `--leading-colour-flow-output-disabled`) has been removed,
+  as it is not feasible to have such short options
+  for all event output modifier settings. (!146)
+- **Breaking:** Remove the setting `[phase_space.chili].should_optimize` (!146).
 - Remove the `chili_integration.ini` example, since it did not contribute much.
   In the end, it comes down to changing the `phase_space.generator` setting.
-- The `-C` short option flag (long form: `--leading-colour-flow-output-disabled`)
-  has been removed, as it is not feasible to have such short options
-  for all event output modifier settings. (!146)
-- Remove the setting `[phase_space.chili].should_optimize` (!146).
 
 ### Changed
 
-- Change the default phase-space generator to the internal "Basic Chili"
-  implementation and use "Basic Chili" instead of "Chili(basic)" to refer to
-  it (the old name can still be used, but the new one is preferred).
-- Change setting name `device|--device` -> `device_id|--device-id`.
-- Rename/move VEGAS-related settings (!146):
+- **Breaking:** Change the default phase-space generator
+  to the internal "Basic Chili" implementation and use "Basic Chili"
+  instead of "Chili(basic)" to refer to it
+  (the old name can still be used, but the new one is preferred).
+- **Breaking:** Rename/move VEGAS-related settings (!146):
   - `[phase_space.chili].start_vegas_bins` -> `[phase_space.vegas].n_bins_start`
   - `[phase_space.chili].max_vegas_bins` -> `[phase_space.vegas].n_bins_max`
-- Swap default for zero-weight event output.
+- **Breaking:** Swap default for zero-weight event output.
   Accordingly, the command line argument
   `-z|--zero-weight-output-disabled` is replaced with
   `-z|--zero-weight-output-enabled`, and now enables instead of disabled
   zero-weight event output. (!146)
+- Change setting name `device|--device` -> `device_id|--device-id`.
+  The old setting name can still be used as an alias.
 
 ### Performance
 
