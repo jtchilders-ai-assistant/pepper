@@ -448,10 +448,15 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
       if (random_numbers_output_enabled) {
         random_numbers_cache.push_back(
             std::vector<double>(n_random_numbers, 0.0));
-        for (int j {0}; j < n_random_numbers - 1; ++j)
+	int n_phase_space_random_numbers {n_random_numbers};
+        if (hel_treatment == Helicity_treatment::sampled)
+          n_phase_space_random_numbers--;
+        for (int j {0}; j < n_phase_space_random_numbers; ++j)
           random_numbers_cache.back()[j] = evt.h.r(i, j);
-        const int block {i / HELICITY_BLOCK_SIZE};
-        random_numbers_cache.back()[n_random_numbers - 1] = evt.h.r_hel(block);
+        if (hel_treatment == Helicity_treatment::sampled) {
+          const int block {i / HELICITY_BLOCK_SIZE};
+          random_numbers_cache.back().back() = evt.h.r_hel(block);
+        }
       }
 
       if (event_cache_size > 0 && evt_cache.size() == event_cache_size)
