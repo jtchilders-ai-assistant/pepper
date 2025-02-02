@@ -60,6 +60,11 @@ struct Pepper::Process::Impl {
     return gen->me2(momenta, fixed_external_current_idx,
                     fixed_external_current);
   }
+  double me2(const std::vector<Random_number_sets>& included_random_number_sets,
+             const std::vector<double>& random_numbers)
+  {
+    return gen->me2(included_random_number_sets, random_numbers);
+  }
   void
   precalculate_all_external_states(const std::vector<Pepper::Vec4>& momenta)
   {
@@ -91,6 +96,13 @@ double Pepper::Process::me2(const std::vector<Vec4>& momenta,
 {
   return pimpl->me2(momenta, fixed_external_current_idx,
                     fixed_external_current);
+}
+
+double Pepper::Process::me2(
+    const std::vector<Random_number_sets>& included_random_number_sets,
+    const std::vector<double>& random_numbers)
+{
+  return pimpl->me2(included_random_number_sets, random_numbers);
 }
 
 void Pepper::Process::precalculate_all_external_states(

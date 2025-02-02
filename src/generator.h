@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
+// Copyright (C) 2023-2025 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -7,6 +7,7 @@
 #define PEPPER_GENERATOR_H
 
 #include "pepper/config.h"
+#include "pepper/process.h"
 
 #include "chili_outlier_filter.h"
 #include "cuts.h"
@@ -58,6 +59,11 @@ public:
   /// polarization vector fixed
   double me2(const std::vector<Pepper::Vec4>&, int fixed_external_current_idx,
              const Pepper::CVec4& fixed_external_current);
+
+  /// return |ME|^2 for the given random numbers, to be used as specified in the
+  /// random number sets
+  double me2(const std::vector<Pepper::Random_number_sets>& included_random_number_sets,
+             const std::vector<double>& random_numbers);
 
   /// precalculates all external currents (for a physical process group,
   /// the resulting currents will correspond to the last flavour process group

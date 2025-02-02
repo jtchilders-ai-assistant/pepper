@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
+// Copyright (C) 2023-2025 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -824,6 +824,61 @@ double Generator::me2(const std::vector<Pepper::Vec4>& p,
         _hel_conf.precalculate_external_states(evt);
       }
       perform_colour_sum(evt, _hel_conf);
+    }
+  }
+
+  evt.pull_me2_from_device();
+  evt.pull_weights_from_device();
+  return evt.h.me2(0) * evt.h.w(0);
+}
+
+double Generator::me2(const std::vector<Pepper::Random_number_sets>& sets,
+                      const std::vector<double>& r)
+{
+  // fill all random numbers using our RNG,
+  // then overwrite the ones provided by the user
+  fill_random_numbers(evt);
+  evt.pull_random_numbers_from_device();
+  int offset {0};
+  for (auto set : sets) {
+    switch (set) {
+    case Pepper::Random_number_sets::phase_space:
+      for (int i {0}; i < evt.h.n_phase_space_random_numbers; ++i)
+        evt.h.r(0, i) = r[offset + i];
+      offset += evt.h.n_phase_space_random_numbers;
+      break;
+    case Pepper::Random_number_sets::flavour_process_selection:
+      evt.h.r_flav_proc(0) = r[offset++];
+      break;
+    case Pepper::Random_number_sets::leading_colour_configuration_selection:
+      evt.h.r_lc_perm(0) = r[offset++];
+      break;
+    case Pepper::Random_number_sets::helicity_configuration_selection:
+      evt.h.r_hel(0) = r[offset++];
+      break;
+    }
+  }
+  evt.push_random_numbers_to_device();
+
+  // map the random numbers to momenta and take
+  // the corresponding phase-space weight into account
+  evt.reset_weights();
+  proc.ps_generator().fill_momenta_and_weights(evt);
+  proc.ps_generator().update_weights(evt);
+
+  // calculate the squared matrix element
+  proc.reset_me2(evt);
+  for (proc.reset(); proc.advance(evt, rng);) {
+    scale_setter->fill_scales(evt);
+    pdf_and_alpha_s.update_weights(evt, proc);
+    if (should_precalculate_all_external_states) {
+      hel_conf.precalculate_all_external_states(evt);
+    }
+    for (hel_conf.reset(evt); hel_conf.advance(evt, proc.helicity_mask());) {
+      if (!should_precalculate_all_external_states) {
+        hel_conf.precalculate_external_states(evt);
+      }
+      perform_colour_sum(evt, hel_conf);
     }
   }
 

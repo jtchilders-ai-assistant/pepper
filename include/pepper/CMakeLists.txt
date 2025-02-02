@@ -1,5 +1,6 @@
 install(FILES
   pepper.h
+  policies.h
   process.h
   vec4.h
   initialization_settings.h

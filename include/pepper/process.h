@@ -6,6 +6,7 @@
 #ifndef PEPPER_PROCESS_H
 #define PEPPER_PROCESS_H
 
+#include <pepper/policies.h>
 #include <pepper/vec4.h>
 
 #include <memory>
@@ -58,6 +59,10 @@ public:
   /// Same, but with a fixed external current for one external leg.
   double me2(const std::vector<Vec4>& momenta, int fixed_external_current_idx,
              const CVec4& fixed_external_current);
+
+  /// Same, but with random numbers.
+  double me2(const std::vector<Random_number_sets>& included_random_number_sets,
+             const std::vector<double>& random_numbers);
 
   void precalculate_all_external_states(const std::vector<Pepper::Vec4>&);
 

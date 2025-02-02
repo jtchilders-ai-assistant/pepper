@@ -14,6 +14,9 @@ endif()
 
 set(PEPPER_LIB_SOURCES
   ../include/pepper/pepper.h
+  ../include/pepper/policies.h
+  ../include/pepper/process.h
+  ../include/pepper/vec4.h
   pepper.cpp
   argument_parser.cpp
   argument_parser.h
