@@ -262,11 +262,8 @@ void Event_handle::debug_r(const int& evt) const
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
   DEBUG("Random numbers for evt ", evt + 1, "/", h.batch_size, ':');
-  for (int ptcl {2}; ptcl < h.n_ptcl; ++ptcl) {
-    DEBUG("p #", ptcl, " = ", h.r_rambo(evt, ptcl, 0));
-    DEBUG("p #", ptcl, " = ", h.r_rambo(evt, ptcl, 1));
-    DEBUG("p #", ptcl, " = ", h.r_rambo(evt, ptcl, 2));
-    DEBUG("p #", ptcl, " = ", h.r_rambo(evt, ptcl, 3));
+  for (int i {0}; i < h.n_phase_space_random_numbers; ++i) {
+    DEBUG("p #", i, " = ", h.r_phase_space(evt, i));
   }
   for (int i {0}; i < h.n_helicity_blocks; ++i) {
     DEBUG("h #", i, " = ", h.r_hel(i));

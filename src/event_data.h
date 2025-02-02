@@ -248,6 +248,10 @@ public:
   KOKKOS_INLINE_FUNCTION double r(const int& evt, const int& i) const { return _r[i * batch_size + evt]; }
 
   // Convenience methods to pick the appropriate random number for each purpose.
+  KOKKOS_INLINE_FUNCTION double r_phase_space(int evt, int i) const
+  {
+    return r(evt, i);
+  }
   KOKKOS_INLINE_FUNCTION double r_rambo(const int& evt, const int& p, const int& c) const 
   {
     return r(evt, (p - 2) * 4 + c);
