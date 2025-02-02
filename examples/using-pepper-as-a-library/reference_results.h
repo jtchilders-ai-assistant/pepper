@@ -22,7 +22,7 @@ const std::vector<std::vector<Pepper::Vec4>> phase_space_points {
   },
 };
 
-// reference |ME|^2 results for the above phasee-space points, calculated with
+// reference |ME|^2 results for the above phase-space points, calculated with
 // Comix
 const std::map<std::string, std::vector<double>> me2_results_comix {
   {"d u  -> d u", {25.21538433095478, 1.683950232971565}},
