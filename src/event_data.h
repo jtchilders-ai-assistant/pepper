@@ -244,15 +244,30 @@ public:
   // Active leading colour configurations
   Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> active_lc_conf_idx;
 
-  KOKKOS_INLINE_FUNCTION void set_r(const int& evt,const int& i,const double& v) const { _r[i * batch_size + evt] = v; }
-  KOKKOS_INLINE_FUNCTION double r(const int& evt, const int& i) const { return _r[i * batch_size + evt]; }
-
+  KOKKOS_INLINE_FUNCTION double r(const int& evt, const int& i) const
+  {
+    return _r[i * batch_size + evt];
+  }
+  KOKKOS_INLINE_FUNCTION double& r(const int& evt, const int& i)
+  {
+    return _r[(i * batch_size) + evt];
+  }
+  KOKKOS_INLINE_FUNCTION void set_r(const int& evt, const int& i,
+                                    const double& v) const
+  {
+    _r[i * batch_size + evt] = v;
+  }
   // Convenience methods to pick the appropriate random number for each purpose.
   KOKKOS_INLINE_FUNCTION double r_phase_space(int evt, int i) const
   {
     return r(evt, i);
   }
-  KOKKOS_INLINE_FUNCTION double r_rambo(const int& evt, const int& p, const int& c) const 
+  KOKKOS_INLINE_FUNCTION double& r_phase_space(int evt, int i)
+  {
+    return r(evt, i);
+  }
+  KOKKOS_INLINE_FUNCTION double r_rambo(const int& evt, const int& p,
+                                        const int& c) const
   {
     return r(evt, (p - 2) * 4 + c);
   }
@@ -260,7 +275,15 @@ public:
   {
     return r(evt, n_phase_space_random_numbers);
   }
+  KOKKOS_INLINE_FUNCTION double& r_unweighting(const int& evt)
+  {
+    return r(evt, n_phase_space_random_numbers);
+  }
   KOKKOS_INLINE_FUNCTION double r_flav_proc(const int& evt) const
+  {
+    return r(evt, n_phase_space_random_numbers + 1);
+  }
+  KOKKOS_INLINE_FUNCTION double& r_flav_proc(const int& evt)
   {
     return r(evt, n_phase_space_random_numbers + 1);
   }
@@ -268,7 +291,16 @@ public:
   {
     return r(evt, n_phase_space_random_numbers + 2);
   }
-  KOKKOS_INLINE_FUNCTION double r_hel(const int& block) const {
+  KOKKOS_INLINE_FUNCTION double& r_lc_perm(const int& evt)
+  {
+    return r(evt, n_phase_space_random_numbers + 2);
+  }
+  KOKKOS_INLINE_FUNCTION double r_hel(const int& block) const
+  {
+    return r(block, n_phase_space_random_numbers + 3);
+  }
+  KOKKOS_INLINE_FUNCTION double& r_hel(const int& block)
+  {
     return r(block, n_phase_space_random_numbers + 3);
   }
   KOKKOS_INLINE_FUNCTION void set_r_hel(int block, double v) {
