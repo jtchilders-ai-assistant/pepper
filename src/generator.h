@@ -74,6 +74,12 @@ public:
 
   Pepper::CVec4 external_state(int ptcl_idx, Helicity hel);
 
+  /// return helicity treatment (i.e. whether we use sampling, summing, ...)
+  Pepper::Helicity_treatment helicity_treatment()
+  {
+    return hel_conf.settings().treatment;
+  }
+
 private:
   // warm-up helpers
   void print_integration_info(double elapsed_s) const;

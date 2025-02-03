@@ -13,6 +13,8 @@ using namespace HighFive;
 #endif
 #endif
 
+using Pepper::Helicity_treatment;
+
 // small helper function for formatting the warning about mismatch event input
 // format version
 std::string to_version_string(const std::vector<int>& version_components)

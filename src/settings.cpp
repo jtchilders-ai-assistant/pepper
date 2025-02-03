@@ -18,6 +18,8 @@
 
 namespace fs = std::filesystem;
 
+using namespace Pepper;
+
 void print_help_and_exit_with_error(const Argument_parser& parser)
 {
   std::cerr << parser;
@@ -348,7 +350,7 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
           cuts.e_cms = e_cms;
         }
         else if (key == "helicity_summing" || key == "helicity_sampling") {
-          if(stob(value) ^ key == "helicity_sampling")
+          if(stob(value) ^ (key == "helicity_sampling"))
             helicity_settings.treatment = Helicity_treatment::summed;
           else
             helicity_settings.treatment = Helicity_treatment::sampled;

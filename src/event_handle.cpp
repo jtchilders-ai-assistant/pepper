@@ -13,6 +13,8 @@
 #include <array>
 #include <iomanip>
 
+using Pepper::Helicity_treatment;
+
 // Event_handle::Event_handle(const Event_handle& evt)
 // {
 //   h = evt.h;

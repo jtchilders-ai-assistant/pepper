@@ -73,7 +73,7 @@ private:
   bool ptcl_output_enabled;
   bool leading_colour_flow_output_enabled;
   bool random_numbers_output_enabled;
-  Helicity_treatment hel_treatment;
+  Pepper::Helicity_treatment hel_treatment;
   std::vector<int> colours;
   std::vector<int> anticolours;
   double e_cms;

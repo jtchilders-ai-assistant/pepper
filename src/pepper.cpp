@@ -46,6 +46,10 @@ struct Pepper::Process::Impl {
     gen = std::make_unique<Generator>(settings, sm);
     gen->find_active_helicity_configurations();
   }
+  Helicity_treatment helicity_treatment()
+  {
+    return gen->helicity_treatment();
+  }
   std::vector<Vec4> generate_momenta()
   {
     return gen->generate_momenta();
@@ -79,6 +83,11 @@ struct Pepper::Process::Impl {
   SM_parameters sm;
   std::unique_ptr<Generator> gen;
 };
+
+Pepper::Helicity_treatment Pepper::Process::helicity_treatment()
+{
+  return pimpl->helicity_treatment();
+}
 
 std::vector<Pepper::Vec4> Pepper::Process::generate_momenta()
 {

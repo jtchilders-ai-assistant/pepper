@@ -17,19 +17,7 @@
 #include <iomanip>
 #include <string>
 
-std::string to_string(Helicity_treatment h)
-{
-  switch (h) {
-  case Helicity_treatment::sampled:
-    return "Sampling";
-  case Helicity_treatment::summed:
-    return "Summing";
-  case Helicity_treatment::fixed:
-    return "Constant";
-  }
-  assert(false);
-  return "Unknown";
-}
+using Pepper::Helicity_treatment;
 
 Helicity_summing_options to_helicity_summing_options(const std::string& s)
 {

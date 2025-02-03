@@ -24,6 +24,8 @@
 // "procInfo" data, with the summed cross section of all procs
 #define SHERPA_READIN_COMPAT_MODE 1
 
+using Pepper::Helicity_treatment;
+
 using namespace Paths;
 using namespace HighFive;
 

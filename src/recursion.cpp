@@ -15,6 +15,8 @@
 #include "vec4.h"
 #include "Kokkos_Core.hpp"
 
+using Pepper::Helicity_treatment;
+
 BG_recursion::BG_recursion(int n_ptcl, const SM_parameters& sm)
     : d_data(Kokkos::ViewAllocateWithoutInitializing("d_gb_data")),
       h_data(Kokkos::create_mirror_view(d_data)),

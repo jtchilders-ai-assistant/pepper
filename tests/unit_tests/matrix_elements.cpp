@@ -13,6 +13,8 @@
 
 #include "phase_space_points.h"
 
+using Pepper::Helicity_treatment;
+
 Settings me_settings()
 {
   // Adapt common test settings for matrix element tests

@@ -6,6 +6,7 @@
 #ifndef PEPPER_HELICITY_CONFIGURATIONS_H
 #define PEPPER_HELICITY_CONFIGURATIONS_H
 
+#include "pepper/helicity_treatment.h"
 #include "compiler_warning_macros.h"
 #include "cvec4.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
@@ -17,13 +18,6 @@ PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 
 class Helicity_configurations_mask;
 
-enum class Helicity_treatment {
-  sampled,
-  summed,
-  fixed
-};
-std::string to_string(Helicity_treatment);
-
 enum class Helicity_summing_option {
   simple = 0,
   cached = 1<<1,
@@ -34,17 +28,17 @@ using Helicity_summing_options = bitmask::bitmask<Helicity_summing_option>;
 Helicity_summing_options to_helicity_summing_options(const std::string&);
 
 struct Helicity_settings {
-  Helicity_treatment treatment {Helicity_treatment::sampled};
+  Pepper::Helicity_treatment treatment {Pepper::Helicity_treatment::sampled};
   Helicity_summing_options summing_options {Helicity_summing_option::simple};
   std::string fixed_helicities {""};
   bool cached_summing() const
   {
-    return (treatment == Helicity_treatment::summed) &&
+    return (treatment == Pepper::Helicity_treatment::summed) &&
            (summing_options & Helicity_summing_option::cached);
   }
   bool parity_symmetric_summing() const
   {
-    return (treatment == Helicity_treatment::summed) &&
+    return (treatment == Pepper::Helicity_treatment::summed) &&
            (summing_options & Helicity_summing_option::parity_symmetric);
   }
 };

@@ -13,6 +13,8 @@
 
 struct Settings;
 
+using Pepper::Helicity_treatment;
+
 class Debug_writer : public Event_writer {
 
 public:

@@ -6,6 +6,7 @@
 #ifndef PEPPER_PROCESS_H
 #define PEPPER_PROCESS_H
 
+#include <pepper/helicity_treatment.h>
 #include <pepper/policies.h>
 #include <pepper/vec4.h>
 
@@ -37,6 +38,9 @@ public:
   Process(const Process&) = delete;
   Process& operator=(Process&&) noexcept;
   Process& operator=(const Process&) = delete;
+
+  /// return helicity treatment (i.e. whether we use sampling, summing, ...)
+  Helicity_treatment helicity_treatment();
 
   /** \brief Generate a phase-space point and return the external momenta.
    *

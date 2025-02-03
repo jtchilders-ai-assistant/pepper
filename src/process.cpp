@@ -16,6 +16,8 @@
 #include <filesystem>
 #include <numeric>
 
+using Pepper::Helicity_treatment;
+
 namespace fs = std::filesystem;
 
 Process::Process(Settings& s, const SM_parameters& sm)

@@ -1,4 +1,5 @@
 install(FILES
+  helicity_treatment.h
   pepper.h
   policies.h
   process.h

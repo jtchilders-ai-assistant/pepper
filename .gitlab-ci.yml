@@ -189,7 +189,8 @@ build-cuda:
     - ./examples/using-pepper-as-a-library/build/me2
     - ./examples/using-pepper-as-a-library/build/me2_with_fixed_polarisation_vector
     - ./examples/using-pepper-as-a-library/build/minimal_me2_with_fixed_polarisation_vector
-    - ./examples/using-pepper-as-a-library/build/me2_from_random_numbers
+    - ./examples/using-pepper-as-a-library/build/me2_from_random_numbers --pepper-helicity-summing
+    - ./examples/using-pepper-as-a-library/build/me2_from_random_numbers --pepper-helicity-sampling
     - cd ./examples/external-random-numbers-and-weights
     - $PYTHON generate_input_datasets.py
     - $Pepper_ROOT/bin/pepper

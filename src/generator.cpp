@@ -18,6 +18,8 @@
 #include <fstream>
 #include <iomanip>
 
+using Pepper::Helicity_treatment;
+
 Generator::Generator(Settings& s, const SM_parameters& sm)
     : proc {s, sm},
       event_reader {s.event_input_path},

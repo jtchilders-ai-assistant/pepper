@@ -301,8 +301,8 @@ void resize_and_init_1d(view_type& view,const int& size,const double init){
 }
 
 template <typename T>
-void configure_helicity_state_counts(T& data,
-                                     const Helicity_treatment hel_treatment)
+void configure_helicity_state_counts(
+    T& data, const Pepper::Helicity_treatment hel_treatment)
 {
   // For helicity sampling, we need to hold the corresponding external
   // states only.  For helicity summing, we want to precalculate and hold
@@ -310,7 +310,7 @@ void configure_helicity_state_counts(T& data,
   // Strictly speaking, we do not need one of 2*n_ptcl states when using
   // parity-symmetric summing, but its calculation time is negligible.
   data.n_external_helicity_states = data.n_ptcl;
-  if (hel_treatment == Helicity_treatment::summed)
+  if (hel_treatment == Pepper::Helicity_treatment::summed)
     data.n_external_helicity_states *= 2;
 }
 
@@ -405,7 +405,7 @@ template <typename T> void configure_me_storage(T& data)
 }
 
 template <typename T>
-void configure_storage(T& data, const Helicity_treatment hel_treatment)
+void configure_storage(T& data, const Pepper::Helicity_treatment hel_treatment)
 {
   // Random numbers for sampling momenta
   int n_random_numbers {data.batch_size * data.n_phase_space_random_numbers};
@@ -418,7 +418,7 @@ void configure_storage(T& data, const Helicity_treatment hel_treatment)
   // TODO: Make this dependent on whether we actually select this
   n_random_numbers += data.batch_size;
   // Optionally add one random number for helicity sampling
-  if (hel_treatment == Helicity_treatment::sampled)
+  if (hel_treatment == Pepper::Helicity_treatment::sampled)
     n_random_numbers += data.n_helicity_blocks;
   resize_and_init_1d(data._r, n_random_numbers, -1.0);
 
@@ -437,9 +437,9 @@ void configure_storage(T& data, const Helicity_treatment hel_treatment)
 
 template <typename T>
 void configure_particle_and_helicity_storage(
-    T& data, const Helicity_treatment hel_treatment)
+    T& data, const Pepper::Helicity_treatment hel_treatment)
 {
-  if (hel_treatment == Helicity_treatment::sampled) {
+  if (hel_treatment == Pepper::Helicity_treatment::sampled) {
     // note that in the current context, n_active_helicities is set to the
     // maximum number of active helicities, see
     // Event_handle::initialise_host_data(), hence we reserve enough storage to
