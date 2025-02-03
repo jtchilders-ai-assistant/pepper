@@ -150,7 +150,8 @@ void Pepper::initialize(int& argc, char** argv)
 void Pepper::initialize(Initialization_settings& init_settings)
 {
   // TODO: Reduce duplication between this and main & test/main
-  Mpi::initialise_and_register_finalise();
+  if (init_settings.pimpl->mpi_initialization_enabled)
+    Mpi::initialise_and_register_finalise();
   Timing::initialise();
   timer.reset();
 
