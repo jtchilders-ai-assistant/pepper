@@ -101,11 +101,14 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
       .help("select random generator seed (offset)");
   parser.add_argument("-e", "--collision-energy")
       .help("set collision energy (GeV)");
-  parser.add_argument("-S", "--helicity-summing")
+  parser.add_argument("--helicity-summing")
       .help("enable helicity summing")
       .implicit_value(true);
   parser.add_argument("-O", "--helicity-summing-options")
       .help("configure helicity summing");
+  parser.add_argument("--helicity-sampling")
+      .help("enable helicity sampling")
+      .implicit_value(true);
 
   // declare events options
   parser.add_argument("-Q", "--output-disabled")
@@ -246,6 +249,9 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
   if (auto fn = parser.present("--helicity-summing-options")) {
     ini_structure["main"]["helicity_summing_options"] = *fn;
   }
+  if (parser.is_used("--helicity-sampling")) {
+    ini_structure["main"]["helicity_summing"] = "false";
+  }
   if (auto fn = parser.present("--fixed-helicities")) {
     ini_structure["dev"]["fixed_helicities"] = *fn;
   };
@@ -341,8 +347,8 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
           }
           cuts.e_cms = e_cms;
         }
-        else if (key == "helicity_summing") {
-          if(stob(value))
+        else if (key == "helicity_summing" || key == "helicity_sampling") {
+          if(stob(value) ^ key == "helicity_sampling")
             helicity_settings.treatment = Helicity_treatment::summed;
           else
             helicity_settings.treatment = Helicity_treatment::sampled;
