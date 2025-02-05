@@ -121,9 +121,10 @@ std::string Msg::version_string()
 
 void Msg::print_banner()
 {
-  println();
   std::string label {PROJECT_NAME " v" + version_string()};
-  print_left_facing_bee_with_label(label);
+  VERBOSE("");
+  INFO("🌶️ ", label);
+  VERBOSE("");
 }
 
 void Msg::print_left_facing_bee_with_label(const std::string& label)
