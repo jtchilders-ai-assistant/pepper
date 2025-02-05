@@ -93,6 +93,8 @@ int main(int argc, char* argv[])
 
   Timing::finalise(timer.elapsed());
 
+  VERBOSE("");
+  STATUS("Finalise run ...");
   if (Mpi::is_main_rank()) {
     Citations::register_citation("Pepper v" PROJECT_VERSION,
                                  PEPPER_INSPIRE_TEXKEY);
@@ -106,6 +108,10 @@ int main(int argc, char* argv[])
       Timing::print_durations(file);
     }
   }
+
+  INFO("Please cite the references listed in \"pepper_citations.tex\".");
+  VERBOSE("Done");
+  VERBOSE("");
 
   return EXIT_SUCCESS;
 }
