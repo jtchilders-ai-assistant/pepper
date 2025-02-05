@@ -24,7 +24,10 @@ using namespace Timing;
 void run_generator(Settings& s)
 {
   STATUS("Initialise processes and event generation ...");
-  INFO("Process: ", s.process_specs);
+  if (s.process_specs.size() == 1)
+    INFO("Process: ", s.process_specs[0]);
+  else
+    INFO("Processes: ", s.process_specs);
   Timer timer;
 
   validate_and_sync_particle_properties_with_pdf_info(s);
