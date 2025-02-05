@@ -156,7 +156,7 @@ void print_right_facing_bee();
       println(__VA_ARGS__);                                                    \
   } while (false)
 
-#define MARK_DEBUG Msg::magenta, "[DEBUG] ", Msg::reset
+#define MARK_DEBUG Msg::yellow, "[DEBUG] ", Msg::reset
 #define DEBUG(...)                                                             \
   do {                                                                         \
     if (!Mpi::is_main_rank())                                                  \
@@ -167,8 +167,8 @@ void print_right_facing_bee();
 #define DEBUG_ALL(...)                                                         \
   do {                                                                         \
     if (Msg::verbosity >= Msg::Verbosity::debug)                               \
-    println(Msg::magenta, "[DEBUG (Rank ", Mpi::rank(), ") ", Msg::reset,      \
-            __VA_ARGS__);                                                      \
+      println(Msg::yellow, "[DEBUG (Rank ", Mpi::rank(), ") ", Msg::reset,     \
+              __VA_ARGS__);                                                    \
   } while (false)
 
 
