@@ -3,6 +3,7 @@
 stages:
   - build
   - test
+  - release
   - deploy
 
 
@@ -239,3 +240,51 @@ test-cuda:
     - nvidia-smi
   variables:
     PYTHON: python3
+
+
+### Build Docker container and push it to the registry {{{
+
+# TODO: currently, we build an extra Docker container, as a separate pipeline;
+# eventually, we should it merge it with the above build-test pipeline
+
+# general settings for the container jobs below
+.container:
+  image: docker:20.10.16
+  services:
+    - docker:20.10.16-dind
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
+  variables:
+    # Use TLS https://docs.gitlab.com/ee/ci/docker/using_docker_build.html#tls-enabled
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: "/certs"
+    CONTAINER_TEST_IMAGE: ${CI_REGISTRY_IMAGE}:$CI_COMMIT_REF_SLUG
+    CONTAINER_RELEASE_IMAGE: ${CI_REGISTRY_IMAGE}:native-latest
+
+build-container:
+  extends: .container
+  stage: build
+  script:
+    - docker build --pull -t $CONTAINER_TEST_IMAGE .
+    - docker push $CONTAINER_TEST_IMAGE
+
+test-container:
+  extends: .container
+  stage: test
+  script:
+    - docker pull $CONTAINER_TEST_IMAGE
+    - docker run $CONTAINER_TEST_IMAGE -v
+  needs:
+    - job: build-container
+
+release-container:
+  extends: .container
+  stage: release
+  script:
+    - docker pull $CONTAINER_TEST_IMAGE
+    - docker tag $CONTAINER_TEST_IMAGE $CONTAINER_RELEASE_IMAGE
+    - docker push $CONTAINER_RELEASE_IMAGE
+  rules:
+    - if: $CI_COMMIT_BRANCH == "native"
+  needs:
+    - job: test-container
