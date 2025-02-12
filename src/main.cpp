@@ -100,12 +100,12 @@ int main(int argc, char* argv[])
                                  PEPPER_INSPIRE_TEXKEY);
     std::ofstream citations_file {"pepper_citations.tex"};
     Citations::print_citations(citations_file);
-    if (Msg::verbosity >= Msg::Verbosity::info)
-      Run_statistics::print_occurrences(std::cerr);
     if (s.diagnostic_output_enabled) {
       s.write_resolved_settings();
-      std::ofstream file {Paths::diagnostics + "/timers.csv"};
-      Timing::print_durations(file);
+      std::ofstream timers_file {Paths::diagnostics + "/timers.csv"};
+      Timing::print_durations(timers_file);
+      std::ofstream occurrences_file {Paths::diagnostics + "/occurrences.csv"};
+      Run_statistics::print_occurrences(occurrences_file);
     }
   }
 
