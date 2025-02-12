@@ -1,4 +1,4 @@
-![Pepper Logo](docs/manual/logo.png)
+![Pepper Logo](docs/manual/logo-square.png)
 
 # Pepper
 
@@ -8,8 +8,6 @@ is an efficent parton-level event generator
 to simulate high-energy physics at colliders such as the LHC.
 It is scalable from a laptop
 to a Leadership Class HPC Facility.
-Pepper's mascot is a racing honey bee,
-because both Pepper and a bee hive embrace parallelism and efficiency.
 
 As of version 1.0.0, Pepper releases come in two variants:
 1. A variant written in C++ and optionally enabled Nvidia CUDA,

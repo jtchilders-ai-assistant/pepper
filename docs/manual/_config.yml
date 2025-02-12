@@ -3,7 +3,7 @@
 
 title: Pepper Manual
 author: The Pepper Collaboration
-copyright: "2024"
+copyright: "2025"
 logo: logo.png
 
 # Define the name of the latex output file for PDF builds
@@ -42,3 +42,7 @@ sphinx:
       "pepper":
       - ../../src
       - [generator.h]
+    html_theme_options:
+      logo:
+        image_light: logo.png
+        image_dark: logo-dark.png
