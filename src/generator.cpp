@@ -266,14 +266,10 @@ void Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
 
 void Generator::optimise_event_generation()
 {
-  if (proc.is_optimised_for_event_generation())
+  if (proc.is_optimised_for_event_generation() ||
+      ps_settings.optimisation.n_iter < 1)
     return;
   Kokkos::Profiling::pushRegion(__func__);
-
-  if (ps_settings.optimisation.n_iter < 1) {
-    proc.skip_optimisation();
-    return;
-  }
 
   VERBOSE("");
   STATUS("Optimise event sampling ...");
