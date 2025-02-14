@@ -107,6 +107,7 @@ Process::Process(Settings& s, const SM_parameters& sm)
         VERBOSE("-> ", procs[p].uid(),
                 ": #active helicities = ", helicities_masks[p].n_enabled());
       }
+      initialise_helicity_selection_weights();
       should_optimise_active_helicities = false;
     }
   }
@@ -350,14 +351,7 @@ void Process::stop_active_helicity_optimisation()
       }
     }
   }
-  // If optimisation should be skipped,
-  // then at least init unoptimised helicity selection.
-  // TODO: this should only happen in case we are helicity sampling, but
-  // currently the process does not know about that ...
-  for (int i {0}; i < _n_procs; ++i) {
-    const size_t active_hels = helicities_masks[i].n_enabled();
-    procs[i].init_default_selection_weights(active_hels);
-  }
+  initialise_helicity_selection_weights();
 }
 
 void Process::start_optimisation()
@@ -567,6 +561,16 @@ void Process::report_run_statistics() const
 {
   for (int i {0}; i < _n_procs; ++i) {
     ps_gens[i]->report_run_statistics(procs[i]);
+  }
+}
+
+void Process::initialise_helicity_selection_weights()
+{
+  // TODO: this should only happen in case we are helicity sampling, but
+  // currently the process does not know about that ...
+  for (int i {0}; i < _n_procs; ++i) {
+    const size_t active_hels = helicities_masks[i].n_enabled();
+    procs[i].init_default_selection_weights(active_hels);
   }
 }
 
