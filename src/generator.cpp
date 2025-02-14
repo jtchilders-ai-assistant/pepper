@@ -382,11 +382,9 @@ void Generator::optimise_event_generation()
   double rel_unc {1.0};
   if (mean_estimator.mean() != 0.0)
     rel_unc = mean_estimator.stddev() / mean_estimator.mean();
-  println("Weighted average: ",
-          Msg::green,
-          mean_estimator.mean(), " +- ", mean_estimator.stddev(), " pb",
-          Msg::reset,
-          " (", rel_unc * 100.0, " %", ")");
+  INFO("Weighted average: ", Msg::green, mean_estimator.mean(), " +- ",
+       mean_estimator.stddev(), " pb", Msg::reset, " (", rel_unc * 100.0, " %",
+       ")");
   VERBOSE("Done");
   Kokkos::Profiling::popRegion();
 }
