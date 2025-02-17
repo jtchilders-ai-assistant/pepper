@@ -36,7 +36,7 @@ Process::Process(Settings& s, const SM_parameters& sm)
 
   for (auto spec : s.process_specs) {
     trim(spec);
-    if (contains_space(spec)) {
+    if (contains_space(spec) || contains_underscore(spec)) {
       // treat this as a partonic channel
       add_process_from_partonic_spec(s, spec);
     }

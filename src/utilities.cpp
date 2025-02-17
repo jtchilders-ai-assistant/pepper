@@ -83,6 +83,11 @@ bool contains_space(const std::string& s)
          }) != s.end();
 }
 
+bool contains_underscore(const std::string& s)
+{
+  return std::find(s.begin(), s.end(), '_') != s.end();
+}
+
 std::string to_lowercase(std::string s)
 {
   std::transform(s.begin(), s.end(), s.begin(),
