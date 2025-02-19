@@ -253,42 +253,87 @@ test-cuda:
 
 # general settings for the container jobs below
 .container:
-  image: docker:20.10.16
-  services:
-    - docker:20.10.16-dind
-  before_script:
-    - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
   variables:
     # Use TLS https://docs.gitlab.com/ee/ci/docker/using_docker_build.html#tls-enabled
     DOCKER_HOST: tcp://docker:2376
     DOCKER_TLS_CERTDIR: "/certs"
     CONTAINER_TEST_IMAGE: ${CI_REGISTRY_IMAGE}:$CI_COMMIT_REF_SLUG
     CONTAINER_RELEASE_IMAGE: ${CI_REGISTRY_IMAGE}:native-latest
+    CONTAINER_TEST_IMAGE_CUDA: ${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_SLUG}-cuda
+    CONTAINER_RELEASE_IMAGE_CUDA: ${CI_REGISTRY_IMAGE}:native-cuda-latest
 
-build-container:
+.container-with-login:
   extends: .container
-  stage: build
-  script:
-    - docker build --pull -t $CONTAINER_TEST_IMAGE .
-    - docker push $CONTAINER_TEST_IMAGE
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
 
-test-container:
+.build-container:
+  extends: .container-with-login
+  stage: build
+  image: docker:20.10.16
+  services:
+    - docker:20.10.16-dind
+
+.test-container:
   extends: .container
   stage: test
-  script:
-    - docker pull $CONTAINER_TEST_IMAGE
-    - docker run $CONTAINER_TEST_IMAGE -v
-  needs:
-    - job: build-container
+  image:
+    entrypoint: [""]
 
-release-container:
-  extends: .container
+.release-container:
+  extends: .container-with-login
   stage: release
+  rules:
+    - if: $CI_COMMIT_BRANCH == "native"
+
+build-container-base:
+  extends: .build-container
+  script:
+    - docker build --pull -t $CONTAINER_TEST_IMAGE -f docker/alma9-mpi .
+    - docker push $CONTAINER_TEST_IMAGE
+
+test-container-base:
+  extends: .test-container
+  image:
+    name: $CONTAINER_TEST_IMAGE
+  script:
+    - pepper -p g_g__g_g -b 1 -n 100
+  needs:
+    - job: build-container-base
+
+release-container-base:
+  extends: .release-container
   script:
     - docker pull $CONTAINER_TEST_IMAGE
     - docker tag $CONTAINER_TEST_IMAGE $CONTAINER_RELEASE_IMAGE
     - docker push $CONTAINER_RELEASE_IMAGE
-  rules:
-    - if: $CI_COMMIT_BRANCH == "native"
   needs:
-    - job: test-container
+    - job: test-container-base
+
+build-container-cuda:
+  extends: .build-container
+  tags:
+  - saas-linux-large-amd64
+  script:
+    - docker build --pull -t $CONTAINER_TEST_IMAGE_CUDA -f docker/rockylinux9-mpi-cuda .
+    - docker push $CONTAINER_TEST_IMAGE_CUDA
+
+test-container-cuda:
+  extends: .test-container
+  tags:
+  - saas-linux-medium-amd64-gpu-standard
+  image:
+    name: $CONTAINER_TEST_IMAGE_CUDA
+  script:
+    - pepper -p g_g__g_g -b 2304 -n 100
+  needs:
+    - job: build-container-cuda
+
+release-container-cuda:
+  extends: .release-container
+  script:
+    - docker pull $CONTAINER_TEST_IMAGE_CUDA
+    - docker tag $CONTAINER_TEST_IMAGE_CUDA $CONTAINER_RELEASE_IMAGE_CUDA
+    - docker push $CONTAINER_RELEASE_IMAGE_CUDA
+  needs:
+    - job: test-container-cuda

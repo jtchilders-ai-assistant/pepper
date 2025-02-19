@@ -1,0 +1,69 @@
+FROM nvcr.io/nvidia/cuda:12.8.0-devel-rockylinux9
+WORKDIR /scratch
+
+ENV MPI_HOME=/usr/lib64/openmpi
+ENV CUDA_BUILD_FLAGS="-DKokkos_ENABLE_CUDA_LAMBDA=On -DKokkos_ENABLE_CUDA_CONSTEXPR=On"
+
+# Get build dependencies
+RUN dnf update -y
+RUN dnf makecache --refresh \
+	    && dnf install -y epel-release \
+	    && dnf install -y gcc g++ git cmake openmpi-devel python3-lhapdf \
+	    && dnf install -y lhapdf-devel hdf5-openmpi \
+	    && dnf install -y --enablerepo=devel python3-h5py-openmpi
+
+# Get Pepper (git-clone is only needed if the Dockerfile is distributed as
+# a standalone file, we instead add all files from the repository here)
+#RUN git clone --branch native --depth 1 \
+#	    https://gitlab.com/spice-mc/pepper.git pepper-native \
+#	    && cd pepper-native
+ADD . ./
+
+# Build and install kokkos
+RUN git clone -b 4.1.00 --depth 1 https://github.com/kokkos/kokkos.git
+RUN cmake -S kokkos -B build-kokkos \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_INSTALL_PREFIX="/opt/kokkos" \
+      -DCMAKE_CXX_STANDARD=17 \
+      -DKokkos_ARCH_VOLTA70=ON \
+      -DKokkos_ENABLE_CUDA=ON \
+      $CUDA_BUILD_FLAGS \
+      && cmake --build build-kokkos -j 4 --target install
+
+# Build and install pepper
+RUN cmake -S . -B build \
+		    -DCMAKE_BUILD_TYPE=Release \
+		    -DCMAKE_INSTALL_PREFIX="/opt/pepper" \
+		    -DPEPPER_VCL_DISABLED=1 \
+		    -DKokkos_ROOT="/opt/kokkos" \
+		    $CUDA_BUILD_FLAGS \
+	    && cmake --build build -j 4 --target install \
+	    && rm -rf *
+
+FROM nvcr.io/nvidia/cuda:12.8.0-runtime-rockylinux9
+ENTRYPOINT ["/opt/pepper/bin/pepper"]
+CMD []
+WORKDIR /
+ENV PATH="/opt/pepper/bin:$PATH"
+
+# Get runtime dependencies
+RUN dnf update -y
+RUN dnf makecache --refresh \
+	    && dnf install -y epel-release \
+	    && dnf install -y libstdc++ openmpi python3-lhapdf \
+	    && dnf install -y lhapdf hdf5-openmpi \
+	    && dnf install -y --enablerepo=devel python3-h5py-openmpi \
+	    && lhapdf install NNPDF30_nlo_as_0118
+
+COPY --from=0 /opt/pepper /opt/pepper
+
+# Clean up
+RUN dnf clean all && rm -rf /var/cache/dnf/*
+
+# ENV KOKKOS_HOME="$PWD/kokkos-install"
+#- export CPATH="$KOKKOS_HOME/include:$CPATH"
+#- export PATH="$KOKKOS_HOME/bin:$PATH"
+#- export LD_LIBRARY_PATH="$KOKKOS_HOME/lib64:$LD_LIBRARY_PATH"
+#- export CMAKE_PREFIX_PATH="$KOKKOS_HOME/lib64/cmake/Kokkos:$CMAKE_PREFIX_PATH"
+#		    -DCMAKE_CUDA_COMPILER=/usr/local/cuda-12.8/bin/nvcc \
+#		    -DThrust_ROOT=/usr/local/cuda-12.8 \

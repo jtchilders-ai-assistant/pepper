@@ -1,0 +1,57 @@
+FROM gitlab-registry.cern.ch/linuxsupport/alma9-base:20250108-1.x86_64
+WORKDIR /scratch
+
+ENV MPI_HOME=/usr/lib64/openmpi
+
+# Get build dependencies
+RUN dnf update -y
+RUN dnf makecache --refresh \
+	    && dnf install -y epel-release \
+	    && dnf install -y gcc g++ git cmake openmpi-devel \
+	    && dnf install -y lhapdf-devel hdf5-openmpi python3-h5py-openmpi
+
+# Get Pepper (git-clone is only needed if the Dockerfile is distributed as
+# a standalone file, we instead add all files from the repository here)
+#RUN git clone --branch native --depth 1 \
+#	    https://gitlab.com/spice-mc/pepper.git pepper-native \
+#	    && cd pepper-native
+ADD . ./
+
+# Build and install kokkos
+RUN git clone -b 4.1.00 --depth 1 https://github.com/kokkos/kokkos.git
+RUN cmake -S kokkos -B build-kokkos \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_INSTALL_PREFIX="/opt/kokkos" \
+      -DCMAKE_CXX_STANDARD=17 \
+      -DKokkos_ARCH_NATIVE=ON \
+      -DKokkos_ENABLE_OPENMP=ON \
+      && cmake --build build-kokkos -j 4 --target install
+
+# Build and install pepper
+RUN cmake -S . -B build \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_INSTALL_PREFIX="/opt/pepper" \
+      -DPEPPER_VCL_DISABLED=1 \
+      -DKokkos_ROOT="/opt/kokkos" \
+      && cmake --build build -j 4 --target install \
+      && rm -rf *
+
+FROM gitlab-registry.cern.ch/linuxsupport/alma9-base:20250108-1.x86_64
+ENTRYPOINT ["/opt/pepper/bin/pepper"]
+CMD []
+WORKDIR /
+ENV PATH="/opt/pepper/bin:$PATH"
+
+# Get runtime dependencies
+RUN dnf update -y
+RUN dnf makecache --refresh \
+	    && dnf install -y epel-release \
+	    && dnf install -y libstdc++ openmpi python3-lhapdf \
+	    && dnf install -y lhapdf hdf5-openmpi python3-h5py-openmpi \
+	    && lhapdf install NNPDF30_nlo_as_0118
+
+COPY --from=0 /opt/kokkos /opt/kokkos
+COPY --from=0 /opt/pepper /opt/pepper
+
+# Remove build-only dependencies and clean up
+RUN dnf clean all && rm -rf /var/cache/dnf/*
