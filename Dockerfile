@@ -12,17 +12,19 @@ RUN dnf makecache --refresh \
 	    && dnf install -y lhapdf-devel hdf5-openmpi python3-h5py-openmpi \
 	    && lhapdf install NNPDF30_nlo_as_0118
 
-# Clone, build and install pepper
-RUN git clone --branch native --depth 1 \
-	    https://gitlab.com/spice-mc/pepper.git pepper-native \
-	    && cd pepper-native \
-	    && cmake -S . -B build \
+# Get Pepper (git-clone is only needed if the Dockerfile is distributed as
+# a standalone file, we instead add all files from the repository here)
+#RUN git clone --branch native --depth 1 \
+#	    https://gitlab.com/spice-mc/pepper.git pepper-native \
+#	    && cd pepper-native
+ADD . ./
+
+RUN cmake -S . -B build \
 	    	-DCMAKE_BUILD_TYPE=Release \
 	    	-DCMAKE_INSTALL_PREFIX="/usr/local" \
 	    	-DPEPPER_VCL_DISABLED=1 \
 	    && cmake --build build -j 4 --target install \
-	    && cd .. && rm -rf pepper-native
+	    && rm -rf build
 
 # Remove build-only dependencies and clean up
-RUN dnf remove -y g++ git cmake
-RUN dnf clean all
+RUN dnf remove -y g++ git cmake && dnf clean all
