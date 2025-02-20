@@ -42,7 +42,9 @@ as suggested in [](https://common-changelog.org).
 - **Breaking:** Use physical convention for passing momenta to Pepper’s API
   ([74220f94](https://gitlab.com/spice-mc/pepper/-/commit/74220f94c63b2fde7462b28a0bf43e12da020bb9))
 - **Breaking:** Add --helicity-sampling flag to complement --helicity-summing one
-  ([c00e4c1b0e71137a40c844847ad7d2efe8aa6445](https://gitlab.com/spice-mc/pepper/-/commit/c00e4c1b0e71137a40c844847ad7d2efe8aa6445))
+  ([c00e4c1b](https://gitlab.com/spice-mc/pepper/-/commit/c00e4c1b0e71137a40c844847ad7d2efe8aa6445))
+- Bump version of included HighFive dependency 2.6 -> 2.10.1
+  ([c2f0fcdc](https://gitlab.com/spice-mc/pepper/-/commit/c2f0fcdc72157ce9318be103819115c8852c5244))
 
 ## [1.2.0-kokkos] [1.2.0-native] - 2025-01-30
 
