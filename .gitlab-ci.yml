@@ -281,7 +281,7 @@ test-cuda:
     entrypoint: [""]
 
 .release-container:
-  extends: .container-with-login
+  extends: .build-container
   stage: release
   rules:
     - if: $CI_COMMIT_BRANCH == "native"
