@@ -16,8 +16,10 @@ as suggested in [](https://common-changelog.org).
 - Add API for calculating ME2 with a single fixed polarization vector,
   and using a set of random numbers as input. Minimal examples are provided
   ([!135](https://gitlab.com/spice-mc/pepper/-/merge_requests/135))
-- Add Dockerfile and build container as part of the CI
-  ([!148](https://gitlab.com/spice-mc/pepper/-/merge_requests/148))
+- Add Dockerfiles (for CPU and GPU evaluation)
+  and build containers as part of the CI
+  ([!148](https://gitlab.com/spice-mc/pepper/-/merge_requests/148),
+  [!150](https://gitlab.com/spice-mc/pepper/-/merge_requests/150))
 
 ### Removed
 
