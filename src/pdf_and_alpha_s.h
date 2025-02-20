@@ -21,7 +21,7 @@ PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include <thrust/device_vector.h>
 #include <thrust/zip_function.h>
 #endif
-PEPPER_SUPPRESS_COMMON_WARNINGS_POP
+PEPPER_SUPPRESS_WARNINGS_POP
 #endif
 
 class Process;

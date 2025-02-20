@@ -12,7 +12,7 @@
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #define VCL_NAMESPACE Vcl
 #include <vectorclass.h>
-PEPPER_SUPPRESS_COMMON_WARNINGS_POP
+PEPPER_SUPPRESS_WARNINGS_POP
 
 #include "math.h"
 #include "vec3.h"

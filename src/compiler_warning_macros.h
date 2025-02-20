@@ -138,7 +138,7 @@
    * <file> */                                                                    \
   PEPPER_MSVC_SUPPRESS_WARNING(6244)
 
-#define PEPPER_SUPPRESS_COMMON_WARNINGS_POP                                       \
+#define PEPPER_SUPPRESS_WARNINGS_POP                                              \
   PEPPER_CLANG_SUPPRESS_WARNING_POP                                               \
   PEPPER_GCC_SUPPRESS_WARNING_POP                                                 \
   PEPPER_MSVC_SUPPRESS_WARNING_POP
