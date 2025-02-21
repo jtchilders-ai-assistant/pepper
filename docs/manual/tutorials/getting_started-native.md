@@ -4,7 +4,7 @@ These instructions cover installing Pepper and its dependencies
 for native serial running on a CPU
 or native parallel running on CUDA devices.
 
-These instructions assume your environment has a reasonable compiler installed, e.g. g++ v11 or later, and a recent version of CMake, e.g. v3.17 or later.
+These instructions assume your environment has a reasonable compiler installed, e.g. g++ v11 or later, and a recent version of CMake, e.g. v3.19 or later.
 
 There is an example [Build Script](https://gitlab.com/spice-mc/pepper/-/blob/main/scripts/build_pepper.sh?ref_type=heads) with configurable parameters on the top that will go through the process of building the dependencies and Pepper. You can run it using `bash build_pepper.sh <install-path>`.
 
