@@ -20,6 +20,8 @@ as suggested in [](https://common-changelog.org).
   and build containers as part of the CI
   ([!148](https://gitlab.com/spice-mc/pepper/-/merge_requests/148),
   [!150](https://gitlab.com/spice-mc/pepper/-/merge_requests/150))
+- Add guide for contributions to Pepper
+  [d350fe77](https://gitlab.com/spice-mc/pepper/-/commit/d350fe771faa8d421a38ca1ccee726e57b8af0e1))
 
 ### Removed
 
