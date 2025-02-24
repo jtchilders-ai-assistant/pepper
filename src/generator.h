@@ -52,6 +52,9 @@ public:
   /// generate a phase-space point and return external momenta
   std::vector<Pepper::Vec4> generate_momenta();
 
+  /// return external momenta
+  std::vector<Pepper::Vec4> momenta();
+
   /// return |ME|^2 for the given set of external momenta
   double me2(const std::vector<Pepper::Vec4>&);
 

@@ -54,6 +54,10 @@ struct Pepper::Process::Impl {
   {
     return gen->generate_momenta();
   }
+  std::vector<Vec4> momenta()
+  {
+    return gen->momenta();
+  }
   double me2(const std::vector<Vec4>& momenta) const
   {
     return gen->me2(momenta);
@@ -92,6 +96,11 @@ Pepper::Helicity_treatment Pepper::Process::helicity_treatment()
 std::vector<Pepper::Vec4> Pepper::Process::generate_momenta()
 {
   return pimpl->generate_momenta();
+}
+
+std::vector<Pepper::Vec4> Pepper::Process::momenta()
+{
+  return pimpl->momenta();
 }
 
 double Pepper::Process::me2(const std::vector<Vec4>& momenta)

@@ -53,6 +53,12 @@ int main(int argc, char* argv[])
   const double result {proc.me2(sets, random_numbers)};
   std::cout << "|ME|^2 = " << result << '\n';
 
+  // obtain momenta
+  const auto mom {proc.momenta()};
+  for (size_t p {0}; p < mom.size(); ++p) {
+    std::cerr << p << ": p = " << mom[p] << '\n';
+  }
+
   // compare against reference result
   if (!almost_equal(result, reference_result, 1e-6)) {
     std::cerr << "ERROR: Incorrect result.\n";

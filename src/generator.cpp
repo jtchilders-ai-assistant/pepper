@@ -740,9 +740,13 @@ Pepper::CVec4 Generator::external_state(int ptcl_idx, Helicity hel)
 
 std::vector<Pepper::Vec4> Generator::generate_momenta()
 {
-  detail::configure_momentum_storage(evt.h);
   fill_random_numbers(evt);
   proc.ps_generator().fill_momenta_and_weights(evt);
+  return momenta();
+}
+
+std::vector<Pepper::Vec4> Generator::momenta()
+{
   if (!proc.ps_generator().is_host_only()) {
     evt.pull_momenta_from_device();
   }
