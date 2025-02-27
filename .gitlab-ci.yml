@@ -183,6 +183,11 @@ build-cuda:
     - !reference [.build, before_script]
   variables:
     BUILD_NAME: "cuda"
+    # using GET_SOURCES_ATTEMPTS is a workaround as cloning failed randomly
+    # in the past for this job with the error message:
+    #   fatal: unable to access 'https://gitlab.com/spice-mc/pepper.git/':
+    #   Could not resolve host: gitlab.com
+    GET_SOURCES_ATTEMPTS: 3
 
 
 ### Test pepper {{{
@@ -245,6 +250,11 @@ test-cuda:
     - nvidia-smi
   variables:
     PYTHON: python3
+    # using GET_SOURCES_ATTEMPTS is a workaround as cloning failed randomly
+    # in the past for this job with the error message:
+    #   fatal: unable to access 'https://gitlab.com/spice-mc/pepper.git/':
+    #   Could not resolve host: gitlab.com
+    GET_SOURCES_ATTEMPTS: 3
 
 
 ### Build Docker container and push it to the registry {{{
