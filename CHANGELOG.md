@@ -16,6 +16,8 @@ as suggested in [](https://common-changelog.org).
 - Add API for calculating ME2 with a single fixed polarization vector,
   and using a set of random numbers as input. Minimal examples are provided
   ([!135](https://gitlab.com/spice-mc/pepper/-/merge_requests/135))
+- Add API to obtain the four momenta after generating a point
+  ([6fa06bff](https://gitlab.com/spice-mc/pepper/-/commit/6fa06bff32704220e21498fd9f14b4e356195914))
 - Add Dockerfiles (for CPU and GPU evaluation)
   and build containers as part of the CI
   ([!148](https://gitlab.com/spice-mc/pepper/-/merge_requests/148),
@@ -32,6 +34,9 @@ as suggested in [](https://common-changelog.org).
 
 - [native] Add missing [phase_space].cache_path setting
   ([b0278169](https://gitlab.com/spice-mc/pepper/-/commit/b0278169))
+- [native] Fix CUDA dependency setup in PepperConfig.cmake,
+  such that the CUDA architecture is now properly propagated
+  [!152](https://gitlab.com/spice-mc/pepper/-/merge_requests/152))
 - Add missing `collision_energy` settings to the defaults.ini example config
   ([00e82c2b](https://gitlab.com/spice-mc/pepper/-/merge_requests/135/diffs?commit_id=00e82c2b90b8a8b6f8e1fe60eff1d1595300cce0))
 - Fix bug in HDF5 random number output when summing helicities
