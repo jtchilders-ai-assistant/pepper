@@ -405,10 +405,22 @@ void Generator::setup_and_optimise_event_unweighting()
   double n_nonzero_min {ps_settings.integration.n_nonzero_min};
   n_nonzero_min = rescaled_n_nonzero_min(n_nonzero_min);
 
+  // If the phase-space optimisation has not been run, there are no partial mean
+  // absolute weights. These are required by the integrator to scale the weight
+  // histograms used to apply the epsilon prescription for the weight maximum
+  // determination. In this case we set n_iter_start to a negative value,
+  // to trigger a warm-up phase to fill the partial mean absolute weights.
+  int n_iter_start {0};
+  if (proc.partial_mean_abs_weights.empty()) {
+    INFO("-> Weight mean estimates to scale weight histograms missing. Will Calculate");
+    proc.partial_mean_abs_weights.resize(proc.n_procs());
+    n_iter_start = -1;
+  }
+
   Progress::Optimisation_observer progress_observer {
       ps_settings.integration.n_iter,
       ps_settings.integration.n_nonzero_min_growth_factor};
-  for (int n_iter {0};
+  for (int n_iter {n_iter_start};
        n_iter < ps_settings.integration.n_iter || !integrator.has_saturated();
        n_iter++) {
 
@@ -428,25 +440,50 @@ void Generator::setup_and_optimise_event_unweighting()
 
         evt.pull_weights_from_device();
         evt.pull_me2_from_device();
-	evt.pull_biases_from_device();
+        evt.pull_biases_from_device();
 
-        // update running Monte-Carlo sums and fill weight histogram
         for (int i {0}; i < batch_size; ++i) {
-          // TODO: Use w (= phase space weight * me2) instead of w (= phase
-          // space weight), such that we do not need to multiply w and me2
-          // whenever we want to get the full event weight.
-          integrator.add_weight(evt.h.w(i) * evt.h.me2(i) *
-                                evt.h.ps_bias(i));
+          const double w {evt.h.w(i) * evt.h.me2(i) * evt.h.ps_bias(i)};
+          if (n_iter >= 0) {
+            // update running Monte-Carlo sums and fill weight histogram
+            // TODO: Use w (= phase space weight * me2) instead of w (= phase
+            // space weight), such that we do not need to multiply w and me2
+            // whenever we want to get the full event weight.
+            integrator.add_weight(w);
+          }
+          else {
+            // if we are still doing warm-up, we bypass the integrator
+            // and update process statistics only
+            proc.integrating = false;
+            proc.update_iter_weights(w);
+            proc.integrating = true;
+          }
         }
       }
     }
 
     proc.stop_iteration();
 
-    progress_observer.print_info(proc.result, n_iter + 1);
-    print_integration_info(progress_observer.elapsed_s());
-
-    n_nonzero_min *= ps_settings.integration.n_nonzero_min_growth_factor;
+    if (n_iter >= 0) {
+      progress_observer.print_info(proc.result, n_iter + 1);
+      print_integration_info(progress_observer.elapsed_s());
+      n_nonzero_min *= ps_settings.integration.n_nonzero_min_growth_factor;
+    }
+    else {
+      INFO(proc.result);
+      print_integration_info(progress_observer.elapsed_s());
+      if (n_iter + 1 == 0) {
+        // this has been the last warm-up iteration,
+        // calculate mean absolute weights
+        // that are required for weight histogram scaling
+        for (int i {0}; i < proc.n_procs(); ++i) {
+          proc.partial_mean_abs_weights[i] =
+              proc.partial_abs_results[i].sum /
+              proc.partial_abs_results[i].n_nonzero;
+        }
+        progress_observer.reset();
+      }
+    }
 
   } // end iter loop
 
