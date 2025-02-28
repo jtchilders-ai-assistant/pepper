@@ -481,6 +481,7 @@ void Generator::setup_and_optimise_event_unweighting()
               proc.partial_abs_results[i].n_nonzero;
         }
         progress_observer.reset();
+        proc.start_integration();
       }
     }
 
