@@ -412,7 +412,6 @@ void Generator::setup_and_optimise_event_unweighting()
   // to trigger a warm-up phase to fill the partial mean absolute weights.
   int n_iter_start {0};
   if (proc.partial_mean_abs_weights.empty()) {
-    INFO("-> Weight mean estimates to scale weight histograms missing. Will Calculate");
     proc.partial_mean_abs_weights.resize(proc.n_procs());
     n_iter_start = -1;
   }
@@ -470,7 +469,7 @@ void Generator::setup_and_optimise_event_unweighting()
       n_nonzero_min *= ps_settings.integration.n_nonzero_min_growth_factor;
     }
     else {
-      INFO(proc.result);
+      INFO("Warm-up step: ", proc.result);
       print_integration_info(progress_observer.elapsed_s());
       if (n_iter + 1 == 0) {
         // this has been the last warm-up iteration,
