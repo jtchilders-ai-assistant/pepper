@@ -24,7 +24,7 @@ repository:
 # Add GitHub buttons to your book
 # See https://jupyterbook.org/customize/config.html#add-a-link-to-your-repository
 html:
-  favicon: fav.ico
+  favicon: logo-beige-bg.png
   use_repository_button: true
   use_issues_button: true
   # The new issues button does not yet work when using GitLab:
@@ -42,7 +42,7 @@ sphinx:
       "pepper":
       - ../../src
       - [generator.h]
-    html_theme_options:
-      logo:
-        image_light: logo.png
-        image_dark: logo-dark.png
+    #html_theme_options:
+    #  logo:
+    #    image_light: logo.png
+    #    image_dark: logo-dark.png
