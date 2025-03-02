@@ -95,7 +95,7 @@ Detailed compilation instructions can be found in the manual:
 
 # Copyright
 
-Copyright (C) 2023 The Pepper Collaboration
+Copyright (C) 2023–2025 The Pepper Collaboration
 
 This program is free software: you can redistribute it and/or modify it under
 the terms of the GNU General Public License as published by the Free Software
