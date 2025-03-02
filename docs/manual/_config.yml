@@ -4,7 +4,7 @@
 title: Pepper Manual
 author: The Pepper Collaboration
 copyright: "2023–2025"
-logo: logo.png
+logo: logo.svg
 
 # Define the name of the latex output file for PDF builds
 latex:
@@ -24,7 +24,7 @@ repository:
 # Add GitHub buttons to your book
 # See https://jupyterbook.org/customize/config.html#add-a-link-to-your-repository
 html:
-  favicon: logo-beige-bg.png
+  favicon: logo.svg
   use_repository_button: true
   use_issues_button: true
   # The new issues button does not yet work when using GitLab:

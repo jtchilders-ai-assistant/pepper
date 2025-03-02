@@ -1,4 +1,4 @@
-<img src="docs/manual/logo.png" alt="Pepper Logo" height="120"/>
+<embed src="docs/manual/logo.svg?show_flame=true" alt="Pepper Logo" height="128" />
 
 # Pepper
 
