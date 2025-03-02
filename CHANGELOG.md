@@ -24,6 +24,8 @@ as suggested in [](https://common-changelog.org).
   [!150](https://gitlab.com/spice-mc/pepper/-/merge_requests/150))
 - Add guide for contributions to Pepper
   [d350fe77](https://gitlab.com/spice-mc/pepper/-/commit/d350fe771faa8d421a38ca1ccee726e57b8af0e1))
+- Add finalise-run output with citation reminder
+  [dca96129](https://gitlab.com/spice-mc/pepper/-/commit/dca9612957c84f361ced2bd19d93c9fd069a4a40))
 
 ### Removed
 
@@ -53,12 +55,21 @@ as suggested in [](https://common-changelog.org).
   ([74220f94](https://gitlab.com/spice-mc/pepper/-/commit/74220f94c63b2fde7462b28a0bf43e12da020bb9))
 - **Breaking:** Add --helicity-sampling flag to complement --helicity-summing one
   ([c00e4c1b](https://gitlab.com/spice-mc/pepper/-/commit/c00e4c1b0e71137a40c844847ad7d2efe8aa6445))
+- A new pepper logo is now used in the manual and the README.
+  This replaces the previous bee logo.
+  [!149](https://gitlab.com/spice-mc/pepper/-/merge_requests/149))
 - Bump version of included HighFive dependency 2.6 -> 2.10.1
   ([c2f0fcdc](https://gitlab.com/spice-mc/pepper/-/commit/c2f0fcdc72157ce9318be103819115c8852c5244))
 - [native] Bump default CUDA architecture from `sm_70` to `sm_75`,
   since more recent CUDA toolkits warn about future deprecation of `sm_70`.
   Note that the architecture can be set during configuration using CMAKE_CUDA_ARCHITECTURES
   ([158e90a46](https://gitlab.com/spice-mc/pepper/-/commit/158e90a461eb8e3faf37a109dd453f2a2ac61c78))
+- Replace bee with chili emoji in banner, and omit the banner when using `-q`
+  ([8a8376380](https://gitlab.com/spice-mc/pepper/-/commit/8a83763803c8b9edf1450c9d0c5da900db7363fe))
+- The table of occurrences of diagnostic events is now written
+  to the `pepper_diagnostics` directory, and only when using `-g`.
+  Before, it was written to the error output stream.
+  ([589b0efe7](https://gitlab.com/spice-mc/pepper/-/commit/589b0efe7252d1cd2a0ac11a38d4105f1ebbfd28))
 
 ## [1.2.0-kokkos] [1.2.0-native] - 2025-01-30
 
