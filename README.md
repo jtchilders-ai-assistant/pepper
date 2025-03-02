@@ -1,4 +1,4 @@
-![Pepper Logo](docs/manual/logo-square.png)
+<img src="docs/manual/logo.png" alt="Pepper Logo" height="120"/>
 
 # Pepper
 
