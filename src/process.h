@@ -20,6 +20,17 @@ struct Rng;
 
 class Process {
 
+  struct Integration_results {
+    MC_result result;
+    MC_result iter_result;
+    std::vector<MC_result> partial_results;
+    std::vector<MC_result> partial_abs_results;
+    std::vector<MC_result> partial_iter_results;
+    std::vector<MC_result> partial_iter_abs_results;
+    std::vector<double> partial_mean_abs_weights;
+    std::vector<double> partial_max_weights;
+  };
+
 public:
   Process(Settings&, const SM_parameters&);
 
@@ -156,7 +167,7 @@ public:
   }
   bool has_partial_results() const
   {
-    return !partial_results.empty();
+    return !integ_results.partial_results.empty();
   }
   void start_active_helicity_optimisation();
   void stop_active_helicity_optimisation();
@@ -176,14 +187,7 @@ public:
   // optimisation
   // TODO: These member variables should not be exposed. Finish porting
   // integration-specific data to Process_integrator to resolve this.
-  MC_result result;
-  MC_result iter_result;
-  std::vector<MC_result> partial_results;
-  std::vector<MC_result> partial_abs_results;
-  std::vector<MC_result> partial_iter_results;
-  std::vector<MC_result> partial_iter_abs_results;
-  std::vector<double> partial_mean_abs_weights;
-  std::vector<double> partial_max_weights;
+  Integration_results integ_results;
   bool optimising {false};
   bool integrating {false};
 

@@ -215,8 +215,8 @@ void Hdf5_writer::write_header(const Process& proc,
   Value_with_error xs;
   if (proc.has_partial_results()) {
     for (int i {0}; i < n_procs; i++) {
-      xs.value += proc.partial_results[i].mean();
-      xs.error += square(proc.partial_results[i].stddev());
+      xs.value += proc.integ_results.partial_results[i].mean();
+      xs.error += square(proc.integ_results.partial_results[i].stddev());
     }
     xs.error = std::sqrt(xs.error);
   }
@@ -231,7 +231,7 @@ void Hdf5_writer::write_header(const Process& proc,
   else {
     double w_max {0.0};
     for (int i {0}; i < n_procs; i++) {
-      w_max += proc.partial_max_weights[i];
+      w_max += proc.integ_results.partial_max_weights[i];
     }
     proc_data[0][5] = w_max;
   }
@@ -247,8 +247,8 @@ void Hdf5_writer::write_header(const Process& proc,
     // We do not support NLO processes yet.
     proc_data[i][2] = -1;
     if (proc.has_partial_results()) {
-      proc_data[i][3] = proc.partial_results[i].mean();
-      proc_data[i][4] = proc.partial_results[i].stddev();
+      proc_data[i][3] = proc.integ_results.partial_results[i].mean();
+      proc_data[i][4] = proc.integ_results.partial_results[i].stddev();
       proc_data[i][5] = proc.partial_max_weights[i];
     }
     else {
