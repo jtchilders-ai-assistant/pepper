@@ -10,7 +10,7 @@
 #include "flavour_process.h"
 #include "helicity_configurations.h"
 #include "helicity_configurations_mask.h"
-#include "integration_results.h"
+#include "process_survey_data.h"
 #include "permutations.h"
 #include "phase_space.h"
 #include "unweighter.h"
@@ -156,7 +156,7 @@ public:
   }
   bool has_partial_results() const
   {
-    return !integ_results.partial_result.empty();
+    return !survey_data.partial_result.empty();
   }
   void start_active_helicity_optimisation();
   void stop_active_helicity_optimisation();
@@ -171,12 +171,12 @@ public:
   void add_helicity_training_data_to_flavour_process(int,double);
   void report_run_statistics() const;
   bool training_has_saturated() const;
-  double expected_efficiency() const { return integ_results.expected_efficiency; }
+  double expected_efficiency() const { return survey_data.expected_efficiency; }
 
   // optimisation
   // TODO: These member variables should not be exposed. Finish porting
   // integration-specific data to Process_integrator to resolve this.
-  Process_survey_data integ_results;
+  Process_survey_data survey_data;
   bool optimising {false};
   bool integrating {false};
 

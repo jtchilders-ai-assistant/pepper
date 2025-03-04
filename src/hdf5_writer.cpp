@@ -215,8 +215,8 @@ void Hdf5_writer::write_header(const Process& proc,
   Value_with_error xs;
   if (proc.has_partial_results()) {
     for (int i {0}; i < n_procs; i++) {
-      xs.value += proc.integ_results.partial_result[i].mean();
-      xs.error += square(proc.integ_results.partial_result[i].stddev());
+      xs.value += proc.survey_data.partial_result[i].mean();
+      xs.error += square(proc.survey_data.partial_result[i].stddev());
     }
     xs.error = std::sqrt(xs.error);
   }
@@ -231,7 +231,7 @@ void Hdf5_writer::write_header(const Process& proc,
   else {
     double w_max {0.0};
     for (int i {0}; i < n_procs; i++) {
-      w_max += proc.integ_results.partial_max_weights[i];
+      w_max += proc.survey_data.partial_max_weights[i];
     }
     proc_data[0][5] = w_max;
   }

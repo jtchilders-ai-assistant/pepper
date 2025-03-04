@@ -87,13 +87,13 @@ set(PEPPER_LIB_SOURCES
   phase_space.h
   print.cpp
   print.h
-  integration_results.h
-  integration_results.cpp
   process.cpp
   process.h
   process_kernel.h
   process_integrator.h
   process_integrator.cpp
+  process_survey_data.h
+  process_survey_data.cpp
   rambo.cpp
   rambo.h
   recursion.h

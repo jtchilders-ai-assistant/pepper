@@ -48,10 +48,10 @@ void Process_integrator::stop()
   // edge is our reduced weight maximum
   for (int i {0}; i < n_procs; ++i) {
 
-    const double mean_weight_i {proc.integ_results.partial_mean_abs_weights[i]};
+    const double mean_weight_i {proc.survey_data.partial_mean_abs_weights[i]};
 
     const double allowed_overweight_weight_sum {
-        proc.max_eps * proc.integ_results.partial_abs_result[i].sum};
+        proc.max_eps * proc.survey_data.partial_abs_result[i].sum};
 
     const auto& h_i = weight_histograms[i];
 
@@ -75,10 +75,10 @@ void Process_integrator::stop()
     // If we select the last filled bin to determine w_max_from_histo and then
     // take the right bin edge, we have w_max_from_histo > w_max. In that case,
     // we just use w_max.
-    Mpi::max_d(proc.integ_results.partial_max_weights[i]);
-    proc.integ_results.partial_max_weights[i] =
-        std::min(proc.integ_results.partial_max_weights[i], w_max_from_histo);
-    Mpi::cast_d(proc.integ_results.partial_max_weights[i]);
+    Mpi::max_d(proc.survey_data.partial_max_weights[i]);
+    proc.survey_data.partial_max_weights[i] =
+        std::min(proc.survey_data.partial_max_weights[i], w_max_from_histo);
+    Mpi::cast_d(proc.survey_data.partial_max_weights[i]);
   }
 
   if (Mpi::is_main_rank()) {
@@ -87,9 +87,9 @@ void Process_integrator::stop()
         // output weight histogram in CSV format
         std::ofstream f {Paths::diagnostics + "/weight_histogram_" +
                          proc[i].uid() + ".csv"};
-        f << "#w_mean=" << proc.integ_results.partial_mean_abs_weights[i] << '\n';
-        f << "#n_events=" << proc.integ_results.partial_abs_result[i].n_nonzero << '\n';
-        f << "#w_max=" << proc.integ_results.partial_max_weights[i] << '\n';
+        f << "#w_mean=" << proc.survey_data.partial_mean_abs_weights[i] << '\n';
+        f << "#n_events=" << proc.survey_data.partial_abs_result[i].n_nonzero << '\n';
+        f << "#w_max=" << proc.survey_data.partial_max_weights[i] << '\n';
         f << "#generator=Pepper\n";
         f << "Weight (left bin edge),Number of events\n";
         for (auto x :
@@ -108,7 +108,7 @@ void Process_integrator::add_weight(double weight)
   if (weight != 0.0) {
     const int idx {proc.current()};
     weight_histograms[idx](std::abs(weight / proc.sampling_factor() /
-                                    proc.integ_results.partial_mean_abs_weights[idx]));
+                                    proc.survey_data.partial_mean_abs_weights[idx]));
   }
 
   proc.update_iter_weights(weight);
@@ -116,7 +116,7 @@ void Process_integrator::add_weight(double weight)
 
 bool Process_integrator::has_saturated() const
 {
-  for (const auto& res : proc.integ_results.partial_result) {
+  for (const auto& res : proc.survey_data.partial_result) {
     if (res.sum == 0.0)
       return false;
   }

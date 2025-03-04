@@ -3,7 +3,7 @@
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
-#include "integration_results.h"
+#include "process_survey_data.h"
 
 void Process_survey_data::read_optimisation_data(
     std::istream& stream, int n)
