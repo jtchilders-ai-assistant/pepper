@@ -215,8 +215,8 @@ void Hdf5_writer::write_header(const Process& proc,
   Value_with_error xs;
   if (proc.has_partial_results()) {
     for (int i {0}; i < n_procs; i++) {
-      xs.value += proc.integ_results.partial_results[i].mean();
-      xs.error += square(proc.integ_results.partial_results[i].stddev());
+      xs.value += proc.integ_results.partial[i].mean();
+      xs.error += square(proc.integ_results.partial[i].stddev());
     }
     xs.error = std::sqrt(xs.error);
   }

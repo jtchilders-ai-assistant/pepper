@@ -87,6 +87,8 @@ set(PEPPER_LIB_SOURCES
   phase_space.h
   print.cpp
   print.h
+  integration_results.h
+  integration_results.cpp
   process.cpp
   process.h
   process_kernel.h
