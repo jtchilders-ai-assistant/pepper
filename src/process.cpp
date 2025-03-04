@@ -421,7 +421,7 @@ void Process::stop_integration()
   if (Msg::verbosity >= Msg::Verbosity::verbose) {
     VERBOSE("Expected unweighting efficiencies per process:");
     for (int i {0}; i < _n_procs; ++i) {
-      const auto res_i = integ_results.partial_abs[i];
+      const auto res_i = integ_results.partial_abs_result[i];
       const double mean_weight_i = res_i.sum / res_i.n_nonzero;
       VERBOSE(" -> ", procs[i].uid(),
               ": expected unweighting efficiency = ", mean_weight_i / integ_results.partial_max_weights[i] * 100,
@@ -610,7 +610,7 @@ bool Process::advance(Event_handle& evt, Rng& rng)
 void Process::set_selection_weights_from_means()
 {
   for (int i {0}; i < _n_procs; ++i) {
-    selection_weights[i] = std::abs(integ_results.partial[i].mean());
+    selection_weights[i] = std::abs(integ_results.partial_result[i].mean());
   }
   const double sum {std::accumulate(selection_weights.cbegin(),
                                     selection_weights.cend(), 0.0)};
@@ -623,7 +623,7 @@ void Process::set_selection_weights_from_variances()
 {
   for (int i {0}; i < _n_procs; ++i) {
     selection_weights[i] =
-        pow(std::sqrt(integ_results.partial[i].variance()), 2.0 / 3.0);
+        pow(std::sqrt(integ_results.partial_result[i].variance()), 2.0 / 3.0);
   }
   const double sum {std::accumulate(selection_weights.cbegin(),
                                     selection_weights.cend(), 0.0)};
@@ -668,7 +668,7 @@ void Process::write_selection_weights_to_stream(std::ostream& s)
 bool Process::training_has_saturated() const
 {
   for (int i {0}; i < _n_procs; ++i) {
-    if(integ_results.partial_abs[i].sum == 0.0)
+    if(integ_results.partial_abs_result[i].sum == 0.0)
       return false;
   }
   return true;

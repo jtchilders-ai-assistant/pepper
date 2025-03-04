@@ -156,7 +156,7 @@ public:
   }
   bool has_partial_results() const
   {
-    return !integ_results.partial.empty();
+    return !integ_results.partial_result.empty();
   }
   void start_active_helicity_optimisation();
   void stop_active_helicity_optimisation();
@@ -176,7 +176,7 @@ public:
   // optimisation
   // TODO: These member variables should not be exposed. Finish porting
   // integration-specific data to Process_integrator to resolve this.
-  Integration_results integ_results;
+  Process_survey_data integ_results;
   bool optimising {false};
   bool integrating {false};
 

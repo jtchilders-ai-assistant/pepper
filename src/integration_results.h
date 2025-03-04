@@ -5,18 +5,18 @@
 
 #include "math.h"
 
-/** \brief Process integration results class.
+/** \brief Process survey data struct.
  *
- *  This struct stores and helps process the data on the optimisation and/or
- *  integration of a process.
+ *  This struct stores and helps process the Monte-Carlo survey data (i.e. data
+ *  obtained during optimisation and/or integration) of a process.
  */
-struct Integration_results {
-  MC_result total;
-  MC_result iter;
-  std::vector<MC_result> partial;
-  std::vector<MC_result> partial_abs;
-  std::vector<MC_result> partial_iter;
-  std::vector<MC_result> partial_iter_abs;
+struct Process_survey_data {
+  MC_result result;
+  MC_result iter_result;
+  std::vector<MC_result> partial_result;
+  std::vector<MC_result> partial_abs_result;
+  std::vector<MC_result> partial_iter_result;
+  std::vector<MC_result> partial_iter_abs_result;
   std::vector<double> partial_mean_abs_weights;
   std::vector<double> partial_max_weights;
   double expected_efficiency {1.0};
