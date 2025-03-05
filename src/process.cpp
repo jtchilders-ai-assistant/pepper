@@ -220,7 +220,7 @@ Process::Process(Settings& s, const SM_parameters& sm)
 
         survey_data.read_integration_data(file, _n_procs);
 
-	// print results
+        // print results
         VERBOSE("-> expected overall efficiency = ",
                 survey_data.expected_efficiency * 100, " %");
         for (int i {0}; i < _n_procs; ++i) {
@@ -421,10 +421,10 @@ void Process::stop_integration()
   if (Msg::verbosity >= Msg::Verbosity::verbose) {
     VERBOSE("Expected unweighting efficiencies per process:");
     for (int i {0}; i < _n_procs; ++i) {
-      const auto res_i = survey_data.partial_abs_result[i];
+      const auto res_i = survey_data.partial_abs_results[i];
       const double mean_weight_i = res_i.sum / res_i.n_nonzero;
-      VERBOSE(" -> ", procs[i].uid(),
-              ": expected unweighting efficiency = ", mean_weight_i / survey_data.partial_max_weights[i] * 100,
+      VERBOSE(" -> ", procs[i].uid(), ": expected unweighting efficiency = ",
+              mean_weight_i / survey_data.partial_max_weights[i] * 100,
               " %, w_max = ", survey_data.partial_max_weights[i]);
     }
   }
@@ -610,7 +610,7 @@ bool Process::advance(Event_handle& evt, Rng& rng)
 void Process::set_selection_weights_from_means()
 {
   for (int i {0}; i < _n_procs; ++i) {
-    selection_weights[i] = std::abs(survey_data.partial_result[i].mean());
+    selection_weights[i] = std::abs(survey_data.partial_results[i].mean());
   }
   const double sum {std::accumulate(selection_weights.cbegin(),
                                     selection_weights.cend(), 0.0)};
@@ -623,7 +623,7 @@ void Process::set_selection_weights_from_variances()
 {
   for (int i {0}; i < _n_procs; ++i) {
     selection_weights[i] =
-        pow(std::sqrt(survey_data.partial_result[i].variance()), 2.0 / 3.0);
+        pow(std::sqrt(survey_data.partial_results[i].variance()), 2.0 / 3.0);
   }
   const double sum {std::accumulate(selection_weights.cbegin(),
                                     selection_weights.cend(), 0.0)};
@@ -634,16 +634,17 @@ void Process::set_selection_weights_from_variances()
 
 void Process::set_selection_weights_from_weight_maxima()
 {
-  if(survey_data.partial_max_weights.size() != selection_weights.size())
+  const auto& partial_max_weights {survey_data.partial_max_weights};
+  if (partial_max_weights.size() != selection_weights.size())
     ERROR("Sizes of selection weights and max weights do not match.");
-  const double sum {std::accumulate(survey_data.partial_max_weights.cbegin(),
-                                    survey_data.partial_max_weights.cend(), 0.0)};
+  const double sum {std::accumulate(partial_max_weights.cbegin(),
+                                    partial_max_weights.cend(), 0.0)};
   for (int i {0}; i < _n_procs; ++i)
-    selection_weights[i] = survey_data.partial_max_weights[i] / sum;
+    selection_weights[i] = partial_max_weights[i] / sum;
 
   // TODO: Rename this function to reflect that it also updates the unweighting.
   for (int i {0}; i < _n_procs; ++i) {
-    unweighters[i].w_max = survey_data.partial_max_weights[i] * sampling_factor(i);
+    unweighters[i].w_max = partial_max_weights[i] * sampling_factor(i);
   }
 }
 
@@ -668,7 +669,7 @@ void Process::write_selection_weights_to_stream(std::ostream& s)
 bool Process::training_has_saturated() const
 {
   for (int i {0}; i < _n_procs; ++i) {
-    if(survey_data.partial_abs_result[i].sum == 0.0)
+    if(survey_data.partial_abs_results[i].sum == 0.0)
       return false;
   }
   return true;

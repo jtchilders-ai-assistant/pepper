@@ -9,6 +9,7 @@
 #include "print.h"
 #include "process.h"
 
+#include <algorithm>
 #include <fstream>
 #include <limits>
 
@@ -51,7 +52,7 @@ void Process_integrator::stop()
     const double mean_weight_i {proc.survey_data.partial_mean_abs_weights[i]};
 
     const double allowed_overweight_weight_sum {
-        proc.max_eps * proc.survey_data.partial_abs_result[i].sum};
+        proc.max_eps * proc.survey_data.partial_abs_results[i].sum};
 
     const auto& h_i = weight_histograms[i];
 
@@ -88,7 +89,7 @@ void Process_integrator::stop()
         std::ofstream f {Paths::diagnostics + "/weight_histogram_" +
                          proc[i].uid() + ".csv"};
         f << "#w_mean=" << proc.survey_data.partial_mean_abs_weights[i] << '\n';
-        f << "#n_events=" << proc.survey_data.partial_abs_result[i].n_nonzero << '\n';
+        f << "#n_events=" << proc.survey_data.partial_abs_results[i].n_nonzero << '\n';
         f << "#w_max=" << proc.survey_data.partial_max_weights[i] << '\n';
         f << "#generator=Pepper\n";
         f << "Weight (left bin edge),Number of events\n";
@@ -107,8 +108,9 @@ void Process_integrator::add_weight(double weight)
 {
   if (weight != 0.0) {
     const int idx {proc.current()};
-    weight_histograms[idx](std::abs(weight / proc.sampling_factor() /
-                                    proc.survey_data.partial_mean_abs_weights[idx]));
+    weight_histograms[idx](
+        std::abs(weight / proc.sampling_factor() /
+                 proc.survey_data.partial_mean_abs_weights[idx]));
   }
 
   proc.update_iter_weights(weight);
@@ -116,9 +118,7 @@ void Process_integrator::add_weight(double weight)
 
 bool Process_integrator::has_saturated() const
 {
-  for (const auto& res : proc.survey_data.partial_result) {
-    if (res.sum == 0.0)
-      return false;
-  }
-  return true;
+  return std::all_of(proc.survey_data.partial_results.cbegin(),
+                     proc.survey_data.partial_results.cend(),
+                     [](const auto& res) { return res.sum != 0.0; });
 }

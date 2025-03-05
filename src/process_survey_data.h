@@ -13,10 +13,10 @@
 struct Process_survey_data {
   MC_result result;
   MC_result iter_result;
-  std::vector<MC_result> partial_result;
-  std::vector<MC_result> partial_abs_result;
-  std::vector<MC_result> partial_iter_result;
-  std::vector<MC_result> partial_iter_abs_result;
+  std::vector<MC_result> partial_results;
+  std::vector<MC_result> partial_abs_results;
+  std::vector<MC_result> partial_iter_results;
+  std::vector<MC_result> partial_iter_abs_results;
   std::vector<double> partial_mean_abs_weights;
   std::vector<double> partial_max_weights;
   double expected_efficiency {1.0};
@@ -35,7 +35,5 @@ struct Process_survey_data {
   void update_iter_weights(double w);
   void update_partial_iter_weights(int i, double w);
   void update_partial_max_weights(int i, double w);
-
-private:
   void update_partial_mean_abs_weights();
 };

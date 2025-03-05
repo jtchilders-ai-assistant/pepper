@@ -294,13 +294,18 @@ void Generator::optimise_event_generation()
     summary_ofstream << "itn, xs, xs_err, wgt_avg, wgt_avg_err, chi2/dof, Q\n";
   }
 
+  // aliases to the full and per-iteration Monte-Carlo results
+  const MC_result& result {proc.survey_data.result};
+  const MC_result& iter_result {proc.survey_data.iter_result};
+
   for (int n_iter {0}; n_iter < ps_settings.optimisation.n_iter ||
                        !proc.training_has_saturated();
        n_iter++) {
 
     proc.start_iteration();
 
-    while (proc.survey_data.iter_result.n_nonzero < n_nonzero_min) {
+    while (iter_result.n_nonzero <
+           static_cast<long>(std::ceil(n_nonzero_min))) {
       fill_random_numbers(evt);
 
       for (proc.reset(); proc.advance(evt, rng);) {
@@ -342,10 +347,9 @@ void Generator::optimise_event_generation()
 
     proc.stop_iteration();
 
-    mean_estimator.add_observation(proc.survey_data.iter_result.mean(),
-                                   proc.survey_data.iter_result.variance());
+    mean_estimator.add_observation(iter_result.mean(), iter_result.variance());
 
-    progress_observer.print_info(proc.survey_data.result, n_iter + 1);
+    progress_observer.print_info(result, n_iter + 1);
     print_integration_info(progress_observer.elapsed_s());
     if (mean_estimator.qvalue() < 0.1) {
       WARN("The Q value = ", mean_estimator.qvalue(), " is below 0.1.");
@@ -356,8 +360,8 @@ void Generator::optimise_event_generation()
     }
     if (summary_ofstream.is_open()) {
       summary_ofstream << n_iter + 1 << ", "
-                       << proc.survey_data.iter_result.mean() << ", "
-                       << proc.survey_data.iter_result.stddev() << ", "
+                       << iter_result.mean() << ", "
+                       << iter_result.stddev() << ", "
                        << mean_estimator.mean() << ", "
                        << mean_estimator.stddev() << ", "
                        << mean_estimator.chi2() / mean_estimator.dof() << ", "
@@ -405,6 +409,10 @@ void Generator::setup_and_optimise_event_unweighting()
   double n_nonzero_min {ps_settings.integration.n_nonzero_min};
   n_nonzero_min = rescaled_n_nonzero_min(n_nonzero_min);
 
+  // aliases to the full and per-iteration Monte-Carlo results
+  const MC_result& result {proc.survey_data.result};
+  const MC_result& iter_result {proc.survey_data.iter_result};
+
   // If the phase-space optimisation has not been run, there are no partial mean
   // absolute weights. These are required by the integrator to scale the weight
   // histograms used to apply the epsilon prescription for the weight maximum
@@ -425,7 +433,8 @@ void Generator::setup_and_optimise_event_unweighting()
 
     proc.start_iteration();
 
-    while (proc.survey_data.iter_result.n_nonzero < n_nonzero_min) {
+    while (iter_result.n_nonzero <
+           static_cast<long>(std::ceil(n_nonzero_min))) {
       fill_random_numbers(evt);
 
       for (proc.reset(); proc.advance(evt, rng);) {
@@ -464,22 +473,19 @@ void Generator::setup_and_optimise_event_unweighting()
     proc.stop_iteration();
 
     if (n_iter >= 0) {
-      progress_observer.print_info(proc.survey_data.result, n_iter + 1);
+      progress_observer.print_info(result, n_iter + 1);
       print_integration_info(progress_observer.elapsed_s());
       n_nonzero_min *= ps_settings.integration.n_nonzero_min_growth_factor;
     }
     else {
-      INFO("Warm-up step: ", proc.survey_data.result);
+      INFO("Warm-up step: ", result);
       print_integration_info(progress_observer.elapsed_s());
       if (n_iter + 1 == 0) {
         // this has been the last warm-up iteration,
         // calculate mean absolute weights
-        // that are required for weight histogram scaling
-        for (int i {0}; i < proc.n_procs(); ++i) {
-          proc.survey_data.partial_mean_abs_weights[i] =
-              proc.survey_data.partial_abs_result[i].sum /
-              proc.survey_data.partial_abs_result[i].n_nonzero;
-        }
+        // that are required for weight histogram scaling ...
+	proc.survey_data.update_partial_mean_abs_weights();
+	// .. and reset results and progress
         progress_observer.reset();
         proc.start_integration();
       }
@@ -524,7 +530,7 @@ void Generator::print_integration_info(double elapsed_s) const
   Kokkos::Profiling::pushRegion(__func__);
   if (Mpi::is_main_rank()) {
     int idx = 0;
-    for (const auto& res : proc.survey_data.partial_result) {
+    for (const auto& res : proc.survey_data.partial_results) {
       double rel_unc {1.0};
       if (res.mean() != 0.0)
 	rel_unc = res.stddev() / res.mean();
@@ -540,11 +546,12 @@ void Generator::print_integration_info(double elapsed_s) const
 
   if (Mpi::is_main_rank() && ps_settings.integration_info_output_enabled) {
     const auto oldprecision = std::cout.precision(15);
-    std::cout << "sum_w: " << proc.survey_data.result.sum
-              << ", sum_w2: " << proc.survey_data.result.sum2
+    const MC_result& result {proc.survey_data.result};
+    std::cout << "sum_w: " << result.sum
+              << ", sum_w2: " << result.sum2
               << ", time elapsed: " << elapsed_s << " s"
-              << ", n_nonzero: " << proc.survey_data.result.n_nonzero
-              << " of " << proc.survey_data.result.n_trials << "\n";
+              << ", n_nonzero: " << result.n_nonzero
+              << " of " << result.n_trials << "\n";
     std::cout.precision(oldprecision);
   }
   Kokkos::Profiling::popRegion();

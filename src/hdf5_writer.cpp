@@ -215,8 +215,9 @@ void Hdf5_writer::write_header(const Process& proc,
   Value_with_error xs;
   if (proc.has_partial_results()) {
     for (int i {0}; i < n_procs; i++) {
-      xs.value += proc.survey_data.partial_result[i].mean();
-      xs.error += square(proc.survey_data.partial_result[i].stddev());
+      const MC_result& partial_result {proc.survey_data.partial_results[i]};
+      xs.value += partial_result.mean();
+      xs.error += square(partial_result.stddev());
     }
     xs.error = std::sqrt(xs.error);
   }
@@ -247,9 +248,10 @@ void Hdf5_writer::write_header(const Process& proc,
     // We do not support NLO processes yet.
     proc_data[i][2] = -1;
     if (proc.has_partial_results()) {
-      proc_data[i][3] = proc.integ_results.partial_results[i].mean();
-      proc_data[i][4] = proc.integ_results.partial_results[i].stddev();
-      proc_data[i][5] = proc.partial_max_weights[i];
+      const MC_result& partial_result {proc.survey_data.partial_results[i]};
+      proc_data[i][3] = partial_result.mean();
+      proc_data[i][4] = partial_result.stddev();
+      proc_data[i][5] = proc.survey_data.partial_max_weights[i];
     }
     else {
       proc_data[i][3] = proc_data[i][4] = proc_data[i][5] = NAN;

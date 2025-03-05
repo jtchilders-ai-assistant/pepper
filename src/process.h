@@ -156,7 +156,7 @@ public:
   }
   bool has_partial_results() const
   {
-    return !survey_data.partial_result.empty();
+    return !survey_data.partial_results.empty();
   }
   void start_active_helicity_optimisation();
   void stop_active_helicity_optimisation();

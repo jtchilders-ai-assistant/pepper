@@ -56,7 +56,7 @@ public:
   {
   }
 
-  void print_info(MC_result& result, int n_steps_done)
+  void print_info(const MC_result& result, int n_steps_done)
   {
     if ((n_steps_done % print_interval) != 0 &&
         n_steps_done != estimator.n_steps_total)

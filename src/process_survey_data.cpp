@@ -11,13 +11,13 @@ void Process_survey_data::read_optimisation_data(
   // read efficiency
   stream >> expected_efficiency;
   // resize storage
-  partial_result.resize(n);
-  partial_abs_result.resize(n);
+  partial_results.resize(n);
+  partial_abs_results.resize(n);
   partial_mean_abs_weights.resize(n);
   for (int i {0}; i < n; ++i) {
     // read partial results
-    stream >> partial_result[i].raw();
-    stream >> partial_abs_result[i].raw();
+    stream >> partial_results[i].raw();
+    stream >> partial_abs_results[i].raw();
   }
   update_partial_mean_abs_weights();
 }
@@ -27,10 +27,10 @@ void Process_survey_data::write_optimisation_data(
 {
   const auto precision {stream.precision(18)};
   stream << expected_efficiency << '\n';
-  const size_t n {partial_abs_result.size()};
+  const size_t n {partial_abs_results.size()};
   for (size_t i {0}; i < n; ++i) {
-    stream << partial_result[i].raw() << '\n';
-    stream << partial_abs_result[i].raw() << '\n';
+    stream << partial_results[i].raw() << '\n';
+    stream << partial_abs_results[i].raw() << '\n';
   }
   stream.precision(precision);
 }
@@ -41,11 +41,11 @@ void Process_survey_data::read_integration_data(
   // read efficiency
   stream >> expected_efficiency;
   // resize storage
-  partial_result.resize(n);
+  partial_results.resize(n);
   partial_max_weights.resize(n);
   for (int i {0}; i < n; ++i) {
     // read partial results
-    stream >> partial_result[i].raw();
+    stream >> partial_results[i].raw();
     stream >> partial_max_weights[i];
   }
 }
@@ -55,17 +55,17 @@ void Process_survey_data::write_integration_data(
 {
   const auto precision {stream.precision(18)};
   stream << expected_efficiency << '\n';
-  const size_t n {partial_result.size()};
+  const size_t n {partial_results.size()};
   for (size_t i {0}; i < n; ++i)
-    stream << partial_result[i].raw() << '\n';
+    stream << partial_results[i].raw() << '\n';
   stream.precision(precision);
 }
 
 void Process_survey_data::start_optimisation(int n)
 {
   result.clear();
-  partial_result.resize(n);
-  partial_abs_result.resize(n);
+  partial_results.resize(n);
+  partial_abs_results.resize(n);
   partial_mean_abs_weights.resize(n);
 }
 
@@ -83,10 +83,10 @@ void Process_survey_data::stop_optimisation()
 void Process_survey_data::start_integration(int n)
 {
   result.clear();
-  partial_result.clear();
-  partial_abs_result.clear();
-  partial_result.resize(n);
-  partial_abs_result.resize(n);
+  partial_results.clear();
+  partial_abs_results.clear();
+  partial_results.resize(n);
+  partial_abs_results.resize(n);
   partial_max_weights.resize(n, std::numeric_limits<double>::lowest());
 }
 
@@ -101,27 +101,27 @@ void Process_survey_data::stop_integration()
 
 void Process_survey_data::start_iteration(int n)
 {
-  if (partial_iter_result.empty())
-    partial_iter_result.resize(n);
+  if (partial_iter_results.empty())
+    partial_iter_results.resize(n);
   else
-    for (auto& res : partial_iter_result)
+    for (auto& res : partial_iter_results)
       res.clear();
-  if (partial_iter_abs_result.empty())
-    partial_iter_abs_result.resize(n);
+  if (partial_iter_abs_results.empty())
+    partial_iter_abs_results.resize(n);
   else
-    for (auto& res : partial_iter_abs_result)
+    for (auto& res : partial_iter_abs_results)
       res.clear();
   iter_result.clear();
 }
 
 void Process_survey_data::stop_iteration()
 {
-  const size_t n {partial_result.size()};
+  const size_t n {partial_results.size()};
   for (size_t i {0}; i < n; ++i) {
-    partial_iter_result[i].all_mpi_sum();
-    partial_result[i] += partial_iter_result[i];
-    partial_iter_abs_result[i].all_mpi_sum();
-    partial_abs_result[i] += partial_iter_abs_result[i];
+    partial_iter_results[i].all_mpi_sum();
+    partial_results[i] += partial_iter_results[i];
+    partial_iter_abs_results[i].all_mpi_sum();
+    partial_abs_results[i] += partial_iter_abs_results[i];
   }
 
   iter_result.all_mpi_sum();
@@ -130,13 +130,13 @@ void Process_survey_data::stop_iteration()
 
 void Process_survey_data::update_iter_stats(int i, int n_trials, int n_passed)
 {
-  partial_iter_result[i].n_trials += n_trials;
-  partial_iter_result[i].n_nonzero_after_cuts += n_passed;
-  partial_iter_result[i].n_nonzero += n_passed;
+  partial_iter_results[i].n_trials += n_trials;
+  partial_iter_results[i].n_nonzero_after_cuts += n_passed;
+  partial_iter_results[i].n_nonzero += n_passed;
 
-  partial_iter_abs_result[i].n_trials += n_trials;
-  partial_iter_abs_result[i].n_nonzero_after_cuts += n_passed;
-  partial_iter_abs_result[i].n_nonzero += n_passed;
+  partial_iter_abs_results[i].n_trials += n_trials;
+  partial_iter_abs_results[i].n_nonzero_after_cuts += n_passed;
+  partial_iter_abs_results[i].n_nonzero += n_passed;
 
   iter_result.n_trials += n_trials;
   iter_result.n_nonzero_after_cuts += n_passed;
@@ -145,10 +145,10 @@ void Process_survey_data::update_iter_stats(int i, int n_trials, int n_passed)
 
 void Process_survey_data::update_partial_iter_weights(int i, double w)
 {
-  partial_iter_result[i].sum += w;
-  partial_iter_result[i].sum2 += w * w;
-  partial_iter_abs_result[i].sum += std::abs(w);
-  partial_iter_abs_result[i].sum2 += w * w;
+  partial_iter_results[i].sum += w;
+  partial_iter_results[i].sum2 += w * w;
+  partial_iter_abs_results[i].sum += std::abs(w);
+  partial_iter_abs_results[i].sum2 += w * w;
 }
 
 void Process_survey_data::update_iter_weights(double w)
@@ -164,10 +164,10 @@ void Process_survey_data::update_partial_max_weights(int i, double w)
 
 void Process_survey_data::update_partial_mean_abs_weights()
 {
-  const size_t n {partial_abs_result.size()};
+  const size_t n {partial_abs_results.size()};
   for (size_t i {0}; i < n; ++i) {
     partial_mean_abs_weights[i] =
-        partial_abs_result[i].sum /
-        static_cast<double>(partial_abs_result[i].n_nonzero);
+        partial_abs_results[i].sum /
+        static_cast<double>(partial_abs_results[i].n_nonzero);
   }
 }
