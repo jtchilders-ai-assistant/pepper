@@ -243,8 +243,9 @@ void Chili::update_weights(Event_handle& evt) const
       wgt = integrator.GenerateWeight(integrand, point, -1);
     }
     if (!std::isfinite(wgt)) {
-      WARN_ONCE("Chili has returned a non-finite weight = " +
-                std::to_string(wgt) + ". Will set to 0.0 and continue. ");
+      WARN_ONCE(
+          "The external Chili integrator has returned a non-finite weight = " +
+          std::to_string(wgt) + ". Will set to 0.0 and continue. ");
       n_nonfinite_weight_occurrences++;
       wgt = 0.0;
     }
@@ -312,14 +313,14 @@ void Chili::reset_rng()
 
 void Chili::write_to_cache(const std::string& procname)
 {
-  fs::path out_path {Paths::cache + "/Chili/"};
+  fs::path out_path {Paths::cache + "/chili/"};
   fs::create_directories({out_path});
   integrator.SaveAs(integrand, out_path.string() + procname + ".chili");
 }
 
 void Chili::read_from_cache(const std::string& procname)
 {
-  fs::path out_path {Paths::cache + "/Chili/"};
+  fs::path out_path {Paths::cache + "/chili/"};
   fs::create_directories({out_path});
   integrator.LoadFrom(integrand, out_path.string() + procname + ".chili");
 }

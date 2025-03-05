@@ -1,20 +1,22 @@
-cmake_minimum_required(VERSION 3.17.0)
+cmake_minimum_required(VERSION 3.19.0)
 project(Pepper
-  VERSION 1.0.1
+  VERSION 1.1.1
   DESCRIPTION "efficiently generate simulated parton-level events"
   HOMEPAGE_URL "https://spice-mc.gitlab.io/pepper"
   )
 set(DOI 10.48550/arXiv.2311.06198)
 set(PEPPER_INSPIRE_TEXKEY Bothmann:2023gew)
-set(RELEASE_DATE 2023-11-26)
+set(RELEASE_DATE 2024-06-06)
+
+list(APPEND CMAKE_MESSAGE_CONTEXT "pepper")
 
 # options to disable optional external packages
-option(PEPPER_HepMC3_DISABLED "Disables HepMC3 support." FALSE)
-option(PEPPER_HDF5_DISABLED   "Disables HDF5 support."   FALSE)
-option(PEPPER_MPI_DISABLED    "Disables MPI support."    FALSE)
-option(PEPPER_Chili_DISABLED  "Disables Chili support."  FALSE)
-option(PEPPER_LHAPDF_DISABLED "Disables LHAPDF support." FALSE)
-option(PEPPER_VCL_DISABLED    "Disables VCL support."    FALSE)
+option(PEPPER_HepMC3_DISABLED "Disables HepMC3 support."         FALSE)
+option(PEPPER_HDF5_DISABLED   "Disables HDF5 support."           FALSE)
+option(PEPPER_MPI_DISABLED    "Disables MPI support."            FALSE)
+option(PEPPER_Chili_DISABLED  "Disables external Chili support." FALSE)
+option(PEPPER_LHAPDF_DISABLED "Disables LHAPDF support."         FALSE)
+option(PEPPER_VCL_DISABLED    "Disables VCL support."            FALSE)
 
 # options to disable optional targets
 option(PEPPER_DOCUMENTATION_DISABLED "Disables all documentation."      FALSE)
@@ -59,7 +61,7 @@ include(CMake/FetchProcessData.cmake)
 # try to enable external dependencies and/or features
 include(CMake/EnableHepMC3.cmake)
 include(CMake/EnableHDF5.cmake)
-include(CMake/EnableChili.cmake)
+include(CMake/EnableExternalChili.cmake)
 include(CMake/EnableCppCheck.cmake)
 include(CMake/EnableCppTidy.cmake)
 include(CMake/EnableLHAPDF.cmake)
@@ -159,3 +161,5 @@ install(FILES
   )
 
 include(CMake/PrintSummary.cmake)
+
+list(POP_BACK CMAKE_MESSAGE_CONTEXT)

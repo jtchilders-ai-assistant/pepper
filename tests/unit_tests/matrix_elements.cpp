@@ -27,6 +27,7 @@ Settings me_settings()
   s.n_batches = 1;
   s.me2_only = true;
   s.event_output_disabled = true;
+  s.phase_space_settings.generator = "Rambo";
   s.phase_space_settings.use_cached_results_if_possible = false;
   s.cuts.ll_m2_min = 0.0;
   s.cuts.ll_m2_max = std::numeric_limits<double>::max();
