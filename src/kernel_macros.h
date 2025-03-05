@@ -60,23 +60,25 @@
 // cf. https://en.cppreference.com/w/cpp/preprocessor/replace
 #define RUN_KERNEL(KERNEL, EVT, ...)                                           \
   {                                                                            \
-    const int batch_size {EVT.host.batch_size};                                \
+    const int batch_size {EVT.h.batch_size};                                   \
     const auto& _evt = EVT.device;                                             \
-    Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy(0,batch_size);   \
-    Kokkos::parallel_for(STR(KERNEL),policy, KOKKOS_LAMBDA(const int& i){         \
-      KERNEL(_evt, i, ##__VA_ARGS__);                                          \
-    });                                                                        \
+    Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy(0, batch_size);  \
+    Kokkos::parallel_for(                                                      \
+        STR(KERNEL), policy,                                                   \
+        KOKKOS_LAMBDA(const int& i) { KERNEL(_evt, i, ##__VA_ARGS__); });      \
   }
 
 // Now, do the same, but to dispatch over helicity blocks.
 #define RUN_HELICITY_BLOCK_KERNEL(KERNEL, EVT, ...)                            \
   {                                                                            \
-    const int n_helicity_blocks {EVT.host.n_helicity_blocks};                  \
+    const int n_helicity_blocks {EVT.h.n_helicity_blocks};                     \
     const auto& _evt = EVT.device;                                             \
-    Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy(0,n_helicity_blocks);  \
-    Kokkos::parallel_for(STR(KERNEL),policy, KOKKOS_LAMBDA(const int& block){     \
-      KERNEL(_evt, block, ##__VA_ARGS__);                                      \
-    });                                                                        \
+    Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy(                 \
+        0, n_helicity_blocks);                                                 \
+    Kokkos::parallel_for(                                                      \
+        STR(KERNEL), policy, KOKKOS_LAMBDA(const int& block) {                 \
+          KERNEL(_evt, block, ##__VA_ARGS__);                                  \
+        });                                                                    \
   }
 
 // Finally, we want to auto-generate a CUDA wrapper for a given kernel.

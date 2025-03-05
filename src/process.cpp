@@ -604,8 +604,8 @@ void Process::update_particles(Event_handle& evt) const
   // TODO: We should try to extract `Flavour_process_data` and `Batch_data` from
   // `Event_handle`, perhaps even put them into shared memory when using
   // CUDA.
-  for (int i {0}; i < evt.host.n_ptcl; ++i) {
-    evt.host.ptcl(i) = procs[_current].particle_all_outgoing(i);
+  for (int i {0}; i < evt.h.n_ptcl; ++i) {
+    evt.h.ptcl(i) = procs[_current].particle_all_outgoing(i);
   }
   evt.push_particles_to_device();
 }
@@ -618,7 +618,7 @@ void Process::update_enabled_helicities(Event_handle& evt) const
 void Process::update_helicity_selection_weights(Event_handle& evt) const
 {
   for (int i {0}; i < n_active_helicities(); ++i) {
-    evt.host.hel_selection_weights(i) = 
+    evt.h.hel_selection_weights(i) = 
         procs[_current].helicity_selection_weight(i);
   }
   evt.push_helicity_selection_weights_to_device();

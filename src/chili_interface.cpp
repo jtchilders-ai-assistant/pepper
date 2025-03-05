@@ -222,16 +222,16 @@ void Chili::update_weights(Event_handle& evt) const
 {
   std::vector<chili::FourVector> point(n_ptcl);
 
-  for (int i {0}; i < evt.host.batch_size; ++i) {
-    if (evt.host.w(i) == 0)
+  for (int i {0}; i < evt.h.batch_size; ++i) {
+    if (evt.h.w(i) == 0)
       continue;
 
     // copy momenta into Chili-internal data structure
     for (int p {0}; p < n_ptcl; ++p) {
-      point[p][0] = evt.host.e(i, p);
-      point[p][1] = evt.host.px(i, p);
-      point[p][2] = evt.host.py(i, p);
-      point[p][3] = evt.host.pz(i, p);
+      point[p][0] = evt.h.e(i, p);
+      point[p][1] = evt.h.px(i, p);
+      point[p][2] = evt.h.py(i, p);
+      point[p][3] = evt.h.pz(i, p);
     }
 
     double wgt;
@@ -249,7 +249,7 @@ void Chili::update_weights(Event_handle& evt) const
       wgt = 0.0;
     }
     ps_weight[i] = wgt;
-    evt.host.w(i) = wgt;
+    evt.h.w(i) = wgt;
   }
 }
 
@@ -285,10 +285,10 @@ void Chili::add_training_data(Event_handle& evt)
     need_init = false;
   }
 
-  for (int i {0}; i < evt.host.batch_size; ++i) {
-    if (evt.host.w(i) == 0)
+  for (int i {0}; i < evt.h.batch_size; ++i) {
+    if (evt.h.w(i) == 0)
       continue;
-    integrator.AddTrainData(integrand, ichannel[i], evt.host.w(i) * evt.host.me2(i),
+    integrator.AddTrainData(integrand, ichannel[i], evt.h.w(i) * evt.h.me2(i),
                             ps_weight[i], train_data, rans[i], densities[i]);
   }
 }

@@ -52,12 +52,12 @@ void Rambo::fill_fixed_momenta(Event_handle& evt) const
 {
   const size_t n {fixed_momenta.size()};
   for (size_t p {0}; p < n; ++p) {
-    for (int i {0}; i < evt.host.batch_size; ++i) {
-      evt.host.e(i, p) = fixed_momenta[p][0];
-      evt.host.px(i, p) = fixed_momenta[p][1];
-      evt.host.py(i, p) = fixed_momenta[p][2];
-      evt.host.pz(i, p) = fixed_momenta[p][3];
-      evt.host.w(i) = 1.;
+    for (int i {0}; i < evt.h.batch_size; ++i) {
+      evt.h.e(i, p) = fixed_momenta[p][0];
+      evt.h.px(i, p) = fixed_momenta[p][1];
+      evt.h.py(i, p) = fixed_momenta[p][2];
+      evt.h.pz(i, p) = fixed_momenta[p][3];
+      evt.h.w(i) = 1.;
     }
   }
   evt.push_momenta_to_device();

@@ -223,8 +223,8 @@ void Pdf_and_alpha_s::set_fixed_alpha_s(Event_handle& evt, Process& proc) const
   evt.apply_weight_prefactor(fac);
 #else
   if (!updates_weights_on_device()) {
-    for (int i=0;i < (int)evt.host.w.extent(0);++i)
-      evt.host.w(i) *= fac;
+    for (int i=0;i < (int)evt.h.w.extent(0);++i)
+      evt.h.w(i) *= fac;
   }
   else {
     evt.apply_weight_prefactor(fac);
@@ -250,18 +250,18 @@ void Pdf_and_alpha_s::update_couplings(Event_handle& evt, Process& proc) const
   RUN_KERNEL(compute_coupling_factor_kernel, evt, _g_em, _n_lepton_pairs);
   Kokkos::fence();
 #else
-  for (int i {0}; i < evt.host.batch_size; ++i) {
-    if (evt.host.w(i) == 0.0)
+  for (int i {0}; i < evt.h.batch_size; ++i) {
+    if (evt.h.w(i) == 0.0)
       continue;
 
     // get dynamic or fixed mu2 value
-    const double mu2 {(fixed_mu2 == -1.0) ? evt.host.mu2(i) : fixed_mu2};
+    const double mu2 {(fixed_mu2 == -1.0) ? evt.h.mu2(i) : fixed_mu2};
 
     // evaluate alpha_s and apply
     const double alpha_s {gridpdf->alphasQ2(mu2)};
     const double fac {flav_proc.coupling_factor(alpha_to_g(alpha_s), g_em)};
-    evt.host.w(i) *= fac;
-    evt.host.alpha_s(i) = alpha_s;
+    evt.h.w(i) *= fac;
+    evt.h.alpha_s(i) = alpha_s;
   }
 #endif
 #endif
@@ -310,15 +310,15 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
 
   xfx_products.resize(n_channels);
 
-  for (int i {0}; i < evt.host.batch_size; ++i) {
-    if (evt.host.w(i) == 0.0)
+  for (int i {0}; i < evt.h.batch_size; ++i) {
+    if (evt.h.w(i) == 0.0)
       continue;
 
     // get dynamic or fixed mu2 value
-    const double mu2 {(fixed_mu2 == -1.0) ? evt.host.mu2(i) : fixed_mu2};
+    const double mu2 {(fixed_mu2 == -1.0) ? evt.h.mu2(i) : fixed_mu2};
 
-    const double x1 {evt.host.x1(i)};
-    const double x2 {evt.host.x2(i)};
+    const double x1 {evt.h.x1(i)};
+    const double x2 {evt.h.x2(i)};
 
     if (x1 == 1.0 && x2 == 1.0)
       continue;
@@ -335,17 +335,17 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
       abs_xfx_products_sum += std::abs(xfx_products[j]);
     }
 
-    evt.host.w(i) *= (xfx_products_sum) / (x1 * x1 * x2 * x2);
+    evt.h.w(i) *= (xfx_products_sum) / (x1 * x1 * x2 * x2);
 
     // select flavour process channel according to their PDF weight
-    const double r {evt.host.r_flav_proc(i)};
+    const double r {evt.h.r_flav_proc(i)};
     double selector {0.0};
     for (int j {0}; j < n_channels; ++j) {
       selector += std::abs(xfx_products[j]) / abs_xfx_products_sum;
       if (selector > r) {
         evt.set_flav_channel(i, j);
-        evt.host.xfx1(i) = xfx1[pdf_id(flav_proc[j * n_ptcl])];
-        evt.host.xfx2(i) = xfx2[pdf_id(flav_proc[j * n_ptcl + 1])];
+        evt.h.xfx1(i) = xfx1[pdf_id(flav_proc[j * n_ptcl])];
+        evt.h.xfx2(i) = xfx2[pdf_id(flav_proc[j * n_ptcl + 1])];
         break;
       }
     }

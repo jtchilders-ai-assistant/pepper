@@ -297,7 +297,7 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
     size_t remainder_idx = 0;
     for (int i {0}; i < n; ++i) {
 
-      if (evt.host.w(i) == 0.0)
+      if (evt.h.w(i) == 0.0)
         continue;
 
       const auto n_evt_trials = trials_add + trials_remainder[remainder_idx++];
@@ -313,30 +313,30 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
 #else
           static_cast<double>(evt.host.proc_idx + 1),
 #endif
-          static_cast<double>(evt.host.n_ptcl),
+          static_cast<double>(evt.h.n_ptcl),
           static_cast<double>(ptcl_start_idx),
           static_cast<double>(n_evt_trials),
-          std::sqrt(evt.host.mu2(i)), // muq
-          std::sqrt(evt.host.mu2(i)), // muf
-          std::sqrt(evt.host.mu2(i)), // mur
+          std::sqrt(evt.h.mu2(i)), // muq
+          std::sqrt(evt.h.mu2(i)), // muf
+          std::sqrt(evt.h.mu2(i)), // mur
           ew_alpha,
-          evt.host.alpha_s(i),
-          evt.host.w(i) * evt.host.me2(i)
+          evt.h.alpha_s(i),
+          evt.h.w(i) * evt.h.me2(i)
           });
 
       if (leading_colour_flow_output_enabled) {
         fill_leading_colour_information(evt, i, proc, colours, anticolours);
       }
 
-      for (int p {0}; p < evt.host.n_ptcl; ++p) {
+      for (int p {0}; p < evt.h.n_ptcl; ++p) {
         const bool is_incoming {p < 2};
         Ptcl_num ptcl_num {proc.current_flavour_process().unmapped_ptcl(
-            evt.host.flav_channels(i), p)};
+            evt.h.flav_channels(i), p)};
         int mother_p1 {0};
         int mother_p2 {0};
         int colour {0};
         int anticolour {0};
-        Vec4 mom {evt.host.p(i, p)};
+        Vec4 mom {evt.h.p(i, p)};
         if (is_incoming) {
           mom *= -1;
         }

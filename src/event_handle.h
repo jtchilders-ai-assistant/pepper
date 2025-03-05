@@ -43,10 +43,12 @@ public:
              int n_phase_space_random_numbers);
   ~Event_handle();
 
-  Event_handle(const Event_handle& rhs){device = rhs.device; host = rhs.host; };
-  Event_handle& operator=(const Event_handle& rhs) {device= rhs.device;host=rhs.host; return (*this); };
+  Event_handle(const Event_handle& rhs){device = rhs.device; h = rhs.h; };
+  Event_handle& operator=(const Event_handle& rhs) {device= rhs.device;h=rhs.h; return (*this); };
 
   friend std::ostream& operator<<(std::ostream&, const Event_handle&);
+
+  int n_ptcl() const { return h.n_ptcl; }
 
   double xs_sum() const;
   double xs2_sum() const;
@@ -54,8 +56,8 @@ public:
   int n_nonzero() const;
   void apply_weight_prefactor(double);
 
-  int flav_channel(const int& evt) const { return host.flav_channels[evt]; }
-  void set_flav_channel(const int& evt, const int& i) { host.flav_channels[evt] = i; }
+  int flav_channel(const int& evt) const { return h.flav_channels[evt]; }
+  void set_flav_channel(const int& evt, const int& i) { h.flav_channels[evt] = i; }
 
   void reset_me(int perm);
   void reset_alt_me(int perm);
@@ -68,7 +70,7 @@ public:
   }
 
   void set_fixed_alpha_s(double val){
-    Kokkos::deep_copy(host.alpha_s,val);
+    Kokkos::deep_copy(h.alpha_s,val);
     Kokkos::deep_copy(device.alpha_s,val);
   }
 
@@ -93,117 +95,117 @@ public:
 
   void pull_random_numbers_from_device() const
   {
-    Kokkos::deep_copy(host._r, device._r);
+    Kokkos::deep_copy(h._r, device._r);
   };
   void pull_weights_from_device() const
   {
-    Kokkos::deep_copy(host.w, device.w);
+    Kokkos::deep_copy(h.w, device.w);
   };
   void pull_x12_from_device() const
   {
-    Kokkos::deep_copy(host.x1, device.x1);
-    Kokkos::deep_copy(host.x2, device.x2);
+    Kokkos::deep_copy(h.x1, device.x1);
+    Kokkos::deep_copy(h.x2, device.x2);
   }
   void pull_scales_from_device() const
   {
-    Kokkos::deep_copy(host.mu2, device.mu2);
+    Kokkos::deep_copy(h.mu2, device.mu2);
   }
   void pull_biases_from_device() const
   {
-    Kokkos::deep_copy(host.ps_bias, device.ps_bias);
+    Kokkos::deep_copy(h.ps_bias, device.ps_bias);
   }
   void pull_alpha_s_from_device() const
   {
-    Kokkos::deep_copy(host.alpha_s, device.alpha_s);
+    Kokkos::deep_copy(h.alpha_s, device.alpha_s);
   }
   void pull_momenta_from_device() const
   {
-    Kokkos::deep_copy(host.e, device.e);
-    Kokkos::deep_copy(host.px, device.px);
-    Kokkos::deep_copy(host.py, device.py);
-    Kokkos::deep_copy(host.pz, device.pz);
+    Kokkos::deep_copy(h.e, device.e);
+    Kokkos::deep_copy(h.px, device.px);
+    Kokkos::deep_copy(h.py, device.py);
+    Kokkos::deep_copy(h.pz, device.pz);
   }
   void pull_internal_momenta_from_device() const
   {
-    Kokkos::deep_copy(host.e, device.e);
-    Kokkos::deep_copy(host.px, device.px);
-    Kokkos::deep_copy(host.py, device.py);
-    Kokkos::deep_copy(host.pz, device.pz);
+    Kokkos::deep_copy(h.e, device.e);
+    Kokkos::deep_copy(h.px, device.px);
+    Kokkos::deep_copy(h.py, device.py);
+    Kokkos::deep_copy(h.pz, device.pz);
   }
   void pull_currents_from_device() const
   {
-    Kokkos::deep_copy(host._c0, device._c0);
-    Kokkos::deep_copy(host._c1, device._c1);
-    Kokkos::deep_copy(host._c2, device._c2);
-    Kokkos::deep_copy(host._c3, device._c3);
+    Kokkos::deep_copy(h._c0, device._c0);
+    Kokkos::deep_copy(h._c1, device._c1);
+    Kokkos::deep_copy(h._c2, device._c2);
+    Kokkos::deep_copy(h._c3, device._c3);
   }
-  void pull_me2_from_device() const { Kokkos::deep_copy(host.me2, device.me2); }
+  void pull_me2_from_device() const { Kokkos::deep_copy(h.me2, device.me2); }
   void pull_internal_particles_from_device() const
   {
-    Kokkos::deep_copy(host.ptcl, device.ptcl);
+    Kokkos::deep_copy(h.ptcl, device.ptcl);
   }
   void pull_helicities_from_device() const
   {
-    Kokkos::deep_copy(host.hels, device.hels);
+    Kokkos::deep_copy(h.hels, device.hels);
   }
   void pull_active_helicity_configuration_indexes_from_device() const
   {
-    Kokkos::deep_copy(host.active_hel_conf_idx, device.active_hel_conf_idx);
+    Kokkos::deep_copy(h.active_hel_conf_idx, device.active_hel_conf_idx);
   }
   void pull_flavour_channels() const
   {
-    Kokkos::deep_copy(host.flav_channels, device.flav_channels);
+    Kokkos::deep_copy(h.flav_channels, device.flav_channels);
   }
   void pull_active_lc_conf_from_device() const
   {
-    Kokkos::deep_copy(host.active_lc_conf_idx, device.active_lc_conf_idx);
+    Kokkos::deep_copy(h.active_lc_conf_idx, device.active_lc_conf_idx);
   }
 
-  void push_random_numbers_to_device() {Kokkos::deep_copy(device._r,host._r);};
-  void push_weights_to_device() {Kokkos::deep_copy(device.w,host.w);};
+  void push_random_numbers_to_device() {Kokkos::deep_copy(device._r,h._r);};
+  void push_weights_to_device() {Kokkos::deep_copy(device.w,h.w);};
   void push_x12_to_device(){
-    Kokkos::deep_copy(device.x1,host.x1);
-    Kokkos::deep_copy(device.x2,host.x2);
+    Kokkos::deep_copy(device.x1,h.x1);
+    Kokkos::deep_copy(device.x2,h.x2);
   };
   void push_alpha_s_to_device(){
-    Kokkos::deep_copy(device.alpha_s,host.alpha_s);
+    Kokkos::deep_copy(device.alpha_s,h.alpha_s);
   }
   void push_momenta_to_device(){
-    Kokkos::deep_copy(device.e,host.e);
-    Kokkos::deep_copy(device.px,host.px);
-    Kokkos::deep_copy(device.py,host.py);
-    Kokkos::deep_copy(device.pz,host.pz);
+    Kokkos::deep_copy(device.e,h.e);
+    Kokkos::deep_copy(device.px,h.px);
+    Kokkos::deep_copy(device.py,h.py);
+    Kokkos::deep_copy(device.pz,h.pz);
   };
   void push_currents_to_device() {
-    Kokkos::deep_copy(device._c0,host._c0);
-    Kokkos::deep_copy(device._c1,host._c1);
-    Kokkos::deep_copy(device._c2,host._c2);
-    Kokkos::deep_copy(device._c3,host._c3);
+    Kokkos::deep_copy(device._c0,h._c0);
+    Kokkos::deep_copy(device._c1,h._c1);
+    Kokkos::deep_copy(device._c2,h._c2);
+    Kokkos::deep_copy(device._c3,h._c3);
   };
   void push_particles_to_device() {
-    Kokkos::deep_copy(device.ptcl,host.ptcl);
+    Kokkos::deep_copy(device.ptcl,h.ptcl);
   };
   void push_internal_particles_to_device() {
-    Kokkos::deep_copy(device.ptcl,host.ptcl);
+    Kokkos::deep_copy(device.ptcl,h.ptcl);
   };
   void push_helicities_to_device() {
-    Kokkos::deep_copy(device.hels,host.hels);
+    Kokkos::deep_copy(device.hels,h.hels);
   };
   void push_helicity_configurations_to_device() {
-    Kokkos::deep_copy(device.hel_conf_idx,host.hel_conf_idx);
+    Kokkos::deep_copy(device.hel_conf_idx,h.hel_conf_idx);
   };
   void push_active_helicities_to_device() {
-    Kokkos::deep_copy(device.active_hels,host.active_hels);
-    Kokkos::deep_copy(device.n_active_helicities,host.n_active_helicities);
+    Kokkos::deep_copy(device.active_hels,h.active_hels);
+    Kokkos::deep_copy(device.n_active_helicities,h.n_active_helicities);
   };
   void push_helicity_selection_weights_to_device() {
-    Kokkos::deep_copy(device.hel_selection_weights,host.hel_selection_weights);
+    Kokkos::deep_copy(device.hel_selection_weights,h.hel_selection_weights);
   };
 
   int proc_idx {0};
 
   Event_data<Kokkos::DefaultExecutionSpace::memory_space> device;
-  Event_data<Kokkos::HostSpace> host;
+  Event_data<Kokkos::HostSpace> h;
   
   // The data we need for the downstream processing of nonzero events. At the
   // moment, this is only needed to steer what data is copied when calling

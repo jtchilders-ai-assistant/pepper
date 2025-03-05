@@ -145,13 +145,13 @@ void Generator::find_active_helicity_configurations()
         proc.reset_me2(_evt);
         perform_colour_sum(_evt, _hel_conf);
         _evt.pull_me2_from_device();
-        me2[_evt.host.hel_conf_idx(0)] = _evt.host.me2(0);
+        me2[_evt.h.hel_conf_idx(0)] = _evt.h.me2(0);
       }
 
       for (size_t i {0}; i < me2.size(); ++i) {
         if (Mpi::is_main_rank() && Msg::verbosity >= Msg::Verbosity::debug) {
           print(MARK_DEBUG, " - ", std::setw(3), i, " (");
-          for (int p {0}; p < evt.host.n_ptcl; ++p) {
+          for (int p {0}; p < evt.h.n_ptcl; ++p) {
             print(calculate_helicity(i, p));
           }
           print(") = ", std::setw(12), std::left, me2[i], std::right);
@@ -246,7 +246,7 @@ void Generator::optimise_event_generation()
 
   proc.start_optimisation();
 
-  const int batch_size {evt.host.batch_size};
+  const int batch_size {evt.h.batch_size};
   double n_nonzero_min {ps_settings.optimisation.n_nonzero_min};
   n_nonzero_min = rescaled_n_nonzero_min(n_nonzero_min);
 
@@ -281,13 +281,13 @@ void Generator::optimise_event_generation()
 
         // update running Monte-Carlo sums
         for (int i {0}; i < batch_size; ++i) {
-          const double wgt {evt.host.w(i) * evt.host.me2(i)};
+          const double wgt {evt.h.w(i) * evt.h.me2(i)};
 
           // add helicity
           if (n_passed != 0 &&
               hel_conf.settings().treatment == Helicity_treatment::sampled) {
             int b = i / HELICITY_BLOCK_SIZE;
-            proc.add_helicity_training_data_to_flavour_process(evt.host.active_hel_conf_idx(b), wgt);
+            proc.add_helicity_training_data_to_flavour_process(evt.h.active_hel_conf_idx(b), wgt);
           }
           proc.update_iter_weights(wgt);
         }
@@ -334,7 +334,7 @@ void Generator::setup_and_optimise_event_unweighting()
   Process_integrator integrator{proc, diagnostic_output_enabled};
   integrator.start();
 
-  const int batch_size {evt.host.batch_size};
+  const int batch_size {evt.h.batch_size};
   double n_nonzero_min {ps_settings.integration.n_nonzero_min};
   n_nonzero_min = rescaled_n_nonzero_min(n_nonzero_min);
 
@@ -368,8 +368,8 @@ void Generator::setup_and_optimise_event_unweighting()
           // TODO: Use w (= phase space weight * me2) instead of w (= phase
           // space weight), such that we do not need to multiply w and me2
           // whenever we want to get the full event weight.
-          integrator.add_weight(evt.host.w(i) * evt.host.me2(i) *
-                                evt.host.ps_bias(i));
+          integrator.add_weight(evt.h.w(i) * evt.h.me2(i) *
+                                evt.h.ps_bias(i));
         }
       }
     }
@@ -451,7 +451,7 @@ MC_result Generator::generate_batches(int n_batches)
   Kokkos::Profiling::pushRegion(__func__);
   reset_timing();
 
-  const int batch_size {evt.host.batch_size};
+  const int batch_size {evt.h.batch_size};
   MC_result result;
 
   if (batch_size * n_batches == 0) {
@@ -558,7 +558,7 @@ MC_result Generator::generate_batches(int n_batches)
           n = n_nonzero;
         }
         // symmetrise the initial states if necessary
-        if (evt.host.ptcl(0) != evt.host.ptcl(1))
+        if (evt.h.ptcl(0) != evt.h.ptcl(1))
           shuffle_z_direction_n(evt, rng, n);
         Kokkos::Profiling::pushRegion("write_n");
         event_writer->write_n(evt, n, result, n_nonzero, n_trials, proc);
@@ -608,8 +608,8 @@ MC_result Generator::generate_batches(int n_batches)
     VERBOSE(" -> phase-space efficiency: ", ps_eff * 100.0, " %");
     if (proc.unweighter().enabled()) {
       VERBOSE(" -> unweighting efficiency: ", unw_eff * 100.0, " %");
-      VERBOSE(" -> no. of overweight events: ", evt.host.n_overweight());
-      VERBOSE(" -> max. overweight: ", evt.host.max_overweight());
+      VERBOSE(" -> no. of overweight events: ", evt.h.n_overweight());
+      VERBOSE(" -> max. overweight: ", evt.h.max_overweight());
     }
     double kish {result.kish_sample_size()};
     VERBOSE(" -> Kish sample size: ", kish, " (",
@@ -617,7 +617,7 @@ MC_result Generator::generate_batches(int n_batches)
   }
 
   const double event_gen_time_per_event {progress_observer.elapsed_s() /
-                                         (n_batches * evt.host.batch_size)};
+                                         (n_batches * evt.h.batch_size)};
   INFO(" -> Time per event: ", event_gen_time_per_event, "s (",
        3600.0 / event_gen_time_per_event, " events per hour)");
 
@@ -630,13 +630,13 @@ MC_result Generator::generate_batches(int n_batches)
 
 double Generator::me2(const std::vector<Pepper::Vec4>& p)
 {
-  detail::configure_momentum_storage(evt.host);
+  detail::configure_momentum_storage(evt.h);
   for (int ptcl {0}; ptcl < evt.n_ptcl(); ptcl++) {
-    evt.host.set_p(0, ptcl, (ptcl < 2) ? -p[ptcl] : p[ptcl]);
+    evt.h.set_p(0, ptcl, (ptcl < 2) ? -p[ptcl] : p[ptcl]);
   }
   evt.push_momenta_to_device();
 
-  evt.host.w(0) = 1.0;
+  evt.h.w(0) = 1.0;
   evt.push_weights_to_device();
 
   proc.reset_me2(evt);
@@ -656,7 +656,7 @@ double Generator::me2(const std::vector<Pepper::Vec4>& p)
 
   evt.pull_me2_from_device();
   evt.pull_weights_from_device();
-  return evt.host.me2(0) * evt.host.w(0);
+  return evt.h.me2(0) * evt.h.w(0);
 }
 
 void Generator::evaluate_points(Event_handle& _evt)

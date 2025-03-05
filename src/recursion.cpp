@@ -134,7 +134,7 @@ void BG_recursion::update_matrix_elements(
   Timer timer;
 
   const int final_idx {perm.get_final()};
-  const Ptcl_num pb {evt.host.ptcl(final_idx)};
+  const Ptcl_num pb {evt.h.ptcl(final_idx)};
   const double perm_sign {perm.sign(qcd_perm_idx)};
 
   if (hel_conf.settings().cached_summing()) {
