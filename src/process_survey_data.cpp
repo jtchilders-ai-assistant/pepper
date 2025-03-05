@@ -5,6 +5,8 @@
 
 #include "process_survey_data.h"
 
+#include <algorithm>
+
 void Process_survey_data::read_optimisation_data(
     std::istream& stream, int n)
 {
