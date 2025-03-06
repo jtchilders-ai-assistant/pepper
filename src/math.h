@@ -148,4 +148,88 @@ template <typename T> struct Squared_multiplies {
   }
 };
 
+// Class for calculating a weighted mean of several observations as a maximum
+// likelihood estimator of the mean of the probability distributions from which
+// the observations have been drawn, under the assumption that they are
+// independent and normally distributed with the same mean. Also see
+// https://en.wikipedia.org/wiki/Weighted_arithmetic_mean, and
+// https://vegas.readthedocs.io/en/latest/tutorial.html for the exact same
+// application we are using this code as well.
+//
+// The weighted mean is given by
+//
+//   mu = sum mu_i * w_i / sum w_i,
+//
+// with the weights given by the inverse variances of the individual
+// observations, i.e.
+//
+//   w_i = 1/sigma_i^2.
+//
+// The standard error of the weighted mean is:
+//
+//   sigma = sqrt(1/sum w_i).
+//
+class Common_mean_estimator {
+public:
+  void reserve(size_t n)
+  {
+    means.reserve(n);
+    inverse_variances.reserve(n);
+  }
+  void add_observation(double mean, double variance)
+  {
+    means.push_back(mean);
+    inverse_variances.push_back(1 / variance);
+    weighted_sum += mean / variance;
+    sum_of_weights += 1.0 / variance;
+    needs_evaluation = true;
+  }
+  double mean() const
+  {
+    update_estimators();
+    return _mean;
+  }
+  double stddev() const
+  {
+    update_estimators();
+    return _stddev;
+  }
+  int dof() const
+  {
+    update_estimators();
+    return _dof;
+  }
+  double chi2() const
+  {
+    update_estimators();
+    return _chi2;
+  }
+  double qvalue() const
+  {
+    update_estimators();
+    return _qvalue;
+  }
+
+private:
+  void update_estimators() const;
+  // observations of means and the associated inverse variances (= weights)
+  std::vector<double> means;
+  std::vector<double> inverse_variances;
+  // cumulative sums
+  double weighted_sum {0.0};
+  double sum_of_weights {0.0};
+  // are the cached estimators up-to-date?
+  mutable bool needs_evaluation {true};
+  // cached estimators; need to be re-evaluated after data modification
+  mutable double _mean {0.0};
+  mutable double _stddev {0.0};
+  mutable int _dof {0};
+  mutable double _chi2 {0.0};
+  mutable double _qvalue {NAN};
+};
+
+double gammaQ(double a, double x, double rtol=1e-5, int itmax=10000);
+double gammaP_ser(double a, double x, double rtol, int itmax);
+double gammaQ_cf(double a, double x, double rtol, int itmax);
+
 #endif

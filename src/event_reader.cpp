@@ -1,0 +1,238 @@
+#include "event_reader.h"
+
+#include "event_handle.h"
+#include "mpi.h"
+#include "print.h"
+#include "process.h"
+#include <string>
+
+#if HDF5_FOUND
+using namespace HighFive;
+#if !MPI_FOUND || !H5_HAVE_PARALLEL
+#include "paths.h" // for Paths::path_with_rank_info
+#endif
+#endif
+
+// small helper function for formatting the warning about mismatch event input
+// format version
+std::string to_version_string(const std::vector<int>& version_components)
+{
+  std::string result;
+  for (int component : version_components)
+    result += "." + std::to_string(component);
+  return result.substr(1);
+}
+
+Event_reader::Event_reader(const std::string& _path) : path {_path}
+{
+  if (path.empty())
+    return;
+#if !HDF5_FOUND
+  throw std::invalid_argument {
+      "Can not read from `" + path +
+      "' because HDF5 has not been found at configuration."};
+#endif
+}
+
+#if HDF5_FOUND
+struct Event_range { size_t begin, n; };
+// TODO: this logic is also used by the Hdf5_phase_space_reader, de-duplicate
+Event_range range_for_dataset(const HighFive::DataSet& dataset)
+{
+  // determine event range for this rank
+  const size_t n_events_all_ranks {
+      dataset.getSpace().getDimensions().front()};
+  const int n_ranks {Mpi::n_ranks()};
+  const int rank {Mpi::rank()};
+  const size_t first_event {rank * n_events_all_ranks / n_ranks};
+  size_t last_event {((rank + 1) * n_events_all_ranks / n_ranks) - 1};
+  if (rank == n_ranks - 1)
+    last_event = n_events_all_ranks - 1;
+  const size_t n_events {last_event - first_event + 1};
+  return {first_event, n_events};
+}
+#endif
+
+void Event_reader::initialise()
+{
+  if (path.empty())
+    return;
+#if HDF5_FOUND
+  // init random number file
+  std::unique_ptr<HighFive::File> file;
+  HighFive::DataTransferProps transfer_props;
+#if MPI_FOUND && H5_HAVE_PARALLEL
+  INFO("Phase-space random numbers will be read collectively from \"",
+       path, "\"");
+  HighFive::FileAccessProps props;
+  props.add(MPIOFileAccess {MPI_COMM_WORLD, MPI_INFO_NULL});
+  props.add(MPIOCollectiveMetadata {});
+  file = std::make_unique<File>(path, File::ReadOnly, props);
+  transfer_props.add(UseCollectiveIO {});
+#else
+  INFO("Phase-space random numbers will be read from \"", path,
+       "\"");
+  file = std::make_unique<File>(Paths::path_with_rank_info(path),
+                                File::ReadOnly);
+#endif
+
+  // in the following, read all events (later we might only read a chunk every
+  // now and then, and move the logic to fill_momenta_and_weights accordingly)
+
+  HighFive::DataSet version_dataset {file->getDataSet("version")};
+  std::vector<int> version_data;
+  version_dataset.read<std::vector<int>>(version_data, transfer_props);
+  if (version_data != version) {
+    WARN("The current event input format version (", to_version_string(version),
+         ") does not match the version specified in the \"version\""
+         " dataset in the event input file \"",
+         path, "\" (", to_version_string(version_data), ").");
+  }
+
+  HighFive::DataSet proc_dataset {file->getDataSet("procInfo")};
+  std::vector<double> proc_data;
+  proc_dataset.read<std::vector<double>>(proc_data, transfer_props);
+  n_ptcl = static_cast<int>(proc_data[1]);
+  n_random_numbers_per_event = static_cast<int>(proc_data[2]);
+
+  if (file->exist("randomNumbers")) {
+    HighFive::DataSet r_data {file->getDataSet("randomNumbers")};
+    Event_range r_range {range_for_dataset(r_data)};
+    std::vector<size_t> eoffsets {r_range.begin, 0};
+    std::vector<size_t> ecounts {
+        r_range.n, static_cast<size_t>(n_random_numbers_per_event)};
+    r_data.select(eoffsets, ecounts).read(random_numbers, transfer_props);
+    _has_random_numbers = true;
+  }
+
+  if (file->exist("weights")) {
+    HighFive::DataSet w_data {file->getDataSet("weights")};
+    Event_range w_range {range_for_dataset(w_data)};
+    std::vector<size_t> w_offsets {w_range.begin, 0};
+    std::vector<size_t> w_counts {w_range.n, 1};
+    w_data.select(w_offsets, w_counts).read(weights, transfer_props);
+    _has_weights = true;
+  }
+
+#endif
+}
+
+void Event_reader::validate(int n_batches, const Event_handle& evt,
+                            const Process& proc,
+                            Helicity_treatment hel_treatment) const
+{
+#if HDF5_FOUND
+  if (path.empty())
+    return;
+#if HELICITY_BLOCK_SIZE > 1
+  if (_has_random_numbers && hel_treatment == Helicity_treatment::sampled &&
+      evt.h.batch_size > 1) {
+    ERROR("Random number input is enabled, but helicity sampling is enabled"
+          " and the event batch size (= ", evt.h.batch_size, ") > 1."
+          " Since blocks of up to ", HELICITY_BLOCK_SIZE, " events share"
+          " the same helicity configuration, this is currently not supported."
+          " Please set the event batch size to 1,"
+          " or contact the authors for additional information.");
+    std::exit(1);
+  }
+#endif
+  validate_n_events(n_batches, evt.h.batch_size);
+  validate_n_phase_space_random_numbers(evt.h.n_phase_space_random_numbers);
+  validate_proc(proc);
+#endif
+}
+
+#if HDF5_FOUND
+void Event_reader::validate_n_events(int n_batches, int batch_size) const
+{
+  size_t n_events {static_cast<size_t>(n_batches) * batch_size};
+  if (!random_numbers.empty() &&
+      n_events / Mpi::n_ranks() != random_numbers.size()) {
+    ERROR("The total number of events requested (", n_events / Mpi::n_ranks(),
+          ") does not match the number of rows in the \"randomNumbers\" dataset"
+          " in the event input file \"",
+          path, "\" (", random_numbers.size(), ").");
+    std::exit(1);
+  }
+  if (!weights.empty() &&
+      n_events / Mpi::n_ranks() != weights.size()) {
+    ERROR("The total number of events requested (", n_events / Mpi::n_ranks(),
+          ") does not match the number of rows in the \"weights\" dataset"
+          " in the event input file \"",
+          path, "\" (", weights.size(), ").");
+    std::exit(1);
+  }
+}
+
+void Event_reader::validate_n_phase_space_random_numbers(int n) const
+{
+  if (random_numbers.empty())
+    return;
+  if (random_numbers[0].size() != static_cast<size_t>(n) + 1) {
+    ERROR("The number of random numbers needed to generate"
+          " one phase-space point including the helicity configuration (",
+          n + 1,
+          ") does not match the number of columns in the \"randomNumbers\""
+          " dataset in the event input file \"",
+          path, "\" (", random_numbers[0].size(), ").");
+    std::exit(1);
+  }
+}
+
+void Event_reader::validate_proc(const Process& proc) const
+{
+  if (proc.n_procs() != 1) {
+    ERROR("Event input files can currently only be used for"
+          " single flavour processes, but the number of flavour processes"
+          " is ", proc.n_procs(), ".");
+    std::exit(1);
+  }
+  if (proc.n_ptcl() != n_ptcl) {
+    ERROR(
+        "The number of particles of the process (", proc.n_ptcl(),
+        ") does not match the number of particles specified in the \"procInfo\""
+        " dataset in the event input file \"",
+        path, "\" (", n_ptcl, ").");
+    std::exit(1);
+  }
+}
+#endif
+
+bool Event_reader::read_random_numbers_if_available(Event_handle& evt) const
+{
+#if HDF5_FOUND
+  if (!_has_random_numbers)
+    return false;
+  evt.pull_random_numbers_from_device();
+  // if we want to use the momentum rans from a file overwrite them afterwards
+  const int batch_size {evt.h.batch_size};
+  for (int i {0}; i < batch_size; ++i) {
+    const auto eidx {_offset + i};
+    for (int ii {0}; ii < n_random_numbers_per_event - 1; ++ii)
+      evt.h.set_r(i, ii, random_numbers[eidx][ii]);
+    const int block {i / HELICITY_BLOCK_SIZE};
+    evt.h.set_r_hel(block, random_numbers[eidx][n_random_numbers_per_event - 1]);
+  }
+  evt.push_random_numbers_to_device();
+  return true;
+#endif
+  return false;
+}
+
+bool Event_reader::read_weights_if_available(Event_handle& evt) const
+{
+#if HDF5_FOUND
+  if (!_has_weights)
+    return false;
+  evt.pull_weights_from_device();
+  // if we want to use the momentum rans from a file overwrite them afterwards
+  const int batch_size {evt.h.batch_size};
+  for (int i {0}; i < batch_size; ++i) {
+    const auto eidx {_offset + i};
+    evt.h.w(i) = weights[eidx][0];
+  }
+  evt.push_weights_to_device();
+  return true;
+#endif
+  return false;
+}

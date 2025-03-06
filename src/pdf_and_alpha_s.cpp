@@ -40,16 +40,16 @@ void validate_and_sync_particle_properties_with_pdf_info(const Settings& s)
     const int n_flav {pdfinfo.get_entry_as<int>("NumFlavors")};
     if (n_flav != 5) {
       ERROR("The selected PDF set ", s.pdfset, " has ", n_flav,
-            " quark flavours, but Pepper only supports 5. Abort.");
-      abort();
+            " quark flavours, but Pepper only supports 5.");
+      std::exit(1);
     }
   }
   if (pdfinfo.has_key("Particle")) {
     const int p {pdfinfo.get_entry_as<int>("Particle")};
     if (p != 2212) {
       ERROR("The selected PDF set ", s.pdfset, " is for \"", p,
-            "\" particles, but Pepper only supports 2212 (protons). Abort.");
-      abort();
+            "\" particles, but Pepper only supports 2212 (protons).");
+      std::exit(1);
     }
   }
   if (pdfinfo.has_key("Reference")) {
@@ -74,8 +74,8 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
     Citations::register_citation("LHAPDF v6", "Buckley:2014ana");
 #if KOKKOS_LHAPDF_FOUND
   if (s.pdfset == "dummy") {
-    ERROR("CUDA runs do not yet support dummy PDFs. Abort.");
-    abort();
+    ERROR("CUDA runs do not yet support dummy PDFs.");
+    std::exit(1);
   }
   LHAPDF::setVerbosity(0);
   kk_pdf = new KKPDF(s.pdfset, s.pdfmember);

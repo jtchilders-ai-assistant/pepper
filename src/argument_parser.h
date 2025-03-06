@@ -52,10 +52,23 @@ public:
     return std::apply(lambda, args);
   }
 
+  Argument_parser& add_hidden_alias_for(argparse::Argument& arg,
+                                        std::string_view alias)
+  {
+    parser.add_hidden_alias_for(arg, alias);
+    return *this;
+  }
+
   // NOLINTNEXTLINE(cppcoreguidelines-avoid-c-arrays)
   void parse_args(int argc, const char* const argv[])
   {
     parser.parse_args(argc, argv);
+  }
+
+  // NOLINTNEXTLINE(cppcoreguidelines-avoid-c-arrays)
+  std::vector<std::string> parse_known_args(int argc, const char* const argv[])
+  {
+    return parser.parse_known_args(argc, argv);
   }
 
   template <typename T = std::string> T get(std::string_view arg_name) const

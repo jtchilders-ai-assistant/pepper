@@ -40,7 +40,7 @@ Settings::Settings()
     data_path = fs::path {PEPPER_BUILD_DATADIR};
   }
   data_path = get_environment_variable("PEPPER_DATA_PATH", data_path);
-  device_id = std::stoi(get_environment_variable("PEPPER_DEVICE_ID", "0"));
+  device_id = std::stoi(get_environment_variable("PEPPER_DEVICE_ID", "-1"));
 }
 
 void Settings::read(int argc, char** argv, const std::string& argprefix)
@@ -93,8 +93,10 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
   parser.add_argument("--color")
       .help("always use colored output")
       .implicit_value(true);
-  parser.add_argument("-D", "--device")
+  auto& device_id_arg =
+  parser.add_argument("-D", "--device-id")
       .help("select GPU device ID");
+  parser.add_hidden_alias_for(device_id_arg, "--device");
   parser.add_argument("-s", "--seed")
       .help("select random generator seed (offset)");
   parser.add_argument("-e", "--collision-energy")
@@ -114,14 +116,20 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
       .implicit_value(true);
   parser.add_argument("-o", "--output")
       .help("set event output path");
-  parser.add_argument("-z", "--zero-weight-output-disabled")
-      .help("disable zero-weight event output")
+  parser.add_argument("-z", "--zero-weight-output-enabled")
+      .help("enable zero-weight event output")
       .implicit_value(true);
   parser.add_argument("-w", "--unweighting-disabled")
       .help("disable event unweighting")
       .implicit_value(true);
-  parser.add_argument("-c", "--leading-colour-flow-output-disabled")
+  parser.add_argument("--particle-output-disabled")
+      .help("disable particle output")
+      .implicit_value(true);
+  parser.add_argument("--leading-colour-flow-output-disabled")
       .help("disable leading colour flow output")
+      .implicit_value(true);
+  parser.add_argument("--random-number-output-enabled")
+      .help("enable random number output")
       .implicit_value(true);
 
   // declare phase space options
@@ -146,7 +154,13 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
 
   // parse command line arguments
   try {
-    parser.parse_args(argc, argv);
+    auto unknown_args = parser.parse_known_args(argc, argv);
+    for (const auto& arg : unknown_args) {
+      static const std::string kokkos_prefix {"--kokkos-"};
+      if (arg.compare(0, kokkos_prefix.size(), kokkos_prefix) != 0) {
+        throw std::runtime_error("Unknown argument: " + arg);
+      }
+    }
   }
   catch (const std::runtime_error& err) {
     ERROR(err.what());
@@ -163,7 +177,7 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
       ini_file = std::make_shared<mINI::INIFile>(ini_path);
     }
     else if (parser.runcard_path_is_used()) {
-      ERROR("There is not file at the given runcard path `", ini_path, "'.");
+      ERROR("There is no file at the given runcard path `", ini_path, "'.");
       std::exit(1);
     }
     else {
@@ -217,8 +231,8 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
     ERROR("Only one of --color or --no-color may be used.");
     print_help_and_exit_with_error(parser);
   }
-  if (auto fn = parser.present("--device")) {
-    ini_structure["main"]["device"] = *fn;
+  if (auto fn = parser.present("--device-id")) {
+    ini_structure["main"]["device_id"] = *fn;
   }
   if (auto fn = parser.present("--seed")) {
     ini_structure["main"]["seed"] = *fn;
@@ -240,8 +254,8 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
   if (auto fn = parser.present("--output")) {
     ini_structure["events"]["output_path"] = *fn;
   }
-  if (parser.is_used("--zero-weight-output-disabled")) {
-    ini_structure["events"]["zero_weight_output_disabled"] = "true";
+  if (parser.is_used("--zero-weight-output-enabled")) {
+    ini_structure["events"]["zero_weight_output_disabled"] = "false";
   }
   if (parser.is_used("--unweighting-disabled")) {
     ini_structure["events"]["unweighting_disabled"] = "true";
@@ -252,8 +266,14 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
   if (parser.is_used("--lhef")) {
     ini_structure["events"]["lhef"] = "true";
   }
+  if (parser.is_used("--particle-output-disabled")) {
+    ini_structure["events"]["particles_output_enabled"] = "false";
+  }
   if (parser.is_used("--leading-colour-flow-output-disabled")) {
     ini_structure["events"]["leading_colour_flow_output_enabled"] = "false";
+  }
+  if (parser.is_used("--random-number-output-enabled")) {
+    ini_structure["events"]["random_numbers_output_enabled"] = "true";
   }
 
   // write phase space options to ini structure
@@ -309,7 +329,7 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
           msg_verbosity = Msg::to_verbosity(value);
         else if (key == "color")
           msg_colourfulness = Msg::to_colourfulness(value);
-        else if (key == "device")
+        else if (key == "device_id" || key == "device")
           device_id = std::stoi(value);
         else if (key == "seed")
           seed_offset = std::stoi(value);
@@ -329,7 +349,7 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
         }
         else if (key == "helicity_integrator") {
           // TODO: should probably move this to helicity settings
-          phase_space_settings.helicity_integrator_enabled = stob(value);
+          phase_space.helicity_integrator_enabled = stob(value);
         }
         else if (key == "helicity_summing_options") {
           helicity_settings.summing_options =
@@ -355,14 +375,20 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
           event_output_disabled = stob(value);
         else if (key == "lhef")
           lhef_event_output_enabled = stob(value);
+        else if (key == "input_path" && stob(value))
+          event_input_path = value;
         else if (key == "output_path" && stob(value))
           event_output_path = value;
         else if (key == "zero_weight_output_disabled")
           zero_weight_event_output_enabled = !stob(value);
         else if (key == "unweighting_disabled")
           unweighting_disabled = stob(value);
+        else if (key == "particles_output_enabled")
+          particles_output_enabled = stob(value);
         else if (key == "leading_colour_flow_output_enabled")
           leading_colour_flow_output_enabled = stob(value);
+        else if (key == "random_numbers_output_enabled")
+          random_numbers_output_enabled = stob(value);
       }
 
       else if (section == "pdf") {
@@ -391,55 +417,55 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
 
       else if (section == "phase_space") {
         if (key == "integrator" || key == "points_file")
-          phase_space_settings.generator = value;
+          phase_space.generator = value;
         else if (key == "write_cached_results")
-          phase_space_settings.write_cached_results = stob(value);
+          phase_space.write_cached_results = stob(value);
         else if (key == "cache_path")
-          phase_space_settings.cache_path = value;
+          phase_space.cache_path = value;
         else if (key == "use_cached_results")
-          phase_space_settings.use_cached_results_if_possible = stob(value);
+          phase_space.use_cached_results_if_possible = stob(value);
         else if (key == "integration_info_output_enabled")
-          phase_space_settings.integration_info_output_enabled = stob(value);
+          phase_space.integration_info_output_enabled = stob(value);
 	else if (key == "enhance_function")
-          phase_space_settings.bias = value;
+          phase_space.bias = value;
       }
 
       else if (section == "phase_space.chili") {
         if (key == "n_s_channels")
-          phase_space_settings.generator_settings.n_s_channels =
-              std::stoi(value);
-        else if (key == "start_vegas_bins")
-          phase_space_settings.generator_settings.start_vegas_bins =
-              std::stoi(value);
-        else if (key == "max_vegas_bins")
-          phase_space_settings.generator_settings.max_vegas_bins =
-              std::stoi(value);
-	else if (key == "beta")
-          phase_space_settings.generator_settings.beta = std::stod(value);
-	else if (key == "should_optimize")
-	  phase_space_settings.generator_settings.should_optimize
-	    = stob(value);
+          phase_space.chili.n_s_channels = std::stoi(value);
+        else if (key == "beta")
+          phase_space.chili.beta = std::stod(value);
+      }
 
+      else if (section == "phase_space.vegas") {
+        if (key == "disabled")
+          phase_space.vegas.disabled = stob(value);
+        else if (key == "n_bins_start")
+          phase_space.vegas.n_bins_start = std::stoi(value);
+        else if (key == "n_bins_max")
+          phase_space.vegas.n_bins_max = std::stoi(value);
+        else if (key == "alpha")
+          phase_space.vegas.alpha = std::stod(value);
       }
 
       else if (section == "phase_space.optimisation") {
         if (key == "n_iter")
-          phase_space_settings.optimisation.n_iter = std::stoi(value);
+          phase_space.optimisation.n_iter = std::stoi(value);
         else if (key == "n_nonzero_min_growth_factor")
-          phase_space_settings.optimisation.n_nonzero_min_growth_factor =
+          phase_space.optimisation.n_nonzero_min_growth_factor =
               std::stod(value);
         else if (key == "n_nonzero_min")
-          phase_space_settings.optimisation.n_nonzero_min = std::stoi(value);
+          phase_space.optimisation.n_nonzero_min = std::stoi(value);
       }
 
       else if (section == "phase_space.integration") {
         if (key == "n_iter")
-          phase_space_settings.integration.n_iter = std::stoi(value);
+          phase_space.integration.n_iter = std::stoi(value);
         else if (key == "n_nonzero_min_growth_factor")
-          phase_space_settings.integration.n_nonzero_min_growth_factor =
+          phase_space.integration.n_nonzero_min_growth_factor =
               std::stod(value);
         else if (key == "n_nonzero_min")
-          phase_space_settings.integration.n_nonzero_min = std::stoi(value);
+          phase_space.integration.n_nonzero_min = std::stoi(value);
       }
 
       else if (section == "dev") {
@@ -451,6 +477,8 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
           dummy_averaging_factors_enabled = stob(value);
         else if (key == "dummy_symmetry_factors_enabled")
           dummy_symmetry_factors_enabled = stob(value);
+        else if (key == "deterministic_random_numbers_on_cuda_enabled")
+          deterministic_random_numbers_on_cuda_enabled = stob(value);
         else if (key == "diagnostic_output_enabled")
           diagnostic_output_enabled = stob(value);
         else if (key == "diagnostic_path")

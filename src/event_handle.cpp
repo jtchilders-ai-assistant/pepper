@@ -212,6 +212,14 @@ int Event_handle::n_nonzero() const
   return num_nonzero;
 }
 
+void Event_handle::reset_weights()
+{
+  const auto& devdata = device;
+  Kokkos::parallel_for(__func__,device.w.extent(0),KOKKOS_LAMBDA(const int& evt_idx){
+    devdata.w(evt_idx) = 1.0;
+  });
+}
+
 void Event_handle::apply_weight_prefactor(double fac)
 {
   const auto& devdata = device;

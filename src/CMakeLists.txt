@@ -31,6 +31,9 @@ set(PEPPER_LIB_SOURCES
   colour_summer.cpp
   colour_summer.h
   compiler_warning_macros.h
+  chili_outlier_filter_kernel.h
+  chili_outlier_filter.cpp
+  chili_outlier_filter.h
   cuts.cpp
   cuts.h
   cvec4.h
@@ -39,6 +42,8 @@ set(PEPPER_LIB_SOURCES
   event_data.h
   event_handle.cpp
   event_handle.h
+  event_reader.h
+  event_reader.cpp
   event_writer.h
   event_writer.cpp
   external_state_builders.h
@@ -168,10 +173,6 @@ if (HepMC3_FOUND)
   target_link_libraries(pepperlib PRIVATE zstr::zstr)
 endif()
 
-if (HDF5_FOUND)
-  target_link_libraries(pepperlib PRIVATE HighFive)
-endif()
-
 target_compile_features(pepperlib PUBLIC ${PEPPER_COMMON_TARGET_COMPILE_FEATURES})
 set_target_properties(pepperlib PROPERTIES ${PEPPER_COMMON_TARGET_PROPERTIES})
 
@@ -183,6 +184,10 @@ target_link_libraries(pepperlib PRIVATE Kokkos::kokkos)
 
 if (Filesystem_FOUND)
   target_link_libraries(pepper std::filesystem)
+endif()
+
+if (HDF5_FOUND)
+  target_link_libraries(pepperlib PUBLIC HighFive)
 endif()
 
 if (MPI_FOUND)

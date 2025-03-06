@@ -135,7 +135,7 @@ Ptcl_num particle_from_string(const std::string& s)
     break;
   default:
     std::cout << "Error parsing first particle letter '" << s[0] << "'\n";
-    abort();
+    std::exit(1);
   }
 
   // For neutrinos, we need another letter, to narrow down the exact flavour.
@@ -154,7 +154,7 @@ Ptcl_num particle_from_string(const std::string& s)
       default:
         std::cout << "Error parsing neutrino modifier '" << s[scan_position]
                   << "'\n";
-        abort();
+        std::exit(1);
       }
       scan_position++;
     }
@@ -173,7 +173,7 @@ Ptcl_num particle_from_string(const std::string& s)
       break;
     default:
       std::cout << "Error parsing modifier '" << s[scan_position] << "'\n";
-      abort();
+      std::exit(1);
     }
   }
   return p;
@@ -226,7 +226,7 @@ std::string string_from_particle(Ptcl_num i)
     return "Z";
   default:
     std::cout << "Error parsing particle integer '" << i << "'\n";
-    abort();
+    std::exit(1);
   }
   if (i < 0) {
     const double _charge = sm_properties::getInstance().hcharge(i);

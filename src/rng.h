@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
+// Copyright (C) 2023-2025 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -10,10 +10,10 @@
 
 #include "Kokkos_Core.hpp"
 
-#include "print.h"
+#include "settings.h"
 #include "timing.h"
+
 #include <random>
-#include <vector>
 
 #if !FORCE_HOST_RNG
 #include "Kokkos_Random.hpp"
@@ -27,7 +27,7 @@ KOKKOS_FUNCTION int ri(double r, int min, int max);
 
 struct Rng {
 public:
-  Rng(int _seed_offset);
+  Rng(const Settings&);
   ~Rng();
 
   // fill random number storage on the host or device
@@ -47,13 +47,34 @@ public:
     const size_t n = v.extent(0);
 #if !FORCE_HOST_RNG
     const auto& rp = random_pool;
-    Kokkos::parallel_for(__func__,n,KOKKOS_LAMBDA(const int& i){
-      // acquire the state of the random number generator engine
-      auto generator = rp.get_state();
-      v[i] = generator.drand();
-      // do not forget to release the state of the engine
-      rp.free_state(generator);
-    });
+    if (ensure_deterministic_generation) {
+      Kokkos::Experimental::UniqueToken<> token;
+      Kokkos::parallel_for(
+          __func__, n, KOKKOS_LAMBDA(const int& i) {
+            // acquire the unique token ID
+            int id = token.acquire();
+            // acquire the state of the random number generator engine
+            auto generator = rp.get_state(id);
+            v[i] = generator.drand();
+            // do not forget to release the state of the engine
+            rp.free_state(generator);
+            // also release the token ID
+            token.release(id);
+          });
+    }
+    else {
+      // the same, but without the unique token which ensures determinism on
+      // CUDA devices (and everywhere else, but apparently only CUDA devices
+      // generate random numbers non-deterministically without this mechanism)
+      Kokkos::parallel_for(
+          __func__, n, KOKKOS_LAMBDA(const int& i) {
+            // acquire the state of the random number generator engine
+            auto generator = rp.get_state();
+            v[i] = generator.drand();
+            // do not forget to release the state of the engine
+            rp.free_state(generator);
+          });
+    }
     Kokkos::fence("Rng::fill_d");
 #else
     for (size_t i {0}; i < n; ++i) {
@@ -69,6 +90,12 @@ private:
 #if !FORCE_HOST_RNG
   // Kokkos Random needs
   Kokkos::Random_XorShift64_Pool<> random_pool;
+  // Set to true to make sure that random numbers are generated
+  // deterministically on CUDA devices, also see the discussion on
+  // https://kokkos.org/kokkos-core-wiki/API/algorithms/Random-Number.html#generator
+  // We follow the approach using unique tokens as discussed in
+  // https://indico.math.cnrs.fr/event/12037/attachments/5040/8137/KokkosTutorial_04_HierarchicalParallelism.pdf
+  bool ensure_deterministic_generation {false};
 #endif
 
   // C++ random needs

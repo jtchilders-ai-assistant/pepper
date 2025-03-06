@@ -24,8 +24,12 @@ PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 
 class Process;
 
-enum class Event_data_component { leading_colour_configuration = 1 };
-BITMASK_DEFINE_MAX_ELEMENT(Event_data_component, leading_colour_configuration)
+enum class Event_data_component {
+  none = 0,
+  leading_colour_configuration = 1<<0,
+  random_numbers = 1<<1,
+};
+BITMASK_DEFINE_MAX_ELEMENT(Event_data_component, random_numbers);
 using Event_data_components = bitmask::bitmask<Event_data_component>;
 
 namespace detail{
@@ -54,6 +58,7 @@ public:
   double xs2_sum() const;
 
   int n_nonzero() const;
+  void reset_weights();
   void apply_weight_prefactor(double);
 
   int flav_channel(const int& evt) const { return h.flav_channels[evt]; }
@@ -87,11 +92,19 @@ public:
   }
 
   void pull_nonzero_events_from_device();
-  
+
   template<typename T, typename buffer_type,typename host_type>
   void copy_buffer_2d(const buffer_type& dev_buffer,const host_type& host_obj,const int& num_nonzero) const;
   template<typename T, typename buffer_type,typename host_type>
   void copy_buffer_1d(const buffer_type& dev_buffer,const host_type& host_obj,const int& num_nonzero) const;
+
+  void pull_flav_proc_random_numbers_from_device() const
+  {
+    auto range = std::make_pair(
+        (h.n_phase_space_random_numbers + 1) * h.batch_size,
+        (h.n_phase_space_random_numbers + 2) * h.batch_size);
+    Kokkos::deep_copy(subview(h._r, range), subview(device._r, range));
+  };
 
   void pull_random_numbers_from_device() const
   {

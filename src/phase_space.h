@@ -44,7 +44,7 @@ public:
   virtual void report_run_statistics(const Flavour_process&) {}
 
   // Optional optimisation function that can be overridden by derived classes.
-  // The default implementation prints an error and aborts execution.
+  // The default implementation prints an error and exits.
   virtual void set_fixed_momenta(const std::vector<Vec4>&);
 
   // Optionally reserve n random numbers to be generated for each event.
@@ -62,6 +62,12 @@ public:
   // Optionally declare that the generator supports multiple flavour procs.
   // The default implementation returns true.
   virtual bool allows_multiple_flavour_processes() const { return true; }
+
+  // Optionally declare that points can be generated,
+  // where the energy of initial- and/or final-state particles becomes NaN,
+  // and where the invariant mass of the initial state
+  // might exceed the centre-of-mass energy.
+  virtual bool requires_chili_outlier_filter() const { return false; }
 
   // Optionally reset random number generator if the phasespace uses its own.
   // The default implementation does nothing.

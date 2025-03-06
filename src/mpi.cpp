@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
+// Copyright (C) 2024 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -99,10 +99,28 @@ void Mpi::cast_i(int& d)
 #endif
 }
 
+void Mpi::cast_b(bool& b)
+{
+#if MPI_FOUND
+  MPI_Bcast(&b, 1, MPI_CXX_BOOL, Mpi::main_rank, MPI_COMM_WORLD);
+#else
+  (void)b;
+#endif
+}
+
 void Mpi::cast_d(std::vector<double>& v)
 {
 #if MPI_FOUND
   MPI_Bcast(v.data(), v.size(), MPI_DOUBLE, Mpi::main_rank, MPI_COMM_WORLD);
+#else
+  (void)v;
+#endif
+}
+
+void Mpi::cast_i(std::vector<int>& v)
+{
+#if MPI_FOUND
+  MPI_Bcast(v.data(), v.size(), MPI_INT, Mpi::main_rank, MPI_COMM_WORLD);
 #else
   (void)v;
 #endif

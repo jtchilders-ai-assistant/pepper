@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
+// Copyright (C) 2023-2024 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -19,10 +19,14 @@
 struct Phase_space_settings {
   struct Chili_settings {
     int n_s_channels {99};
-    int start_vegas_bins {100};
-    int max_vegas_bins {100};
-    bool should_optimize {true};
     double beta {1.0};
+  };
+
+  struct Vegas_settings {
+    bool disabled {false};
+    int n_bins_start {100};
+    int n_bins_max {100};
+    double alpha {1.0};
   };
 
   struct Warmup_settings {
@@ -32,7 +36,8 @@ struct Phase_space_settings {
   };
 
   std::string generator {"Basic Chili"};
-  Chili_settings generator_settings;
+  Chili_settings chili;
+  Vegas_settings vegas;
   bool write_cached_results {true};
   bool use_cached_results_if_possible {true};
   std::string cache_path {"pepper_cache"};
@@ -61,7 +66,7 @@ struct Settings {
   Helicity_settings helicity_settings;
   Msg::Colourfulness msg_colourfulness {Msg::colourfulness};
   Msg::Verbosity msg_verbosity {Msg::verbosity};
-  int device_id {0};
+  int device_id {-1};
   int seed_offset {0};
   std::string scale2_spec {"m_Z^2"};
   double fixed_alpha_s {-1.0}; /// "-1.0" -> dynamically set using LHAPDF
@@ -73,19 +78,23 @@ struct Settings {
   bool dummy_averaging_factors_enabled {false};
   bool dummy_symmetry_factors_enabled {false};
   bool dummy_colour_factors_allowed {false};
+  bool deterministic_random_numbers_on_cuda_enabled {false};
   bool diagnostic_output_enabled {false};
   std::string diagnostic_path {"pepper_diagnostics"};
 
   // events settings
+  std::string event_input_path {""};
   std::string event_output_path {""};
   bool event_output_disabled {false};
   bool lhef_event_output_enabled {false};
-  bool zero_weight_event_output_enabled {true};
+  bool zero_weight_event_output_enabled {false};
   bool unweighting_disabled {false};
+  bool particles_output_enabled {true};
   bool leading_colour_flow_output_enabled {true};
+  bool random_numbers_output_enabled {false};
 
   // phase-space settings
-  Phase_space_settings phase_space_settings;
+  Phase_space_settings phase_space;
 
   // PDF settings
   bool pdf_disabled {false};
