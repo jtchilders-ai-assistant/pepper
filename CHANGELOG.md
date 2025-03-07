@@ -9,6 +9,11 @@ as suggested in [](https://common-changelog.org).
 
 ## [Unreleased]
 
+### Added
+
+- Add Dockerfile and build container as part of the CI
+  ([!148](https://gitlab.com/spice-mc/pepper/-/merge_requests/148))
+
 ### Fixed
 
 - [native] Add missing [phase_space].cache_path setting
