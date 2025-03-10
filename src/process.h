@@ -35,6 +35,7 @@ public:
   void set_selection_weights_from_stream(std::istream&);
   void write_selection_weights_to_stream(std::ostream&);
 
+  void initialise_helicity_selection_weights();
   void optimise_helicity_selection_weights();
 
   Phase_space_generator& ps_generator() const
@@ -161,7 +162,6 @@ public:
   void stop_active_helicity_optimisation();
   void start_optimisation();
   void stop_optimisation();
-  void skip_optimisation();
   void start_integration();
   void stop_integration();
   void start_iteration();

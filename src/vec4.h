@@ -90,7 +90,7 @@ struct Scl_vec4 : std::array<double, 4> {
   }
 
   KOKKOS_INLINE_FUNCTION
-  Scl_vec4 operator-()
+  Scl_vec4 operator-() const
   {
     return {-(*this)[0], -(*this)[1], -(*this)[2], -(*this)[3]};
   }

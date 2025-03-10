@@ -11,13 +11,36 @@ as suggested in [](https://common-changelog.org).
 
 ### Added
 
+- **Breaking:** Allow usage of multiple processes via the API
+  ([!135](https://gitlab.com/spice-mc/pepper/-/merge_requests/135))
+- Add API for calculating ME2 with a single fixed polarization vector,
+  and using a set of random numbers as input. Minimal examples are provided
+  ([!135](https://gitlab.com/spice-mc/pepper/-/merge_requests/135))
 - Add Dockerfile and build container as part of the CI
   ([!148](https://gitlab.com/spice-mc/pepper/-/merge_requests/148))
+
+### Removed
+
+- **Breaking:** Remove -S flag
+  ([c00e4c1b0e71137a40c844847ad7d2efe8aa6445](https://gitlab.com/spice-mc/pepper/-/commit/c00e4c1b0e71137a40c844847ad7d2efe8aa6445))
 
 ### Fixed
 
 - [native] Add missing [phase_space].cache_path setting
   ([b0278169](https://gitlab.com/spice-mc/pepper/-/commit/b0278169))
+- Add missing `collision_energy` settings to the defaults.ini example config
+  ([00e82c2b](https://gitlab.com/spice-mc/pepper/-/merge_requests/135/diffs?commit_id=00e82c2b90b8a8b6f8e1fe60eff1d1595300cce0))
+- Fix bug in HDF5 random number output when summing helicities
+  ([1fab609d7](https://gitlab.com/spice-mc/pepper/-/commit/1fab609d7d933f6656376c69b6d7068d04bf30eb))
+
+### Changed
+
+- **Breaking:** Make public API inclusion more straightforward to use
+  ([65cc354b](https://gitlab.com/spice-mc/pepper/-/commit/65cc354b13921378289f199b137d449b684fdde0))
+- **Breaking:** Use physical convention for passing momenta to Pepper’s API
+  ([74220f94](https://gitlab.com/spice-mc/pepper/-/commit/74220f94c63b2fde7462b28a0bf43e12da020bb9))
+- **Breaking:** Add --helicity-sampling flag to complement --helicity-summing one
+  ([c00e4c1b0e71137a40c844847ad7d2efe8aa6445](https://gitlab.com/spice-mc/pepper/-/commit/c00e4c1b0e71137a40c844847ad7d2efe8aa6445))
 
 ## [1.2.0-kokkos] [1.2.0-native] - 2025-01-30
 

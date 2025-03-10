@@ -16,6 +16,8 @@
 #include <filesystem>
 #include <numeric>
 
+using Pepper::Helicity_treatment;
+
 namespace fs = std::filesystem;
 
 Process::Process(Settings& s, const SM_parameters& sm)
@@ -105,6 +107,7 @@ Process::Process(Settings& s, const SM_parameters& sm)
         VERBOSE("-> ", procs[p].uid(),
                 ": #active helicities = ", helicities_masks[p].n_enabled());
       }
+      initialise_helicity_selection_weights();
       should_optimise_active_helicities = false;
     }
   }
@@ -268,7 +271,7 @@ void Process::add_processes_from_file_spec(const Settings& s, std::string spec)
     spec = spec.substr(2);
     std::stringstream spec_stream {spec};
     int n_jets {0};
-    while (spec.back() == 'j') {
+    while (!spec.empty() && spec.back() == 'j') {
       spec.pop_back();
       n_jets++;
     }
@@ -348,6 +351,7 @@ void Process::stop_active_helicity_optimisation()
       }
     }
   }
+  initialise_helicity_selection_weights();
 }
 
 void Process::start_optimisation()
@@ -410,18 +414,6 @@ void Process::stop_optimisation()
     for (int i {0}; i < _n_procs; ++i) {
       ps_generator(i).write_to_cache(procs[i].uid());
     }
-  }
-}
-
-void Process::skip_optimisation()
-{
-  // If optimisation should be skipped,
-  // then at least init unoptimised helicity selection.
-  // TODO: this should only happen in case we are helicity sampling, but
-  // currently the process does not know about that ...
-  for (int i {0}; i < _n_procs; ++i) {
-    const size_t active_hels = helicities_masks[i].n_enabled();
-    procs[i].init_default_selection_weights(active_hels);
   }
 }
 
@@ -572,6 +564,16 @@ void Process::report_run_statistics() const
   }
 }
 
+void Process::initialise_helicity_selection_weights()
+{
+  // TODO: this should only happen in case we are helicity sampling, but
+  // currently the process does not know about that ...
+  for (int i {0}; i < _n_procs; ++i) {
+    const size_t active_hels = helicities_masks[i].n_enabled();
+    procs[i].init_default_selection_weights(active_hels);
+  }
+}
+
 void Process::optimise_helicity_selection_weights() {
   for (auto& flavor_proc : procs)
     flavor_proc.set_selection_weights_from_variances();
@@ -614,8 +616,8 @@ void Process::update_particles(Event_handle& evt) const
   // TODO: We should try to extract `Flavour_process_data` and `Batch_data` from
   // `Event_handle`, perhaps even put them into shared memory when using
   // CUDA.
-  for (int i {0}; i < evt.host.n_ptcl; ++i) {
-    evt.host.ptcl(i) = procs[_current].particle_all_outgoing(i);
+  for (int i {0}; i < evt.h.n_ptcl; ++i) {
+    evt.h.ptcl(i) = procs[_current].particle_all_outgoing(i);
   }
   evt.push_particles_to_device();
 }
@@ -628,7 +630,7 @@ void Process::update_enabled_helicities(Event_handle& evt) const
 void Process::update_helicity_selection_weights(Event_handle& evt) const
 {
   for (int i {0}; i < n_active_helicities(); ++i) {
-    evt.host.hel_selection_weights(i) = 
+    evt.h.hel_selection_weights(i) = 
         procs[_current].helicity_selection_weight(i);
   }
   evt.push_helicity_selection_weights_to_device();

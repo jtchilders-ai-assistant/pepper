@@ -6,6 +6,8 @@
 #ifndef VCL_VEC4_H
 #define VCL_VEC4_H
 
+#include "pepper/vec4.h"
+
 #include "compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #define VCL_NAMESPACE Vcl
@@ -137,6 +139,17 @@ private:
 class Vcl_cvec4 {
 
 public:
+  Vcl_cvec4() : data {0.0} {}
+
+  Vcl_cvec4(const Pepper::Vec4& v)
+      : data {v[0], v[1], v[2], v[3], 0.0, 0.0, 0.0, 0.0}
+  {
+  }
+
+  Vcl_cvec4(const Pepper::CVec4& v)
+      : data {v[0].real(), v[1].real(), v[2].real(), v[3].real(),
+              v[0].imag(), v[1].imag(), v[2].imag(), v[3].imag()} {}
+
   Vcl_cvec4(const C& c1, const C& c2, const C& c3, const C& c4)
       : data {c1.real(), c2.real(), c3.real(), c4.real(),
               c1.imag(), c2.imag(), c3.imag(), c4.imag()} {}

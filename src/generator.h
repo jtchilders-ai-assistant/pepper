@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
+// Copyright (C) 2023-2025 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -7,6 +7,7 @@
 #define PEPPER_GENERATOR_H
 
 #include "pepper/config.h"
+#include "pepper/process.h"
 
 #include "chili_outlier_filter.h"
 #include "cuts.h"
@@ -39,22 +40,49 @@ class Generator {
 public:
   Generator(Settings&, const SM_parameters&);
   ~Generator();
-  void optimise();
+  void find_active_helicity_configurations();
+  void optimise_event_generation();
   void setup_and_optimise_event_unweighting();
   MC_result generate_batches(int);
   const Event_handle& event_data() const { return evt; }
   const BG_recursion& bg_recursion() const { return bg; }
   Process& process_group() { return proc; }
   Helicity_configurations& helicity_configurations() { return hel_conf; }
+
+  /// generate a phase-space point and return external momenta
+  std::vector<Pepper::Vec4> generate_momenta();
+
+  /// return |ME|^2 for the given set of external momenta
   double me2(const std::vector<Pepper::Vec4>&);
 
-private:
-  // warm-up phase
-  void find_active_helicity_configurations();
-  void optimise_event_generation();
-  void print_integration_info(double elapsed_s) const;
+  /// return |ME|^2 for the given set of external momenta, with one external
+  /// polarization vector fixed
+  double me2(const std::vector<Pepper::Vec4>&, int fixed_external_current_idx,
+             const Pepper::CVec4& fixed_external_current);
 
+  /// return |ME|^2 for the given random numbers, to be used as specified in the
+  /// random number sets
+  double me2(const std::vector<Pepper::Random_number_sets>& included_random_number_sets,
+             const std::vector<double>& random_numbers);
+
+  /// precalculates all external currents (for a physical process group,
+  /// the resulting currents will correspond to the last flavour process group
+  /// only, if process summing is enabled, and to a random flavour process group
+  /// otherwise, hence this function probably makes sense only when a single
+  /// partonic channel is used)
+  void precalculate_all_external_states(const std::vector<Pepper::Vec4>&);
+
+  Pepper::CVec4 external_state(int ptcl_idx, Helicity hel);
+
+  /// return helicity treatment (i.e. whether we use sampling, summing, ...)
+  Pepper::Helicity_treatment helicity_treatment()
+  {
+    return hel_conf.settings().treatment;
+  }
+
+private:
   // warm-up helpers
+  void print_integration_info(double elapsed_s) const;
   double rescaled_n_nonzero_min(double n_nonzero_min) const;
 
   // event-generation helpers

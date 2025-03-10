@@ -17,6 +17,8 @@
 #include <sstream>
 #include <vector>
 
+using Pepper::Helicity_treatment;
+
 Flavour_process::Flavour_process(const std::string& proc_str)
 {
   parse_proc_string(proc_str);
