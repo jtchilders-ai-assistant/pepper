@@ -41,6 +41,7 @@ public:
   void setup_and_optimise_event_unweighting();
   MC_result generate_batches(int);
   const Event_handle& event_data() const { return evt; }
+  Event_handle& event_data() { return evt; }
   const BG_recursion& bg_recursion() const { return bg; }
   Process& process_group() { return proc; }
   Helicity_configurations& helicity_configurations() { return hel_conf; }
@@ -60,8 +61,8 @@ private:
   void evaluate_points(Event_handle&);
   void perform_colour_sum(Event_handle&, Helicity_configurations&);
   double prefactor() const;
-  void fill_rng(Event_handle&);
 public:
+  void fill_rng(Event_handle&);
   void fill_momenta_and_apply_cuts(Event_handle&);
 private:
   void reset_timing() const;

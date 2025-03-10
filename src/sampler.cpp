@@ -33,8 +33,15 @@ struct Pepper::Python_Interface::Impl {
   Kokkos::View<double*, MemSpace> evaluate(const Kokkos::View<double*, MemSpace, MemTrait>& rans)
   {
     auto &evt = gen->event_data();
+    // Ensure all random numbers are filled before replacing momentum and helicity random numbers
+    gen->fill_rng(evt);
     // TODO: Figure out how to remove this copy
-    Kokkos::deep_copy(evt.device._r, rans);
+    for(int iev = 0; iev < evt.device.batch_size; ++iev) {
+      for(int imom = 0; imom < evt.device.n_phase_space_random_numbers; ++imom) {
+        evt.device.set_r_mom(iev, imom, rans(imom*evt.device.batch_size + iev));
+      }
+      evt.device.set_r_hel(iev, rans(evt.device.n_phase_space_random_numbers*evt.device.batch_size + iev));
+    }
     gen->external_batch();
     return gen->event_data().device.me2;
   }
@@ -50,7 +57,7 @@ Pepper::Python_Interface::Python_Interface(int& argc, char** argv):
   pimpl{std::make_unique<Impl>(argc, argv)}
 {
   auto evt = pimpl->gen->event_data();
-  rn_per_batch = evt.device._r.extent(0);
+  rn_per_batch = evt.device.n_phase_space_random_numbers*evt.device.batch_size + 1;
   data_batch_size = pimpl->run_settings.batch_size;
 }
 
