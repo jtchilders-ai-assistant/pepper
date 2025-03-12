@@ -528,8 +528,11 @@ MC_result Generator::generate_batches(int n_batches)
     return result;
   }
 
-  VERBOSE();
-  STATUS("Begin generating ", n_batches, " event batch(es) ...");
+  {
+    VERBOSE();
+    std::string batch_or_batches {(n_batches == 1) ? "batch" : "batches"};
+    STATUS("Begin generating ", n_batches, " event ", batch_or_batches, " ...");
+  }
 
   event_reader.initialise();
   event_reader.validate(n_batches, evt, proc, hel_conf.settings().treatment);
