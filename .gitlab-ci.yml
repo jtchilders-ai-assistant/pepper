@@ -17,14 +17,7 @@ workflow:
 
 ### Build and deploy documentation {{{
 
-.doc:
-  rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      changes:
-        - docs/manual/**/*
-
 jupyter-build:
-  extends: .doc
   stage: build
   image: python:slim
   script:
@@ -38,13 +31,15 @@ jupyter-build:
       - docs/manual/_build/
     expire_in: 1 week
   rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes:
+        - docs/manual/**/*
     # run the build step not only on the main branch, but also in MR pipelines
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
       changes:
         - docs/manual/**/*
 
 pages:
-  extends: .doc
   stage: deploy
   image: busybox:latest
   script:
@@ -53,6 +48,10 @@ pages:
     paths:
       - public
   needs: ["jupyter-build"]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes:
+        - docs/manual/**/*
 
 
 ### Build pepper {{{

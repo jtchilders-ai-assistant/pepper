@@ -24,7 +24,10 @@ using namespace Timing;
 void run_generator(Settings& s)
 {
   STATUS("Initialise processes and event generation ...");
-  INFO("Process: ", s.process_specs);
+  if (s.process_specs.size() == 1)
+    INFO("Process: ", s.process_specs[0]);
+  else
+    INFO("Processes: ", s.process_specs);
   Timer timer;
 
   validate_and_sync_particle_properties_with_pdf_info(s);
@@ -91,19 +94,25 @@ int main(int argc, char* argv[])
 
   Timing::finalise(timer.elapsed());
 
+  VERBOSE("");
+  STATUS("Finalise run ...");
   if (Mpi::is_main_rank()) {
     Citations::register_citation("Pepper v" PROJECT_VERSION,
                                  PEPPER_INSPIRE_TEXKEY);
     std::ofstream citations_file {"pepper_citations.tex"};
     Citations::print_citations(citations_file);
-    if (Msg::verbosity >= Msg::Verbosity::info)
-      Run_statistics::print_occurrences(std::cerr);
     if (s.diagnostic_output_enabled) {
       s.write_resolved_settings();
-      std::ofstream file {Paths::diagnostics + "/timers.csv"};
-      Timing::print_durations(file);
+      std::ofstream timers_file {Paths::diagnostics + "/timers.csv"};
+      Timing::print_durations(timers_file);
+      std::ofstream occurrences_file {Paths::diagnostics + "/occurrences.csv"};
+      Run_statistics::print_occurrences(occurrences_file);
     }
   }
+
+  INFO("Please cite the references listed in \"pepper_citations.tex\".");
+  VERBOSE("Done");
+  VERBOSE("");
 
   return EXIT_SUCCESS;
 }
