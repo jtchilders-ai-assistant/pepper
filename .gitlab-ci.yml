@@ -6,10 +6,25 @@ stages:
   - release
   - deploy
 
+# in general, run pipelines for merge requests, tags,
+# and the default branches main and native
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == 'native'
 
 ### Build and deploy documentation {{{
 
+.doc:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes:
+        - docs/manual/**/*
+
 jupyter-build:
+  extends: .doc
   stage: build
   image: python:slim
   script:
@@ -23,14 +38,13 @@ jupyter-build:
       - docs/manual/_build/
     expire_in: 1 week
   rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      changes:
-        - docs/manual/**/*
+    # run the build step not only on the main branch, but also in MR pipelines
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
       changes:
         - docs/manual/**/*
 
 pages:
+  extends: .doc
   stage: deploy
   image: busybox:latest
   script:
@@ -38,10 +52,6 @@ pages:
   artifacts:
     paths:
       - public
-  rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      changes:
-        - docs/manual/**/*
   needs: ["jupyter-build"]
 
 
@@ -104,11 +114,6 @@ pages:
     - key: build-cache-$BUILD_NAME
       paths:
         - build-cache-$BUILD_NAME
-  rules:
-    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
-    - if: $CI_COMMIT_TAG
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-
 
 # Build Pepper's base configuration, without any external dependencies.
 build-base:
@@ -201,10 +206,6 @@ build-cuda:
     paths:
       - build/Testing/Temporary/LastTest.log
     when: always
-  rules:
-    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
-    - if: $CI_COMMIT_TAG
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
 test-base:
   extends: .test
