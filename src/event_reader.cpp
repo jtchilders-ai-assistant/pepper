@@ -13,6 +13,8 @@ using namespace HighFive;
 #endif
 #endif
 
+using Pepper::Helicity_treatment;
+
 // small helper function for formatting the warning about mismatch event input
 // format version
 std::string to_version_string(const std::vector<int>& version_components)
@@ -126,9 +128,9 @@ void Event_reader::validate(int n_batches, const Event_handle& evt,
     return;
 #if HELICITY_BLOCK_SIZE > 1
   if (_has_random_numbers && hel_treatment == Helicity_treatment::sampled &&
-      evt.host.batch_size > 1) {
+      evt.h.batch_size > 1) {
     ERROR("Random number input is enabled, but helicity sampling is enabled"
-          " and the event batch size (= ", evt.host.batch_size, ") > 1."
+          " and the event batch size (= ", evt.h.batch_size, ") > 1."
           " Since blocks of up to ", HELICITY_BLOCK_SIZE, " events share"
           " the same helicity configuration, this is currently not supported."
           " Please set the event batch size to 1,"
@@ -136,9 +138,14 @@ void Event_reader::validate(int n_batches, const Event_handle& evt,
     std::exit(1);
   }
 #endif
-  validate_n_events(n_batches, evt.host.batch_size);
-  validate_n_phase_space_random_numbers(evt.host.n_phase_space_random_numbers);
+  validate_n_events(n_batches, evt.h.batch_size);
+  validate_n_phase_space_random_numbers(evt.h.n_phase_space_random_numbers);
   validate_proc(proc);
+#else
+  (void)n_batches;
+  (void)evt;
+  (void)proc;
+  (void)hel_treatment;
 #endif
 }
 
@@ -205,16 +212,18 @@ bool Event_reader::read_random_numbers_if_available(Event_handle& evt) const
     return false;
   evt.pull_random_numbers_from_device();
   // if we want to use the momentum rans from a file overwrite them afterwards
-  const int batch_size {evt.host.batch_size};
+  const int batch_size {evt.h.batch_size};
   for (int i {0}; i < batch_size; ++i) {
     const auto eidx {_offset + i};
     for (int ii {0}; ii < n_random_numbers_per_event - 1; ++ii)
-      evt.host.set_r(i, ii, random_numbers[eidx][ii]);
+      evt.h.set_r(i, ii, random_numbers[eidx][ii]);
     const int block {i / HELICITY_BLOCK_SIZE};
-    evt.host.set_r_hel(block, random_numbers[eidx][n_random_numbers_per_event - 1]);
+    evt.h.set_r_hel(block, random_numbers[eidx][n_random_numbers_per_event - 1]);
   }
   evt.push_random_numbers_to_device();
   return true;
+#else
+  (void)evt;
 #endif
   return false;
 }
@@ -226,13 +235,15 @@ bool Event_reader::read_weights_if_available(Event_handle& evt) const
     return false;
   evt.pull_weights_from_device();
   // if we want to use the momentum rans from a file overwrite them afterwards
-  const int batch_size {evt.host.batch_size};
+  const int batch_size {evt.h.batch_size};
   for (int i {0}; i < batch_size; ++i) {
     const auto eidx {_offset + i};
-    evt.host.w(i) = weights[eidx][0];
+    evt.h.w(i) = weights[eidx][0];
   }
   evt.push_weights_to_device();
   return true;
+#else
+  (void)evt;
 #endif
   return false;
 }

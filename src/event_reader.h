@@ -25,7 +25,7 @@ public:
 
   void initialise();
   void validate(int n_batches, const Event_handle&, const Process&,
-                Helicity_treatment) const;
+                Pepper::Helicity_treatment) const;
 
   bool has_random_numbers() const { return _has_random_numbers; }
   bool has_weights() const { return _has_weights; }

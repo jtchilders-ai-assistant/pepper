@@ -6,22 +6,17 @@
 #ifndef PEPPER_HELICITY_CONFIGURATIONS_H
 #define PEPPER_HELICITY_CONFIGURATIONS_H
 
+#include "pepper/helicity_treatment.h"
 #include "compiler_warning_macros.h"
+#include "cvec4.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "bitmask/bitmask.h"
-PEPPER_SUPPRESS_COMMON_WARNINGS_POP
+PEPPER_SUPPRESS_WARNINGS_POP
 #include "helicity.h"
 #include "sm.h"
 #include <vector>
 
 class Helicity_configurations_mask;
-
-enum class Helicity_treatment {
-  sampled,
-  summed,
-  fixed
-};
-std::string to_string(Helicity_treatment);
 
 enum class Helicity_summing_option {
   simple = 0,
@@ -33,17 +28,17 @@ using Helicity_summing_options = bitmask::bitmask<Helicity_summing_option>;
 Helicity_summing_options to_helicity_summing_options(const std::string&);
 
 struct Helicity_settings {
-  Helicity_treatment treatment {Helicity_treatment::sampled};
+  Pepper::Helicity_treatment treatment {Pepper::Helicity_treatment::sampled};
   Helicity_summing_options summing_options {Helicity_summing_option::simple};
   std::string fixed_helicities {""};
   bool cached_summing() const
   {
-    return (treatment == Helicity_treatment::summed) &&
+    return (treatment == Pepper::Helicity_treatment::summed) &&
            (summing_options & Helicity_summing_option::cached);
   }
   bool parity_symmetric_summing() const
   {
-    return (treatment == Helicity_treatment::summed) &&
+    return (treatment == Pepper::Helicity_treatment::summed) &&
            (summing_options & Helicity_summing_option::parity_symmetric);
   }
 };
@@ -71,12 +66,9 @@ public:
 
   void debug_current(const Event_handle& evt) const;
 
-  void add_training_data(Event_handle& evt);
-  void optimise();
-  void stop_optimisation() { should_optimise = false; }
-
   void reset_timing() const { kernel_duration = 0.0; }
 
+  void set_fixed_current(int index, const CVec4&);
   void construct_external_state(Event_handle&,
                                 Helicity helicity = Helicity::unset) const;
 private:
@@ -84,7 +76,8 @@ private:
   int _n_helicities;
   int fixed_current;
   bool needs_reset;
-  bool should_optimise;
+  int fixed_pol_vec_idx {-1};
+  CVec4 fixed_pol_vec;
   mutable double kernel_duration {0};
 };
 

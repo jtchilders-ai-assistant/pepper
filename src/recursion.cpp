@@ -15,6 +15,8 @@
 #include "vec4.h"
 #include "Kokkos_Core.hpp"
 
+using Pepper::Helicity_treatment;
+
 BG_recursion::BG_recursion(int n_ptcl, const SM_parameters& sm)
     : d_data(Kokkos::ViewAllocateWithoutInitializing("d_gb_data")),
       h_data(Kokkos::create_mirror_view(d_data)),
@@ -134,7 +136,7 @@ void BG_recursion::update_matrix_elements(
   Timer timer;
 
   const int final_idx {perm.get_final()};
-  const Ptcl_num pb {evt.host.ptcl(final_idx)};
+  const Ptcl_num pb {evt.h.ptcl(final_idx)};
   const double perm_sign {perm.sign(qcd_perm_idx)};
 
   if (hel_conf.settings().cached_summing()) {

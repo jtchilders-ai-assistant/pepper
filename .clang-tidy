@@ -13,3 +13,4 @@ Checks: >-
   -readability-magic-numbers,-readability-named-parameter
 CheckOptions:
   cppcoreguidelines-avoid-do-while.IgnoreMacros: true
+  performance-enum-size.EnumIgnoreList: Pepper::Random_number_sets

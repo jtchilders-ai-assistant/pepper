@@ -34,6 +34,12 @@ struct Scl_cvec4 : std::array<C, 4> {
   // Make base class constructors available
   using std::array<C, 4>::array;
 
+  KOKKOS_INLINE_FUNCTION Scl_cvec4(const Pepper::Vec4& v)
+      : std::array<C, 4> {v[0], v[1], v[2], v[3]} {};
+
+  KOKKOS_INLINE_FUNCTION Scl_cvec4(const Pepper::CVec4& v)
+      : std::array<C, 4> {v[0], v[1], v[2], v[3]} {};
+
   KOKKOS_INLINE_FUNCTION Scl_cvec4(const C& i0, const C& i1, const C& i2, const C& i3)
       : std::array<C, 4> {i0, i1, i2, i3}
   {

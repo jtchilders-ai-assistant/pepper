@@ -991,12 +991,13 @@ KOKKOS_INLINE_FUNCTION void perform_kernel(const event_data& evt, const int& i,
 
       // Iterate possible three vertices.
       for (int i1 {k}; i1 < k + m; i1++) {
-        evaluate_3_vertex(evt, i, index(k, i1, d.n), index(i1 + 1, k + m, d.n),
+        const int idx1 {index(k, i1, d.n)};
+        evaluate_3_vertex(evt, i, idx1, index(i1 + 1, k + m, d.n),
                           current, active_neutral_gauge_boson, d, smprops);
         
         // Iterate possible four vertices.
         for (int i2 {i1 + 1}; i2 < k + m; i2++) {
-        evaluate_4_vertex(evt, i, index(k, i1, d.n), index(i1 + 1, i2, d.n),
+          evaluate_4_vertex(evt, i, idx1, index(i1 + 1, i2, d.n),
                             index(i2 + 1, k + m, d.n), current);
         }
       }

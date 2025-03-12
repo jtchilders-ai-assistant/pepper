@@ -68,17 +68,17 @@ Hdf5_phase_space_reader::Hdf5_phase_space_reader(const Flavour_process& proc,
 
 void Hdf5_phase_space_reader::fill_momenta_and_weights(Event_handle& evt) const
 {
-  const int batch_size {evt.host.batch_size};
+  const int batch_size {evt.h.batch_size};
   for (int i {0}; i < batch_size; ++i) {
     const int eidx {i + n_events_read};
-    evt.host.w(i) = events[eidx][9];
-    for (int p {0}; p < evt.host.n_ptcl; ++p) {
+    evt.h.w(i) = events[eidx][9];
+    for (int p {0}; p < evt.h.n_ptcl; ++p) {
       const int pidx {static_cast<int>(events[eidx][2] - events[0][2] + p)};
       const double prefac {(p < 2) ? -1.0 : 1.0};
-      evt.host.px(i, p) = prefac * particles[pidx][6];
-      evt.host.py(i, p) = prefac * particles[pidx][7];
-      evt.host.pz(i, p) = prefac * particles[pidx][8];
-      evt.host.e(i, p) = prefac * particles[pidx][9];
+      evt.h.px(i, p) = prefac * particles[pidx][6];
+      evt.h.py(i, p) = prefac * particles[pidx][7];
+      evt.h.pz(i, p) = prefac * particles[pidx][8];
+      evt.h.e(i, p) = prefac * particles[pidx][9];
     }
   }
   n_events_read += batch_size;

@@ -39,7 +39,8 @@ void run_generator(Settings& s)
   VERBOSE("Done");
 
   timer.reset();
-  gen.optimise();
+  gen.find_active_helicity_configurations();
+  gen.optimise_event_generation();
   timer.register_elapsed({Task::Optimisation});
   timer.reset();
   if (!s.unweighting_disabled)

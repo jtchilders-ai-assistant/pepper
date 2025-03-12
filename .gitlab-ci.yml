@@ -6,10 +6,25 @@ stages:
   - release
   - deploy
 
+# in general, run pipelines for merge requests, tags,
+# and the default branches main and native
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == 'native'
 
 ### Build and deploy documentation {{{
 
+.doc:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes:
+        - docs/manual/**/*
+
 jupyter-build:
+  extends: .doc
   stage: build
   image: python:slim
   script:
@@ -23,14 +38,13 @@ jupyter-build:
       - docs/manual/_build/
     expire_in: 1 week
   rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      changes:
-        - docs/manual/**/*
+    # run the build step not only on the main branch, but also in MR pipelines
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
       changes:
         - docs/manual/**/*
 
 pages:
+  extends: .doc
   stage: deploy
   image: busybox:latest
   script:
@@ -38,10 +52,6 @@ pages:
   artifacts:
     paths:
       - public
-  rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-      changes:
-        - docs/manual/**/*
   needs: ["jupyter-build"]
 
 
@@ -104,11 +114,6 @@ pages:
     - key: build-cache-$BUILD_NAME
       paths:
         - build-cache-$BUILD_NAME
-  rules:
-    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
-    - if: $CI_COMMIT_TAG
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-
 
 # Build Pepper's base configuration, without any external dependencies.
 build-base:
@@ -178,6 +183,11 @@ build-cuda:
     - !reference [.build, before_script]
   variables:
     BUILD_NAME: "cuda"
+    # using GET_SOURCES_ATTEMPTS is a workaround as cloning failed randomly
+    # in the past for this job with the error message:
+    #   fatal: unable to access 'https://gitlab.com/spice-mc/pepper.git/':
+    #   Could not resolve host: gitlab.com
+    GET_SOURCES_ATTEMPTS: 3
 
 
 ### Test pepper {{{
@@ -187,7 +197,11 @@ build-cuda:
   script:
     - Pepper_ROOT="$PWD/install"
     - ctest --test-dir build
-    - ./examples/using-pepper-as-a-library/build/using_pepper_as_a_library
+    - ./examples/using-pepper-as-a-library/build/me2
+    - ./examples/using-pepper-as-a-library/build/me2_with_fixed_polarisation_vector
+    - ./examples/using-pepper-as-a-library/build/minimal_me2_with_fixed_polarisation_vector
+    - ./examples/using-pepper-as-a-library/build/me2_from_random_numbers --pepper-helicity-summing
+    - ./examples/using-pepper-as-a-library/build/me2_from_random_numbers --pepper-helicity-sampling
     - cd ./examples/external-random-numbers-and-weights
     - $PYTHON generate_input_datasets.py
     - $Pepper_ROOT/bin/pepper
@@ -197,10 +211,6 @@ build-cuda:
     paths:
       - build/Testing/Temporary/LastTest.log
     when: always
-  rules:
-    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
-    - if: $CI_COMMIT_TAG
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
 test-base:
   extends: .test
@@ -240,6 +250,11 @@ test-cuda:
     - nvidia-smi
   variables:
     PYTHON: python3
+    # using GET_SOURCES_ATTEMPTS is a workaround as cloning failed randomly
+    # in the past for this job with the error message:
+    #   fatal: unable to access 'https://gitlab.com/spice-mc/pepper.git/':
+    #   Could not resolve host: gitlab.com
+    GET_SOURCES_ATTEMPTS: 3
 
 
 ### Build Docker container and push it to the registry {{{
@@ -249,42 +264,87 @@ test-cuda:
 
 # general settings for the container jobs below
 .container:
-  image: docker:20.10.16
-  services:
-    - docker:20.10.16-dind
-  before_script:
-    - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
   variables:
     # Use TLS https://docs.gitlab.com/ee/ci/docker/using_docker_build.html#tls-enabled
     DOCKER_HOST: tcp://docker:2376
     DOCKER_TLS_CERTDIR: "/certs"
     CONTAINER_TEST_IMAGE: ${CI_REGISTRY_IMAGE}:$CI_COMMIT_REF_SLUG
     CONTAINER_RELEASE_IMAGE: ${CI_REGISTRY_IMAGE}:native-latest
+    CONTAINER_TEST_IMAGE_CUDA: ${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_SLUG}-cuda
+    CONTAINER_RELEASE_IMAGE_CUDA: ${CI_REGISTRY_IMAGE}:native-cuda-latest
 
-build-container:
+.container-with-login:
   extends: .container
-  stage: build
-  script:
-    - docker build --pull -t $CONTAINER_TEST_IMAGE .
-    - docker push $CONTAINER_TEST_IMAGE
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
 
-test-container:
+.build-container:
+  extends: .container-with-login
+  stage: build
+  image: docker:20.10.16
+  services:
+    - docker:20.10.16-dind
+
+.test-container:
   extends: .container
   stage: test
-  script:
-    - docker pull $CONTAINER_TEST_IMAGE
-    - docker run $CONTAINER_TEST_IMAGE -v
-  needs:
-    - job: build-container
+  image:
+    entrypoint: [""]
 
-release-container:
-  extends: .container
+.release-container:
+  extends: .build-container
   stage: release
+  rules:
+    - if: $CI_COMMIT_BRANCH == "native"
+
+build-container-base:
+  extends: .build-container
+  script:
+    - docker build --pull -t $CONTAINER_TEST_IMAGE -f docker/alma9-mpi .
+    - docker push $CONTAINER_TEST_IMAGE
+
+test-container-base:
+  extends: .test-container
+  image:
+    name: $CONTAINER_TEST_IMAGE
+  script:
+    - pepper -p g_g__g_g -b 1 -n 100
+  needs:
+    - job: build-container-base
+
+release-container-base:
+  extends: .release-container
   script:
     - docker pull $CONTAINER_TEST_IMAGE
     - docker tag $CONTAINER_TEST_IMAGE $CONTAINER_RELEASE_IMAGE
     - docker push $CONTAINER_RELEASE_IMAGE
-  rules:
-    - if: $CI_COMMIT_BRANCH == "native"
   needs:
-    - job: test-container
+    - job: test-container-base
+
+build-container-cuda:
+  extends: .build-container
+  tags:
+  - saas-linux-large-amd64
+  script:
+    - docker build --pull -t $CONTAINER_TEST_IMAGE_CUDA -f docker/rockylinux9-mpi-cuda .
+    - docker push $CONTAINER_TEST_IMAGE_CUDA
+
+test-container-cuda:
+  extends: .test-container
+  tags:
+  - saas-linux-medium-amd64-gpu-standard
+  image:
+    name: $CONTAINER_TEST_IMAGE_CUDA
+  script:
+    - pepper -p g_g__g_g -b 2304 -n 100
+  needs:
+    - job: build-container-cuda
+
+release-container-cuda:
+  extends: .release-container
+  script:
+    - docker pull $CONTAINER_TEST_IMAGE_CUDA
+    - docker tag $CONTAINER_TEST_IMAGE_CUDA $CONTAINER_RELEASE_IMAGE_CUDA
+    - docker push $CONTAINER_RELEASE_IMAGE_CUDA
+  needs:
+    - job: test-container-cuda

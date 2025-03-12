@@ -21,7 +21,7 @@ PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "Chili/Channel/MultiChannel.hh"
 #include "Chili/Model/Model.hh"
 #include "Chili/Tools/Cuts.hh"
-PEPPER_SUPPRESS_COMMON_WARNINGS_POP
+PEPPER_SUPPRESS_WARNINGS_POP
 
 namespace detail {
 struct Cuts_data;

@@ -9,7 +9,8 @@
 MC_result generate_result(Settings& s)
 {
   Generator gen {s, sm};
-  gen.optimise();
+  gen.find_active_helicity_configurations();
+  gen.optimise_event_generation();
   if (!s.unweighting_disabled)
     gen.setup_and_optimise_event_unweighting();
   return gen.generate_batches(s.n_batches);
@@ -61,10 +62,9 @@ DOCTEST_TEST_CASE("cache test (Rambo)")
 {
   Settings s {settings};
   s.phase_space.generator = "Rambo";
+  s.phase_space.optimisation.n_iter = 3;
   // Rambo's unweighting efficiency is terrible, so let's just disable it
   s.unweighting_disabled = true;
-  // Rambo does not optimise in any case, so disable it to save time
-  s.phase_space.optimisation.n_iter = 0;
   // Rambo is not compatible with PDF usage
   s.pdf_disabled = true;
   run_cache_test(s);

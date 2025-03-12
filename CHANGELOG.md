@@ -11,13 +11,54 @@ as suggested in [](https://common-changelog.org).
 
 ### Added
 
-- Add Dockerfile and build container as part of the CI
-  ([!148](https://gitlab.com/spice-mc/pepper/-/merge_requests/148))
+- **Breaking:** Allow usage of multiple processes via the API
+  ([!135](https://gitlab.com/spice-mc/pepper/-/merge_requests/135))
+- Add API for calculating ME2 with a single fixed polarization vector,
+  and using a set of random numbers as input. Minimal examples are provided
+  ([!135](https://gitlab.com/spice-mc/pepper/-/merge_requests/135))
+- Add API to obtain the four momenta after generating a point
+  ([6fa06bff](https://gitlab.com/spice-mc/pepper/-/commit/6fa06bff32704220e21498fd9f14b4e356195914))
+- Add Dockerfiles (for CPU and GPU evaluation)
+  and build containers as part of the CI
+  ([!148](https://gitlab.com/spice-mc/pepper/-/merge_requests/148),
+  [!150](https://gitlab.com/spice-mc/pepper/-/merge_requests/150))
+- Add guide for contributions to Pepper
+  [d350fe77](https://gitlab.com/spice-mc/pepper/-/commit/d350fe771faa8d421a38ca1ccee726e57b8af0e1))
+
+### Removed
+
+- **Breaking:** Remove -S flag
+  ([c00e4c1b0e71137a40c844847ad7d2efe8aa6445](https://gitlab.com/spice-mc/pepper/-/commit/c00e4c1b0e71137a40c844847ad7d2efe8aa6445))
 
 ### Fixed
 
 - [native] Add missing [phase_space].cache_path setting
   ([b0278169](https://gitlab.com/spice-mc/pepper/-/commit/b0278169))
+- [native] Fix CUDA dependency setup in PepperConfig.cmake,
+  such that the CUDA architecture is now properly propagated
+  [!152](https://gitlab.com/spice-mc/pepper/-/merge_requests/152))
+- Add missing `collision_energy` settings to the defaults.ini example config
+  ([00e82c2b](https://gitlab.com/spice-mc/pepper/-/merge_requests/135/diffs?commit_id=00e82c2b90b8a8b6f8e1fe60eff1d1595300cce0))
+- Fix bug in HDF5 random number output when summing helicities
+  ([1fab609d7](https://gitlab.com/spice-mc/pepper/-/commit/1fab609d7d933f6656376c69b6d7068d04bf30eb))
+- Fix compiler warnings
+  ([6220ebb14](https://gitlab.com/spice-mc/pepper/-/commit/6220ebb1431248cde5f90a5249357e0c4b672ad3),
+  [35b0b5a7d](https://gitlab.com/spice-mc/pepper/-/commit/35b0b5a7ddd6e60884ce9b41e62457bfd6a2b53e))
+
+### Changed
+
+- **Breaking:** Make public API inclusion more straightforward to use
+  ([65cc354b](https://gitlab.com/spice-mc/pepper/-/commit/65cc354b13921378289f199b137d449b684fdde0))
+- **Breaking:** Use physical convention for passing momenta to Pepper’s API
+  ([74220f94](https://gitlab.com/spice-mc/pepper/-/commit/74220f94c63b2fde7462b28a0bf43e12da020bb9))
+- **Breaking:** Add --helicity-sampling flag to complement --helicity-summing one
+  ([c00e4c1b](https://gitlab.com/spice-mc/pepper/-/commit/c00e4c1b0e71137a40c844847ad7d2efe8aa6445))
+- Bump version of included HighFive dependency 2.6 -> 2.10.1
+  ([c2f0fcdc](https://gitlab.com/spice-mc/pepper/-/commit/c2f0fcdc72157ce9318be103819115c8852c5244))
+- [native] Bump default CUDA architecture from `sm_70` to `sm_75`,
+  since more recent CUDA toolkits warn about future deprecation of `sm_70`.
+  Note that the architecture can be set during configuration using CMAKE_CUDA_ARCHITECTURES
+  ([158e90a46](https://gitlab.com/spice-mc/pepper/-/commit/158e90a461eb8e3faf37a109dd453f2a2ac61c78))
 
 ## [1.2.0-kokkos] [1.2.0-native] - 2025-01-30
 

@@ -62,6 +62,9 @@ void trim(std::string&);
 // check if any whitespace is present
 bool contains_space(const std::string&);
 
+// check if any underscore is present
+bool contains_underscore(const std::string&);
+
 // transform to lower case (in place)
 std::string to_lowercase(std::string);
 
