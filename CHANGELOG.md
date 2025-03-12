@@ -34,6 +34,9 @@ as suggested in [](https://common-changelog.org).
   ([00e82c2b](https://gitlab.com/spice-mc/pepper/-/merge_requests/135/diffs?commit_id=00e82c2b90b8a8b6f8e1fe60eff1d1595300cce0))
 - Fix bug in HDF5 random number output when summing helicities
   ([1fab609d7](https://gitlab.com/spice-mc/pepper/-/commit/1fab609d7d933f6656376c69b6d7068d04bf30eb))
+- Fix compiler warnings
+  ([6220ebb14](https://gitlab.com/spice-mc/pepper/-/commit/6220ebb1431248cde5f90a5249357e0c4b672ad3),
+  [35b0b5a7d](https://gitlab.com/spice-mc/pepper/-/commit/35b0b5a7ddd6e60884ce9b41e62457bfd6a2b53e))
 
 ### Changed
 
@@ -45,6 +48,10 @@ as suggested in [](https://common-changelog.org).
   ([c00e4c1b](https://gitlab.com/spice-mc/pepper/-/commit/c00e4c1b0e71137a40c844847ad7d2efe8aa6445))
 - Bump version of included HighFive dependency 2.6 -> 2.10.1
   ([c2f0fcdc](https://gitlab.com/spice-mc/pepper/-/commit/c2f0fcdc72157ce9318be103819115c8852c5244))
+- [native] Bump default CUDA architecture from `sm_70` to `sm_75`,
+  since more recent CUDA toolkits warn about future deprecation of `sm_70`.
+  Note that the architecture can be set during configuration using CMAKE_CUDA_ARCHITECTURES
+  ([158e90a46](https://gitlab.com/spice-mc/pepper/-/commit/158e90a461eb8e3faf37a109dd453f2a2ac61c78))
 
 ## [1.2.0-kokkos] [1.2.0-native] - 2025-01-30
 

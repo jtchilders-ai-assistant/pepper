@@ -19,7 +19,7 @@
 #include "compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "LHAPDF/KKPDF.h"
-PEPPER_SUPPRESS_COMMON_WARNINGS_POP
+PEPPER_SUPPRESS_WARNINGS_POP
 #include "pdf_and_alpha_s_kernel.h"
 #endif
 

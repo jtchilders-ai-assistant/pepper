@@ -141,6 +141,11 @@ void Event_reader::validate(int n_batches, const Event_handle& evt,
   validate_n_events(n_batches, evt.h.batch_size);
   validate_n_phase_space_random_numbers(evt.h.n_phase_space_random_numbers);
   validate_proc(proc);
+#else
+  (void)n_batches;
+  (void)evt;
+  (void)proc;
+  (void)hel_treatment;
 #endif
 }
 
@@ -217,6 +222,8 @@ bool Event_reader::read_random_numbers_if_available(Event_handle& evt) const
   }
   evt.push_random_numbers_to_device();
   return true;
+#else
+  (void)evt;
 #endif
   return false;
 }
@@ -235,6 +242,8 @@ bool Event_reader::read_weights_if_available(Event_handle& evt) const
   }
   evt.push_weights_to_device();
   return true;
+#else
+  (void)evt;
 #endif
   return false;
 }

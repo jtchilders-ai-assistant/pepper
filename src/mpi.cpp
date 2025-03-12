@@ -13,7 +13,7 @@
 #include "compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "Chili/Tools/MPI.hh"
-PEPPER_SUPPRESS_COMMON_WARNINGS_POP
+PEPPER_SUPPRESS_WARNINGS_POP
 #endif
 
 // select MPI type for sending size_t data

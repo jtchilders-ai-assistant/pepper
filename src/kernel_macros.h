@@ -8,6 +8,8 @@
 
 #include "pepper/config.h"
 
+#include "compiler_warning_macros.h"
+
 // All of the below is set up to eventually use two macros in client code.
 // First, we want to define compute kernels that can run on the host or the
 // device like this:
@@ -58,6 +60,9 @@
 // non-standard compiler extension, which removes the comma if __VA_ARGS__ is
 // empty and thus allows us to pass zero extra arguments to this macro.
 // cf. https://en.cppreference.com/w/cpp/preprocessor/replace
+PEPPER_CLANG_SUPPRESS_WARNING_WITH_PUSH("-Wgnu-zero-variadic-macro-arguments")
+PEPPER_GCC_SUPPRESS_WARNING_WITH_PUSH("-Wpedantic")
+PEPPER_MSVC_SUPPRESS_WARNING_WITH_PUSH(4206)
 #define RUN_KERNEL(KERNEL, EVT, ...)                                           \
   {                                                                            \
     const int batch_size {EVT.h.batch_size};                                   \
@@ -100,5 +105,7 @@
 #define DEFINE_CUDA_KERNEL_NARGS_8(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2, ARG3_T, \
                                    ARG3, ARG4_T, ARG4, ARG5_T, ARG5, ARG6_T,   \
                                    ARG_6, ARG7_T, ARG_7, ARG8_T, ARG_8)
-#endif
 
+PEPPER_SUPPRESS_WARNINGS_POP
+
+#endif
