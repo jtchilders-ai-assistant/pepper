@@ -46,6 +46,9 @@ as suggested in [](https://common-changelog.org).
 - Fix compiler warnings
   ([6220ebb14](https://gitlab.com/spice-mc/pepper/-/commit/6220ebb1431248cde5f90a5249357e0c4b672ad3),
   [35b0b5a7d](https://gitlab.com/spice-mc/pepper/-/commit/35b0b5a7ddd6e60884ce9b41e62457bfd6a2b53e))
+- Fix crash when phase-space optimisation is skipped,
+  but unweighting optimisation is enabled
+  [!154](https://gitlab.com/spice-mc/pepper/-/merge_requests/154))
 
 ### Changed
 

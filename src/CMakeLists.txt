@@ -92,6 +92,8 @@ set(PEPPER_LIB_SOURCES
   process_kernel.h
   process_integrator.h
   process_integrator.cpp
+  process_survey_data.h
+  process_survey_data.cpp
   rambo.cpp
   rambo.h
   recursion.h

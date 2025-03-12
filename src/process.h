@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
+// Copyright (C) 2023-2025 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -10,10 +10,10 @@
 #include "flavour_process.h"
 #include "helicity_configurations.h"
 #include "helicity_configurations_mask.h"
+#include "process_survey_data.h"
 #include "permutations.h"
-#include "rambo.h"
+#include "phase_space.h"
 #include "unweighter.h"
-#include "utilities.h"
 #include <memory>
 
 struct Rng;
@@ -156,7 +156,7 @@ public:
   }
   bool has_partial_results() const
   {
-    return !partial_results.empty();
+    return !survey_data.partial_results.empty();
   }
   void start_active_helicity_optimisation();
   void stop_active_helicity_optimisation();
@@ -171,19 +171,12 @@ public:
   void add_helicity_training_data_to_flavour_process(int,double);
   void report_run_statistics() const;
   bool training_has_saturated() const;
-  double expected_efficiency() const { return _expected_efficiency; }
+  double expected_efficiency() const { return survey_data.expected_efficiency; }
 
   // optimisation
   // TODO: These member variables should not be exposed. Finish porting
   // integration-specific data to Process_integrator to resolve this.
-  MC_result result;
-  MC_result iter_result;
-  std::vector<MC_result> partial_results;
-  std::vector<MC_result> partial_abs_results;
-  std::vector<MC_result> partial_iter_results;
-  std::vector<MC_result> partial_iter_abs_results;
-  std::vector<double> partial_mean_abs_weights;
-  std::vector<double> partial_max_weights;
+  Process_survey_data survey_data;
   bool optimising {false};
   bool integrating {false};
 
@@ -215,11 +208,9 @@ private:
   bool should_optimise_active_helicities {true};
   bool should_optimise_event_generation {true};
   bool should_optimise_event_unweighting {true};
-  double phasespace_efficiency {1.0};
 
   // summing and sampling
   bool _summing_enabled {false};
-  double _expected_efficiency {1.0};
   std::vector<double> selection_weights;
 };
 

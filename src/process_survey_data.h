@@ -1,0 +1,39 @@
+// This file is part of the portable parton-level event generator Pepper.
+// Copyright (C) 2025 The Pepper Collaboration
+// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Please respect the MCnet academic usage guidelines, see GUIDELINES.
+
+#include "math.h"
+
+/** \brief Process survey data struct.
+ *
+ *  This struct stores and helps process the Monte-Carlo survey data (i.e. data
+ *  obtained during optimisation and/or integration) of a process.
+ */
+struct Process_survey_data {
+  MC_result result;
+  MC_result iter_result;
+  std::vector<MC_result> partial_results;
+  std::vector<MC_result> partial_abs_results;
+  std::vector<MC_result> partial_iter_results;
+  std::vector<MC_result> partial_iter_abs_results;
+  std::vector<double> partial_mean_abs_weights;
+  std::vector<double> partial_max_weights;
+  double expected_efficiency {1.0};
+  double phasespace_efficiency {1.0};
+  void read_optimisation_data(std::istream&, int n);
+  void write_optimisation_data(std::ostream&);
+  void read_integration_data(std::istream&, int n);
+  void write_integration_data(std::ostream&);
+  void start_optimisation(int n);
+  void stop_optimisation();
+  void start_integration(int n);
+  void stop_integration();
+  void start_iteration(int n);
+  void stop_iteration();
+  void update_iter_stats(int i, int n_trials, int n_passed);
+  void update_iter_weights(double w);
+  void update_partial_iter_weights(int i, double w);
+  void update_partial_max_weights(int i, double w);
+  void update_partial_mean_abs_weights();
+};
