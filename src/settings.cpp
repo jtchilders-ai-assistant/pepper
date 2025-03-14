@@ -543,7 +543,12 @@ void Settings::write_resolved_settings()
 
     ini_file->write(ini_structure, true);
 
-    fs::copy(ini_path, storage_path, fs::copy_options::update_existing);
-    // fs::rename(tmp_path, ini_path);
+    // mINI does not seem to write a final newline, rectify this
+    std::ofstream file {ini_path, std::ios_base::app};
+    file << '\n';
+    file.close();
+
+    fs::rename(ini_path, storage_path);
+    fs::rename(tmp_path, ini_path);
   }
 }
