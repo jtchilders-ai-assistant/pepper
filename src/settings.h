@@ -57,7 +57,7 @@ struct Settings {
   Settings();
   void read(int argc, char** argv, const std::string& argprefix = "");
   void write_resolved_settings();
-  std::filesystem::path ini_path {"pepper.ini"};
+  std::filesystem::path ini_path;
 
   // main settings
   std::vector<std::string> process_specs;

@@ -13,6 +13,8 @@ class Process;
 
 namespace Paths {
 
+const extern std::string default_runcard;
+
 extern std::string process_diagnostics;
 extern std::string process_cache;
 extern std::string process_temp;

@@ -71,7 +71,7 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
   const std::string program_name {fs::path(argv[0]).filename()};
   Argument_parser parser(program_name, argprefix);
 
-  parser.add_runcard_path_argument(ini_path);
+  parser.add_runcard_path_argument(Paths::default_runcard);
 
   // declare main options
   parser.add_argument("-p", "--process")
@@ -510,7 +510,7 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
     }
     // generate a dummy parser to print only the most basic usage
     Argument_parser dummy_parser {program_name, argprefix};
-    dummy_parser.add_runcard_path_argument(ini_path);
+    dummy_parser.add_runcard_path_argument(Paths::default_runcard);
     std::stringstream desc;
     std::string current_type {argprefix.empty() ? "program" : "library"};
     desc << PROJECT_NAME
