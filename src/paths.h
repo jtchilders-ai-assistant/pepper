@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
+// Copyright (C) 2023-2025 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -13,12 +13,12 @@ class Process;
 
 namespace Paths {
 
-extern std::string diagnostics;
-extern std::string cache;
-extern std::string temp;
-extern std::string logs;
+extern std::string process_diagnostics;
+extern std::string process_cache;
+extern std::string process_temp;
+extern std::string process_logs;
 
-void create_paths(const Settings&, const Process&);
+void create_process_paths(const Settings&, const Process&);
 
 void erase_cache();
 

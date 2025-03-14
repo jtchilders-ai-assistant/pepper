@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
+// Copyright (C) 2023-2025 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -86,7 +86,7 @@ void Process_integrator::stop()
     if (diagnostic_output_enabled) {
       for (int i {0}; i < n_procs; ++i) {
         // output weight histogram in CSV format
-        std::ofstream f {Paths::diagnostics + "/weight_histogram_" +
+        std::ofstream f {Paths::process_diagnostics + "/weight_histogram_" +
                          proc[i].uid() + ".csv"};
         f << "#w_mean=" << proc.survey_data.partial_mean_abs_weights[i] << '\n';
         f << "#n_events=" << proc.survey_data.partial_abs_results[i].n_nonzero << '\n';

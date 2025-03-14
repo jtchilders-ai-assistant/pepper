@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
+// Copyright (C) 2023-2025 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -14,30 +14,30 @@ namespace fs = std::filesystem;
 
 namespace Paths {
 
-std::string diagnostics;
-std::string cache;
-std::string temp;
-std::string logs;
+std::string process_diagnostics;
+std::string process_cache;
+std::string process_temp;
+std::string process_logs;
 
-void create_paths(const Settings& s, const Process& proc)
+void create_process_paths(const Settings& s, const Process& proc)
 {
   const std::string process_uid {proc.uid()};
 
-  cache = s.phase_space.cache_path + "/" + process_uid;
-  DEBUG("Create cache directory: " + cache);
-  fs::create_directories({cache});
+  process_cache = s.phase_space.cache_path + "/" + process_uid;
+  DEBUG("Create cache directory: " + process_cache);
+  fs::create_directories({process_cache});
 
   if (s.diagnostic_output_enabled) {
-    diagnostics = s.diagnostic_path + "/" + process_uid;
-    DEBUG("Create diagnostics directory: " + diagnostics);
-    fs::create_directories({diagnostics});
+    process_diagnostics = s.diagnostic_path + "/" + process_uid;
+    DEBUG("Create diagnostics directory: " + process_diagnostics);
+    fs::create_directories({process_diagnostics});
   }
 
-  temp = cache + "/temp";
-  fs::create_directories({temp});
+  process_temp = process_cache + "/temp";
+  fs::create_directories({process_temp});
 
-  logs = "pepper_logs/" + process_uid;
-  fs::create_directories({logs});
+  process_logs = "pepper_logs/" + process_uid;
+  fs::create_directories({process_logs});
 }
 
 void erase_cache()

@@ -532,11 +532,11 @@ void Settings::write_resolved_settings()
   if (ini_file) {
     fs::path ini_filename {ini_path.filename()};
 
-    fs::path tmp_path {fs::path{Paths::diagnostics}};
+    fs::path tmp_path {fs::path{Paths::process_diagnostics}};
     tmp_path /= ini_filename;
     tmp_path += ".original";
 
-    fs::path storage_path {fs::path{Paths::diagnostics}};
+    fs::path storage_path {fs::path{Paths::process_diagnostics}};
     storage_path /= "resolved.ini";
 
     fs::copy(ini_path, tmp_path, fs::copy_options::update_existing);

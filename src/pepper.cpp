@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2024 The Pepper Collaboration
+// Copyright (C) 2024-2025 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -209,7 +209,7 @@ void Pepper::initialize(Initialization_settings& init_settings)
       Run_statistics::print_occurrences(std::cerr);
     if (s.diagnostic_output_enabled) {
       s.write_resolved_settings();
-      std::ofstream file {Paths::diagnostics + "/timers.csv"};
+      std::ofstream file {Paths::process_diagnostics + "/timers.csv"};
       Timing::print_durations(file);
     }
   }

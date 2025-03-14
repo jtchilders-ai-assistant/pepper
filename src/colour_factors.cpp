@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2024 The Pepper Collaboration
+// Copyright (C) 2024-2025 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -69,7 +69,7 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
 
       // remember where we are, then change to our temporary directory
       const auto cwd {fs::current_path()};
-      fs::current_path(Paths::temp);
+      fs::current_path(Paths::process_temp);
 
       // generate respective FORM scripts
       if (i == 0)
@@ -90,8 +90,8 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
 
       // move generated colour factor files and FORM log files into respective
       // target directories
-      static const fs::path temp_dir {Paths::temp};
-      static const fs::path logs_dir {Paths::logs};
+      static const fs::path temp_dir {Paths::process_temp};
+      static const fs::path logs_dir {Paths::process_logs};
       fs::copy(temp_dir / (basenames[i] + ".dat"), paths[i]);
       fs::copy(temp_dir / (basenames[i] + ".log"),
                logs_dir / (basenames[i] + ".log"),

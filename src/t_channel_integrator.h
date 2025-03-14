@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
+// Copyright (C) 2023-2025 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -47,14 +47,14 @@ public:
 
   void write_to_cache(const std::string& procname) override
   {
-    fs::path out_path {Paths::cache + "/t_channel/"};
+    fs::path out_path {Paths::process_cache + "/t_channel/"};
     fs::create_directories({out_path});
     vegas.WriteOut(out_path.string() + procname + ".vegas");
   }
 
   void read_from_cache(const std::string& procname) override
   {
-    fs::path out_path {Paths::cache + "/t_channel/"};
+    fs::path out_path {Paths::process_cache + "/t_channel/"};
     fs::create_directories({out_path});
     vegas.ReadIn(out_path.string() + procname + ".vegas");
   }

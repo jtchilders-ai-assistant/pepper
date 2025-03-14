@@ -289,8 +289,8 @@ void Generator::optimise_event_generation()
 
   // if diagnostics are requested, we write out addition iteration data
   std::ofstream summary_ofstream;
-  if (!Paths::diagnostics.empty()) {
-    summary_ofstream.open(Paths::diagnostics + "/optimisation.csv");
+  if (!Paths::process_diagnostics.empty()) {
+    summary_ofstream.open(Paths::process_diagnostics + "/optimisation.csv");
     summary_ofstream << "itn, xs, xs_err, wgt_avg, wgt_avg_err, chi2/dof, Q\n";
   }
 

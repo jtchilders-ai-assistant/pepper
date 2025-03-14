@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
+// Copyright (C) 2023-2025 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -313,14 +313,14 @@ void Chili::reset_rng()
 
 void Chili::write_to_cache(const std::string& procname)
 {
-  fs::path out_path {Paths::cache + "/chili/"};
+  fs::path out_path {Paths::process_cache + "/chili/"};
   fs::create_directories({out_path});
   integrator.SaveAs(integrand, out_path.string() + procname + ".chili");
 }
 
 void Chili::read_from_cache(const std::string& procname)
 {
-  fs::path out_path {Paths::cache + "/chili/"};
+  fs::path out_path {Paths::process_cache + "/chili/"};
   fs::create_directories({out_path});
   integrator.LoadFrom(integrand, out_path.string() + procname + ".chili");
 }
