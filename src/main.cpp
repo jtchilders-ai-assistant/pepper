@@ -75,7 +75,9 @@ int main(int argc, char* argv[])
     Msg::print_banner();
 
   STATUS("Determine paths ...");
-  if (!s.ini_path.empty())
+  if (s.did_read_from_stdin())
+    INFO("Runcard: <standard input>");
+  else if (!s.ini_path.empty())
     INFO("Runcard: ", s.ini_path);
   INFO("Data: ", s.data_path);
   VERBOSE("");

@@ -12,6 +12,7 @@
 #include "system.h"
 #include "utilities.h"
 #include <cassert>
+#include <filesystem>
 #include <iostream>
 #include <mini/ini.h>
 #include <string>
@@ -174,9 +175,32 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
     std::exit(1);
   }
 
+  // get runcard path ("-" and "" are both interpreted as no input from file)
   ini_path = parser.runcard_path();
   if (ini_path == "-")
     ini_path = "";
+
+  // load runcard data from stdin, if available
+  _did_read_from_stdin = stdin_has_data();
+  if (_did_read_from_stdin) {
+    if (!ini_path.empty() && parser.runcard_path_is_used()) {
+      ERROR("It is not possible to provide runcard data via standard input"
+            " (e.g. through a UNIX pipe), and to specify a runcard file"
+            " (here: `", ini_path, "', at the same time.");
+      std::exit(1);
+    }
+    // write input data to a temporary file that we will read in again below
+    // (because mINI does not provide API to read from a stream,
+    // but only from a file given a filename)
+    fs::create_directories(Paths::temp);
+    const fs::path tmp_path {Paths::temp_stdin_runcard};
+    std::ofstream outfile(tmp_path, std::ios::binary);
+    outfile << std::cin.rdbuf();
+    outfile.close();
+    ini_path = tmp_path;
+  }
+
+  // open runcard file
   if (ini_path != "") {
     if (fs::exists(ini_path)) {
       ini_file = std::make_shared<mINI::INIFile>(ini_path);
@@ -190,7 +214,7 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
     }
   }
 
-  // load runcard
+  // load runcard settings
   if (ini_file)
     ini_file->read(ini_structure);
 

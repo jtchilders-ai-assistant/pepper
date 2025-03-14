@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023-2024 The Pepper Collaboration
+// Copyright (C) 2023-2025 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -57,6 +57,8 @@ struct Settings {
   Settings();
   void read(int argc, char** argv, const std::string& argprefix = "");
   void write_resolved_settings();
+  bool did_read_from_stdin() const { return _did_read_from_stdin; }
+
   std::filesystem::path ini_path;
 
   // main settings
@@ -110,6 +112,7 @@ struct Settings {
 private:
   std::shared_ptr<mINI::INIFile> ini_file;
   mINI::INIStructure ini_structure;
+  bool _did_read_from_stdin {false};
 
 };
 

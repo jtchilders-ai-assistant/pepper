@@ -15,6 +15,8 @@ namespace fs = std::filesystem;
 namespace Paths {
 
 const std::string default_runcard {"pepper.ini"};
+const std::string temp {"pepper_cache/temp"};
+const std::string temp_stdin_runcard {temp + "/stdin.ini"};
 
 std::string process_diagnostics;
 std::string process_cache;
