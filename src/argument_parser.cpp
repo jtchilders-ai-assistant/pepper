@@ -54,7 +54,9 @@ std::string Argument_parser::prefixed_argument(std::string_view arg_name) const
     arg += arg_name.substr(2);
   }
   else {
-    arg = prefix + "_";
+    if (!prefix.empty()) {
+      arg = prefix + "_";
+    }
     arg += arg_name;
   }
   return arg;
