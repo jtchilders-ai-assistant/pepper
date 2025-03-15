@@ -1,11 +1,12 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2024 The Pepper Collaboration
+// Copyright (C) 2024-2025 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "mpi.h"
 #include "print.h"
 
+#include <cassert>
 #include <climits>
 #include <cstdint>
 
@@ -204,4 +205,40 @@ void Mpi::all_gather_i(std::vector<int>& v)
 #else
   (void)v;
 #endif
+}
+
+void Mpi::exit_with_success()
+{
+  assert(is_main_rank());
+  std::array<int, 2> a{0, 1}; // error code 0, should exit 1
+#if MPI_FOUND
+  MPI_Bcast(a.data(), 2, MPI_INT, Mpi::main_rank, MPI_COMM_WORLD);
+#else
+  (void)a;
+#endif
+  std::exit(a[0]);
+}
+
+void Mpi::exit_with_error()
+{
+  assert(is_main_rank());
+  std::array<int, 2> a{1, 1}; // error code 1, should exit 1
+#if MPI_FOUND
+  MPI_Bcast(a.data(), 2, MPI_INT, Mpi::main_rank, MPI_COMM_WORLD);
+#else
+  (void)a;
+#endif
+  std::exit(a[0]);
+}
+
+void Mpi::exit_barrier()
+{
+  std::array<int, 2> a{0, 0}; // error code 0, should exit 0
+#if MPI_FOUND
+  MPI_Bcast(a.data(), 2, MPI_INT, Mpi::main_rank, MPI_COMM_WORLD);
+#else
+  (void)a;
+#endif
+  if (a[1] == 1)
+    std::exit(a[0]);
 }

@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2024 The Pepper Collaboration
+// Copyright (C) 2024-2025 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -115,6 +115,20 @@ template <size_t N> void sum_i(std::array<long, N>& a)
 
 // gathering values
 void all_gather_i(std::vector<int>&);
+
+// Utilities to faciliate an orderly exit, here is an example:
+//
+//   // do some operation on the main rank than can trigger an exit
+//   if (Mpi::is_main_rank()) {
+//     if (error) exit_with_success();
+//   }
+//   // If the main rank reaches the exit_barrier, nothing happens.
+//   // But if it calls exit_with_success or exit_with_error,
+//   // then all ranks call exit (with the same status code).
+//   exit_barrier();
+void exit_with_success(); // must only be reachable by the main rank
+void exit_with_error(); // must only be reachable by the main rank
+void exit_barrier(); // must be reachable by all ranks
 
 } // namespace Mpi
 
