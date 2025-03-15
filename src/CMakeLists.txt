@@ -181,6 +181,9 @@ endif()
 target_compile_features(pepperlib PUBLIC ${PEPPER_COMMON_TARGET_COMPILE_FEATURES})
 set_target_properties(pepperlib PROPERTIES ${PEPPER_COMMON_TARGET_PROPERTIES})
 
+target_include_directories(pepperlib PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/cereal>)
+
 add_executable(pepper main.cpp)
 
 target_link_libraries(pepper pepperlib)
