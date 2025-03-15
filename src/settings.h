@@ -140,6 +140,7 @@ struct Settings {
   std::filesystem::path data_path;
 
 private:
+  void mpi_sync();
   // we keep serialize() private, because it does not serialize its mINI
   // members; we only intend to use serialize to MPI sync the resolved
   // settings, so it is not necessary to serialize members that are only used
