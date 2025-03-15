@@ -140,6 +140,10 @@ struct Settings {
   std::filesystem::path data_path;
 
 private:
+  // we keep serialize() private, because it does not serialize its mINI
+  // members; we only intend to use serialize to MPI sync the resolved
+  // settings, so it is not necessary to serialize members that are only used
+  // my the main rank anyway
   friend class cereal::access;
   template <class Archive> void serialize(Archive& ar)
   {
