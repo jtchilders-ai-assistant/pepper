@@ -21,11 +21,13 @@ set(PEPPER_LIB_SOURCES
   argument_parser.cpp
   argument_parser.h
   bitmask/bitmask.h
+  cereal_filesystem.h
+  citations.cpp
+  citations.h
+  compiler_warning_macros.h
   blockgen_legacy/color.cpp
   blockgen_legacy/color.h
   blockgen_legacy/form_string.h
-  citations.cpp
-  citations.h
   colour_factor_form_file_generator.cpp
   colour_factor_form_file_generator.h
   colour_factors.cpp
@@ -33,7 +35,6 @@ set(PEPPER_LIB_SOURCES
   colour_summer_kernel.h
   colour_summer.cpp
   colour_summer.h
-  compiler_warning_macros.h
   chili_outlier_filter_kernel.h
   chili_outlier_filter.cpp
   chili_outlier_filter.h
