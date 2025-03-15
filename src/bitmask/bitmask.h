@@ -201,6 +201,12 @@ namespace bitmask {
             return *this;
         }
 
+        template <class Archive>
+        friend void serialize(Archive& archive, bitmask<T>& m)
+        {
+          archive(m.m_bits);
+        }
+
     private:
         template<class U>
         constexpr bitmask(std::true_type, U bits) noexcept
