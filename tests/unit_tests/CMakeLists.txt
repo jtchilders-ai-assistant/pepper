@@ -1,4 +1,3 @@
-
 set(PEPPER_TEST_SOURCES
   # infrastructure
   main.cpp

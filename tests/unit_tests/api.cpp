@@ -10,7 +10,7 @@
 DOCTEST_TEST_CASE("API Vec4")
 {
   const Vec4& p {phase_space_points_n4[0][2]};
-  Pepper::Vec4 public_p {static_cast<Pepper::Vec4>(p)};
+  const Pepper::Vec4 public_p {static_cast<Pepper::Vec4>(p)};
   for (int i {0}; i < 4; ++i) {
     DOCTEST_CHECK(public_p[i] == p[i]);
     DOCTEST_CHECK((-public_p)[i] == -p[i]);
