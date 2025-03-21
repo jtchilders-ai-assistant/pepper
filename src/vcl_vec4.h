@@ -26,9 +26,19 @@ struct Weyl;
 class Vcl_vec4 {
 
 public:
-  Vcl_vec4(double e, double px, double py, double pz) : data {e, px, py, pz} {};
 
   Vec3 vec3() const { return {(*this)[1], (*this)[2], (*this)[3]}; }
+
+  explicit operator Pepper::Vec4() const
+  {
+    Pepper::Vec4 p;
+    data.store(p.data());
+    return p;
+  }
+
+  Vcl_vec4(const Pepper::Vec4& v) { data.load(v.data()); }
+  Vcl_vec4() {}
+  Vcl_vec4(double e, double px, double py, double pz) : data {e, px, py, pz} {};
 
   double signed_abs() const
   {
@@ -139,7 +149,26 @@ private:
 class Vcl_cvec4 {
 
 public:
+
+  explicit operator Pepper::CVec4() const
+  {
+    std::array<double, 8> a;
+    data.store(a.data());
+    return {
+      C{a[0], a[4]},
+      C{a[1], a[5]},
+      C{a[2], a[6]},
+      C{a[3], a[7]}
+    };
+  }
+
   Vcl_cvec4() : data {0.0} {}
+
+  Vcl_cvec4(const Vcl_vec4& v)
+  {
+    Vcl::Vec4d zero (0);
+    data = Vcl::Vec8d{v.data, zero};
+  }
 
   Vcl_cvec4(const Pepper::Vec4& v)
       : data {v[0], v[1], v[2], v[3], 0.0, 0.0, 0.0, 0.0}

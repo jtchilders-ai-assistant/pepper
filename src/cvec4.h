@@ -7,6 +7,7 @@
 #define PEPPER_CVEC4_H
 
 #include "pepper/config.h"
+#include "pepper/vec4.h"
 
 #if VCL_ENABLED
 
@@ -33,6 +34,15 @@ struct Scl_cvec4 : std::array<C, 4> {
 
   // Make base class constructors available
   using std::array<C, 4>::array;
+
+  KOKKOS_INLINE_FUNCTION 
+  explicit operator Pepper::CVec4() const
+  {
+    return {(*this)[0], (*this)[1], (*this)[2], (*this)[3]};
+  }
+
+  KOKKOS_INLINE_FUNCTION Scl_cvec4(const Scl_vec4& v)
+      : std::array<C, 4> {v[0], v[1], v[2], v[3]} {};
 
   KOKKOS_INLINE_FUNCTION Scl_cvec4(const Pepper::Vec4& v)
       : std::array<C, 4> {v[0], v[1], v[2], v[3]} {};
