@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2024 The Pepper Collaboration
+// Copyright (C) 2024-2025 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -15,6 +15,8 @@
 
 #if MPI_FOUND
 #include <mpi.h>
+#include <cereal/archives/binary.hpp>
+#include "empirical/ContiguousStream.hpp"
 #endif
 
 // The below functions gracefully handle the case where MPI is not available,
@@ -115,6 +117,72 @@ template <size_t N> void sum_i(std::array<long, N>& a)
 
 // gathering values
 void all_gather_i(std::vector<int>&);
+
+// Utilities to faciliate an orderly exit, here is an example:
+//
+//   // do some operation on the main rank than can trigger an exit
+//   if (Mpi::is_main_rank()) {
+//     if (error) exit_with_success();
+//   }
+//   // If the main rank reaches the exit_barrier, nothing happens.
+//   // But if it calls exit_with_success or exit_with_error,
+//   // then all ranks call exit (with the same status code).
+//   exit_barrier();
+void exit_with_success(); // must only be reachable by the main rank
+void exit_with_error(); // must only be reachable by the main rank
+void exit_barrier(); // must be reachable by all ranks
+
+#if MPI_FOUND
+// Helper function to serialize an object to a byte buffer
+template <typename T> void serialize(const T& obj, emp::ContiguousStream& oss)
+{
+  cereal::BinaryOutputArchive archive(oss);
+  archive(obj);
+}
+
+// Helper function to deserialize an object from a byte buffer
+template <typename T>
+void deserialize_in_place(T& obj, const std::vector<char>& buffer)
+{
+  std::string str(buffer.begin(), buffer.end());
+  std::istringstream iss(str);
+  cereal::BinaryInputArchive archive(iss);
+  archive(obj);
+}
+#endif
+
+template <typename T>
+void cast_serializable(T& o)
+{
+#if MPI_FOUND
+  if (Mpi::is_main_rank()) {
+    // Serialize the object to a buffer
+    emp::ContiguousStream oss;
+    serialize(o, oss);
+    int buffer_size {static_cast<int>(oss.GetSize())};
+
+    // First broadcast the buffer size
+    MPI_Bcast(&buffer_size, 1, MPI_INT, 0, MPI_COMM_WORLD);
+
+    // Then broadcast the buffer itself
+    MPI_Bcast((void*)oss.GetData(), buffer_size, MPI_CHAR, 0, MPI_COMM_WORLD);
+  }
+  else {
+    // First receive the buffer size
+    int buffer_size {0};
+    MPI_Bcast(&buffer_size, 1, MPI_INT, 0, MPI_COMM_WORLD);
+
+    // Allocate buffer and receive data
+    std::vector<char> buffer(buffer_size);
+    MPI_Bcast(buffer.data(), buffer_size, MPI_CHAR, 0, MPI_COMM_WORLD);
+
+    // Deserialize back into a UserData object
+    deserialize_in_place(o, buffer);
+  }
+#else
+  (void)o;
+#endif
+}
 
 } // namespace Mpi
 

@@ -124,3 +124,6 @@ the contributors to those projects.
 - [Boost Histogram](https://www.boost.org/doc/libs/1_83_0/libs/histogram/doc/html/index.html)
 - [tree.hh - STL-like templated tree class](https://github.com/kpeeters/tree.hh/)
 - [doctest.h - the lightest feature-rich C++ single-header testing framework for unit tests and TDD](https://github.com/doctest)
+- [cereal - A C++11 library for serialization](https://github.com/USCiLab/cereal)
+- The `ContiguousStream` class of the
+  [Empirical library of tools for developing useful, efficient, reliable, and available scientific software](https://github.com/devosoft/Empirical)

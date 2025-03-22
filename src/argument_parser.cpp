@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2024 The Pepper Collaboration
+// Copyright (C) 2024-2025 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -12,30 +12,26 @@ Argument_parser::Argument_parser(std::string program_name, std::string _prefix)
 {
   add_argument("-h", "--help")
       .action([&](const std::string&) {
-        if (Mpi::is_main_rank())
-          print(parser.help().str());
-        std::exit(0);
+        print(parser.help().str());
+        exit();
       })
       .help("show help message and exit")
       .implicit_value(true);
 
   add_argument("-v", "--version")
       .action([&](const std::string&) {
-        if (Mpi::is_main_rank())
-          println(Msg::version_string());
-        std::exit(0);
+        println(Msg::version_string());
+        exit();
       })
       .help("show version information and exit")
       .implicit_value(true);
 
   add_argument("--cite")
       .action([&](const std::string&) {
-        if (Mpi::is_main_rank()) {
-          std::ifstream f {fs::path {PEPPER_INSTALL_DATADIR} / "CITATION.cff"};
-          if (f.is_open())
-            std::cout << f.rdbuf();
-        }
-        std::exit(0);
+        std::ifstream f {fs::path {PEPPER_INSTALL_DATADIR} / "CITATION.cff"};
+        if (f.is_open())
+          std::cout << f.rdbuf();
+        exit();
       })
       .help("show citation information and exit")
       .implicit_value(true);
@@ -54,7 +50,9 @@ std::string Argument_parser::prefixed_argument(std::string_view arg_name) const
     arg += arg_name.substr(2);
   }
   else {
-    arg = prefix + "_";
+    if (!prefix.empty()) {
+      arg = prefix + "_";
+    }
     arg += arg_name;
   }
   return arg;

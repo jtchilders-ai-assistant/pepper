@@ -1,4 +1,3 @@
-
 set(PEPPER_TEST_SOURCES
   # infrastructure
   main.cpp
@@ -6,7 +5,9 @@ set(PEPPER_TEST_SOURCES
   tests.h
   doctest.h
   # implementation files containing tests
+  api.cpp
   cache.cpp
+  event_generation.cpp
   math.cpp
   permutations.cpp
   matrix_elements.cpp

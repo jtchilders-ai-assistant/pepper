@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
+// Copyright (C) 2023-2025 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -61,7 +61,7 @@ Process::Process(Settings& s, const SM_parameters& sm)
   n = procs.front().n_ptcl();
   _n_procs = procs.size();
 
-  Paths::create_paths(s, *this);
+  Paths::create_process_paths(s, *this);
 
   for (int i{0}; i < _n_procs; ++i)
     colour_summers.emplace_back(procs[i], perms[i].n_qcd(), s);
@@ -94,7 +94,7 @@ Process::Process(Settings& s, const SM_parameters& sm)
   }
   else if (s.phase_space.use_cached_results_if_possible) {
     // try to load helicity mask data from the cache
-    fs::path helmask_path {Paths::cache + "/helicity_mask"};
+    fs::path helmask_path {Paths::process_cache + "/helicity_mask"};
     if (fs::exists(helmask_path)) {
       VERBOSE("Will use cached helicity masks ...");
       std::ifstream file {helmask_path.string()};
@@ -173,7 +173,7 @@ Process::Process(Settings& s, const SM_parameters& sm)
   if (s.phase_space.use_cached_results_if_possible) {
 
     // try to load event generation data from the cache
-    fs::path evtgen_path {Paths::cache + "/event_generation"};
+    fs::path evtgen_path {Paths::process_cache + "/event_generation"};
     if (fs::exists(evtgen_path)) {
       VERBOSE("Will use cached event generation optimisation results ...");
       std::ifstream file {evtgen_path.string()};
@@ -213,7 +213,7 @@ Process::Process(Settings& s, const SM_parameters& sm)
 
     // try to load unweighting data from the cache, if needed
     if (!s.unweighting_disabled) {
-      fs::path unweighting_path {Paths::cache + "/event_unweighting"};
+      fs::path unweighting_path {Paths::process_cache + "/event_unweighting"};
       if (fs::exists(unweighting_path)) {
         VERBOSE("Will use cached event unweighting optimisation results ...");
         std::ifstream file {unweighting_path.string()};
@@ -325,7 +325,7 @@ void Process::start_active_helicity_optimisation()
 void Process::stop_active_helicity_optimisation()
 {
   if (should_write_cached_results && Mpi::is_main_rank()) {
-    fs::path helmask_path {Paths::cache + "/helicity_mask"};
+    fs::path helmask_path {Paths::process_cache + "/helicity_mask"};
     std::ofstream file {helmask_path.string()};
     for (int i {0}; i < _n_procs; ++i) {
       int n_helicites {static_cast<int>(helicities_masks[i].size())};
@@ -370,7 +370,7 @@ void Process::stop_optimisation()
   }
 
   if (should_write_cached_results && Mpi::is_main_rank()) {
-    fs::path evtgen_path {Paths::cache + "/event_generation"};
+    fs::path evtgen_path {Paths::process_cache + "/event_generation"};
     std::ofstream file {evtgen_path.string()};
 
     survey_data.write_optimisation_data(file);
@@ -404,7 +404,7 @@ void Process::stop_integration()
   set_selection_weights_from_weight_maxima();
 
   if (should_write_cached_results && Mpi::is_main_rank()) {
-    fs::path unweighting_path {Paths::cache + "/event_unweighting"};
+    fs::path unweighting_path {Paths::process_cache + "/event_unweighting"};
     std::ofstream file {unweighting_path.string()};
 
     survey_data.write_integration_data(file);

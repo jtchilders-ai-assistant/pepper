@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023-2024 The Pepper Collaboration
+// Copyright (C) 2023-2025 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -16,10 +16,19 @@
 #include <unordered_map>
 #include <vector>
 
+#include <cereal/access.hpp>
+#include <cereal/types/vector.hpp>
+#include <cereal/types/string.hpp>
+#include "cereal_filesystem.h"
+
 struct Phase_space_settings {
   struct Chili_settings {
     int n_s_channels {99};
     double beta {1.0};
+    template <class Archive> void serialize(Archive& ar)
+    {
+      ar(n_s_channels, beta);
+    }
   };
 
   struct Vegas_settings {
@@ -27,12 +36,20 @@ struct Phase_space_settings {
     int n_bins_start {100};
     int n_bins_max {100};
     double alpha {1.0};
+    template <class Archive> void serialize(Archive& ar)
+    {
+      ar(disabled, n_bins_start, n_bins_max, alpha);
+    }
   };
 
   struct Warmup_settings {
     int n_iter {10};
     double n_nonzero_min {10000.0};
     double n_nonzero_min_growth_factor {1.0};
+    template <class Archive> void serialize(Archive& ar)
+    {
+      ar(n_iter, n_nonzero_min, n_nonzero_min_growth_factor);
+    }
   };
 
   std::string generator {"Basic Chili"};
@@ -47,6 +64,19 @@ struct Phase_space_settings {
   Warmup_settings integration {3, 45e3, 1.0};
 
   std::string bias {"None"};
+
+  template <class Archive> void serialize(Archive& ar)
+  {
+    ar(generator,
+       vegas,
+       write_cached_results,
+       use_cached_results_if_possible,
+       cache_path,
+       integration_info_output_enabled,
+       helicity_integrator_enabled,
+       optimisation,
+       integration);
+  }
 };
 
 class Argument_parser;
@@ -57,7 +87,9 @@ struct Settings {
   Settings();
   void read(int argc, char** argv, const std::string& argprefix = "");
   void write_resolved_settings();
-  std::filesystem::path ini_path {"pepper.ini"};
+  bool did_read_from_stdin() const { return _did_read_from_stdin; }
+
+  std::filesystem::path ini_path;
 
   // main settings
   std::vector<std::string> process_specs;
@@ -108,9 +140,61 @@ struct Settings {
   std::filesystem::path data_path;
 
 private:
+  void mpi_sync();
+  // we keep serialize() private, because it does not serialize its mINI
+  // members; we only intend to use serialize to MPI sync the resolved
+  // settings, so it is not necessary to serialize members that are only used
+  // my the main rank anyway
+  friend class cereal::access;
+  template <class Archive> void serialize(Archive& ar)
+  {
+    ar(ini_path,
+       // main settings
+       process_specs,
+       batch_size,
+       n_batches,
+       helicity_settings,
+       msg_colourfulness,
+       msg_verbosity,
+       device_id,
+       seed_offset,
+       scale2_spec,
+       fixed_alpha_s,
+       e_cms,
+       max_eps,
+       // dev settings
+       me2_only,
+       dummy_averaging_factors_enabled,
+       dummy_symmetry_factors_enabled,
+       dummy_colour_factors_allowed,
+       diagnostic_output_enabled,
+       diagnostic_path,
+       // events settings
+       event_input_path,
+       event_output_path,
+       event_output_disabled,
+       lhef_event_output_enabled,
+       zero_weight_event_output_enabled,
+       unweighting_disabled,
+       particles_output_enabled,
+       leading_colour_flow_output_enabled,
+       random_numbers_output_enabled,
+       // phase-space settings
+       phase_space,
+       // PDF settings
+       pdf_disabled,
+       pdfset,
+       pdfmember,
+       // selector settings
+       cuts,
+       // other settings
+       data_path
+    );
+  }
+
   std::shared_ptr<mINI::INIFile> ini_file;
   mINI::INIStructure ini_structure;
-
+  bool _did_read_from_stdin {false};
 };
 
 #endif

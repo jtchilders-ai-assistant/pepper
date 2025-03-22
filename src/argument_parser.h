@@ -1,9 +1,8 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2024 The Pepper Collaboration
+// Copyright (C) 2024-2025 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
-#include "mpi.h"
 #include "print.h"
 #include <argparse/argparse.hpp>
 #include <filesystem>
@@ -111,8 +110,11 @@ public:
   std::string runcard_path() const;
   bool runcard_path_is_used() const;
 
+  void set_exit_handler(const std::function<void()>& f) { exit = f; }
+
 private:
   argparse::ArgumentParser parser;
   std::string prefix;
   std::string default_runcard_path;
+  std::function<void()> exit = [] { std::exit(0); };
 };

@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
+// Copyright (C) 2023-2025 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -75,7 +75,9 @@ int main(int argc, char* argv[])
     Msg::print_banner();
 
   STATUS("Determine paths ...");
-  if (!s.ini_path.empty())
+  if (s.did_read_from_stdin())
+    INFO("Runcard: <standard input>");
+  else if (!s.ini_path.empty())
     INFO("Runcard: ", s.ini_path);
   INFO("Data: ", s.data_path);
   VERBOSE("");
@@ -103,9 +105,10 @@ int main(int argc, char* argv[])
     Citations::print_citations(citations_file);
     if (s.diagnostic_output_enabled) {
       s.write_resolved_settings();
-      std::ofstream timers_file {Paths::diagnostics + "/timers.csv"};
+      std::ofstream timers_file {Paths::process_diagnostics + "/timers.csv"};
       Timing::print_durations(timers_file);
-      std::ofstream occurrences_file {Paths::diagnostics + "/occurrences.csv"};
+      std::ofstream occurrences_file {Paths::process_diagnostics +
+                                      "/occurrences.csv"};
       Run_statistics::print_occurrences(occurrences_file);
     }
   }

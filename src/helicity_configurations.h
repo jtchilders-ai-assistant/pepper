@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
+// Copyright (C) 2023-2025 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -40,6 +40,10 @@ struct Helicity_settings {
   {
     return (treatment == Pepper::Helicity_treatment::summed) &&
            (summing_options & Helicity_summing_option::parity_symmetric);
+  }
+  template <class Archive> void serialize(Archive& ar)
+  {
+    ar(treatment, summing_options, fixed_helicities);
   }
 };
 
