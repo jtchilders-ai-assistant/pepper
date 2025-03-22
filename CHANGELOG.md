@@ -24,8 +24,17 @@ as suggested in [Common Changelog](https://common-changelog.org).
   [!150](https://gitlab.com/spice-mc/pepper/-/merge_requests/150))
 - Add guide for contributions to Pepper
   [d350fe77](https://gitlab.com/spice-mc/pepper/-/commit/d350fe771faa8d421a38ca1ccee726e57b8af0e1))
+- Runcard data can now be provided to Pepper via stdin,
+  for example by using a UNIX pipe
+  [19dfce5d4](https://gitlab.com/spice-mc/pepper/-/commit/19dfce5d46f676c1822f9c1f421a0a28c8391fe5))
+- Add --settings command line argument, which allows to provide
+  any runcard setting also as a command line option
+  [88b3d2705](https://gitlab.com/spice-mc/pepper/-/commit/88b3d2705f81cb0a233500e92d48a7efeea18c1e))
 - Add finalise-run output with citation reminder
   [dca96129](https://gitlab.com/spice-mc/pepper/-/commit/dca9612957c84f361ced2bd19d93c9fd069a4a40))
+- Add unit-test coverage reporting to the build system and the CI
+  ([!156](https://gitlab.com/spice-mc/pepper/-/merge_requests/156))
+
 
 ### Removed
 
@@ -49,6 +58,9 @@ as suggested in [Common Changelog](https://common-changelog.org).
 - Fix crash when phase-space optimisation is skipped,
   but unweighting optimisation is enabled
   [!154](https://gitlab.com/spice-mc/pepper/-/merge_requests/154))
+- Fix runcard argument help output
+  ([856187eb8](https://gitlab.com/spice-mc/pepper/-/commit/856187eb8a5a1cca669a9e410203cefbfc0a4769),
+  [bc88a87da](https://gitlab.com/spice-mc/pepper/-/commit/bc88a87dabd5f5becd88d9eb8c056436d6779a4f))
 
 ### Changed
 
@@ -73,6 +85,11 @@ as suggested in [Common Changelog](https://common-changelog.org).
   to the `pepper_diagnostics` directory, and only when using `-g`.
   Before, it was written to the error output stream.
   ([589b0efe7](https://gitlab.com/spice-mc/pepper/-/commit/589b0efe7252d1cd2a0ac11a38d4105f1ebbfd28))
+
+### Performance
+
+- Reduce file I/O in MPI runs by reading the runcard file only on the main rank
+  ([39ff2bfb9](https://gitlab.com/spice-mc/pepper/-/commit/39ff2bfb95d67215c8fc7e502b9405e6b5fb86bc))
 
 ## [1.2.0-kokkos] [1.2.0-native] - 2025-01-30
 
