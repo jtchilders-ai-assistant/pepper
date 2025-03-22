@@ -54,16 +54,6 @@ void Debug_writer::write_n(const Event_handle& evt, int n,
 
   for (int i {0}; i < n; ++i) {
 
-    // Helicity block information
-    if (hel_treatment == Helicity_treatment::sampled) {
-      if (i % HELICITY_BLOCK_SIZE == 0) {
-        const int block {i / HELICITY_BLOCK_SIZE};
-        out << "Helicity block " << block << '\n';
-        out << "Random number (helicity sampling) " << evt.h.r_hel(block);
-        out << "\n\n";
-      }
-    }
-
     const double weight {evt.h.w(i) * evt.h.me2(i)};
 
     if (!zero_weight_event_output_enabled && weight == 0.0)
@@ -95,6 +85,17 @@ void Debug_writer::write_n(const Event_handle& evt, int n,
       out << "Internal momenta:\n";
       for (int p {0}; p < evt.h.n_internal_states; ++p) {
         out << p << ' ' << evt.h.internal_p(i, p) << '\n';
+      }
+    }
+
+    // helicity sampling
+    if (hel_treatment == Helicity_treatment::sampled) {
+      if (i % HELICITY_BLOCK_SIZE == 0) {
+        const int block {i / HELICITY_BLOCK_SIZE};
+        out << "Helicity block " << block << '\n';
+        if (prints_random_numbers)
+          out << "Random number (helicity sampling) " << evt.h.r_hel(block)
+              << '\n';
       }
     }
 
