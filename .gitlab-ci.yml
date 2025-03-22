@@ -236,6 +236,7 @@ build-cuda:
   artifacts:
     paths:
       - build/Testing/Temporary/LastTest.log
+      - build/tests/unit_tests/gggg_event_generation.debug
     when: always
 
 test-base:
