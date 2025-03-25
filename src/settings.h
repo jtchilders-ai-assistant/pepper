@@ -88,12 +88,15 @@ struct Settings {
   void read(int argc, char** argv, const std::string& argprefix = "");
   void write_resolved_settings();
   bool did_read_from_stdin() const { return _did_read_from_stdin; }
+  void resolve_device_specific_settings();
 
   std::filesystem::path ini_path;
 
   // main settings
   std::vector<std::string> process_specs;
   long batch_size {1};
+  long cpu_batch_size {-1};
+  long gpu_batch_size {-1};
   long n_batches {1};
   Helicity_settings helicity_settings;
   Msg::Colourfulness msg_colourfulness {Msg::colourfulness};

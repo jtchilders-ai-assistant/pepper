@@ -196,6 +196,7 @@ void Pepper::initialize(Initialization_settings& init_settings)
   }
   Pepper_kokkos::initialise_and_register_finalise(init_settings.argc(),
                                                   init_settings.argv());
+  s.resolve_device_specific_settings();
 
   if (Mpi::is_main_rank())
     Msg::print_banner();

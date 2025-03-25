@@ -70,6 +70,7 @@ int main(int argc, char* argv[])
     set_environment_variable("KOKKOS_DEVICE_ID", std::to_string(s.device_id));
   }
   Pepper_kokkos::initialise_and_register_finalise(argc, argv);
+  s.resolve_device_specific_settings();
 
   if (Mpi::is_main_rank())
     Msg::print_banner();
