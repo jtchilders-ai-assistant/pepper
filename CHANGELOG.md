@@ -36,6 +36,8 @@ as suggested in [Common Changelog](https://common-changelog.org).
   ([!156](https://gitlab.com/spice-mc/pepper/-/merge_requests/156))
 - Add contact details for support requests
   ([!164](https://gitlab.com/spice-mc/pepper/-/merge_requests/164))
+- [main] Allow for an architecture dependent batch size setting
+  ([!165](https://gitlab.com/spice-mc/pepper/-/merge_requests/165))
 
 
 ### Removed
