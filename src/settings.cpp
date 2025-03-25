@@ -427,6 +427,16 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
     }
         }
 
+        if (section == "main.gpu") {
+          if (key == "batch_size")
+            batch_size = std::stoi(value);
+        }
+
+        if (section == "main.cpu") {
+          if (key == "batch_size")
+            batch_size = std::stoi(value);
+        }
+
         else if (section == "events") {
           if (key == "output_disabled")
             event_output_disabled = stob(value);
@@ -602,6 +612,20 @@ void Settings::write_resolved_settings()
 
     fs::rename(ini_path, storage_path);
     fs::rename(tmp_path, ini_path);
+  }
+}
+
+void Settings::resolve_device_specific_settings()
+{
+  if (Kokkos::device_id() == -1)
+  {
+    if (cpu_batch_size != -1)
+      batch_size = cpu_batch_size;
+  }
+  else
+  {
+    if (gpu_batch_size != -1)
+      batch_size = gpu_batch_size;
   }
 }
 

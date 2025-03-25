@@ -36,6 +36,7 @@ int main(int argc, char** argv)
                              std::to_string(settings.device_id));
   }
   Pepper_kokkos::initialise_and_register_finalise(argc, argv);
+  settings.resolve_device_specific_settings();
   const int result {context.run()};
   return result;
 }
