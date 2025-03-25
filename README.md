@@ -9,6 +9,19 @@ to simulate high-energy physics at colliders such as the LHC.
 It is scalable from a laptop
 to a Leadership Class HPC Facility.
 
+This README covers basic installation instructions,
+as well as information about Pepper's copyright and third-party components.
+For more detailed information,
+please consult the [Pepper manual](https://spice-mc.gitlab.io/pepper/).
+
+If you have a question that is not covered in the manual,
+you can [contact us](https://spice-mc.gitlab.io/pepper/about/contact.html).
+
+If you want to contribute, that's wonderful!
+Please have a look at our [contributor's guide](CONTRIBUTING.md).
+
+# Installation
+
 As of version 1.0.0, Pepper releases come in two variants:
 1. A variant written in C++ and optionally enabled Nvidia CUDA,
    which supports running on CPU and Nvidia GPU hardware.

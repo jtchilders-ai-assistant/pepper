@@ -34,6 +34,8 @@ as suggested in [Common Changelog](https://common-changelog.org).
   [dca96129](https://gitlab.com/spice-mc/pepper/-/commit/dca9612957c84f361ced2bd19d93c9fd069a4a40))
 - Add unit-test coverage reporting to the build system and the CI
   ([!156](https://gitlab.com/spice-mc/pepper/-/merge_requests/156))
+- Add contact details for support requests
+  ([!164](https://gitlab.com/spice-mc/pepper/-/merge_requests/164))
 
 
 ### Removed

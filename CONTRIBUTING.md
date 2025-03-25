@@ -44,6 +44,8 @@ If you then still feel the need to ask a question and need clarification, we rec
 
 We will then take care of the issue as soon as possible.
 
+You can also [write us an e-mail](https://spice-mc.gitlab.io/pepper/about/contact.html).
+
 <!--
 You might want to create a separate issue tag for questions and include it in this description. People should then tag their issues accordingly.
 

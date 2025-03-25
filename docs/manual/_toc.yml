@@ -29,3 +29,4 @@ parts:
   - caption: About Pepper
     chapters:
       - file: about/citing_pepper
+      - file: about/contact

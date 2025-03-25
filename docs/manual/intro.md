@@ -7,6 +7,9 @@ to simulate high-energy physics at colliders such as the LHC.
 It is scalable from a laptop
 to a Leadership Class HPC Facility.
 
+If you have a question that is not covered in this manual,
+please [get in touch](./about/contact.md).
+
 ```{admonition} The Kokkos and native variants of Pepper
 Pepper versions come in two variants.
 The main or Kokkos variant uses [Kokkos](https://github.com/kokkos/kokkos)
