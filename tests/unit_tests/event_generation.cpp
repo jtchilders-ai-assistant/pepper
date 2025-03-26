@@ -13,16 +13,20 @@ Settings event_generation_settings()
   Settings s {settings};
   s.batch_size = 1;
   s.n_batches = 1;
+  s.process_specs = {"g g -> g g"};
+  s.unweighting_disabled = true;
   return s;
 }
 
-DOCTEST_TEST_CASE("gggg event generation")
+DOCTEST_TEST_CASE("gggg event generation (debug output and leading colour balance)")
 {
   Settings s {event_generation_settings()};
   s.event_output_path = "gggg_event_generation.debug";
-  s.process_specs = {"g g -> g g"};
+  // we want a non-zero event, otherwise the colours are not set for the test below
+  s.zero_weight_event_output_enabled = false;
   Generator gen {s, sm};
   gen.generate_batches(s.n_batches);
+
   const Process& proc {gen.process_group()};
   std::vector<int> colours(proc.n_ptcl(), 0);
   std::vector<int> anticolours(proc.n_ptcl(), 0);
@@ -39,4 +43,14 @@ DOCTEST_TEST_CASE("gggg event generation")
     --n_colours[c];
   for (auto& [k, v] : n_colours)
     DOCTEST_CHECK(v == 0);
+}
+
+DOCTEST_TEST_CASE("gggg event generation (HDF5 output)")
+{
+  Settings s {event_generation_settings()};
+  s.event_output_path = "gggg_event_generation.hdf5";
+  // getting a zero-weight event is fine, but at least print it to the HDF5 file
+  s.zero_weight_event_output_enabled = true;
+  Generator gen {s, sm};
+  gen.generate_batches(s.n_batches);
 }

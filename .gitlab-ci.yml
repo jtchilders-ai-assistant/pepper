@@ -237,6 +237,7 @@ build-cuda:
     paths:
       - build/Testing/Temporary/LastTest.log
       - build/tests/unit_tests/gggg_event_generation.debug
+      - build/tests/unit_tests/gggg_event_generation.hdf5
     when: always
 
 test-base:
