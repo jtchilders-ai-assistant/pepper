@@ -45,6 +45,7 @@ DOCTEST_TEST_CASE("gggg event generation (debug output and leading colour balanc
     DOCTEST_CHECK(v == 0);
 }
 
+#if HDF5_FOUND
 DOCTEST_TEST_CASE("gggg event generation (HDF5 output)")
 {
   Settings s {event_generation_settings()};
@@ -54,3 +55,4 @@ DOCTEST_TEST_CASE("gggg event generation (HDF5 output)")
   Generator gen {s, sm};
   gen.generate_batches(s.n_batches);
 }
+#endif
