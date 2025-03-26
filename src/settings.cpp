@@ -427,14 +427,14 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
     }
         }
 
-        if (section == "main.gpu") {
+        else if (section == "main.gpu") {
           if (key == "batch_size")
-            batch_size = std::stoi(value);
+            gpu_batch_size = std::stoi(value);
         }
 
-        if (section == "main.cpu") {
+        else if (section == "main.cpu") {
           if (key == "batch_size")
-            batch_size = std::stoi(value);
+            cpu_batch_size = std::stoi(value);
         }
 
         else if (section == "events") {
