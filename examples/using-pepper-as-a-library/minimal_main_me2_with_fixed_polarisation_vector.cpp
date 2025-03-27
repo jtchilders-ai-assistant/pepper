@@ -10,7 +10,9 @@
 int main(int argc, char* argv[])
 {
   // initialize Pepper and register its finalization
-  Pepper::initialize(argc, argv);
+  Pepper::Initialization_settings init_settings {argc, argv};
+  init_settings.set_me2_only(true); // this is for the comparison below
+  Pepper::initialize(init_settings);
   std::atexit(Pepper::finalize);
 
   // build a process

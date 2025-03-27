@@ -37,6 +37,7 @@ struct Pepper::Initialization_settings::Impl {
   char** argv {nullptr};
   bool mpi_initialization_enabled {true};
   bool kokkos_initialization_enabled {true};
+  bool me2_only {false};
 };
 
 struct Pepper::Process::Impl {
@@ -159,6 +160,11 @@ void Pepper::Initialization_settings::disable_kokkos_initialization()
   pimpl->kokkos_initialization_enabled = false;
 }
 
+void Pepper::Initialization_settings::set_me2_only(bool enabled)
+{
+  pimpl->me2_only = enabled;
+}
+
 void Pepper::initialize(int& argc, char** argv)
 {
   Initialization_settings init_settings {argc, argv};
@@ -180,7 +186,7 @@ void Pepper::initialize(Initialization_settings& init_settings)
   s.helicity_settings.treatment = Helicity_treatment::summed;
   s.batch_size = 1;
   s.n_batches = 1;
-  s.me2_only = true;
+  s.me2_only = init_settings.pimpl->me2_only;
   s.event_output_disabled = true;
   s.phase_space.use_cached_results_if_possible = false;
   s.cuts.ll_m2_min = 0.0;
