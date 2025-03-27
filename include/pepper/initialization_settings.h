@@ -34,6 +34,8 @@ public:
   void disable_mpi_initialization();
   void disable_kokkos_initialization();
 
+  void set_me2_only(bool);
+
 private:
   int& argc();
   char** argv();
