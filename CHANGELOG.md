@@ -13,6 +13,11 @@ as suggested in [Common Changelog](https://common-changelog.org).
 
 - **Breaking:** Allow usage of multiple processes via the API
   ([!135](https://gitlab.com/spice-mc/pepper/-/merge_requests/135))
+- **Breaking:** As a default, generate "full" events also when using the API
+  (instead of only generating ME2), and apply phase-space cuts.
+  This change should make sure that results are the same between the API
+  and normal standalone event generation, when using the same runcard.
+  ([!168](https://gitlab.com/spice-mc/pepper/-/merge_requests/168))
 - Add API for calculating ME2 with a single fixed polarization vector,
   and using a set of random numbers as input. Minimal examples are provided
   ([!135](https://gitlab.com/spice-mc/pepper/-/merge_requests/135))
