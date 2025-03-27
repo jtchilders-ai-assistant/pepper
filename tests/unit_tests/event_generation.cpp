@@ -18,13 +18,10 @@ Settings event_generation_settings()
   return s;
 }
 
-DOCTEST_TEST_CASE("gggg event generation (debug output and leading colour balance)")
+void run_event_generation_and_colour_balance_test(Settings& s)
 {
-  Settings s {event_generation_settings()};
-  s.event_output_path = "gggg_event_generation.debug";
-  // we want a non-zero event, otherwise the colours are not set for the test below
-  s.zero_weight_event_output_enabled = false;
   Generator gen {s, sm};
+  gen.find_active_helicity_configurations();
   gen.generate_batches(s.n_batches);
 
   const Process& proc {gen.process_group()};
@@ -45,6 +42,25 @@ DOCTEST_TEST_CASE("gggg event generation (debug output and leading colour balanc
     DOCTEST_CHECK(v == 0);
 }
 
+DOCTEST_TEST_CASE("gggg event generation (debug output and leading colours)")
+{
+  Settings s {event_generation_settings()};
+  s.event_output_path = "gggg_event_generation.debug";
+  // we want a non-zero event, otherwise colours are not set for the test
+  s.zero_weight_event_output_enabled = false;
+  run_event_generation_and_colour_balance_test(s);
+}
+
+DOCTEST_TEST_CASE("ggdd event generation (debug output and leading colours)")
+{
+  Settings s {event_generation_settings()};
+  s.event_output_path = "ggdd_event_generation.debug";
+  s.process_specs = {"g g -> d d*"};
+  // we want a non-zero event, otherwise colours are not set for the test
+  s.zero_weight_event_output_enabled = false;
+  run_event_generation_and_colour_balance_test(s);
+}
+
 #if HDF5_FOUND
 DOCTEST_TEST_CASE("gggg event generation (HDF5 output)")
 {
@@ -53,6 +69,7 @@ DOCTEST_TEST_CASE("gggg event generation (HDF5 output)")
   // getting a zero-weight event is fine, but at least print it to the HDF5 file
   s.zero_weight_event_output_enabled = true;
   Generator gen {s, sm};
+  gen.find_active_helicity_configurations();
   gen.generate_batches(s.n_batches);
 }
 #endif
