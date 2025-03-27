@@ -818,21 +818,25 @@ double Generator::me2(const std::vector<Pepper::Vec4>& p)
   evt.push_weights_to_device();
 
   proc.reset_me2(evt);
-  for (proc.reset(); proc.advance(evt, rng);) {
-    scale_setter->fill_scales(evt);
-    pdf_and_alpha_s.update_weights(evt, proc);
-    if (should_precalculate_all_external_states) {
-      hel_conf.precalculate_all_external_states(evt);
-    }
-    for (hel_conf.reset(evt); hel_conf.advance(evt, proc.helicity_mask());) {
-      if (!should_precalculate_all_external_states) {
-        hel_conf.precalculate_external_states(evt);
+  cuts.fill(evt);
+  const int n_passed = evt.n_nonzero();
+  if (n_passed != 0) {
+    for (proc.reset(); proc.advance(evt, rng);) {
+      scale_setter->fill_scales(evt);
+      pdf_and_alpha_s.update_weights(evt, proc);
+      if (should_precalculate_all_external_states) {
+        hel_conf.precalculate_all_external_states(evt);
       }
-      perform_colour_sum(evt, hel_conf);
+      for (hel_conf.reset(evt); hel_conf.advance(evt, proc.helicity_mask());) {
+        if (!should_precalculate_all_external_states) {
+          hel_conf.precalculate_external_states(evt);
+        }
+        perform_colour_sum(evt, hel_conf);
+      }
     }
+    evt.pull_me2_from_device();
   }
 
-  evt.pull_me2_from_device();
   evt.pull_weights_from_device();
   return evt.h.me2(0) * evt.h.w(0);
 }
@@ -855,26 +859,30 @@ double Generator::me2(const std::vector<Pepper::Vec4>& p,
                               fixed_external_current);
 
   proc.reset_me2(evt);
-  for (proc.reset(); proc.advance(evt, rng);) {
-    scale_setter->fill_scales(evt);
-    pdf_and_alpha_s.update_weights(evt, proc);
-    if (should_precalculate_all_external_states) {
-      _hel_conf.precalculate_all_external_states(evt);
-    }
-    Helicity_configurations_mask mask {proc.helicity_mask()};
-    for (size_t i {0}; i < mask.n(); i++) {
-      if ((i & (1 << fixed_external_current_idx)) != 0)
-        mask.set_enabled(static_cast<int>(i), false);
-    }
-    for (_hel_conf.reset(evt); _hel_conf.advance(evt, mask);) {
-      if (!should_precalculate_all_external_states) {
-        _hel_conf.precalculate_external_states(evt);
+  cuts.fill(evt);
+  const int n_passed = evt.n_nonzero();
+  if (n_passed != 0) {
+    for (proc.reset(); proc.advance(evt, rng);) {
+      scale_setter->fill_scales(evt);
+      pdf_and_alpha_s.update_weights(evt, proc);
+      if (should_precalculate_all_external_states) {
+        _hel_conf.precalculate_all_external_states(evt);
       }
-      perform_colour_sum(evt, _hel_conf);
+      Helicity_configurations_mask mask {proc.helicity_mask()};
+      for (size_t i {0}; i < mask.n(); i++) {
+        if ((i & (1 << fixed_external_current_idx)) != 0)
+          mask.set_enabled(static_cast<int>(i), false);
+      }
+      for (_hel_conf.reset(evt); _hel_conf.advance(evt, mask);) {
+        if (!should_precalculate_all_external_states) {
+          _hel_conf.precalculate_external_states(evt);
+        }
+        perform_colour_sum(evt, _hel_conf);
+      }
     }
+    evt.pull_me2_from_device();
   }
 
-  evt.pull_me2_from_device();
   evt.pull_weights_from_device();
   return evt.h.me2(0) * evt.h.w(0);
 }
@@ -911,25 +919,29 @@ double Generator::me2(const std::vector<Pepper::Random_number_sets>& sets,
   // the corresponding phase-space weight into account
   evt.reset_weights();
   proc.ps_generator().fill_momenta_and_weights(evt);
-  proc.ps_generator().update_weights(evt);
 
   // calculate the squared matrix element
   proc.reset_me2(evt);
-  for (proc.reset(); proc.advance(evt, rng);) {
-    scale_setter->fill_scales(evt);
-    pdf_and_alpha_s.update_weights(evt, proc);
-    if (should_precalculate_all_external_states) {
-      hel_conf.precalculate_all_external_states(evt);
-    }
-    for (hel_conf.reset(evt); hel_conf.advance(evt, proc.helicity_mask());) {
-      if (!should_precalculate_all_external_states) {
-        hel_conf.precalculate_external_states(evt);
+  cuts.fill(evt);
+  const int n_passed = evt.n_nonzero();
+  if (n_passed != 0) {
+    proc.ps_generator().update_weights(evt);
+    for (proc.reset(); proc.advance(evt, rng);) {
+      scale_setter->fill_scales(evt);
+      pdf_and_alpha_s.update_weights(evt, proc);
+      if (should_precalculate_all_external_states) {
+        hel_conf.precalculate_all_external_states(evt);
       }
-      perform_colour_sum(evt, hel_conf);
+      for (hel_conf.reset(evt); hel_conf.advance(evt, proc.helicity_mask());) {
+        if (!should_precalculate_all_external_states) {
+          hel_conf.precalculate_external_states(evt);
+        }
+        perform_colour_sum(evt, hel_conf);
+      }
     }
+    evt.pull_me2_from_device();
   }
 
-  evt.pull_me2_from_device();
   evt.pull_weights_from_device();
   return evt.h.me2(0) * evt.h.w(0);
 }
