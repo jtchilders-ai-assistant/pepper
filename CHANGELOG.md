@@ -9,6 +9,10 @@ as suggested in [Common Changelog](https://common-changelog.org).
 
 ## [Unreleased]
 
+There are no unreleased changes yet.
+
+## [1.3.0-kokkos] [1.3.0-native] - 2025-03-28
+
 ### Added
 
 - **Breaking:** Allow usage of multiple processes via the API
@@ -441,7 +445,9 @@ This is the first version capable of generating physical (parton-level)
 LHC events, with the last building block being the proper symmetrisation
 of the initial state.
 
-[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.2.0-kokkos...main
+[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.3.0-kokkos...main
+[1.3.0-kokkos]: https://gitlab.com/spice-mc/pepper/-/compare/1.2.0-kokkos...1.3.0-kokkos
+[1.2.0-native]: https://gitlab.com/spice-mc/pepper/-/compare/1.2.0-native...1.3.0-native
 [1.2.0-kokkos]: https://gitlab.com/spice-mc/pepper/-/compare/1.1.1-kokkos...1.2.0-kokkos
 [1.2.0-native]: https://gitlab.com/spice-mc/pepper/-/compare/1.1.1-native...1.2.0-native
 [1.1.1-kokkos]: https://gitlab.com/spice-mc/pepper/-/compare/1.1.0-kokkos...1.1.1-kokkos
