@@ -36,7 +36,16 @@ Process::Process(Settings& s, const SM_parameters& sm)
 
   for (auto spec : s.process_specs) {
     trim(spec);
-    if (contains_space(spec) || contains_underscore(spec)) {
+    bool is_partonic_spec {false};
+    if (contains_path_separator(spec) || contains_extension_separator(spec)) {
+      // slashes and file extensions are now allowed in a partonic process
+      // specification, treat this as a process *file*
+      is_partonic_spec = false;
+    }
+    else if (contains_flavour_in_out_separator(spec)) {
+      is_partonic_spec = true;
+    }
+    if (is_partonic_spec) {
       // treat this as a partonic channel
       add_process_from_partonic_spec(s, spec);
     }

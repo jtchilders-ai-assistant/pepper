@@ -88,6 +88,22 @@ bool contains_underscore(const std::string& s)
   return std::find(s.begin(), s.end(), '_') != s.end();
 }
 
+bool contains_path_separator(const std::string& s)
+{
+  return std::find(s.begin(), s.end(), '/') != s.end();
+}
+
+bool contains_extension_separator(const std::string& s)
+{
+  return std::find(s.begin(), s.end(), '.') != s.end();
+}
+
+bool contains_flavour_in_out_separator(const std::string& s)
+{
+  return ((s.find("__") != std::string::npos) ||
+          (s.find("->") != std::string::npos));
+}
+
 std::string to_lowercase(std::string s)
 {
   std::transform(s.begin(), s.end(), s.begin(),
