@@ -65,6 +65,15 @@ bool contains_space(const std::string&);
 // check if any underscore is present
 bool contains_underscore(const std::string&);
 
+// check if any path separator is present
+bool contains_path_separator(const std::string&);
+
+// check if any file extension separator is present
+bool contains_extension_separator(const std::string&);
+
+// check if any "__" or "->" separator is present
+bool contains_flavour_in_out_separator(const std::string&);
+
 // transform to lower case (in place)
 std::string to_lowercase(std::string);
 
