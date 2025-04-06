@@ -9,7 +9,10 @@ as suggested in [Common Changelog](https://common-changelog.org).
 
 ## [Unreleased]
 
-There are no unreleased changes yet.
+### Fixed
+
+- Fix process file vs. flavour spec heuristics
+  ([!171](https://gitlab.com/spice-mc/pepper/-/merge_requests/171))
 
 ## [1.3.0-kokkos] [1.3.0-native] - 2025-03-28
 
