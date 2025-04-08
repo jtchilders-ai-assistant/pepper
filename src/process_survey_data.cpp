@@ -48,6 +48,8 @@ void Process_survey_data::read_integration_data(
   for (int i {0}; i < n; ++i) {
     // read partial results
     stream >> partial_results[i].raw();
+  }
+  for (int i {0}; i < n; ++i) {
     stream >> partial_max_weights[i];
   }
 }
