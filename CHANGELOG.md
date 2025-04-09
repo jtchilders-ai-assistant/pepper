@@ -16,6 +16,9 @@ as suggested in [Common Changelog](https://common-changelog.org).
 
 ### Fixed
 
+- Fix weight maxima read-in ordering bug for processes
+  with more than one subprocess
+  ([5745f4d3](https://gitlab.com/spice-mc/pepper/-/commit/5745f4d3f92ce591bd20b88b0db1c007baf346a3))
 - Fix process file vs. flavour spec heuristics
   ([!171](https://gitlab.com/spice-mc/pepper/-/merge_requests/171))
 
