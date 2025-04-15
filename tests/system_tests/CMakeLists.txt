@@ -38,6 +38,19 @@ if (LHAPDF_FOUND)
   endif()
 endif()
 
+if (HDF5_FOUND)
+  configure_file(
+    ${CMAKE_CURRENT_SOURCE_DIR}/events.hdf5
+    ${CMAKE_CURRENT_BINARY_DIR}/events.hdf5
+    COPYONLY
+  )
+  add_test(NAME h5show
+           COMMAND ${Python3_EXECUTABLE}
+           ${CMAKE_CURRENT_SOURCE_DIR}/check_h5show.py
+           $<TARGET_FILE:pepper-h5show>
+  )
+endif()
+
 set_tests_properties(${PEPPER_SYSTEM_TESTS}
   PROPERTIES LABELS system_test
   ENVIRONMENT PEPPER_DATA_PATH=${CMAKE_BINARY_DIR}/data)
