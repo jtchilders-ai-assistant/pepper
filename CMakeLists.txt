@@ -129,6 +129,9 @@ include_directories("${PROJECT_BINARY_DIR}/include")
 add_subdirectory(src)
 add_subdirectory(docs)
 add_subdirectory(examples)
+if (HDF5_FOUND)
+  add_subdirectory(scripts)
+endif()
 
 # the RPATH to be used when installing, but only if it's not a system directory,
 # cf. https://gitlab.kitware.com/cmake/community/-/wikis/doc/cmake/RPATH-handling

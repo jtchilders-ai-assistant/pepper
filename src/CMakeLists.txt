@@ -196,6 +196,8 @@ if (Filesystem_FOUND)
 endif()
 
 if (HDF5_FOUND)
+  add_library(pepper_labels STATIC pepper_labels.h pepper_labels.cpp)
+  target_link_libraries(pepperlib PRIVATE pepper_labels)
   target_link_libraries(pepperlib PUBLIC HighFive)
 endif()
 
@@ -221,3 +223,9 @@ install(TARGETS pepper DESTINATION bin)
 install(TARGETS pepperlib EXPORT PepperTargets
   LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
   INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+
+if (HDF5_FOUND)
+  install(TARGETS pepper_labels EXPORT PepperTargets
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+endif()

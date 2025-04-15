@@ -4,6 +4,7 @@
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "hdf5_writer.h"
+#include "pepper_labels.h"
 
 #include "citations.h"
 #include "event_handle.h"
@@ -97,8 +98,7 @@ void Hdf5_writer::finalise(const MC_result& result)
   auto result_data_set = file->createDataSet<double>(
       "generatedResult", DataSpace::From(result_data));
   result_data_set.write(result_data, transfer_props);
-  const std::vector<std::string> result_keys {"xSection", "error"};
-  result_data_set.createAttribute("properties", result_keys);
+  result_data_set.createAttribute("properties", Pepper::cross_section_keys());
 
   // write run statistics
   const auto stats_data = std::array<long, 3> {
@@ -106,9 +106,7 @@ void Hdf5_writer::finalise(const MC_result& result)
   auto stats_data_set =
       file->createDataSet<long>("runStatistics", DataSpace::From(stats_data));
   stats_data_set.write(stats_data, transfer_props);
-  const std::vector<std::string> stats_keys {"trials", "nonzeroAfterCuts",
-                                             "nonzero"};
-  stats_data_set.createAttribute("properties", stats_keys);
+  stats_data_set.createAttribute("properties", Pepper::stats_keys());
 }
 
 void Hdf5_writer::set_expected_n_nonzero_per_batch(double n_nonzero)
@@ -167,6 +165,8 @@ void Hdf5_writer::write_header(const Process& proc,
   }
 
   // Here is a short Changelog for the output file versions:
+  // - v2.1.0: All attribute container keys are not called "properties". Previously
+  //   the attribute container for the dataset "events" was also called "events".
   // - v2.0.2: Add an optional "randomNumbers" dataset. If it is present, an
   //   additional column "numRandomNumbers" is appended to the "procInfo" dataset.
   //   Also, the "particles" is now optional. If it is not present, the "start"
@@ -176,15 +176,12 @@ void Hdf5_writer::write_header(const Process& proc,
   //   that factor, we increment the version number.
   // - v2.0.0: Initial version implemented in Pepper, as specified
   //   in Phys.Rev.D 109 (2024) 014013 [arXiv:2309.13154].
-  const auto version_data = std::array<int, 3> {2, 0, 2};
+  const auto version_data = std::array<int, 3> {2, 1, 0};
   auto version_data_set =
       file->createDataSet<int>("version", DataSpace::From(version_data));
   version_data_set.write(version_data, transfer_props);
 
   // write init data
-  const std::vector<std::string> init_data_keys {
-      "beamA",     "beamB",   "energyA", "energyB",           "PDFgroupA",
-      "PDFgroupB", "PDFsetA", "PDFsetB", "weightingStrategy", "numProcesses"};
   const std::vector<double> init_data {static_cast<double>(beams[0]),
                                        static_cast<double>(beams[1]),
                                        e_cms / 2.0,
@@ -198,13 +195,10 @@ void Hdf5_writer::write_header(const Process& proc,
   auto init_data_set =
       file->createDataSet<double>("init", DataSpace::From(init_data));
   init_data_set.write(init_data, transfer_props);
-  init_data_set.createAttribute("properties", init_data_keys);
+  init_data_set.createAttribute("properties", Pepper::hdf5_file_keys());
 
   // write process data and find n_ptcl_max
-  std::vector<std::string> proc_data_keys {"procId",   "npLO",  "npNLO",
-                                           "xSection", "error", "unitWeight"};
-  if (random_numbers_output_enabled)
-    proc_data_keys.push_back("numRandomNumbers");
+  const std::vector<std::string>& proc_data_keys = Pepper::hdf5_process_keys(random_numbers_output_enabled);
 #if SHERPA_READIN_COMPAT_MODE
   std::vector<std::vector<double>> proc_data(
       1, std::vector<double>(proc_data_keys.size(), 0.0));
@@ -272,9 +266,7 @@ void Hdf5_writer::write_header(const Process& proc,
   const long n_events_max {n_batches * batch_size * Mpi::n_ranks()};
 
   // LHEF event information
-  const std::vector<std::string> evt_data_keys {
-      "pid",    "nparticles", "start", "trials", "scale",
-      "fscale", "rscale",     "aqed",  "aqcd",   "NOMINAL"};
+  const std::vector<std::string>& evt_data_keys = Pepper::lhef_event_keys();
   DataSetCreateProps evt_props {};
   evt_props.add(Chunking({100, evt_data_keys.size()}));
   std::vector<size_t> evt_data_dimensions_min {0, evt_data_keys.size()};
@@ -283,13 +275,11 @@ void Hdf5_writer::write_header(const Process& proc,
   auto evt_data_space {
       DataSpace(evt_data_dimensions_min, evt_data_dimensions_max)};
   file->createDataSet<double>("events", evt_data_space, evt_props)
-      .createAttribute("events", evt_data_keys);
+      .createAttribute("properties", evt_data_keys);
 
   // LHEF particle information
   if (ptcl_output_enabled) {
-    std::vector<std::string> ptcl_data_keys {
-        "id", "status", "mother1", "mother2", "color1",   "color2", "px",
-        "py", "pz",     "e",       "m",       "lifetime", "spin"};
+    const std::vector<std::string>& ptcl_data_keys = Pepper::lhef_particle_keys();
     DataSetCreateProps ptcl_props {};
     ptcl_props.add(Chunking(
         {static_cast<size_t>(100 * n_ptcl_max), evt_data_keys.size()}));
@@ -328,9 +318,7 @@ void Hdf5_writer::write_header(const Process& proc,
     auto rng_data_set = file->createDataSet<int>("randomNumbersInfo",
                                                  DataSpace::From(rng_data));
     rng_data_set.write(rng_data, transfer_props);
-    const std::vector<std::string> rng_keys {"proc_id", "n_random_numbers",
-                                             "n_nonzero_helicities"};
-    rng_data_set.createAttribute("properties", rng_keys);
+    rng_data_set.createAttribute("properties", Pepper::random_number_keys());
 
   }
 }
