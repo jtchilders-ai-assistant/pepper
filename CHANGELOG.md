@@ -9,10 +9,22 @@ as suggested in [Common Changelog](https://common-changelog.org).
 
 ## [Unreleased]
 
+### Added
+
+- Add utility pepper-h5show tool to inspect LHEH5 files
+  ([!173](https://gitlab.com/spice-mc/pepper/-/merge_requests/173))
+
 ### Fixed
 
 - Fix process file vs. flavour spec heuristics
   ([!171](https://gitlab.com/spice-mc/pepper/-/merge_requests/171))
+
+### Changed
+
+- Increase LHEH5 output file format version to 2.1.0. All attribute container
+  keys are now called "properties". Previously the attribute container for the
+  dataset "events" was also called "events".
+  ([!173](https://gitlab.com/spice-mc/pepper/-/merge_requests/173))
 
 ## [1.3.0-kokkos] [1.3.0-native] - 2025-03-28
 
