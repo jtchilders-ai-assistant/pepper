@@ -14,6 +14,7 @@
 #include "permutations.h"
 #include "phase_space.h"
 #include "unweighter.h"
+#include <limits>
 #include <memory>
 
 struct Rng;
@@ -188,11 +189,13 @@ private:
   // helpers to add processes using a file or parton process specification
   void add_processes_from_file_spec(const Settings&, std::string);
   void add_flavour_process(const Settings&, const Flavour_process_spec&);
+  bool is_process_with_particles_valid(const Flavour_process_spec&) const;
 
   // process information
   std::string _uid;
   int _n_procs {0};
   int n {0};
+  int n_max_quark_pairs {std::numeric_limits<int>::max()};
 
   // process selection
   int _current {-1};

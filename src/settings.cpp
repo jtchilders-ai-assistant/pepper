@@ -378,6 +378,8 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
             std::copy(specs.begin(), specs.end(),
                       std::back_inserter(process_specs));
           }
+          else if (key == "n_max_quark_pairs")
+            n_max_quark_pairs = std::stoi(value);
           else if (key == "batch_size")
             batch_size = std::stoi(value);
           else if (key == "n_batches")

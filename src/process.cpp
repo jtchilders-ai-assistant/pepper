@@ -23,6 +23,7 @@ namespace fs = std::filesystem;
 
 Process::Process(Settings& s, const SM_parameters& sm)
     : max_eps {s.max_eps},
+      n_max_quark_pairs {s.n_max_quark_pairs},
       should_write_cached_results {s.phase_space.write_cached_results},
       dummy_averaging_factors_enabled {s.dummy_averaging_factors_enabled},
       dummy_symmetry_factors_enabled {s.dummy_symmetry_factors_enabled}
@@ -49,6 +50,8 @@ Process::Process(Settings& s, const SM_parameters& sm)
     if (is_partonic_spec) {
       // treat this as a partonic channel
       Flavour_process_spec flav_proc_spec {spec};
+      if (!is_process_with_particles_valid(flav_proc_spec))
+        continue;
       if (!procs.empty())
         _uid.push_back(',');
       add_flavour_process(s, flav_proc_spec);
@@ -302,6 +305,8 @@ void Process::add_processes_from_file_spec(const Settings& s, std::string spec)
     int flavour_process_index = std::stoi(line.substr(0, delim_pos));
     const std::string proc_str {line.substr(delim_pos + 1)};
     const Flavour_process_spec flav_proc_spec {proc_str};
+    if (!is_process_with_particles_valid(flav_proc_spec))
+      continue;
     if (flavour_process_index != current_flavour_process_index) {
       // add new flavour process
       add_flavour_process(s, flav_proc_spec);
@@ -325,6 +330,12 @@ void Process::add_flavour_process(const Settings& s,
   perms.emplace_back(procs.back());
   unweighters.emplace_back();
   ps_gens.emplace_back(create_phase_space_generator(s, procs.back()));
+}
+
+bool Process::is_process_with_particles_valid(
+    const Flavour_process_spec& spec) const
+{
+  return spec.n_quark_pairs() <= n_max_quark_pairs;
 }
 
 void Process::start_active_helicity_optimisation()
