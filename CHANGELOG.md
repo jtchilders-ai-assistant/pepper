@@ -13,6 +13,8 @@ as suggested in [Common Changelog](https://common-changelog.org).
 
 - Add utility pepper-h5show tool to inspect LHEH5 files
   ([!173](https://gitlab.com/spice-mc/pepper/-/merge_requests/173))
+- Add `n_max_quark_pairs` setting
+  ([93eb6a5d](https://gitlab.com/spice-mc/pepper/-/commit/93eb6a5d2edbf2778f19f34ac35e8e5afc0e6929))
 
 ### Fixed
 
@@ -21,6 +23,8 @@ as suggested in [Common Changelog](https://common-changelog.org).
   ([5745f4d3](https://gitlab.com/spice-mc/pepper/-/commit/5745f4d3f92ce591bd20b88b0db1c007baf346a3))
 - Fix process file vs. flavour spec heuristics
   ([!171](https://gitlab.com/spice-mc/pepper/-/merge_requests/171))
+- Update process setting documentation in defaults.ini example
+  ([069c91c7](https://gitlab.com/spice-mc/pepper/-/commit/069c91c70b4fe19555ab69be1a5824e5fa19d936))
 
 ### Changed
 
