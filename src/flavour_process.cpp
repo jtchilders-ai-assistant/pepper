@@ -1,5 +1,5 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
+// Copyright (C) 2023-2025 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
@@ -7,70 +7,31 @@
 
 #include "pepper/config.h"
 
+#include "flavour_process_spec.h"
 #include "helicity_configurations.h"
 #include "math.h"
 #include "print.h"
-#include "settings.h"
-#include "utilities.h"
 #include <cassert>
-#include <iterator>
-#include <sstream>
 #include <vector>
 
 using Pepper::Helicity_treatment;
 
-Flavour_process::Flavour_process(const std::string& proc_str)
+Flavour_process::Flavour_process(const Flavour_process_spec& spec)
+    : n {spec.n()},
+      _n_gluons {spec.n_gluons()},
+      _n_photons {spec.n_photons()},
+      _n_quark_pairs {spec.n_quark_pairs()},
+      _n_lepton_pairs {spec.n_lepton_pairs()}
 {
-  parse_proc_string(proc_str);
+  add_flavour_channel(spec);
   init_default_selection_weights();
 }
 
-void Flavour_process::add_flavour_channel(std::string proc_str)
+void Flavour_process::add_flavour_channel(const Flavour_process_spec& spec)
 {
-  // The user can use double underscores instead of an arrow.
-  replace_all(proc_str, "__", " -> ");
-
-  // The user can use underscores or whitespace between tokens.
-  replace_all(proc_str, "_", " ");
-
-  // Extract tokens from the process string.
-  std::istringstream process_iss {proc_str};
-  std::vector<std::string> proc_tokens {
-      std::istream_iterator<std::string> {process_iss},
-      std::istream_iterator<std::string> {}};
-  proc_tokens.erase(std::find(proc_tokens.begin(), proc_tokens.end(), "->"));
-
-  // Translate into particle IDs.
-  std::transform(
-      proc_tokens.begin(), proc_tokens.end(), std::back_inserter(particles),
-      [](const std::string& s) -> Ptcl_num { return particle_from_string(s); });
-
+  particles.insert(particles.end(), spec.particles().cbegin(),
+                   spec.particles().cend());
   _n_channels += 1;
-}
-
-void Flavour_process::parse_proc_string(std::string proc_str)
-{
-  add_flavour_channel(proc_str);
-
-  // Count bosons and fermion pairs.
-  n = particles.size();
-  for (int i {0}; i < n; ++i) {
-    Ptcl_num ptcl = particle_all_outgoing(i);
-    if (ptcl == GLUON) {
-      _n_gluons++;
-    }
-    else if (ptcl == PHOTON) {
-      _n_photons++;
-    }
-    else if (ptcl > 0) {
-      if (is_quark(ptcl)) {
-        _n_quark_pairs++;
-      }
-      else if (is_lepton(ptcl)) {
-        _n_lepton_pairs++;
-      }
-    }
-  }
 }
 
 Ptcl_num Flavour_process::particle_all_outgoing(int i) const

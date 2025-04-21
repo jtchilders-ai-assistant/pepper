@@ -1,11 +1,15 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
+// Copyright (C) 2023-2025 The Pepper Collaboration
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
-#include "src/sm.h"
+#include "sm.h"
 
+#include "utilities.h"
+
+#include <algorithm>
 #include <iostream>
+#include <iterator>
 #include <sstream>
 
 
@@ -254,4 +258,28 @@ std::string particles_to_process_spec_n(const std::vector<Ptcl_num>& particles,
       s << ' ';
   }
   return s.str();
+}
+
+std::vector<Ptcl_num> process_spec_to_particles(std::string spec)
+{
+  // The user can use double underscores instead of an arrow.
+  replace_all(spec, "__", " -> ");
+
+  // The user can use underscores or whitespace between tokens.
+  replace_all(spec, "_", " ");
+
+  // Extract tokens from the process string.
+  std::istringstream process_iss {spec};
+  std::vector<std::string> proc_tokens {
+      std::istream_iterator<std::string> {process_iss},
+      std::istream_iterator<std::string> {}};
+  proc_tokens.erase(std::find(proc_tokens.begin(), proc_tokens.end(), "->"));
+
+  // Translate into particle IDs.
+  std::vector<Ptcl_num> particles;
+  particles.reserve(proc_tokens.size());
+  std::transform(
+      proc_tokens.begin(), proc_tokens.end(), std::back_inserter(particles),
+      [](const std::string& s) -> Ptcl_num { return particle_from_string(s); });
+  return particles;
 }

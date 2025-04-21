@@ -17,6 +17,7 @@
 #include <memory>
 
 struct Rng;
+class Flavour_process_spec;
 
 class Process {
 
@@ -186,7 +187,7 @@ public:
 private:
   // helpers to add processes using a file or parton process specification
   void add_processes_from_file_spec(const Settings&, std::string);
-  void add_process_from_partonic_spec(const Settings&, const std::string&);
+  void add_flavour_process(const Settings&, const Flavour_process_spec&);
 
   // process information
   std::string _uid;

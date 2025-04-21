@@ -8,6 +8,7 @@
 #include "pepper/config.h"
 
 #include "event_handle.h"
+#include "flavour_process_spec.h"
 #include "paths.h"
 #include "process_kernel.h"
 #include "rng.h"
@@ -47,7 +48,11 @@ Process::Process(Settings& s, const SM_parameters& sm)
     }
     if (is_partonic_spec) {
       // treat this as a partonic channel
-      add_process_from_partonic_spec(s, spec);
+      Flavour_process_spec flav_proc_spec {spec};
+      if (!procs.empty())
+        _uid.push_back(',');
+      add_flavour_process(s, flav_proc_spec);
+      _uid += procs.back().uid();
     }
     else {
       // treat this as a potential process file that contains groups of partonic
@@ -295,36 +300,31 @@ void Process::add_processes_from_file_spec(const Settings& s, std::string spec)
       continue;
     size_t delim_pos = line.find(',');
     int flavour_process_index = std::stoi(line.substr(0, delim_pos));
-    auto channel = line.substr(delim_pos + 1);
+    const std::string proc_str {line.substr(delim_pos + 1)};
+    const Flavour_process_spec flav_proc_spec {proc_str};
     if (flavour_process_index != current_flavour_process_index) {
       // add new flavour process
-      procs.emplace_back(channel);
-      perms.emplace_back(channel);
-      unweighters.emplace_back();
-      ps_gens.emplace_back(create_phase_space_generator(s, channel));
+      add_flavour_process(s, flav_proc_spec);
       current_flavour_process_index = flavour_process_index;
-      DEBUG("Adding flavour process ", channel);
+      DEBUG("Adding flavour process ", proc_str);
     }
     else {
       // add mapping
-      procs.back().add_flavour_channel(channel);
-      DEBUG("-> Adding flavour channel ", channel);
+      procs.back().add_flavour_channel(flav_proc_spec);
+      DEBUG("-> Adding flavour channel ", proc_str);
     }
   }
   process_file.close();
   _uid = fs::path{spec}.stem();
 }
 
-void Process::add_process_from_partonic_spec(const Settings& s,
-                                             const std::string& spec)
+void Process::add_flavour_process(const Settings& s,
+                                  const Flavour_process_spec& spec)
 {
-  if (!procs.empty())
-    _uid.push_back(',');
   procs.emplace_back(spec);
-  perms.emplace_back(spec);
+  perms.emplace_back(procs.back());
   unweighters.emplace_back();
-  ps_gens.emplace_back(create_phase_space_generator(s, spec));
-  _uid += procs.back().uid();
+  ps_gens.emplace_back(create_phase_space_generator(s, procs.back()));
 }
 
 void Process::start_active_helicity_optimisation()

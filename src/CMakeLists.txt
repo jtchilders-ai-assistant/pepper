@@ -55,6 +55,8 @@ set(PEPPER_LIB_SOURCES
   generator.h
   flavour_process.h
   flavour_process.cpp
+  flavour_process_spec.h
+  flavour_process_spec.cpp
   floating_point_comparisons.h
   helicity.cpp
   helicity.h
