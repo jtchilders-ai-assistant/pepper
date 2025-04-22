@@ -1,11 +1,16 @@
 # scripts/CMakeLists.txt
 
-# Create an executable from the script file
-add_executable(pepper-h5show pepper-h5show.cpp)
+foreach(tag h5edit h5show)
+  set(script "pepper-${tag}")
+  set(sources "pepper-${tag}.cpp")
 
-# Link libraries
-target_link_libraries(pepper-h5show PRIVATE pepper_labels)
-target_link_libraries(pepper-h5show PUBLIC HighFive)
+  # Create an executable from the script file
+  add_executable(${script} ${sources})
 
-# Install to the binary install path
-install(TARGETS pepper-h5show DESTINATION bin)
+  # Link libraries
+  target_link_libraries(${script} PRIVATE lheh5_labels)
+  target_link_libraries(${script} PUBLIC HighFive)
+
+  # Install to the binary install path
+  install(TARGETS ${script} DESTINATION bin)
+endforeach()

@@ -3,7 +3,7 @@
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
-#include "src/pepper_labels.h"
+#include "pepper/lheh5/labels.h"
 
 #include <highfive/H5File.hpp>
 #include <highfive/H5FileDriver.hpp>
@@ -108,21 +108,21 @@ int main(int argc, char** argv) {
     auto attr_keys(events.listAttributeNames());
     HighFive::Attribute a(events.getAttribute(attr_keys[0]));
     a.read(wnames);
-    const std::vector<std::string>& lhef_keys = Pepper::lhef_event_keys();
-    if (wnames.size() < lhef_keys.size()) { // sanity check
+    const std::vector<std::string>& lhef_keys = LHEH5::lhef_event_keys();
+    if (wnames.size() <= lhef_keys.size()) { // sanity check
       if (unixFriendly)  cout << endl;
       cerr << "Unexpected number of dataset labels: " << wnames.size();
-      cerr << " (expected >= " << lhef_keys.size() << ")\n";
+      cerr << " (expected > " << lhef_keys.size() << ")\n";
       return 1;
     }
-    int nweights = wnames.size() - lhef_keys.size() + 1; //< nominal included in lhef_keys
+    int nweights = wnames.size() - lhef_keys.size();
     if (unixFriendly)  cout << left << setw(wgtlabel.size()) << to_string(nweights) << "\t";
     else               cout << "\t" << wgtlabel << ": " << nweights << endl;
 
     /// Print the weight names
     if (verbose && !unixFriendly) {
       cout << "\tWeight names: " << nweights << endl;
-      for (size_t j=lhef_keys.size()-1; j < wnames.size(); ++j) {
+      for (size_t j=lhef_keys.size(); j < wnames.size(); ++j) {
         cout << "\t\t" << wnames[j] << endl;
       }
       wnames.clear();

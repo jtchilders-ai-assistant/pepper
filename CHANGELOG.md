@@ -11,8 +11,9 @@ as suggested in [Common Changelog](https://common-changelog.org).
 
 ### Added
 
-- Add utility pepper-h5show tool to inspect LHEH5 files
-  ([!173](https://gitlab.com/spice-mc/pepper/-/merge_requests/173))
+- Add utility tools pepper-h5show and pepper-h5edit to inspect, filter and shuffle LHEH5 files
+  ([!173](https://gitlab.com/spice-mc/pepper/-/merge_requests/173),
+  ([!175](https://gitlab.com/spice-mc/pepper/-/merge_requests/175))
 - Add `n_max_quark_pairs` setting
   ([93eb6a5d](https://gitlab.com/spice-mc/pepper/-/commit/93eb6a5d2edbf2778f19f34ac35e8e5afc0e6929))
 
