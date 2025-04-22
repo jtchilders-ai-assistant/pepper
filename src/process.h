@@ -14,9 +14,11 @@
 #include "permutations.h"
 #include "phase_space.h"
 #include "unweighter.h"
+#include <limits>
 #include <memory>
 
 struct Rng;
+class Flavour_process_spec;
 
 class Process {
 
@@ -184,16 +186,26 @@ public:
   double max_eps {0.001};
 
 private:
+  // helpers to add processes using a file or parton process specification
+  void add_processes_from_file_spec(const Settings&, std::string);
+  void add_flavour_process(const Settings&, const Flavour_process_spec&);
+  bool is_process_with_particles_valid(const Flavour_process_spec&) const;
+
+  // process information
   std::string _uid;
   int _n_procs {0};
   int n {0};
+  int n_max_quark_pairs {std::numeric_limits<int>::max()};
+
+  // process selection
   int _current {-1};
   int _last {-1};
   bool needs_reset {false};
-  bool should_write_cached_results {true};
-  bool dummy_averaging_factors_enabled {false};
-  bool dummy_symmetry_factors_enabled {false};
+  bool _summing_enabled {false};
+  std::vector<double> selection_weights;
 
+  // flavour process groups (in each of the following vectors,
+  // there is one entry per flavour process group)
   std::vector<Flavour_process> procs;
   std::vector<Permutations> perms;
   std::vector<Colour_summer> colour_summers;
@@ -201,17 +213,15 @@ private:
   std::vector<std::unique_ptr<Phase_space_generator>> ps_gens;
   std::vector<Unweighter> unweighters;
 
-  void add_processes_from_file_spec(const Settings&, std::string);
-  void add_process_from_partonic_spec(const Settings&, const std::string&);
-
   // optimisation
   bool should_optimise_active_helicities {true};
   bool should_optimise_event_generation {true};
   bool should_optimise_event_unweighting {true};
+  bool should_write_cached_results {true};
 
-  // summing and sampling
-  bool _summing_enabled {false};
-  std::vector<double> selection_weights;
+  // debugging
+  bool dummy_averaging_factors_enabled {false};
+  bool dummy_symmetry_factors_enabled {false};
 };
 
 #endif

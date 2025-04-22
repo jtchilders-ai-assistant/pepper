@@ -10,6 +10,7 @@
 #include "cuts.h"
 #include "print.h"
 #include <filesystem>
+#include <limits>
 #include <memory>
 #include <mini/ini.h>
 #include <string>
@@ -94,6 +95,7 @@ struct Settings {
 
   // main settings
   std::vector<std::string> process_specs;
+  int n_max_quark_pairs {std::numeric_limits<int>::max()};
   long batch_size {1};
   long cpu_batch_size {-1};
   long gpu_batch_size {-1};

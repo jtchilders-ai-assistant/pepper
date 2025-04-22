@@ -28,33 +28,33 @@ if (HDF5_FOUND)
 endif()
 
 add_executable(pepper_test ${PEPPER_TEST_SOURCES})
-target_link_libraries(pepper_test PRIVATE pepperlib)
+target_link_libraries(pepper_test pepperlib)
 
 if (HDF5_FOUND)
-  target_link_libraries(pepper_test PRIVATE pepper_labels)
+  target_link_libraries(pepper_test pepper_labels)
 endif()
 
 
-target_link_libraries(pepper_test PUBLIC Kokkos::kokkos)
+target_link_libraries(pepper_test Kokkos::kokkos)
 
 if (Filesystem_FOUND)
-  target_link_libraries(pepper_test PUBLIC std::filesystem)
+  target_link_libraries(pepper_test std::filesystem)
 endif()
 
 if (HepMC3_FOUND)
-  target_link_libraries(pepper_test PUBLIC ${HEPMC3_LIBRARIES})
+  target_link_libraries(pepper_test ${HEPMC3_LIBRARIES})
 endif()
 
 if (MPI_FOUND)
-  target_link_libraries(pepper_test PUBLIC MPI::MPI_CXX)
+  target_link_libraries(pepper_test MPI::MPI_CXX)
 endif()
 
 if (Chili_FOUND)
-  target_link_libraries(pepper_test PUBLIC Chili::Chili)
+  target_link_libraries(pepper_test Chili::Chili)
 endif()
 
 if (LHAPDF_FOUND)
-  target_link_libraries(pepper_test PUBLIC LHAPDF::lhapdf)
+  target_link_libraries(pepper_test LHAPDF::lhapdf)
 endif()
 
 add_test(NAME pepper_test COMMAND pepper_test)

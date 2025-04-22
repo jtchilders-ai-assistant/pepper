@@ -88,6 +88,7 @@ using Ptcl_num = int;
 Ptcl_num particle_from_string(const std::string&);
 std::string string_from_particle(Ptcl_num);
 std::string particles_to_process_spec_n(const std::vector<Ptcl_num>&, int n);
+std::vector<Ptcl_num> process_spec_to_particles(std::string spec);
 
 // Technical (pseudo-)particle codes
 // Only non-zero numbers are used by the Monte-Carlo numbering scheme,
