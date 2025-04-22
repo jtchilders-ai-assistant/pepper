@@ -31,7 +31,7 @@ add_executable(pepper_test ${PEPPER_TEST_SOURCES})
 target_link_libraries(pepper_test pepperlib)
 
 if (HDF5_FOUND)
-  target_link_libraries(pepper_test pepper_labels)
+  target_link_libraries(pepper_test lheh5_labels)
 endif()
 
 

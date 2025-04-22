@@ -49,6 +49,11 @@ if (HDF5_FOUND)
            ${CMAKE_CURRENT_SOURCE_DIR}/check_h5show.py
            $<TARGET_FILE:pepper-h5show>
   )
+  add_test(NAME h5edit
+           COMMAND ${Python3_EXECUTABLE}
+           ${CMAKE_CURRENT_SOURCE_DIR}/check_h5edit.py
+           $<TARGET_FILE:pepper-h5edit>
+  )
 endif()
 
 set_tests_properties(${PEPPER_SYSTEM_TESTS}

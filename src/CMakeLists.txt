@@ -155,6 +155,9 @@ if (HDF5_FOUND)
     hdf5_writer.h
     hdf5_phase_space_reader.cpp
     hdf5_phase_space_reader.h
+    ../include/pepper/lheh5/utils.h
+    ../include/pepper/lheh5/reader.h
+    ../include/pepper/lheh5/writer.h
   )
 endif()
 
@@ -198,8 +201,8 @@ if (Filesystem_FOUND)
 endif()
 
 if (HDF5_FOUND)
-  add_library(pepper_labels STATIC pepper_labels.h pepper_labels.cpp)
-  target_link_libraries(pepperlib PRIVATE pepper_labels)
+  add_library(lheh5_labels STATIC ../include/pepper/lheh5/labels.h lheh5_labels.cpp)
+  target_link_libraries(pepperlib PRIVATE lheh5_labels)
   target_link_libraries(pepperlib PUBLIC HighFive)
 endif()
 
@@ -227,7 +230,7 @@ install(TARGETS pepperlib EXPORT PepperTargets
   INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 
 if (HDF5_FOUND)
-  install(TARGETS pepper_labels EXPORT PepperTargets
+  install(TARGETS lheh5_labels EXPORT PepperTargets
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 endif()
