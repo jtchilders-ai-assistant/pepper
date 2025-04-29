@@ -156,6 +156,7 @@ private:
     ar(ini_path,
        // main settings
        process_specs,
+       n_max_quark_pairs,
        batch_size,
        n_batches,
        helicity_settings,
