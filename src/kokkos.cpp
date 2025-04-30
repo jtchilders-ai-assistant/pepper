@@ -15,10 +15,7 @@ void initialise_and_register_finalise(const Settings& s, int& argc, char* argv[]
   // determine the device ID selected by the user
   // and make it available to Kokkos
   if (s.device_id != -1) {
-    set_environment_variable(
-        "KOKKOS_DEVICE_ID",
-        std::to_string(s.device_id +
-                       Mpi::rank() * s.device_id_increment_with_mpi_rank));
+    set_environment_variable("KOKKOS_DEVICE_ID", std::to_string(s.device_id));
   }
   // determine if --kokkos-help is available,
   // as we should exit after Kokkos displays its help

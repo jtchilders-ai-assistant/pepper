@@ -104,7 +104,6 @@ struct Settings {
   Msg::Colourfulness msg_colourfulness {Msg::colourfulness};
   Msg::Verbosity msg_verbosity {Msg::verbosity};
   int device_id {-1};
-  int device_id_increment_with_mpi_rank {0};
   int seed_offset {0};
   std::string scale2_spec {"m_Z^2"};
   double fixed_alpha_s {-1.0}; /// "-1.0" -> dynamically set using LHAPDF
@@ -147,6 +146,7 @@ struct Settings {
 
 private:
   void mpi_sync();
+  void resolve_mpi_rank_dependent_settings();
   // we keep serialize() private, because it does not serialize its mINI
   // members; we only intend to use serialize to MPI sync the resolved
   // settings, so it is not necessary to serialize members that are only used
@@ -163,8 +163,7 @@ private:
        helicity_settings,
        msg_colourfulness,
        msg_verbosity,
-       device_id,
-       device_id_increment_with_mpi_rank,
+       device_id_spec,
        seed_offset,
        scale2_spec,
        fixed_alpha_s,
@@ -200,6 +199,7 @@ private:
     );
   }
 
+  std::string device_id_spec {"-1"};
   std::shared_ptr<mINI::INIFile> ini_file;
   mINI::INIStructure ini_structure;
   bool _did_read_from_stdin {false};

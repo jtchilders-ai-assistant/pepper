@@ -45,7 +45,7 @@ Settings::Settings()
     data_path = fs::path {PEPPER_BUILD_DATADIR};
   }
   data_path = get_environment_variable("PEPPER_DATA_PATH", data_path);
-  device_id = std::stoi(get_environment_variable("PEPPER_DEVICE_ID", "-1"));
+  device_id_spec = get_environment_variable("PEPPER_DEVICE_ID", "-1");
 }
 
 void Settings::read(int argc, char** argv, const std::string& argprefix)
@@ -268,7 +268,7 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
       print_help_and_exit_with_error(parser);
     }
     if (auto fn = parser.present("--device-id")) {
-      ini_structure["main"]["device_id"] = *fn;
+      ini_structure["main"]["device_id_spec"] = *fn;
     }
     if (auto fn = parser.present("--seed")) {
       ini_structure["main"]["seed"] = *fn;
@@ -389,9 +389,7 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
           else if (key == "color")
             msg_colourfulness = Msg::to_colourfulness(value);
           else if (key == "device_id" || key == "device")
-            device_id = std::stoi(value);
-          else if (key == "device_id_increment_with_mpi_rank")
-            device_id_increment_with_mpi_rank = std::stoi(value);
+            device_id_spec = value;
           else if (key == "seed")
             seed_offset = std::stoi(value);
           else if (key == "collision_energy") {
@@ -589,6 +587,7 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
   }
   Mpi::exit_barrier();
   mpi_sync();
+  resolve_mpi_rank_dependent_settings();
 }
 
 void Settings::write_resolved_settings()
@@ -636,4 +635,25 @@ void Settings::resolve_device_specific_settings()
 void Settings::mpi_sync()
 {
   Mpi::cast_serializable(*this);
+}
+
+void Settings::resolve_mpi_rank_dependent_settings()
+{
+  // evaluate device_id_spec to determine device_id,
+  // which, depending on the format given by the user,
+  // can depend on the MPI rank
+  std::vector<std::string> components {split(device_id_spec, ':')};
+  switch (components.size()) {
+  case 1:
+    // the user wants to use the default behaviour ("-1") or an explicit
+    // constant device ID (any non-negative integer)
+    device_id = std::stoi(components[0]);
+    break;
+  case 2:
+  case 3:
+    const int increment {components.size() == 3 ? std::stoi(components[2]) : 1};
+    device_id = std::stoi(components[0]) +
+                (Mpi::rank() * increment) % std::stoi(components[1]);
+    break;
+  }
 }
