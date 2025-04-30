@@ -191,6 +191,8 @@ void check_points(
     Settings s {_s};
     s.process_specs = split(proc_results_pair.first, ',');
     Generator gen {s, _sm};
+    DOCTEST_REQUIRE_EQ(gen.process_group().n_procs(), 1);
+    DOCTEST_REQUIRE_EQ(gen.process_group()[0].n_channels(), 1);
     for (size_t i {0}; i < phase_space_points.size(); i++) {
       if (proc_results_pair.second.size() <= i)
         break;
