@@ -146,6 +146,7 @@ struct Settings {
 
 private:
   void mpi_sync();
+  void resolve_mpi_rank_dependent_settings();
   // we keep serialize() private, because it does not serialize its mINI
   // members; we only intend to use serialize to MPI sync the resolved
   // settings, so it is not necessary to serialize members that are only used
@@ -156,12 +157,13 @@ private:
     ar(ini_path,
        // main settings
        process_specs,
+       n_max_quark_pairs,
        batch_size,
        n_batches,
        helicity_settings,
        msg_colourfulness,
        msg_verbosity,
-       device_id,
+       device_id_spec,
        seed_offset,
        scale2_spec,
        fixed_alpha_s,
@@ -197,6 +199,7 @@ private:
     );
   }
 
+  std::string device_id_spec {"-1"};
   std::shared_ptr<mINI::INIFile> ini_file;
   mINI::INIStructure ini_structure;
   bool _did_read_from_stdin {false};

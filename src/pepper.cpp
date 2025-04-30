@@ -13,7 +13,6 @@
 #include "print.h"
 #include "run_statistics.h"
 #include "settings.h"
-#include "system.h"
 #include "timing.h"
 
 Settings base_settings;
@@ -197,10 +196,7 @@ void Pepper::initialize(Initialization_settings& init_settings)
   // "--pepper-help") and an input file if present
   s.read(init_settings.argc(), init_settings.argv(), "pepper");
   Msg::configure(s);
-  if (s.device_id != -1) {
-    set_environment_variable("KOKKOS_DEVICE_ID", std::to_string(s.device_id));
-  }
-  Pepper_kokkos::initialise_and_register_finalise(init_settings.argc(),
+  Pepper_kokkos::initialise_and_register_finalise(s, init_settings.argc(),
                                                   init_settings.argv());
   s.resolve_device_specific_settings();
 

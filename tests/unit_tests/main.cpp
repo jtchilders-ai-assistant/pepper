@@ -1,9 +1,13 @@
+// This file is part of the portable parton-level event generator Pepper.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Please respect the MCnet academic usage guidelines, see GUIDELINES.
+
 #define DOCTEST_CONFIG_IMPLEMENT
 #define DOCTEST_CONFIG_NO_UNPREFIXED_OPTIONS
 #include "tests.h"
 #include "src/kokkos.h"
 #include "src/mpi.h"
-#include "src/system.h"
 
 // Cf.
 // https://github.com/doctest/doctest/blob/master/doc/markdown/commandline.md
@@ -31,11 +35,7 @@ int main(int argc, char** argv)
   settings.process_specs = {"d u -> d u"};
   settings.read(args.argc(), args.argv());
   Msg::configure(settings);
-  if (settings.device_id != -1) {
-    set_environment_variable("KOKKOS_DEVICE_ID",
-                             std::to_string(settings.device_id));
-  }
-  Pepper_kokkos::initialise_and_register_finalise(argc, argv);
+  Pepper_kokkos::initialise_and_register_finalise(settings, argc, argv);
   settings.resolve_device_specific_settings();
   const int result {context.run()};
   return result;

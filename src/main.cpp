@@ -14,7 +14,6 @@
 #include "run_statistics.h"
 #include "settings.h"
 #include "sm.h"
-#include "system.h"
 #include "timing.h"
 #include <cstdlib>
 #include <fstream>
@@ -66,10 +65,7 @@ int main(int argc, char* argv[])
   Settings s;
   s.read(argc, argv);
   Msg::configure(s);
-  if (s.device_id != -1) {
-    set_environment_variable("KOKKOS_DEVICE_ID", std::to_string(s.device_id));
-  }
-  Pepper_kokkos::initialise_and_register_finalise(argc, argv);
+  Pepper_kokkos::initialise_and_register_finalise(s, argc, argv);
   s.resolve_device_specific_settings();
 
   if (Mpi::is_main_rank())
