@@ -198,7 +198,10 @@ void Pepper::initialize(Initialization_settings& init_settings)
   s.read(init_settings.argc(), init_settings.argv(), "pepper");
   Msg::configure(s);
   if (s.device_id != -1) {
-    set_environment_variable("KOKKOS_DEVICE_ID", std::to_string(s.device_id));
+    set_environment_variable(
+        "KOKKOS_DEVICE_ID",
+        std::to_string(s.device_id +
+                       Mpi::rank() * s.device_id_increment_with_mpi_rank));
   }
   Pepper_kokkos::initialise_and_register_finalise(init_settings.argc(),
                                                   init_settings.argv());

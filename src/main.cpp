@@ -67,7 +67,10 @@ int main(int argc, char* argv[])
   s.read(argc, argv);
   Msg::configure(s);
   if (s.device_id != -1) {
-    set_environment_variable("KOKKOS_DEVICE_ID", std::to_string(s.device_id));
+    set_environment_variable(
+        "KOKKOS_DEVICE_ID",
+        std::to_string(s.device_id +
+                       Mpi::rank() * s.device_id_increment_with_mpi_rank));
   }
   Pepper_kokkos::initialise_and_register_finalise(argc, argv);
   s.resolve_device_specific_settings();

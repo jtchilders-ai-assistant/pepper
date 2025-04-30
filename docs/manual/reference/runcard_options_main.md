@@ -36,6 +36,11 @@ Available options are:
   - Options: `automatic`, `always`, `never`
 - `device_id`: The device ID when running on machines equipped with multiple CUDA devices.
   - Default: `-1`
+- `device_id_increment_with_mpi_rank`: If MPI is used, the `device_id`
+  is incremented by this number times the MPI rank
+  (starting with the main rank at zero).
+  - Default: `0`
+  int device_id_increment_with_mpi_rank {0};
 - `seed`: The random seed used in the simulation.
   (Or rather, the offset from the internally used default random seed.)
   - Default: `0`

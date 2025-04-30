@@ -390,6 +390,8 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
             msg_colourfulness = Msg::to_colourfulness(value);
           else if (key == "device_id" || key == "device")
             device_id = std::stoi(value);
+          else if (key == "device_id_increment_with_mpi_rank")
+            device_id_increment_with_mpi_rank = std::stoi(value);
           else if (key == "seed")
             seed_offset = std::stoi(value);
           else if (key == "collision_energy") {
