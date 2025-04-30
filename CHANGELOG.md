@@ -16,6 +16,10 @@ as suggested in [Common Changelog](https://common-changelog.org).
   ([!175](https://gitlab.com/spice-mc/pepper/-/merge_requests/175))
 - Add `n_max_quark_pairs` setting
   ([93eb6a5d](https://gitlab.com/spice-mc/pepper/-/commit/93eb6a5d2edbf2778f19f34ac35e8e5afc0e6929))
+- Add new "a:b:c" format for `device_id`, where "a", "b" and "c" are non-negative integers.
+  The resolved device identifier is then evaluated as $a + (rank\_id * c) % b$,
+  where "rank\_id" is the MPI rank number.
+  ([!178](https://gitlab.com/spice-mc/pepper/-/merge_requests/178))
 
 ### Fixed
 
