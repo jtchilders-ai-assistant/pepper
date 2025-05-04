@@ -71,7 +71,9 @@ void fill_grids_kernel(const event_data& evt,
                       const pxi_type& p_xi, const pd_type& p_d,
                       const phit_type& p_hit, const int& m_nd, const int& m_dim) {
 
-  const double w = evt.me2(i)*evt.w(i)*evt.ps_bias(i);
+  double w {0.0};
+  if(evt.w(i) != 0.0)
+    w = evt.me2(i)*evt.w(i)*evt.ps_bias(i);
   double v2=w*w;
   for (int j=0;j<m_dim;j++) {
     size_t l(0), r(m_nd-1), c((l+r)/2);

@@ -80,7 +80,7 @@ Event_handle::~Event_handle()
 void Event_handle::pull_nonzero_events_from_device() {
   Kokkos::Profiling::pushRegion(__func__);
   // zero out host side arrays
-  detail::configure_momentum_storage(h);
+  // detail::configure_momentum_storage(h);
 
   Timer timer;
 

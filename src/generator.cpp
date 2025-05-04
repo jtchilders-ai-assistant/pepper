@@ -451,7 +451,9 @@ void Generator::setup_and_optimise_event_unweighting()
         evt.pull_biases_from_device();
 
         for (int i {0}; i < batch_size; ++i) {
-          const double w {evt.h.w(i) * evt.h.me2(i) * evt.h.ps_bias(i)};
+	  double w {0.0};
+	  if (evt.h.w(i) != 0.0)
+	    w = evt.h.w(i) * evt.h.me2(i) * evt.h.ps_bias(i);
           if (n_iter >= 0) {
             // update running Monte-Carlo sums and fill weight histogram
             // TODO: Use w (= phase space weight * me2) instead of w (= phase
