@@ -159,6 +159,8 @@ private:
        process_specs,
        n_max_quark_pairs,
        batch_size,
+       cpu_batch_size,
+       gpu_batch_size,
        n_batches,
        helicity_settings,
        msg_colourfulness,
