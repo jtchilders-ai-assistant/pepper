@@ -13,7 +13,7 @@
 namespace Pepper {
 
 struct Vec4 : std::array<double, 4> {
-  Vec4() : std::array<double, 4> {} {};
+  Vec4() : array {} {} // LCOV_EXCL_LINE
   Vec4(double e, double px, double py, double pz)
       : std::array<double, 4> {e, px, py, pz}
   {
