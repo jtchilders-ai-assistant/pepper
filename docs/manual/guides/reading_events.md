@@ -20,10 +20,23 @@ input_path = events.hdf5
 Pepper must be configured with HDF5 support to enable this feature.
 ```
 
-Currently, Pepper supports reading in random numbers and phase-space weights.
+Currently, Pepper supports reading in random numbers
+(using the optional data set `randomNumbers`)
+and phase-space weights
+(using the optional data set `weights`).
 The random numbers that can thus be injected
 are currently only used for selecting the phase-space point
 and for selecting the helicity configuration when sampling helicities.
+
+```{warning}
+All input random numbers $r$ must satisfy $0 \leq r < 1.0$.
+Please make sure that only floating-point random numbers
+satisfying this condition are present in the `randomNumber` data set.
+In particular, do not be tempted to directly pass a random integer *index*
+for the helicity configuration.
+Instead, pass the corresponding floating-point random value $r$.
+```
+
 For details, see `examples/external-random-numbers-and-weights`,
 which includes a simple example python script `generate_input_datasets.py`
 to generate an nput HDF5 file,
