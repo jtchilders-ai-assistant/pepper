@@ -105,6 +105,18 @@ void Event_reader::initialise()
         r_range.n, static_cast<size_t>(n_random_numbers_per_event)};
     r_data.select(eoffsets, ecounts).read(random_numbers, transfer_props);
     _has_random_numbers = true;
+    // validate
+    for (const auto& row : random_numbers) {
+      if (!std::all_of(row.cbegin(), row.cend(),
+                       [](double r) { return r >= 0.0 && r < 1.0; })) {
+        ERROR("All input random numbers r must satisfy 0 <= r < 1.0."
+              " Please make sure that only floating-point random numbers"
+              " satisfying this condition are present"
+              " in the randomNumber data set of your event input file \"",
+              path, "\".");
+        std::exit(1);
+      }
+    }
   }
 
   if (file->exist("weights")) {
@@ -141,12 +153,11 @@ void Event_reader::validate(int n_batches, const Event_handle& evt,
   validate_n_events(n_batches, evt.h.batch_size);
   validate_n_phase_space_random_numbers(evt.h.n_phase_space_random_numbers);
   validate_proc(proc);
-#else
+#endif
   (void)n_batches;
   (void)evt;
   (void)proc;
   (void)hel_treatment;
-#endif
 }
 
 #if HDF5_FOUND
