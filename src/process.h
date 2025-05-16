@@ -33,6 +33,7 @@ public:
   // selection weights
   void set_selection_weights_from_means();
   void set_selection_weights_from_variances();
+  void enforce_minimum_selection_weight(double);
   void set_selection_weights_from_weight_maxima();
   void set_selection_weights_from_stream(std::istream&);
   void write_selection_weights_to_stream(std::ostream&);
