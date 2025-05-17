@@ -409,6 +409,10 @@ void Generator::setup_and_optimise_event_unweighting()
   double n_nonzero_min {ps_settings.integration.n_nonzero_min};
   n_nonzero_min = rescaled_n_nonzero_min(n_nonzero_min);
 
+  // we want at least one batch for each subprocess in each iteration
+  proc.enforce_minimum_selection_weight(
+      batch_size * proc.survey_data.phasespace_efficiency / n_nonzero_min);
+
   // aliases to the full and per-iteration Monte-Carlo results
   const MC_result& result {proc.survey_data.result};
   const MC_result& iter_result {proc.survey_data.iter_result};

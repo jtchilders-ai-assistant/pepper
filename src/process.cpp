@@ -652,6 +652,34 @@ void Process::set_selection_weights_from_variances()
   }
 }
 
+void Process::enforce_minimum_selection_weight(double min)
+{
+  // check how many weights are below min and calculate their sum
+  int n_below {0};
+  double w_below {0.0};
+  for (int i {0}; i < _n_procs; ++i) {
+    if (selection_weights[i] < min) {
+      ++n_below;
+      w_below += selection_weights[i];
+    }
+  }
+  if (n_below == 0)
+    return;
+  // now set all weights below min to min, and scale the others to compensate
+  const double scale_factor {(1.0 - n_below * min) / (1.0 - w_below)};
+  for (int i {0}; i < _n_procs; ++i) {
+    if (selection_weights[i] < min) {
+      selection_weights[i] = min;
+    }
+    else {
+      selection_weights[i] *= scale_factor;
+    }
+  }
+  VERBOSE("Enforced minimum selection weight ", min, " for ", n_below,
+          " distinct flavour configurations, rescaled others by ",
+          scale_factor);
+}
+
 void Process::set_selection_weights_from_weight_maxima()
 {
   const auto& partial_max_weights {survey_data.partial_max_weights};
