@@ -61,8 +61,8 @@ struct Phase_space_settings {
   std::string cache_path {"pepper_cache"};
   bool integration_info_output_enabled {false};
   bool helicity_integrator_enabled {true};
-  Warmup_settings optimisation {7, 5e3, 1.44};
-  Warmup_settings integration {3, 45e3, 1.0};
+  Warmup_settings optimisation {15, 1e4, 1.0};
+  Warmup_settings integration {3, 5e4, 1.0};
 
   std::string bias {"None"};
 
