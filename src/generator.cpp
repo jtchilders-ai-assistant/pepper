@@ -680,6 +680,7 @@ MC_result Generator::generate_batches(int n_batches)
           evt.pull_scales_from_device();
           evt.pull_alpha_s_from_device();
           evt.pull_flavour_channels();
+	  evt.pull_ps_bias_from_device();
           if (event_writer->prints_leading_colour_information()) {
             evt.pull_active_lc_conf_from_device();
           }
