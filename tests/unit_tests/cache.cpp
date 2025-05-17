@@ -89,5 +89,7 @@ DOCTEST_TEST_CASE("cache test (Basic Chili)")
   Settings s {settings};
   s.phase_space.generator = "Basic Chili";
   s.phase_space.optimisation.n_iter = 3;
+  s.phase_space.optimisation.n_nonzero_min = 5e3;
+  s.phase_space.optimisation.n_nonzero_min_growth_factor = 1.44;
   run_cache_test(s);
 }
