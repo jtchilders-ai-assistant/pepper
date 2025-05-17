@@ -36,7 +36,7 @@ struct Phase_space_settings {
     bool disabled {false};
     int n_bins_start {100};
     int n_bins_max {100};
-    double alpha {1.0};
+    double alpha {0.8};
     template <class Archive> void serialize(Archive& ar)
     {
       ar(disabled, n_bins_start, n_bins_max, alpha);
