@@ -30,6 +30,9 @@ as suggested in [Common Changelog](https://common-changelog.org).
   ([!171](https://gitlab.com/spice-mc/pepper/-/merge_requests/171))
 - Update process setting documentation in defaults.ini example
   ([069c91c7](https://gitlab.com/spice-mc/pepper/-/commit/069c91c70b4fe19555ab69be1a5824e5fa19d936))
+- Add missing device-specific batch size MPI sync,
+  which otherwise defaulted to 1 for all MPI ranks other than main
+  ([!181](https://gitlab.com/spice-mc/pepper/-/merge_requests/181))
 
 ### Changed
 
@@ -37,6 +40,29 @@ as suggested in [Common Changelog](https://common-changelog.org).
   keys are now called "properties". Previously the attribute container for the
   dataset "events" was also called "events".
   ([!173](https://gitlab.com/spice-mc/pepper/-/merge_requests/173))
+- Enforce a minimum selection weight for distinct flavour processes
+  during the event unweighting optimisation. This makes sure
+  that less additional iterations are needed to find results
+  for all distint flavour processes.
+  ([!188](https://gitlab.com/spice-mc/pepper/-/merge_requests/188))
+- Change VEGAS dampening factor ("alpha") default from 1.0 to 0.8
+  to improve its numerical stability
+  ([!188](https://gitlab.com/spice-mc/pepper/-/merge_requests/188))
+- Change integration defaults to the following new values:
+  ```ini
+  [phase_space.optimisation]
+  n_iter = 15
+  n_nonzero_min = 10000
+  n_nonzero_min_growth_factor = 1
+
+  [phase_space.integration]
+  n_iter = 3
+  n_nonzero_min = 50000
+  n_nonzero_min_growth_factor = 1
+  ```
+  Before, a growth factor was used during optimisation,
+  but the benefit was not clear.
+  ([!188](https://gitlab.com/spice-mc/pepper/-/merge_requests/188))
 
 ## [1.3.0-kokkos] [1.3.0-native] - 2025-03-28
 
@@ -474,7 +500,7 @@ of the initial state.
 
 [Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.3.0-kokkos...main
 [1.3.0-kokkos]: https://gitlab.com/spice-mc/pepper/-/compare/1.2.0-kokkos...1.3.0-kokkos
-[1.2.0-native]: https://gitlab.com/spice-mc/pepper/-/compare/1.2.0-native...1.3.0-native
+[1.3.0-native]: https://gitlab.com/spice-mc/pepper/-/compare/1.2.0-native...1.3.0-native
 [1.2.0-kokkos]: https://gitlab.com/spice-mc/pepper/-/compare/1.1.1-kokkos...1.2.0-kokkos
 [1.2.0-native]: https://gitlab.com/spice-mc/pepper/-/compare/1.1.1-native...1.2.0-native
 [1.1.1-kokkos]: https://gitlab.com/spice-mc/pepper/-/compare/1.1.0-kokkos...1.1.1-kokkos

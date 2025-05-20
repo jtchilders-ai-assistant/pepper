@@ -36,7 +36,7 @@ struct Phase_space_settings {
     bool disabled {false};
     int n_bins_start {100};
     int n_bins_max {100};
-    double alpha {1.0};
+    double alpha {0.8};
     template <class Archive> void serialize(Archive& ar)
     {
       ar(disabled, n_bins_start, n_bins_max, alpha);
@@ -61,8 +61,8 @@ struct Phase_space_settings {
   std::string cache_path {"pepper_cache"};
   bool integration_info_output_enabled {false};
   bool helicity_integrator_enabled {true};
-  Warmup_settings optimisation {7, 5e3, 1.44};
-  Warmup_settings integration {3, 45e3, 1.0};
+  Warmup_settings optimisation {15, 1e4, 1.0};
+  Warmup_settings integration {3, 5e4, 1.0};
 
   std::string bias {"None"};
 
@@ -159,6 +159,8 @@ private:
        process_specs,
        n_max_quark_pairs,
        batch_size,
+       cpu_batch_size,
+       gpu_batch_size,
        n_batches,
        helicity_settings,
        msg_colourfulness,

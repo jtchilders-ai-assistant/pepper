@@ -152,6 +152,11 @@ build-coverage:
   variables:
     BUILD_NAME: "coverage"
     COVERAGE: -DPEPPER_ENABLE_COVERAGE=1 -DPEPPER_ENABLE_INTEGRATION=0
+  artifacts:
+    paths:
+      - build/tests/coverage.info
+      - build/tests/coverage.json
+      - build/tests/html
 
 
 # Same, but on a macOS runner
