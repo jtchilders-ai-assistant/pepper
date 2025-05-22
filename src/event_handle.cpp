@@ -79,26 +79,33 @@ Event_handle::~Event_handle()
 
 void Event_handle::pull_nonzero_events_from_device() {
   Kokkos::Profiling::pushRegion(__func__);
-  // zero out host side arrays
-  // detail::configure_momentum_storage(h);
-
   Timer timer;
 
   // 1. count number of non-zero MEs
   int num_nonzero = n_nonzero();
 
-  // 2. Create Device-side buffers that are sized to the number of non-zero MEs.
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_me2(Kokkos::ViewAllocateWithoutInitializing("buffer_me2"),num_nonzero);
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_mu2(Kokkos::ViewAllocateWithoutInitializing("buffer_mu2"),num_nonzero);
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_w(Kokkos::ViewAllocateWithoutInitializing("buffer_w"),num_nonzero);
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_alpha_s(Kokkos::ViewAllocateWithoutInitializing("buffer_alpha_s"),num_nonzero);
-  Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_active_lc_conf_idx(Kokkos::ViewAllocateWithoutInitializing("buffer_active_lc_conf_idx"),num_nonzero);
-  Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_flav_channels(Kokkos::ViewAllocateWithoutInitializing("buffer_flav_channels"),num_nonzero);
+  // Alias for default execution space layout
+  using ExecSpaceLayout = Kokkos::DefaultExecutionSpace::array_layout;
 
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_e(Kokkos::ViewAllocateWithoutInitializing("buffer_e"),num_nonzero,h.e.extent(1));
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_px(Kokkos::ViewAllocateWithoutInitializing("buffer_px"),num_nonzero,h.px.extent(1));
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_py(Kokkos::ViewAllocateWithoutInitializing("buffer_py"),num_nonzero,h.py.extent(1));
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_pz(Kokkos::ViewAllocateWithoutInitializing("buffer_pz"),num_nonzero,h.pz.extent(1));
+  // Type aliases for views
+  using View1D_Double = Kokkos::View<double*, ExecSpaceLayout>;
+  using View1D_Int    = Kokkos::View<int*, ExecSpaceLayout>;
+  using View2D_Double = Kokkos::View<double**, ExecSpaceLayout>;
+
+  // 2. Create device-side 1D buffers sized to the number of non-zero matrix elements (MEs)
+  View1D_Double d_buffer_me2(Kokkos::ViewAllocateWithoutInitializing("buffer_me2"), num_nonzero);
+  View1D_Double d_buffer_mu2(Kokkos::ViewAllocateWithoutInitializing("buffer_mu2"), num_nonzero);
+  View1D_Double d_buffer_w(Kokkos::ViewAllocateWithoutInitializing("buffer_w"), num_nonzero);
+  View1D_Double d_buffer_alpha_s(Kokkos::ViewAllocateWithoutInitializing("buffer_alpha_s"), num_nonzero);
+  View1D_Double d_buffer_ps_bias(Kokkos::ViewAllocateWithoutInitializing("buffer_ps_bias"), num_nonzero);
+  View1D_Int d_buffer_active_lc_conf_idx(Kokkos::ViewAllocateWithoutInitializing("buffer_active_lc_conf_idx"), num_nonzero);
+  View1D_Int d_buffer_flav_channels(Kokkos::ViewAllocateWithoutInitializing("buffer_flav_channels"), num_nonzero);
+
+  // 2D buffers for particle four-momentum components
+  View2D_Double d_buffer_e(Kokkos::ViewAllocateWithoutInitializing("buffer_e"), num_nonzero, h.e.extent(1));
+  View2D_Double d_buffer_px(Kokkos::ViewAllocateWithoutInitializing("buffer_px"), num_nonzero, h.px.extent(1));
+  View2D_Double d_buffer_py(Kokkos::ViewAllocateWithoutInitializing("buffer_py"), num_nonzero, h.py.extent(1));
+  View2D_Double d_buffer_pz(Kokkos::ViewAllocateWithoutInitializing("buffer_pz"), num_nonzero, h.pz.extent(1));  
 
   // 3. loop over all events, only copy non-zero into device buffer
   // counter for inside parallel reduce
@@ -115,6 +122,7 @@ void Event_handle::pull_nonzero_events_from_device() {
         d_buffer_me2(idx) = devdata.me2(i);
         d_buffer_mu2(idx) = devdata.mu2(i);
         d_buffer_alpha_s(idx) = devdata.alpha_s(i);
+	d_buffer_ps_bias(idx) = devdata.ps_bias(i);
         d_buffer_active_lc_conf_idx(idx) = devdata.active_lc_conf_idx(i);
         d_buffer_flav_channels(idx) = devdata.flav_channels(i);
         for(unsigned int j=0;j<d_buffer_e.extent(1);++j){
@@ -139,6 +147,7 @@ void Event_handle::pull_nonzero_events_from_device() {
   copy_buffer_1d<double>(d_buffer_mu2,h.mu2,num_nonzero);
   copy_buffer_1d<double>(d_buffer_w,h.w,num_nonzero);
   copy_buffer_1d<double>(d_buffer_alpha_s,h.alpha_s,num_nonzero);
+  copy_buffer_1d<double>(d_buffer_ps_bias,h.ps_bias,num_nonzero);
   copy_buffer_1d<int>(d_buffer_active_lc_conf_idx,h.active_lc_conf_idx,num_nonzero);
   copy_buffer_1d<int>(d_buffer_flav_channels,h.flav_channels,num_nonzero);
 

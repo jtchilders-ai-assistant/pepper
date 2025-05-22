@@ -327,7 +327,9 @@ void Generator::optimise_event_generation()
 
         // update running Monte-Carlo sums
         for (int i {0}; i < batch_size; ++i) {
-          const double wgt {evt.h.w(i) * evt.h.me2(i)};
+	  double wgt {0.0};
+	  if (evt.h.w(i) != 0.0)
+	    wgt = evt.h.w(i) * evt.h.me2(i) * evt.h.ps_bias(i);
 
           // add helicity
           if (n_passed != 0 &&
