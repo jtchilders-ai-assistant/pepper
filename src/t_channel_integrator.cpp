@@ -101,5 +101,6 @@ void T_channel::stop_optimisation()
 
 void T_channel::bias_phase_space(Event_handle& evt)
 {
-  biaser->fill_biasing_factor(evt);
+  if(should_bias_phase_space)
+    biaser->fill_biasing_factor(evt);
 }
