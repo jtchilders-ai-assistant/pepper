@@ -282,8 +282,6 @@ void t_channel_fill_momenta_and_weights_kernel(const event_data& evt,
   evt.x2(ii) = Kokkos::abs(-pm/2 / (e_cms / 2));
 
   evt.w(ii) *= weight;
-  evt.ps_bias(ii) = 1.0;
-
 }
 
 DEFINE_CUDA_KERNEL_NARGS_6(t_channel_fill_momenta_kernel, double, e_cms,
