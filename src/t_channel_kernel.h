@@ -282,6 +282,7 @@ void t_channel_fill_momenta_and_weights_kernel(const event_data& evt,
   evt.x2(ii) = Kokkos::abs(-pm/2 / (e_cms / 2));
 
   evt.w(ii) *= weight;
+  evt.ps_bias(ii) = 1.0;
 
 }
 
