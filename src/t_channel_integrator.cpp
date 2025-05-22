@@ -74,9 +74,6 @@ void T_channel::fill_momenta_and_weights(Event_handle& evt) const
   const auto& _type = type;
   RUN_KERNEL(t_channel_fill_momenta_and_weights_kernel, evt, _e_cms, _d_etmin, _d_ms, _d_data,
              _type,smprops);
-
-  if(should_bias_phase_space)
-    biaser->fill_biasing_factor(evt);
 }
 
 void T_channel::add_training_data(Event_handle& evt)
@@ -100,4 +97,9 @@ void T_channel::update_weights(Event_handle& evt) const
 void T_channel::stop_optimisation()
 {
   should_optimise = false;
+}
+
+void T_channel::bias_phase_space(Event_handle& evt)
+{
+  biaser->fill_biasing_factor(evt);
 }

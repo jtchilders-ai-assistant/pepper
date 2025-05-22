@@ -260,6 +260,11 @@ void Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
     chili_outlier_filter.run(_evt);
   }
   cuts.fill(_evt);
+  if (proc.ps_generator().allows_phase_space_biasing()) {
+    // Important that this happens only after the cuts have been evaluated
+    // to make sure that potential NaNs have been filtered out
+    proc.ps_generator().bias_phase_space(_evt);
+  }
   phase_space_duration += timer.elapsed();
   Kokkos::Profiling::popRegion();
 }
@@ -327,9 +332,7 @@ void Generator::optimise_event_generation()
 
         // update running Monte-Carlo sums
         for (int i {0}; i < batch_size; ++i) {
-	  double wgt {0.0};
-	  if (evt.h.w(i) != 0.0)
-	    wgt = evt.h.w(i) * evt.h.me2(i) * evt.h.ps_bias(i);
+	  const double wgt = evt.h.w(i) * evt.h.me2(i) * evt.h.ps_bias(i);
 
           // add helicity
           if (n_passed != 0 &&
@@ -457,9 +460,7 @@ void Generator::setup_and_optimise_event_unweighting()
         evt.pull_biases_from_device();
 
         for (int i {0}; i < batch_size; ++i) {
-	  double w {0.0};
-	  if (evt.h.w(i) != 0.0)
-	    w = evt.h.w(i) * evt.h.me2(i) * evt.h.ps_bias(i);
+	  const double w = evt.h.w(i) * evt.h.me2(i) * evt.h.ps_bias(i);
           if (n_iter >= 0) {
             // update running Monte-Carlo sums and fill weight histogram
             // TODO: Use w (= phase space weight * me2) instead of w (= phase
