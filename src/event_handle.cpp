@@ -166,7 +166,6 @@ void Event_handle::copy_buffer_2d(const buffer_type& dev_buffer,const host_type&
   // dev_buffer: this is the buffer where non-zero values have been copied
   // host_obj: this is the original host-side event data object
 
-  Kokkos::deep_copy(host_obj,(T)0);
   // make subview of the host-side object in to which the reduced device side buffer will be copied
   const auto reduced_host = Kokkos::subview(host_obj,Kokkos::make_pair(0,num_nonzero),Kokkos::ALL);
   // create a host-side memory-space compatible view to which the device-side buffer will be copied
