@@ -84,18 +84,16 @@ void Phase_space_generator::add_training_data(Event_handle& evt)
 
 void Phase_space_generator::stop_optimisation() { should_optimise = false; }
 
-void Phase_space_generator::bias_phase_space(Event_handle& evt)
+void Phase_space_generator::bias_phase_space(Event_handle&)
 
 {
-  (void)evt;
   ERROR("Phase-space biasing is not supported by this phase-space generator.");
   std::exit(1);
 }
 
 void Phase_space_generator::set_fixed_momenta(const std::vector<Vec4>&)
 {
-  ERROR("Fixed momenta are not supported by this phase-space generator "
-        "interface.");
+  ERROR("Fixed momenta are not supported by this phase-space generator.");
   std::exit(1);
 }
 
