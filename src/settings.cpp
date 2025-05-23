@@ -424,9 +424,9 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
           else if (key == "fixed_alpha_s") {
             fixed_alpha_s = std::stod(value);
           }
-	  else if (key == "max_overweight_xs_contribution") {
-	    max_eps = std::stod(value);
-	  }
+          else if (key == "max_overweight_xs_contribution") {
+            max_eps = std::stod(value);
+          }
         }
 
         else if (section == "main.gpu") {
@@ -495,7 +495,7 @@ void Settings::read(int argc, char** argv, const std::string& argprefix)
             phase_space.use_cached_results_if_possible = stob(value);
           else if (key == "integration_info_output_enabled")
             phase_space.integration_info_output_enabled = stob(value);
-	  else if (key == "enhance_function")
+          else if (key == "enhance_function")
             phase_space.bias = value;
         }
 
