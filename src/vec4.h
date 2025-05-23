@@ -30,7 +30,6 @@ struct Scl_vec4 : std::array<double, 4> {
   KOKKOS_INLINE_FUNCTION 
   Vec3 vec3() const { return {(*this)[1], (*this)[2], (*this)[3]}; }
 
-  KOKKOS_INLINE_FUNCTION 
   explicit operator Pepper::Vec4() const
   {
     return {(*this)[0], (*this)[1], (*this)[2], (*this)[3]};
