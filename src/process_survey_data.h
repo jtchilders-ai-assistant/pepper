@@ -12,10 +12,14 @@
  */
 struct Process_survey_data {
   MC_result result;
+  MC_result unbiased_result;
   MC_result iter_result;
+  MC_result unbiased_iter_result;
   std::vector<MC_result> partial_results;
+  std::vector<MC_result> unbiased_partial_results;
   std::vector<MC_result> partial_abs_results;
   std::vector<MC_result> partial_iter_results;
+  std::vector<MC_result> unbiased_partial_iter_results;
   std::vector<MC_result> partial_iter_abs_results;
   std::vector<double> partial_mean_abs_weights;
   std::vector<double> partial_max_weights;
@@ -32,8 +36,8 @@ struct Process_survey_data {
   void start_iteration(int n);
   void stop_iteration();
   void update_iter_stats(int i, int n_trials, int n_passed);
-  void update_iter_weights(double w);
-  void update_partial_iter_weights(int i, double w);
-  void update_partial_max_weights(int i, double w);
+  void update_iter_weights(double w, double ps_bias = 1.0);
+  void update_partial_iter_weights(int i, double w, double ps_bias = 1.0);
+  void update_partial_max_weights(int i, double w, double ps_bias = 1.0);
   void update_partial_mean_abs_weights();
 };

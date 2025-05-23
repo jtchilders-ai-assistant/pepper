@@ -176,6 +176,10 @@ public:
     means.reserve(n);
     inverse_variances.reserve(n);
   }
+  void add_observation(const MC_result& mc)
+  {
+    add_observation(mc.mean(), mc.variance());
+  }
   void add_observation(double mean, double variance)
   {
     means.push_back(mean);

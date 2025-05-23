@@ -170,7 +170,7 @@ public:
   void start_iteration();
   void stop_iteration();
   void update_iter_stats(int n_trials, int n_passed);
-  void update_iter_weights(double weight);
+  void update_iter_weights(double weight, double ps_bias = 1.0);
   void add_helicity_training_data_to_flavour_process(int,double);
   void report_run_statistics() const;
   bool training_has_saturated() const;
