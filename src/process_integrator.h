@@ -14,7 +14,7 @@ public:
   Process_integrator(Process&, bool diagnostic_output_enabled);
   void start();
   void stop();
-  void add_weight(double);
+  void add_weight(double w, double ps_bias);
 
   // Users can call this to decide if the integration should be stopped.
   // Non-saturation means that not all of the processes have been sampled.

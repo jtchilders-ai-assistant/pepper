@@ -1,5 +1,5 @@
-find_program(CPPCHECK_COMMAND NAMES cppcheck)
-if (CPPCHECK_COMMAND)
+if (PEPPER_CPPCHECK_ENABLED)
+  find_program(CPPCHECK_COMMAND NAMES cppcheck REQUIRED)
   message(STATUS "This build will check source files using cppcheck.")
   set(
     CMAKE_CXX_CPPCHECK

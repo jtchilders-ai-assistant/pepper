@@ -38,6 +38,7 @@ public:
   virtual void add_training_data(Event_handle& evt);
   virtual void optimise();
   virtual void stop_optimisation();
+  virtual void bias_phase_space(Event_handle& evt);
 
   // Optional method to report run statistics at the end of the run.
   // The default implementation does nothing.
@@ -68,6 +69,11 @@ public:
   // and where the invariant mass of the initial state
   // might exceed the centre-of-mass energy.
   virtual bool requires_chili_outlier_filter() const { return false; }
+
+  // Optionally declar that the phase-space generator supports phase-space
+  // biasing.
+  // The default returns false.
+  virtual bool allows_phase_space_biasing() const { return false; }
 
   // Optionally reset random number generator if the phasespace uses its own.
   // The default implementation does nothing.

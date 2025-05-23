@@ -41,9 +41,11 @@ public:
   void add_training_data(Event_handle&) override;
   void optimise() override;
   void stop_optimisation() override;
+  void bias_phase_space(Event_handle&) override;
 
   bool is_host_only() const override { return false; }
   bool requires_chili_outlier_filter() const override { return true; }
+  bool allows_phase_space_biasing() const override { return true; }
 
   void write_to_cache(const std::string& procname) override
   {

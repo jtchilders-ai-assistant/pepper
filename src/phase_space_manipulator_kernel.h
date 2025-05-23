@@ -14,6 +14,10 @@ template<typename event_data>
 KOKKOS_INLINE_FUNCTION
 void zpt_phase_space_bias(event_data& evt, int i)
 {
+  if(evt.w(i) == 0.0) {
+    evt.ps_bias(i) = 0.;
+    return;
+  }
   const double px = evt.px(i,2) + evt.px(i,3);
   const double py = evt.py(i,2) + evt.py(i,3);
   const double zpt = px*px + py*py;
@@ -27,6 +31,10 @@ template<typename event_data>
 KOKKOS_INLINE_FUNCTION
 void max_htp_zpt_phase_space_bias(event_data& evt, int i)
 {
+  if(evt.w(i) == 0.0) {
+    evt.ps_bias(i) = 0.;
+    return;
+  }
   double h_tp {0.0};
   Vec4 z_mom {0.0, 0.0, 0.0, 0.0};
   const int n_ptcl {evt.n_ptcl};
@@ -51,6 +59,10 @@ template<typename event_data>
 KOKKOS_INLINE_FUNCTION
 void max_htp_ttpt_phase_space_bias(event_data& evt, int i)
 {
+  if(evt.w(i) == 0.0) {
+    evt.ps_bias(i) = 0.;
+    return;
+  }
   double h_tp {0.0};
   double tt_tp {0.0};
   const int n_ptcl {evt.n_ptcl};

@@ -23,6 +23,11 @@ as suggested in [Common Changelog](https://common-changelog.org).
 
 ### Fixed
 
+- Fix phase-space biasing bugs
+  ([!183](https://gitlab.com/spice-mc/pepper/-/merge_requests/183))
+- Add missing cross section entry in HepMC3 event output
+  for unweighted event generation
+  ([!183](https://gitlab.com/spice-mc/pepper/-/merge_requests/183))
 - Fix weight maxima read-in ordering bug for processes
   with more than one subprocess
   ([5745f4d3](https://gitlab.com/spice-mc/pepper/-/commit/5745f4d3f92ce591bd20b88b0db1c007baf346a3))
@@ -33,6 +38,10 @@ as suggested in [Common Changelog](https://common-changelog.org).
 - Add missing device-specific batch size MPI sync,
   which otherwise defaulted to 1 for all MPI ranks other than main
   ([!181](https://gitlab.com/spice-mc/pepper/-/merge_requests/181))
+- [main] Fix the logic for enabling VCL support.
+  Accidentally, it was unconditionally disabled in all cases.
+  Now it is enabled per default when CUDA is not used.
+  ([!183](https://gitlab.com/spice-mc/pepper/-/merge_requests/183))
 
 ### Changed
 
@@ -63,6 +72,11 @@ as suggested in [Common Changelog](https://common-changelog.org).
   Before, a growth factor was used during optimisation,
   but the benefit was not clear.
   ([!188](https://gitlab.com/spice-mc/pepper/-/merge_requests/188))
+- Show unbiased cross section in output when using phase-space biasing
+  ([!183](https://gitlab.com/spice-mc/pepper/-/merge_requests/183))
+- Do not automatically enable `cppcheck` support during configuration.
+  Instead, use `-DPEPPER_CPPCHECK_ENABLED=1` to enable it.
+  ([!183](https://gitlab.com/spice-mc/pepper/-/merge_requests/183))
 
 ## [1.3.0-kokkos] [1.3.0-native] - 2025-03-28
 

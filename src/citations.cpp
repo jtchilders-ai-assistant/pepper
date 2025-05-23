@@ -18,10 +18,10 @@ void Citations::print_citations(std::ostream& out)
     return;
 
   // print header
-  out << "\% This file contains LaTeX-style citations for Pepper and any external\n"
-      << "\% scientific software or physics results used to generate the given result with\n"
-      << "\% Pepper. Upload this file to https://inspirehep.net/bibliography-generator to\n"
-      << "\% generate a bibliography for your publication.\n\n";
+  out << "% This file contains LaTeX-style citations for Pepper and any external\n"
+      << "% scientific software or physics results used to generate the given result with\n"
+      << "% Pepper. Upload this file to https://inspirehep.net/bibliography-generator to\n"
+      << "% generate a bibliography for your publication.\n\n";
 
   // print citations
   out << "\\begin{itemize}\n";

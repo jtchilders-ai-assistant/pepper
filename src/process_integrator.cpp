@@ -104,16 +104,16 @@ void Process_integrator::stop()
   proc.stop_integration();
 }
 
-void Process_integrator::add_weight(double weight)
+void Process_integrator::add_weight(double weight, double ps_bias)
 {
   if (weight != 0.0) {
     const int idx {proc.current()};
     weight_histograms[idx](
-        std::abs(weight / proc.sampling_factor() /
+        std::abs(weight * ps_bias / proc.sampling_factor() /
                  proc.survey_data.partial_mean_abs_weights[idx]));
   }
 
-  proc.update_iter_weights(weight);
+  proc.update_iter_weights(weight, ps_bias);
 }
 
 bool Process_integrator::has_saturated() const

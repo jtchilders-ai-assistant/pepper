@@ -29,6 +29,7 @@ option(PEPPER_ENABLE_COVERAGE        "Enable code coverage reporting."  FALSE)
 
 # options for instrumentation
 option(PEPPER_CLANG_TIDY_ENABLED "Enables clang-tidy support." FALSE)
+option(PEPPER_CPPCHECK_ENABLED "Enables cppcheck support." FALSE)
 
 # provide a way to fetch external dependencies
 include(FetchContent)

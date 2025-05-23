@@ -260,6 +260,11 @@ void Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
     chili_outlier_filter.run(_evt);
   }
   cuts.fill(_evt);
+  if (proc.ps_generator().allows_phase_space_biasing()) {
+    // Important that this happens only after the cuts have been evaluated
+    // to make sure that potential NaNs have been filtered out
+    proc.ps_generator().bias_phase_space(_evt);
+  }
   phase_space_duration += timer.elapsed();
   Kokkos::Profiling::popRegion();
 }
@@ -294,17 +299,13 @@ void Generator::optimise_event_generation()
     summary_ofstream << "itn, xs, xs_err, wgt_avg, wgt_avg_err, chi2/dof, Q\n";
   }
 
-  // aliases to the full and per-iteration Monte-Carlo results
-  const MC_result& result {proc.survey_data.result};
-  const MC_result& iter_result {proc.survey_data.iter_result};
-
   for (int n_iter {0}; n_iter < ps_settings.optimisation.n_iter ||
                        !proc.training_has_saturated();
        n_iter++) {
 
     proc.start_iteration();
 
-    while (iter_result.n_nonzero <
+    while (proc.survey_data.iter_result.n_nonzero <
            static_cast<long>(std::ceil(n_nonzero_min))) {
       fill_random_numbers(evt);
 
@@ -327,15 +328,16 @@ void Generator::optimise_event_generation()
 
         // update running Monte-Carlo sums
         for (int i {0}; i < batch_size; ++i) {
-          const double wgt {evt.h.w(i) * evt.h.me2(i)};
+	  const double wgt {evt.h.w(i) * evt.h.me2(i)};
 
           // add helicity
           if (n_passed != 0 &&
               hel_conf.settings().treatment == Helicity_treatment::sampled) {
             int b = i / HELICITY_BLOCK_SIZE;
-            proc.add_helicity_training_data_to_flavour_process(evt.h.active_hel_conf_idx(b), wgt);
+            proc.add_helicity_training_data_to_flavour_process(
+                evt.h.active_hel_conf_idx(b), wgt * evt.h.ps_bias(i));
           }
-          proc.update_iter_weights(wgt);
+          proc.update_iter_weights(wgt, evt.h.ps_bias(i));
         }
 
         // supply each ps generator with its training data
@@ -347,9 +349,9 @@ void Generator::optimise_event_generation()
 
     proc.stop_iteration();
 
-    mean_estimator.add_observation(iter_result.mean(), iter_result.variance());
+    mean_estimator.add_observation(proc.survey_data.unbiased_iter_result);
 
-    progress_observer.print_info(result, n_iter + 1);
+    progress_observer.print_info(proc.survey_data.unbiased_result, n_iter + 1);
     print_integration_info(progress_observer.elapsed_s());
     if (mean_estimator.qvalue() < 0.1) {
       WARN("The Q value = ", mean_estimator.qvalue(), " is below 0.1.");
@@ -360,8 +362,8 @@ void Generator::optimise_event_generation()
     }
     if (summary_ofstream.is_open()) {
       summary_ofstream << n_iter + 1 << ", "
-                       << iter_result.mean() << ", "
-                       << iter_result.stddev() << ", "
+                       << proc.survey_data.unbiased_iter_result.mean() << ", "
+                       << proc.survey_data.unbiased_iter_result.stddev() << ", "
                        << mean_estimator.mean() << ", "
                        << mean_estimator.stddev() << ", "
                        << mean_estimator.chi2() / mean_estimator.dof() << ", "
@@ -413,10 +415,6 @@ void Generator::setup_and_optimise_event_unweighting()
   proc.enforce_minimum_selection_weight(
       batch_size * proc.survey_data.phasespace_efficiency / n_nonzero_min);
 
-  // aliases to the full and per-iteration Monte-Carlo results
-  const MC_result& result {proc.survey_data.result};
-  const MC_result& iter_result {proc.survey_data.iter_result};
-
   // If the phase-space optimisation has not been run, there are no partial mean
   // absolute weights. These are required by the integrator to scale the weight
   // histograms used to apply the epsilon prescription for the weight maximum
@@ -437,7 +435,7 @@ void Generator::setup_and_optimise_event_unweighting()
 
     proc.start_iteration();
 
-    while (iter_result.n_nonzero <
+    while (proc.survey_data.iter_result.n_nonzero <
            static_cast<long>(std::ceil(n_nonzero_min))) {
       fill_random_numbers(evt);
 
@@ -455,19 +453,18 @@ void Generator::setup_and_optimise_event_unweighting()
         evt.pull_biases_from_device();
 
         for (int i {0}; i < batch_size; ++i) {
-          const double w {evt.h.w(i) * evt.h.me2(i) * evt.h.ps_bias(i)};
+	  const double wgt {evt.h.w(i) * evt.h.me2(i)};
           if (n_iter >= 0) {
-            // update running Monte-Carlo sums and fill weight histogram
-            // TODO: Use w (= phase space weight * me2) instead of w (= phase
-            // space weight), such that we do not need to multiply w and me2
-            // whenever we want to get the full event weight.
-            integrator.add_weight(w);
+            // Update running Monte-Carlo sums and fill weight histogram.
+            // TODO: Use w (= phase space weight * me2)
+            // instead of w (= phase space weight) for simplicity.
+            integrator.add_weight(wgt, evt.h.ps_bias(i));
           }
           else {
-            // if we are still doing warm-up, we bypass the integrator
-            // and update process statistics only
+            // If we are still doing warm-up, we bypass the integrator
+            // and update process statistics only.
             proc.integrating = false;
-            proc.update_iter_weights(w);
+            proc.update_iter_weights(wgt, evt.h.ps_bias(i));
             proc.integrating = true;
           }
         }
@@ -477,12 +474,13 @@ void Generator::setup_and_optimise_event_unweighting()
     proc.stop_iteration();
 
     if (n_iter >= 0) {
-      progress_observer.print_info(result, n_iter + 1);
+      progress_observer.print_info(proc.survey_data.unbiased_result,
+                                   n_iter + 1);
       print_integration_info(progress_observer.elapsed_s());
       n_nonzero_min *= ps_settings.integration.n_nonzero_min_growth_factor;
     }
     else {
-      INFO("Warm-up step: ", result);
+      INFO("Warm-up step: ", proc.survey_data.unbiased_result);
       print_integration_info(progress_observer.elapsed_s());
       if (n_iter + 1 == 0) {
         // this has been the last warm-up iteration,
@@ -534,7 +532,7 @@ void Generator::print_integration_info(double elapsed_s) const
   Kokkos::Profiling::pushRegion(__func__);
   if (Mpi::is_main_rank()) {
     int idx = 0;
-    for (const auto& res : proc.survey_data.partial_results) {
+    for (const auto& res : proc.survey_data.unbiased_partial_results) {
       double rel_unc {1.0};
       if (res.mean() != 0.0)
 	rel_unc = res.stddev() / res.mean();
@@ -682,6 +680,7 @@ MC_result Generator::generate_batches(int n_batches)
           evt.pull_scales_from_device();
           evt.pull_alpha_s_from_device();
           evt.pull_flavour_channels();
+	  evt.pull_ps_bias_from_device();
           if (event_writer->prints_leading_colour_information()) {
             evt.pull_active_lc_conf_from_device();
           }

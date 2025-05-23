@@ -473,15 +473,15 @@ void Process::update_iter_stats(int n_trials, int n_passed)
   survey_data.update_iter_stats(_current, n_trials, n_passed);
 }
 
-void Process::update_iter_weights(double summed_weight)
+void Process::update_iter_weights(double summed_weight, double ps_bias)
 {
   if (summed_weight == 0.0)
     return;
   const double weight {summed_weight / sampling_factor()};
-  survey_data.update_iter_weights(summed_weight);
-  survey_data.update_partial_iter_weights(_current, weight);
+  survey_data.update_iter_weights(summed_weight, ps_bias);
+  survey_data.update_partial_iter_weights(_current, weight, ps_bias);
   if (integrating) {
-    survey_data.update_partial_max_weights(_current, weight);
+    survey_data.update_partial_max_weights(_current, weight, ps_bias);
   }
 }
 

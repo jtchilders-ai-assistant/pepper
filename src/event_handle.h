@@ -204,6 +204,10 @@ public:
   {
     Kokkos::deep_copy(h.active_lc_conf_idx, device.active_lc_conf_idx);
   }
+  void pull_ps_bias_from_device() const
+  {
+    Kokkos::deep_copy(h.ps_bias, device.ps_bias);
+  }
 
   void push_random_numbers_to_device() {Kokkos::deep_copy(device._r,h._r);};
   void push_weights_to_device() {Kokkos::deep_copy(device.w,h.w);};

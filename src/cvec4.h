@@ -35,7 +35,6 @@ struct Scl_cvec4 : std::array<C, 4> {
   // Make base class constructors available
   using std::array<C, 4>::array;
 
-  KOKKOS_INLINE_FUNCTION 
   explicit operator Pepper::CVec4() const
   {
     return {(*this)[0], (*this)[1], (*this)[2], (*this)[3]};
