@@ -7,11 +7,11 @@ return()
 
 if (NOT PEPPER_VCL_DISABLED)
 
-  if (CUDA_FOUND)
+  if (Kokkos_ENABLE_CUDA)
 
     message(STATUS "This build will not use vector instructions (CUDA is used instead).")
 
-  elseif(CMAKE_SYSTEM_PROCESSOR MATCHES .*arm.*)
+  elseif (CMAKE_SYSTEM_PROCESSOR MATCHES .*arm.*)
 
     # NOTE: to use vector instructions on arm architectures, the VCL manual
     # suggests to use the Highway library at https://github.com/google/highway
