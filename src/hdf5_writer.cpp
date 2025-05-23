@@ -369,7 +369,9 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
           static_cast<double>(evt.h.proc_idx + 1),
 #endif
           static_cast<double>(evt.h.n_ptcl),
-          static_cast<double>(ptcl_output_enabled ? ptcl_start_idx : -1),
+          static_cast<double>(ptcl_output_enabled
+                                  ? ptcl_start_idx
+                                  : std::numeric_limits<std::size_t>::max()),
           static_cast<double>(n_evt_trials),
           std::sqrt(evt.h.mu2(i)), // muq
           std::sqrt(evt.h.mu2(i)), // muf
