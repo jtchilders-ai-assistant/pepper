@@ -123,7 +123,6 @@ void Hepmc3_writer::write_n(const Event_handle& evt, int n,
   std::shuffle(trials_remainder.begin(), trials_remainder.end(), gen);
 
   size_t remainder_idx = 0;
-  const int batch_size {evt.h.batch_size};
   for (int i {0}; i < n; ++i) {
 
     if (evt.h.w(i) == 0.0)
@@ -212,7 +211,7 @@ void Hepmc3_writer::write_n(const Event_handle& evt, int n,
     }
 
     // add current cross section
-    if (i == batch_size - 1) {
+    if (i == n - 1) {
       std::shared_ptr<GenCrossSection> cross_section =
           std::make_shared<GenCrossSection>();
       // note that we fill xs, err = -1.0 for auxiliary weights
