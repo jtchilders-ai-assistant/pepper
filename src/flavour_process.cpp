@@ -146,14 +146,8 @@ void Flavour_process::init_default_selection_weights(int n_hels)
 
 void Flavour_process::set_selection_weights_from_variances()
 {
-  // ensure that helicity weights are of appropriate size
   const size_t n_active_hels {per_helicity_results.size()};
-  if (_hel_selection_weights.size() != n_active_hels) {
-    DEBUG("Helicity selection weight container was not of appropriate size!\n"
-          "This might indicate an error in the workflow (optimisation called "
-          "before initialization).");
-    _hel_selection_weights.resize(n_active_hels);
-  }
+  assert(_hel_selection_weights.size() == n_active_hels);
 
 #if MPI_FOUND
   auto unsummed_per_helicity_results = per_helicity_results;
