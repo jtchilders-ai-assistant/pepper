@@ -45,15 +45,11 @@ void max_htp_zpt_phase_space_bias(event_data& evt, int i)
       h_tp += evt.p(i, p).p_perp();
   }
   const double htp2 = h_tp * h_tp;
-  const double zpt  = z_mom.m_perp2();
-  const double bias = (htp2 > zpt) ? htp2 : zpt;
+  const double zpt2 = z_mom.m_perp2();
+  const double bias = (htp2 > zpt2) ? htp2 : zpt2;
   evt.ps_bias(i) = bias / 400;
 }
 DEFINE_CUDA_KERNEL_NARGS_0(max_htp_zpt_phase_space_bias)
-
-// corresponds to Sherpa notation:
-// VAR { pow ( max ( sqrt ( H_T2 ) - PPerp ( p [2]) - PPerp ( p [3]) ,
-//       ( PPerp( p [2]) + PPerp ( p[3]) ) /2) /30.0 ,2) }
 
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION
