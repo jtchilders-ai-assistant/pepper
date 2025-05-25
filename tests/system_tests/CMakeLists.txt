@@ -32,6 +32,10 @@ if (LHAPDF_FOUND)
     /bin/bash ${DRIVER}
     ddbar_ee 605.143 0.205978 "${DD_EE_ARGS}")
   add_test(
+    ddbar_ee_with_ps_bias
+    /bin/bash ${DRIVER}
+    ddbar_ee 605.143 0.205978 "${DD_EE_ARGS} --settings phase_space.enhance_function=Zpt2")
+  add_test(
     ddbar_eeg
     /bin/bash ${DRIVER}
     ddbar_eeg 22.6554 0.0166994 "")
