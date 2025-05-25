@@ -14,7 +14,13 @@
 std::unique_ptr<Phase_space_manipulator>
 create_phase_space_manipulator(const std::string& spec)
 {
-  if (spec == "Zpt") {
+  // The various factors in the implementation
+  // follow the biasing used in:
+  // https://inspirehep.net/literature/2146367, Listings 1 and 2
+
+  // corresponds to Sherpa notation:
+  // VAR { PPerp2 ( p [2]+ p [3]) ) /400.0}
+  if (spec == "Zpt2") {
     return std::make_unique<Zpt_phase_space_biaser>();
   }
   // corresponds to Sherpa notation:
