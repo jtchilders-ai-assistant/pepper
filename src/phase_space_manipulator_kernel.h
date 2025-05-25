@@ -18,12 +18,12 @@ void zpt_phase_space_bias(event_data& evt, int i)
     evt.ps_bias(i) = 0.;
     return;
   }
-  const double px = evt.px(i,2) + evt.px(i,3);
-  const double py = evt.py(i,2) + evt.py(i,3);
-  const double zpt = px*px + py*py;
-  // following the biasing in:
-  // https://inspirehep.net/literature/2146367, Listing 1
-  evt.ps_bias(i) = zpt / 400;
+  Vec4 z_mom {0.0, 0.0, 0.0, 0.0};
+  const int n_ptcl {evt.n_ptcl};
+  for (int p {2}; p < n_ptcl; p++)
+    if (is_lepton(evt.ptcl(p)))
+      z_mom += evt.p(i, p);
+  evt.ps_bias(i) = z_mom.m_perp2() / 400;
 }
 DEFINE_CUDA_KERNEL_NARGS_0(zpt_phase_space_bias)
 
