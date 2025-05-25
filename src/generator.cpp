@@ -321,6 +321,7 @@ void Generator::optimise_event_generation()
 
         evt.pull_weights_from_device();
         evt.pull_me2_from_device();
+	evt.pull_biases_from_device();
 
         // get helicities
         evt.pull_active_helicity_configuration_indexes_from_device();
@@ -450,7 +451,7 @@ void Generator::setup_and_optimise_event_unweighting()
 
         evt.pull_weights_from_device();
         evt.pull_me2_from_device();
-        evt.pull_biases_from_device();
+	evt.pull_biases_from_device();
 
         for (int i {0}; i < batch_size; ++i) {
 	  const double wgt {evt.h.w(i) * evt.h.me2(i)};
@@ -680,7 +681,7 @@ MC_result Generator::generate_batches(int n_batches)
           evt.pull_scales_from_device();
           evt.pull_alpha_s_from_device();
           evt.pull_flavour_channels();
-	  evt.pull_ps_bias_from_device();
+	  evt.pull_biases_from_device();
           if (event_writer->prints_leading_colour_information()) {
             evt.pull_active_lc_conf_from_device();
           }
@@ -693,6 +694,7 @@ MC_result Generator::generate_batches(int n_batches)
           evt.pull_nonzero_events_from_device();
           n = n_nonzero;
         }
+
         // symmetrise the initial states if necessary
         if (evt.h.ptcl(0) != evt.h.ptcl(1))
           shuffle_z_direction_n(evt, rng, n);
