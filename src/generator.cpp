@@ -51,15 +51,15 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
                   "event generation on CUDA devices.");
             std::exit(1);
           }
-	}
+        }
 #if HELICITY_BLOCK_SIZE > 1
         if (s.helicity_settings.treatment == Helicity_treatment::sampled &&
             s.batch_size > 1) {
           WARN("Random number output is enabled, but event batch size (= ",
                s.batch_size, ") > 1. Blocks of ", HELICITY_BLOCK_SIZE,
                " will share the same random number used for helicity sampling."
-	       " If you need uncorrelated helicity sampling,"
-	       " then the event batch size must be set to 1."
+               " If you need uncorrelated helicity sampling,"
+               " then the event batch size must be set to 1."
                " Please contact the authors for additional information.");
         }
 #endif
@@ -321,7 +321,7 @@ void Generator::optimise_event_generation()
 
         evt.pull_weights_from_device();
         evt.pull_me2_from_device();
-	evt.pull_biases_from_device();
+        evt.pull_biases_from_device();
 
         // get helicities
         evt.pull_active_helicity_configuration_indexes_from_device();
@@ -329,7 +329,7 @@ void Generator::optimise_event_generation()
 
         // update running Monte-Carlo sums
         for (int i {0}; i < batch_size; ++i) {
-	  const double wgt {evt.h.w(i) * evt.h.me2(i)};
+          const double wgt {evt.h.w(i) * evt.h.me2(i)};
 
           // add helicity
           if (n_passed != 0 &&
@@ -373,7 +373,7 @@ void Generator::optimise_event_generation()
 
     n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
     if (ps_settings.helicity_integrator_enabled &&
-	hel_conf.settings().treatment == Helicity_treatment::sampled)
+        hel_conf.settings().treatment == Helicity_treatment::sampled)
       proc.optimise_helicity_selection_weights();
 
   } // end iter loop
@@ -451,10 +451,10 @@ void Generator::setup_and_optimise_event_unweighting()
 
         evt.pull_weights_from_device();
         evt.pull_me2_from_device();
-	evt.pull_biases_from_device();
+        evt.pull_biases_from_device();
 
         for (int i {0}; i < batch_size; ++i) {
-	  const double wgt {evt.h.w(i) * evt.h.me2(i)};
+          const double wgt {evt.h.w(i) * evt.h.me2(i)};
           if (n_iter >= 0) {
             // Update running Monte-Carlo sums and fill weight histogram.
             // TODO: Use w (= phase space weight * me2)
@@ -487,8 +487,8 @@ void Generator::setup_and_optimise_event_unweighting()
         // this has been the last warm-up iteration,
         // calculate mean absolute weights
         // that are required for weight histogram scaling ...
-	proc.survey_data.update_partial_mean_abs_weights();
-	// .. and reset results and progress
+        proc.survey_data.update_partial_mean_abs_weights();
+        // ... and reset results and progress
         progress_observer.reset();
         proc.start_integration();
       }
@@ -536,12 +536,12 @@ void Generator::print_integration_info(double elapsed_s) const
     for (const auto& res : proc.survey_data.unbiased_partial_results) {
       double rel_unc {1.0};
       if (res.mean() != 0.0)
-	rel_unc = res.stddev() / res.mean();
+        rel_unc = res.stddev() / res.mean();
       if (Msg::verbosity > Msg::Verbosity::info) {
-	std::cerr << " -> " << proc[idx].uid() << " " << Msg::green
-		  << res.mean() << " +- " << res.stddev() << " pb" << Msg::reset
-		  << " (" << rel_unc * 100.0 << " %"
-		  << ")\n";
+        std::cerr << " -> " << proc[idx].uid() << " " << Msg::green
+                  << res.mean() << " +- " << res.stddev() << " pb" << Msg::reset
+                  << " (" << rel_unc * 100.0 << " %"
+                  << ")\n";
       }
       idx++;
     }
@@ -681,7 +681,7 @@ MC_result Generator::generate_batches(int n_batches)
           evt.pull_scales_from_device();
           evt.pull_alpha_s_from_device();
           evt.pull_flavour_channels();
-	  evt.pull_biases_from_device();
+          evt.pull_biases_from_device();
           if (event_writer->prints_leading_colour_information()) {
             evt.pull_active_lc_conf_from_device();
           }
