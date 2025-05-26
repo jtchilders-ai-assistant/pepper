@@ -24,7 +24,8 @@ as suggested in [Common Changelog](https://common-changelog.org).
 ### Fixed
 
 - Fix phase-space biasing bugs
-  ([!183](https://gitlab.com/spice-mc/pepper/-/merge_requests/183))
+  ([!183](https://gitlab.com/spice-mc/pepper/-/merge_requests/183),
+  [!193](https://gitlab.com/spice-mc/pepper/-/merge_requests/193))
 - Add missing cross section entry in HepMC3 event output
   for unweighted event generation
   ([!183](https://gitlab.com/spice-mc/pepper/-/merge_requests/183))
