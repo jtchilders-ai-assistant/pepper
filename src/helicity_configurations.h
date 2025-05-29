@@ -31,6 +31,7 @@ struct Helicity_settings {
   Pepper::Helicity_treatment treatment {Pepper::Helicity_treatment::sampled};
   Helicity_summing_options summing_options {Helicity_summing_option::simple};
   std::string fixed_helicities {""};
+  // If you add a member variable, consider to also add it to serialize().
   bool cached_summing() const
   {
     return (treatment == Pepper::Helicity_treatment::summed) &&

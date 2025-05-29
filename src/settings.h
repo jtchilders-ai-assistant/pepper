@@ -26,6 +26,7 @@ struct Phase_space_settings {
   struct Chili_settings {
     int n_s_channels {99};
     double beta {1.0};
+    // If you add a member variable, consider to also add it to serialize().
     template <class Archive> void serialize(Archive& ar)
     {
       ar(n_s_channels, beta);
@@ -37,6 +38,7 @@ struct Phase_space_settings {
     int n_bins_start {100};
     int n_bins_max {100};
     double alpha {0.8};
+    // If you add a member variable, consider to also add it to serialize().
     template <class Archive> void serialize(Archive& ar)
     {
       ar(disabled, n_bins_start, n_bins_max, alpha);
@@ -47,6 +49,7 @@ struct Phase_space_settings {
     int n_iter {10};
     double n_nonzero_min {10000.0};
     double n_nonzero_min_growth_factor {1.0};
+    // If you add a member variable, consider to also add it to serialize().
     template <class Archive> void serialize(Archive& ar)
     {
       ar(n_iter, n_nonzero_min, n_nonzero_min_growth_factor);
@@ -63,8 +66,8 @@ struct Phase_space_settings {
   bool helicity_integrator_enabled {true};
   Warmup_settings optimisation {15, 1e4, 1.0};
   Warmup_settings integration {3, 5e4, 1.0};
-
   std::string bias {"None"};
+  // If you add a member variable, consider to also add it to serialize().
 
   template <class Archive> void serialize(Archive& ar)
   {
@@ -110,6 +113,7 @@ struct Settings {
   double fixed_alpha_s {-1.0}; /// "-1.0" -> dynamically set using LHAPDF
   double e_cms {14000};
   double max_eps {0.001};
+  // If you add a member variable, consider to also add it to serialize().
 
   // dev settings
   bool me2_only {false};
@@ -119,6 +123,7 @@ struct Settings {
   bool deterministic_random_numbers_on_cuda_enabled {false};
   bool diagnostic_output_enabled {false};
   std::string diagnostic_path {"pepper_diagnostics"};
+  // If you add a member variable, consider to also add it to serialize().
 
   // events settings
   std::string event_input_path {""};
@@ -130,6 +135,7 @@ struct Settings {
   bool particles_output_enabled {true};
   bool leading_colour_flow_output_enabled {true};
   bool random_numbers_output_enabled {false};
+  // If you add a member variable, consider to also add it to serialize().
 
   // phase-space settings
   Phase_space_settings phase_space;
@@ -144,6 +150,8 @@ struct Settings {
 
   // other settings
   std::filesystem::path data_path;
+
+  // If you add a member variable, consider to also add it to serialize().
 
 private:
   void mpi_sync();
