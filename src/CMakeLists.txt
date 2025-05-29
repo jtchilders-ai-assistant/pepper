@@ -111,6 +111,8 @@ set(PEPPER_LIB_SOURCES
   scale_setter_kernel.h
   settings.cpp
   settings.h
+  settings_reader.cpp
+  settings_reader.h
   shuffle_z_direction.h
   sm.h
   sm.cpp

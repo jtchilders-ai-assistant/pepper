@@ -11,16 +11,12 @@
 #include "print.h"
 #include <filesystem>
 #include <limits>
-#include <memory>
-#include <mini/ini.h>
 #include <string>
-#include <unordered_map>
 #include <vector>
 
-#include <cereal/access.hpp>
 #include <cereal/types/vector.hpp>
 #include <cereal/types/string.hpp>
-#include "cereal_filesystem.h"
+#include "cereal_filesystem.h" // IWYU pragma: keep
 
 struct Phase_space_settings {
   struct Chili_settings {
@@ -86,16 +82,18 @@ struct Phase_space_settings {
 
 class Argument_parser;
 
-// user options (set to their default values)
+/** \brief Main settings struct.
+ *
+ *  This struct handles all settings that can be changed by the user.
+ *
+ *  This includes the definition of defaults.
+ */
 struct Settings {
 
   Settings();
-  void read(int argc, char** argv, const std::string& argprefix = "");
-  void write_resolved_settings();
-  bool did_read_from_stdin() const { return _did_read_from_stdin; }
   void resolve_device_specific_settings();
-
-  std::filesystem::path ini_path;
+  void resolve_mpi_rank_dependent_settings();
+  void mpi_sync();
 
   // main settings
   std::vector<std::string> process_specs;
@@ -107,6 +105,7 @@ struct Settings {
   Helicity_settings helicity_settings;
   Msg::Colourfulness msg_colourfulness {Msg::colourfulness};
   Msg::Verbosity msg_verbosity {Msg::verbosity};
+  std::string device_id_spec {"-1"};
   int device_id {-1};
   int seed_offset {0};
   std::string scale2_spec {"m_Z^2"};
@@ -126,8 +125,8 @@ struct Settings {
   // If you add a member variable, consider to also add it to serialize().
 
   // events settings
-  std::string event_input_path {""};
-  std::string event_output_path {""};
+  std::string event_input_path;
+  std::string event_output_path;
   bool event_output_disabled {false};
   bool lhef_event_output_enabled {false};
   bool zero_weight_event_output_enabled {false};
@@ -153,18 +152,9 @@ struct Settings {
 
   // If you add a member variable, consider to also add it to serialize().
 
-private:
-  void mpi_sync();
-  void resolve_mpi_rank_dependent_settings();
-  // we keep serialize() private, because it does not serialize its mINI
-  // members; we only intend to use serialize to MPI sync the resolved
-  // settings, so it is not necessary to serialize members that are only used
-  // my the main rank anyway
-  friend class cereal::access;
   template <class Archive> void serialize(Archive& ar)
   {
-    ar(ini_path,
-       // main settings
+    ar(// main settings
        process_specs,
        n_max_quark_pairs,
        batch_size,
@@ -175,6 +165,7 @@ private:
        msg_colourfulness,
        msg_verbosity,
        device_id_spec,
+       device_id,
        seed_offset,
        scale2_spec,
        fixed_alpha_s,
@@ -210,11 +201,6 @@ private:
        data_path
     );
   }
-
-  std::string device_id_spec {"-1"};
-  std::shared_ptr<mINI::INIFile> ini_file;
-  mINI::INIStructure ini_structure;
-  bool _did_read_from_stdin {false};
 };
 
 #endif

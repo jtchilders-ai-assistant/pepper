@@ -15,6 +15,7 @@
 #include "settings.h"
 #include "utilities.h"
 #include <filesystem>
+#include <fstream>
 #include <numeric>
 
 using Pepper::Helicity_treatment;

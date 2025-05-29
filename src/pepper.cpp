@@ -13,6 +13,7 @@
 #include "print.h"
 #include "run_statistics.h"
 #include "settings.h"
+#include "settings_reader.h"
 #include "timing.h"
 
 Settings base_settings;
@@ -194,7 +195,8 @@ void Pepper::initialize(Initialization_settings& init_settings)
 
   // read command line arguments (with "pepper" as a prefix, e.g.
   // "--pepper-help") and an input file if present
-  s.read(init_settings.argc(), init_settings.argv(), "pepper");
+  Settings_reader reader;
+  reader.read(s, init_settings.argc(), init_settings.argv(), "pepper");
   Msg::configure(s);
   Pepper_kokkos::initialise_and_register_finalise(s, init_settings.argc(),
                                                   init_settings.argv());
@@ -211,7 +213,7 @@ void Pepper::initialize(Initialization_settings& init_settings)
     if (Msg::verbosity >= Msg::Verbosity::info)
       Run_statistics::print_occurrences(std::cerr);
     if (s.diagnostic_output_enabled) {
-      s.write_resolved_settings();
+      reader.write_resolved_settings();
       std::ofstream file {Paths::process_diagnostics + "/timers.csv"};
       Timing::print_durations(file);
     }

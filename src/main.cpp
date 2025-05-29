@@ -13,6 +13,7 @@
 #include "print.h"
 #include "run_statistics.h"
 #include "settings.h"
+#include "settings_reader.h"
 #include "sm.h"
 #include "timing.h"
 #include <cstdlib>
@@ -63,21 +64,22 @@ int main(int argc, char* argv[])
   Timer timer;
 
   Settings s;
-  s.read(argc, argv);
+  Settings_reader settings_reader;
+  settings_reader.read(s, argc, argv);
   Msg::configure(s);
   Pepper_kokkos::initialise_and_register_finalise(s, argc, argv);
   s.resolve_device_specific_settings();
 
-  if (Mpi::is_main_rank())
+  if (Mpi::is_main_rank()) {
     Msg::print_banner();
-
-  STATUS("Determine paths ...");
-  if (s.did_read_from_stdin())
-    INFO("Runcard: <standard input>");
-  else if (!s.ini_path.empty())
-    INFO("Runcard: ", s.ini_path);
-  INFO("Data: ", s.data_path);
-  VERBOSE("");
+    STATUS("Determine paths ...");
+    if (settings_reader.did_read_from_stdin())
+      INFO("Runcard: <standard input>");
+    else if (!settings_reader.ini_path().empty())
+      INFO("Runcard: ", settings_reader.ini_path());
+    INFO("Data: ", s.data_path);
+    VERBOSE("");
+  }
 
   STATUS("Prepare parallel execution ...");
   Kokkos::DefaultExecutionSpace{}.print_configuration(std::cerr);
@@ -101,7 +103,7 @@ int main(int argc, char* argv[])
     std::ofstream citations_file {"pepper_citations.tex"};
     Citations::print_citations(citations_file);
     if (s.diagnostic_output_enabled) {
-      s.write_resolved_settings();
+      settings_reader.write_resolved_settings();
       std::ofstream timers_file {Paths::process_diagnostics + "/timers.csv"};
       Timing::print_durations(timers_file);
       std::ofstream occurrences_file {Paths::process_diagnostics +
