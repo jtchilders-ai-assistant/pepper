@@ -177,6 +177,7 @@ private:
        dummy_averaging_factors_enabled,
        dummy_symmetry_factors_enabled,
        dummy_colour_factors_allowed,
+       deterministic_random_numbers_on_cuda_enabled,
        diagnostic_output_enabled,
        diagnostic_path,
        // events settings
