@@ -76,7 +76,8 @@ struct Phase_space_settings {
        integration_info_output_enabled,
        helicity_integrator_enabled,
        optimisation,
-       integration);
+       integration,
+       bias);
   }
 };
 
