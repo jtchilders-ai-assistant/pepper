@@ -15,91 +15,218 @@ namespace LHEH5 {
   /// @brief A helper struct representing a process
   struct ProcInfo {
 
-    inline ProcInfo(int _pid, int _nplo, int _npnlo, double _unitwgt,double _xsec,double _err)
-               : pid(_pid), nplo(_nplo), npnlo(_npnlo), unitwgt(_unitwgt), xsec(_xsec), err(_err) {}
+    /// @name Constructors
+    /// @{
 
-    int pid, nplo, npnlo;
+    inline ProcInfo(int pid, int nplo, int npnlo, double unitwgt, double xsec, double err) : _pid(pid) {
+      data = { (double)nplo, (double)npnlo, unitwgt, xsec, err };
+    }
 
-    double unitwgt, xsec, err;
+    inline ProcInfo(int pid, const std::vector<double>& pinfo)
+               : _pid(pid), data(pinfo) { }
+
+    inline ProcInfo(int pid, std::vector<double>&& pinfo)
+               : _pid(pid), data(std::move(pinfo)) { }
+
+    /// @}
+
+    /// @name Access methods
+    /// @{
+
+    int pid() const { return _pid; }
+
+    int nplo() const { return static_cast<int>(data[0]); }
+
+    int npnlo() const { return static_cast<int>(data[1]); }
+
+    double unitwgt() const { return data[2]; }
+
+    double xsec() const { return data[3]; }
+
+    double err() const { return data[4]; }
+
+    /// @}
+
+    int _pid;
+
+    std::vector<double> data;
   };
 
   /// @brief A streamer for ProcInfo
   std::ostream &operator<<(std::ostream& s, const ProcInfo& p) {
-    return s << "[pid="   << p.pid       << ",nplo="  << p.nplo   << ",npnlo="
-             << p.npnlo   << ",unitwgt=" << p.unitwgt << ",xsec=" << p.xsec
-             << "]";
+    return s << "[pid="    << p.pid()   << ", nplo="    << p.nplo()
+             << ", npnlo=" << p.npnlo() << ", unitwgt=" << p.unitwgt()
+             << ", xsec="  << p.xsec()  << "]";
   }
 
   /// @brief A helper struct representing a particle
   struct Particle {
 
-    inline Particle(int _id, int _st, int _mo1, int _mo2, int _cl1, int _cl2,
-                    double _px, double _py, double _pz, double _e, double _m, int _sp)
-              : id(_id), st(_st), mo1(_mo1), mo2(_mo2), cl1(_cl1), cl2(_cl2), sp(_sp),
-                px(_px), py(_py), pz(_pz), e(_e), m(_m) { }
+    /// @name Constructors
+    /// @{
 
-    int id, st, mo1, mo2, cl1, cl2, sp;
+    inline Particle(int id, int st, int mo1, int mo2, int cl1, int cl2,
+                    double px, double py, double pz, double e, double m, int sp) {
+      data = { (double)id, (double)st, (double)mo1,
+               (double)mo2, (double)cl1, (double)cl2,
+               px, py, pz, e, m, (double)sp };
+    }
 
-    double px, py, pz, e, m;
+    inline Particle(const std::vector<double>& ptcl) : data(ptcl) { }
+
+    inline Particle(std::vector<double>&& ptcl) : data(std::move(ptcl)) { }
+
+    /// @}
+
+    /// @name Access methods
+    /// @{
+
+    int id() const { return static_cast<int>(data[0]); }
+
+    int st() const { return static_cast<int>(data[1]); }
+
+    int mo1() const { return static_cast<int>(data[2]); }
+
+    int mo2() const { return static_cast<int>(data[3]); }
+
+    int cl1() const { return static_cast<int>(data[4]); }
+
+    int cl2() const { return static_cast<int>(data[5]); }
+
+    double px() const { return data[6]; }
+
+    double py() const { return data[7]; }
+
+    double pz() const { return data[8]; }
+
+    double e() const { return data[9]; }
+
+    double m() const { return data[10]; }
+
+    int sp() const { return static_cast<int>(data[11]); }
+
+    /// @}
+
+    std::vector<double> data;
   };
 
   /// @brief A streamer for Particle
   std::ostream &operator<<(std::ostream& s, const Particle& p) {
-    return s << "{id="  << p.id  << ",st="  << p.st  << ",mo=[" << p.mo1 << "," << p.mo2 << "]"
-             << ",cl=[" << p.cl1 << ","     << p.cl2 << "]"
-						 << ",p=("  << p.e   << ","     << p.px  << ","     << p.py  << "," << p.pz
-             << ")}";
-   }
+    return s << "{id="  << p.id() << ", st="  << p.st()  << ", mo=[" << p.mo1() << ","
+             << p.mo2() << "]"    << ", cl=[" << p.cl1() << ","      << p.cl2() << "]"
+						 << ", p=(" << p.e()  << ","      << p.px()  << ","      << p.py()  << ","
+             << p.pz()  << ")}";
+  }
 
   /// @brief A helper struct representing an Event (i.e. a list of Particles)
   struct Event: public std::vector<Particle> {
 
-    inline Event(const ProcInfo& _pinfo, size_t _trials, const std::vector<double>& _wgts,
-								 double _mur, double _muf, double _muq, double _aqed, double _aqcd)
-               : pinfo(_pinfo), trials(_trials), weights(_wgts), mur(_mur), muf(_muf),
-                 muq(_muq), aqed(_aqed), aqcd(_aqcd), ijt(-1), kt(-1), i(-1), j(-1),
-                 k(-1), z1(0), z2(0), bbpsw(0), psw(0) { }
+    /// @name Constructors
+    /// @{
 
-    inline void AddCTInfo(int _ijt, int _kt, int _i, int _j, int _k,
-													double _z1, double _z2, double _bbw, double _w) {
-      ijt = _ijt; kt = _kt; i = _i; j = _j; k = _k;
-      z1  = _z1;  z2 = _z2; bbpsw = _bbw; psw = _w;
+    inline Event(double id, double np, size_t trials, std::vector<double> wgts,
+                 double mur, double muf, double muq, double aqed, double aqcd)
+               : pid(id), pmax(np) {
+      data = { (double)trials, mur, muf, muq, aqed, aqcd };
+      data.insert(std::end(data),
+                  std::make_move_iterator(std::begin(wgts)),
+                  std::make_move_iterator(std::end(wgts)));
+      ctdata = { -1., -1., -1., -1., -1., 0., 0., 0., 0. };
     }
 
-    ProcInfo pinfo;
+    inline Event(double id, double np, const std::vector<double>& evt)
+              : pid(id), pmax(np), data(evt) {
+      ctdata = { -1., -1., -1., -1., -1., 0., 0., 0., 0. };
+    }
 
-    size_t trials;
+    inline Event(double id, double np, std::vector<double>&& evt)
+               : pid(id), pmax(std::move(np)), data(std::move(evt)) {
+      ctdata = { -1., -1., -1., -1., -1., 0., 0., 0., 0. };
+    }
 
-    std::vector<double> weights;
+    /// @}
 
-    double mur, muf, muq, aqed, aqcd;
+    /// @name Setter methods
+    /// @{
 
-    std::vector<Particle> ctparts;
+    inline void AddCTInfo(int ijt, int kt, int i, int j, int k,
+                          double z1, double z2, double bbpsw, double psw) {
+      ctdata = { (double)ijt, (double)kt, (double)i, (double)j,
+                 (double)k, z1, z2, bbpsw, psw };
+    }
 
-    int ijt, kt, i, j, k;
+    inline void AddCTInfo(const std::vector<double>& ctevt) { ctdata = ctevt; }
 
-    double z1, z2, bbpsw, psw;
+    inline void AddCTInfo(std::vector<double>&& ctevt) {  ctdata = std::move(ctevt); }
+
+    /// @}
+
+    /// @name Access methods
+    /// @{
+
+    size_t trials() const { return static_cast<size_t>(data[0]); }
+
+    double mur() const { return data[1]; }
+
+    double muf() const { return data[2]; }
+
+    double muq() const { return data[3]; }
+
+    double aqed() const { return data[4]; }
+
+    double aqcd() const { return data[5]; }
+
+    vector<double> weights() const {
+      return std::vector<double>(data.begin()+5,data.end());
+    }
+
+    int ijt() const { return static_cast<int>(ctdata[0]); }
+
+    int kt() const { return static_cast<int>(ctdata[1]); }
+
+    int i() const { return static_cast<int>(ctdata[2]); }
+
+    int j() const { return static_cast<int>(ctdata[3]); }
+
+    int k() const { return static_cast<int>(ctdata[4]); }
+
+    double z1() const { return ctdata[5]; }
+
+    double z2() const { return ctdata[6]; }
+
+    double bbpsw() const { return ctdata[7]; }
+
+    double psw() const { return ctdata[8]; }
+
+    /// @}
+
+    double pid, pmax;
+
+    std::vector<double> data;
+
+    std::vector<double> ctdata;
+
+    std::vector<Particle> ctparticles;
+
   };
 
   /// @brief A streamer for Event
   std::ostream &operator<<(std::ostream& s, const Event& e) {
-    s << "Event "    << e.pinfo  << " {\n"
-      << "  trials=" << e.trials << ",weights=(" << e.weights[0];
+    s << "Event "    << e.pid    << " {\n"
+      << "  trials=" << e.trials() << ", weights=(";
 
-    for (size_t i=1; i<e.weights.size(); ++i) { s << "," << e.weights[i]; }
+    for (double w : e.weights()) { s << "," << w; }
 
-    s << ")\n  mur=" << e.mur  << ", muf=" << e.muf  << ", muq=" << e.muq
-      << ",aqed="    << e.aqed << ",aqcd=" << e.aqcd << "\n";
+    s << ")\n  mur=" << e.mur()   << ", muf=" << e.muf()   << ", muq="
+      << e.muq()     << ", aqed=" << e.aqed() << ", aqcd=" << e.aqcd() << "\n";
 
     for (const Particle& p : e) { s << "  " << p << "\n"; }
 
-    if (!e.ctparts.empty() || e.psw) {
-      s << "  (" << e.ijt << ","      << e.kt << ")->("  << e.i << "," << e.j
-        << ","   << e.k   << "), z1=" << e.z1 << ", z2=" << e.z2
-        << ", bbpsw=" << e.bbpsw << ", psw=" << e.psw << "\n";
-      for (size_t i=0; i<e.ctparts.size(); ++i) {
-        s << "  " << e.ctparts[i] << "\n";
-      }
+    if (e.ctparticles.size() || e.psw()) {
+      s << "  ("   << e.ijt() << ","        << e.kt()    << ")->("   << e.i()
+        << ","     << e.j()   << ","        << e.k()     << "), z1=" << e.z1()
+        << ", z2=" << e.z2()  << ", bbpsw=" << e.bbpsw() << ", psw=" << e.psw()  << "\n";
+      for (const Particle& p : e.ctparticles) { s << "  " << p << "\n"; }
     }
     return s << "}";
   }
