@@ -7,13 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 As of the version 1.2.0 releases, breaking changes are marked
 as suggested in [Common Changelog](https://common-changelog.org).
 
+
 ## [Unreleased]
 
 ### Added
 
 - Add utility tools pepper-h5show and pepper-h5edit to inspect, filter and shuffle LHEH5 files
   ([!173](https://gitlab.com/spice-mc/pepper/-/merge_requests/173),
-  ([!175](https://gitlab.com/spice-mc/pepper/-/merge_requests/175))
+  ([!175](https://gitlab.com/spice-mc/pepper/-/merge_requests/175),
+  ([!196](https://gitlab.com/spice-mc/pepper/-/merge_requests/196))
 - Add `n_max_quark_pairs` setting
   ([93eb6a5d](https://gitlab.com/spice-mc/pepper/-/commit/93eb6a5d2edbf2778f19f34ac35e8e5afc0e6929))
 - Add new "a:b:c" format for `device_id`, where "a", "b" and "c" are non-negative integers.
@@ -23,9 +25,13 @@ as suggested in [Common Changelog](https://common-changelog.org).
 
 ### Fixed
 
+- Fix time-per-event output issue
+  when generating more than $2^31$ trial events
+  ([3b5ebf7e](https://gitlab.com/spice-mc/pepper/-/commit/3b5ebf7e6b55837e9df4f24e84d7dc37c5fdeb68))
 - Fix phase-space biasing bugs
   ([!183](https://gitlab.com/spice-mc/pepper/-/merge_requests/183),
-  [!193](https://gitlab.com/spice-mc/pepper/-/merge_requests/193))
+  [!193](https://gitlab.com/spice-mc/pepper/-/merge_requests/193),
+  [!195](https://gitlab.com/spice-mc/pepper/-/merge_requests/195))
 - Add missing cross section entry in HepMC3 event output
   for unweighted event generation
   ([!183](https://gitlab.com/spice-mc/pepper/-/merge_requests/183))
@@ -79,6 +85,7 @@ as suggested in [Common Changelog](https://common-changelog.org).
   Instead, use `-DPEPPER_CPPCHECK_ENABLED=1` to enable it.
   ([!183](https://gitlab.com/spice-mc/pepper/-/merge_requests/183))
 
+
 ## [1.3.0-kokkos] [1.3.0-native] - 2025-03-28
 
 ### Added
@@ -115,7 +122,6 @@ as suggested in [Common Changelog](https://common-changelog.org).
   ([!164](https://gitlab.com/spice-mc/pepper/-/merge_requests/164))
 - [main] Allow for an architecture dependent batch size setting
   ([!165](https://gitlab.com/spice-mc/pepper/-/merge_requests/165))
-
 
 ### Removed
 
@@ -171,6 +177,7 @@ as suggested in [Common Changelog](https://common-changelog.org).
 
 - Reduce file I/O in MPI runs by reading the runcard file only on the main rank
   ([39ff2bfb9](https://gitlab.com/spice-mc/pepper/-/commit/39ff2bfb95d67215c8fc7e502b9405e6b5fb86bc))
+
 
 ## [1.2.0-kokkos] [1.2.0-native] - 2025-01-30
 
@@ -251,6 +258,7 @@ as suggested in [Common Changelog](https://common-changelog.org).
   I/O on large HPC systems.
 - Improve performance when using host-only PDF. (!146)
 
+
 ## [1.1.1-kokkos] [1.1.1-native] - 2024-06-06
 
 ### Added
@@ -261,6 +269,7 @@ as suggested in [Common Changelog](https://common-changelog.org).
 ### Fixed
 
 - [main] Fixed a compiler error when using Kokkos' CUDA device support.
+
 
 ## [1.1.0-kokkos] [1.1.0-native] - 2024-05-28
 
@@ -324,6 +333,7 @@ We prefix items in the added/fixed/changed lists below with "[main]" or
 
 - Reduce LHAPDF version requirement from 6.5.4 to 6.5.
 
+
 ## [1.0.1-kokkos] [1.0.1-native] - 2023-11-26
 
 Version 1.0.1 comes in a portable main Kokkos-based variant
@@ -362,6 +372,7 @@ and parallel execution on CUDA devices using native CUDA bindings.
   `phasespace.integration.n_nonzero_min` to 45000
 - Use CMake's FetchContent method instead of git submodules to fetch external
   codes during the configuration (#36). This allows us to generate working tarballs.
+
 
 ## [1.0.0-kokkos] [1.0.0-native] - 2023-11-13
 
@@ -496,6 +507,7 @@ bugfixes that might become necessary towards working to the release.
 - Cache the non-zero helicity configuration, which speeds up initialisation of
   subsequent runs in particular on the device
 
+
 ## [0.0.2] - 2023-03-29
 
 This is the first version capable of dynamic scale setting, which should
@@ -506,6 +518,7 @@ application of cuts and thus physics results), fixing the unweighting
 for processes with more than process flavour group, and properly
 enabling the cache of Chili results (which also includes a fix on the
 Chili side).
+
 
 ## [0.0.1] - 2023-03-11
 
