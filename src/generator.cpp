@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
 // Copyright (C) 2023-2025 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "pepper/vec4.h"
@@ -754,10 +754,12 @@ MC_result Generator::generate_batches(int n_batches)
             kish / result.n_nonzero * 100.0, " %)");
   }
 
-  const double event_gen_time_per_event {progress_observer.elapsed_s() /
-                                         (n_batches * evt.h.batch_size)};
-  INFO(" -> Time per event: ", event_gen_time_per_event, "s (",
-       3600.0 / event_gen_time_per_event, " events per hour)");
+  // Calculating n_events = (n_batches * batch_size)
+  // can easily result in an integer overflow.
+  const double n_events {static_cast<double>(n_batches) * evt.h.batch_size};
+  const double time_per_event {progress_observer.elapsed_s() / n_events};
+  INFO(" -> Time per event: ", time_per_event, "s (",
+       3600.0 / time_per_event, " events per hour)");
 
   VERBOSE("Done");
 

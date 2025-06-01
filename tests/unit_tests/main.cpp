@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
 // Copyright (C) 2023-2025 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #define DOCTEST_CONFIG_IMPLEMENT
@@ -8,6 +8,7 @@
 #include "tests.h"
 #include "src/kokkos.h"
 #include "src/mpi.h"
+#include "src/settings_reader.h"
 
 // Cf.
 // https://github.com/doctest/doctest/blob/master/doc/markdown/commandline.md
@@ -33,7 +34,8 @@ int main(int argc, char** argv)
   dt_removed args(argv);
   settings.msg_verbosity = Msg::Verbosity::warn;
   settings.process_specs = {"d u -> d u"};
-  settings.read(args.argc(), args.argv());
+  Settings_reader reader;
+  reader.read(settings, args.argc(), args.argv());
   Msg::configure(settings);
   Pepper_kokkos::initialise_and_register_finalise(settings, argc, argv);
   settings.resolve_device_specific_settings();

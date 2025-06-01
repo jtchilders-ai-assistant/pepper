@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
 // Copyright (C) 2023-2025 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #ifndef PEPPER_CUTS_H
@@ -23,6 +23,7 @@ struct Cuts_data {
   // invariant mass of lepton pairs
   double ll_m2_min {square(66.0)};
   double ll_m2_max {square(116.0)};
+  // If you add a member variable, consider to also add it to serialize().
   template <class Archive> void serialize(Archive& ar)
   {
     ar(pT_min, nu_max, dR_min, e_cms, ll_m2_min, ll_m2_max);

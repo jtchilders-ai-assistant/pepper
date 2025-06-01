@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
 // Copyright (C) 2023-2025 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #ifndef PEPPER_HELICITY_CONFIGURATIONS_H
@@ -31,6 +31,7 @@ struct Helicity_settings {
   Pepper::Helicity_treatment treatment {Pepper::Helicity_treatment::sampled};
   Helicity_summing_options summing_options {Helicity_summing_option::simple};
   std::string fixed_helicities {""};
+  // If you add a member variable, consider to also add it to serialize().
   bool cached_summing() const
   {
     return (treatment == Pepper::Helicity_treatment::summed) &&
