@@ -6,6 +6,7 @@
 #include "pepper/lheh5/reader.h"
 #include "pepper/lheh5/writer.h"
 
+#include <iomanip>
 #include <iostream>
 #include <random>
 
@@ -18,6 +19,7 @@ void print_help(const string& progname) {
        << "Options:\n"
        << "  -h, --help        Show this help message\n"
        << "  -v, --verbose     Enable verbose output\n"
+       << "  -q, --quiet       Disable all output, unless critical\n"
        << "  -n, --nevents     Restrict the maximum number of events\n"
        << "      --nskip       Skip leading NUM events\n"
        << "  -c, --compress    Compress the HDF5 dataset structures\n"
@@ -26,12 +28,27 @@ void print_help(const string& progname) {
        << endl;
 }
 
+// Print progress bar to visualise length of the procedure
+void print_progress(size_t current, size_t total) {
+  size_t width = 50;
+  double fraction = double(current) / total;
+  size_t filled = size_t(fraction * width);
+
+  cout << "\r[";
+  for (size_t i = 0; i < width; ++i) {
+    cout << (i < filled ? "#" : "-");
+  }
+  cout << "] " << setw(6) << fixed << setprecision(1)
+               << (fraction * 100.0) << "%";
+  cout.flush();
+}
+
 
 int main(int argc, char** argv) {
 
   // Parse command-line arguments
-  size_t seed = 12345;
-  bool verbose = false, shuffle = false, compress = false;
+  size_t seed = 12345, verbosity = 1;
+  bool quiet = false, shuffle = false, compress = false;
   ssize_t nmax = -1, nskip = -1;
   string progname = argv[0];
   const vector<string> args(argv + 1, argv + argc);
@@ -44,7 +61,10 @@ int main(int argc, char** argv) {
       return 0;
     }
     else if (arg == "-v" || arg == "--verbose") {
-      verbose = true;
+      ++verbosity;
+    }
+    else if (arg == "-q" || arg == "--quiet") {
+      quiet = true;
     }
     else if (arg == "-n" || arg == "--nevents") {
       nmax = stoul(args[i+1]); ++i;
@@ -70,6 +90,7 @@ int main(int argc, char** argv) {
       return 1;
     }
   }
+  if (quiet)  verbosity = 0;
 
   if (fnames.size() != 2) {
     cerr << "ERROR! Please supply an input and an output file name.\n";
@@ -79,22 +100,22 @@ int main(int argc, char** argv) {
   // Open file
   HighFive::FileAccessProps fprops;
   HighFive::DataTransferProps dprops;
-  if (verbose) cout << "Opening file " << fnames[0] << endl;
+  if (verbosity>1) cout << "Opening file " << fnames[0] << endl;
   HighFive::File file(fnames[0], HighFive::File::ReadOnly, fprops);
 
   // Retrieve number of events in this file
   const size_t nevts = file.getDataSet("events").getSpace().getDimensions().front();
-  if (verbose) cout << "File has " << nevts << " events" << endl;
+  if (verbosity>1) cout << "File has " << nevts << " events" << endl;
 
   // Read input file header
-  if (verbose) cout << "Reading input file" << endl;
+  if (verbosity>1) cout << "Reading input file" << endl;
   unique_ptr<LHEH5::Reader> lhe_reader = std::make_unique<LHEH5::Reader>();
   lhe_reader->readHeader(file);
 
   /// Extract and print format version
   const array<int,3>& version = lhe_reader->version();
   const int fmt = 100*version[0] + 10*version[1] + version[2];
-  if (verbose) {
+  if (verbosity>1) {
     cout << "Format version of input file: ";
     for (size_t j=0; j<version.size(); ++j) {
       if (j)  cout << ".";
@@ -106,43 +127,60 @@ int main(int argc, char** argv) {
   /// Read file content
   size_t read_start = std::max(nskip, 0l);
   size_t read_end = nmax>=0? std::min(read_start+nmax, (size_t)nevts) : nevts;
-  lhe_reader->readContent(file, read_start, read_end);
 
   /// Set up output file
-  if (verbose) cout << "Creating output file" << endl;
+  if (verbosity>1) cout << "Creating output file" << endl;
   unique_ptr<LHEH5::Writer> lhe_writer = std::make_unique<LHEH5::Writer>(fnames[1],
-                                                          lhe_reader->isNLO(),
-                                                          lhe_reader->hasRandomNumbers(),
-                                                          compress);
+                                                                         lhe_reader->isNLO(),
+                                                                         lhe_reader->hasRandomNumbers(),
+                                                                         compress);
   lhe_writer->setHeader(lhe_reader->initData(), lhe_reader->processInfo());
-  lhe_writer->initialize(lhe_reader->maxParticles(), read_end - read_start);
+  if (shuffle && verbosity>1) cout << "Shuffling enabled!" << endl;
 
-  /// Shuffle events if need be, then load them into the writer
-  if (shuffle) {
-    if (verbose) cout << "Loading shuffled events" << endl;
-    vector<LHEH5::Event> events;
-    events.reserve(read_end - read_start);
-    for (size_t i=read_start; i<read_end; ++i) {
-      events.push_back(lhe_reader->event(i));
+  /// Process events in batches of 1M
+  size_t batch_start = read_start;
+  if (verbosity)  print_progress(batch_start, read_end);
+  while (batch_start < read_end) {
+    size_t batch_end = std::min(batch_start+1000000, read_end);
+    size_t batch_len = batch_end - batch_start;
+
+    lhe_reader->readContent(file, batch_start, batch_len);
+    if (batch_start == read_start) {
+      // assumes maxParticles is identifiable in first batch
+      lhe_writer->initialize(lhe_reader->maxParticles(), read_end - read_start);
     }
-    std::shuffle(events.begin(), events.end(), std::mt19937(seed));
-    for (const LHEH5::Event& e : events) { lhe_writer->load(e); }
-  }
-  else{
-    if (verbose) cout << "Loading unshuffled events" << endl;
-    for (size_t i=read_start; i<read_end; ++i) {
-      lhe_writer->load(lhe_reader->event(i));
+    if (verbosity)  print_progress(batch_start+size_t(batch_len/2), read_end);
+
+    /// Shuffle events if need be, then load them into the writer
+    if (shuffle) {
+      vector<LHEH5::Event> events;
+      events.reserve(batch_len);
+      for (size_t i=batch_start; i<batch_end; ++i) {
+        events.push_back(lhe_reader->event(i));
+      }
+      std::shuffle(events.begin(), events.end(), std::mt19937(seed));
+      for (LHEH5::Event& ev : events) { lhe_writer->load(std::move(ev)); }
     }
+    else{
+      for (size_t i=0; i<batch_len; ++i) {
+        lhe_writer->load(lhe_reader->event(i));
+      }
+    }
+    lhe_writer->write();
+
+    if (verbosity)  print_progress(batch_end, read_end);
+    batch_start += batch_len;
   }
+  cout << endl;
 
   // Finish up
-  if (verbose) cout << "Writing events" << endl;
-  lhe_writer->write();
   if (fmt > 200) {
+    if (verbosity>1) cout << "Writing summary statistics" << endl;
     lhe_writer->setSummaryStatistics(lhe_reader->generatedResult(),
                                      lhe_reader->runStatistics());
   }
   if (lhe_reader->hasRandomNumbers()) {
+    if (verbosity>1) cout << "Writing random numbers" << endl;
     lhe_writer->setRandomNumbers(lhe_reader->randomNumbers(),
                                  lhe_reader->randomNumbersInfo());
   }

@@ -13,9 +13,6 @@
 #include <highfive/H5FileDriver.hpp>
 #include <highfive/H5DataSet.hpp>
 
-//#include <mpi.h>
-#include <unistd.h>
-
 namespace LHEH5 {
 
   /// A reader for LHEH5 files
@@ -28,9 +25,6 @@ namespace LHEH5 {
     /// @brief A method to construct the file header
     void readHeader(const HighFive::File& file) {
       HighFive::DataTransferProps props;
-      //#if MPI_FOUND && H5_HAVE_PARALLEL
-      //props.add(HighFive::UseCollectiveIO{});
-      //#endif
       file.getDataSet("version").read(version_number, props);
       file.getDataSet("init").read(init_data,  props);
       file.getDataSet("procInfo").read(pinfo,  props);
@@ -58,9 +52,6 @@ namespace LHEH5 {
     /// @brief A method to construct the events
     void readContent(HighFive::File& file, size_t first, size_t n_events) {
       HighFive::DataTransferProps props;
-      //#if MPI_FOUND && H5_HAVE_PARALLEL
-      //props.add(HighFive::UseCollectiveIO{});
-      //#endif
       HighFive::DataSet events(file.getDataSet("events"));
       std::vector<size_t> eoffsets{first,0};
       std::vector<size_t> ecounts{n_events,LHEH5::lhef_event_keys().size()+wnames.size()};
@@ -96,23 +87,19 @@ namespace LHEH5 {
 
     /// @brief The total cross-section
     inline double crossSection() const {
-      if (m_hasSummaryStats) {
-        return xsec[0];
-      }
+      if (m_hasSummaryStats) { return xsec[0]; }
       return 0.;
     }
     /// @brief The total cross-section error
     inline double crossSectionError() const {
-      if (m_hasSummaryStats) {
-        return xsec[1];
-      }
+      if (m_hasSummaryStats) { return xsec[1]; }
       return 0.;
     }
 
     /// @brief The total cross-section
     inline double integrationCrossSection() const {
       double xs = 0.;
-      for (const auto& item : pinfo) { xs += item[3]; }
+      for (const std::vector<double>& item : pinfo) { xs += item[3]; }
       return xs;
     }
 
@@ -136,11 +123,6 @@ namespace LHEH5 {
 
     inline size_t numProcesses() const { return pinfo.size(); }
 
-    /// @brief Returns the ProcInfo object corresponding to process @a pid
-    inline ProcInfo processInfo(const size_t pid) const {
-      return ProcInfo(pid,pinfo[pid][1],pinfo[pid][2], pinfo[pid][5],pinfo[pid][3],pinfo[pid][4]);
-    }
-
     /// @brief Boolean to determine whether there are counter-events
     inline bool isNLO() const {
       bool res = false;
@@ -155,55 +137,48 @@ namespace LHEH5 {
 
     /// @brief The maximum number of particles encountered
     inline size_t maxParticles() const {
-      size_t ptcl_max = 0;
+      double ptcl_max = 0.;
       for (size_t i=0; i<evts.size(); ++i) {
-        ptcl_max = std::max(ptcl_max, (size_t)evts[i][1]);
+        ptcl_max = std::max(ptcl_max, evts[i][1]);
       }
       return ptcl_max;
     }
 
     /// @brief The LHEH5 event at position @a i
     inline Event event(size_t i) const {
-      std::vector<double> wgts(evts[i].begin()+LHEH5::lhef_event_keys().size(),evts[i].end());
-
-      Event e(processInfo(evts[i][0]? evts[i][0]-1 : 0), evts[i][3], wgts,
-						  evts[i][6], evts[i][5], evts[i][4], evts[i][7], evts[i][8]);
-
+      // calculate the event weight
       double wgt = 0.;
-      for (const double w : wgts) { wgt += std::abs(w); }
+      auto wit = evts[i].begin()+LHEH5::lhef_event_keys().size();
+      const auto wend = evts[i].end();
+      while (wit != wend) { wgt += std::abs(*wit); ++wit; }
+      // construct the base event
+      size_t pid = evts[i][0]? evts[i][0]-1 : 0;
+      Event e{ (double)pid, std::max(pinfo[pid][1], pinfo[pid][2]+1),
+               std::vector<double>( std::make_move_iterator(evts[i].begin()+3),
+                                     std::make_move_iterator(evts[i].end()) ) };
+      // if the weight is 0, don't bother construcing the particles
       if (!wgt)  return e;
-
-      for (int n=0; n<evts[i][1]; ++n) {
-        e.push_back(getParticle(evts[i][2]-evts[0][2]+n));
+      // weight non-zero, add the particles
+      size_t offset = evts[i][2]-evts[0][2];
+      for (size_t n=0; n<evts[i][1]; ++n) {
+        e.emplace_back(std::move(parts[offset+n]));
       }
-      if (!ctevts.empty()) {
-        e.AddCTInfo(ctevts[i][0], ctevts[i][1], ctevts[i][2],
-										ctevts[i][3], ctevts[i][4], ctevts[i][5],
-										ctevts[i][6], ctevts[i][7], ctevts[i][8]);
+      // in case of NLO, add the counter events
+      if (ctevts.size()) {
 				if (ctevts[i][0]>=0 && ctevts[i][1]>=0) {
-          const int nend = evts[i][1]+(ctevts[i][0]>=0? 1 : 0);
-					for (int n=0; n<nend; ++n) {
-						e.ctparts.push_back(getCTParticle(evts[i][2]-evts[0][2]+n));
+          const size_t nend = evts[i][1]+(ctevts[i][0]>=0? 1 : 0);
+					for (size_t n=0; n<nend; ++n) {
+						e.ctparticles.emplace_back(-1, -1, -1, -1, -1, -1,   std::move(ctparts[i][0]),
+                                       std::move(ctparts[i][1]), std::move(ctparts[i][2]),
+                                       std::move(ctparts[i][3]), -1, -1);
           }
         }
+        e.AddCTInfo(std::move(ctevts[i]));
       }
       return e;
     }
 
   private:
-
-    inline Particle getParticle(size_t i) const {
-      return Particle(parts[i][0], parts[i][1], parts[i][2],  parts[i][3],
-											parts[i][4], parts[i][5], parts[i][6],  parts[i][7],
-											parts[i][8], parts[i][9], parts[i][10], parts[i][12]);
-    }
-
-    inline Particle getCTParticle(size_t i) const {
-      return Particle(-1, -1, -1, -1, -1, -1,
-                      ctparts[i][0], ctparts[i][1],
-                      ctparts[i][2], ctparts[i][3],
-                      -1, -1);
-    }
 
     // Boolean to check whether the file has random numbers
     bool m_hasRandomNums, m_hasSummaryStats;
