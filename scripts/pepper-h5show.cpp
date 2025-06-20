@@ -10,6 +10,9 @@
 #include <highfive/H5DataSet.hpp>
 #include <highfive/H5PropertyList.hpp>
 
+#include <H5Ppublic.h>
+#include <H5Zpublic.h>
+
 #include <iomanip>
 #include <iostream>
 #include <string>
@@ -26,6 +29,26 @@ void print_help(const string& progname) {
        << "  -v, --verbose     Enable verbose output\n"
        << "  -l, --long        Print a unix-friendly long row\n"
        << endl;
+}
+
+
+bool checkCompressionHighFive(const HighFive::DataSet& dataset) {
+  // Get the low-level HDF5 id
+  hid_t dset_id = dataset.getId();
+  hid_t dcpl = H5Dget_create_plist(dset_id);
+
+  int n_filters = H5Pget_nfilters(dcpl);
+  for (int i = 0; i < n_filters; ++i) {
+    unsigned int flags;
+    size_t cd_nelmts = 20;
+    unsigned int cd_values[20];
+    char name[120];
+    H5Z_filter_t filter_type = H5Pget_filter(dcpl, i, &flags, &cd_nelmts, cd_values,
+                                             sizeof(name), name, nullptr);
+
+    if (filter_type == H5Z_FILTER_DEFLATE)  return true;
+  }
+  return false; // no compression
 }
 
 
@@ -68,10 +91,12 @@ int main(int argc, char** argv) {
   HighFive::FileAccessProps fprops;
   HighFive::DataTransferProps dprops;
   const string evtlabel = "Number of events";
+  const string ziplabel = "Uses compression";
   const string wgtlabel = "Number of weights";
   if (unixFriendly) {
     cout << left << setw(maxlen) << "File name" << "\t";
     cout << left << setw(evtlabel.size()) << evtlabel << "\t";
+    cout << left << setw(ziplabel.size()) << ziplabel << "\t";
     cout << left << setw(wgtlabel.size()) << wgtlabel << endl;
   }
   for (size_t i=0; i < fnames.size(); ++i) {
@@ -102,6 +127,26 @@ int main(int argc, char** argv) {
     long int nevts = events.getSpace().getDimensions().front();
     if (unixFriendly)  cout << left << setw(evtlabel.size()) << to_string(nevts) << "\t";
     else               cout << "\t" << evtlabel << ": " << nevts << endl;
+
+    /// Extract and print whether file uses compression
+    const bool isCompressed = checkCompressionHighFive(events);
+    if (unixFriendly)  cout << left << setw(ziplabel.size()) << to_string(isCompressed) << "\t";
+    else               cout << "\t" << ziplabel << ": " << isCompressed << endl;
+
+    if (nevts) {
+      /// Extract and print process type
+      vector<vector<double>> evts;
+      events.select({0,2},{2,1}).read(evts,dprops);
+      size_t nps(evts[1].front()-evts[0].front());
+      if (!unixFriendly)  cout << "\t" << "Process type: 2 -> " << (nps-2) << endl;
+      /// Extract and print beam properties
+      vector<double> init;
+      file.getDataSet("init").read(init, dprops);
+      if (!unixFriendly) {
+        cout << "\t" << "Beam type: {" << init[0] << "," << init[1] << "}" << endl;
+        cout << "\t" << "Beam energy: {" << init[2] << "," << init[3] << "}" << endl;
+      }
+    }
 
     /// Extract and print number of weights
     std::vector<std::string> wnames;
