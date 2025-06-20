@@ -4,6 +4,10 @@ import sys, subprocess, os
 
 REF = """Data objects in events.hdf5
 	Number of events: 100
+	Uses compression: 0
+	Process type: 2 -> 2
+	Beam type: {2212,2212}
+	Beam energy: {7000,7000}
 	Number of weights: 1"""
 
 def main():
