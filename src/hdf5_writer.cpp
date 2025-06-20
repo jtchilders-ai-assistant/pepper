@@ -163,6 +163,9 @@ void Hdf5_writer::write_header(const Process& proc,
     beams[1] = proc[0][1];
   }
 
+  // obtain PDF info
+  const int lhapdf_id {pdf_and_alphas.lhapdf_id()};
+
   const auto& version_data = LHEH5::format_version;
   auto version_data_set = file->createDataSet<int>("version", DataSpace::From(version_data));
   version_data_set.write(version_data, transfer_props);
@@ -174,8 +177,8 @@ void Hdf5_writer::write_header(const Process& proc,
                                        e_cms / 2.0,
                                        0,
                                        0,
-                                       -1,
-                                       -1,
+                                       static_cast<double>(lhapdf_id),
+                                       static_cast<double>(lhapdf_id),
                                        unweighting_disabled ? 1.0 : 3.0,
                                        static_cast<double>(n_procs)};
   auto init_data_set =
