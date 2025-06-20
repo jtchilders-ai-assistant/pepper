@@ -91,12 +91,14 @@ void Lhef_writer::initialise(const Process& proc,
     beams[1] = proc[0][1];
   }
 
+  // obtain PDF info
+  const int lhapdf_id {pdf_and_alphas.lhapdf_id()};
+
   const int n_procs {proc.n_procs()};
   lhef_writer->heprup.IDBMUP = std::make_pair(beams[0], beams[1]);
   lhef_writer->heprup.EBMUP = std::make_pair(e_cms / 2.0, e_cms / 2.0);
   lhef_writer->heprup.PDFGUP = std::make_pair(0, 0);
-  lhef_writer->heprup.PDFSUP =
-      std::make_pair(pdf_and_alphas.lhapdf_id(), pdf_and_alphas.lhapdf_id());
+  lhef_writer->heprup.PDFSUP = std::make_pair(lhapdf_id, lhapdf_id);
   lhef_writer->heprup.IDWTUP = unweighting_disabled ? -1 : -3;
   lhef_writer->heprup.resize(n_procs);
   for (int i {0}; i < n_procs; i++) {
