@@ -49,6 +49,8 @@ as suggested in [Common Changelog](https://common-changelog.org).
   Accidentally, it was unconditionally disabled in all cases.
   Now it is enabled per default when CUDA is not used.
   ([!183](https://gitlab.com/spice-mc/pepper/-/merge_requests/183))
+- Add missing PDF info in HDF5/LHEH5 output.
+  ([!198](https://gitlab.com/spice-mc/pepper/-/merge_requests/198))
 
 ### Changed
 
