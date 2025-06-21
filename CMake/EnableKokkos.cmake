@@ -1,6 +1,7 @@
 # This snippet is adapted from:
 # https://kokkos.org/kokkos-core-wiki/get-started/integrating-kokkos-into-your-cmake-project.html#supporting-both-external-and-embedded-kokkos
 list(APPEND CMAKE_MESSAGE_CONTEXT "kokkos")
+set(PEPPER_KOKKOS_EMBEDDED FALSE)
 find_package(Kokkos CONFIG) # Try to find Kokkos externally
 if(Kokkos_FOUND)
     message(STATUS "Found Kokkos: ${Kokkos_DIR} (version \"${Kokkos_VERSION}\")")
@@ -27,5 +28,6 @@ else()
       set(Kokkos_ENABLE_CUDA_CONSTEXPR On)
     endif()
     FetchContent_MakeAvailable(Kokkos)
+    set(PEPPER_KOKKOS_EMBEDDED TRUE)
 endif()
 list(POP_BACK CMAKE_MESSAGE_CONTEXT)
