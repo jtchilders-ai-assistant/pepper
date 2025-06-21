@@ -11,9 +11,9 @@
 #include "print.h"
 #include "settings.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 
 namespace fs = std::filesystem;
 
