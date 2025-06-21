@@ -13,8 +13,6 @@
 #include "sm.h"
 #include "vec4.h"
 #include "cvec4.h"
-#include "Kokkos_Vector.hpp"
-#include <vector>
 #include <type_traits>
 
 template <typename MemSpace> 
