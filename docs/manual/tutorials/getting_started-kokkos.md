@@ -7,103 +7,82 @@ These instructions assume your environment has a reasonable compiler installed, 
 
 There is an example [Build Script](https://gitlab.com/spice-mc/pepper/-/blob/main/scripts/build_pepper.sh?ref_type=heads) with configurable parameters on the top that will go through the process of building Kokkos, dependencies, and Pepper. You can run it using `bash build_pepper.sh <install-path>`.
 
-## Kokkos installation
+## Select hardware support
 
-Pepper uses [Kokkos](https://github.com/kokkos/kokkos) to provide cross-platform support with parallel algorithm implementations. The [Kokkos Documentation](https://kokkos.github.io/kokkos-core-wiki/index.html) is a good source for their many CMake build flags, but we will present a few basic installation examples to get you started.
+Pepper uses [Kokkos](https://github.com/kokkos/kokkos)
+to provide cross-platform support with parallel algorithm implementations.
 
-You will need to build Kokkos and Pepper for each hardware on which you intend to run. We will present instructions that help organize the different builds using the same source code directories, but it is up to the user to decide how best to organize.
+Below, we will assume that you let Pepper
+install an embedded version of Kokkos automatically,
+which is the most convenient option.
+For more details,
+see [Configuring Kokkos](../guides/kokkos.md).
 
-### Installing Kokkos for CUDA devices
+To select the hardware you want to run Pepper on,
+we will therefore pass the appropriate Kokkos flags
+directly to Pepper below.
 
-This section assumes the CUDA Toolkit (v11.8 or later) is available.
+### No special hardware support
 
-It is usually a good idea to use a tagged release.
-In these instructions we'll build Kokkos v4.1.00.
+We do not need any special Kokkos configuration options
+if we want to run Pepper serially on the CPU.
 
-``` bash
-KOKKOS_TAG=4.1.00
-git clone -b $KOKKOS_TAG https://github.com/kokkos/kokkos.git
-cd kokkos
-
-# uncomment only one ARCH_FLAG:
-# set ARCH_FLAG for V100
-ARCH_FLAG=Kokkos_ARCH_VOLTA70
-# set ARCH_FLAG for A100
-# ARCH_FLAG=Kokkos_ARCH_AMPERE80
-# set ARCH_FLAG for H100
-# ARCH_FLAG=Kokkos_ARCH_HOPPER80
-
-KOKKOS_ROOT="$HOME/.opt/kokkos-$KOKKOS_TAG-$ARCH_FLAG"
-
-cmake -S . -B build/$ARCH_FLAG \
-      -DCMAKE_INSTALL_PREFIX="$KOKKOS_ROOT" \
-      -DCMAKE_BUILD_TYPE=Release \
-      -DKokkos_ENABLE_CUDA=On -D$ARCH_FLAG=On \
-      -DKokkos_ENABLE_CUDA_LAMBDA=On \
-      -DKokkos_ENABLE_CUDA_CONSTEXPR=On
-cmake --build build/$ARCH_FLAG -j --target install
-
-# exporting this variable allows Pepper's configuration to find Kokkos
-export KOKKOS_ROOT
+```bash
+KOKKOS_OPTIONS=""
 ```
 
-In the CMake command you'll notice we had to use `Kokkos_ENABLE_CUDA`
-and then tell Kokkos for which CUDA device to compile via our `ARCH_FLAG`.
-In this case it was for `VOLTA70` for the V100 GPU,
+### CUDA devices
+
+If you want to run Pepper on a CUDA device,
+set the following variables in your terminal.
+
+``` bash
+# uncomment only one Kokkos_ARCH:
+Kokkos_ARCH=Kokkos_ARCH_VOLTA70
+# Kokkos_ARCH=Kokkos_ARCH_AMPERE80
+# Kokkos_ARCH=Kokkos_ARCH_HOPPER80
+
+KOKKOS_OPTIONS="-DKokkos_ENABLE_CUDA=On \
+                -D$Kokkos_ARCH=On"
+```
+
+We use `Kokkos_ENABLE_CUDA`
+and specify the CUDA device to compile for with `Kokkos_ARCH`.
+In this case it was `VOLTA70` for the V100 GPU,
 but we can swap that out for other CUDA architectures.
-All the flags are listed on the [Kokkos CMake Keywords](https://kokkos.github.io/kokkos-core-wiki/keywords.html) page.
-We also have a few custom CUDA flags for Kokkos
-that enable some CUDA functionality we need, like lambda and `constexpr` support.
+All the options are listed on the
+[Kokkos CMake Keywords](https://kokkos.github.io/kokkos-core-wiki/keywords.html)
+page.
 
-Note that we install Kokkos to `$HOME/.opt/kokkos-$KOKKOS_TAG-$ARCH_FLAG`.
-We will follow this convention in the snippets below, too,
-but you can of course use any other place to install the tools.
+### Installing Pepper and Kokkos for CPUs with OpenMP threading
 
-### Installing Kokkos for CPUs with OpenMP threading
-
-This installation uses the OpenMP built into GCC to run parallel portions of the code across multiple CPU cores. In the CUDA example, we can simply change from CUDA to OpenMP, and the architecture to whatever CPU you are using. In this example, we'll be running on an Intel Skylake so our `ARCH_FLAG` changes to `Kokkos_ARCH_SKX`.
+Set the following variables to use OpenMP built into GCC
+to run parallel portions of the code across multiple CPU cores.
 
 ``` bash
-KOKKOS_TAG=4.1.00
-git clone -b $KOKKOS_TAG https://github.com/kokkos/kokkos.git
-cd kokkos
-
-# set ARCH_FLAG for Intel Skylake
-export ARCH_FLAG=Kokkos_ARCH_SKX
-
-KOKKOS_ROOT="$HOME/.opt/kokkos-$KOKKOS_TAG-$ARCH_FLAG"
-
-cmake -S . -B build/$ARCH_FLAG \
-      -DCMAKE_INSTALL_PREFIX="$KOKKOS_ROOT" \
-      -DCMAKE_BUILD_TYPE=Release \
-      -DKokkos_ENABLE_OPENMP=On -D$ARCH_FLAG=On
-cmake --build build/$ARCH_FLAG -j --target install
-
-# exporting this variable allows Pepper's configuration to find Kokkos
-export KOKKOS_ROOT
+KOKKOS_OPTIONS="-DKokkos_ENABLE_OPENMP=On -DKokkos_ARCH_SKX=On"
 ```
+
+In this example, we will be running on an Intel Skylake,
+so our Kokkos architecture option is set to `Kokkos_ARCH_SKX`.
+See
+[Kokkos CPU architectures](https://kokkos.org/kokkos-core-wiki/get-started/configuration-guide.html#cpu-architectures)
+for a list of CPU architectures supported by Kokkos.
+This should usually only be required to achieve the best optimisation.
+Therefore, if you do not find your CPU hardware on the list,
+you can safely remove the Kokkos architecture option from `KOKKOS_OPTIONS`.
 
 ### Installing Kokkos on AMD GPUs with HIP/ROCM
 
-This installation uses the HIP/ROCM to run parallel portions of the code on AMD GPUs. We set the `ARCH_FLAG` to `Kokkos_ARCH_AMD_GFX90A` for MI250 usage.
+This installation uses HIP/ROCM to run parallel portions of the code
+on AMD GPUs.
+We set the Kokkos architecture option to `Kokkos_ARCH_AMD_GFX90A`
+for MI250 usage.
 
 ``` bash
-KOKKOS_TAG=4.1.00
-git clone -b $KOKKOS_TAG https://github.com/kokkos/kokkos.git
-cd kokkos
-
-# set ARCH_FLAG for Intel Skylake
-export ARCH_FLAG=Kokkos_ARCH_AMD_GFX90A
-
-cmake -S . -B build/$ARCH_FLAG \
-      -DCMAKE_INSTALL_PREFIX="$KOKKOS_ROOT" \
-      -DCMAKE_BUILD_TYPE=Release \
-      -DKokkos_ENABLE_HIP=On -D$ARCH_FLAG=On \
-      -DCMAKE_CXX_COMPILER=$(which hpcc)
-cmake --build build/$ARCH_FLAG -j --target install
-
-# exporting this variable allows Pepper's configuration to find Kokkos
-export KOKKOS_ROOT
+KOKKOS_OPTIONS="-DKokkos_ENABLE_HIP=On \
+                -DKokkos_ARCH_AMD_GFX90A=On \
+                -DCMAKE_CXX_COMPILER=$(which hpcc)"
 ```
 
 ## Third party libraries
@@ -232,10 +211,14 @@ when the environment is set up as described above.
 git clone -b main git@gitlab.com:spice-mc/pepper.git
 cd pepper
 
-PEPPER_ROOT="$HOME/.opt/pepper-$ARCH_FLAG"
+PEPPER_ROOT="$HOME/.opt/pepper"
 
-cmake -S . -B build/kokkos-$ARCH_FLAG -DCMAKE_INSTALL_PREFIX="$PEPPER_ROOT"
-cmake --build build/kokkos-$ARCH_FLAG -j --target install
+cmake -S . -B build/Release \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX="$PEPPER_ROOT" \
+        $KOKKOS_OPTIONS
+
+cmake --build build/ -j --target install
 
 PATH="$PEPPER_ROOT/bin:$PATH"
 ```
