@@ -1,3 +1,4 @@
+list(APPEND CMAKE_MESSAGE_CONTEXT "kokkos")
 find_package(Kokkos)
 if (NOT Kokkos_FOUND)
   message(FATAL_ERROR "Cannot find Kokkos (see above for details). The main"
@@ -15,3 +16,5 @@ include(CMake/FixMacPortsKokkos.cmake)
 install(
   FILES "${PROJECT_SOURCE_DIR}/CMake/FixMacPortsKokkos.cmake"
   DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/Pepper/Utilities")
+
+list(POP_BACK CMAKE_MESSAGE_CONTEXT)

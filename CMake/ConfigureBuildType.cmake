@@ -1,3 +1,4 @@
+list(APPEND CMAKE_MESSAGE_CONTEXT "build")
 
 # For reference, the default CMake configurations and their initial flags are:
 #
@@ -53,3 +54,5 @@ set(CMAKE_CXX_FLAGS_TRACE
   "Flags used by the C++ compiler for Asan build type or configuration." FORCE)
 
 add_compile_options(-Wall -Wextra -Wshadow)
+
+list(POP_BACK CMAKE_MESSAGE_CONTEXT)

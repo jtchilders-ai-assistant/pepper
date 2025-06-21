@@ -1,3 +1,5 @@
+list(APPEND CMAKE_MESSAGE_CONTEXT "mini")
+
 FetchContent_Declare(
   mini
   GIT_REPOSITORY https://github.com/pulzed/mINI.git
@@ -5,3 +7,5 @@ FetchContent_Declare(
   )
 FetchContent_MakeAvailable(mini)
 include_directories(BEFORE SYSTEM "${mini_SOURCE_DIR}/src")
+
+list(POP_BACK CMAKE_MESSAGE_CONTEXT)

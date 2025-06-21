@@ -1,5 +1,7 @@
 # Adapted from https://cliutils.gitlab.io/modern-cmake/chapters/projects/submodule.html
 
+list(APPEND CMAKE_MESSAGE_CONTEXT "git")
+
 message(CHECK_START "Finding repository root")
 if (EXISTS "${PROJECT_SOURCE_DIR}/.git")
   set(REPO_ROOT_FOUND TRUE)
@@ -30,3 +32,5 @@ if (REPO_ROOT_FOUND AND GIT_FOUND)
     message(CHECK_FAIL "failed")
   endif()
 endif()
+
+list(POP_BACK CMAKE_MESSAGE_CONTEXT)
