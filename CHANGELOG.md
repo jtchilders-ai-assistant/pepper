@@ -22,6 +22,8 @@ as suggested in [Common Changelog](https://common-changelog.org).
   The resolved device identifier is then evaluated as $a + (rank\_id * c) % b$,
   where "rank\_id" is the MPI rank number.
   ([!178](https://gitlab.com/spice-mc/pepper/-/merge_requests/178))
+- Add support for an embedded Kokkos installation to simplify installing Pepper
+  ([!201](https://gitlab.com/spice-mc/pepper/-/merge_requests/201))
 
 ### Fixed
 

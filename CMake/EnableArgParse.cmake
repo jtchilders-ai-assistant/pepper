@@ -1,3 +1,5 @@
+list(APPEND CMAKE_MESSAGE_CONTEXT "argparse")
+
 option(ARGPARSE_INSTALL "Include an install target" Off)
 option(ARGPARSE_BUILD_TESTS "Build tests" Off)
 option(ARGPARSE_BUILD_SAMPLES "Build samples" Off)
@@ -12,3 +14,5 @@ FetchContent_MakeAvailable(argparse)
 if (NOT BUILD_SHARED_LIBS)
   install(TARGETS argparse EXPORT PepperTargets)
 endif()
+
+list(POP_BACK CMAKE_MESSAGE_CONTEXT)

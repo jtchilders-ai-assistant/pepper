@@ -1,3 +1,5 @@
+list(APPEND CMAKE_MESSAGE_CONTEXT "cppcheck")
+
 if (PEPPER_CPPCHECK_ENABLED)
   find_program(CPPCHECK_COMMAND NAMES cppcheck REQUIRED)
   message(STATUS "This build will check source files using cppcheck.")
@@ -16,3 +18,5 @@ if (PEPPER_CPPCHECK_ENABLED)
     #"--enable=warning,style"
     )
 endif()
+
+list(POP_BACK CMAKE_MESSAGE_CONTEXT)

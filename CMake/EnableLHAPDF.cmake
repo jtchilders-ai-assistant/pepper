@@ -1,3 +1,5 @@
+list(APPEND CMAKE_MESSAGE_CONTEXT "lhapdf")
+
 set(LHAPDF_FOUND FALSE)
 set(KOKKOS_LHAPDF_FOUND FALSE)
 
@@ -46,3 +48,5 @@ else()
   message(STATUS "This build will not use LHAPDF (disabled by user).")
 
 endif()
+
+list(POP_BACK CMAKE_MESSAGE_CONTEXT)

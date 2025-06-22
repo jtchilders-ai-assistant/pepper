@@ -1,3 +1,5 @@
+list(APPEND CMAKE_MESSAGE_CONTEXT "external_chili")
+
 set(Chili_FOUND 0)
 if (PEPPER_Chili_DISABLED)
 
@@ -19,3 +21,5 @@ else()
   endif()
 
 endif()
+
+list(POP_BACK CMAKE_MESSAGE_CONTEXT)

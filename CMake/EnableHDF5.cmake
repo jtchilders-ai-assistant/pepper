@@ -1,3 +1,5 @@
+list(APPEND CMAKE_MESSAGE_CONTEXT "hdf5")
+
 if (NOT PEPPER_HDF5_DISABLED)
 
   set(HDF5_PREFER_PARALLEL true)
@@ -63,3 +65,5 @@ else()
   set(HDF5_FOUND 0)
 
 endif()
+
+list(POP_BACK CMAKE_MESSAGE_CONTEXT)

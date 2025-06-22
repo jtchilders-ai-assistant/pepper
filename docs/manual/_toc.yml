@@ -12,6 +12,7 @@ parts:
   - caption: Topic Guides
     chapters:
       - file: guides/processes
+      - file: guides/kokkos
       - file: guides/using_cuda
       - file: guides/reusing_cached_results
       - file: guides/writing_events
