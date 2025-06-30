@@ -17,11 +17,12 @@ Available options are:
 - `process`: This can one of `ppjj`, `ppee` or `pptt`. Appending the character
   `j` $n$ times will add $n$ additional final-state jets to the process.
   Alternatively, a partonic channel can be specified by giving a
-  whitespace-separated list of particles using `->` to separate initial and
-  final state particles. An example would be `d db -> u ub`. More than one
+  whitespace-separated list of particles using `->` to separate initial- and
+  final-state particles. An example would be `d db -> u ub`. More than one
   channel can be specified by giving them as a comma-separated list,
   e.g. `d db -> u ub, d db -> c cb, ...`
-  - Default: There is no default.
+  - Default: There is no default. This option must be set explicitly,
+    either in the runcard or by using the `-p|--process` command line argument.
 - `batch_size`: The number of events processed simultaneously as a so-called batch.
   This is particularly important for tuning performance on GPU.
   - Default: `1`
@@ -33,8 +34,11 @@ Available options are:
 - `color`: The colourfulness of Pepper's output.
   - Default: `automatic`
   - Options: `automatic`, `always`, `never`
-- `device`: The device ID when running on machines equipped with multiple CUDA devices.
-  - Default: `0`
+- `device_id`: The device ID when running on machines equipped with multiple devices (usually: GPU).
+  - Default: `-1` (which lets the system select the device)
+  - Options: any non-negative integer to select a specific device, or `a:b:c`,
+    where `a`, `b` and `c` are integers, and the device ID is evaluated with the following equation:
+    $a + (rank\_id * c) % b$.
 - `seed`: The random seed used in the simulation.
   (Or rather, the offset from the internally used default random seed.)
   - Default: `0`

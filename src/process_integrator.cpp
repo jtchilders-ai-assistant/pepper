@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "process_integrator.h"
@@ -9,6 +9,7 @@
 #include "print.h"
 #include "process.h"
 
+#include <algorithm>
 #include <fstream>
 #include <limits>
 
@@ -48,10 +49,10 @@ void Process_integrator::stop()
   // edge is our reduced weight maximum
   for (int i {0}; i < n_procs; ++i) {
 
-    const double mean_weight_i {proc.partial_mean_abs_weights[i]};
+    const double mean_weight_i {proc.survey_data.partial_mean_abs_weights[i]};
 
     const double allowed_overweight_weight_sum {
-      proc.max_eps * proc.partial_abs_results[i].sum};
+        proc.max_eps * proc.survey_data.partial_abs_results[i].sum};
 
     const auto& h_i = weight_histograms[i];
 
@@ -75,21 +76,21 @@ void Process_integrator::stop()
     // If we select the last filled bin to determine w_max_from_histo and then
     // take the right bin edge, we have w_max_from_histo > w_max. In that case,
     // we just use w_max.
-    Mpi::max_d(proc.partial_max_weights[i]);
-    proc.partial_max_weights[i] =
-        std::min(proc.partial_max_weights[i], w_max_from_histo);
-    Mpi::cast_d(proc.partial_max_weights[i]);
+    Mpi::max_d(proc.survey_data.partial_max_weights[i]);
+    proc.survey_data.partial_max_weights[i] =
+        std::min(proc.survey_data.partial_max_weights[i], w_max_from_histo);
+    Mpi::cast_d(proc.survey_data.partial_max_weights[i]);
   }
 
   if (Mpi::is_main_rank()) {
     if (diagnostic_output_enabled) {
       for (int i {0}; i < n_procs; ++i) {
         // output weight histogram in CSV format
-        std::ofstream f {Paths::diagnostics + "/weight_histogram_" +
+        std::ofstream f {Paths::process_diagnostics + "/weight_histogram_" +
                          proc[i].uid() + ".csv"};
-        f << "#w_mean=" << proc.partial_mean_abs_weights[i] << '\n';
-        f << "#n_events=" << proc.partial_abs_results[i].n_nonzero << '\n';
-        f << "#w_max=" << proc.partial_max_weights[i] << '\n';
+        f << "#w_mean=" << proc.survey_data.partial_mean_abs_weights[i] << '\n';
+        f << "#n_events=" << proc.survey_data.partial_abs_results[i].n_nonzero << '\n';
+        f << "#w_max=" << proc.survey_data.partial_max_weights[i] << '\n';
         f << "#generator=Pepper\n";
         f << "Weight (left bin edge),Number of events\n";
         for (auto x :
@@ -103,22 +104,21 @@ void Process_integrator::stop()
   proc.stop_integration();
 }
 
-void Process_integrator::add_weight(double weight)
+void Process_integrator::add_weight(double weight, double ps_bias)
 {
   if (weight != 0.0) {
     const int idx {proc.current()};
-    weight_histograms[idx](std::abs(weight / proc.sampling_factor() /
-                                    proc.partial_mean_abs_weights[idx]));
+    weight_histograms[idx](
+        std::abs(weight * ps_bias / proc.sampling_factor() /
+                 proc.survey_data.partial_mean_abs_weights[idx]));
   }
 
-  proc.update_iter_weights(weight);
+  proc.update_iter_weights(weight, ps_bias);
 }
 
 bool Process_integrator::has_saturated() const
 {
-  for (const auto& res : proc.partial_results) {
-    if (res.sum == 0.0)
-      return false;
-  }
-  return true;
+  return std::all_of(proc.survey_data.partial_results.cbegin(),
+                     proc.survey_data.partial_results.cend(),
+                     [](const auto& res) { return res.sum != 0.0; });
 }

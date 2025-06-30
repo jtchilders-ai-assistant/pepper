@@ -1,12 +1,16 @@
 #define DOCTEST_CONFIG_NO_SHORT_MACRO_NAMES
 #include "doctest.h"
+
 #include "src/permutations.h"
+
 #include "src/flavour_process.h"
+#include "src/flavour_process_spec.h"
 
 void check_permutation(const std::string& proc_str,
                        const std::vector<int>& expected)
 {
-  const Flavour_process proc {proc_str};
+  const Flavour_process_spec spec {proc_str};
+  const Flavour_process proc {spec};
   const Permutations perm {proc};
   DOCTEST_CHECK(perm.get() == expected);
 }

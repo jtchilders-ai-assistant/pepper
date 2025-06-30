@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "event_handle.h"
@@ -12,6 +12,8 @@
 
 #include <array>
 #include <iomanip>
+
+using Pepper::Helicity_treatment;
 
 // Event_handle::Event_handle(const Event_handle& evt)
 // {
@@ -31,37 +33,37 @@ Event_handle::Event_handle(const Process& proc_group,
                        long _batch_size,
                        int n_phase_space_random_numbers)
 {
-  host.batch_size = _batch_size;
-  host.n_phase_space_random_numbers = n_phase_space_random_numbers;
-  host.n_active_helicities() = proc_group.max_n_active_helicities();
+  h.batch_size = _batch_size;
+  h.n_phase_space_random_numbers = n_phase_space_random_numbers;
+  h.n_active_helicities() = proc_group.max_n_active_helicities();
   if (hel_settings.treatment == Helicity_treatment::sampled) {
-    host.n_helicity_blocks = (_batch_size - 1) / HELICITY_BLOCK_SIZE + 1;
+    h.n_helicity_blocks = (_batch_size - 1) / HELICITY_BLOCK_SIZE + 1;
   }
   else {
-    host.n_helicity_blocks = 1;
+    h.n_helicity_blocks = 1;
   }
-  host.n_ptcl = proc_group.n_ptcl();
-  host.n_perm = proc_group.max_n_perm_qcd();
+  h.n_ptcl = proc_group.n_ptcl();
+  h.n_perm = proc_group.max_n_perm_qcd();
 
-  detail::configure_internal_state_count(host, proc_group.n_lepton_pairs());
-  host.n_external_states = host.n_ptcl;
+  detail::configure_internal_state_count(h, proc_group.n_lepton_pairs());
+  h.n_external_states = h.n_ptcl;
 
-  detail::configure_helicity_state_counts(host, hel_settings.treatment);
+  detail::configure_helicity_state_counts(h, hel_settings.treatment);
 
-  detail::configure_matrix_element_counts(host, hel_settings);
+  detail::configure_matrix_element_counts(h, hel_settings);
 
   // takes care of RNG, X12, Momenta, Currents, ME-real/imag
-  detail::configure_storage(host, hel_settings.treatment);
+  detail::configure_storage(h, hel_settings.treatment);
 
-  detail::configure_particle_and_helicity_storage(host, hel_settings.treatment);
-  detail::configure_weight_and_me2_storage(host);
-  detail::configure_scale_storage(host);
-  detail::configure_coupling_storage(host);
-  detail::configure_xfx12_storage(host);
-  detail::configure_flavour_channel_storage(host);
-  detail::configure_active_lc_configuration_storage(host);
+  detail::configure_particle_and_helicity_storage(h, hel_settings.treatment);
+  detail::configure_weight_and_me2_storage(h);
+  detail::configure_scale_storage(h);
+  detail::configure_coupling_storage(h);
+  detail::configure_xfx12_storage(h);
+  detail::configure_flavour_channel_storage(h);
+  detail::configure_active_lc_configuration_storage(h);
 
-  device = host;
+  device = h;
 }
 
 Event_handle::~Event_handle()
@@ -77,26 +79,33 @@ Event_handle::~Event_handle()
 
 void Event_handle::pull_nonzero_events_from_device() {
   Kokkos::Profiling::pushRegion(__func__);
-  // zero out host side arrays
-  detail::configure_momentum_storage(host);
-
   Timer timer;
 
   // 1. count number of non-zero MEs
   int num_nonzero = n_nonzero();
 
-  // 2. Create Device-side buffers that are sized to the number of non-zero MEs.
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_me2(Kokkos::ViewAllocateWithoutInitializing("buffer_me2"),num_nonzero);
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_mu2(Kokkos::ViewAllocateWithoutInitializing("buffer_mu2"),num_nonzero);
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_w(Kokkos::ViewAllocateWithoutInitializing("buffer_w"),num_nonzero);
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_alpha_s(Kokkos::ViewAllocateWithoutInitializing("buffer_alpha_s"),num_nonzero);
-  Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_active_lc_conf_idx(Kokkos::ViewAllocateWithoutInitializing("buffer_active_lc_conf_idx"),num_nonzero);
-  Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_flav_channels(Kokkos::ViewAllocateWithoutInitializing("buffer_flav_channels"),num_nonzero);
+  // Alias for default execution space layout
+  using ExecSpaceLayout = Kokkos::DefaultExecutionSpace::array_layout;
 
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_e(Kokkos::ViewAllocateWithoutInitializing("buffer_e"),num_nonzero,host.e.extent(1));
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_px(Kokkos::ViewAllocateWithoutInitializing("buffer_px"),num_nonzero,host.px.extent(1));
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_py(Kokkos::ViewAllocateWithoutInitializing("buffer_py"),num_nonzero,host.py.extent(1));
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout> d_buffer_pz(Kokkos::ViewAllocateWithoutInitializing("buffer_pz"),num_nonzero,host.pz.extent(1));
+  // Type aliases for views
+  using View1D_Double = Kokkos::View<double*, ExecSpaceLayout>;
+  using View1D_Int    = Kokkos::View<int*, ExecSpaceLayout>;
+  using View2D_Double = Kokkos::View<double**, ExecSpaceLayout>;
+
+  // 2. Create device-side 1D buffers sized to the number of non-zero matrix elements (MEs)
+  View1D_Double d_buffer_me2(Kokkos::ViewAllocateWithoutInitializing("buffer_me2"), num_nonzero);
+  View1D_Double d_buffer_mu2(Kokkos::ViewAllocateWithoutInitializing("buffer_mu2"), num_nonzero);
+  View1D_Double d_buffer_w(Kokkos::ViewAllocateWithoutInitializing("buffer_w"), num_nonzero);
+  View1D_Double d_buffer_alpha_s(Kokkos::ViewAllocateWithoutInitializing("buffer_alpha_s"), num_nonzero);
+  View1D_Double d_buffer_ps_bias(Kokkos::ViewAllocateWithoutInitializing("buffer_ps_bias"), num_nonzero);
+  View1D_Int d_buffer_active_lc_conf_idx(Kokkos::ViewAllocateWithoutInitializing("buffer_active_lc_conf_idx"), num_nonzero);
+  View1D_Int d_buffer_flav_channels(Kokkos::ViewAllocateWithoutInitializing("buffer_flav_channels"), num_nonzero);
+
+  // 2D buffers for particle four-momentum components
+  View2D_Double d_buffer_e(Kokkos::ViewAllocateWithoutInitializing("buffer_e"), num_nonzero, h.e.extent(1));
+  View2D_Double d_buffer_px(Kokkos::ViewAllocateWithoutInitializing("buffer_px"), num_nonzero, h.px.extent(1));
+  View2D_Double d_buffer_py(Kokkos::ViewAllocateWithoutInitializing("buffer_py"), num_nonzero, h.py.extent(1));
+  View2D_Double d_buffer_pz(Kokkos::ViewAllocateWithoutInitializing("buffer_pz"), num_nonzero, h.pz.extent(1));  
 
   // 3. loop over all events, only copy non-zero into device buffer
   // counter for inside parallel reduce
@@ -113,6 +122,7 @@ void Event_handle::pull_nonzero_events_from_device() {
         d_buffer_me2(idx) = devdata.me2(i);
         d_buffer_mu2(idx) = devdata.mu2(i);
         d_buffer_alpha_s(idx) = devdata.alpha_s(i);
+	d_buffer_ps_bias(idx) = devdata.ps_bias(i);
         d_buffer_active_lc_conf_idx(idx) = devdata.active_lc_conf_idx(i);
         d_buffer_flav_channels(idx) = devdata.flav_channels(i);
         for(unsigned int j=0;j<d_buffer_e.extent(1);++j){
@@ -131,19 +141,20 @@ void Event_handle::pull_nonzero_events_from_device() {
   timer.reset();
 
   // 4. create a subview of the host-side objects and copy the device-side buffers into them
-  // const auto h_me2 = Kokkos::subview(host.me2,Kokkos::make_pair(0,num_nonzero));
+  // const auto h_me2 = Kokkos::subview(h.me2,Kokkos::make_pair(0,num_nonzero));
   // Kokkos::deep_copy(h_me2,d_buffer_me2);
-  copy_buffer_1d<double>(d_buffer_me2,host.me2,num_nonzero);
-  copy_buffer_1d<double>(d_buffer_mu2,host.mu2,num_nonzero);
-  copy_buffer_1d<double>(d_buffer_w,host.w,num_nonzero);
-  copy_buffer_1d<double>(d_buffer_alpha_s,host.alpha_s,num_nonzero);
-  copy_buffer_1d<int>(d_buffer_active_lc_conf_idx,host.active_lc_conf_idx,num_nonzero);
-  copy_buffer_1d<int>(d_buffer_flav_channels,host.flav_channels,num_nonzero);
+  copy_buffer_1d<double>(d_buffer_me2,h.me2,num_nonzero);
+  copy_buffer_1d<double>(d_buffer_mu2,h.mu2,num_nonzero);
+  copy_buffer_1d<double>(d_buffer_w,h.w,num_nonzero);
+  copy_buffer_1d<double>(d_buffer_alpha_s,h.alpha_s,num_nonzero);
+  copy_buffer_1d<double>(d_buffer_ps_bias,h.ps_bias,num_nonzero);
+  copy_buffer_1d<int>(d_buffer_active_lc_conf_idx,h.active_lc_conf_idx,num_nonzero);
+  copy_buffer_1d<int>(d_buffer_flav_channels,h.flav_channels,num_nonzero);
 
-  copy_buffer_2d<double>(d_buffer_e, host.e, num_nonzero);
-  copy_buffer_2d<double>(d_buffer_px,host.px,num_nonzero);
-  copy_buffer_2d<double>(d_buffer_py,host.py,num_nonzero);
-  copy_buffer_2d<double>(d_buffer_pz,host.pz,num_nonzero);
+  copy_buffer_2d<double>(d_buffer_e, h.e, num_nonzero);
+  copy_buffer_2d<double>(d_buffer_px,h.px,num_nonzero);
+  copy_buffer_2d<double>(d_buffer_py,h.py,num_nonzero);
+  copy_buffer_2d<double>(d_buffer_pz,h.pz,num_nonzero);
 
   pull_nonzero_events_duration += timer.elapsed();
 
@@ -155,7 +166,6 @@ void Event_handle::copy_buffer_2d(const buffer_type& dev_buffer,const host_type&
   // dev_buffer: this is the buffer where non-zero values have been copied
   // host_obj: this is the original host-side event data object
 
-  Kokkos::deep_copy(host_obj,(T)0);
   // make subview of the host-side object in to which the reduced device side buffer will be copied
   const auto reduced_host = Kokkos::subview(host_obj,Kokkos::make_pair(0,num_nonzero),Kokkos::ALL);
   // create a host-side memory-space compatible view to which the device-side buffer will be copied
@@ -171,7 +181,6 @@ void Event_handle::copy_buffer_1d(const buffer_type& dev_buffer,const host_type&
   // dev_buffer: this is the buffer where non-zero values have been copied
   // host_obj: this is the original host-side event data object
 
-  Kokkos::deep_copy(host_obj,(T)0);
   // make subview of the host-side object in to which the reduced device side buffer will be copied
   const auto reduced_host = Kokkos::subview(host_obj,Kokkos::make_pair(0,num_nonzero));
   // create a host-side memory-space compatible view to which the device-side buffer will be copied
@@ -212,6 +221,14 @@ int Event_handle::n_nonzero() const
   return num_nonzero;
 }
 
+void Event_handle::reset_weights()
+{
+  const auto& devdata = device;
+  Kokkos::parallel_for(__func__,device.w.extent(0),KOKKOS_LAMBDA(const int& evt_idx){
+    devdata.w(evt_idx) = 1.0;
+  });
+}
+
 void Event_handle::apply_weight_prefactor(double fac)
 {
   const auto& devdata = device;
@@ -246,22 +263,19 @@ void Event_handle::debug_w(const int& evt) const
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
-  DEBUG("Weight for evt ", evt + 1, "/", host.batch_size, " = ", host.w(evt));
+  DEBUG("Weight for evt ", evt + 1, "/", h.batch_size, " = ", h.w(evt));
 }
 
 void Event_handle::debug_r(const int& evt) const
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
-  DEBUG("Random numbers for evt ", evt + 1, "/", host.batch_size, ':');
-  for (int ptcl {2}; ptcl < host.n_ptcl; ++ptcl) {
-    DEBUG("p #", ptcl, " = ", host.r_rambo(evt, ptcl, 0));
-    DEBUG("p #", ptcl, " = ", host.r_rambo(evt, ptcl, 1));
-    DEBUG("p #", ptcl, " = ", host.r_rambo(evt, ptcl, 2));
-    DEBUG("p #", ptcl, " = ", host.r_rambo(evt, ptcl, 3));
+  DEBUG("Random numbers for evt ", evt + 1, "/", h.batch_size, ':');
+  for (int i {0}; i < h.n_phase_space_random_numbers; ++i) {
+    DEBUG("p #", i, " = ", h.r_phase_space(evt, i));
   }
-  for (int i {0}; i < host.n_helicity_blocks; ++i) {
-    DEBUG("h #", i, " = ", host.r_hel(i));
+  for (int i {0}; i < h.n_helicity_blocks; ++i) {
+    DEBUG("h #", i, " = ", h.r_hel(i));
   }
 }
 
@@ -269,9 +283,9 @@ void Event_handle::debug_p(const int& evt) const
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
-  DEBUG("External momenta for evt ", evt + 1, "/", host.batch_size, ':');
-  for (int ptcl {0}; ptcl < host.n_ptcl; ++ptcl) {
-    DEBUG("p #", ptcl, " = ", host.p(evt, ptcl), ", m = ", host.p(evt, ptcl).signed_abs());
+  DEBUG("External momenta for evt ", evt + 1, "/", h.batch_size, ':');
+  for (int ptcl {0}; ptcl < h.n_ptcl; ++ptcl) {
+    DEBUG("p #", ptcl, " = ", h.p(evt, ptcl), ", m = ", h.p(evt, ptcl).signed_abs());
   }
 }
 
@@ -279,14 +293,14 @@ void Event_handle::debug_c(const int& evt) const
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
-  if (host.n_external_helicity_states == host.n_ptcl) {
+  if (h.n_external_helicity_states == h.n_ptcl) {
     // For each particle, only a single helicity has been stored. This means
     // that we are dealing with a random sample of helicities or a fixed
     // helicity.
-    DEBUG("External currents for evt ", evt + 1, "/", host.batch_size, ':');
-    for (int p {0}; p < host.n_ptcl; ++p) {
-      CVec4 current {host.c(evt, p, Helicity::unset)};
-      DEBUG("j #", p, " (", std::setw(2), host.ptcl(p), ") = ", current);
+    DEBUG("External currents for evt ", evt + 1, "/", h.batch_size, ':');
+    for (int p {0}; p < h.n_ptcl; ++p) {
+      CVec4 current {h.c(evt, p, Helicity::unset)};
+      DEBUG("j #", p, " (", std::setw(2), h.ptcl(p), ") = ", current);
     }
   }
   else {
@@ -294,11 +308,11 @@ void Event_handle::debug_c(const int& evt) const
     // we are dealing with a full set of precalculated external states intended
     // for helicity summing.
     for (int hel {0}; hel < 2; ++hel) {
-      DEBUG("External currents for evt ", evt + 1, "/", host.batch_size,
+      DEBUG("External currents for evt ", evt + 1, "/", h.batch_size,
             ", helicity=", hel, ':');
-      for (int p {0}; p < host.n_ptcl; ++p) {
-        CVec4 current {host.c(evt, p, static_cast<Helicity>(hel))};
-        DEBUG("j #", p, " (", std::setw(2), host.ptcl(p), ") = ", current);
+      for (int p {0}; p < h.n_ptcl; ++p) {
+        CVec4 current {h.c(evt, p, static_cast<Helicity>(hel))};
+        DEBUG("j #", p, " (", std::setw(2), h.ptcl(p), ") = ", current);
       }
     }
   }
@@ -308,13 +322,13 @@ void Event_handle::debug_internal_c(const int& evt) const
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
-  DEBUG("Internal currents for evt ", evt + 1, "/", host.batch_size, ':');
+  DEBUG("Internal currents for evt ", evt + 1, "/", h.batch_size, ':');
   const int block {evt / HELICITY_BLOCK_SIZE};
   pull_currents_from_device();
-  for (int c {0}; c < host.n_internal_states; ++c) {
-    CVec4 current {host.internal_c(evt, c)};
-    DEBUG("j #", c, " (", std::setw(2), host.internal_ptcl(block, c), ' ',
-          host.internal_helicity(block, c), ") = ", current);
+  for (int c {0}; c < h.n_internal_states; ++c) {
+    CVec4 current {h.internal_c(evt, c)};
+    DEBUG("j #", c, " (", std::setw(2), h.internal_ptcl(block, c), ' ',
+          h.internal_helicity(block, c), ") = ", current);
   }
 }
 
@@ -323,8 +337,8 @@ void Event_handle::debug_me(const int& evt) const
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
   DEBUG("Matrix elements:");
-  for (int p {0}; p < host.n_perm; ++p) {
-    C me {host.me_real(evt, p), host.me_imag(evt, p)};
+  for (int p {0}; p < h.n_perm; ++p) {
+    C me {h.me_real(evt, p), h.me_imag(evt, p)};
     DEBUG("perm #", p, " = ", me);
   }
 }
@@ -332,46 +346,46 @@ void Event_handle::debug_me(const int& evt) const
 std::ostream& operator<<(std::ostream& os, const Event_handle& evt)
 {
   os << "{\n";
-  os << "  batch_size: " << evt.host.batch_size << '\n';
-  os << "  n_helicity_blocks: " << evt.host.n_helicity_blocks << '\n';
-  os << "  n_active_helicities: " << evt.host.n_active_helicities() << '\n';
-  os << "  n_ptcl: " << evt.host.n_ptcl << '\n';
-  os << "  n_perm: " << evt.host.n_perm << '\n';
-  os << "  n_internal_states: " << evt.host.n_internal_states << '\n';
-  os << "  n_external_states: " << evt.host.n_external_states << '\n';
-  os << "  n_external_helicity_states: " << evt.host.n_external_helicity_states << '\n';
-  os << "  n_me: " << evt.host.n_me << '\n';
-  os << "  weights: " << evt.host.w[0] << '\n';
-  os << "  random numbers: " << evt.host._r(0) << '\n';
-  os << "   e: " << evt.host.e(0,2) << '\n';
-  os << "   px: " << evt.host.px(0,2) << '\n';
-  os << "   py: " << evt.host.py(0,2) << '\n';
-  os << "   pz: " << evt.host.pz(0,2) << '\n';
-  os << "   x1: " << evt.host.x1[0] << '\n';
-  os << "   x2: " << evt.host.x2[0] << '\n';
-  os << "    y: " << evt.host.y(0,0) << '\n';
-  os << "  phi: " << evt.host.phi(0,0) << '\n';
-  os << "   c0: " << evt.host._c0(0,2).real() << '\n';
-  os << "   c1: " << evt.host._c1(0,2).real() << '\n';
-  os << "   c2: " << evt.host._c2(0,2).real() << '\n';
-  os << "   c2: " << evt.host._c3(0,2).real() << '\n';
-  os << " ptcl: " << evt.host.ptcl[0] << '\n';
-  os << " hels: " << evt.host.hels[0] << '\n';
-  os << "  hel conf idx: " << evt.host.hel_conf_idx[0] << '\n';
-  os << "  active hel conf idx: " << evt.host.active_hel_conf_idx[0] << '\n';
-  os << "  active hels: " << evt.host.active_hels[0] << '\n';
-  os << "  sel weights: " << evt.host.hel_selection_weights[0] << '\n';
+  os << "  batch_size: " << evt.h.batch_size << '\n';
+  os << "  n_helicity_blocks: " << evt.h.n_helicity_blocks << '\n';
+  os << "  n_active_helicities: " << evt.h.n_active_helicities() << '\n';
+  os << "  n_ptcl: " << evt.h.n_ptcl << '\n';
+  os << "  n_perm: " << evt.h.n_perm << '\n';
+  os << "  n_internal_states: " << evt.h.n_internal_states << '\n';
+  os << "  n_external_states: " << evt.h.n_external_states << '\n';
+  os << "  n_external_helicity_states: " << evt.h.n_external_helicity_states << '\n';
+  os << "  n_me: " << evt.h.n_me << '\n';
+  os << "  weights: " << evt.h.w[0] << '\n';
+  os << "  random numbers: " << evt.h._r(0) << '\n';
+  os << "   e: " << evt.h.e(0,2) << '\n';
+  os << "   px: " << evt.h.px(0,2) << '\n';
+  os << "   py: " << evt.h.py(0,2) << '\n';
+  os << "   pz: " << evt.h.pz(0,2) << '\n';
+  os << "   x1: " << evt.h.x1[0] << '\n';
+  os << "   x2: " << evt.h.x2[0] << '\n';
+  os << "    y: " << evt.h.y(0,0) << '\n';
+  os << "  phi: " << evt.h.phi(0,0) << '\n';
+  os << "   c0: " << evt.h._c0(0,2).real() << '\n';
+  os << "   c1: " << evt.h._c1(0,2).real() << '\n';
+  os << "   c2: " << evt.h._c2(0,2).real() << '\n';
+  os << "   c2: " << evt.h._c3(0,2).real() << '\n';
+  os << " ptcl: " << evt.h.ptcl[0] << '\n';
+  os << " hels: " << evt.h.hels[0] << '\n';
+  os << "  hel conf idx: " << evt.h.hel_conf_idx[0] << '\n';
+  os << "  active hel conf idx: " << evt.h.active_hel_conf_idx[0] << '\n';
+  os << "  active hels: " << evt.h.active_hels[0] << '\n';
+  os << "  sel weights: " << evt.h.hel_selection_weights[0] << '\n';
   os << "  me_real: [";
-  for(int i=0;i<(int)evt.host.me_real.extent(0);++i)
-   for(int j=0;j<(int)evt.host.me_real.extent(1);++j)
-      os << " " << evt.host.me_real(i,j);
+  for(int i=0;i<(int)evt.h.me_real.extent(0);++i)
+   for(int j=0;j<(int)evt.h.me_real.extent(1);++j)
+      os << " " << evt.h.me_real(i,j);
   os << "]\n";
   os << "  me_imag: [";
-  for(int i=0;i<(int)evt.host.me_imag.extent(0);++i)
-   for(int j=0;j<(int)evt.host.me_imag.extent(1);++j)
-      os << " " << evt.host.me_imag(i,j);
+  for(int i=0;i<(int)evt.h.me_imag.extent(0);++i)
+   for(int j=0;j<(int)evt.h.me_imag.extent(1);++j)
+      os << " " << evt.h.me_imag(i,j);
   os << "]\n";
-  os << "  me2: " << evt.host.me2[0] << '\n';
+  os << "  me2: " << evt.h.me2[0] << '\n';
   os << "}";
   return os;
 }

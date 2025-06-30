@@ -1,4 +1,3 @@
-
 set(PEPPER_TEST_SOURCES
   # infrastructure
   main.cpp
@@ -6,7 +5,9 @@ set(PEPPER_TEST_SOURCES
   tests.h
   doctest.h
   # implementation files containing tests
+  api.cpp
   cache.cpp
+  event_generation.cpp
   math.cpp
   permutations.cpp
   matrix_elements.cpp
@@ -20,8 +21,19 @@ if (VCL_ENABLED)
   )
 endif()
 
+if (HDF5_FOUND)
+  set(PEPPER_TEST_SOURCES ${PEPPER_TEST_SOURCES}
+    labels.cpp
+  )
+endif()
+
 add_executable(pepper_test ${PEPPER_TEST_SOURCES})
 target_link_libraries(pepper_test pepperlib)
+
+if (HDF5_FOUND)
+  target_link_libraries(pepper_test lheh5_labels)
+endif()
+
 
 target_link_libraries(pepper_test Kokkos::kokkos)
 

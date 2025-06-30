@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "timing.h"
@@ -37,6 +37,8 @@ std::string to_string(Task t)
     return "Phase space";
   case Task::Cuts:
     return "Cuts";
+  case Task::Chili_outlier_filter:
+    return "Chili outliers filter";
   case Task::Momenta_and_weights:
     return "Fill momenta and weights";
   case Task::Update_weights:

@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #ifndef PEPPER_T_CHANNEL_KERNEL_H
@@ -281,8 +281,7 @@ void t_channel_fill_momenta_and_weights_kernel(const event_data& evt,
   evt.x1(ii) = Kokkos::abs(-pp / 2 / (e_cms / 2));
   evt.x2(ii) = Kokkos::abs(-pm/2 / (e_cms / 2));
 
-  evt.w(ii) = weight;
-
+  evt.w(ii) *= weight;
 }
 
 DEFINE_CUDA_KERNEL_NARGS_6(t_channel_fill_momenta_kernel, double, e_cms,

@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "chili_interface.h"
@@ -143,12 +143,10 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
   const auto model = create_chili_model();
   auto cuts = create_chili_cuts(model, s.cuts, particles);
 
-  // init Chili settings
-  auto settings = s.phase_space_settings.generator_settings;
-
   // construct channels, last number is the number of s-channels
-  auto mappings = chili::ConstructChannels(s.e_cms, particles, model, cuts,
-                                           settings.n_s_channels);
+  auto mappings =
+      chili::ConstructChannels(s.e_cms, particles, model, cuts,
+                               s.phase_space.chili.n_s_channels);
 
   // Setup integrator
   for (auto& mapping : mappings) {
@@ -156,7 +154,9 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
     channel.mapping = std::move(mapping);
     // The constructor takes the number of integration dimensions and the
     // number of bins for vegas to start with.
-    chili::AdaptiveMap map(channel.mapping->NDims(), settings.start_vegas_bins);
+    chili::AdaptiveMap map(
+        channel.mapping->NDims(),
+        s.phase_space.vegas.disabled ? 1 : s.phase_space.vegas.n_bins_start);
     // The constructor takes the adaptive map and settings (found in the
     // VegasParams struct).
     channel.integrator = chili::Vegas(map, chili::VegasParams {});
@@ -167,9 +167,9 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
 
   // set some of the remaining multi-channel parameters
   auto& params = integrator.Parameters();
-  params.max_bins = settings.max_vegas_bins;
-  params.beta = settings.beta;
-  params.should_optimize = settings.should_optimize;
+  params.max_bins =
+      s.phase_space.vegas.disabled ? 1 : s.phase_space.vegas.n_bins_max;
+  params.beta = s.phase_space.chili.beta;
 
   nchannels = integrator.NChannels();
   ndims = integrator.Dimensions();
@@ -222,16 +222,16 @@ void Chili::update_weights(Event_handle& evt) const
 {
   std::vector<chili::FourVector> point(n_ptcl);
 
-  for (int i {0}; i < evt.host.batch_size; ++i) {
-    if (evt.host.w(i) == 0)
+  for (int i {0}; i < evt.h.batch_size; ++i) {
+    if (evt.h.w(i) == 0)
       continue;
 
     // copy momenta into Chili-internal data structure
     for (int p {0}; p < n_ptcl; ++p) {
-      point[p][0] = evt.host.e(i, p);
-      point[p][1] = evt.host.px(i, p);
-      point[p][2] = evt.host.py(i, p);
-      point[p][3] = evt.host.pz(i, p);
+      point[p][0] = evt.h.e(i, p);
+      point[p][1] = evt.h.px(i, p);
+      point[p][2] = evt.h.py(i, p);
+      point[p][3] = evt.h.pz(i, p);
     }
 
     double wgt;
@@ -243,13 +243,14 @@ void Chili::update_weights(Event_handle& evt) const
       wgt = integrator.GenerateWeight(integrand, point, -1);
     }
     if (!std::isfinite(wgt)) {
-      WARN_ONCE("Chili has returned a non-finite weight = " +
-                std::to_string(wgt) + ". Will set to 0.0 and continue. ");
+      WARN_ONCE(
+          "The external Chili integrator has returned a non-finite weight = " +
+          std::to_string(wgt) + ". Will set to 0.0 and continue. ");
       n_nonfinite_weight_occurrences++;
       wgt = 0.0;
     }
     ps_weight[i] = wgt;
-    evt.host.w(i) = wgt;
+    evt.h.w(i) = wgt;
   }
 }
 
@@ -285,10 +286,10 @@ void Chili::add_training_data(Event_handle& evt)
     need_init = false;
   }
 
-  for (int i {0}; i < evt.host.batch_size; ++i) {
-    if (evt.host.w(i) == 0)
+  for (int i {0}; i < evt.h.batch_size; ++i) {
+    if (evt.h.w(i) == 0)
       continue;
-    integrator.AddTrainData(integrand, ichannel[i], evt.host.w(i) * evt.host.me2(i),
+    integrator.AddTrainData(integrand, ichannel[i], evt.h.w(i) * evt.h.me2(i),
                             ps_weight[i], train_data, rans[i], densities[i]);
   }
 }
@@ -312,14 +313,14 @@ void Chili::reset_rng()
 
 void Chili::write_to_cache(const std::string& procname)
 {
-  fs::path out_path {Paths::cache + "/Chili/"};
+  fs::path out_path {Paths::process_cache + "/chili/"};
   fs::create_directories({out_path});
   integrator.SaveAs(integrand, out_path.string() + procname + ".chili");
 }
 
 void Chili::read_from_cache(const std::string& procname)
 {
-  fs::path out_path {Paths::cache + "/Chili/"};
+  fs::path out_path {Paths::process_cache + "/chili/"};
   fs::create_directories({out_path});
   integrator.LoadFrom(integrand, out_path.string() + procname + ".chili");
 }

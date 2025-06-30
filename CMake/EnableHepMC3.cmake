@@ -1,3 +1,5 @@
+list(APPEND CMAKE_MESSAGE_CONTEXT "hepmc")
+
 if (NOT PEPPER_HepMC3_DISABLED)
 
   find_package(HepMC3 3.02.04 QUIET)
@@ -54,3 +56,5 @@ else()
   set(HepMC3_FOUND 0)
 
 endif()
+
+list(POP_BACK CMAKE_MESSAGE_CONTEXT)

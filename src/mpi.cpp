@@ -1,11 +1,12 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2024-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "mpi.h"
 #include "print.h"
 
+#include <cassert>
 #include <climits>
 #include <cstdint>
 
@@ -13,7 +14,7 @@
 #include "compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "Chili/Tools/MPI.hh"
-PEPPER_SUPPRESS_COMMON_WARNINGS_POP
+PEPPER_SUPPRESS_WARNINGS_POP
 #endif
 
 // select MPI type for sending size_t data
@@ -35,7 +36,8 @@ void finalise()
 {
 #if MPI_FOUND
 #if CHILI_ENABLE_MPI
-  // finalise via Chili (implicitly via its MPI handler's dtor)
+  // finalise via the external Chili library (implicitly via its MPI handler's
+  // dtor)
 #else
   MPI_Finalize();
 #endif
@@ -46,7 +48,8 @@ void Mpi::initialise_and_register_finalise()
 {
 #if MPI_FOUND
 #if CHILI_ENABLE_MPI
-  // init via Chili (such that it can do its registration of MPI types)
+  // init via the external Chili library (such that it can do its registration
+  // of MPI types)
   auto& mpi = chili::MPIHandler::Instance();
   mpi.Init(0, NULL);
 #else
@@ -97,10 +100,28 @@ void Mpi::cast_i(int& d)
 #endif
 }
 
+void Mpi::cast_b(bool& b)
+{
+#if MPI_FOUND
+  MPI_Bcast(&b, 1, MPI_CXX_BOOL, Mpi::main_rank, MPI_COMM_WORLD);
+#else
+  (void)b;
+#endif
+}
+
 void Mpi::cast_d(std::vector<double>& v)
 {
 #if MPI_FOUND
   MPI_Bcast(v.data(), v.size(), MPI_DOUBLE, Mpi::main_rank, MPI_COMM_WORLD);
+#else
+  (void)v;
+#endif
+}
+
+void Mpi::cast_i(std::vector<int>& v)
+{
+#if MPI_FOUND
+  MPI_Bcast(v.data(), v.size(), MPI_INT, Mpi::main_rank, MPI_COMM_WORLD);
 #else
   (void)v;
 #endif
@@ -184,4 +205,40 @@ void Mpi::all_gather_i(std::vector<int>& v)
 #else
   (void)v;
 #endif
+}
+
+void Mpi::exit_with_success()
+{
+  assert(is_main_rank());
+  std::array<int, 2> a{0, 1}; // error code 0, should exit 1
+#if MPI_FOUND
+  MPI_Bcast(a.data(), 2, MPI_INT, Mpi::main_rank, MPI_COMM_WORLD);
+#else
+  (void)a;
+#endif
+  std::exit(a[0]);
+}
+
+void Mpi::exit_with_error()
+{
+  assert(is_main_rank());
+  std::array<int, 2> a{1, 1}; // error code 1, should exit 1
+#if MPI_FOUND
+  MPI_Bcast(a.data(), 2, MPI_INT, Mpi::main_rank, MPI_COMM_WORLD);
+#else
+  (void)a;
+#endif
+  std::exit(a[0]);
+}
+
+void Mpi::exit_barrier()
+{
+  std::array<int, 2> a{0, 0}; // error code 0, should exit 0
+#if MPI_FOUND
+  MPI_Bcast(a.data(), 2, MPI_INT, Mpi::main_rank, MPI_COMM_WORLD);
+#else
+  (void)a;
+#endif
+  if (a[1] == 1)
+    std::exit(a[0]);
 }

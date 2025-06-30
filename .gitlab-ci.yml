@@ -3,8 +3,17 @@
 stages:
   - build
   - test
+  - release
   - deploy
 
+# in general, run pipelines for merge requests, tags,
+# and the default branches main and native
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == 'native'
 
 ### Build and deploy documentation {{{
 
@@ -25,6 +34,7 @@ jupyter-build:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       changes:
         - docs/manual/**/*
+    # run the build step not only on the main branch, but also in MR pipelines
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
       changes:
         - docs/manual/**/*
@@ -37,11 +47,11 @@ pages:
   artifacts:
     paths:
       - public
+  needs: ["jupyter-build"]
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       changes:
         - docs/manual/**/*
-  needs: ["jupyter-build"]
 
 
 ### Build pepper {{{
@@ -57,18 +67,19 @@ pages:
     - ccache --zero-stats || true
     - ccache --show-stats || true
   script:
+    - export KOKKOS_HOME="$PWD/kokkos-install"
+    - export Pepper_ROOT="$PWD/install"
     # first build Kokkos
     - git clone -b 4.1.00 --depth 1 https://github.com/kokkos/kokkos.git
     - >
       cmake -S kokkos -B kokkos-build
-      -DCMAKE_INSTALL_PREFIX=kokkos-install
       -DCMAKE_BUILD_TYPE=Release
+      -DCMAKE_INSTALL_PREFIX="$KOKKOS_HOME"
       -DCMAKE_CXX_STANDARD=17
       -D$KOKKOS_ARCH_FLAG=ON
       -D$KOKKOS_ENABLED=ON
       $EXTRA_FLAGS
     - cmake --build kokkos-build -j 3 --target install
-    - export KOKKOS_HOME="$PWD/kokkos-install"
     - export CMAKE_PREFIX_PATH="$KOKKOS_HOME/lib64/cmake/Kokkos:$CMAKE_PREFIX_PATH"
     - export CPATH="$KOKKOS_HOME/include:$CPATH"
     - export PATH="$KOKKOS_HOME/bin:$PATH"
@@ -76,46 +87,99 @@ pages:
     # now build Pepper
     - >
       cmake -S . -B build
-      -DCMAKE_INSTALL_PREFIX=install
       -DCMAKE_BUILD_TYPE=Release
+      -DCMAKE_INSTALL_PREFIX="$Pepper_ROOT"
       -DPEPPER_VCL_DISABLED=1
-      $EXTRA_FLAGS
+      $EXTRA_FLAGS $COVERAGE
     - cmake --build build -j 3 --target install
-    # lastly, build and run the using-pepper-as-a-library test app
-    - export Pepper_ROOT="$PWD/install"
-    - cd examples/using-pepper-as-a-library
-    - cmake -S . -B build -DCMAKE_BUILD_TYPE=Release $EXTRA_FLAGS
-    - cmake --build build -j 3
+    - >
+      if [[ "x$COVERAGE" != "x" ]]; then
+        ctest --test-dir build --output-on-failure
+        cmake --build build --target coverage
+        lcov --summary ./build/tests/coverage.info
+        MSG=$(./build/tests/mkreport)
+        MR_ID=$(git ls-remote origin | grep "${CI_COMMIT_SHORT_SHA}.*merge-requests" | grep -o "merge-requests/.*" | cut -d "/" -f 2) || true
+        if [[ "x$MR_ID" != "x" ]]; then
+          curl --request POST "https://gitlab.com/api/v4/projects/${CI_PROJECT_ID}/merge_requests/${MR_ID}/notes" \
+          --header "PRIVATE-TOKEN: ${CI_PRIVATE_TOKEN}" --header "Content-Type: application/json" \
+          --data "{ \"body\": \"${MSG}\" }" --silent -o /dev/null
+        fi
+      else
+        # lastly, build and run the using-pepper-as-a-library test app
+        cd examples/using-pepper-as-a-library
+        cmake -S . -B build -DCMAKE_BUILD_TYPE=Release $EXTRA_FLAGS
+        cmake --build build -j 3
+      fi
   after_script:
     - export CCACHE_DIR="$PWD/build-cache-$BUILD_NAME/ccache"
     - ccache --show-stats
+  coverage: '/^\s*lines\.+: (\d+\.\d+)%/'
   artifacts:
     paths:
       - build
+      - install
       - examples/using-pepper-as-a-library/build
+      - examples/external-random-numbers-and-weights
     expire_in: 1 week
   cache:
     - key: build-cache-$BUILD_NAME
       paths:
         - build-cache-$BUILD_NAME
-  rules:
-    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
-    - if: $CI_COMMIT_TAG
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-
 
 # Build Pepper's base configuration, without any external dependencies.
 build-base:
   extends: .build
   image: gcc
   before_script:
-    - apt update && apt -y install cmake ccache
+    - apt update && apt -y install cmake ccache libhdf5-dev python3-h5py
     - export KOKKOS_ENABLED="Kokkos_ENABLE_OPENMP"
     - export KOKKOS_ARCH_FLAG="Kokkos_ARCH_NATIVE"
     - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
     - !reference [.build, before_script]
   variables:
     BUILD_NAME: "base"
+
+# Same, but for unit-test coverage reporting
+build-coverage:
+  extends: .build
+  image: gcc
+  before_script:
+    - apt update && apt -y install cmake ccache libhdf5-dev python3-h5py lcov curl
+    - export KOKKOS_ENABLED="Kokkos_ENABLE_OPENMP"
+    - export KOKKOS_ARCH_FLAG="Kokkos_ARCH_NATIVE"
+    - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
+    - !reference [.build, before_script]
+  variables:
+    BUILD_NAME: "coverage"
+    COVERAGE: -DPEPPER_ENABLE_COVERAGE=1 -DPEPPER_ENABLE_INTEGRATION=0
+  artifacts:
+    paths:
+      - build/tests/coverage.info
+      - build/tests/coverage.json
+      - build/tests/html
+
+
+# Same, but on a macOS runner
+build-macos:
+  extends: .build
+  tags:
+    - saas-macos-medium-m1
+  before_script:
+    - brew install cmake ccache llvm hdf5
+    - pip install h5py
+    - export KOKKOS_ENABLED="Kokkos_ENABLE_OPENMP"
+    - export KOKKOS_ARCH_FLAG="Kokkos_ARCH_NATIVE"
+    - export CC=/opt/homebrew/opt/llvm/bin/clang
+    - export CXX=/opt/homebrew/opt/llvm/bin/clang++
+    - export LDFLAGS="-L/opt/homebrew/opt/llvm/lib"
+    - export CPPFLAGS="-I/opt/homebrew/opt/llvm/include"
+    - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
+    - !reference [.build, before_script]
+  variables:
+    BUILD_NAME: "macos"
+    # reduce build time by disabling automatic Homebrew updates
+    HOMEBREW_NO_AUTO_UPDATE: 1
+    HOMEBREW_NO_INSTALL_CLEANUP: 1
 
 # Build Pepper with OpenMPI available.
 build-mpi:
@@ -125,7 +189,10 @@ build-mpi:
     - wget https://github.com/Kitware/CMake/releases/download/v3.28.1/cmake-3.28.1-linux-x86_64.tar.gz
     - tar xzf cmake-3.28.1-linux-x86_64.tar.gz
     - export PATH="$PWD/cmake-3.28.1-linux-x86_64/bin:$PATH"
-    - apt update && apt -y install ccache
+    - apt update && apt -y install ccache libhdf5-mpi-dev
+    - export CC=mpicc
+    - export HDF5_MPI="ON"
+    - pip install h5py
     - export KOKKOS_ENABLED="Kokkos_ENABLE_OPENMP"
     - export KOKKOS_ARCH_FLAG="Kokkos_ARCH_NATIVE"
     - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
@@ -136,38 +203,204 @@ build-mpi:
 # Build Pepper with CUDA available.
 build-cuda:
   extends: .build
-  #image: nvcr.io/nvidia/cuda:12.1.1-base-ubuntu22.04
+  tags:
+  - saas-linux-medium-amd64-gpu-standard
   image: nvcr.io/nvidia/cuda:12.3.1-devel-ubuntu22.04
   before_script:
-    - apt update && apt -y install git cmake ccache
+    - apt update && apt -y install git cmake ccache python3 libhdf5-dev python3-h5py
     - export KOKKOS_ENABLED="Kokkos_ENABLE_CUDA"
     - export KOKKOS_ARCH_FLAG="Kokkos_ARCH_VOLTA70"
     - export EXTRA_FLAGS="-DKokkos_ENABLE_CUDA_LAMBDA=On -DKokkos_ENABLE_CUDA_CONSTEXPR=On"
     - !reference [.build, before_script]
   variables:
     BUILD_NAME: "cuda"
+    # using GET_SOURCES_ATTEMPTS is a workaround as cloning failed randomly
+    # in the past for this job with the error message:
+    #   fatal: unable to access 'https://gitlab.com/spice-mc/pepper.git/':
+    #   Could not resolve host: gitlab.com
+    GET_SOURCES_ATTEMPTS: 3
 
 
 ### Test pepper {{{
 
 .test:
   stage: test
-  image: gcc
-  before_script:
-    - apt update && apt -y install cmake
   script:
-    - ctest --test-dir build
-    - ./examples/using-pepper-as-a-library/build/using_pepper_as_a_library
+    - Pepper_ROOT="$PWD/install"
+    - ctest --test-dir build --output-on-failure
+    - ./examples/using-pepper-as-a-library/build/me2
+    - ./examples/using-pepper-as-a-library/build/me2_with_fixed_polarisation_vector
+    - ./examples/using-pepper-as-a-library/build/minimal_me2_with_fixed_polarisation_vector
+    - ./examples/using-pepper-as-a-library/build/me2_from_random_numbers --pepper-helicity-summing
+    - ./examples/using-pepper-as-a-library/build/me2_from_random_numbers --pepper-helicity-sampling
+    - cd ./examples/external-random-numbers-and-weights
+    - $PYTHON generate_input_datasets.py
+    - $Pepper_ROOT/bin/pepper
+    # Check that the input random numbers are the same as the output random numbers
+    - h5diff -p 1e-12 -v random_numbers.hdf5 pepper_events.hdf5 /randomNumbers
   artifacts:
     paths:
       - build/Testing/Temporary/LastTest.log
+      - build/tests/unit_tests/gggg_event_generation.debug
+      - build/tests/unit_tests/gggg_event_generation.hdf5
     when: always
-  rules:
-    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
-    - if: $CI_COMMIT_TAG
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
 test-base:
   extends: .test
+  image: gcc
   needs:
     - job: build-base
+  before_script:
+    - apt update && apt -y install cmake python3 libhdf5-dev h5utils python3-h5py
+  variables:
+    PYTHON: python3
+
+test-macos:
+  extends: .test
+  tags:
+    - saas-macos-medium-m1
+  needs:
+    - job: build-macos
+  before_script:
+    - brew install cmake llvm hdf5
+    - pip install h5py
+    - export LDFLAGS="-L/opt/homebrew/opt/llvm/lib"
+  variables:
+    # reduce build time by disabling automatic Homebrew updates
+    HOMEBREW_NO_AUTO_UPDATE: 1
+    HOMEBREW_NO_INSTALL_CLEANUP: 1
+    PYTHON: python
+
+test-cuda:
+  extends: .test
+  tags:
+  - saas-linux-medium-amd64-gpu-standard
+  image: nvcr.io/nvidia/cuda:12.3.1-devel-ubuntu22.04
+  needs:
+    - job: build-cuda
+  before_script:
+    - apt update && apt -y install cmake python3 libhdf5-dev h5utils python3-h5py
+    - nvidia-smi
+  variables:
+    PYTHON: python3
+    # using GET_SOURCES_ATTEMPTS is a workaround as cloning failed randomly
+    # in the past for this job with the error message:
+    #   fatal: unable to access 'https://gitlab.com/spice-mc/pepper.git/':
+    #   Could not resolve host: gitlab.com
+    GET_SOURCES_ATTEMPTS: 3
+
+
+# Sync coverage script
+sync_coverage:
+  stage: deploy
+  before_script:
+    - git config --global user.name "CInnamon (CI bot)"
+    - git config --global user.email "pepper-support@cern.ch"
+  script:
+    - echo "Syncing coverage reference"
+    - cp build/tests/coverage.json tests/coverage.json
+    - ref_diff=$(git diff tests/coverage.json)
+    - echo $ref_diff
+    - |
+      if [[ ! -z "${ref_diff}" ]]; then
+        git add -f tests/coverage.json
+        git commit -m "coverage-reference update [skip ci]"
+        git push "https://gitlab-ci-token:${CI_PRIVATE_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" HEAD:$CI_COMMIT_REF_NAME
+      fi
+  needs:
+    - job: build-coverage
+  rules:
+    - if: '$CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH || $CI_COMMIT_REF_NAME == "native"'
+
+
+### Build Docker container and push it to the registry {{{
+
+# TODO: currently, we build an extra Docker container, as a separate pipeline;
+# eventually, we should it merge it with the above build-test pipeline
+
+# general settings for the container jobs below
+.container:
+  variables:
+    # Use TLS https://docs.gitlab.com/ee/ci/docker/using_docker_build.html#tls-enabled
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: "/certs"
+    CONTAINER_TEST_IMAGE: ${CI_REGISTRY_IMAGE}:$CI_COMMIT_REF_SLUG
+    CONTAINER_RELEASE_IMAGE: ${CI_REGISTRY_IMAGE}:native-latest
+    CONTAINER_TEST_IMAGE_CUDA: ${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_SLUG}-cuda
+    CONTAINER_RELEASE_IMAGE_CUDA: ${CI_REGISTRY_IMAGE}:native-cuda-latest
+
+.container-with-login:
+  extends: .container
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
+
+.build-container:
+  extends: .container-with-login
+  stage: build
+  image: docker:20.10.16
+  services:
+    - docker:20.10.16-dind
+
+.test-container:
+  extends: .container
+  stage: test
+  image:
+    entrypoint: [""]
+
+.release-container:
+  extends: .build-container
+  stage: release
+  rules:
+    - if: $CI_COMMIT_BRANCH == "native"
+
+build-container-base:
+  extends: .build-container
+  script:
+    - docker build --pull -t $CONTAINER_TEST_IMAGE -f docker/alma9-mpi .
+    - docker push $CONTAINER_TEST_IMAGE
+
+test-container-base:
+  extends: .test-container
+  image:
+    name: $CONTAINER_TEST_IMAGE
+  script:
+    - pepper -p g_g__g_g -b 1 -n 100
+  needs:
+    - job: build-container-base
+
+release-container-base:
+  extends: .release-container
+  script:
+    - docker pull $CONTAINER_TEST_IMAGE
+    - docker tag $CONTAINER_TEST_IMAGE $CONTAINER_RELEASE_IMAGE
+    - docker push $CONTAINER_RELEASE_IMAGE
+  needs:
+    - job: test-container-base
+
+build-container-cuda:
+  extends: .build-container
+  tags:
+  - saas-linux-large-amd64
+  script:
+    - docker build --pull -t $CONTAINER_TEST_IMAGE_CUDA -f docker/rockylinux9-mpi-cuda .
+    - docker push $CONTAINER_TEST_IMAGE_CUDA
+
+test-container-cuda:
+  extends: .test-container
+  tags:
+  - saas-linux-medium-amd64-gpu-standard
+  image:
+    name: $CONTAINER_TEST_IMAGE_CUDA
+  script:
+    - pepper -p g_g__g_g -b 2304 -n 100
+  needs:
+    - job: build-container-cuda
+
+release-container-cuda:
+  extends: .release-container
+  script:
+    - docker pull $CONTAINER_TEST_IMAGE_CUDA
+    - docker tag $CONTAINER_TEST_IMAGE_CUDA $CONTAINER_RELEASE_IMAGE_CUDA
+    - docker push $CONTAINER_RELEASE_IMAGE_CUDA
+  needs:
+    - job: test-container-cuda

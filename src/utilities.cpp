@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "utilities.h"
@@ -81,6 +81,27 @@ bool contains_space(const std::string& s)
   return std::find_if(s.begin(), s.end(), [](unsigned char c) {
            return std::isspace(c);
          }) != s.end();
+}
+
+bool contains_underscore(const std::string& s)
+{
+  return std::find(s.begin(), s.end(), '_') != s.end();
+}
+
+bool contains_path_separator(const std::string& s)
+{
+  return std::find(s.begin(), s.end(), '/') != s.end();
+}
+
+bool contains_extension_separator(const std::string& s)
+{
+  return std::find(s.begin(), s.end(), '.') != s.end();
+}
+
+bool contains_flavour_in_out_separator(const std::string& s)
+{
+  return ((s.find("__") != std::string::npos) ||
+          (s.find("->") != std::string::npos));
 }
 
 std::string to_lowercase(std::string s)

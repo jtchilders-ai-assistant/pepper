@@ -1,16 +1,18 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #ifndef VCL_VEC4_H
 #define VCL_VEC4_H
 
+#include "pepper/vec4.h"
+
 #include "compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #define VCL_NAMESPACE Vcl
 #include <vectorclass.h>
-PEPPER_SUPPRESS_COMMON_WARNINGS_POP
+PEPPER_SUPPRESS_WARNINGS_POP
 
 #include "math.h"
 #include "vec3.h"
@@ -24,9 +26,19 @@ struct Weyl;
 class Vcl_vec4 {
 
 public:
-  Vcl_vec4(double e, double px, double py, double pz) : data {e, px, py, pz} {};
 
   Vec3 vec3() const { return {(*this)[1], (*this)[2], (*this)[3]}; }
+
+  explicit operator Pepper::Vec4() const
+  {
+    Pepper::Vec4 p;
+    data.store(p.data());
+    return p;
+  }
+
+  Vcl_vec4(const Pepper::Vec4& v) { data.load(v.data()); }
+  Vcl_vec4() {}
+  Vcl_vec4(double e, double px, double py, double pz) : data {e, px, py, pz} {};
 
   double signed_abs() const
   {
@@ -137,6 +149,36 @@ private:
 class Vcl_cvec4 {
 
 public:
+
+  explicit operator Pepper::CVec4() const
+  {
+    std::array<double, 8> a;
+    data.store(a.data());
+    return {
+      C{a[0], a[4]},
+      C{a[1], a[5]},
+      C{a[2], a[6]},
+      C{a[3], a[7]}
+    };
+  }
+
+  Vcl_cvec4() : data {0.0} {}
+
+  Vcl_cvec4(const Vcl_vec4& v)
+  {
+    Vcl::Vec4d zero (0);
+    data = Vcl::Vec8d{v.data, zero};
+  }
+
+  Vcl_cvec4(const Pepper::Vec4& v)
+      : data {v[0], v[1], v[2], v[3], 0.0, 0.0, 0.0, 0.0}
+  {
+  }
+
+  Vcl_cvec4(const Pepper::CVec4& v)
+      : data {v[0].real(), v[1].real(), v[2].real(), v[3].real(),
+              v[0].imag(), v[1].imag(), v[2].imag(), v[3].imag()} {}
+
   Vcl_cvec4(const C& c1, const C& c2, const C& c3, const C& c4)
       : data {c1.real(), c2.real(), c3.real(), c4.real(),
               c1.imag(), c2.imag(), c3.imag(), c4.imag()} {}

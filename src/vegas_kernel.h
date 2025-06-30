@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #ifndef VEGAS_KERNEL_H
@@ -71,7 +71,7 @@ void fill_grids_kernel(const event_data& evt,
                       const pxi_type& p_xi, const pd_type& p_d,
                       const phit_type& p_hit, const int& m_nd, const int& m_dim) {
 
-  const double w = evt.me2(i)*evt.w(i)*evt.ps_bias(i);
+  double w {evt.me2(i)*evt.w(i)*evt.ps_bias(i)};
   double v2=w*w;
   for (int j=0;j<m_dim;j++) {
     size_t l(0), r(m_nd-1), c((l+r)/2);

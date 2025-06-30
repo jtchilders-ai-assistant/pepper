@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #ifndef PEPPER_MASSLESS_RAMBO_KERNEL_H
@@ -69,9 +69,6 @@ void massless_rambo_fill_momenta_and_weights_kernel(const event_data& evt, int i
     evt.e(i, p) = gamma_factor * (e - beta * pz);
     evt.pz(i, p) = gamma_factor * (pz - beta * e);
   }
-
-  // fill weight
-  evt.w(i) = 1.0;
 }
 DEFINE_CUDA_KERNEL_NARGS_1(massless_rambo_fill_momenta_and_weights_kernel, double, e_cms)
 

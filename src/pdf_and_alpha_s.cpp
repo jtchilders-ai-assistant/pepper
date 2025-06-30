@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "pdf_and_alpha_s.h"
@@ -19,7 +19,7 @@
 #include "compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "LHAPDF/KKPDF.h"
-PEPPER_SUPPRESS_COMMON_WARNINGS_POP
+PEPPER_SUPPRESS_WARNINGS_POP
 #include "pdf_and_alpha_s_kernel.h"
 #endif
 
@@ -27,7 +27,7 @@ PEPPER_SUPPRESS_COMMON_WARNINGS_POP
 
 void validate_and_sync_particle_properties_with_pdf_info(const Settings& s)
 {
-  if (s.pdf_disabled || s.pdfset == "dummy")
+  if (s.pdf_disabled || s.me2_only || s.pdfset == "dummy")
     return;
 #if LHAPDF_FOUND
   INFO("PDF: ", s.pdfset, "/", s.pdfmember);
@@ -40,16 +40,16 @@ void validate_and_sync_particle_properties_with_pdf_info(const Settings& s)
     const int n_flav {pdfinfo.get_entry_as<int>("NumFlavors")};
     if (n_flav != 5) {
       ERROR("The selected PDF set ", s.pdfset, " has ", n_flav,
-            " quark flavours, but Pepper only supports 5. Abort.");
-      abort();
+            " quark flavours, but Pepper only supports 5.");
+      std::exit(1);
     }
   }
   if (pdfinfo.has_key("Particle")) {
     const int p {pdfinfo.get_entry_as<int>("Particle")};
     if (p != 2212) {
       ERROR("The selected PDF set ", s.pdfset, " is for \"", p,
-            "\" particles, but Pepper only supports 2212 (protons). Abort.");
-      abort();
+            "\" particles, but Pepper only supports 2212 (protons).");
+      std::exit(1);
     }
   }
   if (pdfinfo.has_key("Reference")) {
@@ -74,8 +74,8 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
     Citations::register_citation("LHAPDF v6", "Buckley:2014ana");
 #if KOKKOS_LHAPDF_FOUND
   if (s.pdfset == "dummy") {
-    ERROR("CUDA runs do not yet support dummy PDFs. Abort.");
-    abort();
+    ERROR("CUDA runs do not yet support dummy PDFs.");
+    std::exit(1);
   }
   LHAPDF::setVerbosity(0);
   kk_pdf = new KKPDF(s.pdfset, s.pdfmember);
@@ -223,8 +223,8 @@ void Pdf_and_alpha_s::set_fixed_alpha_s(Event_handle& evt, Process& proc) const
   evt.apply_weight_prefactor(fac);
 #else
   if (!updates_weights_on_device()) {
-    for (int i=0;i < (int)evt.host.w.extent(0);++i)
-      evt.host.w(i) *= fac;
+    for (int i=0;i < (int)evt.h.w.extent(0);++i)
+      evt.h.w(i) *= fac;
   }
   else {
     evt.apply_weight_prefactor(fac);
@@ -250,18 +250,18 @@ void Pdf_and_alpha_s::update_couplings(Event_handle& evt, Process& proc) const
   RUN_KERNEL(compute_coupling_factor_kernel, evt, _g_em, _n_lepton_pairs);
   Kokkos::fence();
 #else
-  for (int i {0}; i < evt.host.batch_size; ++i) {
-    if (evt.host.w(i) == 0.0)
+  for (int i {0}; i < evt.h.batch_size; ++i) {
+    if (evt.h.w(i) == 0.0)
       continue;
 
     // get dynamic or fixed mu2 value
-    const double mu2 {(fixed_mu2 == -1.0) ? evt.host.mu2(i) : fixed_mu2};
+    const double mu2 {(fixed_mu2 == -1.0) ? evt.h.mu2(i) : fixed_mu2};
 
     // evaluate alpha_s and apply
     const double alpha_s {gridpdf->alphasQ2(mu2)};
     const double fac {flav_proc.coupling_factor(alpha_to_g(alpha_s), g_em)};
-    evt.host.w(i) *= fac;
-    evt.host.alpha_s(i) = alpha_s;
+    evt.h.w(i) *= fac;
+    evt.h.alpha_s(i) = alpha_s;
   }
 #endif
 #endif
@@ -310,15 +310,15 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
 
   xfx_products.resize(n_channels);
 
-  for (int i {0}; i < evt.host.batch_size; ++i) {
-    if (evt.host.w(i) == 0.0)
+  for (int i {0}; i < evt.h.batch_size; ++i) {
+    if (evt.h.w(i) == 0.0)
       continue;
 
     // get dynamic or fixed mu2 value
-    const double mu2 {(fixed_mu2 == -1.0) ? evt.host.mu2(i) : fixed_mu2};
+    const double mu2 {(fixed_mu2 == -1.0) ? evt.h.mu2(i) : fixed_mu2};
 
-    const double x1 {evt.host.x1(i)};
-    const double x2 {evt.host.x2(i)};
+    const double x1 {evt.h.x1(i)};
+    const double x2 {evt.h.x2(i)};
 
     if (x1 == 1.0 && x2 == 1.0)
       continue;
@@ -335,17 +335,17 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
       abs_xfx_products_sum += std::abs(xfx_products[j]);
     }
 
-    evt.host.w(i) *= (xfx_products_sum) / (x1 * x1 * x2 * x2);
+    evt.h.w(i) *= (xfx_products_sum) / (x1 * x1 * x2 * x2);
 
     // select flavour process channel according to their PDF weight
-    const double r {evt.host.r_flav_proc(i)};
+    const double r {evt.h.r_flav_proc(i)};
     double selector {0.0};
     for (int j {0}; j < n_channels; ++j) {
       selector += std::abs(xfx_products[j]) / abs_xfx_products_sum;
       if (selector > r) {
         evt.set_flav_channel(i, j);
-        evt.host.xfx1(i) = xfx1[pdf_id(flav_proc[j * n_ptcl])];
-        evt.host.xfx2(i) = xfx2[pdf_id(flav_proc[j * n_ptcl + 1])];
+        evt.h.xfx1(i) = xfx1[pdf_id(flav_proc[j * n_ptcl])];
+        evt.h.xfx2(i) = xfx2[pdf_id(flav_proc[j * n_ptcl + 1])];
         break;
       }
     }

@@ -4,13 +4,289 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+As of the version 1.2.0 releases, breaking changes are marked
+as suggested in [Common Changelog](https://common-changelog.org).
+
 
 ## [Unreleased]
 
-Version 1.0.1 comes in a portable main Kokkos-based variant
+There are no unreleased changes yet.
+
+## [1.4.0-kokkos] [1.4.0-native] - 2025-06-22
+
+### Added
+
+- Add utility tools pepper-h5show and pepper-h5edit to inspect, filter and shuffle LHEH5 files
+  ([!173](https://gitlab.com/spice-mc/pepper/-/merge_requests/173),
+  ([!175](https://gitlab.com/spice-mc/pepper/-/merge_requests/175),
+  ([!196](https://gitlab.com/spice-mc/pepper/-/merge_requests/196))
+- Add `n_max_quark_pairs` setting
+  ([93eb6a5d](https://gitlab.com/spice-mc/pepper/-/commit/93eb6a5d2edbf2778f19f34ac35e8e5afc0e6929))
+- Add new "a:b:c" format for `device_id`, where "a", "b" and "c" are non-negative integers.
+  The resolved device identifier is then evaluated as $a + (rank\_id * c) % b$,
+  where "rank\_id" is the MPI rank number.
+  ([!178](https://gitlab.com/spice-mc/pepper/-/merge_requests/178))
+- Add support for an embedded Kokkos installation to simplify installing Pepper
+  ([!201](https://gitlab.com/spice-mc/pepper/-/merge_requests/201))
+
+### Fixed
+
+- Fix time-per-event output issue
+  when generating more than $2^31$ trial events
+  ([3b5ebf7e](https://gitlab.com/spice-mc/pepper/-/commit/3b5ebf7e6b55837e9df4f24e84d7dc37c5fdeb68))
+- Fix phase-space biasing bugs
+  ([!183](https://gitlab.com/spice-mc/pepper/-/merge_requests/183),
+  [!193](https://gitlab.com/spice-mc/pepper/-/merge_requests/193),
+  [!195](https://gitlab.com/spice-mc/pepper/-/merge_requests/195))
+- Add missing cross section entry in HepMC3 event output
+  for unweighted event generation
+  ([!183](https://gitlab.com/spice-mc/pepper/-/merge_requests/183))
+- Fix weight maxima read-in ordering bug for processes
+  with more than one subprocess
+  ([5745f4d3](https://gitlab.com/spice-mc/pepper/-/commit/5745f4d3f92ce591bd20b88b0db1c007baf346a3))
+- Fix process file vs. flavour spec heuristics
+  ([!171](https://gitlab.com/spice-mc/pepper/-/merge_requests/171))
+- Update process setting documentation in defaults.ini example
+  ([069c91c7](https://gitlab.com/spice-mc/pepper/-/commit/069c91c70b4fe19555ab69be1a5824e5fa19d936))
+- Add missing device-specific batch size MPI sync,
+  which otherwise defaulted to 1 for all MPI ranks other than main
+  ([!181](https://gitlab.com/spice-mc/pepper/-/merge_requests/181))
+- [main] Fix the logic for enabling VCL support.
+  Accidentally, it was unconditionally disabled in all cases.
+  Now it is enabled per default when CUDA is not used.
+  ([!183](https://gitlab.com/spice-mc/pepper/-/merge_requests/183))
+- Add missing PDF info in HDF5/LHEH5 output.
+  ([!198](https://gitlab.com/spice-mc/pepper/-/merge_requests/198))
+
+### Changed
+
+- Increase LHEH5 output file format version to 2.1.0. All attribute container
+  keys are now called "properties". Previously the attribute container for the
+  dataset "events" was also called "events".
+  ([!173](https://gitlab.com/spice-mc/pepper/-/merge_requests/173))
+- Enforce a minimum selection weight for distinct flavour processes
+  during the event unweighting optimisation. This makes sure
+  that less additional iterations are needed to find results
+  for all distint flavour processes.
+  ([!188](https://gitlab.com/spice-mc/pepper/-/merge_requests/188))
+- Change VEGAS dampening factor ("alpha") default from 1.0 to 0.8
+  to improve its numerical stability
+  ([!188](https://gitlab.com/spice-mc/pepper/-/merge_requests/188))
+- Change integration defaults to the following new values:
+  ```ini
+  [phase_space.optimisation]
+  n_iter = 15
+  n_nonzero_min = 10000
+  n_nonzero_min_growth_factor = 1
+
+  [phase_space.integration]
+  n_iter = 3
+  n_nonzero_min = 50000
+  n_nonzero_min_growth_factor = 1
+  ```
+  Before, a growth factor was used during optimisation,
+  but the benefit was not clear.
+  ([!188](https://gitlab.com/spice-mc/pepper/-/merge_requests/188))
+- Show unbiased cross section in output when using phase-space biasing
+  ([!183](https://gitlab.com/spice-mc/pepper/-/merge_requests/183))
+- Do not automatically enable `cppcheck` support during configuration.
+  Instead, use `-DPEPPER_CPPCHECK_ENABLED=1` to enable it.
+  ([!183](https://gitlab.com/spice-mc/pepper/-/merge_requests/183))
+
+
+## [1.3.0-kokkos] [1.3.0-native] - 2025-03-28
+
+### Added
+
+- **Breaking:** Allow usage of multiple processes via the API
+  ([!135](https://gitlab.com/spice-mc/pepper/-/merge_requests/135))
+- **Breaking:** As a default, generate "full" events also when using the API
+  (instead of only generating ME2), and apply phase-space cuts.
+  This change should make sure that results are the same between the API
+  and normal standalone event generation, when using the same runcard.
+  ([!168](https://gitlab.com/spice-mc/pepper/-/merge_requests/168))
+- Add API for calculating ME2 with a single fixed polarization vector,
+  and using a set of random numbers as input. Minimal examples are provided
+  ([!135](https://gitlab.com/spice-mc/pepper/-/merge_requests/135))
+- Add API to obtain the four momenta after generating a point
+  ([6fa06bff](https://gitlab.com/spice-mc/pepper/-/commit/6fa06bff32704220e21498fd9f14b4e356195914))
+- Add Dockerfiles (for CPU and GPU evaluation)
+  and build containers as part of the CI
+  ([!148](https://gitlab.com/spice-mc/pepper/-/merge_requests/148),
+  [!150](https://gitlab.com/spice-mc/pepper/-/merge_requests/150))
+- Add guide for contributions to Pepper
+  [d350fe77](https://gitlab.com/spice-mc/pepper/-/commit/d350fe771faa8d421a38ca1ccee726e57b8af0e1))
+- Runcard data can now be provided to Pepper via stdin,
+  for example by using a UNIX pipe
+  [19dfce5d4](https://gitlab.com/spice-mc/pepper/-/commit/19dfce5d46f676c1822f9c1f421a0a28c8391fe5))
+- Add --settings command line argument, which allows to provide
+  any runcard setting also as a command line option
+  [88b3d2705](https://gitlab.com/spice-mc/pepper/-/commit/88b3d2705f81cb0a233500e92d48a7efeea18c1e))
+- Add finalise-run output with citation reminder
+  [dca96129](https://gitlab.com/spice-mc/pepper/-/commit/dca9612957c84f361ced2bd19d93c9fd069a4a40))
+- Add unit-test coverage reporting to the build system and the CI
+  ([!156](https://gitlab.com/spice-mc/pepper/-/merge_requests/156))
+- Add contact details for support requests
+  ([!164](https://gitlab.com/spice-mc/pepper/-/merge_requests/164))
+- [main] Allow for an architecture dependent batch size setting
+  ([!165](https://gitlab.com/spice-mc/pepper/-/merge_requests/165))
+
+### Removed
+
+- **Breaking:** Remove -S flag
+  ([c00e4c1b0e71137a40c844847ad7d2efe8aa6445](https://gitlab.com/spice-mc/pepper/-/commit/c00e4c1b0e71137a40c844847ad7d2efe8aa6445))
+
+### Fixed
+
+- [native] Add missing [phase_space].cache_path setting
+  ([b0278169](https://gitlab.com/spice-mc/pepper/-/commit/b0278169))
+- [native] Fix CUDA dependency setup in PepperConfig.cmake,
+  such that the CUDA architecture is now properly propagated
+  [!152](https://gitlab.com/spice-mc/pepper/-/merge_requests/152))
+- Add missing `collision_energy` settings to the defaults.ini example config
+  ([00e82c2b](https://gitlab.com/spice-mc/pepper/-/merge_requests/135/diffs?commit_id=00e82c2b90b8a8b6f8e1fe60eff1d1595300cce0))
+- Fix bug in HDF5 random number output when summing helicities
+  ([1fab609d7](https://gitlab.com/spice-mc/pepper/-/commit/1fab609d7d933f6656376c69b6d7068d04bf30eb))
+- Fix compiler warnings
+  ([6220ebb14](https://gitlab.com/spice-mc/pepper/-/commit/6220ebb1431248cde5f90a5249357e0c4b672ad3),
+  [35b0b5a7d](https://gitlab.com/spice-mc/pepper/-/commit/35b0b5a7ddd6e60884ce9b41e62457bfd6a2b53e))
+- Fix crash when phase-space optimisation is skipped,
+  but unweighting optimisation is enabled
+  [!154](https://gitlab.com/spice-mc/pepper/-/merge_requests/154))
+- Fix runcard argument help output
+  ([856187eb8](https://gitlab.com/spice-mc/pepper/-/commit/856187eb8a5a1cca669a9e410203cefbfc0a4769),
+  [bc88a87da](https://gitlab.com/spice-mc/pepper/-/commit/bc88a87dabd5f5becd88d9eb8c056436d6779a4f))
+
+### Changed
+
+- **Breaking:** Make public API inclusion more straightforward to use
+  ([65cc354b](https://gitlab.com/spice-mc/pepper/-/commit/65cc354b13921378289f199b137d449b684fdde0))
+- **Breaking:** Use physical convention for passing momenta to Pepper’s API
+  ([74220f94](https://gitlab.com/spice-mc/pepper/-/commit/74220f94c63b2fde7462b28a0bf43e12da020bb9))
+- **Breaking:** Add --helicity-sampling flag to complement --helicity-summing one
+  ([c00e4c1b](https://gitlab.com/spice-mc/pepper/-/commit/c00e4c1b0e71137a40c844847ad7d2efe8aa6445))
+- A new pepper logo is now used in the manual and the README.
+  This replaces the previous bee logo.
+  [!149](https://gitlab.com/spice-mc/pepper/-/merge_requests/149))
+- Bump version of included HighFive dependency 2.6 -> 2.10.1
+  ([c2f0fcdc](https://gitlab.com/spice-mc/pepper/-/commit/c2f0fcdc72157ce9318be103819115c8852c5244))
+- [native] Bump default CUDA architecture from `sm_70` to `sm_75`,
+  since more recent CUDA toolkits warn about future deprecation of `sm_70`.
+  Note that the architecture can be set during configuration using CMAKE_CUDA_ARCHITECTURES
+  ([158e90a46](https://gitlab.com/spice-mc/pepper/-/commit/158e90a461eb8e3faf37a109dd453f2a2ac61c78))
+- Replace bee with chili emoji in banner, and omit the banner when using `-q`
+  ([8a8376380](https://gitlab.com/spice-mc/pepper/-/commit/8a83763803c8b9edf1450c9d0c5da900db7363fe))
+- The table of occurrences of diagnostic events is now written
+  to the `pepper_diagnostics` directory, and only when using `-g`.
+  Before, it was written to the error output stream.
+  ([589b0efe7](https://gitlab.com/spice-mc/pepper/-/commit/589b0efe7252d1cd2a0ac11a38d4105f1ebbfd28))
+
+### Performance
+
+- Reduce file I/O in MPI runs by reading the runcard file only on the main rank
+  ([39ff2bfb9](https://gitlab.com/spice-mc/pepper/-/commit/39ff2bfb95d67215c8fc7e502b9405e6b5fb86bc))
+
+
+## [1.2.0-kokkos] [1.2.0-native] - 2025-01-30
+
+### Added
+
+- Improved quality control by adding build and test jobs for macOS and CUDA
+  images in the GitLab CI. This should help to prevent bugs in the future. (!144)
+- Add optional random number dataset to HDF5 event output files. It can be
+  enabled using `--random-number-output-enabled`, or, alternatively, using the
+  corresponding setting `random_numbers_output_enabled = True` in the
+  `[events]` section of the runcard. (!146)
+- Add option to disable particle dataset in HDF5 event output files,
+  via `--particle-output-disabled`, or, alternatively, using the
+  corresponding setting `particles_output_enabled = False` in the
+  `[events]` section of the runcard. (!146)
+- Add new `[phase_space.vegas]` runcard section,
+  which contains the two new settings `disabled`
+  (to disable VEGAS, default = False)
+  and `alpha` (to change the damping factor of the optimisation algorithm,
+  default = 1.0). A smaller `alpha` might give better results
+  for more complicated phase-space integrations (i.e. for a large number
+  of final-state jets). (!146)
+- Add HDF5-based event reader, which currently allows to read in
+  random numbers for the phase phase and for the helicity selection
+  (when sampling), as well as the phase-space weights. (!146)
+- Add example for using the new HDF5-based event reader.
+  It also illustrates using the new random number output. (!146)
+- Add VEGAS-like statistical analysis of the phase-space optimisation. (!146)
+- Add manual guide about reading events. (!146)
+- HDF5 event writing can now be configured to include
+  also the events with a zero weight. (!146)
+- Allow to skip phase-space (including helicity sampling)
+  optimisation completely by setting `[phase_space.optimisation].n_iter`
+  to `0`. A cached optimisation will still be used if available. (!146)
+
+### Fixed
+
+- [main] Always disable VCL support, since trying to enable it currently causes
+  compilation issues.
+- Increase required CMake version to 3.19.0 to avoid reported issues with
+  versions 3.17 and 3.18. Thanks to @dakonst. (!139)
+- [main] Make sure that Kokkos picks up Pepper's `device_id` setting. (!143)
+- Declare missing HDF5 dependency in the CMake configuration used
+  for including Pepper as an external library. (!146)
+- Fix a crash (segmentation fault). (!146)
+
+### Removed
+
+- **Breaking:** The `-C` short option flag
+  (long form: `--leading-colour-flow-output-disabled`) has been removed,
+  as it is not feasible to have such short options
+  for all event output modifier settings. (!146)
+- **Breaking:** Remove the setting `[phase_space.chili].should_optimize` (!146).
+- Remove the `chili_integration.ini` example, since it did not contribute much.
+  In the end, it comes down to changing the `phase_space.generator` setting.
+
+### Changed
+
+- **Breaking:** Change the default phase-space generator
+  to the internal "Basic Chili" implementation and use "Basic Chili"
+  instead of "Chili(basic)" to refer to it
+  (the old name can still be used, but the new one is preferred).
+- **Breaking:** Rename/move VEGAS-related settings (!146):
+  - `[phase_space.chili].start_vegas_bins` -> `[phase_space.vegas].n_bins_start`
+  - `[phase_space.chili].max_vegas_bins` -> `[phase_space.vegas].n_bins_max`
+- **Breaking:** Swap default for zero-weight event output.
+  Accordingly, the command line argument
+  `-z|--zero-weight-output-disabled` is replaced with
+  `-z|--zero-weight-output-enabled`, and now enables instead of disabled
+  zero-weight event output. (!146)
+- Change setting name `device|--device` -> `device_id|--device-id`.
+  The old setting name can still be used as an alias.
+
+### Performance
+
+- Only generate and read in colour factor files on the main MPI node. The
+  results are then broadcasted to the other nodes. This should reduce filesystem
+  I/O on large HPC systems.
+- Improve performance when using host-only PDF. (!146)
+
+
+## [1.1.1-kokkos] [1.1.1-native] - 2024-06-06
+
+### Added
+
+- A manual guide on which processes are supported by Pepper,
+  and how to select them.
+
+### Fixed
+
+- [main] Fixed a compiler error when using Kokkos' CUDA device support.
+
+
+## [1.1.0-kokkos] [1.1.0-native] - 2024-05-28
+
+Version 1.1.0 comes in a portable main Kokkos-based variant
 and a "native" variant
 that only supports serial execution on CPU
 and parallel execution on CUDA devices using native CUDA bindings.
+We prefix items in the added/fixed/changed lists below with "[main]" or
+"[native]", if they are only relevant for the respective variant.
 
 ### Added
 
@@ -19,6 +295,10 @@ and parallel execution on CUDA devices using native CUDA bindings.
   option in the `[phase_space]` settings. Possible values are `Zpt`,
   `Max(Htp2,Zpt2)` and `Max(Htp2,ttpt2)`. Phase-space biasing is currently
   only supported by the `Chili(basic)` phase-space generator.
+- Add basic support to use Pepper as a library, with API to calculate matrix
+  elements. So far this is a working proof-of-principle, but is not yet
+  optimised for speed etc. Later releases will expand on this, e.g. to allow
+  using Pepper for on-device training of neural networks etc.
 - An HDF5 phase space file reader has been added, this can be enabled by
   specifying the `points_file` option in the `[phase_space]` settings.
 - The helicity configuration can now be fixed using the `fixed_helicities`
@@ -26,35 +306,41 @@ and parallel execution on CUDA devices using native CUDA bindings.
   `[dev]` section, and not very useful for users because the helicities were
   assigned in an unexpected way. This is not rectified and the option should
   behave as expected.
-- More details have been added to the "Getting started" tutorials
-- Pepper's configuration now prints additional helpful details when it fails
-  because Kokkos is not found.
+- More details have been added to the "Getting started" tutorials.
+- More details have been added to the "Running Pepper for the first time"
+  tutorial (previously called "Create your first event sample").
+- [main] Pepper's configuration now prints additional helpful details when it
+  fails because Kokkos is not found.
 
 ### Fixed
 
-- The detection of the LHAPDF package has been improved
-- Compilations and runtime issues when LHAPDF was not found have been fixed
+- The detection of the LHAPDF package has been improved.
+- Compilations and runtime issues when LHAPDF was not found have been fixed.
 - Tests can now be run without recalculating colour factors when Pepper
   has not been installed; this is achieved by falling back to the colour factor
   data files in the build directory if they have not been installed yet.
-- Fix parsing of process strings that are not purely made of jets
+- Fix parsing of process strings that are not purely made of jets.
 - Fix compilation error when using CUDA and external Chili in the native
-  variant
+  variant.
 - Fix weight handling if phase-space is generated on the host, but the PDF are
-  evaluated on the device
-- Fix configuration issue when certain CMake variables ended up being empty
-- Fix phase space compilation if HDF5 is not found
-- Improve finding the right python executable to be used for running tests
+  evaluated on the device.
+- Fix configuration issue when certain CMake variables ended up being empty.
+- Fix phase space compilation if HDF5 is not found.
+- Improve finding the right python executable to be used for running tests.
 - Fix a CMake check for availability of an MPI library; this might fix CMake
   configuration in situations where MPI is not found (but not explicitly
   disabled).
-- Fix configurations on CMake versions before v3.24
-- HighFive headers are not erroneously installed any longer
+- Fix configurations on CMake versions before v3.24.
+- HighFive headers are not erroneously installed any longer.
+- Fix small issues in shell snippets listed in the Getting Started tutorials in
+  the manual, and streamline these tutorials.
+- Improve portability of finding the Thrust dependency for the "native"
+  variant.
 
 ### Changed
 
-- Reduce LHAPDF version requirement from 6.5.4 to 6.5
-- The `fixed_helicities` option is moved from `[dev
+- Reduce LHAPDF version requirement from 6.5.4 to 6.5.
+
 
 ## [1.0.1-kokkos] [1.0.1-native] - 2023-11-26
 
@@ -94,6 +380,7 @@ and parallel execution on CUDA devices using native CUDA bindings.
   `phasespace.integration.n_nonzero_min` to 45000
 - Use CMake's FetchContent method instead of git submodules to fetch external
   codes during the configuration (#36). This allows us to generate working tarballs.
+
 
 ## [1.0.0-kokkos] [1.0.0-native] - 2023-11-13
 
@@ -228,6 +515,7 @@ bugfixes that might become necessary towards working to the release.
 - Cache the non-zero helicity configuration, which speeds up initialisation of
   subsequent runs in particular on the device
 
+
 ## [0.0.2] - 2023-03-29
 
 This is the first version capable of dynamic scale setting, which should
@@ -239,13 +527,24 @@ for processes with more than process flavour group, and properly
 enabling the cache of Chili results (which also includes a fix on the
 Chili side).
 
+
 ## [0.0.1] - 2023-03-11
 
 This is the first version capable of generating physical (parton-level)
 LHC events, with the last building block being the proper symmetrisation
 of the initial state.
 
-[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.0.1-kokkos...main
+[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.4.0-kokkos...main
+[1.4.0-kokkos]: https://gitlab.com/spice-mc/pepper/-/compare/1.3.0-kokkos...1.4.0-kokkos
+[1.4.0-native]: https://gitlab.com/spice-mc/pepper/-/compare/1.3.0-native...1.4.0-native
+[1.3.0-kokkos]: https://gitlab.com/spice-mc/pepper/-/compare/1.2.0-kokkos...1.3.0-kokkos
+[1.3.0-native]: https://gitlab.com/spice-mc/pepper/-/compare/1.2.0-native...1.3.0-native
+[1.2.0-kokkos]: https://gitlab.com/spice-mc/pepper/-/compare/1.1.1-kokkos...1.2.0-kokkos
+[1.2.0-native]: https://gitlab.com/spice-mc/pepper/-/compare/1.1.1-native...1.2.0-native
+[1.1.1-kokkos]: https://gitlab.com/spice-mc/pepper/-/compare/1.1.0-kokkos...1.1.1-kokkos
+[1.1.1-native]: https://gitlab.com/spice-mc/pepper/-/compare/1.1.0-native...1.1.1-native
+[1.1.0-kokkos]: https://gitlab.com/spice-mc/pepper/-/compare/1.0.1-kokkos...1.1.0-kokkos
+[1.1.0-native]: https://gitlab.com/spice-mc/pepper/-/compare/1.0.1-native...1.1.0-native
 [1.0.1-kokkos]: https://gitlab.com/spice-mc/pepper/-/compare/1.0.0-kokkos...1.0.1-kokkos
 [1.0.1-native]: https://gitlab.com/spice-mc/pepper/-/compare/1.0.0-native...1.0.1-native
 [1.0.0-kokkos]: https://gitlab.com/spice-mc/pepper/-/compare/0.0.3...1.0.0-kokkos

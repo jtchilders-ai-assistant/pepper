@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #ifndef PEPPER_RECURSION_H
@@ -80,7 +80,7 @@ KOKKOS_INLINE_FUNCTION int index(int k, int l, int n)
   return n * (m - 1) + k - (m * (m - 1)) / 2;
   // Alternate form (with double--int-conversions and double division, and
   // therefore not very efficient):
-  // return (m-1)*(h.n-m/2.) + k;
+  // return (m-1)*(n-m/2.) + k;
 }
 
 KOKKOS_INLINE_FUNCTION int row(int k, int n)

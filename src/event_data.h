@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #ifndef PEPPER_HOST_EVENT_DATA_H
@@ -13,8 +13,6 @@
 #include "sm.h"
 #include "vec4.h"
 #include "cvec4.h"
-#include "Kokkos_Vector.hpp"
-#include <vector>
 #include <type_traits>
 
 template <typename MemSpace> 
@@ -244,11 +242,30 @@ public:
   // Active leading colour configurations
   Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> active_lc_conf_idx;
 
-  KOKKOS_INLINE_FUNCTION void set_r(const int& evt,const int& i,const double& v) const { _r[i * batch_size + evt] = v; }
-  KOKKOS_INLINE_FUNCTION double r(const int& evt, const int& i) const { return _r[i * batch_size + evt]; }
-
+  KOKKOS_INLINE_FUNCTION double r(const int& evt, const int& i) const
+  {
+    return _r[i * batch_size + evt];
+  }
+  KOKKOS_INLINE_FUNCTION double& r(const int& evt, const int& i)
+  {
+    return _r[(i * batch_size) + evt];
+  }
+  KOKKOS_INLINE_FUNCTION void set_r(const int& evt, const int& i,
+                                    const double& v) const
+  {
+    _r[i * batch_size + evt] = v;
+  }
   // Convenience methods to pick the appropriate random number for each purpose.
-  KOKKOS_INLINE_FUNCTION double r_rambo(const int& evt, const int& p, const int& c) const 
+  KOKKOS_INLINE_FUNCTION double r_phase_space(int evt, int i) const
+  {
+    return r(evt, i);
+  }
+  KOKKOS_INLINE_FUNCTION double& r_phase_space(int evt, int i)
+  {
+    return r(evt, i);
+  }
+  KOKKOS_INLINE_FUNCTION double r_rambo(const int& evt, const int& p,
+                                        const int& c) const
   {
     return r(evt, (p - 2) * 4 + c);
   }
@@ -256,7 +273,15 @@ public:
   {
     return r(evt, n_phase_space_random_numbers);
   }
+  KOKKOS_INLINE_FUNCTION double& r_unweighting(const int& evt)
+  {
+    return r(evt, n_phase_space_random_numbers);
+  }
   KOKKOS_INLINE_FUNCTION double r_flav_proc(const int& evt) const
+  {
+    return r(evt, n_phase_space_random_numbers + 1);
+  }
+  KOKKOS_INLINE_FUNCTION double& r_flav_proc(const int& evt)
   {
     return r(evt, n_phase_space_random_numbers + 1);
   }
@@ -264,16 +289,25 @@ public:
   {
     return r(evt, n_phase_space_random_numbers + 2);
   }
-  KOKKOS_INLINE_FUNCTION double r_hel(const int& block) const {
+  KOKKOS_INLINE_FUNCTION double& r_lc_perm(const int& evt)
+  {
+    return r(evt, n_phase_space_random_numbers + 2);
+  }
+  KOKKOS_INLINE_FUNCTION double r_hel(const int& block) const
+  {
     return r(block, n_phase_space_random_numbers + 3);
+  }
+  KOKKOS_INLINE_FUNCTION double& r_hel(const int& block)
+  {
+    return r(block, n_phase_space_random_numbers + 3);
+  }
+  KOKKOS_INLINE_FUNCTION void set_r_hel(int block, double v) {
+    set_r(block, n_phase_space_random_numbers + 3, v);
   }
 
   // Convenience methods to set the appropriate random number for each purpose.
   KOKKOS_INLINE_FUNCTION void set_r_mom(const int& evt, const int& i, const double &v) {
     set_r(i, evt, v);
-  }
-  KOKKOS_INLINE_FUNCTION void set_r_hel(const int& block, const double &v) {
-    set_r(block, n_phase_space_random_numbers + 3, v);
   }
 
   KOKKOS_INLINE_FUNCTION Vec4 p(const int& evt, const int& _ptcl) const

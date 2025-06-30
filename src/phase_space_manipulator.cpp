@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "phase_space_manipulator.h"
@@ -14,7 +14,13 @@
 std::unique_ptr<Phase_space_manipulator>
 create_phase_space_manipulator(const std::string& spec)
 {
-  if (spec == "Zpt") {
+  // The various factors in the implementation
+  // follow the biasing used in:
+  // https://inspirehep.net/literature/2146367, Listings 1 and 2
+
+  // corresponds to Sherpa notation:
+  // VAR { PPerp2 ( p [2]+ p [3]) ) /400.0}
+  if (spec == "Zpt2") {
     return std::make_unique<Zpt_phase_space_biaser>();
   }
   // corresponds to Sherpa notation:

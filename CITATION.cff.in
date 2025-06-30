@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite it as below."
-authors:
+message: "If you use this software, please cite both the article from preferred-citation and the software itself."
+authors: &v1authors
   - family-names: Bothmann
     given-names: Enrico
     orcid: https://orcid.org/0000-0001-6786-6843
@@ -21,5 +21,30 @@ authors:
     orcid: https://orcid.org/0000-0001-5108-2307
 title: "@PROJECT_NAME@"
 version: @PROJECT_VERSION@
-doi: @DOI@
 date-released: @RELEASE_DATE@
+abstract: "@PROJECT_DESCRIPTION@"
+license: GPL-3.0
+repository-code: "@PEPPER_REPOSITORY@"
+preferred-citation:
+  authors: *v1authors
+  title: "A Portable Parton-Level Event Generator for the High-Luminosity LHC"
+  type: article
+  date-published: 16 September 2024
+  journal: SciPost Phys.
+  volume: 17
+  number: 3
+  pages: "081"
+  year: 2024
+  identifiers:
+    - description: "The DOI of the main Pepper v1 publication."
+      type: doi
+      value: "@PEPPER_V1_ARTICLE_DOI@"
+    - description: "The arXiv preprint of the main Pepper v1 publication."
+      type: other
+      value: "arXiv:2311.06198"
+    - description: "The Fermilab report number of the main Pepper v1 publication."
+      type: other
+      value: "FERMILAB-PUB-23-641-T"
+    - description: "The MCnet report number of the main Pepper v1 publication."
+      type: other
+      value: "MCNET-23-18"

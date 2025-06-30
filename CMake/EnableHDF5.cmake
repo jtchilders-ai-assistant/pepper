@@ -1,3 +1,5 @@
+list(APPEND CMAKE_MESSAGE_CONTEXT "hdf5")
+
 if (NOT PEPPER_HDF5_DISABLED)
 
   set(HDF5_PREFER_PARALLEL true)
@@ -17,8 +19,16 @@ if (NOT PEPPER_HDF5_DISABLED)
     # make HighFive available
     FetchContent_Declare(
       highfive
-      GIT_REPOSITORY https://github.com/BlueBrain/HighFive.git
-      GIT_TAG v2.6.2
+      GIT_REPOSITORY https://github.com/highfive-devs/highfive
+      GIT_TAG v2.10.1
+      # apply patch to fix a CMake deprecation warning for the old minimum
+      # version requirement used by HighFive v2.10.1; we simply replace it
+      # with our own more recent version requirement
+      PATCH_COMMAND git apply "${CMAKE_CURRENT_SOURCE_DIR}/CMake/HDF5-cmake-deprecation.patch"
+      # use UPDATE_DISCONNECTED to prevent the patch from being applied (and
+      # then fail) again under certain conditions, see
+      # https://stackoverflow.com/questions/73718516/modifying-or-injecting-headers-after-fetching-a-git-repo-using-fetchcontent
+      UPDATE_DISCONNECTED On
       )
     # WORKAROUND: Use the following instead of FetchContent_MakeAvailable,
     # because EXCLUDE_FROM_ALL needs to be added via an explicit call to
@@ -26,7 +36,17 @@ if (NOT PEPPER_HDF5_DISABLED)
     # See https://stackoverflow.com/questions/65527126/disable-install-for-fetchcontent
     FetchContent_GetProperties(highfive)
     if(NOT highfive_POPULATED)
+      if(POLICY CMP0169)
+        # suppress deprecation warning for FetchContent_Populate;
+        # CMake 3.28 (see discussion above) is quite new (2023-12-06),
+        # so we should wait a bit longer until it's more widely available
+        cmake_policy(PUSH)
+        cmake_policy(SET CMP0169 OLD)
+      endif()
       FetchContent_Populate(highfive)
+      if(POLICY CMP0169)
+        cmake_policy(POP)
+      endif()
       add_subdirectory(${highfive_SOURCE_DIR} ${highfive_BINARY_DIR} EXCLUDE_FROM_ALL)
     endif()
     if (NOT BUILD_SHARED_LIBS)
@@ -45,3 +65,5 @@ else()
   set(HDF5_FOUND 0)
 
 endif()
+
+list(POP_BACK CMAKE_MESSAGE_CONTEXT)

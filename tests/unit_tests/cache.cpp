@@ -9,7 +9,8 @@
 MC_result generate_result(Settings& s)
 {
   Generator gen {s, sm};
-  gen.optimise();
+  gen.find_active_helicity_configurations();
+  gen.optimise_event_generation();
   if (!s.unweighting_disabled)
     gen.setup_and_optimise_event_unweighting();
   return gen.generate_batches(s.n_batches);
@@ -17,18 +18,21 @@ MC_result generate_result(Settings& s)
 
 void run_cache_test(Settings& s)
 {
-  s.process_specs = {"d u -> d u"};
+  s.process_specs = {"d db -> t tb"};
 
   // event output is not needed for the test, instead we check the MC_result of
   // the event generation
   s.event_output_disabled = true;
 
   s.n_batches = 1;
-  if(Kokkos::device_id() != -1)
+  if(Kokkos::device_id() != -1) {
     s.batch_size = 9216;
-  else
+    // this test requires that random number generation is fully deterministic
+    s.deterministic_random_numbers_on_cuda_enabled = true;
+  }
+  else {
     s.batch_size = 100;
-
+  }
 
   // run making sure that there is no cache to be read in
   Paths::erase_cache();
@@ -57,11 +61,10 @@ void run_cache_test(Settings& s)
 DOCTEST_TEST_CASE("cache test (Rambo)")
 {
   Settings s {settings};
-  s.phase_space_settings.generator = "Rambo";
+  s.phase_space.generator = "Rambo";
+  s.phase_space.optimisation.n_iter = 3;
   // Rambo's unweighting efficiency is terrible, so let's just disable it
   s.unweighting_disabled = true;
-  // Rambo does not optimise in any case, so disable it to save time
-  s.phase_space_settings.optimisation.n_iter = 0;
   // Rambo is not compatible with PDF usage
   s.pdf_disabled = true;
   run_cache_test(s);
@@ -70,21 +73,23 @@ DOCTEST_TEST_CASE("cache test (Rambo)")
 #if Chili_FOUND
 // make sure that the event generation result are the same, regardless of
 // whether there are cached results available or not (using Chili)
-DOCTEST_TEST_CASE("cache test (Chili)")
+DOCTEST_TEST_CASE("cache test (External Chili)")
 {
   Settings s {settings};
-  s.phase_space_settings.generator = "Chili";
-  s.phase_space_settings.optimisation.n_iter = 3;
+  s.phase_space.generator = "Chili";
+  s.phase_space.optimisation.n_iter = 3;
   run_cache_test(s);
 }
 #endif
 
 // make sure that the event generation result are the same, regardless of
-// whether there are cached results available or not (using Chili(basic))
-DOCTEST_TEST_CASE("cache test (Chili(basic))")
+// whether there are cached results available or not (using Basic Chili)
+DOCTEST_TEST_CASE("cache test (Basic Chili)")
 {
   Settings s {settings};
-  s.phase_space_settings.generator = "Chili(basic)";
-  s.phase_space_settings.optimisation.n_iter = 3;
+  s.phase_space.generator = "Basic Chili";
+  s.phase_space.optimisation.n_iter = 3;
+  s.phase_space.optimisation.n_nonzero_min = 5e3;
+  s.phase_space.optimisation.n_nonzero_min_growth_factor = 1.44;
   run_cache_test(s);
 }

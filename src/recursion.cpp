@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "recursion.h"
@@ -14,6 +14,8 @@
 #include "timing.h"
 #include "vec4.h"
 #include "Kokkos_Core.hpp"
+
+using Pepper::Helicity_treatment;
 
 BG_recursion::BG_recursion(int n_ptcl, const SM_parameters& sm)
     : d_data(Kokkos::ViewAllocateWithoutInitializing("d_gb_data")),
@@ -134,7 +136,7 @@ void BG_recursion::update_matrix_elements(
   Timer timer;
 
   const int final_idx {perm.get_final()};
-  const Ptcl_num pb {evt.host.ptcl(final_idx)};
+  const Ptcl_num pb {evt.h.ptcl(final_idx)};
   const double perm_sign {perm.sign(qcd_perm_idx)};
 
   if (hel_conf.settings().cached_summing()) {
