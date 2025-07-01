@@ -1,10 +1,5 @@
 if (NOT PEPPER_PYBIND11_DISABLED)
 
-  # expect Pybind11 to be installed
-  # can be installed easily in python with:
-  #    python -m pip install "pybind11[global]"
-  set(PYBIND11_FINDPYTHON ON)
-  
   # Make the find_package call optional by removing REQUIRED
   find_package(pybind11 CONFIG)
 

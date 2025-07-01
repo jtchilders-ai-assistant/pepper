@@ -1,9 +1,8 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2024 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2024-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
-#include "mpi.h"
 #include "print.h"
 #include <argparse/argparse.hpp>
 #include <filesystem>
@@ -46,16 +45,29 @@ public:
     if (prefix.empty() && sizeof...(Targs) > 1)
       return std::apply(
           lambda,
-          std::tuple_cat(std::make_tuple(arg_specs.front().substr(1)), args));
+          std::tuple_cat(std::make_tuple(arg_specs.front()), args));
 
     // ... otherwise, we simply forward our long-form arg only
     return std::apply(lambda, args);
+  }
+
+  Argument_parser& add_hidden_alias_for(argparse::Argument& arg,
+                                        std::string_view alias)
+  {
+    parser.add_hidden_alias_for(arg, alias);
+    return *this;
   }
 
   // NOLINTNEXTLINE(cppcoreguidelines-avoid-c-arrays)
   void parse_args(int argc, const char* const argv[])
   {
     parser.parse_args(argc, argv);
+  }
+
+  // NOLINTNEXTLINE(cppcoreguidelines-avoid-c-arrays)
+  std::vector<std::string> parse_known_args(int argc, const char* const argv[])
+  {
+    return parser.parse_known_args(argc, argv);
   }
 
   template <typename T = std::string> T get(std::string_view arg_name) const
@@ -98,8 +110,11 @@ public:
   std::string runcard_path() const;
   bool runcard_path_is_used() const;
 
+  void set_exit_handler(const std::function<void()>& f) { exit = f; }
+
 private:
   argparse::ArgumentParser parser;
   std::string prefix;
   std::string default_runcard_path;
+  std::function<void()> exit = [] { std::exit(0); };
 };

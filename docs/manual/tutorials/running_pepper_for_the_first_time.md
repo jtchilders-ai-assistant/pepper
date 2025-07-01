@@ -75,58 +75,50 @@ pepper -n 0
 ```
 The output should be similar to the following:
 ```{code-block}
-:emphasize-lines: 4,7,9,14,15,37
-   \\//   _ _
-  (°)))>- _-_-   Pepper v1.0.1 (2e8d565)
-    ```
+:emphasize-lines: 2,5,7,12,13,27
+🌶️ Pepper v1.3.0 (ae3c78a)
 Determine paths ...
 Runcard: "pepper.ini"
 Data: "<prefix>/share/pepper"
 Prepare parallel execution ...
 None (single-threaded execution on CPU)
 Initialise processes and event generation ...
-Process: [ppjj]
+Process: ppjj
 PDF: NNPDF30_nlo_as_0118/0
  -> t mass = 173.07
  -> Z mass = 91.2
 Run helicity configuration optimisation ...
 Optimise event sampling ...
-Step 1/7: 1.24905e+08 +- 1.49473e+06 pb (1.19669 %)
-300019 of 382100 events are non-zero (78.5185 %)
-0s elapsed, about 10s left
-Step 2/7: 1.26256e+08 +- 725303 pb (0.574472 %)
-732108 of 854400 events are non-zero (85.6868 %)
-0s elapsed, about 8s left
-Step 3/7: 1.25959e+08 +- 441795 pb (0.350746 %)
-1354253 of 1506700 events are non-zero (89.8821 %)
-1s elapsed, about 7s left
-Step 4/7: 1.26563e+08 +- 296133 pb (0.23398 %)
-2250130 of 2436300 events are non-zero (92.3585 %)
-2s elapsed, about 6s left
-Step 5/7: 1.2709e+08 +- 210056 pb (0.165281 %)
-3540155 of 3770500 events are non-zero (93.8909 %)
-4s elapsed, about 5s left
-Step 6/7: 1.27613e+08 +- 155363 pb (0.121745 %)
-5397765 of 5687900 events are non-zero (94.8991 %)
-6s elapsed, about 3s left
-Step 7/7: 1.28007e+08 +- 118417 pb (0.0925082 %)
-8072689 of 8446600 events are non-zero (95.5732 %)
-9s elapsed
+Step 1/15: 1.29973e+08 +- 1.09819e+06 pb (0.844938 %)
+600075 of 763400 events are non-zero (78.6056 %)
+0s elapsed, about 6s left
+Step 2/15: 1.28614e+08 +- 622255 pb (0.483815 %)
+1200161 of 1432800 events are non-zero (83.7633 %)
+0s elapsed, about 6s left
+Step 3/15: 1.28183e+08 +- 447664 pb (0.349237 %)
+1800211 of 2069900 events are non-zero (86.9709 %)
+1s elapsed, about 5s left
+...
+Step 15/15: 1.27405e+08 +- 126734 pb (0.099473 %)
+9000786 of 9511400 events are non-zero (94.6316 %)
+6s elapsed
 Optimise event unweighting ...
-Step 1/3: 1.28265e+08 +- 66734.3 pb (0.0520285 %)
-2700043 of 2775900 events are non-zero (97.2673 %)
-3s elapsed, about 7s left
-Step 2/3: 1.2842e+08 +- 47225.3 pb (0.0367742 %)
-5400113 of 5551300 events are non-zero (97.2765 %)
-7s elapsed, about 3s left
-Step 3/3: 1.28407e+08 +- 38560.2 pb (0.0300298 %)
-8100128 of 8326500 events are non-zero (97.2813 %)
-10s elapsed
+Step 1/3: 1.28646e+08 +- 62604.8 pb (0.0486643 %)
+3000065 of 3083800 events are non-zero (97.2847 %)
+2s elapsed, about 4s left
+Step 2/3: 1.28686e+08 +- 44238.3 pb (0.034377 %)
+6000077 of 6167100 events are non-zero (97.2917 %)
+4s elapsed, about 2s left
+Step 3/3: 1.287e+08 +- 36121.7 pb (0.0280667 %)
+9000077 of 9250400 events are non-zero (97.2939 %)
+6s elapsed
 Skipping event generation: no events requested
+Finalise run ...
+Please cite the references listed in "pepper_citations.tex".
 ```
 Note that we have highlighted the status lines
 of the output that denote the various run stages.
-First, Pepper prints its cute bee banner, along with versioning information.
+First, Pepper prints a hot chilli pepper, along with versioning information.
 Then it prints the various input files and paths it has used for this run.
 After that, parallel execution information is printed
 (here, we just run on a single CPU thread, so it prints "None").
@@ -147,25 +139,25 @@ pepper -n 100 -Q
 ```
 to generate 100 event batches:
 ```{code-block}
-:emphasize-lines: 4,7,9,14
-   \\//   _ _
-  (°)))>- _-_-   Pepper v1.0.1 (2e8d565)
-    ```
+:emphasize-lines: 2,5,7,12
+🌶️ Pepper v1.3.0 (ae3c78a)
 Determine paths ...
 Runcard: "pepper.ini"
-Data: "/Users/eno/.local/share/pepper"
+Data: "<prefix>/share/pepper"
 Prepare parallel execution ...
 None (single-threaded execution on CPU)
 Initialise processes and event generation ...
-Process: [ppjj]
+Process: ppjj
 PDF: NNPDF30_nlo_as_0118/0
  -> t mass = 173.07
  -> Z mass = 91.2
-Begin generating 100 event batch(es) ...
-1.32027e+08 +- 3.30267e+06 pb (2.50151 %)
-1378 of 10000 events are non-zero (13.78 %)
+Begin generating 100 event batches ...
+1.28894e+08 +- 3.30832e+06 pb (2.5667 %)
+1318 of 10000 events are non-zero (13.18 %)
 0s elapsed
- -> Time per event: 1.7e-06s (2.11765e+09 events per hour)
+ -> Time per event: 7e-07s (5.14286e+09 events per hour)
+Finalise run ...
+Please cite the references listed in "pepper_citations.tex".
 ```
 We have suppressed event output using `-Q` which is why we only get the total
 cross section of the generated event sample as a result here.

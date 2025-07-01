@@ -1,12 +1,13 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #ifndef PEPPER_CVEC4_H
 #define PEPPER_CVEC4_H
 
 #include "pepper/config.h"
+#include "pepper/vec4.h"
 
 #if VCL_ENABLED
 
@@ -33,6 +34,20 @@ struct Scl_cvec4 : std::array<C, 4> {
 
   // Make base class constructors available
   using std::array<C, 4>::array;
+
+  explicit operator Pepper::CVec4() const
+  {
+    return {(*this)[0], (*this)[1], (*this)[2], (*this)[3]};
+  }
+
+  KOKKOS_INLINE_FUNCTION Scl_cvec4(const Scl_vec4& v)
+      : std::array<C, 4> {v[0], v[1], v[2], v[3]} {};
+
+  KOKKOS_INLINE_FUNCTION Scl_cvec4(const Pepper::Vec4& v)
+      : std::array<C, 4> {v[0], v[1], v[2], v[3]} {};
+
+  KOKKOS_INLINE_FUNCTION Scl_cvec4(const Pepper::CVec4& v)
+      : std::array<C, 4> {v[0], v[1], v[2], v[3]} {};
 
   KOKKOS_INLINE_FUNCTION Scl_cvec4(const C& i0, const C& i1, const C& i2, const C& i3)
       : std::array<C, 4> {i0, i1, i2, i3}

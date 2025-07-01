@@ -9,6 +9,7 @@
 #include "print.h"
 #include "run_statistics.h"
 #include "settings.h"
+#include "settings_reader.h"
 #include "timing.h"
 
 std::string Pepper::Python_Interface::version()
@@ -20,10 +21,12 @@ struct Pepper::Python_Interface::Impl {
   Impl(int& _argc, char** _argv)
   {
       Mpi::initialise_and_register_finalise();
-      Pepper_kokkos::initialise_and_register_finalise(_argc, _argv);
 
-      run_settings.read(_argc, _argv);
+      Settings_reader reader;
+      reader.read(run_settings, _argc, _argv, "pepper");
       Msg::configure(run_settings);
+      Pepper_kokkos::initialise_and_register_finalise(run_settings, _argc,
+                                                      _argv);
 
       validate_and_sync_particle_properties_with_pdf_info(run_settings);
       gen = std::make_unique<Generator>(run_settings, sm);
@@ -34,7 +37,7 @@ struct Pepper::Python_Interface::Impl {
   {
     auto &evt = gen->event_data();
     // Ensure all random numbers are filled before replacing momentum and helicity random numbers
-    gen->fill_rng(evt);
+    gen->fill_random_numbers(evt);
     // TODO: Figure out how to remove this copy
     for(int iev = 0; iev < evt.device.batch_size; ++iev) {
       for(int imom = 0; imom < evt.device.n_phase_space_random_numbers; ++imom) {

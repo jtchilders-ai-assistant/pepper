@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #ifndef PEPPER_PROCESS_GROUP_H
@@ -10,13 +10,15 @@
 #include "flavour_process.h"
 #include "helicity_configurations.h"
 #include "helicity_configurations_mask.h"
+#include "process_survey_data.h"
 #include "permutations.h"
-#include "rambo.h"
+#include "phase_space.h"
 #include "unweighter.h"
-#include "utilities.h"
+#include <limits>
 #include <memory>
 
 struct Rng;
+class Flavour_process_spec;
 
 class Process {
 
@@ -31,10 +33,12 @@ public:
   // selection weights
   void set_selection_weights_from_means();
   void set_selection_weights_from_variances();
+  void enforce_minimum_selection_weight(double);
   void set_selection_weights_from_weight_maxima();
   void set_selection_weights_from_stream(std::istream&);
   void write_selection_weights_to_stream(std::ostream&);
 
+  void initialise_helicity_selection_weights();
   void optimise_helicity_selection_weights();
 
   Phase_space_generator& ps_generator() const
@@ -70,6 +74,10 @@ public:
   int n_active_helicities() const
   {
     return helicities_masks[_current].n_enabled();
+  }
+  int n_active_helicities(int idx) const
+  {
+    return helicities_masks[idx].n_enabled();
   }
   void set_helicity_enabled(int idx, bool flag)
   {
@@ -151,7 +159,7 @@ public:
   }
   bool has_partial_results() const
   {
-    return !partial_results.empty();
+    return !survey_data.partial_results.empty();
   }
   void start_active_helicity_optimisation();
   void stop_active_helicity_optimisation();
@@ -162,23 +170,16 @@ public:
   void start_iteration();
   void stop_iteration();
   void update_iter_stats(int n_trials, int n_passed);
-  void update_iter_weights(double weight);
+  void update_iter_weights(double weight, double ps_bias = 1.0);
   void add_helicity_training_data_to_flavour_process(int,double);
   void report_run_statistics() const;
   bool training_has_saturated() const;
-  double expected_efficiency() const { return _expected_efficiency; }
+  double expected_efficiency() const { return survey_data.expected_efficiency; }
 
   // optimisation
   // TODO: These member variables should not be exposed. Finish porting
   // integration-specific data to Process_integrator to resolve this.
-  MC_result result;
-  MC_result iter_result;
-  std::vector<MC_result> partial_results;
-  std::vector<MC_result> partial_abs_results;
-  std::vector<MC_result> partial_iter_results;
-  std::vector<MC_result> partial_iter_abs_results;
-  std::vector<double> partial_mean_abs_weights;
-  std::vector<double> partial_max_weights;
+  Process_survey_data survey_data;
   bool optimising {false};
   bool integrating {false};
 
@@ -186,16 +187,26 @@ public:
   double max_eps {0.001};
 
 private:
+  // helpers to add processes using a file or parton process specification
+  void add_processes_from_file_spec(const Settings&, std::string);
+  void add_flavour_process(const Settings&, const Flavour_process_spec&);
+  bool is_process_with_particles_valid(const Flavour_process_spec&) const;
+
+  // process information
   std::string _uid;
   int _n_procs {0};
   int n {0};
+  int n_max_quark_pairs {std::numeric_limits<int>::max()};
+
+  // process selection
   int _current {-1};
   int _last {-1};
   bool needs_reset {false};
-  bool should_write_cached_results {true};
-  bool dummy_averaging_factors_enabled {false};
-  bool dummy_symmetry_factors_enabled {false};
+  bool _summing_enabled {false};
+  std::vector<double> selection_weights;
 
+  // flavour process groups (in each of the following vectors,
+  // there is one entry per flavour process group)
   std::vector<Flavour_process> procs;
   std::vector<Permutations> perms;
   std::vector<Colour_summer> colour_summers;
@@ -203,19 +214,15 @@ private:
   std::vector<std::unique_ptr<Phase_space_generator>> ps_gens;
   std::vector<Unweighter> unweighters;
 
-  void add_processes_from_file_spec(const Settings&, std::string);
-  void add_process_from_partonic_spec(const Settings&, const std::string&);
-
   // optimisation
   bool should_optimise_active_helicities {true};
   bool should_optimise_event_generation {true};
   bool should_optimise_event_unweighting {true};
-  double phasespace_efficiency {1.0};
+  bool should_write_cached_results {true};
 
-  // summing and sampling
-  bool _summing_enabled {false};
-  double _expected_efficiency {1.0};
-  std::vector<double> selection_weights;
+  // debugging
+  bool dummy_averaging_factors_enabled {false};
+  bool dummy_symmetry_factors_enabled {false};
 };
 
 #endif

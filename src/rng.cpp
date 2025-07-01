@@ -1,9 +1,10 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "rng.h"
+
 #include "event_handle.h"
 #include "mpi.h"
 
@@ -24,14 +25,15 @@ void Rng::fill(Event_handle& evt)
 #endif
 }
 
-Rng::Rng(int _seed_offset) : 
+Rng::Rng(const Settings& s)
+    :
 #if !FORCE_HOST_RNG
-    random_pool(_seed_offset + Mpi::rank()),
+      ensure_deterministic_generation {
+          s.deterministic_random_numbers_on_cuda_enabled},
 #endif
-    seed_offset(_seed_offset + Mpi::rank())
-{ 
-  DEBUG("Rng::seed_offset = ",seed_offset);
-  reset(); 
+      seed_offset(s.seed_offset + Mpi::rank())
+{
+  reset();
 }
 
 Rng::~Rng()
@@ -46,6 +48,10 @@ void Rng::reset() {
   gen.seed(seed_offset);
 #if !FORCE_HOST_RNG
   random_pool = Kokkos::Random_XorShift64_Pool<>(seed_offset);
+  if (ensure_deterministic_generation) {
+    Kokkos::Experimental::UniqueToken<> token;
+    random_pool.init(seed_offset, token.size());
+  }
 #endif
 }
 

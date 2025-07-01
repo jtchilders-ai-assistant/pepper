@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #ifndef PEPPER_PDF_AND_ALPHA_S_INTERFACE_H
@@ -21,7 +21,7 @@ PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include <thrust/device_vector.h>
 #include <thrust/zip_function.h>
 #endif
-PEPPER_SUPPRESS_COMMON_WARNINGS_POP
+PEPPER_SUPPRESS_WARNINGS_POP
 #endif
 
 class Process;
@@ -35,7 +35,7 @@ public:
   ~Pdf_and_alpha_s();
   bool pdf_enabled() const { return _pdf_enabled; }
   void set_fixed_mu2(double mu2);
-  void update_coupling(Event_handle&, Process&) const;
+  void update_couplings(Event_handle&, Process&) const;
   void update_pdf(Event_handle&, Process&) const;
   void update_weights(Event_handle&, Process&) const;
 
@@ -56,8 +56,6 @@ public:
   // We expose this because Generator::evaluate_points is responsible for making
   // sure that the weights are on the host or on the device, as needed.
   bool updates_weights_on_device() const;
-  
-  void update_couplings(Event_handle&, Process&) const;
 
 private:
 

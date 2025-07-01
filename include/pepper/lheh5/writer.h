@@ -1,0 +1,240 @@
+// This file is part of the portable parton-level event generator Pepper.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
+// Please respect the MCnet academic usage guidelines, see GUIDELINES.
+
+#ifndef PEPPER_LHEH5_WRITER_H
+#define PEPPER_LHEH5_WRITER_H
+
+#include "pepper/lheh5/labels.h"
+#include "pepper/lheh5/utils.h"
+
+#include <highfive/H5File.hpp>
+#include <highfive/H5FileDriver.hpp>
+#include <highfive/H5DataSet.hpp>
+
+#include <map>
+#include <memory>
+#include <vector>
+#include <string>
+
+namespace LHEH5 {
+
+  /// A writer for LHEH5 files
+  class Writer {
+  public:
+
+    using MAX_COMPRESSION = std::integral_constant<size_t, 9>;
+
+    /// @brief Constructor
+    Writer(const std::string& outfile, const bool hasnlo,
+           const bool hasrandoms, const bool compress)
+       : m_hasnlo(hasnlo), m_hasrandoms(hasrandoms),
+         m_compress(compress), m_clevel(MAX_COMPRESSION{}),
+         m_cachelen(0), m_pmax(0), m_elen(0), m_plen(0),
+         m_ctplen(0), m_p4len(0), m_offset(0) {
+      p_file = std::make_unique<HighFive::File>(outfile,
+                                HighFive::File::OpenOrCreate | HighFive::File::Truncate);
+    }
+
+    /// @brief Destructor
+    inline ~Writer() { m_dss.clear(); }
+
+    /// @brief Set the compression level
+    void setCompressionLevel(size_t level) {
+      if (level > MAX_COMPRESSION{}) {
+        throw std::invalid_argument("Max compression level is " + std::to_string(MAX_COMPRESSION{}));
+      }
+      m_clevel = level;
+    }
+
+    /// @brief Set the HDF5 file metadata
+    void setHeader(const std::vector<double>& idata,
+                   const std::vector<std::vector<double>>& pdata) {
+      // save file format version
+      HighFive::DataTransferProps xfer_props;
+      m_dss["version"] = p_file->createDataSet<int>("version",
+                                 HighFive::DataSpace::From(LHEH5::format_version));
+      m_dss["version"].write(LHEH5::format_version, xfer_props);
+      // save file metadata
+      const std::vector<std::string>& inames = LHEH5::hdf5_file_keys();
+      HighFive::DataSetCreateProps props;
+      m_dss["init"] = p_file->createDataSet<double>("init", HighFive::DataSpace::From(idata));
+      m_dss["init"].write(idata, xfer_props);
+      m_dss["init"].createAttribute<std::string>("properties", HighFive::DataSpace::From(inames)).write(inames);
+      // save process metadata
+      const std::vector<std::string>& pnames = LHEH5::hdf5_process_keys(m_hasrandoms);
+      m_dss["procInfo"] = p_file->createDataSet<double>("procInfo", HighFive::DataSpace::From(pdata));
+      m_dss["procInfo"].write(pdata, xfer_props);
+      m_dss["procInfo"].createAttribute<std::string>("properties", HighFive::DataSpace::From(pnames)).write(pnames);
+    }
+
+    /// @brief Initialise file
+    void initialize(const size_t max_particles, const size_t nevts) {
+      m_cachelen = nevts;
+      m_pmax = max_particles;
+      std::vector<std::string> enames = LHEH5::lhef_event_keys();
+      m_elen = enames.size();
+      // append the weight stream names
+      for (const std::string& w : LHEH5::lhef_weight_keys()) { enames.push_back(w); }
+      size_t ewlen = enames.size();
+      // Set up properties
+      size_t chunksize = std::min(m_cachelen,100ul);
+      HighFive::DataSetCreateProps props;
+      if (m_compress) {
+        props.add(HighFive::Chunking({chunksize, ewlen}));
+        props.add(HighFive::Deflate(m_clevel));
+      }
+      HighFive::DataSetCreateProps p_props;
+      if (m_compress) {
+        p_props.add(HighFive::Chunking({chunksize*m_pmax, ewlen}));
+        p_props.add(HighFive::Deflate(m_clevel));
+      }
+      // Set up Dataets
+      m_dss["events"] = p_file->createDataSet<double>("events",
+                                HighFive::DataSpace({m_cachelen,ewlen}), props);
+      m_ecache.reserve(m_cachelen);
+      for (size_t i=0; i<m_ecache.size(); ++i) { m_ecache[i].reserve(ewlen); }
+      int fmt = 100*LHEH5::format_version[0] +
+                 10*LHEH5::format_version[1] +
+                    LHEH5::format_version[2];
+      m_dss["events"].createAttribute<std::string>(fmt < 210? "events" : "properties",
+                      HighFive::DataSpace::From(enames)).write(enames);
+      const std::vector<std::string>& pnames = LHEH5::lhef_particle_keys();
+      m_plen = pnames.size();
+      m_dss["particles"] = p_file->createDataSet<double>("particles",
+                                   HighFive::DataSpace({m_cachelen*m_pmax,m_plen}), p_props);
+      m_pcache.reserve(m_cachelen*m_pmax);
+      for (size_t i=0; i<m_pcache.size(); ++i) { m_pcache[i].reserve(m_plen); }
+      m_dss["particles"].createAttribute<std::string>("properties",
+                         HighFive::DataSpace::From(pnames)).write(pnames);
+      if (m_hasnlo) {
+        const std::vector<std::string>& ctpnames = LHEH5::lhef_ctparticle_keys();
+        m_ctplen = ctpnames.size();
+        m_dss["ctevents"] = p_file->createDataSet<double>("ctevents",
+                                    HighFive::DataSpace({m_cachelen,m_ctplen}), props);
+        m_ctecache.reserve(m_cachelen);
+        for (size_t i=0; i<m_ctecache.size(); ++i) { m_ctecache[i].reserve(m_ctplen); }
+        m_dss["ctevents"].createAttribute<std::string>("ctevents",
+                          HighFive::DataSpace::From(ctpnames)).write(ctpnames);
+        const std::vector<std::string> p4names = { "px", "py", "pz", "e" };
+        m_p4len = p4names.size();
+        m_dss["ctparticles"]=p_file->createDataSet<double>("ctparticles",
+                                     HighFive::DataSpace({m_cachelen*m_pmax,m_p4len}), p_props);
+        m_ctpcache.reserve(m_cachelen*m_pmax);
+        for (size_t i=0; i<m_ctpcache.size(); ++i) { m_ctpcache[i].reserve(m_p4len); }
+        m_dss["ctparticles"].createAttribute<std::string>("properties",
+                             HighFive::DataSpace::From(p4names)).write(p4names);
+      }
+    }
+
+    /// @brief Load @a evt data into cache
+    void load(Event&& evt) {
+      double nup = evt.size()? (double)evt.size() : std::move(evt.pmax);
+      std::vector<double> evtdata{ evt.pid+1., nup, double(m_offset+m_ecache.size())*m_pmax };
+      evtdata.reserve(evt.data.size()+3);
+      evtdata.insert(std::end(evtdata),
+                     std::make_move_iterator(std::begin(evt.data)),
+                     std::make_move_iterator(std::end(evt.data)));
+      m_ecache.push_back(std::move(evtdata));
+      for (Particle& p : evt) {
+        m_pcache.push_back(std::move(p.data));
+      }
+      // pad with empty vector if need be
+      for (size_t i=evt.size(); i<m_pmax; ++i) {
+        m_pcache.emplace_back(m_plen,0.);
+      }
+      if (m_hasnlo) {
+        m_ctecache.push_back(std::move(evt.ctdata));
+        for (Particle& p : evt.ctparticles) {
+          m_ctpcache.emplace_back(std::make_move_iterator(p.data.begin()+6),
+                                  std::make_move_iterator(p.data.begin()+10));
+        }
+        // pad with empty vector if need be
+        for (size_t i=evt.ctparticles.size(); i<m_pmax; ++i) {
+          m_ctpcache.emplace_back(m_p4len,0.);
+        }
+      }
+    }
+
+    /// @brief Write data to file
+    void write() {
+      if (m_ecache.empty()) return;
+      size_t cachelen = m_ecache.size();
+      HighFive::DataTransferProps xfer_props;
+      m_dss["events"].select({m_offset,0},
+                             {cachelen,m_ecache.front().size()}).write(m_ecache,xfer_props);
+      m_ecache.clear();
+      m_dss["particles"].select({m_offset*m_pmax,0},
+                                {cachelen*m_pmax,m_pcache.front().size()}).write(m_pcache,xfer_props);
+      m_pcache.clear();
+      if (m_hasnlo) {
+        m_dss["ctevents"].select({m_offset,0},
+                                 {cachelen,m_ctecache.front().size()}).write(m_ctecache,xfer_props);
+        m_ctecache.clear();
+        m_dss["ctparticles"].select({m_offset*m_pmax,0},
+                                    {cachelen*m_pmax,m_ctpcache.front().size()}).write(m_ctpcache,xfer_props);
+        m_ctpcache.clear();
+      }
+      m_offset += cachelen;
+    }
+
+    /// @brief Set summary statistics
+    void setSummaryStatistics(const std::array<double,2>& xs, const std::array<long,3>& stats) {
+      // Set cross-section result
+      HighFive::DataTransferProps props;
+      m_dss["generatedResult"] = p_file->createDataSet<double>("generatedResult",
+                                         HighFive::DataSpace::From(xs));
+      m_dss["generatedResult"].write(xs, props);
+      m_dss["generatedResult"].createAttribute("properties", LHEH5::cross_section_keys());
+
+      // Set run statistics
+      m_dss["runStatistics"] = p_file->createDataSet<long>("runStatistics",
+                                HighFive::DataSpace::From(stats));
+      m_dss["runStatistics"].write(stats, props);
+      m_dss["runStatistics"].createAttribute("properties", LHEH5::stats_keys());
+    }
+
+    /// @brief Set random numbers
+    void setRandomNumbers(const std::vector<std::vector<double>>& rnd_nums,
+                          const std::vector<std::vector<int>>& rnd_nums_info) {
+      // randomNumbers dataset: actual random numbers data
+      HighFive::DataTransferProps xfer_props;
+      HighFive::DataSetCreateProps props;
+      if (m_compress) {
+        props.add(HighFive::Chunking({rnd_nums.size(), m_elen}));
+        props.add(HighFive::Deflate(m_clevel));
+      }
+      m_dss["randomNumbers"] = p_file->createDataSet<double>("randomNumbers",
+                                       HighFive::DataSpace::From(rnd_nums), props);
+      m_dss["randomNumbers"].write(rnd_nums, xfer_props);
+
+      // randomNumbersInfo dataset: metadata for interpretation, one row per flavour process
+      m_dss["randomNumbersInfo"] = p_file->createDataSet<int>("randomNumbersInfo",
+                                           HighFive::DataSpace::From(rnd_nums_info));
+      m_dss["randomNumbersInfo"].write(rnd_nums_info, xfer_props);
+      m_dss["randomNumbersInfo"].createAttribute("properties", LHEH5::random_number_keys());
+    }
+
+  private:
+
+    std::unique_ptr<HighFive::File> p_file;
+
+    std::map<std::string,HighFive::DataSet> m_dss;
+
+    std::vector<std::vector<double> > m_ecache, m_pcache;
+
+    std::vector<std::vector<double> > m_ctecache, m_ctpcache;
+
+    const bool m_hasnlo;
+
+    const bool m_hasrandoms;
+
+    const bool m_compress;
+
+    size_t m_clevel, m_cachelen, m_pmax, m_elen, m_plen, m_ctplen, m_p4len, m_offset;
+  };
+
+}// end of namespace LHEH5
+
+#endif

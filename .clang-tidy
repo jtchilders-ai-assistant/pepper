@@ -4,6 +4,7 @@ Checks: >-
   clang-analyzer-*,
   bugprone-*,-bugprone-easily-swappable-parameters,
   cppcoreguidelines-*,-cppcoreguidelines-avoid-magic-numbers,
+  -cppcoreguidelines-pro-bounds-constant-array-index,
   mpi-*,
   performance-*,
   portability-*,
@@ -12,3 +13,4 @@ Checks: >-
   -readability-magic-numbers,-readability-named-parameter
 CheckOptions:
   cppcoreguidelines-avoid-do-while.IgnoreMacros: true
+  performance-enum-size.EnumIgnoreList: Pepper::Random_number_sets

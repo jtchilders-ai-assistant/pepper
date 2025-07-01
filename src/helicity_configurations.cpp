@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "helicity_configurations.h"
@@ -17,19 +17,7 @@
 #include <iomanip>
 #include <string>
 
-std::string to_string(Helicity_treatment h)
-{
-  switch (h) {
-  case Helicity_treatment::sampled:
-    return "Sampling";
-  case Helicity_treatment::summed:
-    return "Summing";
-  case Helicity_treatment::fixed:
-    return "Constant";
-  }
-  assert(false);
-  return "Unknown";
-}
+using Pepper::Helicity_treatment;
 
 Helicity_summing_options to_helicity_summing_options(const std::string& s)
 {
@@ -85,7 +73,7 @@ Helicity_configurations::~Helicity_configurations()
 
 void Helicity_configurations::reset(Event_handle& evt)
 {
-  evt.host.hel_conf_idx(0) = -1;
+  evt.h.hel_conf_idx(0) = -1;
   needs_reset = false;
 }
 
@@ -97,7 +85,7 @@ bool Helicity_configurations::advance(Event_handle& evt,
   // We use the first helicity configuration index to decide if we are in a
   // state after being reset or not, see reset(Event_handle&). Also, for
   // non-sampled helicity treatments, we only have one entry anyway.
-  int& main_idx {evt.host.hel_conf_idx(0)};
+  int& main_idx {evt.h.hel_conf_idx(0)};
   switch (_settings.treatment) {
   case Helicity_treatment::summed: {
     do {
@@ -154,11 +142,18 @@ void Helicity_configurations::construct_external_state(Event_handle& evt,
                                                        Helicity helicity) const
 {
   Timer timer;
-  const int n_ptcl = evt.host.n_ptcl;
+  const int n_ptcl = evt.h.n_ptcl;
   const auto& smprop = sm_properties::getInstance();
   for (int p {0}; p < n_ptcl; ++p) {
-    const Ptcl_num ptcl {evt.host.ptcl(p)};
-    RUN_KERNEL(construct_external_state_kernel, evt, p, ptcl, helicity, smprop);
+    if (p == fixed_pol_vec_idx) {
+      for (int i {0}; i < evt.h.batch_size; i++)
+        evt.h.set_c(i, p, fixed_pol_vec);
+      evt.push_current_to_device(p);
+    }
+    else {
+      const Ptcl_num ptcl {evt.h.ptcl(p)};
+      RUN_KERNEL(construct_external_state_kernel, evt, p, ptcl, helicity, smprop);
+    }
   }
   kernel_duration += timer.elapsed();
 }
@@ -167,12 +162,18 @@ void Helicity_configurations::debug_current(const Event_handle& evt) const
 {
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
-  for (int i {0}; i < evt.host.n_helicity_blocks; ++i) {
+  for (int i {0}; i < evt.h.n_helicity_blocks; ++i) {
     print(MARK_DEBUG, "Helicity configuration for block ", std::setw(3), i,
-          ": ", std::setw(3), evt.host.hel_conf_idx(i), " = (");
-    for (int p {0}; p < evt.host.n_ptcl; ++p) {
-      print(evt.host.helicity(i, p));
+          ": ", std::setw(3), evt.h.hel_conf_idx(i), " = (");
+    for (int p {0}; p < evt.h.n_ptcl; ++p) {
+      print(evt.h.helicity(i, p));
     }
     println(")");
   }
+}
+
+void Helicity_configurations::set_fixed_current(int index, const CVec4& c)
+{
+  fixed_pol_vec_idx = index;
+  fixed_pol_vec = c;
 }

@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #ifndef PEPPER_COMPILER_WARNING_MACROS_H
@@ -138,7 +138,7 @@
    * <file> */                                                                    \
   PEPPER_MSVC_SUPPRESS_WARNING(6244)
 
-#define PEPPER_SUPPRESS_COMMON_WARNINGS_POP                                       \
+#define PEPPER_SUPPRESS_WARNINGS_POP                                              \
   PEPPER_CLANG_SUPPRESS_WARNING_POP                                               \
   PEPPER_GCC_SUPPRESS_WARNING_POP                                                 \
   PEPPER_MSVC_SUPPRESS_WARNING_POP

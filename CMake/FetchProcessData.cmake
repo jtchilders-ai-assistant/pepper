@@ -1,4 +1,5 @@
-include(FetchContent)
+list(APPEND CMAKE_MESSAGE_CONTEXT "data")
+
 message(CHECK_START "Making sure process data is available (download and extract if necessary)")
 if(POLICY CMP0135)
   cmake_policy(PUSH)
@@ -21,3 +22,5 @@ install(
   DESTINATION "${CMAKE_INSTALL_DATADIR}/pepper_data"
   MESSAGE_NEVER
   )
+
+list(POP_BACK CMAKE_MESSAGE_CONTEXT)

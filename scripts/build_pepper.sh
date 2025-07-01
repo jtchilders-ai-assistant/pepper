@@ -364,21 +364,21 @@ fi
 cd "$TARGET_DIR" || exit 1
 
 ######################
-# if using cray compilers we need to add the cray build flags to the cmake build flags
-# detect if build binaries are cc or CC
-CRAY_EXTRA_FLAGS=()
-# if [[ "$CC" == *"cc" ]]; then
-#    CRAY_EXTRA_FLAGS=(
-#     "-DCMAKE_C_FLAGS=$($CC --cray-print-opts=cflags)"
-#     "-DCMAKE_CXX_FLAGS=$($CXX --cray-print-opts=cflags)"
-#     "-DCMAKE_EXE_LINKER_FLAGS=$($CXX --cray-print-opts=libs)"
-# )
-# fi
-######################
-
-######################
 ## install Pepper   ##
 ######################
+echo Installing pepper $PEPPER_VERSION
+{
+   git clone https://gitlab.com/spice-mc/pepper.git -b $PEPPER_VERSION
+   check_exit_status "pepper git clone"
+   cd pepper
+   sed -i 's\option(BUILD_SHARED_LIBS "Build using shared libraries" ON)\\g' src/CMakeLists.txt
+   cmake -S . -B build/kokkos-$KOKKOS_TAG/$KOKKOS_BUILD \
+      -DCMAKE_INSTALL_PREFIX=install/kokkos-$KOKKOS_TAG/$KOKKOS_BUILD \
+      -DCMAKE_BUILD_TYPE=$KOKKOS_BUILD \
+      -DCMAKE_CXX_COMPILER=$CXX \
+      -DPEPPER_VCL_DISABLED=1 \
+      $EXTRA_FLAGS
+   check_exit_status "pepper cmake"
 
 # Base directory for Kokkos
 PEPPER_DIR="$TARGET_DIR/pepper"

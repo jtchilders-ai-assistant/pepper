@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "print.h"
@@ -121,9 +121,10 @@ std::string Msg::version_string()
 
 void Msg::print_banner()
 {
-  println();
   std::string label {PROJECT_NAME " v" + version_string()};
-  print_left_facing_bee_with_label(label);
+  VERBOSE("");
+  INFO("🌶️ ", label);
+  VERBOSE("");
 }
 
 void Msg::print_left_facing_bee_with_label(const std::string& label)

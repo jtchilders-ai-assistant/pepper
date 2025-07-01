@@ -1,4 +1,4 @@
-![Pepper Logo](docs/manual/logo.png)
+<img src="docs/manual/logo.png" alt="Pepper Logo" />
 
 # Pepper
 
@@ -8,8 +8,19 @@ is an efficent parton-level event generator
 to simulate high-energy physics at colliders such as the LHC.
 It is scalable from a laptop
 to a Leadership Class HPC Facility.
-Pepper's mascot is a racing honey bee,
-because both Pepper and a bee hive embrace parallelism and efficiency.
+
+This README covers basic installation instructions,
+as well as information about Pepper's copyright and third-party components.
+For more detailed information,
+please consult the [Pepper manual](https://spice-mc.gitlab.io/pepper/).
+
+If you have a question that is not covered in the manual,
+you can [contact us](https://spice-mc.gitlab.io/pepper/about/contact.html).
+
+If you want to contribute, that's wonderful!
+Please have a look at our [contributor's guide](CONTRIBUTING.md).
+
+# Installation
 
 As of version 1.0.0, Pepper releases come in two variants:
 1. A variant written in C++ and optionally enabled Nvidia CUDA,
@@ -63,7 +74,7 @@ Pepper tries to find the following external packages:
 - `HepMC3`
 - `HDF5`
 - `MPI`
-- `Chili`
+- `Chili` (as an external package; the internal basic implementation of the Chili phase space integrator is always available)
 - `LHAPDF`
 - `pybind11`
 
@@ -98,7 +109,7 @@ Detailed compilation instructions can be found in the manual:
 
 # Copyright
 
-Copyright (C) 2023 The Pepper Collaboration
+Copyright (C) 2023–2025 The Pepper Collaboration
 
 This program is free software: you can redistribute it and/or modify it under
 the terms of the GNU General Public License as published by the Free Software
@@ -127,3 +138,6 @@ the contributors to those projects.
 - [Boost Histogram](https://www.boost.org/doc/libs/1_83_0/libs/histogram/doc/html/index.html)
 - [tree.hh - STL-like templated tree class](https://github.com/kpeeters/tree.hh/)
 - [doctest.h - the lightest feature-rich C++ single-header testing framework for unit tests and TDD](https://github.com/doctest)
+- [cereal - A C++11 library for serialization](https://github.com/USCiLab/cereal)
+- The `ContiguousStream` class of the
+  [Empirical library of tools for developing useful, efficient, reliable, and available scientific software](https://github.com/devosoft/Empirical)

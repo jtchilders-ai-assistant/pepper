@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #ifndef PEPPER_CHILI_INTERFACE_H
@@ -21,7 +21,7 @@ PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "Chili/Channel/MultiChannel.hh"
 #include "Chili/Model/Model.hh"
 #include "Chili/Tools/Cuts.hh"
-PEPPER_SUPPRESS_COMMON_WARNINGS_POP
+PEPPER_SUPPRESS_WARNINGS_POP
 
 namespace detail {
 struct Cuts_data;
@@ -43,6 +43,7 @@ public:
   void report_run_statistics(const Flavour_process&) override;
 
   bool is_host_only() const override { return true; }
+  bool requires_chili_outlier_filter() const override { return true; }
   void reset_rng() override;
 
   void write_to_cache(const std::string& procname) override;
@@ -78,7 +79,7 @@ private:
   mutable std::vector<std::vector<double>> densities;
 
   // diagnostics
-  mutable int n_nonfinite_weight_occurrences {0};
+  mutable size_t n_nonfinite_weight_occurrences {0};
 };
 
 #endif

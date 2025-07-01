@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #ifndef PEPPER_VEGAS
@@ -45,9 +45,7 @@ private:
     for (i=0;i<m_nd;i++) xi[i]=xin[i];
   }
 public:
-  Vegas(int dim,int ndx,double alpha);
-  Vegas() {
-  }
+  Vegas(int dim, const Phase_space_settings::Vegas_settings&);
   void GeneratePoint(Event_handle& evt) override;
   void GenerateWeight(Event_handle& evt) const override;
   void AddPoint(Event_handle& evt) override;

@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "hepmc3_writer.h"
@@ -123,10 +123,9 @@ void Hepmc3_writer::write_n(const Event_handle& evt, int n,
   std::shuffle(trials_remainder.begin(), trials_remainder.end(), gen);
 
   size_t remainder_idx = 0;
-  const int batch_size {evt.host.batch_size};
   for (int i {0}; i < n; ++i) {
 
-    if (evt.host.w(i) == 0.0)
+    if (evt.h.w(i) == 0.0)
       continue;
 
     GenEvent gen_evt {gen_run_info, Units::GEV, Units::MM};
@@ -134,7 +133,7 @@ void Hepmc3_writer::write_n(const Event_handle& evt, int n,
 
     const auto n_evt_trials = trials_add + trials_remainder[remainder_idx++];
 
-    gen_evt.weights() = {evt.host.w(i) * evt.host.me2(i),
+    gen_evt.weights() = {evt.h.w(i) * evt.h.me2(i),
                          static_cast<double>(n_evt_trials)};
 
     // If there are beams, add them and their vertices (which will connect each
@@ -173,16 +172,16 @@ void Hepmc3_writer::write_n(const Event_handle& evt, int n,
     // particles to them.
     GenVertexPtr gen_me_vertex {std::make_shared<GenVertex>()};
     gen_evt.add_vertex(gen_me_vertex);
-    for (int p {0}; p < evt.host.n_ptcl; ++p) {
+    for (int p {0}; p < evt.h.n_ptcl; ++p) {
       const bool is_incoming {p < 2};
 
       // create particle
-      FourVector hepmc3_mom {evt.host.px(i, p), evt.host.py(i, p), evt.host.pz(i, p),
-                             evt.host.e(i, p)};
+      FourVector hepmc3_mom {evt.h.px(i, p), evt.h.py(i, p), evt.h.pz(i, p),
+                             evt.h.e(i, p)};
       if (is_incoming) {
         hepmc3_mom *= -1.0;
       }
-      Ptcl_num ptcl_num {proc.current_flavour_process().unmapped_ptcl(evt.host.flav_channels(i), p)};
+      Ptcl_num ptcl_num {proc.current_flavour_process().unmapped_ptcl(evt.h.flav_channels(i), p)};
       int status {static_cast<int>(
           (is_incoming) ? Hepmc3_particle_status::documentation
                         : Hepmc3_particle_status::undecayed_physical)};
@@ -212,7 +211,7 @@ void Hepmc3_writer::write_n(const Event_handle& evt, int n,
     }
 
     // add current cross section
-    if (i == batch_size - 1) {
+    if (i == n - 1) {
       std::shared_ptr<GenCrossSection> cross_section =
           std::make_shared<GenCrossSection>();
       // note that we fill xs, err = -1.0 for auxiliary weights
@@ -227,18 +226,18 @@ void Hepmc3_writer::write_n(const Event_handle& evt, int n,
     if (beams[0] != NO_PTCL) {
       for (int p {0}; p < 2; ++p) {
         gen_pdf_info->parton_id[p] =
-            proc.current_flavour_process().unmapped_ptcl(evt.host.flav_channels(i), p);
+            proc.current_flavour_process().unmapped_ptcl(evt.h.flav_channels(i), p);
       }
 #if KOKKOS_LHAPDF_FOUND
       WARN_ONCE("The PDF x*f(x) info is not avaible for HepMC writeout when "
                 "CUDA LHAPDF is used.");
 #else
-      gen_pdf_info->xf[0] = evt.host.xfx1(i);
-      gen_pdf_info->xf[1] = evt.host.xfx2(i);
+      gen_pdf_info->xf[0] = evt.h.xfx1(i);
+      gen_pdf_info->xf[1] = evt.h.xfx2(i);
 #endif
-      gen_pdf_info->x[0] = evt.host.x1(i);
-      gen_pdf_info->x[1] = evt.host.x2(i);
-      gen_pdf_info->scale = evt.host.mu2(i);
+      gen_pdf_info->x[0] = evt.h.x1(i);
+      gen_pdf_info->x[1] = evt.h.x2(i);
+      gen_pdf_info->scale = evt.h.mu2(i);
       gen_evt.set_pdf_info(gen_pdf_info);
     }
 

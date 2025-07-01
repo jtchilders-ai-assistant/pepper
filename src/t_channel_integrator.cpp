@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "t_channel_integrator.h"
@@ -30,10 +30,9 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   
   should_optimise = true;
   type = 1;
-  if (s.phase_space_settings.bias != "None") {
+  if (s.phase_space.bias != "None") {
     should_bias_phase_space = true;
-    biaser =
-      create_phase_space_manipulator(s.phase_space_settings.bias);
+    biaser = create_phase_space_manipulator(s.phase_space.bias);
   }
 
 
@@ -63,9 +62,9 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   Kokkos::View<double*,Kokkos::HostSpace> h_ms(&ms[0],ms.size());
   Kokkos::deep_copy(d_ms,h_ms);
 
-  if(case_insensitive_equal(s.phase_space_settings.sampler, "Vegas")) {
-    sampler = std::make_unique<Vegas>(n_random_numbers(), 100, 1);
-  } else if(case_insensitive_equal(s.phase_space_settings.sampler, "Python")) {
+  if(case_insensitive_equal(s.phase_space.sampler, "Vegas")) {
+    sampler = std::make_unique<Vegas>(n_random_numbers(), s.phase_space.vegas);
+  } else if(case_insensitive_equal(s.phase_space.sampler, "Python")) {
     sampler = std::make_unique<Pepper::DummySampler>();
   } else {
     throw std::invalid_argument {"Unknown sampler"};
@@ -84,9 +83,6 @@ void T_channel::fill_momenta_and_weights(Event_handle& evt) const
   const auto& _type = type;
   RUN_KERNEL(t_channel_fill_momenta_and_weights_kernel, evt, _e_cms, _d_etmin, _d_ms, _d_data,
              _type,smprops);
-
-  if(should_bias_phase_space)
-    biaser->fill_biasing_factor(evt);
 }
 
 void T_channel::add_training_data(Event_handle& evt)
@@ -110,4 +106,10 @@ void T_channel::update_weights(Event_handle& evt) const
 void T_channel::stop_optimisation()
 {
   should_optimise = false;
+}
+
+void T_channel::bias_phase_space(Event_handle& evt)
+{
+  if(should_bias_phase_space)
+    biaser->fill_biasing_factor(evt);
 }

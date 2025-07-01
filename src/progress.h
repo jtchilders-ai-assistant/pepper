@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #ifndef PEPPER_PROGRESS_H
@@ -37,6 +37,11 @@ public:
     return std::chrono::duration_cast<Time_unit>(Clock::now() - m_beg);
   }
 
+  void reset()
+  {
+    m_beg = Clock::now();
+  }
+
   std::chrono::time_point<Clock> m_beg {Clock::now()};
   int n_steps_total {0};
   double growth_factor {1.0};
@@ -51,7 +56,7 @@ public:
   {
   }
 
-  void print_info(MC_result& result, int n_steps_done)
+  void print_info(const MC_result& result, int n_steps_done)
   {
     if ((n_steps_done % print_interval) != 0 &&
         n_steps_done != estimator.n_steps_total)
@@ -102,6 +107,8 @@ public:
                std::chrono::duration<double, std::ratio<1, 1>>>(elapsed())
         .count();
   }
+
+  void reset() { estimator.reset(); }
 
 private:
   Estimator estimator;

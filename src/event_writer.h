@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #ifndef EVENT_WRITER_H
@@ -49,6 +49,9 @@ public:
 
   // Some writers will want event-wise leading-colour information.
   virtual bool prints_leading_colour_information() const { return false; };
+
+  // Some writers might opt for event-wise random-numbers information.
+  virtual bool prints_random_number_information() const { return false; };
 };
 
 std::unique_ptr<Event_writer> create_event_writer(const Settings&,

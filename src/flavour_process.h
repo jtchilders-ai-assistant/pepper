@@ -1,10 +1,10 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
-#ifndef PEPPER_PROCESS_H
-#define PEPPER_PROCESS_H
+#ifndef PEPPER_FLAVOUR_PROCESS_H
+#define PEPPER_FLAVOUR_PROCESS_H
 
 #include "sm.h"
 
@@ -15,12 +15,13 @@
 struct Helicity_settings;
 struct MC_result;
 struct Settings;
+class Flavour_process_spec;
 
 class Flavour_process {
 
 public:
-  Flavour_process(const std::string& proc_str);
-  void add_flavour_channel(std::string);
+  Flavour_process(const Flavour_process_spec&);
+  void add_flavour_channel(const Flavour_process_spec&);
   Ptcl_num operator[](int i) const { return particles[i]; }
   Ptcl_num particle_all_outgoing(int i) const;
   int n_ptcl() const { return n; };
@@ -78,7 +79,6 @@ public:
   void set_selection_weights_from_variances();
 
 private:
-  void parse_proc_string(std::string proc_str);
   int n {0};
   int _n_gluons {0};
   int _n_photons {0};

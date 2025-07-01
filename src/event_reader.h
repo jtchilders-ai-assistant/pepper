@@ -1,0 +1,56 @@
+// This file is part of the portable parton-level event generator Pepper.
+// Copyright (C) 2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
+// Please respect the MCnet academic usage guidelines, see GUIDELINES.
+
+#ifndef EVENT_READER_H
+#define EVENT_READER_H
+
+#include "pepper/config.h"
+#include "helicity_configurations.h"
+
+#include <string>
+
+#if HDF5_FOUND
+#include <highfive/H5File.hpp>
+#include <highfive/H5PropertyList.hpp>
+#endif
+
+class Event_handle;
+class Process;
+
+class Event_reader {
+public:
+  Event_reader(const std::string& path = "");
+
+  void initialise();
+  void validate(int n_batches, const Event_handle&, const Process&,
+                Pepper::Helicity_treatment) const;
+
+  bool has_random_numbers() const { return _has_random_numbers; }
+  bool has_weights() const { return _has_weights; }
+
+  // try to read data and update event data; return false if the attempt fails
+  bool read_random_numbers_if_available(Event_handle&) const;
+  bool read_weights_if_available(Event_handle&) const;
+
+  size_t offset() const { return _offset; }
+  void set_offset(size_t i) { _offset = i; }
+
+private:
+  std::string path;
+  bool _has_random_numbers {false};
+  bool _has_weights {false};
+  size_t _offset {0};
+#if HDF5_FOUND
+  void validate_n_events(int n_batches, int batch_size) const;
+  void validate_n_phase_space_random_numbers(int) const;
+  void validate_proc(const Process&) const;
+  std::vector<std::vector<double>> random_numbers, weights;
+  int n_random_numbers_per_event {0};
+  int n_ptcl {0};
+  std::vector<int> version {{2, 0, 0}};
+#endif
+};
+
+#endif

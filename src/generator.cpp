@@ -1,11 +1,12 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "pepper/vec4.h"
 
 #include "generator.h"
+#include "math.h"
 #include "mpi.h"
 #include "paths.h"
 #include "print.h"
@@ -17,10 +18,14 @@
 #include <fstream>
 #include <iomanip>
 
+using Pepper::Helicity_treatment;
+
 Generator::Generator(Settings& s, const SM_parameters& sm)
     : proc {s, sm},
-      rng {s.seed_offset},
+      event_reader {s.event_input_path},
+      rng {s},
       cuts {s.cuts},
+      chili_outlier_filter {s.e_cms},
       hel_conf {s.helicity_settings, proc.n_ptcl()},
       should_precalculate_all_external_states {hel_conf.settings().treatment ==
                                                Helicity_treatment::summed},
@@ -30,14 +35,38 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
       me2_only {s.me2_only},
       scale_setter {create_scale_setter(s.scale2_spec)},
       pdf_and_alpha_s {s, sm},
-      ps_settings {s.phase_space_settings},
+      ps_settings {s.phase_space},
       diagnostic_output_enabled {s.diagnostic_output_enabled}
 {
   if (s.batch_size * s.n_batches > 0) {
     event_writer = create_event_writer(s, sm);
-    if (event_writer && event_writer->prints_leading_colour_information())
-      evt.add_required_nonzero_event_data_components(
-          Event_data_component::leading_colour_configuration);
+    if (event_writer) {
+      if (event_writer->prints_leading_colour_information())
+        evt.add_required_nonzero_event_data_components(
+            Event_data_component::leading_colour_configuration);
+      if (event_writer->prints_random_number_information()) {
+        if (Kokkos::device_id() != -1) {
+          if (!s.unweighting_disabled) {
+            ERROR("Random number output is not yet supported for unweighted "
+                  "event generation on CUDA devices.");
+            std::exit(1);
+          }
+        }
+#if HELICITY_BLOCK_SIZE > 1
+        if (s.helicity_settings.treatment == Helicity_treatment::sampled &&
+            s.batch_size > 1) {
+          WARN("Random number output is enabled, but event batch size (= ",
+               s.batch_size, ") > 1. Blocks of ", HELICITY_BLOCK_SIZE,
+               " will share the same random number used for helicity sampling."
+               " If you need uncorrelated helicity sampling,"
+               " then the event batch size must be set to 1."
+               " Please contact the authors for additional information.");
+        }
+#endif
+        evt.add_required_nonzero_event_data_components(
+            Event_data_component::random_numbers);
+        }
+    }
   }
 
   if (scale_setter->is_fixed())
@@ -61,12 +90,6 @@ Generator::~Generator()
   register_duration(
       {Task::Event_generation, Task::Phase_space, Task::Update_weights},
       phase_space_weights_duration);
-}
-
-void Generator::optimise()
-{
-  find_active_helicity_configurations();
-  optimise_event_generation();
 }
 
 void Generator::find_active_helicity_configurations()
@@ -125,6 +148,8 @@ void Generator::find_active_helicity_configurations()
     // You can test this by just commenting out the fill line.
     rng.fill(_evt);
 
+    _evt.reset_weights();
+
     // We can use the same phase-space point for all flavour channels of our
     // process. Hence let's fill it and check cuts once for all of them.
     proc.reset();
@@ -145,13 +170,13 @@ void Generator::find_active_helicity_configurations()
         proc.reset_me2(_evt);
         perform_colour_sum(_evt, _hel_conf);
         _evt.pull_me2_from_device();
-        me2[_evt.host.hel_conf_idx(0)] = _evt.host.me2(0);
+        me2[_evt.h.hel_conf_idx(0)] = _evt.h.me2(0);
       }
 
       for (size_t i {0}; i < me2.size(); ++i) {
         if (Mpi::is_main_rank() && Msg::verbosity >= Msg::Verbosity::debug) {
           print(MARK_DEBUG, " - ", std::setw(3), i, " (");
-          for (int p {0}; p < evt.host.n_ptcl; ++p) {
+          for (int p {0}; p < evt.h.n_ptcl; ++p) {
             print(calculate_helicity(i, p));
           }
           print(") = ", std::setw(12), std::left, me2[i], std::right);
@@ -180,9 +205,8 @@ void Generator::find_active_helicity_configurations()
         ERROR("All helicity configurations gave a vanishing amplitude during "
               "optimisation for `" +
               proc.current_uid() +
-              "'. This indicates that this process is invalid. "
-              "Will exit.");
-        exit(1);
+              "'. This indicates that this process is invalid.");
+        std::exit(1);
       }
 
       VERBOSE(proc.current_uid(), " -> ",
@@ -201,7 +225,7 @@ void Generator::find_active_helicity_configurations()
   Kokkos::Profiling::popRegion();
 }
 
-void Generator::fill_rng(Event_handle& _evt)
+void Generator::fill_random_numbers(Event_handle& _evt)
 {
   Kokkos::Profiling::pushRegion(__func__);
   rng.fill(_evt);
@@ -209,9 +233,11 @@ void Generator::fill_rng(Event_handle& _evt)
   // In case the KOKKOS LHAPDF version is not used, we should fall back to
   // the CPU LHAPDF version
   if (pdf_and_alpha_s.pdf_enabled()) {
-    WARN_ONCE("Pulling random numbers from device due to missing device "
-              "implementation.");
-    evt.pull_random_numbers_from_device();
+    WARN_ONCE(
+        "Pulling random numbers for flavour process selection from "
+        "device due to missing device implementation. To avoid this, "
+        "configure Pepper with an LHAPDF version featuring device support.");
+    evt.pull_flav_proc_random_numbers_from_device();
   }
 #endif
   Kokkos::Profiling::popRegion();
@@ -230,14 +256,23 @@ void Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
     _evt.push_x12_to_device();
     _evt.push_weights_to_device();
   }
+  if (proc.ps_generator().requires_chili_outlier_filter()) {
+    chili_outlier_filter.run(_evt);
+  }
   cuts.fill(_evt);
+  if (proc.ps_generator().allows_phase_space_biasing()) {
+    // Important that this happens only after the cuts have been evaluated
+    // to make sure that potential NaNs have been filtered out
+    proc.ps_generator().bias_phase_space(_evt);
+  }
   phase_space_duration += timer.elapsed();
   Kokkos::Profiling::popRegion();
 }
 
 void Generator::optimise_event_generation()
 {
-  if (proc.is_optimised_for_event_generation())
+  if (proc.is_optimised_for_event_generation() ||
+      ps_settings.optimisation.n_iter < 1)
     return;
   Kokkos::Profiling::pushRegion(__func__);
 
@@ -246,24 +281,36 @@ void Generator::optimise_event_generation()
 
   proc.start_optimisation();
 
-  const int batch_size {evt.host.batch_size};
+  const int batch_size {evt.h.batch_size};
   double n_nonzero_min {ps_settings.optimisation.n_nonzero_min};
   n_nonzero_min = rescaled_n_nonzero_min(n_nonzero_min);
 
+  // set up objects that observe and statistically analyse the iteration
   Progress::Optimisation_observer progress_observer {
       ps_settings.optimisation.n_iter,
       ps_settings.optimisation.n_nonzero_min_growth_factor};
+  Common_mean_estimator mean_estimator;
+  mean_estimator.reserve(ps_settings.optimisation.n_iter);
+
+  // if diagnostics are requested, we write out addition iteration data
+  std::ofstream summary_ofstream;
+  if (!Paths::process_diagnostics.empty()) {
+    summary_ofstream.open(Paths::process_diagnostics + "/optimisation.csv");
+    summary_ofstream << "itn, xs, xs_err, wgt_avg, wgt_avg_err, chi2/dof, Q\n";
+  }
+
   for (int n_iter {0}; n_iter < ps_settings.optimisation.n_iter ||
                        !proc.training_has_saturated();
        n_iter++) {
 
     proc.start_iteration();
 
-    while (proc.iter_result.n_nonzero < n_nonzero_min) {
-      fill_rng(evt);
-      proc.reset_me2(evt);
+    while (proc.survey_data.iter_result.n_nonzero <
+           static_cast<long>(std::ceil(n_nonzero_min))) {
+      fill_random_numbers(evt);
 
       for (proc.reset(); proc.advance(evt, rng);) {
+        evt.reset_weights();
         fill_momenta_and_apply_cuts(evt);
         int n_passed = evt.n_nonzero();
         // TODO: Add shortcut in case there are zero events that passed the cuts.
@@ -274,6 +321,7 @@ void Generator::optimise_event_generation()
 
         evt.pull_weights_from_device();
         evt.pull_me2_from_device();
+        evt.pull_biases_from_device();
 
         // get helicities
         evt.pull_active_helicity_configuration_indexes_from_device();
@@ -281,15 +329,16 @@ void Generator::optimise_event_generation()
 
         // update running Monte-Carlo sums
         for (int i {0}; i < batch_size; ++i) {
-          const double wgt {evt.host.w(i) * evt.host.me2(i)};
+          const double wgt {evt.h.w(i) * evt.h.me2(i)};
 
           // add helicity
           if (n_passed != 0 &&
               hel_conf.settings().treatment == Helicity_treatment::sampled) {
             int b = i / HELICITY_BLOCK_SIZE;
-            proc.add_helicity_training_data_to_flavour_process(evt.host.active_hel_conf_idx(b), wgt);
+            proc.add_helicity_training_data_to_flavour_process(
+                evt.h.active_hel_conf_idx(b), wgt * evt.h.ps_bias(i));
           }
-          proc.update_iter_weights(wgt);
+          proc.update_iter_weights(wgt, evt.h.ps_bias(i));
         }
 
         // supply each ps generator with its training data
@@ -301,12 +350,30 @@ void Generator::optimise_event_generation()
 
     proc.stop_iteration();
 
-    progress_observer.print_info(proc.result, n_iter + 1);
+    mean_estimator.add_observation(proc.survey_data.unbiased_iter_result);
+
+    progress_observer.print_info(proc.survey_data.unbiased_result, n_iter + 1);
     print_integration_info(progress_observer.elapsed_s());
+    if (mean_estimator.qvalue() < 0.1) {
+      WARN("The Q value = ", mean_estimator.qvalue(), " is below 0.1.");
+      WARN_ONCE("A low Q value indicates that the cross section estimates of "
+                "the optimisation steps do not seem to agree with each other "
+                "within errors. Consider to increase the value of the "
+                "phase_space.optimisation.n_iter setting.");
+    }
+    if (summary_ofstream.is_open()) {
+      summary_ofstream << n_iter + 1 << ", "
+                       << proc.survey_data.unbiased_iter_result.mean() << ", "
+                       << proc.survey_data.unbiased_iter_result.stddev() << ", "
+                       << mean_estimator.mean() << ", "
+                       << mean_estimator.stddev() << ", "
+                       << mean_estimator.chi2() / mean_estimator.dof() << ", "
+                       << mean_estimator.qvalue() << '\n';
+    }
 
     n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
     if (ps_settings.helicity_integrator_enabled &&
-	hel_conf.settings().treatment == Helicity_treatment::sampled)
+        hel_conf.settings().treatment == Helicity_treatment::sampled)
       proc.optimise_helicity_selection_weights();
 
   } // end iter loop
@@ -318,6 +385,13 @@ void Generator::optimise_event_generation()
   // reset everything
   proc.full_reset();
 
+  // print weighted average over iteration results
+  double rel_unc {1.0};
+  if (mean_estimator.mean() != 0.0)
+    rel_unc = mean_estimator.stddev() / mean_estimator.mean();
+  INFO("Weighted average: ", Msg::green, mean_estimator.mean(), " +- ",
+       mean_estimator.stddev(), " pb", Msg::reset, " (", rel_unc * 100.0, " %",
+       ")");
   VERBOSE("Done");
   Kokkos::Profiling::popRegion();
 }
@@ -334,24 +408,40 @@ void Generator::setup_and_optimise_event_unweighting()
   Process_integrator integrator{proc, diagnostic_output_enabled};
   integrator.start();
 
-  const int batch_size {evt.host.batch_size};
+  const int batch_size {evt.h.batch_size};
   double n_nonzero_min {ps_settings.integration.n_nonzero_min};
   n_nonzero_min = rescaled_n_nonzero_min(n_nonzero_min);
+
+  // we want at least one batch for each subprocess in each iteration
+  proc.enforce_minimum_selection_weight(
+      batch_size * proc.survey_data.phasespace_efficiency / n_nonzero_min);
+
+  // If the phase-space optimisation has not been run, there are no partial mean
+  // absolute weights. These are required by the integrator to scale the weight
+  // histograms used to apply the epsilon prescription for the weight maximum
+  // determination. In this case we set n_iter_start to a negative value,
+  // to trigger a warm-up phase to fill the partial mean absolute weights.
+  int n_iter_start {0};
+  if (proc.survey_data.partial_mean_abs_weights.empty()) {
+    proc.survey_data.partial_mean_abs_weights.resize(proc.n_procs());
+    n_iter_start = -1;
+  }
 
   Progress::Optimisation_observer progress_observer {
       ps_settings.integration.n_iter,
       ps_settings.integration.n_nonzero_min_growth_factor};
-  for (int n_iter {0};
+  for (int n_iter {n_iter_start};
        n_iter < ps_settings.integration.n_iter || !integrator.has_saturated();
        n_iter++) {
 
     proc.start_iteration();
 
-    while (proc.iter_result.n_nonzero < n_nonzero_min) {
-      fill_rng(evt);
-      proc.reset_me2(evt);
+    while (proc.survey_data.iter_result.n_nonzero <
+           static_cast<long>(std::ceil(n_nonzero_min))) {
+      fill_random_numbers(evt);
 
       for (proc.reset(); proc.advance(evt, rng);) {
+        evt.reset_weights();
         fill_momenta_and_apply_cuts(evt);
         int n_passed = evt.n_nonzero();
         if (n_passed != 0) {
@@ -361,25 +451,48 @@ void Generator::setup_and_optimise_event_unweighting()
 
         evt.pull_weights_from_device();
         evt.pull_me2_from_device();
-	evt.pull_biases_from_device();
+        evt.pull_biases_from_device();
 
-        // update running Monte-Carlo sums and fill weight histogram
         for (int i {0}; i < batch_size; ++i) {
-          // TODO: Use w (= phase space weight * me2) instead of w (= phase
-          // space weight), such that we do not need to multiply w and me2
-          // whenever we want to get the full event weight.
-          integrator.add_weight(evt.host.w(i) * evt.host.me2(i) *
-                                evt.host.ps_bias(i));
+          const double wgt {evt.h.w(i) * evt.h.me2(i)};
+          if (n_iter >= 0) {
+            // Update running Monte-Carlo sums and fill weight histogram.
+            // TODO: Use w (= phase space weight * me2)
+            // instead of w (= phase space weight) for simplicity.
+            integrator.add_weight(wgt, evt.h.ps_bias(i));
+          }
+          else {
+            // If we are still doing warm-up, we bypass the integrator
+            // and update process statistics only.
+            proc.integrating = false;
+            proc.update_iter_weights(wgt, evt.h.ps_bias(i));
+            proc.integrating = true;
+          }
         }
       }
     }
 
     proc.stop_iteration();
 
-    progress_observer.print_info(proc.result, n_iter + 1);
-    print_integration_info(progress_observer.elapsed_s());
-
-    n_nonzero_min *= ps_settings.integration.n_nonzero_min_growth_factor;
+    if (n_iter >= 0) {
+      progress_observer.print_info(proc.survey_data.unbiased_result,
+                                   n_iter + 1);
+      print_integration_info(progress_observer.elapsed_s());
+      n_nonzero_min *= ps_settings.integration.n_nonzero_min_growth_factor;
+    }
+    else {
+      INFO("Warm-up step: ", proc.survey_data.unbiased_result);
+      print_integration_info(progress_observer.elapsed_s());
+      if (n_iter + 1 == 0) {
+        // this has been the last warm-up iteration,
+        // calculate mean absolute weights
+        // that are required for weight histogram scaling ...
+        proc.survey_data.update_partial_mean_abs_weights();
+        // ... and reset results and progress
+        progress_observer.reset();
+        proc.start_integration();
+      }
+    }
 
   } // end iter loop
 
@@ -420,15 +533,15 @@ void Generator::print_integration_info(double elapsed_s) const
   Kokkos::Profiling::pushRegion(__func__);
   if (Mpi::is_main_rank()) {
     int idx = 0;
-    for (const auto& res : proc.partial_results) {
+    for (const auto& res : proc.survey_data.unbiased_partial_results) {
       double rel_unc {1.0};
       if (res.mean() != 0.0)
-	rel_unc = res.stddev() / res.mean();
+        rel_unc = res.stddev() / res.mean();
       if (Msg::verbosity > Msg::Verbosity::info) {
-	std::cerr << " -> " << proc[idx].uid() << " " << Msg::green
-		  << res.mean() << " +- " << res.stddev() << " pb" << Msg::reset
-		  << " (" << rel_unc * 100.0 << " %"
-		  << ")\n";
+        std::cerr << " -> " << proc[idx].uid() << " " << Msg::green
+                  << res.mean() << " +- " << res.stddev() << " pb" << Msg::reset
+                  << " (" << rel_unc * 100.0 << " %"
+                  << ")\n";
       }
       idx++;
     }
@@ -436,11 +549,12 @@ void Generator::print_integration_info(double elapsed_s) const
 
   if (Mpi::is_main_rank() && ps_settings.integration_info_output_enabled) {
     const auto oldprecision = std::cout.precision(15);
-    std::cout << "sum_w: " << proc.result.sum
-              << ", sum_w2: " << proc.result.sum2
+    const MC_result& result {proc.survey_data.unbiased_result};
+    std::cout << "sum_w: " << result.sum
+              << ", sum_w2: " << result.sum2
               << ", time elapsed: " << elapsed_s << " s"
-              << ", n_nonzero: " << proc.result.n_nonzero
-              << " of " << proc.result.n_trials << "\n";
+              << ", n_nonzero: " << result.n_nonzero
+              << " of " << result.n_trials << "\n";
     std::cout.precision(oldprecision);
   }
   Kokkos::Profiling::popRegion();
@@ -451,7 +565,7 @@ MC_result Generator::generate_batches(int n_batches)
   Kokkos::Profiling::pushRegion(__func__);
   reset_timing();
 
-  const int batch_size {evt.host.batch_size};
+  const int batch_size {evt.h.batch_size};
   MC_result result;
 
   if (batch_size * n_batches == 0) {
@@ -461,8 +575,14 @@ MC_result Generator::generate_batches(int n_batches)
     return result;
   }
 
-  VERBOSE();
-  STATUS("Begin generating ", n_batches, " event batch(es) ...");
+  {
+    VERBOSE();
+    std::string batch_or_batches {(n_batches == 1) ? "batch" : "batches"};
+    STATUS("Begin generating ", n_batches, " event ", batch_or_batches, " ...");
+  }
+
+  event_reader.initialise();
+  event_reader.validate(n_batches, evt, proc, hel_conf.settings().treatment);
 
   if (event_writer)
     event_writer->initialise(proc, pdf_and_alpha_s);
@@ -473,14 +593,27 @@ MC_result Generator::generate_batches(int n_batches)
   Kokkos::Profiling::pushRegion(std::string(__func__) + "::batch-loop");
   Progress::Event_generation_observer progress_observer {n_batches, 1.0};
   for (int b {0}, n_zero_batches_since_last_write {0}; b < n_batches; ++b) {
-
     Kokkos::Profiling::pushRegion(std::string("batch_") + std::to_string(b));
-    fill_rng(evt);
-    proc.reset_me2(evt);
+
+    event_reader.set_offset(b * static_cast<size_t>(batch_size));
+
+    fill_random_numbers(evt);
+
+    // give the event reader a chance to overwrite random numbers (note that
+    // currently we always fill all random numbers first and then the event
+    // reader can overwrite whatever it feels like; it would be more efficient
+    // to only fill random numbers that are not read in, but that would also
+    // complicate the implementation for a use case that's not performance
+    // critical so far)
+    event_reader.read_random_numbers_if_available(evt);
 
     int n_passed {0}, n_nonzero {0};
 
     for (proc.reset(); proc.advance(evt, rng);) {
+
+      // give the event reader a chance to set weights, otherwise reset them
+      if (!event_reader.read_weights_if_available(evt))
+        evt.reset_weights();
 
       fill_momenta_and_apply_cuts(evt);
       n_passed = evt.n_nonzero();
@@ -548,8 +681,12 @@ MC_result Generator::generate_batches(int n_batches)
           evt.pull_scales_from_device();
           evt.pull_alpha_s_from_device();
           evt.pull_flavour_channels();
+          evt.pull_biases_from_device();
           if (event_writer->prints_leading_colour_information()) {
             evt.pull_active_lc_conf_from_device();
+          }
+          if (event_writer->prints_random_number_information()) {
+            evt.pull_random_numbers_from_device();
           }
           Kokkos::Profiling::popRegion();
         }
@@ -557,8 +694,9 @@ MC_result Generator::generate_batches(int n_batches)
           evt.pull_nonzero_events_from_device();
           n = n_nonzero;
         }
+
         // symmetrise the initial states if necessary
-        if (evt.host.ptcl(0) != evt.host.ptcl(1))
+        if (evt.h.ptcl(0) != evt.h.ptcl(1))
           shuffle_z_direction_n(evt, rng, n);
         Kokkos::Profiling::pushRegion("write_n");
         event_writer->write_n(evt, n, result, n_nonzero, n_trials, proc);
@@ -608,18 +746,20 @@ MC_result Generator::generate_batches(int n_batches)
     VERBOSE(" -> phase-space efficiency: ", ps_eff * 100.0, " %");
     if (proc.unweighter().enabled()) {
       VERBOSE(" -> unweighting efficiency: ", unw_eff * 100.0, " %");
-      VERBOSE(" -> no. of overweight events: ", evt.host.n_overweight());
-      VERBOSE(" -> max. overweight: ", evt.host.max_overweight());
+      VERBOSE(" -> no. of overweight events: ", evt.h.n_overweight());
+      VERBOSE(" -> max. overweight: ", evt.h.max_overweight());
     }
     double kish {result.kish_sample_size()};
     VERBOSE(" -> Kish sample size: ", kish, " (",
             kish / result.n_nonzero * 100.0, " %)");
   }
 
-  const double event_gen_time_per_event {progress_observer.elapsed_s() /
-                                         (n_batches * evt.host.batch_size)};
-  INFO(" -> Time per event: ", event_gen_time_per_event, "s (",
-       3600.0 / event_gen_time_per_event, " events per hour)");
+  // Calculating n_events = (n_batches * batch_size)
+  // can easily result in an integer overflow.
+  const double n_events {static_cast<double>(n_batches) * evt.h.batch_size};
+  const double time_per_event {progress_observer.elapsed_s() / n_events};
+  INFO(" -> Time per event: ", time_per_event, "s (",
+       3600.0 / time_per_event, " events per hour)");
 
   VERBOSE("Done");
 
@@ -641,34 +781,189 @@ void Generator::external_batch() {
     }
 }
 
+void Generator::precalculate_all_external_states(
+    const std::vector<Pepper::Vec4>& p)
+{
+  detail::configure_momentum_storage(evt.h);
+  for (int ptcl {0}; ptcl < evt.n_ptcl(); ptcl++) {
+    evt.h.set_p(0, ptcl, (ptcl < 2) ? -p[ptcl] : p[ptcl]);
+  }
+  evt.push_momenta_to_device();
+  for (proc.reset(); proc.advance(evt, rng);) {
+    hel_conf.precalculate_all_external_states(evt);
+  }
+  evt.pull_currents_from_device();
+}
+
+Pepper::CVec4 Generator::external_state(int ptcl_idx, Helicity hel)
+{
+  Pepper::CVec4 c;
+  c[0] = evt.h.c0(0, ptcl_idx, hel);
+  c[1] = evt.h.c1(0, ptcl_idx, hel);
+  c[2] = evt.h.c2(0, ptcl_idx, hel);
+  c[3] = evt.h.c3(0, ptcl_idx, hel);
+  return c;
+}
+
+std::vector<Pepper::Vec4> Generator::generate_momenta()
+{
+  fill_random_numbers(evt);
+  proc.ps_generator().fill_momenta_and_weights(evt);
+  return momenta();
+}
+
+std::vector<Pepper::Vec4> Generator::momenta()
+{
+  if (!proc.ps_generator().is_host_only()) {
+    evt.pull_momenta_from_device();
+  }
+  std::vector<Pepper::Vec4> p (evt.n_ptcl());
+  for (int ptcl {0}; ptcl < evt.n_ptcl(); ptcl++) {
+    p[ptcl] = {evt.h.e(0, ptcl), evt.h.px(0, ptcl), evt.h.py(0, ptcl), evt.h.pz(0, ptcl)};
+    if (ptcl < 2)
+      p[ptcl] = -p[ptcl];
+  }
+  return p;
+}
+
 double Generator::me2(const std::vector<Pepper::Vec4>& p)
 {
-  detail::configure_momentum_storage(evt.host);
-  for (int ptcl {0}; ptcl < evt.host.n_ptcl; ptcl++)
-    evt.host.set_p(0, ptcl, p[ptcl]);
+  detail::configure_momentum_storage(evt.h);
+  for (int ptcl {0}; ptcl < evt.n_ptcl(); ptcl++) {
+    evt.h.set_p(0, ptcl, (ptcl < 2) ? -p[ptcl] : p[ptcl]);
+  }
   evt.push_momenta_to_device();
 
-  evt.host.w(0) = 1.0;
+  evt.h.w(0) = 1.0;
   evt.push_weights_to_device();
 
   proc.reset_me2(evt);
-  for (proc.reset(); proc.advance(evt, rng);) {
-    scale_setter->fill_scales(evt);
-    pdf_and_alpha_s.update_weights(evt, proc);
-    if (should_precalculate_all_external_states) {
-      hel_conf.precalculate_all_external_states(evt);
-    }
-    for (hel_conf.reset(evt); hel_conf.advance(evt, proc.helicity_mask());) {
-      if (!should_precalculate_all_external_states) {
-        hel_conf.precalculate_external_states(evt);
+  cuts.fill(evt);
+  const int n_passed = evt.n_nonzero();
+  if (n_passed != 0) {
+    for (proc.reset(); proc.advance(evt, rng);) {
+      scale_setter->fill_scales(evt);
+      pdf_and_alpha_s.update_weights(evt, proc);
+      if (should_precalculate_all_external_states) {
+        hel_conf.precalculate_all_external_states(evt);
       }
-      perform_colour_sum(evt, hel_conf);
+      for (hel_conf.reset(evt); hel_conf.advance(evt, proc.helicity_mask());) {
+        if (!should_precalculate_all_external_states) {
+          hel_conf.precalculate_external_states(evt);
+        }
+        perform_colour_sum(evt, hel_conf);
+      }
     }
+    evt.pull_me2_from_device();
   }
 
-  evt.pull_me2_from_device();
   evt.pull_weights_from_device();
-  return evt.host.me2(0) * evt.host.w(0);
+  return evt.h.me2(0) * evt.h.w(0);
+}
+
+double Generator::me2(const std::vector<Pepper::Vec4>& p,
+                      int fixed_external_current_idx,
+                      const Pepper::CVec4& fixed_external_current)
+{
+  detail::configure_momentum_storage(evt.h);
+  for (int ptcl {0}; ptcl < evt.n_ptcl(); ptcl++) {
+    evt.h.set_p(0, ptcl, (ptcl < 2) ? -p[ptcl] : p[ptcl]);
+  }
+  evt.push_momenta_to_device();
+
+  evt.h.w(0) = 1.0;
+  evt.push_weights_to_device();
+
+  Helicity_configurations _hel_conf {hel_conf};
+  _hel_conf.set_fixed_current(fixed_external_current_idx,
+                              fixed_external_current);
+
+  proc.reset_me2(evt);
+  cuts.fill(evt);
+  const int n_passed = evt.n_nonzero();
+  if (n_passed != 0) {
+    for (proc.reset(); proc.advance(evt, rng);) {
+      scale_setter->fill_scales(evt);
+      pdf_and_alpha_s.update_weights(evt, proc);
+      if (should_precalculate_all_external_states) {
+        _hel_conf.precalculate_all_external_states(evt);
+      }
+      Helicity_configurations_mask mask {proc.helicity_mask()};
+      for (size_t i {0}; i < mask.n(); i++) {
+        if ((i & (1 << fixed_external_current_idx)) != 0)
+          mask.set_enabled(static_cast<int>(i), false);
+      }
+      for (_hel_conf.reset(evt); _hel_conf.advance(evt, mask);) {
+        if (!should_precalculate_all_external_states) {
+          _hel_conf.precalculate_external_states(evt);
+        }
+        perform_colour_sum(evt, _hel_conf);
+      }
+    }
+    evt.pull_me2_from_device();
+  }
+
+  evt.pull_weights_from_device();
+  return evt.h.me2(0) * evt.h.w(0);
+}
+
+double Generator::me2(const std::vector<Pepper::Random_number_sets>& sets,
+                      const std::vector<double>& r)
+{
+  // fill all random numbers using our RNG,
+  // then overwrite the ones provided by the user
+  fill_random_numbers(evt);
+  evt.pull_random_numbers_from_device();
+  int offset {0};
+  for (auto set : sets) {
+    switch (set) {
+    case Pepper::Random_number_sets::phase_space:
+      for (int i {0}; i < evt.h.n_phase_space_random_numbers; ++i)
+        evt.h.r(0, i) = r[offset + i];
+      offset += evt.h.n_phase_space_random_numbers;
+      break;
+    case Pepper::Random_number_sets::flavour_process_selection:
+      evt.h.r_flav_proc(0) = r[offset++];
+      break;
+    case Pepper::Random_number_sets::leading_colour_configuration_selection:
+      evt.h.r_lc_perm(0) = r[offset++];
+      break;
+    case Pepper::Random_number_sets::helicity_configuration_selection:
+      evt.h.r_hel(0) = r[offset++];
+      break;
+    }
+  }
+  evt.push_random_numbers_to_device();
+
+  // map the random numbers to momenta and take
+  // the corresponding phase-space weight into account
+  evt.reset_weights();
+  proc.ps_generator().fill_momenta_and_weights(evt);
+
+  // calculate the squared matrix element
+  proc.reset_me2(evt);
+  cuts.fill(evt);
+  const int n_passed = evt.n_nonzero();
+  if (n_passed != 0) {
+    proc.ps_generator().update_weights(evt);
+    for (proc.reset(); proc.advance(evt, rng);) {
+      scale_setter->fill_scales(evt);
+      pdf_and_alpha_s.update_weights(evt, proc);
+      if (should_precalculate_all_external_states) {
+        hel_conf.precalculate_all_external_states(evt);
+      }
+      for (hel_conf.reset(evt); hel_conf.advance(evt, proc.helicity_mask());) {
+        if (!should_precalculate_all_external_states) {
+          hel_conf.precalculate_external_states(evt);
+        }
+        perform_colour_sum(evt, hel_conf);
+      }
+    }
+    evt.pull_me2_from_device();
+  }
+
+  evt.pull_weights_from_device();
+  return evt.h.me2(0) * evt.h.w(0);
 }
 
 void Generator::evaluate_points(Event_handle& _evt)
@@ -679,6 +974,10 @@ void Generator::evaluate_points(Event_handle& _evt)
   Kokkos::Profiling::popRegion();
 
   Kokkos::Profiling::pushRegion("update_weights");
+
+  // before computing any new matrix elements we should reset the old ones
+  proc.reset_me2(_evt);
+
 
   // We need to keep track of where the weights have been updated last, on
   // device or on host, in the following, because both the phase-space weight
@@ -792,6 +1091,7 @@ double Generator::prefactor() const
   if (pdf_and_alpha_s.pdf_enabled())
     prefac *= proc.initial_state_symmetry_factor();
   Kokkos::Profiling::popRegion();
+  // TODO: divide by the number of fixed currents times 2.0
   return prefac;
 }
 
@@ -804,6 +1104,7 @@ void Generator::reset_timing() const
   phase_space_weights_duration = 0.0;
   bg.reset_timing();
   cuts.reset_timing();
+  chili_outlier_filter.reset_diagnostics();
   proc.ps_generator().reset_timing();
   hel_conf.reset_timing();
   rng.reset_timing();

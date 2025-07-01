@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #ifndef PEPPER_UTILITIES_H
@@ -61,6 +61,18 @@ void trim(std::string&);
 
 // check if any whitespace is present
 bool contains_space(const std::string&);
+
+// check if any underscore is present
+bool contains_underscore(const std::string&);
+
+// check if any path separator is present
+bool contains_path_separator(const std::string&);
+
+// check if any file extension separator is present
+bool contains_extension_separator(const std::string&);
+
+// check if any "__" or "->" separator is present
+bool contains_flavour_in_out_separator(const std::string&);
 
 // transform to lower case (in place)
 std::string to_lowercase(std::string);

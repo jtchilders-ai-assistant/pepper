@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #ifndef PEPPER_CUTS_KERNEL_H
@@ -17,36 +17,11 @@ KOKKOS_INLINE_FUNCTION
 void cuts_kernel(const evt_type& evt,const int& i,
                         const cuts_type& in_cuts)
 {
+  if (evt.w(i) == 0.0)
+    return;
+
   const auto& cuts = in_cuts();
   const int n_ptcl {evt.n_ptcl};
-  // check if momenta are valid
-  for (int p {0}; p < n_ptcl; p++) {
-    if (Kokkos::isnan(evt.e(i, p))) {
-      evt.w(i) = 0.0;
-#if 0
-      if (p < 2) {
-        // TODO: We must check with the Chili authors, if we should discard such
-        // points, or count them as zeros (as we do here).
-        WARN_ONCE("Found an incoming particle with an energy = NaN. "
-                  "Will set event weight to 0.0 and continue.");
-      }
-      else {
-        // see https://gitlab.com/spice-mc/Chili/-/issues/5
-        WARN_ONCE("Found an outgoing particle with an energy = NaN. "
-                  "Will set event weight to 0.0 and continue.");
-      }
-#endif
-      return;
-    }
-  }
-  // check if invariant masses of incoming partons is "small" enough
-  double m2 = evt.e(i, 0) * evt.e(i, 1) - evt.px(i, 0) * evt.px(i, 1) -
-              evt.py(i, 0) * evt.py(i, 1) - evt.pz(i, 0) * evt.pz(i, 1);
-  if ((m2 > cuts.e_cms * cuts.e_cms) ||
-      (-evt.e(i, 0) > cuts.e_cms / 2. || -evt.e(i, 1) > cuts.e_cms / 2.)) {
-    evt.w(i) = 0.0;
-    return;
-  }
 
   // check (pseudo-)rapidity, which are the same in the massless case we
   // consider here

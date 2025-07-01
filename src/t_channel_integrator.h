@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #ifndef PEPPER_T_CHANNEL_INTEGRATOR
@@ -41,19 +41,22 @@ public:
   void add_training_data(Event_handle&) override;
   void optimise() override;
   void stop_optimisation() override;
+  void bias_phase_space(Event_handle&) override;
 
   bool is_host_only() const override { return false; }
+  bool requires_chili_outlier_filter() const override { return true; }
+  bool allows_phase_space_biasing() const override { return true; }
 
   void write_to_cache(const std::string& procname) override
   {
-    fs::path out_path {Paths::cache + "/t_channel/"};
+    fs::path out_path {Paths::process_cache + "/t_channel/"};
     fs::create_directories({out_path});
     sampler -> WriteOut(out_path.string() + procname + ".sampler");
   }
 
   void read_from_cache(const std::string& procname) override
   {
-    fs::path out_path {Paths::cache + "/t_channel/"};
+    fs::path out_path {Paths::process_cache + "/t_channel/"};
     fs::create_directories({out_path});
     sampler -> ReadIn(out_path.string() + procname + ".sampler");
   }

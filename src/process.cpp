@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "process.h"
@@ -8,25 +8,30 @@
 #include "pepper/config.h"
 
 #include "event_handle.h"
+#include "flavour_process_spec.h"
 #include "paths.h"
 #include "process_kernel.h"
 #include "rng.h"
 #include "settings.h"
 #include "utilities.h"
 #include <filesystem>
+#include <fstream>
 #include <numeric>
+
+using Pepper::Helicity_treatment;
 
 namespace fs = std::filesystem;
 
 Process::Process(Settings& s, const SM_parameters& sm)
     : max_eps {s.max_eps},
-      should_write_cached_results {s.phase_space_settings.write_cached_results},
+      n_max_quark_pairs {s.n_max_quark_pairs},
+      should_write_cached_results {s.phase_space.write_cached_results},
       dummy_averaging_factors_enabled {s.dummy_averaging_factors_enabled},
       dummy_symmetry_factors_enabled {s.dummy_symmetry_factors_enabled}
 {
   if (s.process_specs.empty()) {
-    ERROR("At least one process must be specified. Abort.");
-    abort();
+    ERROR("At least one process must be specified.");
+    std::exit(1);
   }
 
   // if a process spec has no spaces, we'll try to find a corresponding process
@@ -34,17 +39,32 @@ Process::Process(Settings& s, const SM_parameters& sm)
 
   for (auto spec : s.process_specs) {
     trim(spec);
-    if (contains_space(spec)) {
+    bool is_partonic_spec {false};
+    if (contains_path_separator(spec) || contains_extension_separator(spec)) {
+      // slashes and file extensions are now allowed in a partonic process
+      // specification, treat this as a process *file*
+      is_partonic_spec = false;
+    }
+    else if (contains_flavour_in_out_separator(spec)) {
+      is_partonic_spec = true;
+    }
+    if (is_partonic_spec) {
       // treat this as a partonic channel
-      add_process_from_partonic_spec(s, spec);
+      Flavour_process_spec flav_proc_spec {spec};
+      if (!is_process_with_particles_valid(flav_proc_spec))
+        continue;
+      if (!procs.empty())
+        _uid.push_back(',');
+      add_flavour_process(s, flav_proc_spec);
+      _uid += procs.back().uid();
     }
     else {
       // treat this as a potential process file that contains groups of partonic
       // channels; curently, this is exclusive, i.e. one can not use other
       // process specs if also a process file is given
       if (!procs.empty()) {
-        ERROR("Only one process file can be used. Abort.");
-        abort();
+        ERROR("Only one process file can be used.");
+        std::exit(1);
       }
       add_processes_from_file_spec(s, spec);
     }
@@ -52,14 +72,14 @@ Process::Process(Settings& s, const SM_parameters& sm)
 
   // make sure at least one process has been initialised
   if (procs.empty()) {
-    ERROR("No process has been found. Abort.");
-    abort();
+    ERROR("No process has been found.");
+    std::exit(1);
   }
 
   n = procs.front().n_ptcl();
   _n_procs = procs.size();
 
-  Paths::create_paths(s, *this);
+  Paths::create_process_paths(s, *this);
 
   for (int i{0}; i < _n_procs; ++i)
     colour_summers.emplace_back(procs[i], perms[i].n_qcd(), s);
@@ -90,9 +110,9 @@ Process::Process(Settings& s, const SM_parameters& sm)
     // is fixed
     should_optimise_active_helicities = false;
   }
-  else if (s.phase_space_settings.use_cached_results_if_possible) {
+  else if (s.phase_space.use_cached_results_if_possible) {
     // try to load helicity mask data from the cache
-    fs::path helmask_path {Paths::cache + "/helicity_mask"};
+    fs::path helmask_path {Paths::process_cache + "/helicity_mask"};
     if (fs::exists(helmask_path)) {
       VERBOSE("Will use cached helicity masks ...");
       std::ifstream file {helmask_path.string()};
@@ -105,6 +125,7 @@ Process::Process(Settings& s, const SM_parameters& sm)
         VERBOSE("-> ", procs[p].uid(),
                 ": #active helicities = ", helicities_masks[p].n_enabled());
       }
+      initialise_helicity_selection_weights();
       should_optimise_active_helicities = false;
     }
   }
@@ -150,8 +171,8 @@ Process::Process(Settings& s, const SM_parameters& sm)
   // the phase-space generator might not support/allow optimisation, adapt
   // settings accordingly
   if (!ps_generator().allows_optimisation()) {
-    s.phase_space_settings.use_cached_results_if_possible = false;
-    s.phase_space_settings.write_cached_results = false;
+    s.phase_space.use_cached_results_if_possible = false;
+    s.phase_space.write_cached_results = false;
     should_write_cached_results = false;
     should_optimise_event_generation = false;
     should_optimise_event_unweighting = false;
@@ -160,35 +181,29 @@ Process::Process(Settings& s, const SM_parameters& sm)
   // the phase-space generator might not support/allow multiple flavour
   // processes
   if (_n_procs > 1 && !ps_generator().allows_multiple_flavour_processes()) {
-    ERROR("The phase-space generator `", s.phase_space_settings.generator,
-          "' does not support multiple flavour processes. Abort.");
-    abort();
+    ERROR("The phase-space generator `", s.phase_space.generator,
+          "' does not support multiple flavour processes.");
+    std::exit(1);
   }
 
   // TODO: On MPI, we should load the data below only on the main rank, and
   // then broadcast, to reduce file I/O.
-  if (s.phase_space_settings.use_cached_results_if_possible) {
+  if (s.phase_space.use_cached_results_if_possible) {
 
     // try to load event generation data from the cache
-    fs::path evtgen_path {Paths::cache + "/event_generation"};
+    fs::path evtgen_path {Paths::process_cache + "/event_generation"};
     if (fs::exists(evtgen_path)) {
       VERBOSE("Will use cached event generation optimisation results ...");
       std::ifstream file {evtgen_path.string()};
 
-      file >> _expected_efficiency;
-      VERBOSE("-> expected overall efficiency: ", _expected_efficiency * 100, " %");
+      survey_data.read_optimisation_data(file, _n_procs);
 
-      // read partial results and set partial mean weights accordingly
-      partial_results.resize(_n_procs);
-      partial_abs_results.resize(_n_procs);
-      partial_mean_abs_weights.resize(_n_procs);
+      // print results
+      VERBOSE("-> expected overall efficiency: ",
+              survey_data.expected_efficiency * 100, " %");
       for (int i {0}; i < _n_procs; ++i) {
-        file >> partial_results[i].raw();
-        file >> partial_abs_results[i].raw();
-        partial_mean_abs_weights[i] =
-            partial_abs_results[i].sum / partial_abs_results[i].n_nonzero;
         VERBOSE("-> ", procs[i].uid(),
-                ": w_mean = ", partial_mean_abs_weights[i]);
+                ": w_mean = ", survey_data.partial_mean_abs_weights[i]);
       }
 
       set_selection_weights_from_stream(file);
@@ -216,32 +231,25 @@ Process::Process(Settings& s, const SM_parameters& sm)
 
     // try to load unweighting data from the cache, if needed
     if (!s.unweighting_disabled) {
-      fs::path unweighting_path {Paths::cache + "/event_unweighting"};
+      fs::path unweighting_path {Paths::process_cache + "/event_unweighting"};
       if (fs::exists(unweighting_path)) {
         VERBOSE("Will use cached event unweighting optimisation results ...");
         std::ifstream file {unweighting_path.string()};
 
-        file >> _expected_efficiency;
-        VERBOSE("-> expected overall efficiency = ", _expected_efficiency * 100,
-                " %");
+        survey_data.read_integration_data(file, _n_procs);
 
-        // read partial results
-        partial_results.resize(_n_procs);
+        // print results
+        VERBOSE("-> expected overall efficiency = ",
+                survey_data.expected_efficiency * 100, " %");
         for (int i {0}; i < _n_procs; ++i) {
-          file >> partial_results[i].raw();
-        }
-
-        // read partial max weights
-        partial_max_weights.resize(_n_procs);
-        for (int i {0}; i < _n_procs; ++i) {
-          file >> partial_max_weights[i];
-          VERBOSE("-> ", procs[i].uid(), ": w_max = ", partial_max_weights[i]);
+          VERBOSE("-> ", procs[i].uid(),
+                  ": w_max = ", survey_data.partial_max_weights[i]);
         }
 
         set_selection_weights_from_stream(file);
 
         for (int i {0}; i < _n_procs; ++i) {
-          unweighters[i].w_max = partial_max_weights[i] * sampling_factor(i);
+          unweighters[i].w_max = survey_data.partial_max_weights[i] * sampling_factor(i);
         }
 
         should_optimise_event_unweighting = false;
@@ -268,7 +276,7 @@ void Process::add_processes_from_file_spec(const Settings& s, std::string spec)
     spec = spec.substr(2);
     std::stringstream spec_stream {spec};
     int n_jets {0};
-    while (spec.back() == 'j') {
+    while (!spec.empty() && spec.back() == 'j') {
       spec.pop_back();
       n_jets++;
     }
@@ -285,8 +293,8 @@ void Process::add_processes_from_file_spec(const Settings& s, std::string spec)
     process_file.open(s.data_path / spec);
   }
   else {
-    ERROR("Process file `" + spec + "` not found. Abort.");
-    abort();
+    ERROR("Process file `" + spec + "` not found.");
+    std::exit(1);
   }
 
   std::string line;
@@ -296,36 +304,39 @@ void Process::add_processes_from_file_spec(const Settings& s, std::string spec)
       continue;
     size_t delim_pos = line.find(',');
     int flavour_process_index = std::stoi(line.substr(0, delim_pos));
-    auto channel = line.substr(delim_pos + 1);
+    const std::string proc_str {line.substr(delim_pos + 1)};
+    const Flavour_process_spec flav_proc_spec {proc_str};
+    if (!is_process_with_particles_valid(flav_proc_spec))
+      continue;
     if (flavour_process_index != current_flavour_process_index) {
       // add new flavour process
-      procs.emplace_back(channel);
-      perms.emplace_back(channel);
-      unweighters.emplace_back();
-      ps_gens.emplace_back(create_phase_space_generator(s, channel));
+      add_flavour_process(s, flav_proc_spec);
       current_flavour_process_index = flavour_process_index;
-      DEBUG("Adding flavour process ", channel);
+      DEBUG("Adding flavour process ", proc_str);
     }
     else {
       // add mapping
-      procs.back().add_flavour_channel(channel);
-      DEBUG("-> Adding flavour channel ", channel);
+      procs.back().add_flavour_channel(flav_proc_spec);
+      DEBUG("-> Adding flavour channel ", proc_str);
     }
   }
   process_file.close();
   _uid = fs::path{spec}.stem();
 }
 
-void Process::add_process_from_partonic_spec(const Settings& s,
-                                             const std::string& spec)
+void Process::add_flavour_process(const Settings& s,
+                                  const Flavour_process_spec& spec)
 {
-  if (!procs.empty())
-    _uid.push_back(',');
   procs.emplace_back(spec);
-  perms.emplace_back(spec);
+  perms.emplace_back(procs.back());
   unweighters.emplace_back();
-  ps_gens.emplace_back(create_phase_space_generator(s, spec));
-  _uid += procs.back().uid();
+  ps_gens.emplace_back(create_phase_space_generator(s, procs.back()));
+}
+
+bool Process::is_process_with_particles_valid(
+    const Flavour_process_spec& spec) const
+{
+  return spec.n_quark_pairs() <= n_max_quark_pairs;
 }
 
 void Process::start_active_helicity_optimisation()
@@ -335,7 +346,7 @@ void Process::start_active_helicity_optimisation()
 void Process::stop_active_helicity_optimisation()
 {
   if (should_write_cached_results && Mpi::is_main_rank()) {
-    fs::path helmask_path {Paths::cache + "/helicity_mask"};
+    fs::path helmask_path {Paths::process_cache + "/helicity_mask"};
     std::ofstream file {helmask_path.string()};
     for (int i {0}; i < _n_procs; ++i) {
       int n_helicites {static_cast<int>(helicities_masks[i].size())};
@@ -348,15 +359,13 @@ void Process::stop_active_helicity_optimisation()
       }
     }
   }
+  initialise_helicity_selection_weights();
 }
 
 void Process::start_optimisation()
 {
   optimising = true;
-  result.clear();
-  partial_results.resize(_n_procs);
-  partial_abs_results.resize(_n_procs);
-  partial_mean_abs_weights.resize(_n_procs, 0.0);
+  survey_data.start_optimisation(_n_procs);
 
   // init helicity optimisation
   // TODO: this should only happen in case we are helicity sampling, but
@@ -366,36 +375,26 @@ void Process::start_optimisation()
     procs[i].helicity_mc_results().resize(active_hels);
     procs[i].init_default_selection_weights(active_hels);
   }
-
 }
 
 void Process::stop_optimisation()
 {
   optimising = false;
   should_optimise_event_generation = false;
+  survey_data.stop_optimisation();
   for (int i {0}; i < _n_procs; ++i) {
-    partial_mean_abs_weights[i] =
-        partial_abs_results[i].sum / partial_abs_results[i].n_nonzero;
     ps_generator(i).stop_optimisation();
   }
-  phasespace_efficiency = double(result.n_nonzero) / result.n_trials;
-  _expected_efficiency = phasespace_efficiency;
 
   for (int i {0}; i < _n_procs; ++i) {
     procs[i].helicity_mc_results().clear();
   }
 
   if (should_write_cached_results && Mpi::is_main_rank()) {
-    fs::path evtgen_path {Paths::cache + "/event_generation"};
+    fs::path evtgen_path {Paths::process_cache + "/event_generation"};
     std::ofstream file {evtgen_path.string()};
-    file.precision(18);
 
-    file << _expected_efficiency << '\n';
-
-    for (int i {0}; i < _n_procs; ++i) {
-      file << partial_results[i].raw() << '\n';
-      file << partial_abs_results[i].raw() << '\n';
-    }
+    survey_data.write_optimisation_data(file);
 
     write_selection_weights_to_stream(file);
 
@@ -417,35 +416,19 @@ void Process::stop_optimisation()
 void Process::start_integration()
 {
   integrating = true;
-  partial_max_weights.resize(_n_procs, std::numeric_limits<double>::lowest());
-  result.clear();
-  partial_results.clear();
-  partial_abs_results.clear();
-  partial_results.resize(_n_procs);
-  partial_abs_results.resize(_n_procs);
+  survey_data.start_integration(_n_procs);
 }
 
 void Process::stop_integration()
 {
-  // set up unweighting
+  survey_data.stop_integration();
   set_selection_weights_from_weight_maxima();
 
-  const double mean_weight {result.sum / result.n_nonzero};
-  const double overall_w_max {*std::max_element(partial_max_weights.cbegin(),
-                                                partial_max_weights.cend())};
-  const double unweighting_efficiency = mean_weight / overall_w_max;
-  _expected_efficiency = phasespace_efficiency * unweighting_efficiency;
-
   if (should_write_cached_results && Mpi::is_main_rank()) {
-    fs::path unweighting_path {Paths::cache + "/event_unweighting"};
+    fs::path unweighting_path {Paths::process_cache + "/event_unweighting"};
     std::ofstream file {unweighting_path.string()};
-    file.precision(18);
 
-    file << _expected_efficiency << '\n';
-
-    // write partial results
-    for (int i {0}; i < _n_procs; ++i)
-      file << partial_results[i].raw() << '\n';
+    survey_data.write_integration_data(file);
 
     // write partial max weights
     for (int i {0}; i < _n_procs; ++i)
@@ -459,88 +442,47 @@ void Process::stop_integration()
   if (Msg::verbosity >= Msg::Verbosity::verbose) {
     VERBOSE("Expected unweighting efficiencies per process:");
     for (int i {0}; i < _n_procs; ++i) {
-      const auto res_i = partial_abs_results[i];
+      const auto res_i = survey_data.partial_abs_results[i];
       const double mean_weight_i = res_i.sum / res_i.n_nonzero;
-      VERBOSE(" -> ", procs[i].uid(),
-              ": expected unweighting efficiency = ", mean_weight_i / partial_max_weights[i] * 100,
-              " %, w_max = ", partial_max_weights[i]);
+      VERBOSE(" -> ", procs[i].uid(), ": expected unweighting efficiency = ",
+              mean_weight_i / survey_data.partial_max_weights[i] * 100,
+              " %, w_max = ", survey_data.partial_max_weights[i]);
     }
   }
 
   integrating = false;
   should_optimise_event_unweighting = false;
-  partial_abs_results.clear();
-  partial_mean_abs_weights.clear();
 }
 
 void Process::start_iteration()
 {
-  if (partial_iter_results.empty())
-    partial_iter_results.resize(_n_procs);
-  else
-    for (auto& res : partial_iter_results)
-      res.clear();
-  if (partial_iter_abs_results.empty())
-    partial_iter_abs_results.resize(_n_procs);
-  else
-    for (auto& res : partial_iter_abs_results)
-      res.clear();
-
+  survey_data.start_iteration(_n_procs);
 }
 
 void Process::stop_iteration()
 {
-  for (int i {0}; i < _n_procs; ++i) {
-    partial_iter_results[i].all_mpi_sum();
-    partial_results[i] += partial_iter_results[i];
-    partial_iter_abs_results[i].all_mpi_sum();
-    partial_abs_results[i] += partial_iter_abs_results[i];
-  }
-
-  iter_result.all_mpi_sum();
-  result += iter_result;
-  iter_result.clear();
-
-  // adapt phase space generator
-  if (optimising)
-    for (int i {0}; i < _n_procs; ++i)
+  survey_data.stop_iteration();
+  if (optimising) {
+    for (int i {0}; i < _n_procs; ++i) {
       ps_generator(i).optimise();
+    }
+  }
 }
 
 void Process::update_iter_stats(int n_trials, int n_passed)
 {
-  partial_iter_results[_current].n_trials += n_trials;
-  partial_iter_results[_current].n_nonzero_after_cuts += n_passed;
-  partial_iter_results[_current].n_nonzero += n_passed;
-
-  partial_iter_abs_results[_current].n_trials += n_trials;
-  partial_iter_abs_results[_current].n_nonzero_after_cuts += n_passed;
-  partial_iter_abs_results[_current].n_nonzero += n_passed;
-
-  iter_result.n_trials += n_trials;
-  iter_result.n_nonzero_after_cuts += n_passed;
-  iter_result.n_nonzero += n_passed;
+  survey_data.update_iter_stats(_current, n_trials, n_passed);
 }
 
-void Process::update_iter_weights(double summed_weight)
+void Process::update_iter_weights(double summed_weight, double ps_bias)
 {
   if (summed_weight == 0.0)
     return;
-
   const double weight {summed_weight / sampling_factor()};
-
-  partial_iter_results[_current].sum += weight;
-  partial_iter_results[_current].sum2 += weight * weight;
-
-  iter_result.sum += summed_weight;
-  iter_result.sum2 += summed_weight * summed_weight;
-
-  partial_iter_abs_results[_current].sum += std::abs(weight);
-  partial_iter_abs_results[_current].sum2 += weight * weight;
-
+  survey_data.update_iter_weights(summed_weight, ps_bias);
+  survey_data.update_partial_iter_weights(_current, weight, ps_bias);
   if (integrating) {
-    partial_max_weights[_current] =
-        std::max(partial_max_weights[_current], std::abs(weight));
+    survey_data.update_partial_max_weights(_current, weight, ps_bias);
   }
 }
 
@@ -559,6 +501,16 @@ void Process::report_run_statistics() const
 {
   for (int i {0}; i < _n_procs; ++i) {
     ps_gens[i]->report_run_statistics(procs[i]);
+  }
+}
+
+void Process::initialise_helicity_selection_weights()
+{
+  // TODO: this should only happen in case we are helicity sampling, but
+  // currently the process does not know about that ...
+  for (int i {0}; i < _n_procs; ++i) {
+    const size_t active_hels = helicities_masks[i].n_enabled();
+    procs[i].init_default_selection_weights(active_hels);
   }
 }
 
@@ -604,8 +556,8 @@ void Process::update_particles(Event_handle& evt) const
   // TODO: We should try to extract `Flavour_process_data` and `Batch_data` from
   // `Event_handle`, perhaps even put them into shared memory when using
   // CUDA.
-  for (int i {0}; i < evt.host.n_ptcl; ++i) {
-    evt.host.ptcl(i) = procs[_current].particle_all_outgoing(i);
+  for (int i {0}; i < evt.h.n_ptcl; ++i) {
+    evt.h.ptcl(i) = procs[_current].particle_all_outgoing(i);
   }
   evt.push_particles_to_device();
 }
@@ -618,7 +570,7 @@ void Process::update_enabled_helicities(Event_handle& evt) const
 void Process::update_helicity_selection_weights(Event_handle& evt) const
 {
   for (int i {0}; i < n_active_helicities(); ++i) {
-    evt.host.hel_selection_weights(i) = 
+    evt.h.hel_selection_weights(i) = 
         procs[_current].helicity_selection_weight(i);
   }
   evt.push_helicity_selection_weights_to_device();
@@ -679,7 +631,7 @@ bool Process::advance(Event_handle& evt, Rng& rng)
 void Process::set_selection_weights_from_means()
 {
   for (int i {0}; i < _n_procs; ++i) {
-    selection_weights[i] = std::abs(partial_results[i].mean());
+    selection_weights[i] = std::abs(survey_data.partial_results[i].mean());
   }
   const double sum {std::accumulate(selection_weights.cbegin(),
                                     selection_weights.cend(), 0.0)};
@@ -692,7 +644,7 @@ void Process::set_selection_weights_from_variances()
 {
   for (int i {0}; i < _n_procs; ++i) {
     selection_weights[i] =
-        pow(std::sqrt(partial_results[i].variance()), 2.0 / 3.0);
+        pow(std::sqrt(survey_data.partial_results[i].variance()), 2.0 / 3.0);
   }
   const double sum {std::accumulate(selection_weights.cbegin(),
                                     selection_weights.cend(), 0.0)};
@@ -701,9 +653,38 @@ void Process::set_selection_weights_from_variances()
   }
 }
 
+void Process::enforce_minimum_selection_weight(double min)
+{
+  // check how many weights are below min and calculate their sum
+  int n_below {0};
+  double w_below {0.0};
+  for (int i {0}; i < _n_procs; ++i) {
+    if (selection_weights[i] < min) {
+      ++n_below;
+      w_below += selection_weights[i];
+    }
+  }
+  if (n_below == 0)
+    return;
+  // now set all weights below min to min, and scale the others to compensate
+  const double scale_factor {(1.0 - n_below * min) / (1.0 - w_below)};
+  for (int i {0}; i < _n_procs; ++i) {
+    if (selection_weights[i] < min) {
+      selection_weights[i] = min;
+    }
+    else {
+      selection_weights[i] *= scale_factor;
+    }
+  }
+  VERBOSE("Enforced minimum selection weight ", min, " for ", n_below,
+          " distinct flavour configurations, rescaled others by ",
+          scale_factor);
+}
+
 void Process::set_selection_weights_from_weight_maxima()
 {
-  if(partial_max_weights.size() != selection_weights.size())
+  const auto& partial_max_weights {survey_data.partial_max_weights};
+  if (partial_max_weights.size() != selection_weights.size())
     ERROR("Sizes of selection weights and max weights do not match.");
   const double sum {std::accumulate(partial_max_weights.cbegin(),
                                     partial_max_weights.cend(), 0.0)};
@@ -737,7 +718,7 @@ void Process::write_selection_weights_to_stream(std::ostream& s)
 bool Process::training_has_saturated() const
 {
   for (int i {0}; i < _n_procs; ++i) {
-    if(partial_abs_results[i].sum == 0.0)
+    if(survey_data.partial_abs_results[i].sum == 0.0)
       return false;
   }
   return true;

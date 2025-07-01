@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #ifndef PEPPER_SETTINGS_H
@@ -10,83 +10,135 @@
 #include "cuts.h"
 #include "print.h"
 #include <filesystem>
-#include <memory>
-#include <mini/ini.h>
+#include <limits>
 #include <string>
-#include <unordered_map>
 #include <vector>
+
+#include <cereal/types/vector.hpp>
+#include <cereal/types/string.hpp>
+#include "cereal_filesystem.h" // IWYU pragma: keep
 
 struct Phase_space_settings {
   struct Chili_settings {
     int n_s_channels {99};
-    int start_vegas_bins {100};
-    int max_vegas_bins {100};
-    bool should_optimize {true};
     double beta {1.0};
+    // If you add a member variable, consider to also add it to serialize().
+    template <class Archive> void serialize(Archive& ar)
+    {
+      ar(n_s_channels, beta);
+    }
+  };
+
+  struct Vegas_settings {
+    bool disabled {false};
+    int n_bins_start {100};
+    int n_bins_max {100};
+    double alpha {0.8};
+    // If you add a member variable, consider to also add it to serialize().
+    template <class Archive> void serialize(Archive& ar)
+    {
+      ar(disabled, n_bins_start, n_bins_max, alpha);
+    }
   };
 
   struct Warmup_settings {
     int n_iter {10};
     double n_nonzero_min {10000.0};
     double n_nonzero_min_growth_factor {1.0};
+    // If you add a member variable, consider to also add it to serialize().
+    template <class Archive> void serialize(Archive& ar)
+    {
+      ar(n_iter, n_nonzero_min, n_nonzero_min_growth_factor);
+    }
   };
 
-  std::string generator {"Rambo"};
+  std::string generator {"Basic Chili"};
   std::string sampler {"Vegas"};
-  Chili_settings generator_settings;
+  Chili_settings chili;
+  Vegas_settings vegas;
   bool write_cached_results {true};
   bool use_cached_results_if_possible {true};
   std::string cache_path {"pepper_cache"};
   bool integration_info_output_enabled {false};
   bool helicity_integrator_enabled {true};
-  Warmup_settings optimisation {7, 5e3, 1.44};
-  Warmup_settings integration {3, 45e3, 1.0};
-
+  Warmup_settings optimisation {15, 1e4, 1.0};
+  Warmup_settings integration {3, 5e4, 1.0};
   std::string bias {"None"};
+  // If you add a member variable, consider to also add it to serialize().
+
+  template <class Archive> void serialize(Archive& ar)
+  {
+    ar(generator,
+       vegas,
+       write_cached_results,
+       use_cached_results_if_possible,
+       cache_path,
+       integration_info_output_enabled,
+       helicity_integrator_enabled,
+       optimisation,
+       integration,
+       bias);
+  }
 };
 
 class Argument_parser;
 
-// user options (set to their default values)
+/** \brief Main settings struct.
+ *
+ *  This struct handles all settings that can be changed by the user.
+ *
+ *  This includes the definition of defaults.
+ */
 struct Settings {
 
   Settings();
-  void read(int argc, char** argv, const std::string& argprefix = "");
-  void write_resolved_settings();
-  std::filesystem::path ini_path {"pepper.ini"};
+  void resolve_device_specific_settings();
+  void resolve_mpi_rank_dependent_settings();
+  void mpi_sync();
 
   // main settings
   std::vector<std::string> process_specs;
+  int n_max_quark_pairs {std::numeric_limits<int>::max()};
   long batch_size {1};
+  long cpu_batch_size {-1};
+  long gpu_batch_size {-1};
   long n_batches {1};
   Helicity_settings helicity_settings;
   Msg::Colourfulness msg_colourfulness {Msg::colourfulness};
   Msg::Verbosity msg_verbosity {Msg::verbosity};
-  int device_id {0};
+  std::string device_id_spec {"-1"};
+  int device_id {-1};
   int seed_offset {0};
   std::string scale2_spec {"m_Z^2"};
   double fixed_alpha_s {-1.0}; /// "-1.0" -> dynamically set using LHAPDF
   double e_cms {14000};
   double max_eps {0.001};
+  // If you add a member variable, consider to also add it to serialize().
 
   // dev settings
   bool me2_only {false};
   bool dummy_averaging_factors_enabled {false};
   bool dummy_symmetry_factors_enabled {false};
   bool dummy_colour_factors_allowed {false};
+  bool deterministic_random_numbers_on_cuda_enabled {false};
   bool diagnostic_output_enabled {false};
   std::string diagnostic_path {"pepper_diagnostics"};
+  // If you add a member variable, consider to also add it to serialize().
 
   // events settings
-  std::string event_output_path {""};
+  std::string event_input_path;
+  std::string event_output_path;
   bool event_output_disabled {false};
   bool lhef_event_output_enabled {false};
-  bool zero_weight_event_output_enabled {true};
+  bool zero_weight_event_output_enabled {false};
   bool unweighting_disabled {false};
+  bool particles_output_enabled {true};
   bool leading_colour_flow_output_enabled {true};
+  bool random_numbers_output_enabled {false};
+  // If you add a member variable, consider to also add it to serialize().
 
   // phase-space settings
-  Phase_space_settings phase_space_settings;
+  Phase_space_settings phase_space;
 
   // PDF settings
   bool pdf_disabled {false};
@@ -99,10 +151,57 @@ struct Settings {
   // other settings
   std::filesystem::path data_path;
 
-private:
-  std::shared_ptr<mINI::INIFile> ini_file;
-  mINI::INIStructure ini_structure;
+  // If you add a member variable, consider to also add it to serialize().
 
+  template <class Archive> void serialize(Archive& ar)
+  {
+    ar(// main settings
+       process_specs,
+       n_max_quark_pairs,
+       batch_size,
+       cpu_batch_size,
+       gpu_batch_size,
+       n_batches,
+       helicity_settings,
+       msg_colourfulness,
+       msg_verbosity,
+       device_id_spec,
+       device_id,
+       seed_offset,
+       scale2_spec,
+       fixed_alpha_s,
+       e_cms,
+       max_eps,
+       // dev settings
+       me2_only,
+       dummy_averaging_factors_enabled,
+       dummy_symmetry_factors_enabled,
+       dummy_colour_factors_allowed,
+       deterministic_random_numbers_on_cuda_enabled,
+       diagnostic_output_enabled,
+       diagnostic_path,
+       // events settings
+       event_input_path,
+       event_output_path,
+       event_output_disabled,
+       lhef_event_output_enabled,
+       zero_weight_event_output_enabled,
+       unweighting_disabled,
+       particles_output_enabled,
+       leading_colour_flow_output_enabled,
+       random_numbers_output_enabled,
+       // phase-space settings
+       phase_space,
+       // PDF settings
+       pdf_disabled,
+       pdfset,
+       pdfmember,
+       // selector settings
+       cuts,
+       // other settings
+       data_path
+    );
+  }
 };
 
 #endif

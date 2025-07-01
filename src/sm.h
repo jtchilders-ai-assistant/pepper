@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #ifndef PEPPER_SM_H
@@ -88,6 +88,7 @@ using Ptcl_num = int;
 Ptcl_num particle_from_string(const std::string&);
 std::string string_from_particle(Ptcl_num);
 std::string particles_to_process_spec_n(const std::vector<Ptcl_num>&, int n);
+std::vector<Ptcl_num> process_spec_to_particles(std::string spec);
 
 // Technical (pseudo-)particle codes
 // Only non-zero numbers are used by the Monte-Carlo numbering scheme,

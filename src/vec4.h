@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #ifndef PEPPER_VEC4_H
@@ -29,6 +29,11 @@ using Vec4 = Scl_vec4;
 struct Scl_vec4 : std::array<double, 4> {
   KOKKOS_INLINE_FUNCTION 
   Vec3 vec3() const { return {(*this)[1], (*this)[2], (*this)[3]}; }
+
+  explicit operator Pepper::Vec4() const
+  {
+    return {(*this)[0], (*this)[1], (*this)[2], (*this)[3]};
+  }
 
   KOKKOS_INLINE_FUNCTION Scl_vec4(const Pepper::Vec4& v)
       : std::array<double, 4> {v[0], v[1], v[2], v[3]} {};
@@ -90,7 +95,7 @@ struct Scl_vec4 : std::array<double, 4> {
   }
 
   KOKKOS_INLINE_FUNCTION
-  Scl_vec4 operator-()
+  Scl_vec4 operator-() const
   {
     return {-(*this)[0], -(*this)[1], -(*this)[2], -(*this)[3]};
   }

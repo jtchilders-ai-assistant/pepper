@@ -15,16 +15,21 @@ endif()
 set(PEPPER_LIB_SOURCES
   ../include/pepper/pepper.h
   ../include/pepper/sampler.h
+  ../include/pepper/policies.h
+  ../include/pepper/process.h
+  ../include/pepper/vec4.h
   pepper.cpp
   sampler.cpp
   argument_parser.cpp
   argument_parser.h
   bitmask/bitmask.h
+  cereal_filesystem.h
+  citations.cpp
+  citations.h
+  compiler_warning_macros.h
   blockgen_legacy/color.cpp
   blockgen_legacy/color.h
   blockgen_legacy/form_string.h
-  citations.cpp
-  citations.h
   colour_factor_form_file_generator.cpp
   colour_factor_form_file_generator.h
   colour_factors.cpp
@@ -32,7 +37,9 @@ set(PEPPER_LIB_SOURCES
   colour_summer_kernel.h
   colour_summer.cpp
   colour_summer.h
-  compiler_warning_macros.h
+  chili_outlier_filter_kernel.h
+  chili_outlier_filter.cpp
+  chili_outlier_filter.h
   cuts.cpp
   cuts.h
   cvec4.h
@@ -41,6 +48,8 @@ set(PEPPER_LIB_SOURCES
   event_data.h
   event_handle.cpp
   event_handle.h
+  event_reader.h
+  event_reader.cpp
   event_writer.h
   event_writer.cpp
   external_state_builders.h
@@ -48,6 +57,8 @@ set(PEPPER_LIB_SOURCES
   generator.h
   flavour_process.h
   flavour_process.cpp
+  flavour_process_spec.h
+  flavour_process_spec.cpp
   floating_point_comparisons.h
   helicity.cpp
   helicity.h
@@ -86,6 +97,8 @@ set(PEPPER_LIB_SOURCES
   process_kernel.h
   process_integrator.h
   process_integrator.cpp
+  process_survey_data.h
+  process_survey_data.cpp
   rambo.cpp
   rambo.h
   recursion.h
@@ -100,6 +113,8 @@ set(PEPPER_LIB_SOURCES
   scale_setter_kernel.h
   settings.cpp
   settings.h
+  settings_reader.cpp
+  settings_reader.h
   shuffle_z_direction.h
   sm.h
   sm.cpp
@@ -144,6 +159,9 @@ if (HDF5_FOUND)
     hdf5_writer.h
     hdf5_phase_space_reader.cpp
     hdf5_phase_space_reader.h
+    ../include/pepper/lheh5/utils.h
+    ../include/pepper/lheh5/reader.h
+    ../include/pepper/lheh5/writer.h
   )
 endif()
 
@@ -170,12 +188,11 @@ if (HepMC3_FOUND)
   target_link_libraries(pepperlib PRIVATE zstr::zstr)
 endif()
 
-if (HDF5_FOUND)
-  target_link_libraries(pepperlib PRIVATE HighFive)
-endif()
-
 target_compile_features(pepperlib PUBLIC ${PEPPER_COMMON_TARGET_COMPILE_FEATURES})
 set_target_properties(pepperlib PROPERTIES ${PEPPER_COMMON_TARGET_PROPERTIES})
+
+target_include_directories(pepperlib PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/cereal>)
 
 add_executable(pepper main.cpp)
 
@@ -185,6 +202,12 @@ target_link_libraries(pepperlib PRIVATE Kokkos::kokkos)
 
 if (Filesystem_FOUND)
   target_link_libraries(pepper std::filesystem)
+endif()
+
+if (HDF5_FOUND)
+  add_library(lheh5_labels STATIC ../include/pepper/lheh5/labels.h lheh5_labels.cpp)
+  target_link_libraries(pepperlib PRIVATE lheh5_labels)
+  target_link_libraries(pepperlib PUBLIC HighFive)
 endif()
 
 if (MPI_FOUND)
@@ -209,3 +232,9 @@ install(TARGETS pepper DESTINATION bin)
 install(TARGETS pepperlib EXPORT PepperTargets
   LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
   INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+
+if (HDF5_FOUND)
+  install(TARGETS lheh5_labels EXPORT PepperTargets
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+endif()

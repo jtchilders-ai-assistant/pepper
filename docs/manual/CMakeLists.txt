@@ -1,5 +1,7 @@
 find_program(JUPYTERBOOK_COMMAND NAMES jupyter-book)
+
 if (JUPYTERBOOK_COMMAND)
+
   message(STATUS "This build will build the manual using jupyter-book.")
 
   file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
@@ -35,4 +37,9 @@ if (JUPYTERBOOK_COMMAND)
     DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/_build/html"
     DESTINATION "${CMAKE_INSTALL_DOCDIR}"
   )
+
+else()
+
+  message(STATUS "This build will not make the manual (jupyter-book not found).")
+
 endif()
