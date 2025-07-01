@@ -14,12 +14,12 @@ endif()
 
 set(PEPPER_LIB_SOURCES
   ../include/pepper/pepper.h
-  ../include/pepper/sampler.h
+  ../include/pepper/python_interface.h
   ../include/pepper/policies.h
   ../include/pepper/process.h
   ../include/pepper/vec4.h
   pepper.cpp
-  sampler.cpp
+  python_interface.cpp
   argument_parser.cpp
   argument_parser.h
   bitmask/bitmask.h

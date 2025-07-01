@@ -3,11 +3,11 @@
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
-#ifndef PEPPER_SAMPLER_H
-#define PEPPER_SAMPLER_H
+#ifndef PEPPER_PYTHONINTERFACE_H
+#define PEPPER_PYTHONINTERFACE_H
 
-#include <memory>
 #include "Kokkos_Core.hpp"
+#include <memory>
 
 namespace Pepper {
 
@@ -15,8 +15,11 @@ class Python_Interface {
 public:
   Python_Interface(int& argc, char** argv);
   ~Python_Interface();
-  template<typename MemSpace, typename MemTrait>
-  Kokkos::View<double*, MemSpace> evaluate(const Kokkos::View<double*, MemSpace, MemTrait>& x);
+
+  template <typename MemSpace, typename MemTrait>
+  Kokkos::View<double*, MemSpace>
+  evaluate(const Kokkos::View<double*, MemSpace, MemTrait>& x);
+  
   std::string version();
   int random_numbers_per_batch() const { return rn_per_batch; }
   int batch_size() const { return data_batch_size; }

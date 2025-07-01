@@ -1,4 +1,4 @@
-import pyper
+from pyper import Python_Interface, evaluate
 import torch
 import argparse
 
@@ -7,12 +7,13 @@ parser = argparse.ArgumentParser()
 parser.add_argument("input_file", help="input file")
 args = parser.parse_args()
 
-pyper.init(args.input_file)
-print('batch size:                     ', pyper.batch_size())
-print('number of random numbers:       ', pyper.random_numbers_per_batch())
+print('Using input file:               ', args.input_file)
+pyi = Python_Interface(["pepper", args.input_file])
+print('batch size:                     ', pyi.batch_size())
+print('number of random numbers:       ', pyi.random_numbers_per_batch())
 
 # create torch tensor of FP64
-rns = torch.rand(pyper.random_numbers_per_batch(),
+rns = torch.rand(pyi.random_numbers_per_batch(),
                  dtype=torch.double, device="cpu")
 print(f'rns = {rns}')
 # print rns pointer in hex
@@ -32,6 +33,6 @@ print('fourth element:                 ', rns[3])
 # print drns pointer in hex
 print('torch tensor pointer on device: ', hex(rns.data_ptr()))
 
-output = pyper.evaluate(rns)
+output = evaluate(pyi, rns)
 print(output)
 print("cross-section: ", torch.mean(output))

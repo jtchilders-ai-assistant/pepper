@@ -1,6 +1,6 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>  // For std::vector binding
-#include "pepper/sampler.h"
+#include "pepper/python_interface.h"
 #include "Kokkos_Core.hpp"
 #include <iostream>
 
@@ -67,8 +67,8 @@ Python_Interface* createSettings(std::vector<std::string> args) {
     return obj;
 }
 
-PYBIND11_MODULE(sampex, m) {
-    m.doc() = "Python bindings for sampler.h";
+PYBIND11_MODULE(_core, m) {
+    m.doc() = "Python bindings for python_interface.h";
 
     // Bind Python_Interface class
     py::class_<Python_Interface>(m, "Python_Interface")

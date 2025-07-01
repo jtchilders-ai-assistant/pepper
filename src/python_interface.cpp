@@ -1,4 +1,4 @@
-#include "pepper/sampler.h"
+#include "pepper/python_interface.h"
 
 #include "citations.h"
 #include "generator.h"
