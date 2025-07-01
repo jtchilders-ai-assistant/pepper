@@ -1,20 +1,14 @@
-
 [build-system]
-requires = [
-    "setuptools>=42",
-    "wheel",
-    "pybind11[global]>=2.10"
-]
-build-backend = "setuptools.build_meta"
-
+requires = ["scikit-build-core", "pybind11"]
+build-backend = "scikit_build_core.build"
 
 [project]
 name = "pyper"
 version = "0.1.0"
-description = "Python bindings for the Pepper event generator"
+description = "Python bindings for the Pepper library"
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.7"
 dependencies = [
+    "torch",
     "numpy",
-    "torch"
 ]
