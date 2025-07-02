@@ -7,8 +7,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("input_file", help="input file")
 args = parser.parse_args()
 
-print('Using input file:               ', args.input_file)
-pyi = Python_Interface(["pepper", args.input_file])
+pyi = Python_Interface(["pepper", "--pepper-runcard-path="+args.input_file])
 print('batch size:                     ', pyi.batch_size())
 print('number of random numbers:       ', pyi.random_numbers_per_batch())
 
