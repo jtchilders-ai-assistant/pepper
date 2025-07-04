@@ -155,7 +155,7 @@ int main(int argc, char** argv) {
     if (shuffle) {
       vector<LHEH5::Event> events;
       events.reserve(batch_len);
-      for (size_t i=batch_start; i<batch_end; ++i) {
+      for (size_t i=0; i<batch_len; ++i) {
         events.push_back(lhe_reader->event(i));
       }
       std::shuffle(events.begin(), events.end(), std::mt19937(seed));
