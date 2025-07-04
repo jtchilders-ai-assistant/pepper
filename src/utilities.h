@@ -33,7 +33,7 @@ inline std::vector<std::string> split(const std::string& s, char delim)
   std::vector<std::string> elems;
   split(s, delim, std::back_inserter(elems));
   return elems;
-}
+} // LCOV_EXCL_LINE
 
 // Cf. https://stackoverflow.com/questions/9277906/stdvector-to-string-with-custom-delimiter
 template <typename T> std::string join(const T& v, const std::string& delim)

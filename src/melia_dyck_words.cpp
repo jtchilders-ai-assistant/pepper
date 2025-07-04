@@ -230,7 +230,7 @@ std::vector<int> Melia_dyck_words::from_base_perm(std::vector<int> to)
     }
   }
   return perm;
-}
+} // LCOV_EXCL_LINE
 
 // Cf. https://arxiv.org/pdf/1602.06426.pdf
 // also for correct first/last dyck word used at caller side
@@ -242,7 +242,7 @@ int next_dyck_word(int w)
   c = (c / a >> 2) + 1;
   c = ((c * c - 1) & 0xaaaaaaaaaaaaaaaa) | b;
   return c;
-}
+} // LCOV_EXCL_LINE
 
 // Cf. https://stackoverflow.com/a/2249738
 std::vector<int> fill_bits(int n, int word)
