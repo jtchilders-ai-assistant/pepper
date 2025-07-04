@@ -12,34 +12,35 @@ struct TensorData {
     std::size_t size;
 };
 
-void processRng(Python_Interface& self, TensorData& input, TensorData& output) {
+void processRng(Python_Interface& pyi, TensorData& input_tensor, TensorData& output_tensor) {
 
-    double* actual_input_ptr = reinterpret_cast<double*>(input.data_ptr);
-    double* actual_output_ptr = reinterpret_cast<double*>(output.data_ptr);
+      // Type alias for Kokkos::View with unmanaged memory traits
+      typedef Kokkos::View<double*, Kokkos::DefaultExecutionSpace, Kokkos::MemoryTraits<Kokkos::Unmanaged>> ViewType;
 
-    // access tensor data from pytorch
-    Kokkos::View<double*, Kokkos::DefaultExecutionSpace, Kokkos::MemoryTraits<Kokkos::Unmanaged>> input_view(actual_input_ptr, input.size);
-    Kokkos::View<double*, Kokkos::DefaultExecutionSpace, Kokkos::MemoryTraits<Kokkos::Unmanaged>> output_view(actual_output_ptr, output.size);
+      double* input_ptr = reinterpret_cast<double*>(input_tensor.data_ptr);
+      double* output_ptr = reinterpret_cast<double*>(output_tensor.data_ptr);
 
-    // print input on device
-    Kokkos::parallel_for("input",input_view.extent(0), KOKKOS_LAMBDA (int i) {
-        // only first, last, and fourth elements will be printed
-        if (i == 0 || i == input_view.extent(0) - 1 || i == 3)
-            printf("i = %d, input = %f\n", i, input_view(i));
-    });
+      ViewType input_view(input_ptr, input_tensor.size);
+      ViewType output_view(output_ptr, output_tensor.size);
 
-    // run evaluate function
-    Kokkos::View<double*, Kokkos::DefaultExecutionSpace, Kokkos::MemoryTraits<Kokkos::Unmanaged>> u_result(self.evaluate(input_view));
+      // Print input on device
+      Kokkos::parallel_for("input", input_view.extent(0), KOKKOS_LAMBDA (int i) {
+            // only first, last, and fourth elements will be printed
+            if (i == 0 || i == input_view.extent(0) - 1 || i == 3)
+                  printf("i = %d, input = %f\n", i, input_view(i));
+      });
 
-    // print result on device
-    Kokkos::parallel_for("output",u_result.extent(0), KOKKOS_LAMBDA (int i) {
-        // only first, last, and fourth elements will be printed
-        if (i == 0 || i == u_result.extent(0) - 1 || i == 3)
-            printf("i = %d, result = %f\n", i, u_result(i));
-    });
+      // Run evaluate function, store in new Kokkos::View object
+      ViewType u_result(pyi.evaluate(input_view));
+      // Copy result data from u_result to output_view
+      Kokkos::deep_copy(output_view, u_result);
 
-    // Pytorch tensor be the result
-    Kokkos::deep_copy(output_view, u_result);
+      // Print result on device
+      Kokkos::parallel_for("output", output_view.extent(0), KOKKOS_LAMBDA (int i) {
+            // only first, last, and fourth elements will be printed
+            if (i == 0 || i == output_view.extent(0) - 1 || i == 3)
+                  printf("i = %d, result = %f\n", i, output_view(i));
+      });
 
 }
 
@@ -75,8 +76,8 @@ PYBIND11_MODULE(_core, m) {
         .def(py::init([](std::vector<std::string> args) {
             return createSettings(args);
         }))
-        .def("eval", [](Python_Interface &self, TensorData& input, TensorData& output){
-            return processRng(self, input, output);
+        .def("eval", [](Python_Interface &self, TensorData& input_tensor, TensorData& output_tensor) {
+            processRng(self, input_tensor, output_tensor);
         })
         .def("version", &Python_Interface::version)
         .def("random_numbers_per_batch", &Python_Interface::random_numbers_per_batch)
