@@ -14,8 +14,11 @@
 #include <string>
 #include <vector>
 
+#include "src/compiler_warning_macros.h"
+PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include <cereal/types/vector.hpp>
 #include <cereal/types/string.hpp>
+PEPPER_SUPPRESS_WARNINGS_POP
 #include "cereal_filesystem.h" // IWYU pragma: keep
 
 struct Phase_space_settings {

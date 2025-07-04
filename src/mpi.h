@@ -15,7 +15,10 @@
 
 #if MPI_FOUND
 #include <mpi.h>
+#include "compiler_warning_macros.h"
+PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include <cereal/archives/binary.hpp>
+PEPPER_SUPPRESS_WARNINGS_POP
 #include "empirical/ContiguousStream.hpp"
 #endif
 
