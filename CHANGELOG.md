@@ -10,7 +10,27 @@ as suggested in [Common Changelog](https://common-changelog.org).
 
 ## [Unreleased]
 
-There are no unreleased changes yet.
+### Added
+
+- Allow using multiple `--settings` options.
+  ([!203](https://gitlab.com/spice-mc/pepper/-/merge_requests/203)
+- Increase unit-test code coverage.
+  ([!203](https://gitlab.com/spice-mc/pepper/-/merge_requests/203)
+
+### Fixed
+
+- Fix shuffling event samples with `pepper-h5edit`.
+  ([!204](https://gitlab.com/spice-mc/pepper/-/merge_requests/204)
+- Clarify installation instructions of the LHAPDF dependency.
+  ([!203](https://gitlab.com/spice-mc/pepper/-/merge_requests/203)
+- Suppress compiler warnings when compiling some 3rd-party components.
+  ([!203](https://gitlab.com/spice-mc/pepper/-/merge_requests/203)
+
+### Changed
+
+- Remove misleading Q-value warnings during optimisation.
+  ([!203](https://gitlab.com/spice-mc/pepper/-/merge_requests/203)
+
 
 ## [1.4.0-kokkos] [1.4.0-native] - 2025-06-22
 
