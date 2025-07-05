@@ -317,24 +317,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
     };
 
     // Add settings provided by the user via the `--settings` switch.
-    if (parser.is_used("--settings")) {
-      for (const auto& settings_arg : parser.get<std::vector<std::string>>("--settings")) {
-        const auto settings = split(settings_arg, ',');
-        for (const auto& setting : settings) {
-          const auto key_value {split(setting, '=')};
-          const auto key_parts {split(key_value[0], '.')};
-          std::string section;
-          for (size_t i {0}; i < key_parts.size() - 1; ++i) {
-            section += key_parts[i] + ".";
-          }
-          if (!section.empty())
-            section = section.substr(0, section.size() - 1);
-          else
-            section = "main";
-          ini_structure[section][key_parts.back()] = key_value[1];
-        }
-      }
-    }
+    add_settings_from_args(parser);
 
     // Before iterating over the sections in the runcard, we sort them. The
     // reason is that we want to handle a subsection a.b after handling its main
@@ -599,3 +582,25 @@ void Settings_reader::write_resolved_settings()
   }
 }
 
+void Settings_reader::add_settings_from_args(const Argument_parser& parser)
+{
+  if (parser.is_used("--settings")) {
+    for (const auto& settings_arg :
+         parser.get<std::vector<std::string>>("--settings")) {
+      const auto settings = split(settings_arg, ',');
+      for (const auto& setting : settings) {
+        const auto key_value {split(setting, '=')};
+        const auto key_parts {split(key_value[0], '.')};
+        std::string section;
+        for (size_t i {0}; i < key_parts.size() - 1; ++i) {
+          section += key_parts[i] + ".";
+        }
+        if (!section.empty())
+          section = section.substr(0, section.size() - 1);
+        else
+          section = "main";
+        ini_structure[section][key_parts.back()] = key_value[1];
+      }
+    }
+  }
+}
