@@ -11,6 +11,7 @@ set(PEPPER_TEST_SOURCES
   math.cpp
   permutations.cpp
   matrix_elements.cpp
+  sm.cpp
   # helpers
   phase_space_points.h
   )

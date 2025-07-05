@@ -141,6 +141,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
         .help("select a fixed helicity configuration");
 
     parser.add_argument("--settings")
+        .append()
         .help("comma-separated list of settings [section.]key=value[,...]");
 
     // parse command line arguments
@@ -315,23 +316,8 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
       ini_structure["dev"]["dummy_symmetry_factors_enabled"] = "true";
     };
 
-    // add settings provided by the user via the --settings switch
-    if (auto fn = parser.present("--settings")) {
-      const auto settings = split(*fn, ',');
-      for (const auto& setting : settings) {
-        const auto key_value {split(setting, '=')};
-        const auto key_parts {split(key_value[0], '.')};
-        std::string section;
-        for (size_t i {0}; i < key_parts.size() - 1; ++i) {
-          section += key_parts[i] + ".";
-        }
-        if (!section.empty())
-          section = section.substr(0, section.size() - 1);
-        else
-          section = "main";
-        ini_structure[section][key_parts.back()] = key_value[1];
-      }
-    }
+    // Add settings provided by the user via the `--settings` switch.
+    add_settings_from_args(parser);
 
     // Before iterating over the sections in the runcard, we sort them. The
     // reason is that we want to handle a subsection a.b after handling its main
@@ -596,3 +582,25 @@ void Settings_reader::write_resolved_settings()
   }
 }
 
+void Settings_reader::add_settings_from_args(const Argument_parser& parser)
+{
+  if (parser.is_used("--settings")) {
+    for (const auto& settings_arg :
+         parser.get<std::vector<std::string>>("--settings")) {
+      const auto settings = split(settings_arg, ',');
+      for (const auto& setting : settings) {
+        const auto key_value {split(setting, '=')};
+        const auto key_parts {split(key_value[0], '.')};
+        std::string section;
+        for (size_t i {0}; i < key_parts.size() - 1; ++i) {
+          section += key_parts[i] + ".";
+        }
+        if (!section.empty())
+          section = section.substr(0, section.size() - 1);
+        else
+          section = "main";
+        ini_structure[section][key_parts.back()] = key_value[1];
+      }
+    }
+  }
+}

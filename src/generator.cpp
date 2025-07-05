@@ -354,13 +354,6 @@ void Generator::optimise_event_generation()
 
     progress_observer.print_info(proc.survey_data.unbiased_result, n_iter + 1);
     print_integration_info(progress_observer.elapsed_s());
-    if (mean_estimator.qvalue() < 0.1) {
-      WARN("The Q value = ", mean_estimator.qvalue(), " is below 0.1.");
-      WARN_ONCE("A low Q value indicates that the cross section estimates of "
-                "the optimisation steps do not seem to agree with each other "
-                "within errors. Consider to increase the value of the "
-                "phase_space.optimisation.n_iter setting.");
-    }
     if (summary_ofstream.is_open()) {
       summary_ofstream << n_iter + 1 << ", "
                        << proc.survey_data.unbiased_iter_result.mean() << ", "
@@ -385,13 +378,6 @@ void Generator::optimise_event_generation()
   // reset everything
   proc.full_reset();
 
-  // print weighted average over iteration results
-  double rel_unc {1.0};
-  if (mean_estimator.mean() != 0.0)
-    rel_unc = mean_estimator.stddev() / mean_estimator.mean();
-  INFO("Weighted average: ", Msg::green, mean_estimator.mean(), " +- ",
-       mean_estimator.stddev(), " pb", Msg::reset, " (", rel_unc * 100.0, " %",
-       ")");
   VERBOSE("Done");
   Kokkos::Profiling::popRegion();
 }

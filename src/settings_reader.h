@@ -10,6 +10,7 @@
 #include <mini/ini.h>
 #include <filesystem>
 
+class Argument_parser;
 struct Settings;
 
 /** \brief Main settings reader class.
@@ -28,6 +29,7 @@ public:
   const std::filesystem::path& ini_path() const { return _ini_path; }
 
 private:
+  void add_settings_from_args(const Argument_parser&);
   std::filesystem::path _ini_path;
   std::shared_ptr<mINI::INIFile> ini_file;
   mINI::INIStructure ini_structure;
