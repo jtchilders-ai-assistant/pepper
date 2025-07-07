@@ -51,9 +51,6 @@ struct Pepper::Python_Interface::Impl {
     // Generator settings
     validate_and_sync_particle_properties_with_pdf_info(settings);
     gen = std::make_unique<Generator>(settings, sm);
-
-    VERBOSE("");
-    STATUS("Finalise run ...");
   }
 
   template <typename MemSpace, typename MemTrait>
@@ -77,6 +74,32 @@ struct Pepper::Python_Interface::Impl {
     }
     gen->external_batch();
     return gen->event_data().device.me2;
+  
+  }
+
+  void processRng(uintptr_t input_data_ptr, std::size_t input_data_size, uintptr_t output_data_ptr, std::size_t output_data_size)
+  {
+
+    // Type alias for Kokkos::View with unmanaged memory traits
+    typedef Kokkos::View<double*, Kokkos::DefaultExecutionSpace,
+                         Kokkos::MemoryTraits<Kokkos::Unmanaged>>
+        ViewType;
+
+    double* input_ptr = reinterpret_cast<double*>(input_data_ptr);
+    double* output_ptr = reinterpret_cast<double*>(output_data_ptr);
+
+    ViewType input_view(input_ptr, input_data_size);
+    ViewType output_view(output_ptr, output_data_size);
+
+    printf("Processing.\n");
+    // Run evaluate function, store in new Kokkos::View object
+    ViewType u_result = evaluate(input_view);
+    // Copy result data from u_result to output_view
+    Kokkos::deep_copy(output_view, u_result);
+
+    Kokkos::fence();
+    printf("Done.\n");
+
   }
 
   int* argc;
@@ -86,6 +109,9 @@ struct Pepper::Python_Interface::Impl {
   std::unique_ptr<Generator> gen;
 };
 
+// Constructor and destructor for Python_Interface
+//  Calls the Impl constructor
+//  Initializes rn_per_batch and data_batch_size
 Pepper::Python_Interface::Python_Interface(int& argc, char** argv)
     : pimpl {std::make_unique<Impl>(argc, argv)}
 {
@@ -97,14 +123,17 @@ Pepper::Python_Interface::Python_Interface(int& argc, char** argv)
 
 Pepper::Python_Interface::~Python_Interface() = default;
 
-template <typename MemSpace, typename MemTrait>
-Kokkos::View<double*, MemSpace> Pepper::Python_Interface::evaluate(
-    const Kokkos::View<double*, MemSpace, MemTrait>& x)
+void Pepper::Python_Interface::processRng(uintptr_t input_data_ptr, std::size_t input_data_size, uintptr_t output_data_ptr, std::size_t output_data_size)
 {
-  return pimpl->evaluate(x);
+  pimpl->processRng(input_data_ptr, input_data_size, output_data_ptr, output_data_size);
 }
 
-template Kokkos::View<double*, Kokkos::DefaultExecutionSpace>
-Pepper::Python_Interface::evaluate<Kokkos::DefaultExecutionSpace>(
-    const Kokkos::View<double*, Kokkos::DefaultExecutionSpace,
-                       Kokkos::MemoryTraits<Kokkos::Unmanaged>>& x);
+
+void Pepper::Python_Interface::finalize()
+{
+  // destroy the pimpl
+  pimpl.reset();
+  VERBOSE("");
+  STATUS("Finalising run ...");
+
+}

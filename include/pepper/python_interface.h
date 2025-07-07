@@ -6,7 +6,6 @@
 #ifndef PEPPER_PYTHONINTERFACE_H
 #define PEPPER_PYTHONINTERFACE_H
 
-#include "Kokkos_Core.hpp"
 #include <memory>
 
 namespace Pepper {
@@ -15,14 +14,12 @@ class Python_Interface {
 public:
   Python_Interface(int& argc, char** argv);
   ~Python_Interface();
-
-  template <typename MemSpace, typename MemTrait>
-  Kokkos::View<double*, MemSpace>
-  evaluate(const Kokkos::View<double*, MemSpace, MemTrait>& x);
   
   std::string version();
   int random_numbers_per_batch() const { return rn_per_batch; }
   int batch_size() const { return data_batch_size; }
+  void finalize();
+  void processRng(uintptr_t input_data_ptr, std::size_t input_data_size, uintptr_t output_data_ptr, std::size_t output_data_size);
 
 private:
   struct Impl;

@@ -1,4 +1,4 @@
-from pyper import Python_Interface, evaluate
+from pyper import Python_Interface
 import torch
 import argparse
 
@@ -12,8 +12,7 @@ print('batch size:                     ', pyi.batch_size())
 print('number of random numbers:       ', pyi.random_numbers_per_batch())
 
 # create torch tensor of FP64
-rns = torch.rand(pyi.random_numbers_per_batch(),
-                 dtype=torch.double, device="cpu")
+rns = torch.rand(pyi.random_numbers_per_batch(), dtype=torch.double, device="cpu")
 print(f'rns = {rns}')
 # print rns pointer in hex
 print('torch tensor pointer on host:   ', hex(rns.data_ptr()))
@@ -32,6 +31,16 @@ print('fourth element:                 ', rns[3])
 # print drns pointer in hex
 print('torch tensor pointer on device: ', hex(rns.data_ptr()))
 
-output = evaluate(pyi, rns)
-print(output)
-print("cross-section: ", torch.mean(output))
+output_tensor = torch.zeros(pyi.batch_size(), dtype=torch.double, device="cpu")
+
+# evaluate the random numbers using the Python Interface
+pyi.processRng(
+    rns.data_ptr(), rns.numel(),
+    output_tensor.data_ptr(), pyi.batch_size()
+)
+
+print(output_tensor)
+print("cross-section: ", torch.mean(output_tensor))
+
+pyi.finalize()
+print("Finalised Python Interface.")

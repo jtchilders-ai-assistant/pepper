@@ -4,7 +4,7 @@ if(pybind11_FOUND)
         include_directories(${CMAKE_SOURCE_DIR})
 
         pybind11_add_module(_core bindings.cpp)
-        target_link_libraries(_core PRIVATE Kokkos::kokkos pepperlib)
+        target_link_libraries(_core PRIVATE pepperlib)
         target_compile_definitions(_core PRIVATE VERSION_INFO=${PROJECT_VERSION})
 
         # Install the compiled module into the package directory
