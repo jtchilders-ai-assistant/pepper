@@ -14,12 +14,13 @@ class Python_Interface {
 public:
   Python_Interface(int& argc, char** argv);
   ~Python_Interface();
-  
+
   std::string version();
   int random_numbers_per_batch() const { return rn_per_batch; }
   int batch_size() const { return data_batch_size; }
   void finalize();
-  void processRng(uintptr_t input_data_ptr, std::size_t input_data_size, uintptr_t output_data_ptr, std::size_t output_data_size);
+  void processRng(uintptr_t input_data_ptr, std::size_t input_data_size,
+                  uintptr_t output_data_ptr, std::size_t output_data_size);
 
 private:
   struct Impl;

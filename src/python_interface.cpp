@@ -12,12 +12,8 @@
 #include "settings_reader.h"
 #include "timing.h"
 
-std::string Pepper::Python_Interface::version()
-{
-  return Msg::version_string();
-}
-
 struct Pepper::Python_Interface::Impl {
+
   Impl(int& _argc, char** _argv)
   {
     Mpi::initialise_and_register_finalise();
@@ -74,10 +70,10 @@ struct Pepper::Python_Interface::Impl {
     }
     gen->external_batch();
     return gen->event_data().device.me2;
-  
   }
 
-  void processRng(uintptr_t input_data_ptr, std::size_t input_data_size, uintptr_t output_data_ptr, std::size_t output_data_size)
+  void processRng(uintptr_t input_data_ptr, std::size_t input_data_size,
+                  uintptr_t output_data_ptr, std::size_t output_data_size)
   {
 
     // Type alias for Kokkos::View with unmanaged memory traits
@@ -95,11 +91,11 @@ struct Pepper::Python_Interface::Impl {
     // Run evaluate function, store in new Kokkos::View object
     ViewType u_result = evaluate(input_view);
     // Copy result data from u_result to output_view
+    // TODO: try to remove this copy
     Kokkos::deep_copy(output_view, u_result);
 
     Kokkos::fence();
     printf("Done.\n");
-
   }
 
   int* argc;
@@ -123,11 +119,19 @@ Pepper::Python_Interface::Python_Interface(int& argc, char** argv)
 
 Pepper::Python_Interface::~Python_Interface() = default;
 
-void Pepper::Python_Interface::processRng(uintptr_t input_data_ptr, std::size_t input_data_size, uintptr_t output_data_ptr, std::size_t output_data_size)
+std::string Pepper::Python_Interface::version()
 {
-  pimpl->processRng(input_data_ptr, input_data_size, output_data_ptr, output_data_size);
+  return Msg::version_string();
 }
 
+void Pepper::Python_Interface::processRng(uintptr_t input_data_ptr,
+                                          std::size_t input_data_size,
+                                          uintptr_t output_data_ptr,
+                                          std::size_t output_data_size)
+{
+  pimpl->processRng(input_data_ptr, input_data_size, output_data_ptr,
+                    output_data_size);
+}
 
 void Pepper::Python_Interface::finalize()
 {
@@ -135,5 +139,4 @@ void Pepper::Python_Interface::finalize()
   pimpl.reset();
   VERBOSE("");
   STATUS("Finalising run ...");
-
 }
