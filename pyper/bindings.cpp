@@ -1,4 +1,5 @@
 #include <pybind11/pybind11.h>
+#include <pybind11/stl.h>  // For std::vector binding
 #include "pepper/python_interface.h"
 #include <iostream>
 
@@ -43,6 +44,7 @@ PYBIND11_MODULE(_core, m) {
         .def(py::init([](std::vector<std::string> args) {
             return createSettings(args);}))
         .def("processRng", &Python_Interface::processRng)
+        .def("dummyProcess", &Python_Interface::dummyProcess)
         .def("version", &Python_Interface::version)
         .def("random_numbers_per_batch", &Python_Interface::random_numbers_per_batch)
         .def("batch_size", &Python_Interface::batch_size)

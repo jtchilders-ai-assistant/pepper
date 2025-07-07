@@ -31,16 +31,20 @@ print('fourth element:                 ', rns[3])
 # print drns pointer in hex
 print('torch tensor pointer on device: ', hex(rns.data_ptr()))
 
-output_tensor = torch.zeros(pyi.batch_size(), dtype=torch.double, device="cpu")
+output_size = pyi.batch_size()
+output_size = rns.numel()
+output_tensor = torch.zeros(output_size, dtype=torch.double, device="cpu")
+
+assert rns.is_contiguous()
+assert output_tensor.is_contiguous()
 
 # evaluate the random numbers using the Python Interface
 pyi.processRng(
     rns.data_ptr(), rns.numel(),
-    output_tensor.data_ptr(), pyi.batch_size()
+    output_tensor.data_ptr(), output_size
 )
 
 print(output_tensor)
 print("cross-section: ", torch.mean(output_tensor))
 
 pyi.finalize()
-print("Finalised Python Interface.")

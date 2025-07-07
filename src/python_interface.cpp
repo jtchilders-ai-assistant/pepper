@@ -50,30 +50,47 @@ struct Pepper::Python_Interface::Impl {
   }
 
   template <typename MemSpace, typename MemTrait>
-  Kokkos::View<double*, MemSpace>
-  evaluate(const Kokkos::View<double*, MemSpace, MemTrait>& rans)
+  void evaluate(const Kokkos::View<double*, MemSpace, MemTrait>& rans,
+                Kokkos::View<double*, MemSpace, MemTrait>& output_view)
   {
-    auto& evt = gen->event_data();
+    Event_handle& evt = gen->event_data();
     // Ensure all random numbers are filled before replacing momentum and
     // helicity random numbers
     gen->fill_random_numbers(evt);
-    // TODO: Figure out how to remove this copy
-    for (int iev = 0; iev < evt.device.batch_size; ++iev) {
-      for (int imom = 0; imom < evt.device.n_phase_space_random_numbers;
-           ++imom) {
-        evt.device.set_r_mom(iev, imom,
-                             rans(imom * evt.device.batch_size + iev));
+
+    // TODO: Figure out how to remove these copies
+    const int N = evt.device.n_phase_space_random_numbers;
+    const int batch_size = evt.device.batch_size;
+    // Replace momenta random numbers
+    for (int imom = 0; imom < N; ++imom) {
+      for (int iev = 0; iev < evt.device.batch_size; ++iev) {
+        evt.device.set_r_mom(iev, imom, rans(imom * batch_size + iev));
       }
-      evt.device.set_r_hel(iev, rans(evt.device.n_phase_space_random_numbers *
-                                         evt.device.batch_size +
-                                     iev));
     }
+    // Replace helicity random numbers
+    for (int iev = 0; iev < batch_size; ++iev) {
+      evt.device.set_r_hel(iev, rans(N * batch_size + iev));
+    }
+
     gen->external_batch();
-    return gen->event_data().device.me2;
+    STATUS("Using generator...");
+    Kokkos::View<double*, MemSpace> u_result = gen->event_data().device.me2;
+    Kokkos::deep_copy(output_view, u_result);
   }
 
-  void processRng(uintptr_t input_data_ptr, std::size_t input_data_size,
-                  uintptr_t output_data_ptr, std::size_t output_data_size)
+  template <typename MemSpace, typename MemTrait>
+  void
+  evaluate_dummy(const Kokkos::View<double*, MemSpace, MemTrait>& input_view,
+                 Kokkos::View<double*, MemSpace, MemTrait>& output_view)
+  {
+    Kokkos::parallel_for(
+        "scale_data", output_view.extent(0), KOKKOS_LAMBDA(const int i) {
+          output_view(i) = input_view(i) * 2.0f; // Example operation
+        });
+  }
+
+  void processRng(double* input_ptr, std::size_t input_data_size,
+                  double* output_ptr, std::size_t output_data_size)
   {
 
     // Type alias for Kokkos::View with unmanaged memory traits
@@ -81,21 +98,33 @@ struct Pepper::Python_Interface::Impl {
                          Kokkos::MemoryTraits<Kokkos::Unmanaged>>
         ViewType;
 
-    double* input_ptr = reinterpret_cast<double*>(input_data_ptr);
-    double* output_ptr = reinterpret_cast<double*>(output_data_ptr);
-
+    // From double* to Kokkos::View
     ViewType input_view(input_ptr, input_data_size);
     ViewType output_view(output_ptr, output_data_size);
 
-    printf("Processing.\n");
-    // Run evaluate function, store in new Kokkos::View object
-    ViewType u_result = evaluate(input_view);
-    // Copy result data from u_result to output_view
-    // TODO: try to remove this copy
-    Kokkos::deep_copy(output_view, u_result);
-
+    STATUS("Processing...");
+    evaluate(input_view, output_view);
     Kokkos::fence();
-    printf("Done.\n");
+    STATUS("Done.");
+  }
+
+  void dummyProcess(double* input_ptr, std::size_t input_data_size,
+                    double* output_ptr, std::size_t output_data_size)
+  {
+
+    // Type alias for Kokkos::View with unmanaged memory traits
+    typedef Kokkos::View<double*, Kokkos::DefaultExecutionSpace,
+                         Kokkos::MemoryTraits<Kokkos::Unmanaged>>
+        ViewType;
+
+    // From double* to Kokkos::View
+    ViewType input_view(input_ptr, input_data_size);
+    ViewType output_view(output_ptr, output_data_size);
+
+    STATUS("Processing...");
+    evaluate_dummy(input_view, output_view);
+    Kokkos::fence();
+    STATUS("Done.");
   }
 
   int* argc;
@@ -129,14 +158,26 @@ void Pepper::Python_Interface::processRng(uintptr_t input_data_ptr,
                                           uintptr_t output_data_ptr,
                                           std::size_t output_data_size)
 {
-  pimpl->processRng(input_data_ptr, input_data_size, output_data_ptr,
-                    output_data_size);
+  double* input_ptr = reinterpret_cast<double*>(input_data_ptr);
+  double* output_ptr = reinterpret_cast<double*>(output_data_ptr);
+
+  pimpl->processRng(input_ptr, input_data_size, output_ptr, output_data_size);
+}
+
+void Pepper::Python_Interface::dummyProcess(uintptr_t input_data_ptr,
+                                            std::size_t input_data_size,
+                                            uintptr_t output_data_ptr,
+                                            std::size_t output_data_size)
+{
+  double* input_ptr = reinterpret_cast<double*>(input_data_ptr);
+  double* output_ptr = reinterpret_cast<double*>(output_data_ptr);
+
+  pimpl->dummyProcess(input_ptr, input_data_size, output_ptr, output_data_size);
 }
 
 void Pepper::Python_Interface::finalize()
 {
   // destroy the pimpl
-  pimpl.reset();
   VERBOSE("");
-  STATUS("Finalising run ...");
+  STATUS("Finalising Python Interface ...");
 }
