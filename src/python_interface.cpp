@@ -19,9 +19,8 @@ struct Pepper::PythonInterface::Impl {
 
     Mpi::initialise_and_register_finalise();
     Timing::initialise();
-    Timer timer;
+    double _start_time = timer.elapsed();
 
-    Settings_reader settings_reader;
     settings_reader.read(settings, _argc, _argv, "pepper");
     Msg::configure(settings);
     Pepper_kokkos::initialise_and_register_finalise(settings, _argc, _argv);
@@ -34,7 +33,7 @@ struct Pepper::PythonInterface::Impl {
       else if (!settings_reader.ini_path().empty())
         INFO("Runcard: ", settings_reader.ini_path());
       INFO("Data: ", settings.data_path);
-      VERBOSE("");
+      VERBOSE("Done");
     }
 
     STATUS("Prepare parallel execution ...");
@@ -51,14 +50,39 @@ struct Pepper::PythonInterface::Impl {
     validate_and_sync_particle_properties_with_pdf_info(settings);
     gen = std::make_unique<Generator>(settings, sm);
 
+    Timing::register_duration({Timing::Task::Initialisation},
+                              timer.elapsed() - _start_time);
+  }
+
+  void finalize()
+  {
+
     Timing::finalise(timer.elapsed());
-    Timing::print_durations(std::cout);
+    if (Mpi::is_main_rank()) {
+      Citations::register_citation("Pepper v" PROJECT_VERSION,
+                                   PEPPER_INSPIRE_TEXKEY);
+      std::ofstream citations_file {"pepper_citations.tex"};
+      Citations::print_citations(citations_file);
+      if (settings.diagnostic_output_enabled) {
+        settings_reader.write_resolved_settings();
+        std::ofstream timers_file {Paths::process_diagnostics + "/timers.csv"};
+        STATUS("Durations printed to ",
+               (Paths::process_diagnostics + "/timers.csv"));
+        Timing::print_durations(timers_file);
+        std::ofstream occurrences_file {Paths::process_diagnostics +
+                                        "/occurrences.csv"};
+        Run_statistics::print_occurrences(occurrences_file);
+      }
+    }
+    STATUS("Finalizing Pepper ...");
+    INFO("Please cite the references listed in \"pepper_citations.tex\".");
   }
 
   void processRng(double* rans_ptr, std::size_t rns_data_size,
                   double* output_ptr, std::size_t output_data_size)
   {
 
+    double _start_time = timer.elapsed();
     typedef Kokkos::View<double*, Kokkos::DefaultExecutionSpace,
                          Kokkos::MemoryTraits<Kokkos::Unmanaged>>
         ViewType;
@@ -92,6 +116,10 @@ struct Pepper::PythonInterface::Impl {
     Kokkos::View<double*> u_result = gen->event_data().device.me2;
     Kokkos::deep_copy(output_view, u_result);
     Kokkos::fence();
+
+    Timing::register_duration({Timing::Task::Event_generation,
+                               Timing::Task::External_states_construction},
+                              timer.elapsed() - _start_time);
   }
 
   int* argc;
@@ -99,6 +127,8 @@ struct Pepper::PythonInterface::Impl {
   Settings settings;
   SM_parameters sm;
   std::unique_ptr<Generator> gen;
+  Settings_reader settings_reader;
+  Timer timer;
 };
 
 // Constructor and destructor for PythonInterface
@@ -141,8 +171,4 @@ void Pepper::PythonInterface::processRng(uintptr_t input_data_ptr,
   pimpl->processRng(input_ptr, input_data_size, output_ptr, output_data_size);
 }
 
-void Pepper::PythonInterface::finalize()
-{
-  VERBOSE("");
-  STATUS("Finalising Python Interface ...");
-}
+void Pepper::PythonInterface::finalize() { pimpl->finalize(); }
