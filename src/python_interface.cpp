@@ -12,11 +12,14 @@
 #include "settings_reader.h"
 #include "timing.h"
 
-struct Pepper::Python_Interface::Impl {
+struct Pepper::PythonInterface::Impl {
 
   Impl(int& _argc, char** _argv)
   {
+
     Mpi::initialise_and_register_finalise();
+    Timing::initialise();
+    Timer timer;
 
     Settings_reader settings_reader;
     settings_reader.read(settings, _argc, _argv, "pepper");
@@ -47,84 +50,46 @@ struct Pepper::Python_Interface::Impl {
     // Generator settings
     validate_and_sync_particle_properties_with_pdf_info(settings);
     gen = std::make_unique<Generator>(settings, sm);
+
+    Timing::finalise(timer.elapsed());
+    Timing::print_durations(std::cout);
   }
 
-  template <typename MemSpace, typename MemTrait>
-  void evaluate(const Kokkos::View<double*, MemSpace, MemTrait>& rans,
-                Kokkos::View<double*, MemSpace, MemTrait>& output_view)
+  void processRng(double* rans_ptr, std::size_t rns_data_size,
+                  double* output_ptr, std::size_t output_data_size)
   {
+
+    typedef Kokkos::View<double*, Kokkos::DefaultExecutionSpace,
+                         Kokkos::MemoryTraits<Kokkos::Unmanaged>> ViewType;
+    ViewType input_view(rans_ptr, rns_data_size);
+    ViewType output_view(output_ptr, output_data_size);
+
     Event_handle& evt = gen->event_data();
     // Ensure all random numbers are filled before replacing momentum and
     // helicity random numbers
     gen->fill_random_numbers(evt);
 
     // TODO: Figure out how to remove these copies
-    const int N = evt.device.n_phase_space_random_numbers;
+    const int phase_space_rand_numbers = evt.device.n_phase_space_random_numbers;
     const int batch_size = evt.device.batch_size;
     // Replace momenta random numbers
-    for (int imom = 0; imom < N; ++imom) {
-      for (int iev = 0; iev < evt.device.batch_size; ++iev) {
-        evt.device.set_r_mom(iev, imom, rans(imom * batch_size + iev));
+    for (int imom = 0; imom < phase_space_rand_numbers; ++imom) {
+      for (int iev = 0; iev < batch_size; ++iev) {
+        evt.device.set_r_mom(iev, imom, input_view(imom * batch_size + iev));
       }
     }
+    
     // Replace helicity random numbers
-    for (int iev = 0; iev < batch_size; ++iev) {
-      evt.device.set_r_hel(iev, rans(N * batch_size + iev));
+    const int n_helicity_blocks = evt.device.n_helicity_blocks;
+    for (int iev = 0; iev < n_helicity_blocks; ++iev) {
+      evt.device.set_r_hel(iev, input_view(phase_space_rand_numbers * batch_size + iev));
     }
 
     gen->external_batch();
-    STATUS("Using generator...");
-    Kokkos::View<double*, MemSpace> u_result = gen->event_data().device.me2;
+    Kokkos::View<double*> u_result = gen->event_data().device.me2;
     Kokkos::deep_copy(output_view, u_result);
-  }
-
-  template <typename MemSpace, typename MemTrait>
-  void
-  evaluate_dummy(const Kokkos::View<double*, MemSpace, MemTrait>& input_view,
-                 Kokkos::View<double*, MemSpace, MemTrait>& output_view)
-  {
-    Kokkos::parallel_for(
-        "scale_data", output_view.extent(0), KOKKOS_LAMBDA(const int i) {
-          output_view(i) = input_view(i) * 2.0f; // Example operation
-        });
-  }
-
-  void processRng(double* input_ptr, std::size_t input_data_size,
-                  double* output_ptr, std::size_t output_data_size)
-  {
-
-    // Type alias for Kokkos::View with unmanaged memory traits
-    typedef Kokkos::View<double*, Kokkos::DefaultExecutionSpace,
-                         Kokkos::MemoryTraits<Kokkos::Unmanaged>>
-        ViewType;
-
-    // From double* to Kokkos::View
-    ViewType input_view(input_ptr, input_data_size);
-    ViewType output_view(output_ptr, output_data_size);
-
-    STATUS("Processing...");
-    evaluate(input_view, output_view);
     Kokkos::fence();
-    STATUS("Done.");
-  }
 
-  void dummyProcess(double* input_ptr, std::size_t input_data_size,
-                    double* output_ptr, std::size_t output_data_size)
-  {
-
-    // Type alias for Kokkos::View with unmanaged memory traits
-    typedef Kokkos::View<double*, Kokkos::DefaultExecutionSpace,
-                         Kokkos::MemoryTraits<Kokkos::Unmanaged>>
-        ViewType;
-
-    // From double* to Kokkos::View
-    ViewType input_view(input_ptr, input_data_size);
-    ViewType output_view(output_ptr, output_data_size);
-
-    STATUS("Processing...");
-    evaluate_dummy(input_view, output_view);
-    Kokkos::fence();
-    STATUS("Done.");
   }
 
   int* argc;
@@ -134,26 +99,30 @@ struct Pepper::Python_Interface::Impl {
   std::unique_ptr<Generator> gen;
 };
 
-// Constructor and destructor for Python_Interface
+// Constructor and destructor for PythonInterface
 //  Calls the Impl constructor
 //  Initializes rn_per_batch and data_batch_size
-Pepper::Python_Interface::Python_Interface(int& argc, char** argv)
+Pepper::PythonInterface::PythonInterface(int& argc, char** argv)
     : pimpl {std::make_unique<Impl>(argc, argv)}
 {
-  auto evt = pimpl->gen->event_data();
-  rn_per_batch =
-      evt.device.n_phase_space_random_numbers * evt.device.batch_size + 1;
-  data_batch_size = pimpl->settings.batch_size;
+  Event_handle& _evt = pimpl->gen->event_data();
+
+  int _phase_space_rand_numbers = _evt.device.n_phase_space_random_numbers;
+  int _n_helicity_blocks = _evt.device.n_helicity_blocks;
+  
+  _batch_size = pimpl->settings.batch_size;
+  _rn_per_batch = _phase_space_rand_numbers * _batch_size + _n_helicity_blocks;
+
 }
 
-Pepper::Python_Interface::~Python_Interface() = default;
+Pepper::PythonInterface::~PythonInterface() = default;
 
-std::string Pepper::Python_Interface::version()
+std::string Pepper::PythonInterface::version()
 {
   return Msg::version_string();
 }
 
-void Pepper::Python_Interface::processRng(uintptr_t input_data_ptr,
+void Pepper::PythonInterface::processRng(uintptr_t input_data_ptr,
                                           std::size_t input_data_size,
                                           uintptr_t output_data_ptr,
                                           std::size_t output_data_size)
@@ -161,23 +130,26 @@ void Pepper::Python_Interface::processRng(uintptr_t input_data_ptr,
   double* input_ptr = reinterpret_cast<double*>(input_data_ptr);
   double* output_ptr = reinterpret_cast<double*>(output_data_ptr);
 
+
+
+  if (input_data_size != _rn_per_batch) {
+    throw std::runtime_error("Input data size does not match expected size: "
+                             + std::to_string(input_data_size) + " != "
+                             + std::to_string(_rn_per_batch));
+  }
+
+  if (output_data_size != _batch_size) {
+    throw std::runtime_error("Output data size does not match expected size: "
+                             + std::to_string(output_data_size) + " != "
+                             + std::to_string(_batch_size));
+  }
+
   pimpl->processRng(input_ptr, input_data_size, output_ptr, output_data_size);
 }
 
-void Pepper::Python_Interface::dummyProcess(uintptr_t input_data_ptr,
-                                            std::size_t input_data_size,
-                                            uintptr_t output_data_ptr,
-                                            std::size_t output_data_size)
-{
-  double* input_ptr = reinterpret_cast<double*>(input_data_ptr);
-  double* output_ptr = reinterpret_cast<double*>(output_data_ptr);
 
-  pimpl->dummyProcess(input_ptr, input_data_size, output_ptr, output_data_size);
-}
-
-void Pepper::Python_Interface::finalize()
+void Pepper::PythonInterface::finalize()
 {
-  // destroy the pimpl
   VERBOSE("");
   STATUS("Finalising Python Interface ...");
 }

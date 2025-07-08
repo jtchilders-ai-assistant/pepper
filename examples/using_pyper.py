@@ -1,4 +1,4 @@
-from pyper import Python_Interface
+from pyper import PythonInterface
 import torch
 import argparse
 
@@ -7,7 +7,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("input_file", help="input file")
 args = parser.parse_args()
 
-pyi = Python_Interface(["pepper", "--pepper-runcard-path="+args.input_file])
+pyi = PythonInterface(["pepper", "--pepper-runcard-path="+args.input_file])
 print('batch size:                     ', pyi.batch_size())
 print('number of random numbers:       ', pyi.random_numbers_per_batch())
 
@@ -32,7 +32,6 @@ print('fourth element:                 ', rns[3])
 print('torch tensor pointer on device: ', hex(rns.data_ptr()))
 
 output_size = pyi.batch_size()
-output_size = rns.numel()
 output_tensor = torch.zeros(output_size, dtype=torch.double, device="cpu")
 
 assert rns.is_contiguous()
