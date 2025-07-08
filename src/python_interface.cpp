@@ -60,7 +60,8 @@ struct Pepper::PythonInterface::Impl {
   {
 
     typedef Kokkos::View<double*, Kokkos::DefaultExecutionSpace,
-                         Kokkos::MemoryTraits<Kokkos::Unmanaged>> ViewType;
+                         Kokkos::MemoryTraits<Kokkos::Unmanaged>>
+        ViewType;
     ViewType input_view(rans_ptr, rns_data_size);
     ViewType output_view(output_ptr, output_data_size);
 
@@ -70,7 +71,8 @@ struct Pepper::PythonInterface::Impl {
     gen->fill_random_numbers(evt);
 
     // TODO: Figure out how to remove these copies
-    const int phase_space_rand_numbers = evt.device.n_phase_space_random_numbers;
+    const int phase_space_rand_numbers =
+        evt.device.n_phase_space_random_numbers;
     const int batch_size = evt.device.batch_size;
     // Replace momenta random numbers
     for (int imom = 0; imom < phase_space_rand_numbers; ++imom) {
@@ -78,18 +80,18 @@ struct Pepper::PythonInterface::Impl {
         evt.device.set_r_mom(iev, imom, input_view(imom * batch_size + iev));
       }
     }
-    
+
     // Replace helicity random numbers
     const int n_helicity_blocks = evt.device.n_helicity_blocks;
-    for (int iev = 0; iev < n_helicity_blocks; ++iev) {
-      evt.device.set_r_hel(iev, input_view(phase_space_rand_numbers * batch_size + iev));
+    for (int iblock = 0; iblock < n_helicity_blocks; ++iblock) {
+      evt.device.set_r_hel(
+          iblock, input_view(phase_space_rand_numbers * batch_size + iblock));
     }
 
     gen->external_batch();
     Kokkos::View<double*> u_result = gen->event_data().device.me2;
     Kokkos::deep_copy(output_view, u_result);
     Kokkos::fence();
-
   }
 
   int* argc;
@@ -107,46 +109,37 @@ Pepper::PythonInterface::PythonInterface(int& argc, char** argv)
 {
   Event_handle& _evt = pimpl->gen->event_data();
 
-  int _phase_space_rand_numbers = _evt.device.n_phase_space_random_numbers;
-  int _n_helicity_blocks = _evt.device.n_helicity_blocks;
-  
   _batch_size = pimpl->settings.batch_size;
-  _rn_per_batch = _phase_space_rand_numbers * _batch_size + _n_helicity_blocks;
-
+  _rn_per_batch = _evt.device.n_phase_space_random_numbers * _batch_size +
+                  _evt.device.n_helicity_blocks;
 }
 
 Pepper::PythonInterface::~PythonInterface() = default;
 
-std::string Pepper::PythonInterface::version()
-{
-  return Msg::version_string();
-}
+std::string Pepper::PythonInterface::version() { return Msg::version_string(); }
 
 void Pepper::PythonInterface::processRng(uintptr_t input_data_ptr,
-                                          std::size_t input_data_size,
-                                          uintptr_t output_data_ptr,
-                                          std::size_t output_data_size)
+                                         std::size_t input_data_size,
+                                         uintptr_t output_data_ptr,
+                                         std::size_t output_data_size)
 {
   double* input_ptr = reinterpret_cast<double*>(input_data_ptr);
   double* output_ptr = reinterpret_cast<double*>(output_data_ptr);
 
-
-
   if (input_data_size != _rn_per_batch) {
-    throw std::runtime_error("Input data size does not match expected size: "
-                             + std::to_string(input_data_size) + " != "
-                             + std::to_string(_rn_per_batch));
+    throw std::runtime_error("Input data size does not match expected size: " +
+                             std::to_string(input_data_size) +
+                             " != " + std::to_string(_rn_per_batch));
   }
 
   if (output_data_size != _batch_size) {
-    throw std::runtime_error("Output data size does not match expected size: "
-                             + std::to_string(output_data_size) + " != "
-                             + std::to_string(_batch_size));
+    throw std::runtime_error("Output data size does not match expected size: " +
+                             std::to_string(output_data_size) +
+                             " != " + std::to_string(_batch_size));
   }
 
   pimpl->processRng(input_ptr, input_data_size, output_ptr, output_data_size);
 }
-
 
 void Pepper::PythonInterface::finalize()
 {

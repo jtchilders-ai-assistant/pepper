@@ -25,8 +25,8 @@ public:
 private:
   struct Impl;
   std::unique_ptr<Impl> pimpl;
-  int _rn_per_batch = 0;
-  int _batch_size = 0;
+  std::size_t _rn_per_batch = 0;
+  std::size_t _batch_size = 0;
 };
 
 } // namespace Pepper
