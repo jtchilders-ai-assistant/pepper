@@ -58,6 +58,7 @@ struct Pepper::PythonInterface::Impl {
   {
 
     Timing::finalise(timer.elapsed());
+    // Duplicated code from main.cpp
     if (Mpi::is_main_rank()) {
       Citations::register_citation("Pepper v" PROJECT_VERSION,
                                    PEPPER_INSPIRE_TEXKEY);
