@@ -1,4 +1,4 @@
-from pyper import PythonInterface
+from pyper import PythonInterface, parse_cml_args
 import torch
 import sys
 
@@ -50,22 +50,9 @@ def main(_args):
 
 if __name__ == "__main__":
 
-    # Parse command line arguments
-    if len(sys.argv) < 2:
-        print("Usage: python using_pyper.py <runcard-path> [options]")
-        print("Use argument --pepper-help for more information.")
-        sys.exit(1)
+    pyper_args = parse_cml_args(sys.argv)
+    if pyper_args == 0:
+        sys.exit(0)
 
-    print(sys.argv)
-    args = ["pepper"]
-
-    if not any("--pepper-runcard-path" in arg for arg in sys.argv):
-        input_file = sys.argv[1]
-        args += ["--pepper-runcard-path="+input_file]
-        args += sys.argv[2:]
-    else:
-        # If the runcard path is already provided, just pass the rest of the arguments
-        args += sys.argv[1:]
-
-    # Run the main function with the provided arguments
-    main(args)
+    # Run the main function with the parsed arguments
+    main(pyper_args)
