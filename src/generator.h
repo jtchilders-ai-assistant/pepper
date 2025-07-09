@@ -15,7 +15,7 @@
 #include "event_reader.h"
 #include "event_writer.h"
 #include "helicity_configurations.h"
-#include "math.h"
+#include "monte_carlo.h"
 #include "pdf_and_alpha_s.h"
 #include "process.h"
 #include "recursion.h"
@@ -43,7 +43,7 @@ public:
   void find_active_helicity_configurations();
   void optimise_event_generation();
   void setup_and_optimise_event_unweighting();
-  MC_result generate_batches(int);
+  MC_result generate_batches();
   const Event_handle& event_data() const { return evt; }
   const BG_recursion& bg_recursion() const { return bg; }
   Process& process_group() { return proc; }
@@ -98,6 +98,7 @@ public:
 private:
   void reset_timing() const;
 
+  MC_targets mc_targets;
   Process proc;
   Event_reader event_reader;
   Rng rng;

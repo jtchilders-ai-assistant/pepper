@@ -4,6 +4,7 @@
 
 #include "Kokkos_Core.hpp"
 #include "src/generator.h"
+#include "src/monte_carlo.h"
 #include "src/paths.h"
 
 MC_result generate_result(Settings& s)
@@ -13,7 +14,7 @@ MC_result generate_result(Settings& s)
   gen.optimise_event_generation();
   if (!s.unweighting_disabled)
     gen.setup_and_optimise_event_unweighting();
-  return gen.generate_batches(s.n_batches);
+  return gen.generate_batches();
 }
 
 void run_cache_test(Settings& s)
@@ -24,7 +25,7 @@ void run_cache_test(Settings& s)
   // the event generation
   s.event_output_disabled = true;
 
-  s.n_batches = 1;
+  s.n_min_batches = 1;
   if(Kokkos::device_id() != -1) {
     s.batch_size = 9216;
     // this test requires that random number generation is fully deterministic

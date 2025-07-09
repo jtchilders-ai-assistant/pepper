@@ -6,6 +6,7 @@
 #include "src/event_data.h"
 #include "src/flavour_process.h"
 #include "src/generator.h"
+#include "src/monte_carlo.h"
 #include "src/recursion.h"
 #include "src/utilities.h"
 #include <iomanip>
@@ -26,7 +27,7 @@ Settings me_settings()
          Helicity_summing_option::parity_symmetric);
   }
   s.batch_size = 1;
-  s.n_batches = 1;
+  s.n_min_batches = 1;
   s.me2_only = true;
   s.event_output_disabled = true;
   s.phase_space.generator = "Rambo";
@@ -44,7 +45,7 @@ DOCTEST_TEST_CASE("gggg event")
   s.process_specs = {"g g -> g g"};
   Generator gen {s, sm};
   gen.process_group().set_fixed_momenta(phase_space_points_n4[0]);
-  MC_result mc_result = gen.generate_batches(s.n_batches);
+  MC_result mc_result = gen.generate_batches();
 
   Event_handle evt {gen.event_data()};
   evt.debug_p(0);
@@ -197,7 +198,7 @@ void check_points(
       if (proc_results_pair.second.size() <= i)
         break;
       gen.process_group().set_fixed_momenta(phase_space_points[i]);
-      const MC_result result = gen.generate_batches(s.n_batches);
+      const MC_result result = gen.generate_batches();
       const auto reference = proc_results_pair.second[i];
       const auto old_precision = std::cerr.precision(12);
       std::cerr << std::setw(proc_column_width + column_spacing) << std::left

@@ -6,7 +6,7 @@
 #ifndef PEPPER_PROGRESS_H
 #define PEPPER_PROGRESS_H
 
-#include "math.h"
+#include "monte_carlo.h"
 #include "print.h"
 
 #include <chrono>
@@ -54,6 +54,12 @@ public:
   Observer(int n_steps_total, double growth_factor)
       : estimator {n_steps_total, growth_factor}
   {
+  }
+
+  void print_info(const MC_result& result, int n_steps_done, int n_steps_total)
+  {
+    estimator.n_steps_total = n_steps_total;
+    print_info(result, n_steps_done);
   }
 
   void print_info(const MC_result& result, int n_steps_done)
@@ -121,5 +127,17 @@ using Event_generation_observer = Observer<true, true, false>;
 using Optimisation_observer = Observer<false, false, true>;
 
 } // namespace Progress
+
+// TODO: rename? move to monte_carlo?
+struct MC_batch_stepper {
+  int current {0};
+  int n_zero_since_last_write {0};
+  MC_targets targets;
+  MC_result result;
+  Progress::Event_generation_observer progress_observer {0, 1.0};
+  void reset();
+  bool done() const;
+  void next();
+};
 
 #endif

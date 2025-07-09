@@ -12,7 +12,7 @@ Settings event_generation_settings()
   // Adapt common test settings for event generation tests
   Settings s {settings};
   s.batch_size = 1;
-  s.n_batches = 1;
+  s.n_min_batches = 1;
   s.process_specs = {"g g -> g g"};
   s.unweighting_disabled = true;
   return s;
@@ -22,7 +22,7 @@ void run_event_generation_and_colour_balance_test(Settings& s)
 {
   Generator gen {s, sm};
   gen.find_active_helicity_configurations();
-  gen.generate_batches(s.n_batches);
+  gen.generate_batches();
 
   const Process& proc {gen.process_group()};
   std::vector<int> colours(proc.n_ptcl(), 0);
@@ -70,6 +70,6 @@ DOCTEST_TEST_CASE("gggg event generation (HDF5 output)")
   s.zero_weight_event_output_enabled = true;
   Generator gen {s, sm};
   gen.find_active_helicity_configurations();
-  gen.generate_batches(s.n_batches);
+  gen.generate_batches();
 }
 #endif

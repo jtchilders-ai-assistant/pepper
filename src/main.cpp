@@ -48,9 +48,9 @@ void run_generator(Settings& s)
   timer.register_elapsed({Task::Unweighting_setup});
 
   timer.reset();
-  gen.generate_batches(s.n_batches);
+  const MC_result result {gen.generate_batches()};
 #if PEPPER_TIMING_ENABLED
-  if (s.batch_size * s.n_batches > 0) {
+  if (result.n_trials > 0) {
     const double event_gen_time {timer.elapsed()};
     register_duration({Task::Event_generation}, event_gen_time);
   }

@@ -1,0 +1,100 @@
+// This file is part of the portable parton-level event generator Pepper.
+// Copyright (C) 2025 The Pepper Collaboration
+// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Please respect the MCnet academic usage guidelines, see GUIDELINES.
+
+#ifndef PEPPER_MONTE_CARLO_H
+#define PEPPER_MONTE_CARLO_H
+
+#include <limits>
+#include <iostream>
+
+struct Settings;
+
+struct MC_result {
+  double sum {0.0};
+  double sum2 {0.0};
+  long n_trials {0};
+  long n_nonzero_after_cuts {0};
+  long n_nonzero {0};
+
+  double mean() const;
+  double efficiency() const;
+  double cut_efficiency() const;
+  double unweighting_efficiency() const;
+  double kish_sample_size() const;
+
+  // MC estimators for the variance/standard deviation of the estimated mean
+  double variance() const;
+  double stddev() const;
+
+  // MC estimator for the variance/standard deviation of the function being
+  // integrated
+  double integrand_variance() const;
+  double integrand_stddev() const;
+
+  void all_mpi_sum();
+
+  friend bool operator==(const MC_result& lhs, const MC_result& rhs)
+  {
+    return (lhs.sum == rhs.sum &&
+            lhs.sum2 == rhs.sum2 &&
+            lhs.n_trials == rhs.n_trials &&
+            lhs.n_nonzero_after_cuts == rhs.n_nonzero_after_cuts &&
+            lhs.n_nonzero == rhs.n_nonzero);
+  }
+  friend bool operator!=(const MC_result& lhs, const MC_result& rhs)
+  {
+    return !(lhs == rhs);
+  }
+
+  MC_result& operator+=(const MC_result&);
+  friend MC_result operator+(MC_result lhs, const MC_result& rhs)
+  {
+    return lhs += rhs;
+  }
+
+  void clear() {
+    sum = 0.0;
+    sum2 = 0.0;
+    n_trials = 0;
+    n_nonzero_after_cuts = 0;
+    n_nonzero = 0;
+  }
+
+  // (nicely formatted) stream operation, use the proxy returned by raw()
+  // instead to print the data on one line, without any formatting
+  friend std::ostream& operator<<(std::ostream& os, const MC_result&);
+
+  // a raw printing wrapper; this is never instantiated explicitly, but only
+  // used via the public raw() member function defined below
+  struct Raw_printer {
+    Raw_printer(MC_result& d) : data {d} {}
+    friend std::ostream& operator<<(std::ostream& os, const Raw_printer&);
+    friend std::istream& operator>>(std::istream& os, Raw_printer);
+    MC_result& data;
+  };
+
+  // define raw data printing without any formatting, use it like this:
+  // println(mc_result.raw());
+  Raw_printer raw() { return Raw_printer {*this}; }
+};
+
+struct MC_targets {
+  MC_targets() = default;
+  MC_targets(const Settings&);
+  long n_min_batches {0};
+  long n_min_nonzero {0};
+  double max_stddev {std::numeric_limits<double>::max()};
+
+  bool should_finish_with_nonzero_batch {false};
+  bool check(int batch, long n_nonzero, double stddev) const;
+  bool are_trivial() const
+  {
+    return (n_min_batches <= 0 && n_min_nonzero <= 0 &&
+            max_stddev == std::numeric_limits<double>::max());
+  }
+  friend std::ostream& operator<<(std::ostream& os, const MC_targets&);
+};
+
+#endif

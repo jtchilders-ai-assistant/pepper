@@ -5,6 +5,8 @@
 
 #include "progress.h"
 
+#include <cmath>
+
 using namespace Progress;
 
 std::tuple<Time_unit, Time_unit>
@@ -27,4 +29,31 @@ Estimator::elapsed_and_left(int n_steps_done) const
     remaining_ms *= numerator / denominator;
   }
   return {_elapsed, Time_unit {std::llround(remaining_ms)}};
+}
+
+void MC_batch_stepper::reset()
+{
+  current = 0;
+  n_zero_since_last_write = 0;
+  // TODO: targets might have been modified, how to reset?
+  result.clear();
+  progress_observer.reset();
+}
+
+bool MC_batch_stepper::done() const
+{
+  return targets.check(current, result.n_nonzero, result.stddev());
+}
+
+void MC_batch_stepper::next()
+{
+  ++current;
+  const bool should_continue_due_to_zero_batch {
+      targets.should_finish_with_nonzero_batch && n_zero_since_last_write > 0};
+  if (should_continue_due_to_zero_batch)
+    targets.n_min_batches = current + 1;
+  progress_observer.print_info(result, current, targets.n_min_batches);
+  if (should_continue_due_to_zero_batch)
+    VERBOSE("Last batch was zero. ",
+            "Continuing to end on a batch with at least one non-zero event.");
 }

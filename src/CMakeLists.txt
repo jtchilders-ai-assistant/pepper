@@ -73,6 +73,8 @@ set(PEPPER_LIB_SOURCES
   mass_dresser_kernel.h
   math.h
   math.cpp
+  monte_carlo.h
+  monte_carlo.cpp
   melia_dyck_permutator.cpp
   melia_dyck_permutator.h
   melia_dyck_words.cpp

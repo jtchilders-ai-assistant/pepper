@@ -21,7 +21,8 @@
 using Pepper::Helicity_treatment;
 
 Generator::Generator(Settings& s, const SM_parameters& sm)
-    : proc {s, sm},
+    : mc_targets {s},
+      proc {s, sm},
       event_reader {s.event_input_path},
       rng {s},
       cuts {s.cuts},
@@ -38,7 +39,7 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
       ps_settings {s.phase_space},
       diagnostic_output_enabled {s.diagnostic_output_enabled}
 {
-  if (s.batch_size * s.n_batches > 0) {
+  if (s.batch_size > 0 && !mc_targets.are_trivial()) {
     event_writer = create_event_writer(s, sm);
     if (event_writer) {
       if (event_writer->prints_leading_colour_information())
@@ -546,29 +547,31 @@ void Generator::print_integration_info(double elapsed_s) const
   Kokkos::Profiling::popRegion();
 }
 
-MC_result Generator::generate_batches(int n_batches)
+MC_result Generator::generate_batches()
 {
   Kokkos::Profiling::pushRegion(__func__);
   reset_timing();
 
   const int batch_size {evt.h.batch_size};
-  MC_result result;
 
-  if (batch_size * n_batches == 0) {
+  if (batch_size < 1) {
+    VERBOSE();
+    STATUS("Skipping event generation: batch size < 1");
+    return {};
+  }
+
+  if (mc_targets.are_trivial()) {
     VERBOSE();
     STATUS("Skipping event generation: no events requested");
     Kokkos::Profiling::popRegion();
-    return result;
+    return {};
   }
 
-  {
-    VERBOSE();
-    std::string batch_or_batches {(n_batches == 1) ? "batch" : "batches"};
-    STATUS("Begin generating ", n_batches, " event ", batch_or_batches, " ...");
-  }
+  VERBOSE();
+  STATUS("Begin generating events until ", mc_targets, " ...");
 
   event_reader.initialise();
-  event_reader.validate(n_batches, evt, proc, hel_conf.settings().treatment);
+  event_reader.validate(mc_targets, evt, proc, hel_conf.settings().treatment);
 
   if (event_writer)
     event_writer->initialise(proc, pdf_and_alpha_s);
@@ -577,11 +580,20 @@ MC_result Generator::generate_batches(int n_batches)
   proc.ps_generator().reset_rng();
 
   Kokkos::Profiling::pushRegion(std::string(__func__) + "::batch-loop");
-  Progress::Event_generation_observer progress_observer {n_batches, 1.0};
-  for (int b {0}, n_zero_batches_since_last_write {0}; b < n_batches; ++b) {
-    Kokkos::Profiling::pushRegion(std::string("batch_") + std::to_string(b));
+  MC_batch_stepper stepper;
+  stepper.targets = mc_targets;
+  for (stepper.reset(); !stepper.done(); stepper.next()) {
+    Kokkos::Profiling::pushRegion(std::string("batch_") +
+                                  std::to_string(stepper.current));
 
-    event_reader.set_offset(b * static_cast<size_t>(batch_size));
+    event_reader.set_offset(stepper.current * static_cast<size_t>(batch_size));
+    if (event_reader.has_input() &&
+        event_reader.n_events_remaining() < batch_size) {
+      WARN("Stopping event generation before reaching targets (",
+          stepper.targets, "), because there are no events left in"
+          " the event file \"", event_reader.path(), "\".");
+      break;
+    }
 
     fill_random_numbers(evt);
 
@@ -616,15 +628,15 @@ MC_result Generator::generate_batches(int n_batches)
 
       // Update running Monte-Carlo sums
       Kokkos::Profiling::pushRegion("xs_sum");
-      result.sum += evt.xs_sum();
-      result.sum2 += evt.xs2_sum();
+      stepper.result.sum += evt.xs_sum();
+      stepper.result.sum2 += evt.xs2_sum();
       Kokkos::Profiling::popRegion();
     }
 
     // Update current Monte-Carlo result
-    result.n_trials += batch_size;
-    result.n_nonzero_after_cuts += n_passed;
-    result.n_nonzero += n_nonzero;
+    stepper.result.n_trials += batch_size;
+    stepper.result.n_nonzero_after_cuts += n_passed;
+    stepper.result.n_nonzero += n_nonzero;
 
     if (event_writer) {
       Kokkos::Profiling::pushRegion("event_writer");
@@ -653,8 +665,8 @@ MC_result Generator::generate_batches(int n_batches)
         // into account here also, by adding
         // n_zero_batches_since_last_event_output * batch_size to calculate
         // n_batch.
-        const int n_trials {(1 + n_zero_batches_since_last_write) * batch_size};
-        n_zero_batches_since_last_write = 0;
+        const int n_trials {(1 + stepper.n_zero_since_last_write) * batch_size};
+        stepper.n_zero_since_last_write = 0;
 
         // Now the weights are correct and we can pass the event batch data to
         // the write.
@@ -685,24 +697,17 @@ MC_result Generator::generate_batches(int n_batches)
         if (evt.h.ptcl(0) != evt.h.ptcl(1))
           shuffle_z_direction_n(evt, rng, n);
         Kokkos::Profiling::pushRegion("write_n");
-        event_writer->write_n(evt, n, result, n_nonzero, n_trials, proc);
+        event_writer->write_n(evt, n, stepper.result, n_nonzero, n_trials, proc);
         Kokkos::Profiling::popRegion();
       }
       else {
         // We could not pass an all-zero-weight event batch to the event
         // writer, remember this for a correct weight normalisation later.
-        n_zero_batches_since_last_write++;
-        if (b == n_batches - 1) {
-          // We do not want to end with an all-zero batch, as this would break
-          // the normalisation of our event writeout. So, try again.
-          VERBOSE("Last batch was zero. Continue to end on a batch with at least one non-zero event");
-          n_batches++;
-        }
+        stepper.n_zero_since_last_write++;
       }
       write_events_duration += timer.elapsed();
       Kokkos::Profiling::popRegion(); // end event-writer
     }
-    progress_observer.print_info(result, b + 1);
     Kokkos::Profiling::popRegion(); // end batch_N
   }
   Kokkos::Profiling::popRegion(); // end batch_loop
@@ -710,24 +715,26 @@ MC_result Generator::generate_batches(int n_batches)
   Kokkos::Profiling::pushRegion("batch-finalize");
 
   if (Mpi::n_ranks() > 1) {
-    result.all_mpi_sum();
+    stepper.result.all_mpi_sum();
     STATUS("Report event generation results for all nodes ...");
-    INFO(result);
+    INFO(stepper.result);
   }
 
   if (event_writer)
-    event_writer->finalise(result);
+    event_writer->finalise(stepper.result);
 
   proc.report_run_statistics();
 
   if (Msg::verbosity >= Msg::Verbosity::verbose) {
     double ps_eff {1.0};
-    if (result.n_trials > 0)
-      ps_eff = result.n_nonzero_after_cuts / double(result.n_trials);
+    if (stepper.result.n_trials > 0)
+      ps_eff =
+          stepper.result.n_nonzero_after_cuts / double(stepper.result.n_trials);
 
     double unw_eff {1.0};
-    if (result.n_nonzero_after_cuts > 0)
-      unw_eff = result.n_nonzero / double(result.n_nonzero_after_cuts);
+    if (stepper.result.n_nonzero_after_cuts > 0)
+      unw_eff = stepper.result.n_nonzero /
+                double(stepper.result.n_nonzero_after_cuts);
 
     VERBOSE(" -> phase-space efficiency: ", ps_eff * 100.0, " %");
     if (proc.unweighter().enabled()) {
@@ -735,15 +742,15 @@ MC_result Generator::generate_batches(int n_batches)
       VERBOSE(" -> no. of overweight events: ", evt.h.n_overweight());
       VERBOSE(" -> max. overweight: ", evt.h.max_overweight());
     }
-    double kish {result.kish_sample_size()};
+    double kish {stepper.result.kish_sample_size()};
     VERBOSE(" -> Kish sample size: ", kish, " (",
-            kish / result.n_nonzero * 100.0, " %)");
+            kish / stepper.result.n_nonzero * 100.0, " %)");
   }
 
   // Calculating n_events = (n_batches * batch_size)
   // can easily result in an integer overflow.
-  const double n_events {static_cast<double>(n_batches) * evt.h.batch_size};
-  const double time_per_event {progress_observer.elapsed_s() / n_events};
+  const double n_events {static_cast<double>(stepper.current) * evt.h.batch_size};
+  const double time_per_event {stepper.progress_observer.elapsed_s() / n_events};
   INFO(" -> Time per event: ", time_per_event, "s (",
        3600.0 / time_per_event, " events per hour)");
 
@@ -751,7 +758,7 @@ MC_result Generator::generate_batches(int n_batches)
 
   Kokkos::Profiling::popRegion(); // end batch-finalize
   Kokkos::Profiling::popRegion(); // end __func__
-  return result;
+  return stepper.result;
 }
 
 void Generator::precalculate_all_external_states(
