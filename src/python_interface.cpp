@@ -14,6 +14,10 @@
 
 struct Pepper::PythonInterface::Impl {
 
+  typedef Kokkos::View<double*, Kokkos::DefaultExecutionSpace,
+                       Kokkos::MemoryTraits<Kokkos::Unmanaged>>
+      ViewType;
+
   Impl(int& _argc, char** _argv)
   {
 
@@ -59,7 +63,11 @@ struct Pepper::PythonInterface::Impl {
   ~Impl()
   {
     gen.reset();
+
+    Timing::register_duration({Timing::Task::Pyper, Timing::Task::Pyper_rng},
+                              rng_timer);
     Timing::finalise(global_timer.elapsed());
+
     // Duplicated code from main.cpp
     if (Mpi::is_main_rank()) {
       Citations::register_citation("Pepper v" PROJECT_VERSION,
@@ -85,42 +93,37 @@ struct Pepper::PythonInterface::Impl {
                   double* output_ptr, std::size_t output_data_size)
   {
     Timer timer;
-    typedef Kokkos::View<double*, Kokkos::DefaultExecutionSpace,
-                         Kokkos::MemoryTraits<Kokkos::Unmanaged>>
-        ViewType;
     ViewType input_view(rans_ptr, rns_data_size);
     ViewType output_view(output_ptr, output_data_size);
 
     Event_handle& evt = gen->event_data();
-    // Ensure all random numbers are filled before replacing momentum and
-    // helicity random numbers
-    // gen->fill_random_numbers(evt);
-    ViewType _r = evt.device._r;
-
-    gen->event_data().device.me2 = output_view;
-    // TODO: Figure out how to remove these copies
     const int phase_space_rand_numbers =
         evt.device.n_phase_space_random_numbers;
     const int batch_size = evt.device.batch_size;
-    // Replace momenta random numbers
-    int total_size = phase_space_rand_numbers * batch_size;
+
+    // Point me2 to the output view
+    // Avoids copying from the me2 results to the output view
+    evt.device.me2 = output_view;
+
+    Kokkos::View<double*> _r = evt.device._r;
     Kokkos::parallel_for(
-        "ReplaceMomentaValues", total_size,
+        // based on set_r_mom
+        "ReplaceMomentaValues", phase_space_rand_numbers * batch_size,
         KOKKOS_LAMBDA(const int idx) { _r(idx) = input_view(idx); });
 
-    // Replace helicity random numbers
-    const int n_helicity_blocks = evt.device.n_helicity_blocks;
     Kokkos::parallel_for(
-        "ReplaceHelicityValues", n_helicity_blocks,
+        "ReplaceHelicityValues", evt.device.n_helicity_blocks,
         KOKKOS_LAMBDA(const int iblock) {
+          // based on set_r_hel
           int src_idx = phase_space_rand_numbers * batch_size + iblock;
           int dst_idx = (phase_space_rand_numbers + 3) * batch_size + iblock;
           _r(dst_idx) = input_view(src_idx);
         });
     Kokkos::fence();
 
-    Timing::register_duration({Timing::Task::Pyper, Timing::Task::Pyper_rng},
-                              timer.elapsed());
+    rng_timer += timer.elapsed();
+
+    // Evaluation time is not included in the rng_timer
     gen->external_batch();
   }
 
@@ -131,6 +134,7 @@ struct Pepper::PythonInterface::Impl {
   std::unique_ptr<Generator> gen;
   Settings_reader settings_reader;
   Timer global_timer;
+  double rng_timer = 0.0;
 };
 
 // Constructor and destructor for PythonInterface
@@ -173,4 +177,8 @@ void Pepper::PythonInterface::processRng(uintptr_t input_data_ptr,
   pimpl->processRng(input_ptr, input_data_size, output_ptr, output_data_size);
 }
 
-void Pepper::PythonInterface::finalize() {}
+void Pepper::PythonInterface::finalize()
+{
+  // call destructor
+  pimpl.reset();
+}
