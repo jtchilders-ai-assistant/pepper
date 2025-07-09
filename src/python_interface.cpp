@@ -19,8 +19,9 @@ struct Pepper::PythonInterface::Impl {
 
     Mpi::initialise_and_register_finalise();
     Timing::initialise();
-    double _start_time = timer.elapsed();
+    global_timer.reset();
 
+    Timer timer;
     settings_reader.read(settings, _argc, _argv, "pepper");
     Msg::configure(settings);
     Pepper_kokkos::initialise_and_register_finalise(settings, _argc, _argv);
@@ -50,14 +51,15 @@ struct Pepper::PythonInterface::Impl {
     validate_and_sync_particle_properties_with_pdf_info(settings);
     gen = std::make_unique<Generator>(settings, sm);
 
-    Timing::register_duration({Timing::Task::Initialisation},
-                              timer.elapsed() - _start_time);
+    Timing::register_duration(
+        {Timing::Task::Pyper, Timing::Task::Pyper_initialisation},
+        timer.elapsed());
   }
 
-  void finalize()
+  ~Impl()
   {
-
-    Timing::finalise(timer.elapsed());
+    gen.reset();
+    Timing::finalise(global_timer.elapsed());
     // Duplicated code from main.cpp
     if (Mpi::is_main_rank()) {
       Citations::register_citation("Pepper v" PROJECT_VERSION,
@@ -82,8 +84,7 @@ struct Pepper::PythonInterface::Impl {
   void processRng(double* rans_ptr, std::size_t rns_data_size,
                   double* output_ptr, std::size_t output_data_size)
   {
-
-    double _start_time = timer.elapsed();
+    Timer timer;
     typedef Kokkos::View<double*, Kokkos::DefaultExecutionSpace,
                          Kokkos::MemoryTraits<Kokkos::Unmanaged>>
         ViewType;
@@ -93,34 +94,34 @@ struct Pepper::PythonInterface::Impl {
     Event_handle& evt = gen->event_data();
     // Ensure all random numbers are filled before replacing momentum and
     // helicity random numbers
-    gen->fill_random_numbers(evt);
+    // gen->fill_random_numbers(evt);
+    ViewType _r = evt.device._r;
 
+    gen->event_data().device.me2 = output_view;
     // TODO: Figure out how to remove these copies
     const int phase_space_rand_numbers =
         evt.device.n_phase_space_random_numbers;
     const int batch_size = evt.device.batch_size;
     // Replace momenta random numbers
-    for (int imom = 0; imom < phase_space_rand_numbers; ++imom) {
-      for (int iev = 0; iev < batch_size; ++iev) {
-        evt.device.set_r_mom(iev, imom, input_view(imom * batch_size + iev));
-      }
-    }
+    int total_size = phase_space_rand_numbers * batch_size;
+    Kokkos::parallel_for(
+        "ReplaceMomentaValues", total_size,
+        KOKKOS_LAMBDA(const int idx) { _r(idx) = input_view(idx); });
 
     // Replace helicity random numbers
     const int n_helicity_blocks = evt.device.n_helicity_blocks;
-    for (int iblock = 0; iblock < n_helicity_blocks; ++iblock) {
-      evt.device.set_r_hel(
-          iblock, input_view(phase_space_rand_numbers * batch_size + iblock));
-    }
-
-    gen->external_batch();
-    Kokkos::View<double*> u_result = gen->event_data().device.me2;
-    Kokkos::deep_copy(output_view, u_result);
+    Kokkos::parallel_for(
+        "ReplaceHelicityValues", n_helicity_blocks,
+        KOKKOS_LAMBDA(const int iblock) {
+          int src_idx = phase_space_rand_numbers * batch_size + iblock;
+          int dst_idx = (phase_space_rand_numbers + 3) * batch_size + iblock;
+          _r(dst_idx) = input_view(src_idx);
+        });
     Kokkos::fence();
 
-    Timing::register_duration({Timing::Task::Event_generation,
-                               Timing::Task::External_states_construction},
-                              timer.elapsed() - _start_time);
+    Timing::register_duration({Timing::Task::Pyper, Timing::Task::Pyper_rng},
+                              timer.elapsed());
+    gen->external_batch();
   }
 
   int* argc;
@@ -129,7 +130,7 @@ struct Pepper::PythonInterface::Impl {
   SM_parameters sm;
   std::unique_ptr<Generator> gen;
   Settings_reader settings_reader;
-  Timer timer;
+  Timer global_timer;
 };
 
 // Constructor and destructor for PythonInterface
@@ -172,4 +173,4 @@ void Pepper::PythonInterface::processRng(uintptr_t input_data_ptr,
   pimpl->processRng(input_ptr, input_data_size, output_ptr, output_data_size);
 }
 
-void Pepper::PythonInterface::finalize() { pimpl->finalize(); }
+void Pepper::PythonInterface::finalize() {}
