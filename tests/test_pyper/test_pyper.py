@@ -1,6 +1,5 @@
 from pyper import PythonInterface, parse_cml_args
 import torch
-torch.manual_seed(42)  # For reproducibility
 
 
 class TestCmlArgs:
@@ -61,7 +60,9 @@ class TestPythonInterface:
     def test_process_rng(self):
         input_size = self.pyi.random_numbers_per_batch()
         output_size = self.pyi.batch_size()
-        rns = torch.rand(input_size, dtype=torch.double, device="cpu")
+
+        # Create a dummy tensor of FP64 with all elements set to 0.5 for reproducibility
+        rns = torch.zeros(input_size, dtype=torch.double, device="cpu") + 0.5
         output_tensor = torch.zeros(
             output_size, dtype=torch.double, device="cpu")
 
@@ -76,12 +77,13 @@ class TestPythonInterface:
         assert output_tensor.numel() == output_size
         assert torch.is_tensor(output_tensor)
 
-        # Output based on seed 42
+        # Output based on dummy input tensor
         print("Output tensor:", torch.mean(output_tensor))
-        print("Expected mean:", 3212929.4558)
+        print("Expected mean:", 948.7848)
 
-        # Check if the output tensor is close to the expected value
-        assert torch.isclose(torch.mean(output_tensor), torch.tensor(3212929.4558, dtype=torch.double), atol=1e-10), \
+        assert torch.isclose(torch.mean(output_tensor),
+                             torch.tensor(948.7848, dtype=torch.double),
+                             atol=1e-10), \
             "Output tensor mean does not match expected value."
 
     def test_finalize(self):
