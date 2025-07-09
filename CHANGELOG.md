@@ -25,6 +25,9 @@ as suggested in [Common Changelog](https://common-changelog.org).
   ([!203](https://gitlab.com/spice-mc/pepper/-/merge_requests/203)
 - Suppress compiler warnings when compiling some 3rd-party components.
   ([!203](https://gitlab.com/spice-mc/pepper/-/merge_requests/203)
+- Allow to disable VEGAS (`[phase_space.vegas].disabled = 1`) safely
+  between runs.
+  ([!189](https://gitlab.com/spice-mc/pepper/-/merge_requests/189)
 
 ### Changed
 

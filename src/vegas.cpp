@@ -22,6 +22,8 @@ Vegas::Vegas(int dim, const Phase_space_settings::Vegas_settings& s)
       h_d(Kokkos::create_mirror_view(d_d)),
       h_hit(Kokkos::create_mirror_view(d_hit))
 {
+  if (m_nd == 1)
+    return;
   if (!s.disabled && s.n_bins_start != s.n_bins_max) {
     WARN_ONCE(
         "The settings phase_space.vegas.n_bins_start (= ", s.n_bins_start,
@@ -46,6 +48,8 @@ Vegas::Vegas(int dim, const Phase_space_settings::Vegas_settings& s)
 
 void Vegas::GeneratePoint(Event_handle& evt)
 {
+  if (m_nd == 1)
+    return;
   const auto& p_xi = d_p_xi;
   const auto& nd = m_nd;
   const auto& dim = m_dim;
@@ -55,6 +59,8 @@ void Vegas::GeneratePoint(Event_handle& evt)
 
 void Vegas::GenerateWeight(Event_handle& evt) const
 {
+  if (m_nd == 1)
+    return;
   const auto& p_xi = d_p_xi;
   const auto& nd = m_nd;
   const auto& dim = m_dim;
@@ -64,6 +70,8 @@ void Vegas::GenerateWeight(Event_handle& evt) const
 
 void Vegas::AddPoint(Event_handle& evt)
 {
+  if (m_nd == 1)
+    return;
   const auto& p_xi = d_p_xi;
   const auto& d = d_d;
   const auto& hit = d_hit;
@@ -72,14 +80,16 @@ void Vegas::AddPoint(Event_handle& evt)
   RUN_KERNEL(fill_grids_kernel, evt, p_xi, d, hit, nd, dim);
 }
 
-void Vegas::Push_everything_to_device() {
+void Vegas::Push_everything_to_device()
+{
   Kokkos::deep_copy(d_p_xi,h_p_xi);
   Kokkos::deep_copy(d_d,h_d);
   Kokkos::deep_copy(d_hit,h_hit);
 }
 
 
-void Vegas::Pull_everything_from_device() {
+void Vegas::Pull_everything_from_device()
+{
   Kokkos::deep_copy(h_p_xi,d_p_xi);
   Kokkos::deep_copy(h_d,d_d);
   Kokkos::deep_copy(h_hit,d_hit);
@@ -96,6 +106,9 @@ void Vegas::Reset()
 
 void Vegas::Optimize()
 {
+  if (m_nd == 1)
+    return;
+
   // pull everything required from device
   Pull_everything_from_device();
 
@@ -185,6 +198,8 @@ void Vegas::Sync_grids() {
 
 void Vegas::WriteOut(const std::string &pid)
 {
+  if (m_nd == 1)
+    return;
   std::ofstream ofile(pid);
   ofile<<m_dim<<" "<<m_nd<<std::endl;
   ofile.precision(12);
@@ -200,6 +215,8 @@ void Vegas::WriteOut(const std::string &pid)
 
 void Vegas::ReadIn(const std::string &pid)
 {
+  if (m_nd == 1)
+    return;
   std::ifstream ifile(pid);
   int dim, nd;
   ifile>>dim>>nd;

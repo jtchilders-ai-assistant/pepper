@@ -18,12 +18,24 @@
 namespace fs = std::filesystem;
 
 class Vegas {
-private:
-  int m_nd, m_dim;
-  double m_alpha, m_nc;
 
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::DefaultExecutionSpace> d_p_xi, d_d, d_hit;
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::HostSpace> h_p_xi, h_d, h_hit;
+public:
+  Vegas(int dim, const Phase_space_settings::Vegas_settings&);
+  void GeneratePoint(Event_handle& evt);
+  void GenerateWeight(Event_handle& evt) const;
+  void AddPoint(Event_handle& evt);
+  void Optimize();
+  void WriteOut(const std::string& pid);
+  void ReadIn(const std::string& pid);
+
+private:
+  void Pull_everything_from_device();
+  void Push_everything_to_device();
+  void Reset();
+  void Sync_grids();
+  void Push_grid_to_device();
+  std::vector<double> Serialize() const;
+  void DeSerialize(std::vector<double>& x);
 
   template<typename xi_type>
   void Rebin(const double rc, const xi_type& xi,
@@ -43,24 +55,17 @@ private:
     }
     for (i=0;i<m_nd;i++) xi[i]=xin[i];
   }
-public:
-  Vegas(int dim, const Phase_space_settings::Vegas_settings&);
-  void GeneratePoint(Event_handle& evt);
-  void GenerateWeight(Event_handle& evt) const;
-  void AddPoint(Event_handle& evt);
-  void Push_grid_to_device();
-  void Optimize();
-  void Reset();
-  void WriteOut(const std::string &pid);
-  void ReadIn(const std::string &pid);
 
-  void DeSerialize(std::vector<double> &x);
-  std::vector<double> Serialize() const;
+  int m_nd, m_dim;
+  double m_alpha, m_nc;
 
-  void Sync_grids();
+  Kokkos::View<double**, Kokkos::DefaultExecutionSpace::array_layout,
+               Kokkos::DefaultExecutionSpace>
+      d_p_xi, d_d, d_hit;
+  Kokkos::View<double**, Kokkos::DefaultExecutionSpace::array_layout,
+               Kokkos::HostSpace>
+      h_p_xi, h_d, h_hit;
 
-  void Pull_everything_from_device();
-  void Push_everything_to_device();
 };// end of namespace Vegas
 
 #endif
