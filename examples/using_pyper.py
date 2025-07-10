@@ -18,7 +18,7 @@ def main(_args):
     runs = 100
 
     python_time = time.time() - start
-    for _ in range(runs):
+    for i in range(runs):
 
         start = time.time()
         # create torch tensor of FP64
@@ -32,10 +32,13 @@ def main(_args):
         # print('first element:                  ', rns[0])
         # print('last element:                   ', rns[-1])
         # print('fourth element:                 ', rns[3])
+        print("input summary", rns[0].item(),
+              rns[1].item(), rns[3].item(), rns[-1].item())
+        print("input mean:", torch.mean(rns).item())
 
         # create cuda tensor
         # drns = rns.to("cuda")
-        print('run number:                      ', _ + 1)
+        print('run number:                      ', i + 1)
         print('torch tensor pointer on device:  ', hex(rns.data_ptr()))
 
         output_size = pyi.batch_size()
@@ -55,12 +58,14 @@ def main(_args):
 
         # print(output_tensor)
         cross_section += torch.mean(output_tensor)
+        print("output summary", output_tensor[0].item(), output_tensor[1].item(
+        ), output_tensor[3].item(), output_tensor[-1].item())
 
     pyi.finalize()
 
     print("cross-section: ", cross_section/runs)
     print("Number of runs:", runs)
-    print("Python time: ", python_time)
+    print("Python/Pytorch: ", python_time)
 
     # Calculate the relative ratio of Python time and add it to the file
     file = "pepper_diagnostics/2j/timers.csv"
@@ -70,7 +75,7 @@ def main(_args):
     total_duration = float(lines[1].split(",")[1].strip())
     relative_ratio = (python_time / total_duration) * 100
 
-    new_line = f"{" Python time,":<39} {python_time:.3e}, {relative_ratio:>21.2f}, {"0":>7}, {"0":>9}\n"
+    new_line = f"{" Python/Pytorch,":<39} {python_time:.3e}, {relative_ratio:>21.2f}, {"-1":>7}, {"-1":>9}\n"
     with open(file, "a", encoding="utf-8") as f:
         f.write(new_line)
 

@@ -58,6 +58,7 @@ struct Pepper::PythonInterface::Impl {
     Timing::register_duration(
         {Timing::Task::Pyper, Timing::Task::Pyper_initialisation},
         timer.elapsed());
+    pyper_time = timer.elapsed();
   }
 
   ~Impl()
@@ -65,7 +66,10 @@ struct Pepper::PythonInterface::Impl {
     gen.reset();
 
     Timing::register_duration({Timing::Task::Pyper, Timing::Task::Pyper_rng},
-                              rng_timer);
+                              rng_time);
+    pyper_time += rng_time;
+    Timing::register_duration({Timing::Task::Pyper}, pyper_time);
+    Timing::register_duration({Timing::Task::Event_generation}, gen_time);
     Timing::finalise(global_timer.elapsed());
 
     // Duplicated code from main.cpp
@@ -121,10 +125,13 @@ struct Pepper::PythonInterface::Impl {
         });
     Kokkos::fence();
 
-    rng_timer += timer.elapsed();
+    rng_time += timer.elapsed();
 
     // Evaluation time is not included in the rng_timer
+    timer.reset();
     gen->external_batch();
+    gen_time += timer.elapsed();
+
   }
 
   int* argc;
@@ -134,7 +141,9 @@ struct Pepper::PythonInterface::Impl {
   std::unique_ptr<Generator> gen;
   Settings_reader settings_reader;
   Timer global_timer;
-  double rng_timer = 0.0;
+  double pyper_time = 0.0;
+  double gen_time = 0.0;
+  double rng_time = 0.0;
 };
 
 // Constructor and destructor for PythonInterface

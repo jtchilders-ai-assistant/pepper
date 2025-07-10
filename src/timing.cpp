@@ -92,7 +92,7 @@ std::string to_string(Task t)
   case Task::Pyper_initialisation:
     return "Pyper initialisation";
   case Task::Pyper_rng:
-    return "Pyper random numbers evaluation";
+    return "Pyper random numbers insertion";
   }
   assert(false);
   return "Unknown";
