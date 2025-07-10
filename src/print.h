@@ -51,6 +51,8 @@ inline std::string reset {"\033[0m"};
 inline unsigned long long print_counter {0};
 
 void configure(const Settings&);
+void enable_colours();
+void disable_colours();
 
 std::string version_string();
 void print_banner();

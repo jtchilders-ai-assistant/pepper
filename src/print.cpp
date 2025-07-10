@@ -96,19 +96,37 @@ void Msg::configure(const Settings& s)
         (get_environment_variable("NO_COLOR", "") == "1") ||
         (get_environment_variable("TERM", "") == "dumb") ||
         (get_environment_variable("BG2_NO_COLOR", "") == "1")))) {
-    bold = "";
-    red = "";
-    green = "";
-    yellow = "";
-    blue = "";
-    magenta = "";
-    cyan = "";
-    reset = "";
-    colourfulness = Colourfulness::never;
+    disable_colours();
   }
   else {
-    colourfulness = Colourfulness::always;
+    enable_colours();
   }
+}
+
+void Msg::enable_colours()
+{
+  bold = "\033[1m";
+  red = "\033[31m";
+  green = "\033[32m";
+  yellow = "\033[33m";
+  blue = "\033[34m";
+  magenta = "\033[35m";
+  cyan = "\033[36m";
+  reset = "\033[0m";
+  colourfulness = Colourfulness::always;
+}
+
+void Msg::disable_colours()
+{
+  bold = "";
+  red = "";
+  green = "";
+  yellow = "";
+  blue = "";
+  magenta = "";
+  cyan = "";
+  reset = "";
+  colourfulness = Colourfulness::never;
 }
 
 std::string Msg::version_string()
