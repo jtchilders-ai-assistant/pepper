@@ -129,7 +129,7 @@ MC_targets::MC_targets(const Settings& s) :
 
 bool MC_targets::check(int batch, long n_nonzero, double stddev) const
 {
-  // Modify statistical criteria to take into account MPI parallellisation.
+  // Modify statistical criteria to take into account MPI parallelisation.
   // Note that for n_nonzero and stddev we assume that the statistics
   // are the same across all ranks, which is of course only an estimate.
   const int n_ranks {Mpi::n_ranks()};
