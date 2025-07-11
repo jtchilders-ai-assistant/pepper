@@ -21,7 +21,6 @@ namespace Progress {
 // the event generation progress. If at some point we see
 // that it can go below a microsecond, we can amend this choice.
 using Time_unit = std::chrono::microseconds;
-constexpr inline auto Unknown_duration = Time_unit {-1};
 
 struct Estimator {
 private:
@@ -95,9 +94,7 @@ public:
       INFO(result);
     }
     // display elapsed and estimated remaining time
-    if (left == Unknown_duration)
-      INFO(elapsed, " elapsed, unknown left");
-    else if (left == Time_unit {0})
+    if (left == Time_unit {0})
       INFO(elapsed, " elapsed");
     else
       INFO(elapsed, " elapsed, about ", left, " left");
