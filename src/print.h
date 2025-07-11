@@ -228,7 +228,7 @@ std::ostream& operator<<(std::ostream& o, const std::map<KeyT, ValueT>& m)
   return o;
 }
 
-std::ostream& operator<<(std::ostream&, std::chrono::milliseconds);
+std::ostream& operator<<(std::ostream&, std::chrono::microseconds);
 
 // Cf. https://cppbyexample.com/just_print.html
 template <typename... Args> void print(const Args&... args)

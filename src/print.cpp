@@ -160,7 +160,7 @@ void Msg::print_right_facing_bee()
 }
 
 // adapted from https://stackoverflow.com/a/58127222
-std::ostream& operator<<(std::ostream& os, std::chrono::milliseconds ms)
+std::ostream& operator<<(std::ostream& os, std::chrono::microseconds ms)
 {
   using namespace std::chrono;
   using days = duration<int, std::ratio<86400>>;
@@ -172,13 +172,9 @@ std::ostream& operator<<(std::ostream& os, std::chrono::milliseconds ms)
   ms -= m;
   auto s = duration_cast<seconds>(ms);
   ms -= s;
-
-  std::optional<int> fs_count;
-  switch (os.precision()) {
-  case 3:
-    fs_count = duration_cast<milliseconds>(ms).count();
-    break;
-  }
+  auto milli = duration_cast<milliseconds>(ms);
+  ms -= milli;
+  auto micro = duration_cast<microseconds>(ms);
 
   char fill = os.fill('0');
   if (d.count())
@@ -187,11 +183,21 @@ std::ostream& operator<<(std::ostream& os, std::chrono::milliseconds ms)
     os << std::setw(2) << h.count() << "h ";
   if (d.count() || h.count() || m.count())
     os << std::setw(d.count() || h.count() ? 2 : 1) << m.count() << "min ";
-  os << std::setw(d.count() || h.count() || m.count() ? 2 : 1) << s.count();
-  if (fs_count.has_value())
-    os << "." << std::setw(os.precision()) << fs_count.value();
-  os << "s";
-
+  if (d.count() || h.count() || m.count() || s.count()) {
+    os << std::setw(d.count() || h.count() || m.count() ? 2 : 1) << s.count() << "s";
+  }
+  else {
+    if (milli.count()) {
+      os << milli.count() << "ms";
+    }
+    else if (micro.count()) {
+      os << micro.count() << "µs";
+    }
+    else {
+      os << "0s";
+    }
+  }
   os.fill(fill);
+
   return os;
 }

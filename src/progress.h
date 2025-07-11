@@ -16,7 +16,11 @@ using namespace std::chrono_literals;
 
 namespace Progress {
 
-using Time_unit = std::chrono::milliseconds;
+// The assumption here is that an event batch at least takes a microsecond
+// to generate, such that this unit is sufficient to track
+// the event generation progress. If at some point we see
+// that it can go below a microsecond, we can amend this choice.
+using Time_unit = std::chrono::microseconds;
 constexpr inline auto Unknown_duration = Time_unit {-1};
 
 struct Estimator {
@@ -91,14 +95,12 @@ public:
       INFO(result);
     }
     // display elapsed and estimated remaining time
-    const auto last_precision {std::cerr.precision(1)};
     if (left == Unknown_duration)
       INFO(elapsed, " elapsed, unknown left");
     else if (left == Time_unit {0})
       INFO(elapsed, " elapsed");
     else
       INFO(elapsed, " elapsed, about ", left, " left");
-    std::cerr.precision(last_precision);
     last_print_id = Msg::print_counter;
     // increase print interval
     if (increases_print_interval && n_steps_done == 10 * print_interval)
@@ -109,9 +111,7 @@ public:
 
   double elapsed_s() const
   {
-    return std::chrono::duration_cast<
-               std::chrono::duration<double, std::ratio<1, 1>>>(elapsed())
-        .count();
+    return std::chrono::duration<double>(elapsed()).count();
   }
 
   void reset() { estimator.reset(); }
