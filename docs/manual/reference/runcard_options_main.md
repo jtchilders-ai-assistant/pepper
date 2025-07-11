@@ -27,7 +27,7 @@ Available options are:
   This is particularly important for tuning performance on GPU.
   - Default: `1`
 - `n_batches`: The minimum number of event batches to be generated in the simulation.
-  - Default: `1`
+  - Default: `0`
 - `n_events`: The minimum number of (non-zero) event batches to be generated in the simulation.
   - Default: `0`
 - `rel_stddev`: The maximum relative standard deviation of the total cross section after the simulation.
