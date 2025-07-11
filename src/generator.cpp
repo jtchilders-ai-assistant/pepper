@@ -39,43 +39,47 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
       ps_settings {s.phase_space},
       diagnostic_output_enabled {s.diagnostic_output_enabled}
 {
-  if (s.batch_size > 0 && !mc_targets.are_trivial()) {
-    event_writer = create_event_writer(s, sm);
-    if (event_writer) {
-      if (event_writer->prints_leading_colour_information())
-        evt.add_required_nonzero_event_data_components(
-            Event_data_component::leading_colour_configuration);
-      if (event_writer->prints_random_number_information()) {
-        if (Kokkos::device_id() != -1) {
-          if (!s.unweighting_disabled) {
-            ERROR("Random number output is not yet supported for unweighted "
-                  "event generation on CUDA devices.");
-            std::exit(1);
-          }
-        }
-#if HELICITY_BLOCK_SIZE > 1
-        if (s.helicity_settings.treatment == Helicity_treatment::sampled &&
-            s.batch_size > 1) {
-          WARN("Random number output is enabled, but event batch size (= ",
-               s.batch_size, ") > 1. Blocks of ", HELICITY_BLOCK_SIZE,
-               " will share the same random number used for helicity sampling."
-               " If you need uncorrelated helicity sampling,"
-               " then the event batch size must be set to 1."
-               " Please contact the authors for additional information.");
-        }
-#endif
-        evt.add_required_nonzero_event_data_components(
-            Event_data_component::random_numbers);
-      }
-      // TODO: move event-generation initialisation into a separate function
-      mc_targets.should_finish_with_nonzero_batch =
-          !(event_writer->prints_zero_events() ||
-            event_writer->wants_zero_batches());
-    }
-  }
+  if (s.batch_size > 0 && !mc_targets.are_trivial())
+    initialise_event_output(s, sm);
 
   if (scale_setter->is_fixed())
     pdf_and_alpha_s.set_fixed_mu2(scale_setter->fixed_mu2());
+}
+
+void Generator::initialise_event_output(const Settings& s, const SM_parameters& sm)
+{
+  event_writer = create_event_writer(s, sm);
+  if (event_writer) {
+    if (event_writer->prints_leading_colour_information())
+      evt.add_required_nonzero_event_data_components(
+          Event_data_component::leading_colour_configuration);
+    if (event_writer->prints_random_number_information()) {
+      if (Kokkos::device_id() != -1) {
+        if (!s.unweighting_disabled) {
+          ERROR("Random number output is not yet supported for unweighted "
+                "event generation on CUDA devices.");
+          std::exit(1);
+        }
+      }
+#if HELICITY_BLOCK_SIZE > 1
+      if (s.helicity_settings.treatment == Helicity_treatment::sampled &&
+          s.batch_size > 1) {
+        WARN("Random number output is enabled, but event batch size (= ",
+             s.batch_size, ") > 1. Blocks of ", HELICITY_BLOCK_SIZE,
+             " will share the same random number used for helicity sampling."
+             " If you need uncorrelated helicity sampling,"
+             " then the event batch size must be set to 1."
+             " Please contact the authors for additional information.");
+      }
+#endif
+      evt.add_required_nonzero_event_data_components(
+          Event_data_component::random_numbers);
+    }
+    // TODO: move event-generation initialisation into a separate function
+    mc_targets.should_finish_with_nonzero_batch =
+        !(event_writer->prints_zero_events() ||
+          event_writer->wants_zero_batches());
+  }
 }
 
 Generator::~Generator()

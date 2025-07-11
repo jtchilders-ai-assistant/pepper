@@ -84,6 +84,9 @@ public:
   }
 
 private:
+  // initialisation helpers
+  void initialise_event_output(const Settings&, const SM_parameters&);
+
   // warm-up helpers
   void print_integration_info(double elapsed_s) const;
   double rescaled_n_nonzero_min(double n_nonzero_min) const;
