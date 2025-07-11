@@ -133,10 +133,10 @@ struct MC_batch_stepper {
   MC_batch_stepper(MC_targets t) : targets {t} {};
   int current {0};
   int n_zero_since_last_write {0};
+  bool did_continue_due_to_zero_batch {false};
   MC_targets targets;
-  Progress::Event_generation_observer progress_observer {0, 1.0};
   bool done(const MC_result&) const;
-  void next(const MC_result&);
+  void next();
 };
 
 #endif

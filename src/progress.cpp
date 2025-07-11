@@ -37,16 +37,14 @@ bool MC_batch_stepper::done(const MC_result& result) const
                        result.stddev() / result.mean());
 }
 
-void MC_batch_stepper::next(const MC_result& result)
+void MC_batch_stepper::next()
 {
   ++current;
-  const bool should_continue_due_to_zero_batch {
-      targets.should_finish_with_nonzero_batch && n_zero_since_last_write > 0};
-  if (should_continue_due_to_zero_batch)
+  if (targets.should_finish_with_nonzero_batch && n_zero_since_last_write > 0) {
     targets.n_min_batches = current + 1;
-  progress_observer.print_info(result, current,
-                               targets.estimate_n_batches(current, result));
-  if (should_continue_due_to_zero_batch)
-    VERBOSE("Last batch was zero. ",
-            "Continuing to end on a batch with at least one non-zero event.");
+    did_continue_due_to_zero_batch = true;
+  }
+  else {
+    did_continue_due_to_zero_batch = false;
+  }
 }

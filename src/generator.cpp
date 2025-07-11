@@ -11,7 +11,6 @@
 #include "paths.h"
 #include "print.h"
 #include "process_integrator.h"
-#include "progress.h"
 #include "settings.h"
 #include "shuffle_z_direction.h"
 #include "timing.h"
@@ -278,7 +277,10 @@ void Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
   Kokkos::Profiling::popRegion();
 }
 
-void Generator::report_run_statistics(const MC_batch_stepper& stepper, const MC_result& result) const
+void Generator::report_run_statistics(
+    const MC_batch_stepper& stepper,
+    const Progress::Event_generation_observer& progress_observer,
+    const MC_result& result) const
 {
   if (Msg::verbosity >= Msg::Verbosity::verbose) {
     double ps_eff {1.0};
@@ -306,7 +308,7 @@ void Generator::report_run_statistics(const MC_batch_stepper& stepper, const MC_
             kish / result.n_nonzero * 100.0, " %)");
   }
 
-  const double elapsed_s {stepper.progress_observer.elapsed_s()};
+  const double elapsed_s {progress_observer.elapsed_s()};
   {
     // Calculating n_events can easily result in an integer overflow.
     // Therefore, we immediately cast to double.
@@ -635,10 +637,21 @@ MC_result Generator::generate_batches()
   proc.ps_generator().reset_rng();
 
   Kokkos::Profiling::pushRegion(std::string(__func__) + "::batch-loop");
+  Progress::Event_generation_observer progress_observer {0, 1.0};
   MC_batch_stepper stepper {mc_targets};
-  for (; !stepper.done(result); stepper.next(result)) {
+  for (; !stepper.done(result); stepper.next()) {
     Kokkos::Profiling::pushRegion(std::string("batch_") +
                                   std::to_string(stepper.current));
+
+    if (stepper.current > 0) {
+      progress_observer.print_info(
+          result, stepper.current,
+          stepper.targets.estimate_n_batches(stepper.current, result));
+      if (stepper.did_continue_due_to_zero_batch)
+        VERBOSE(
+            "Last batch was zero. ",
+            "Continuing to end on a batch with at least one non-zero event.");
+    }
 
     event_reader.set_offset(stepper.current * static_cast<size_t>(batch_size));
     if (event_reader.has_input() &&
@@ -778,7 +791,7 @@ MC_result Generator::generate_batches()
     event_writer->finalise(result);
 
   proc.report_run_statistics();
-  report_run_statistics(stepper, result);
+  report_run_statistics(stepper, progress_observer, result);
 
   VERBOSE("Done");
 

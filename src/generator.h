@@ -18,6 +18,7 @@
 #include "monte_carlo.h"
 #include "pdf_and_alpha_s.h"
 #include "process.h"
+#include "progress.h"
 #include "recursion.h"
 #include "rng.h"
 #include "scale_setter.h"
@@ -100,7 +101,9 @@ private:
 public:
   void fill_momenta_and_apply_cuts(Event_handle&);
 private:
-  void report_run_statistics(const MC_batch_stepper&, const MC_result&) const;
+  void report_run_statistics(const MC_batch_stepper&,
+                             const Progress::Event_generation_observer&,
+                             const MC_result&) const;
   void reset_timing() const;
 
   MC_targets mc_targets;
