@@ -752,10 +752,19 @@ MC_result Generator::generate_batches()
 
   // Calculating n_events = (n_batches * batch_size)
   // can easily result in an integer overflow.
-  const double n_events {static_cast<double>(stepper.current) * evt.h.batch_size};
-  const double time_per_event {stepper.progress_observer.elapsed_s() / n_events};
-  INFO(" -> Time per weighted event: ", time_per_event, "s (",
-       3600.0 / time_per_event, " events per hour)");
+  // TODO: reduce duplication between the two following clauses
+  {
+    const double n_events {static_cast<double>(stepper.current) * evt.h.batch_size};
+    const double time_per_event {stepper.progress_observer.elapsed_s() / n_events};
+    INFO(" -> Time per weighted event: ", time_per_event, "s (",
+         3600.0 / time_per_event, " events per hour)");
+  }
+  if (proc.unweighter().enabled()) {
+    const double n_events {static_cast<double>(result.n_nonzero)};
+    const double time_per_event {stepper.progress_observer.elapsed_s() / n_events};
+    INFO(" -> Time per unweighted event: ", time_per_event, "s (",
+         3600.0 / time_per_event, " events per hour)");
+  }
 
   VERBOSE("Done");
 
