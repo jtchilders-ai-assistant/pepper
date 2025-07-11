@@ -66,7 +66,11 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
 #endif
         evt.add_required_nonzero_event_data_components(
             Event_data_component::random_numbers);
-        }
+      }
+      // TODO: move event-generation initialisation into a separate function
+      mc_targets.should_finish_with_nonzero_batch =
+          !(event_writer->prints_zero_events() ||
+            event_writer->wants_zero_batches());
     }
   }
 
