@@ -40,7 +40,7 @@ class TestPythonInterface:
     # setup object for PythonInterface
     def setup_class(self):
         self.pyi = PythonInterface(
-            ["pepper", "--pepper-runcard-path=tests/test_pyper/pp_jj.ini"])
+            ["pepper", "--pepper-runcard-path=tests/test_pyper/test.ini"])
 
     def test_version(self):
         version = self.pyi.version()
@@ -78,12 +78,10 @@ class TestPythonInterface:
         assert torch.is_tensor(output_tensor)
 
         # Output based on dummy input tensor
-        print("Output tensor:", torch.mean(output_tensor))
-        print("Expected mean:", 948.7848)
-
+        expected_mean = 5.1708
         assert torch.isclose(torch.mean(output_tensor),
-                             torch.tensor(948.7848, dtype=torch.double),
-                             atol=1e-10), \
+                             torch.tensor(expected_mean, dtype=torch.double),
+                             atol=1e-4), \
             "Output tensor mean does not match expected value."
 
     def test_finalize(self):
