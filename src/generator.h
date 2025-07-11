@@ -27,6 +27,7 @@ namespace Pepper {
 struct Vec4;
 }
 
+struct MC_batch_stepper;
 struct Settings;
 struct SM_parameters;
 
@@ -99,6 +100,7 @@ private:
 public:
   void fill_momenta_and_apply_cuts(Event_handle&);
 private:
+  void report_run_statistics(const MC_batch_stepper&, const MC_result&) const;
   void reset_timing() const;
 
   MC_targets mc_targets;

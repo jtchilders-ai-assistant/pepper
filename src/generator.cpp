@@ -278,6 +278,52 @@ void Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
   Kokkos::Profiling::popRegion();
 }
 
+void Generator::report_run_statistics(const MC_batch_stepper& stepper, const MC_result& result) const
+{
+  if (Msg::verbosity >= Msg::Verbosity::verbose) {
+    double ps_eff {1.0};
+    if (result.n_trials > 0) {
+      ps_eff = static_cast<double>(result.n_nonzero_after_cuts) /
+               static_cast<double>(result.n_trials);
+    }
+
+    double unw_eff {1.0};
+    if (result.n_nonzero_after_cuts > 0) {
+      unw_eff = static_cast<double>(result.n_nonzero) /
+                static_cast<double>(result.n_nonzero_after_cuts);
+    }
+
+    VERBOSE(" -> phase-space efficiency: ", ps_eff * 100.0, " %");
+    if (proc.unweighter().enabled()) {
+      VERBOSE(" -> unweighting efficiency: ", unw_eff * 100.0, " %");
+#if !CUDA_FOUND
+      VERBOSE(" -> no. of overweight events: ", evt.h.n_overweight());
+      VERBOSE(" -> max. overweight: ", evt.h.max_overweight());
+#endif
+    }
+    double kish {result.kish_sample_size()};
+    VERBOSE(" -> Kish sample size: ", kish, " (",
+            kish / result.n_nonzero * 100.0, " %)");
+  }
+
+  const double elapsed_s {stepper.progress_observer.elapsed_s()};
+  {
+    // Calculating n_events can easily result in an integer overflow.
+    // Therefore, we immediately cast to double.
+    const double n_events {static_cast<double>(stepper.current) *
+                           evt.h.batch_size};
+    const double elapsed_s_per_event {elapsed_s / n_events};
+    INFO(" -> Time per weighted event: ", elapsed_s_per_event, "s (",
+         3600.0 / elapsed_s_per_event, " events per hour)");
+  }
+  if (proc.unweighter().enabled()) {
+    const double n_events {static_cast<double>(result.n_nonzero)};
+    const double elapsed_s_per_event {elapsed_s / n_events};
+    INFO(" -> Time per unweighted event: ", elapsed_s_per_event, "s (",
+         3600.0 / elapsed_s_per_event, " events per hour)");
+  }
+}
+
 void Generator::optimise_event_generation()
 {
   if (proc.is_optimised_for_event_generation() ||
@@ -732,47 +778,7 @@ MC_result Generator::generate_batches()
     event_writer->finalise(result);
 
   proc.report_run_statistics();
-
-  if (Msg::verbosity >= Msg::Verbosity::verbose) {
-    double ps_eff {1.0};
-    if (result.n_trials > 0) {
-      ps_eff = static_cast<double>(result.n_nonzero_after_cuts) /
-               static_cast<double>(result.n_trials);
-    }
-
-    double unw_eff {1.0};
-    if (result.n_nonzero_after_cuts > 0) {
-      unw_eff = static_cast<double>(result.n_nonzero) /
-                static_cast<double>(result.n_nonzero_after_cuts);
-    }
-
-    VERBOSE(" -> phase-space efficiency: ", ps_eff * 100.0, " %");
-    if (proc.unweighter().enabled()) {
-      VERBOSE(" -> unweighting efficiency: ", unw_eff * 100.0, " %");
-      VERBOSE(" -> no. of overweight events: ", evt.h.n_overweight());
-      VERBOSE(" -> max. overweight: ", evt.h.max_overweight());
-    }
-    double kish {result.kish_sample_size()};
-    VERBOSE(" -> Kish sample size: ", kish, " (",
-            kish / result.n_nonzero * 100.0, " %)");
-  }
-
-  const double elapsed_s {stepper.progress_observer.elapsed_s()};
-  {
-    // Calculating n_events can easily result in an integer overflow.
-    // Therefore, we immediately cast to double.
-    const double n_events {static_cast<double>(stepper.current) *
-                           evt.h.batch_size};
-    const double elapsed_s_per_event {elapsed_s / n_events};
-    INFO(" -> Time per weighted event: ", elapsed_s_per_event, "s (",
-         3600.0 / elapsed_s_per_event, " events per hour)");
-  }
-  if (proc.unweighter().enabled()) {
-    const double n_events {static_cast<double>(result.n_nonzero)};
-    const double elapsed_s_per_event {elapsed_s / n_events};
-    INFO(" -> Time per unweighted event: ", elapsed_s_per_event, "s (",
-         3600.0 / elapsed_s_per_event, " events per hour)");
-  }
+  report_run_statistics(stepper, result);
 
   VERBOSE("Done");
 
