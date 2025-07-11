@@ -735,13 +735,16 @@ MC_result Generator::generate_batches()
 
   if (Msg::verbosity >= Msg::Verbosity::verbose) {
     double ps_eff {1.0};
-    if (result.n_trials > 0)
-      ps_eff = result.n_nonzero_after_cuts / double(result.n_trials);
+    if (result.n_trials > 0) {
+      ps_eff = static_cast<double>(result.n_nonzero_after_cuts) /
+               static_cast<double>(result.n_trials);
+    }
 
     double unw_eff {1.0};
-    if (result.n_nonzero_after_cuts > 0)
-      unw_eff = result.n_nonzero /
-                double(result.n_nonzero_after_cuts);
+    if (result.n_nonzero_after_cuts > 0) {
+      unw_eff = static_cast<double>(result.n_nonzero) /
+                static_cast<double>(result.n_nonzero_after_cuts);
+    }
 
     VERBOSE(" -> phase-space efficiency: ", ps_eff * 100.0, " %");
     if (proc.unweighter().enabled()) {
