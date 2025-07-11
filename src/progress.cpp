@@ -30,21 +30,3 @@ Estimator::elapsed_and_left(int n_steps_done) const
   }
   return {_elapsed, Time_unit {std::llround(remaining_ms)}};
 }
-
-bool MC_batch_stepper::done(const MC_result& result) const
-{
-  return targets.check(current, result.n_nonzero,
-                       result.stddev() / result.mean());
-}
-
-void MC_batch_stepper::next()
-{
-  ++current;
-  if (targets.should_finish_with_nonzero_batch && n_zero_since_last_write > 0) {
-    targets.n_min_batches = current + 1;
-    did_continue_due_to_zero_batch = true;
-  }
-  else {
-    did_continue_due_to_zero_batch = false;
-  }
-}
