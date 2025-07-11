@@ -561,18 +561,19 @@ MC_result Generator::generate_batches()
   reset_timing();
 
   const int batch_size {evt.h.batch_size};
+  MC_result result;
 
   if (batch_size < 1) {
     VERBOSE();
     STATUS("Skipping event generation: batch size < 1");
-    return {};
+    return result;
   }
 
   if (mc_targets.are_trivial()) {
     VERBOSE();
     STATUS("Skipping event generation: no events requested");
     Kokkos::Profiling::popRegion();
-    return {};
+    return result;
   }
 
   VERBOSE();
@@ -589,7 +590,6 @@ MC_result Generator::generate_batches()
 
   Kokkos::Profiling::pushRegion(std::string(__func__) + "::batch-loop");
   MC_batch_stepper stepper {mc_targets};
-  MC_result result;
   for (; !stepper.done(result); stepper.next(result)) {
     Kokkos::Profiling::pushRegion(std::string("batch_") +
                                   std::to_string(stepper.current));
@@ -598,7 +598,7 @@ MC_result Generator::generate_batches()
     if (event_reader.has_input() &&
         event_reader.n_events_remaining() < batch_size) {
       WARN("Stopping event generation before reaching targets (",
-          stepper.targets, "), because there are no events left in"
+          stepper.targets, "), because there are not enough events left in"
           " the event file \"", event_reader.path(), "\".");
       break;
     }
