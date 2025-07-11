@@ -31,21 +31,13 @@ Estimator::elapsed_and_left(int n_steps_done) const
   return {_elapsed, Time_unit {std::llround(remaining_ms)}};
 }
 
-void MC_batch_stepper::reset()
+bool MC_batch_stepper::done(const MC_result& result) const
 {
-  current = 0;
-  n_zero_since_last_write = 0;
-  // TODO: targets might have been modified, how to reset?
-  result.clear();
-  progress_observer.reset();
+  return targets.check(current, result.n_nonzero,
+                       result.stddev() / result.mean());
 }
 
-bool MC_batch_stepper::done() const
-{
-  return targets.check(current, result.n_nonzero, result.stddev());
-}
-
-void MC_batch_stepper::next()
+void MC_batch_stepper::next(const MC_result& result)
 {
   ++current;
   const bool should_continue_due_to_zero_batch {

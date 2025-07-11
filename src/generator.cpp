@@ -584,9 +584,9 @@ MC_result Generator::generate_batches()
   proc.ps_generator().reset_rng();
 
   Kokkos::Profiling::pushRegion(std::string(__func__) + "::batch-loop");
-  MC_batch_stepper stepper;
-  stepper.targets = mc_targets;
-  for (stepper.reset(); !stepper.done(); stepper.next()) {
+  MC_batch_stepper stepper {mc_targets};
+  MC_result result;
+  for (; !stepper.done(result); stepper.next(result)) {
     Kokkos::Profiling::pushRegion(std::string("batch_") +
                                   std::to_string(stepper.current));
 
@@ -632,15 +632,15 @@ MC_result Generator::generate_batches()
 
       // Update running Monte-Carlo sums
       Kokkos::Profiling::pushRegion("xs_sum");
-      stepper.result.sum += evt.xs_sum();
-      stepper.result.sum2 += evt.xs2_sum();
+      result.sum += evt.xs_sum();
+      result.sum2 += evt.xs2_sum();
       Kokkos::Profiling::popRegion();
     }
 
     // Update current Monte-Carlo result
-    stepper.result.n_trials += batch_size;
-    stepper.result.n_nonzero_after_cuts += n_passed;
-    stepper.result.n_nonzero += n_nonzero;
+    result.n_trials += batch_size;
+    result.n_nonzero_after_cuts += n_passed;
+    result.n_nonzero += n_nonzero;
 
     if (event_writer) {
       Kokkos::Profiling::pushRegion("event_writer");
@@ -701,7 +701,7 @@ MC_result Generator::generate_batches()
         if (evt.h.ptcl(0) != evt.h.ptcl(1))
           shuffle_z_direction_n(evt, rng, n);
         Kokkos::Profiling::pushRegion("write_n");
-        event_writer->write_n(evt, n, stepper.result, n_nonzero, n_trials, proc);
+        event_writer->write_n(evt, n, result, n_nonzero, n_trials, proc);
         Kokkos::Profiling::popRegion();
       }
       else {
@@ -719,26 +719,25 @@ MC_result Generator::generate_batches()
   Kokkos::Profiling::pushRegion("batch-finalize");
 
   if (Mpi::n_ranks() > 1) {
-    stepper.result.all_mpi_sum();
+    result.all_mpi_sum();
     STATUS("Report event generation results for all nodes ...");
-    INFO(stepper.result);
+    INFO(result);
   }
 
   if (event_writer)
-    event_writer->finalise(stepper.result);
+    event_writer->finalise(result);
 
   proc.report_run_statistics();
 
   if (Msg::verbosity >= Msg::Verbosity::verbose) {
     double ps_eff {1.0};
-    if (stepper.result.n_trials > 0)
-      ps_eff =
-          stepper.result.n_nonzero_after_cuts / double(stepper.result.n_trials);
+    if (result.n_trials > 0)
+      ps_eff = result.n_nonzero_after_cuts / double(result.n_trials);
 
     double unw_eff {1.0};
-    if (stepper.result.n_nonzero_after_cuts > 0)
-      unw_eff = stepper.result.n_nonzero /
-                double(stepper.result.n_nonzero_after_cuts);
+    if (result.n_nonzero_after_cuts > 0)
+      unw_eff = result.n_nonzero /
+                double(result.n_nonzero_after_cuts);
 
     VERBOSE(" -> phase-space efficiency: ", ps_eff * 100.0, " %");
     if (proc.unweighter().enabled()) {
@@ -746,23 +745,23 @@ MC_result Generator::generate_batches()
       VERBOSE(" -> no. of overweight events: ", evt.h.n_overweight());
       VERBOSE(" -> max. overweight: ", evt.h.max_overweight());
     }
-    double kish {stepper.result.kish_sample_size()};
+    double kish {result.kish_sample_size()};
     VERBOSE(" -> Kish sample size: ", kish, " (",
-            kish / stepper.result.n_nonzero * 100.0, " %)");
+            kish / result.n_nonzero * 100.0, " %)");
   }
 
   // Calculating n_events = (n_batches * batch_size)
   // can easily result in an integer overflow.
   const double n_events {static_cast<double>(stepper.current) * evt.h.batch_size};
   const double time_per_event {stepper.progress_observer.elapsed_s() / n_events};
-  INFO(" -> Time per event: ", time_per_event, "s (",
+  INFO(" -> Time per weighted event: ", time_per_event, "s (",
        3600.0 / time_per_event, " events per hour)");
 
   VERBOSE("Done");
 
   Kokkos::Profiling::popRegion(); // end batch-finalize
   Kokkos::Profiling::popRegion(); // end __func__
-  return stepper.result;
+  return result;
 }
 
 void Generator::precalculate_all_external_states(
