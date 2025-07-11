@@ -35,7 +35,6 @@ using namespace HighFive;
 Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
                          const SM_parameters& sm)
     : batch_size {s.batch_size},
-      n_min_batches {s.n_min_batches},
       unweighting_disabled {s.unweighting_disabled},
       zero_weight_event_output_enabled {s.zero_weight_event_output_enabled},
       ptcl_output_enabled {s.particles_output_enabled},
@@ -250,11 +249,6 @@ void Hdf5_writer::write_header(const Process& proc,
   proc_info_data_set.write(proc_data, transfer_props);
   proc_info_data_set.createAttribute("properties", proc_data_keys);
 
-  // Needed to set minimum dataset dimensions below.
-  // Note that the eventual dataset dimensions might be larger,
-  // to meet other Monte-Carlo statistics requirements.
-  const long n_events_min {n_min_batches * batch_size};
-
   // LHEF event information
   std::vector<std::string> evt_data_keys;
   evt_data_keys.reserve(LHEH5::lhef_event_keys().size()+LHEH5::lhef_weight_keys().size());
@@ -262,8 +256,7 @@ void Hdf5_writer::write_header(const Process& proc,
   for (const std::string& key : LHEH5::lhef_weight_keys())  evt_data_keys.push_back(key);
   DataSetCreateProps evt_props {};
   evt_props.add(Chunking({100, evt_data_keys.size()}));
-  std::vector<size_t> evt_data_dimensions_min {
-      static_cast<size_t>(n_events_min), evt_data_keys.size()};
+  std::vector<size_t> evt_data_dimensions_min {0, evt_data_keys.size()};
   std::vector<size_t> evt_data_dimensions_max {
       DataSpace::UNLIMITED, evt_data_keys.size()};
   auto evt_data_space {
@@ -277,8 +270,7 @@ void Hdf5_writer::write_header(const Process& proc,
     DataSetCreateProps ptcl_props {};
     ptcl_props.add(Chunking(
         {static_cast<size_t>(100 * n_ptcl_max), evt_data_keys.size()}));
-    std::vector<size_t> ptcl_data_dimensions_min {
-        static_cast<size_t>(n_events_min * n_ptcl_max), ptcl_data_keys.size()};
+    std::vector<size_t> ptcl_data_dimensions_min {0, ptcl_data_keys.size()};
     std::vector<size_t> ptcl_data_dimensions_max {DataSpace::UNLIMITED,
                                                   ptcl_data_keys.size()};
     auto ptcl_data_space {
@@ -294,8 +286,7 @@ void Hdf5_writer::write_header(const Process& proc,
     DataSetCreateProps r_props {};
     r_props.add(Chunking({100, static_cast<size_t>(n_random_numbers)}));
     std::vector<size_t> r_data_dimensions_min {
-        static_cast<size_t>(n_events_min),
-        static_cast<size_t>(n_random_numbers)};
+        0, static_cast<size_t>(n_random_numbers)};
     std::vector<size_t> r_data_dimensions_max {
         DataSpace::UNLIMITED, static_cast<size_t>(n_random_numbers)};
     auto r_data_space {DataSpace(r_data_dimensions_min, r_data_dimensions_max)};
