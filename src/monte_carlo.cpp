@@ -19,6 +19,8 @@ double MC_result::mean() const
 
 double MC_result::variance() const
 {
+  if (n_trials == 0)
+    return std::numeric_limits<double>::infinity();
   const double integ_var {integrand_variance()};
   if (n_trials < 2)
     return integ_var;
@@ -27,6 +29,8 @@ double MC_result::variance() const
 
 double MC_result::stddev() const
 {
+  if (n_trials == 0)
+    return std::numeric_limits<double>::infinity();
   const double _mean {mean()};
   if (n_trials < 2)
     return std::abs(_mean);
@@ -35,6 +39,8 @@ double MC_result::stddev() const
 
 double MC_result::integrand_variance() const
 {
+  if (n_trials == 0)
+    return std::numeric_limits<double>::infinity();
   const double _mean {mean()};
   if (n_trials < 2)
     return _mean * _mean;
@@ -43,6 +49,8 @@ double MC_result::integrand_variance() const
 
 double MC_result::integrand_stddev() const
 {
+  if (n_trials == 0)
+    return std::numeric_limits<double>::infinity();
   const double _mean {mean()};
   if (n_trials < 2)
     return std::abs(_mean);
@@ -139,6 +147,30 @@ bool MC_targets::check(int batch, long n_nonzero, double stddev) const
   return (batch >= n_min_batches && n_nonzero >= n_min_nonzero &&
           stddev < max_stddev);
 };
+
+int MC_targets::estimate_n_batches(int batch, const MC_result& result) const
+{
+  // TODO: remove duplication with previous function's n_ranks handling
+  const int n_ranks {Mpi::n_ranks()};
+  batch *= n_ranks;
+  long n_nonzero = result.n_nonzero * n_ranks;
+  double stddev = result.stddev() / result.mean() / std::sqrt(n_ranks);
+
+  double estimate =
+      std::max((double)n_min_batches,
+               std::ceil(batch / ((double)n_nonzero / (double)n_min_nonzero)));
+  estimate =
+      std::max(estimate, std::ceil(batch / (square(max_stddev / stddev))));
+
+  if (should_finish_with_nonzero_batch) {
+    double p_onezero = (double)result.n_nonzero / (double)result.n_trials;
+    double p_allzero = std::pow(p_onezero, result.n_trials / batch);
+    estimate = std::max(estimate, 1.0 / (1.0 - p_allzero));
+  }
+
+  return static_cast<int>(estimate);
+}
+
 
 std::ostream& operator<<(std::ostream& os, const MC_targets& targets)
 {

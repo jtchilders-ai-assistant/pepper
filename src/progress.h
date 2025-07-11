@@ -65,7 +65,7 @@ public:
   void print_info(const MC_result& result, int n_steps_done)
   {
     if ((n_steps_done % print_interval) != 0 &&
-        n_steps_done != estimator.n_steps_total)
+        n_steps_done < estimator.n_steps_total)
       return;
     // calculate remaining duration
     const auto [elapsed, left] = estimator.elapsed_and_left(n_steps_done);

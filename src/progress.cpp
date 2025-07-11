@@ -14,7 +14,7 @@ Estimator::elapsed_and_left(int n_steps_done) const
 {
   const Time_unit _elapsed {elapsed()};
   if (n_steps_done > n_steps_total)
-    return {_elapsed, Unknown_duration};
+    return {_elapsed, Time_unit {0}};
   double remaining_ms {static_cast<double>(_elapsed.count())};
   if (growth_factor == 1.0) {
     remaining_ms *= double(n_steps_total) / n_steps_done - 1.0;
@@ -44,7 +44,8 @@ void MC_batch_stepper::next(const MC_result& result)
       targets.should_finish_with_nonzero_batch && n_zero_since_last_write > 0};
   if (should_continue_due_to_zero_batch)
     targets.n_min_batches = current + 1;
-  progress_observer.print_info(result, current, targets.n_min_batches);
+  progress_observer.print_info(result, current,
+                               targets.estimate_n_batches(current, result));
   if (should_continue_due_to_zero_batch)
     VERBOSE("Last batch was zero. ",
             "Continuing to end on a batch with at least one non-zero event.");

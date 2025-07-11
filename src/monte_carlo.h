@@ -89,6 +89,7 @@ struct MC_targets {
 
   bool should_finish_with_nonzero_batch {false};
   bool check(int batch, long n_nonzero, double stddev) const;
+  int estimate_n_batches(int batch, const MC_result&) const;
   bool are_trivial() const
   {
     return (n_min_batches <= 0 && n_min_nonzero <= 0 &&
