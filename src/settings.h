@@ -104,7 +104,7 @@ struct Settings {
   long batch_size {1};
   long cpu_batch_size {-1};
   long gpu_batch_size {-1};
-  long n_min_batches {1};
+  long n_min_batches {0};
   int n_min_nonzero {0};
   double max_rel_stddev {std::numeric_limits<double>::max()};
   Helicity_settings helicity_settings;
