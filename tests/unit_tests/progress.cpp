@@ -14,7 +14,7 @@ DOCTEST_TEST_CASE("gggg event")
   };
 
   MC_result res;
-  Event_generation_observer evt_gen_obs {10, 1.0};
+  Event_generation_observer evt_gen_obs {100, 1.0};
 
   wait();
   evt_gen_obs.print_info(res, 1);
@@ -25,6 +25,7 @@ DOCTEST_TEST_CASE("gggg event")
   Msg::enable_colours();
   evt_gen_obs.print_info(res, 10);
   evt_gen_obs.print_info(res, 20);
+  evt_gen_obs.print_info(res, 21);
   const double elapsed_20 {evt_gen_obs.elapsed_s()};
   DOCTEST_CHECK_GT(elapsed_20, elapsed_2);
   wait();
