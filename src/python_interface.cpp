@@ -129,7 +129,7 @@ struct Pepper::PythonInterface::Impl {
 
     // Evaluation time is not included in the rng_timer
     timer.reset();
-    gen->external_batch();
+    gen->generate_batches(1, true);
     gen_time += timer.elapsed();
 
   }

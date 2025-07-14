@@ -560,10 +560,12 @@ void Generator::print_integration_info(double elapsed_s) const
   Kokkos::Profiling::popRegion();
 }
 
-MC_result Generator::generate_batches(int n_batches)
+MC_result Generator::generate_batches(int n_batches, bool external_rn)
 {
   Kokkos::Profiling::pushRegion(__func__);
-  reset_timing();
+  if (!external_rn) {
+    reset_timing();
+  }
 
   const int batch_size {evt.h.batch_size};
   MC_result result;
@@ -587,8 +589,10 @@ MC_result Generator::generate_batches(int n_batches)
   if (event_writer)
     event_writer->initialise(proc, pdf_and_alpha_s);
 
-  rng.reset();
-  proc.ps_generator().reset_rng();
+  if (!external_rn) {
+    rng.reset();
+    proc.ps_generator().reset_rng();
+  }
 
   Kokkos::Profiling::pushRegion(std::string(__func__) + "::batch-loop");
   Progress::Event_generation_observer progress_observer {n_batches, 1.0};
@@ -597,7 +601,9 @@ MC_result Generator::generate_batches(int n_batches)
 
     event_reader.set_offset(b * static_cast<size_t>(batch_size));
 
-    fill_random_numbers(evt);
+    if (!external_rn) {
+      fill_random_numbers(evt);
+    }
 
     // give the event reader a chance to overwrite random numbers (note that
     // currently we always fill all random numbers first and then the event
