@@ -3,43 +3,28 @@ import torch
 import sys
 import time
 
+torch.manual_seed(42)  # Set a seed for reproducibility
 
-def main(_args):
+def main(pepper_args, _runs):
     """Main function to demonstrate the usage of the Python Interface
     for Pepper, which processes random numbers and computes a cross-section.
     """
-    pyi = PythonInterface(_args)
+    pyi = PythonInterface(pepper_args)
 
     start = time.time()
-    print('batch size:                     ', pyi.batch_size())
-    print('number of random numbers:       ', pyi.random_numbers_per_batch())
+    # print('batch size:                     ', pyi.batch_size())
+    # print('number of random numbers:       ', pyi.random_numbers_per_batch())
 
-    cross_section = 0.
-    runs = 100
+    # cross_section = 0.
+
 
     python_time = time.time() - start
-    for i in range(runs):
+    for _ in range(_runs):
 
         start = time.time()
         # create torch tensor of FP64
         rns = torch.rand(pyi.random_numbers_per_batch(),
                          dtype=torch.double, device="cpu")
-
-        # print(f'rns = {rns}')
-        # print('torch tensor pointer on host:   ', hex(rns.data_ptr()))
-        # print('torch tensor shape:             ', rns.shape)
-        # print('torch tensor data type:         ', rns.dtype)
-        # print('first element:                  ', rns[0])
-        # print('last element:                   ', rns[-1])
-        # print('fourth element:                 ', rns[3])
-        print("input summary", rns[0].item(),
-              rns[1].item(), rns[3].item(), rns[-1].item())
-        print("input mean:", torch.mean(rns).item())
-
-        # create cuda tensor
-        # drns = rns.to("cuda")
-        print('run number:                      ', i + 1)
-        print('torch tensor pointer on device:  ', hex(rns.data_ptr()))
 
         output_size = pyi.batch_size()
         output_tensor = torch.zeros(
@@ -56,16 +41,17 @@ def main(_args):
             output_tensor.data_ptr(), output_size
         )
 
-        # print(output_tensor)
-        cross_section += torch.mean(output_tensor)
-        print("output summary", output_tensor[0].item(), output_tensor[1].item(
-        ), output_tensor[3].item(), output_tensor[-1].item())
+
+        # # print(output_tensor)
+        # cross_section += torch.mean(output_tensor)
+        # print("output summary", output_tensor[0].item(), output_tensor[1].item(
+        #  ), output_tensor[3].item(), output_tensor[-1].item())
+        # print("output mean:", torch.mean(output_tensor).item())
+
+        del rns
+        del output_tensor
 
     pyi.finalize()
-
-    print("cross-section: ", cross_section/runs)
-    print("Number of runs:", runs)
-    print("Python/Pytorch: ", python_time)
 
     # Calculate the relative ratio of Python time and add it to the file
     file = "pepper_diagnostics/2j/timers.csv"
@@ -86,5 +72,5 @@ if __name__ == "__main__":
     if pyper_args == 0:
         sys.exit(0)
 
-    # Run the main function with the parsed arguments
-    main(pyper_args)
+    runs = 1000
+    main(pyper_args, runs)
