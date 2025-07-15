@@ -22,14 +22,18 @@ PEPPER_SUPPRESS_WARNINGS_POP
 class Event_handle;
 class Process;
 
+struct MC_targets;
+
 class Event_reader {
 public:
   Event_reader(const std::string& path = "");
 
   void initialise();
-  void validate(int n_batches, const Event_handle&, const Process&,
+  void validate(const MC_targets& mc_targets, const Event_handle&, const Process&,
                 Pepper::Helicity_treatment) const;
 
+  const std::string& path() const { return _path; }
+  bool has_input() const { return !_path.empty(); }
   bool has_random_numbers() const { return _has_random_numbers; }
   bool has_weights() const { return _has_weights; }
 
@@ -40,13 +44,22 @@ public:
   size_t offset() const { return _offset; }
   void set_offset(size_t i) { _offset = i; }
 
+  long n_events_remaining() const
+  {
+#if HDF5_FOUND
+    return static_cast<long>(weights.size() - _offset);
+#else
+    return 0;
+#endif
+  }
+
 private:
-  std::string path;
+  std::string _path;
   bool _has_random_numbers {false};
   bool _has_weights {false};
   size_t _offset {0};
 #if HDF5_FOUND
-  void validate_n_events(int n_batches, int batch_size) const;
+  void validate_mc_targets(const MC_targets&, int batch_size) const;
   void validate_n_phase_space_random_numbers(int) const;
   void validate_proc(const Process&) const;
   std::vector<std::vector<double>> random_numbers, weights;

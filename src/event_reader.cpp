@@ -1,6 +1,7 @@
 #include "event_reader.h"
 
 #include "event_handle.h"
+#include "monte_carlo.h"
 #include "mpi.h"
 #include "print.h"
 #include "process.h"
@@ -25,13 +26,13 @@ std::string to_version_string(const std::vector<int>& version_components)
   return result.substr(1);
 }
 
-Event_reader::Event_reader(const std::string& _path) : path {_path}
+Event_reader::Event_reader(const std::string& path) : _path {path}
 {
-  if (path.empty())
+  if (_path.empty())
     return;
 #if !HDF5_FOUND
   throw std::invalid_argument {
-      "Can not read from `" + path +
+      "Can not read from `" + _path +
       "' because HDF5 has not been found at configuration."};
 #endif
 }
@@ -57,7 +58,7 @@ Event_range range_for_dataset(const HighFive::DataSet& dataset)
 
 void Event_reader::initialise()
 {
-  if (path.empty())
+  if (_path.empty())
     return;
 #if HDF5_FOUND
   // init random number file
@@ -65,16 +66,16 @@ void Event_reader::initialise()
   HighFive::DataTransferProps transfer_props;
 #if MPI_FOUND && H5_HAVE_PARALLEL
   INFO("Phase-space random numbers will be read collectively from \"",
-       path, "\"");
+       _path, "\"");
   HighFive::FileAccessProps props;
   props.add(MPIOFileAccess {MPI_COMM_WORLD, MPI_INFO_NULL});
   props.add(MPIOCollectiveMetadata {});
-  file = std::make_unique<File>(path, File::ReadOnly, props);
+  file = std::make_unique<File>(_path, File::ReadOnly, props);
   transfer_props.add(UseCollectiveIO {});
 #else
-  INFO("Phase-space random numbers will be read from \"", path,
+  INFO("Phase-space random numbers will be read from \"", _path,
        "\"");
-  file = std::make_unique<File>(Paths::path_with_rank_info(path),
+  file = std::make_unique<File>(Paths::path_with_rank_info(_path),
                                 File::ReadOnly);
 #endif
 
@@ -88,7 +89,7 @@ void Event_reader::initialise()
     WARN("The current event input format version (", to_version_string(version),
          ") does not match the version specified in the \"version\""
          " dataset in the event input file \"",
-         path, "\" (", to_version_string(version_data), ").");
+         _path, "\" (", to_version_string(version_data), ").");
   }
 
   HighFive::DataSet proc_dataset {file->getDataSet("procInfo")};
@@ -113,7 +114,7 @@ void Event_reader::initialise()
               " Please make sure that only floating-point random numbers"
               " satisfying this condition are present"
               " in the randomNumber data set of your event input file \"",
-              path, "\".");
+              _path, "\".");
         std::exit(1);
       }
     }
@@ -131,12 +132,12 @@ void Event_reader::initialise()
 #endif
 }
 
-void Event_reader::validate(int n_batches, const Event_handle& evt,
+void Event_reader::validate(const MC_targets& mc_targets, const Event_handle& evt,
                             const Process& proc,
                             Helicity_treatment hel_treatment) const
 {
 #if HDF5_FOUND
-  if (path.empty())
+  if (_path.empty())
     return;
 #if HELICITY_BLOCK_SIZE > 1
   if (_has_random_numbers && hel_treatment == Helicity_treatment::sampled &&
@@ -150,35 +151,46 @@ void Event_reader::validate(int n_batches, const Event_handle& evt,
     std::exit(1);
   }
 #endif
-  validate_n_events(n_batches, evt.h.batch_size);
+  validate_mc_targets(mc_targets, evt.h.batch_size);
   validate_n_phase_space_random_numbers(evt.h.n_phase_space_random_numbers);
   validate_proc(proc);
-#endif
-  (void)n_batches;
+#else
+  (void)mc_targets;
   (void)evt;
   (void)proc;
   (void)hel_treatment;
+#endif
 }
 
 #if HDF5_FOUND
-void Event_reader::validate_n_events(int n_batches, int batch_size) const
+void Event_reader::validate_mc_targets(const MC_targets& mc_targets,
+                                       int batch_size) const
 {
-  size_t n_events {static_cast<size_t>(n_batches) * batch_size};
+  size_t n_events {static_cast<size_t>(mc_targets.n_min_batches) * batch_size};
   if (!random_numbers.empty() &&
-      n_events / Mpi::n_ranks() != random_numbers.size()) {
-    ERROR("The total number of events requested (", n_events / Mpi::n_ranks(),
+      n_events != random_numbers.size()) {
+    ERROR("The total number of events requested (", n_events,
           ") does not match the number of rows in the \"randomNumbers\" dataset"
           " in the event input file \"",
-          path, "\" (", random_numbers.size(), ").");
+          _path, "\" (", random_numbers.size(), ").");
     std::exit(1);
   }
   if (!weights.empty() &&
-      n_events / Mpi::n_ranks() != weights.size()) {
-    ERROR("The total number of events requested (", n_events / Mpi::n_ranks(),
+      n_events != weights.size()) {
+    ERROR("The total number of events requested (", n_events,
           ") does not match the number of rows in the \"weights\" dataset"
           " in the event input file \"",
-          path, "\" (", weights.size(), ").");
+          _path, "\" (", weights.size(), ").");
     std::exit(1);
+  }
+
+  // For some MC target criteria, we can not guarantee to meet them a priori,
+  // so let's print a warning.
+  if (mc_targets.max_stddev < std::numeric_limits<double>::max()
+      || mc_targets.n_min_nonzero > 0) {
+    WARN("There is no guarantee that all of the defined Monte-Carlo targets",
+         " (", mc_targets, ") can be met given the ", n_events,
+         " in the event input file \"", _path, "\".");
   }
 }
 
@@ -192,7 +204,7 @@ void Event_reader::validate_n_phase_space_random_numbers(int n) const
           n + 1,
           ") does not match the number of columns in the \"randomNumbers\""
           " dataset in the event input file \"",
-          path, "\" (", random_numbers[0].size(), ").");
+          _path, "\" (", random_numbers[0].size(), ").");
     std::exit(1);
   }
 }
@@ -210,7 +222,7 @@ void Event_reader::validate_proc(const Process& proc) const
         "The number of particles of the process (", proc.n_ptcl(),
         ") does not match the number of particles specified in the \"procInfo\""
         " dataset in the event input file \"",
-        path, "\" (", n_ptcl, ").");
+        _path, "\" (", n_ptcl, ").");
     std::exit(1);
   }
 }

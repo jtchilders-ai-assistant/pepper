@@ -6,6 +6,7 @@
 #ifndef PEPPER_FLAVOUR_PROCESS_H
 #define PEPPER_FLAVOUR_PROCESS_H
 
+#include "monte_carlo.h"
 #include "sm.h"
 
 #include <map>
@@ -13,7 +14,6 @@
 #include <vector>
 
 struct Helicity_settings;
-struct MC_result;
 struct Settings;
 class Flavour_process_spec;
 

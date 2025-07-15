@@ -62,7 +62,11 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
     parser.add_argument("-b", "--batch-size")
         .help("set event batch size");
     parser.add_argument("-n", "--n-batches")
-        .help("set number of event batches");
+        .help("set min. number of event batches");
+    parser.add_argument("-N", "--n-events")
+        .help("set min. number of (non-zero) events");
+    parser.add_argument("-S", "--rel-stddev")
+        .help("set max. relative standard deviation");
     parser.add_argument("-q", "--quiet")
         .help("use minimum output verbosity")
         .implicit_value(true);
@@ -216,6 +220,12 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
     if (auto fn = parser.present("--n-batches")) {
       ini_structure["main"]["n_batches"] = *fn;
     }
+    if (auto fn = parser.present("--n-events")) {
+      ini_structure["main"]["n_events"] = *fn;
+    }
+    if (auto fn = parser.present("--rel-stddev")) {
+      ini_structure["main"]["rel_stddev"] = *fn;
+    }
     int n_verbosity_flags {0};
     if (parser.is_used("--quiet")) {
       n_verbosity_flags++;
@@ -347,7 +357,21 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
           else if (key == "batch_size")
             s.batch_size = std::stoi(value);
           else if (key == "n_batches")
-            s.n_batches = std::stoi(value);
+            s.n_min_batches = std::stoi(value);
+          else if (key == "n_events")
+            s.n_min_nonzero = std::stoi(value);
+          else if (key == "rel_stddev") {
+            bool ignore_stddev {false};
+            if (!stob(value)) {
+              ignore_stddev = true;
+            }
+            else {
+              s.max_rel_stddev = std::stod(value);
+              ignore_stddev = (s.max_rel_stddev == 0.0);
+            }
+            if (ignore_stddev)
+              s.max_rel_stddev = std::numeric_limits<double>::max();
+          }
           else if (key == "verbosity")
             s.msg_verbosity = Msg::to_verbosity(value);
           else if (key == "color")

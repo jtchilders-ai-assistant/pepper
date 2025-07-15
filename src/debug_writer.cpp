@@ -9,6 +9,7 @@
 
 #include "event_handle.h"
 #include "fill_leading_colour_information.h"
+#include "monte_carlo.h"
 #include "paths.h"
 #include "settings.h"
 

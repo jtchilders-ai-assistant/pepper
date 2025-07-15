@@ -3,7 +3,9 @@
 // Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
-#include "math.h"
+#include "monte_carlo.h"
+
+#include <vector>
 
 /** \brief Process survey data struct.
  *

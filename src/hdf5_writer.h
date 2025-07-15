@@ -67,7 +67,6 @@ private:
 
   // storage for relevant settings
   long batch_size;
-  long n_batches;
   bool unweighting_disabled;
   bool zero_weight_event_output_enabled {false};
   bool ptcl_output_enabled;

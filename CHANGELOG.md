@@ -12,6 +12,16 @@ as suggested in [Common Changelog](https://common-changelog.org).
 
 ### Added
 
+- Add `n_events` (with option `-N` and default `0`)
+  and `rel_stddev` (with option `-S` and default `none`,
+  i.e. no active error target) to the main section of the settings.
+  Event generation stops only when all three criteria are met.
+  ([!180](https://gitlab.com/spice-mc/pepper/-/merge_requests/180)
+- Show a time-per-event statistics also for non-zero unweighted events
+  at the end of the event generation.
+  ([!180](https://gitlab.com/spice-mc/pepper/-/merge_requests/180)
+- Very small event generation durations are now shown in ms and µs.
+  ([!180](https://gitlab.com/spice-mc/pepper/-/merge_requests/180)
 - Allow using multiple `--settings` options.
   ([!203](https://gitlab.com/spice-mc/pepper/-/merge_requests/203)
 - Increase unit-test code coverage.
@@ -31,8 +41,17 @@ as suggested in [Common Changelog](https://common-changelog.org).
 
 ### Changed
 
+- The default value of `n_batches` is changed from `1` to `0`.
+  ([!180](https://gitlab.com/spice-mc/pepper/-/merge_requests/180)
 - Remove misleading Q-value warnings during optimisation.
   ([!203](https://gitlab.com/spice-mc/pepper/-/merge_requests/203)
+
+### Performance
+
+- The upper size limits for the HDF5 data sets for LHEH5 event output
+  are now set to unlimited, instead of using `n_batches * batch_size`,
+  which was a very large overestimate.
+  ([!180](https://gitlab.com/spice-mc/pepper/-/merge_requests/180)
 
 
 ## [1.4.0-kokkos] [1.4.0-native] - 2025-06-22

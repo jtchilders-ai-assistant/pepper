@@ -6,7 +6,7 @@
 #ifndef PEPPER_PROGRESS_H
 #define PEPPER_PROGRESS_H
 
-#include "math.h"
+#include "monte_carlo.h"
 #include "print.h"
 
 #include <chrono>
@@ -16,8 +16,11 @@ using namespace std::chrono_literals;
 
 namespace Progress {
 
-using Time_unit = std::chrono::milliseconds;
-constexpr inline auto Unknown_duration = Time_unit {-1};
+// The assumption here is that an event batch at least takes a microsecond
+// to generate, such that this unit is sufficient to track
+// the event generation progress. If at some point we see
+// that it can go below a microsecond, we can amend this choice.
+using Time_unit = std::chrono::microseconds;
 
 struct Estimator {
 private:
@@ -56,10 +59,16 @@ public:
   {
   }
 
+  void print_info(const MC_result& result, int n_steps_done, int n_steps_total)
+  {
+    estimator.n_steps_total = n_steps_total;
+    print_info(result, n_steps_done);
+  }
+
   void print_info(const MC_result& result, int n_steps_done)
   {
     if ((n_steps_done % print_interval) != 0 &&
-        n_steps_done != estimator.n_steps_total)
+        n_steps_done < estimator.n_steps_total)
       return;
     // calculate remaining duration
     const auto [elapsed, left] = estimator.elapsed_and_left(n_steps_done);
@@ -85,14 +94,10 @@ public:
       INFO(result);
     }
     // display elapsed and estimated remaining time
-    const auto last_precision {std::cerr.precision(1)};
-    if (left == Unknown_duration)
-      INFO(elapsed, " elapsed, unknown left");
-    else if (left == Time_unit {0})
+    if (left == Time_unit {0})
       INFO(elapsed, " elapsed");
     else
       INFO(elapsed, " elapsed, about ", left, " left");
-    std::cerr.precision(last_precision);
     last_print_id = Msg::print_counter;
     // increase print interval
     if (increases_print_interval && n_steps_done == 10 * print_interval)
@@ -103,9 +108,7 @@ public:
 
   double elapsed_s() const
   {
-    return std::chrono::duration_cast<
-               std::chrono::duration<double, std::ratio<1, 1>>>(elapsed())
-        .count();
+    return std::chrono::duration<double>(elapsed()).count();
   }
 
   void reset() { estimator.reset(); }

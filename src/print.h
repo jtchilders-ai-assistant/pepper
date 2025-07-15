@@ -51,6 +51,8 @@ inline std::string reset {"\033[0m"};
 inline unsigned long long print_counter {0};
 
 void configure(const Settings&);
+void enable_colours();
+void disable_colours();
 
 std::string version_string();
 void print_banner();
@@ -226,7 +228,7 @@ std::ostream& operator<<(std::ostream& o, const std::map<KeyT, ValueT>& m)
   return o;
 }
 
-std::ostream& operator<<(std::ostream&, std::chrono::milliseconds);
+std::ostream& operator<<(std::ostream&, std::chrono::microseconds);
 
 // Cf. https://cppbyexample.com/just_print.html
 template <typename... Args> void print(const Args&... args)

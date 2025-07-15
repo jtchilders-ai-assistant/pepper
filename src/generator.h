@@ -15,9 +15,10 @@
 #include "event_reader.h"
 #include "event_writer.h"
 #include "helicity_configurations.h"
-#include "math.h"
+#include "monte_carlo.h"
 #include "pdf_and_alpha_s.h"
 #include "process.h"
+#include "progress.h"
 #include "recursion.h"
 #include "rng.h"
 #include "scale_setter.h"
@@ -27,6 +28,7 @@ namespace Pepper {
 struct Vec4;
 }
 
+struct MC_batch_stepper;
 struct Settings;
 struct SM_parameters;
 
@@ -43,7 +45,7 @@ public:
   void find_active_helicity_configurations();
   void optimise_event_generation();
   void setup_and_optimise_event_unweighting();
-  MC_result generate_batches(int);
+  MC_result generate_batches();
   const Event_handle& event_data() const { return evt; }
   const BG_recursion& bg_recursion() const { return bg; }
   Process& process_group() { return proc; }
@@ -84,6 +86,9 @@ public:
   }
 
 private:
+  // initialisation helpers
+  void initialise_event_output(const Settings&, const SM_parameters&);
+
   // warm-up helpers
   void print_integration_info(double elapsed_s) const;
   double rescaled_n_nonzero_min(double n_nonzero_min) const;
@@ -96,8 +101,12 @@ private:
 public:
   void fill_momenta_and_apply_cuts(Event_handle&);
 private:
+  void report_run_statistics(const MC_batch_stepper&,
+                             const Progress::Event_generation_observer&,
+                             const MC_result&) const;
   void reset_timing() const;
 
+  MC_targets mc_targets;
   Process proc;
   Event_reader event_reader;
   Rng rng;

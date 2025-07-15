@@ -25,74 +25,7 @@ namespace Kokkos{
 
 using C = Complex::complex<double>;
 
-struct MC_result {
-  double sum {0.0};
-  double sum2 {0.0};
-  long n_trials {0};
-  long n_nonzero_after_cuts {0};
-  long n_nonzero {0};
-
-  double mean() const;
-  double efficiency() const;
-  double cut_efficiency() const;
-  double unweighting_efficiency() const;
-  double kish_sample_size() const;
-
-  // MC estimators for the variance/standard deviation of the estimated mean
-  double variance() const;
-  double stddev() const;
-
-  // MC estimator for the variance/standard deviation of the function being
-  // integrated
-  double integrand_variance() const;
-  double integrand_stddev() const;
-
-  void all_mpi_sum();
-
-  friend bool operator==(const MC_result& lhs, const MC_result& rhs)
-  {
-    return (lhs.sum == rhs.sum &&
-            lhs.sum2 == rhs.sum2 &&
-            lhs.n_trials == rhs.n_trials &&
-            lhs.n_nonzero_after_cuts == rhs.n_nonzero_after_cuts &&
-            lhs.n_nonzero == rhs.n_nonzero);
-  }
-  friend bool operator!=(const MC_result& lhs, const MC_result& rhs)
-  {
-    return !(lhs == rhs);
-  }
-
-  MC_result& operator+=(const MC_result&);
-  friend MC_result operator+(MC_result lhs, const MC_result& rhs)
-  {
-    return lhs += rhs;
-  }
-
-  void clear() {
-    sum = 0.0;
-    sum2 = 0.0;
-    n_trials = 0;
-    n_nonzero_after_cuts = 0;
-    n_nonzero = 0;
-  }
-
-  // (nicely formatted) stream operation, use the proxy returned by raw()
-  // instead to print the data on one line, without any formatting
-  friend std::ostream& operator<<(std::ostream& os, const MC_result&);
-
-  // a raw printing wrapper; this is never instantiated explicitly, but only
-  // used via the public raw() member function defined below
-  struct Raw_printer {
-    Raw_printer(MC_result& d) : data {d} {}
-    friend std::ostream& operator<<(std::ostream& os, const Raw_printer&);
-    friend std::istream& operator>>(std::istream& os, Raw_printer);
-    MC_result& data;
-  };
-
-  // define raw data printing without any formatting, use it like this:
-  // println(mc_result.raw());
-  Raw_printer raw() { return Raw_printer {*this}; }
-};
+struct MC_result;
 
 struct Value_with_error {
   double value {0.0};
@@ -176,10 +109,7 @@ public:
     means.reserve(n);
     inverse_variances.reserve(n);
   }
-  void add_observation(const MC_result& mc)
-  {
-    add_observation(mc.mean(), mc.variance());
-  }
+  void add_observation(const MC_result&);
   void add_observation(double mean, double variance)
   {
     means.push_back(mean);
