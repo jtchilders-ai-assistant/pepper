@@ -255,6 +255,10 @@ public:
   {
     _r[i * batch_size + evt] = v;
   }
+  KOKKOS_INLINE_FUNCTION void set_r_idx(const int& idx, const double &v) const
+  {
+    _r[idx] = v;
+  }
   // Convenience methods to pick the appropriate random number for each purpose.
   KOKKOS_INLINE_FUNCTION double r_phase_space(int evt, int i) const
   {

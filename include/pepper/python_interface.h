@@ -21,9 +21,9 @@ public:
   void finalize();
   void processRng(uintptr_t input_data_ptr, std::size_t input_data_size,
                   uintptr_t output_data_ptr, std::size_t output_data_size);
+  struct Impl;
 
 private:
-  struct Impl;
   std::unique_ptr<Impl> pimpl;
   std::size_t _rn_per_batch = 0;
   std::size_t _batch_size = 0;

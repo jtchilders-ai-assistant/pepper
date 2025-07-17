@@ -24,11 +24,16 @@ def main(pepper_args, _runs):
         start = time.time()
         # create torch tensor of FP64
         rns = torch.rand(pyi.random_numbers_per_batch(),
-                         dtype=torch.double, device="cpu")
+                         dtype=torch.double, device="cuda")
+
+        # print if the tensor is in the gpu
+        print("Random numbers tensor is on GPU:", rns.is_cuda)
 
         output_size = pyi.batch_size()
         output_tensor = torch.zeros(
-            output_size, dtype=torch.double, device="cpu")
+            output_size, dtype=torch.double, device="cuda")
+
+        print("Output tensor is on GPU:", output_tensor.is_cuda)
 
         assert rns.is_contiguous()
         assert output_tensor.is_contiguous()
@@ -42,7 +47,7 @@ def main(pepper_args, _runs):
         )
 
 
-        # # print(output_tensor)
+        print(output_tensor)
         # cross_section += torch.mean(output_tensor)
         # print("output summary", output_tensor[0].item(), output_tensor[1].item(
         #  ), output_tensor[3].item(), output_tensor[-1].item())
@@ -61,7 +66,7 @@ def main(pepper_args, _runs):
     total_duration = float(lines[1].split(",")[1].strip())
     relative_ratio = (python_time / total_duration) * 100
 
-    new_line = f"{" Python/Pytorch,":<39} {python_time:.3e}, {relative_ratio:>21.2f}, {"-1":>7}, {"-1":>9}\n"
+    new_line = f'{" Python/Pytorch,":<39} {python_time:.3e}, {relative_ratio:>21.2f}, {"-1":>7}, {"-1":>9}\n'
     with open(file, "a", encoding="utf-8") as f:
         f.write(new_line)
 
