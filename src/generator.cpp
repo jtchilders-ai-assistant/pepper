@@ -777,6 +777,10 @@ MC_result Generator::generate_batches()
     }
     Kokkos::Profiling::popRegion(); // end batch_N
   }
+  // TODO: Reduce duplication here.
+  progress_observer.print_info(
+      result, stepper.current,
+      stepper.targets.estimate_n_batches(stepper.current, result));
   Kokkos::Profiling::popRegion(); // end batch_loop
 
   Kokkos::Profiling::pushRegion("batch-finalize");
