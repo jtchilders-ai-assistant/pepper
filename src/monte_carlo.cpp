@@ -135,15 +135,16 @@ MC_targets::MC_targets(const Settings& s) :
 {
 }
 
-bool MC_targets::check(int batch, long n_nonzero, double stddev) const
+bool MC_targets::check(int batch, const MC_result& result) const
 {
   // Modify statistical criteria to take into account MPI parallelisation.
   // Note that for n_nonzero and stddev we assume that the statistics
   // are the same across all ranks, which is of course only an estimate.
   const int n_ranks {Mpi::n_ranks()};
   batch *= n_ranks;
-  n_nonzero *= n_ranks;
-  stddev /= std::sqrt(n_ranks);
+  long n_nonzero = result.n_nonzero * n_ranks;
+  // TODO: guard against results.mean() == 0
+  double stddev = result.stddev() / result.mean() / std::sqrt(n_ranks);
   return (batch >= n_min_batches && n_nonzero >= n_min_nonzero &&
           stddev < max_stddev);
 };
@@ -154,6 +155,7 @@ int MC_targets::estimate_n_batches(int batch, const MC_result& result) const
   const int n_ranks {Mpi::n_ranks()};
   batch *= n_ranks;
   long n_nonzero = result.n_nonzero * n_ranks;
+  // TODO: guard against results.mean() == 0
   double stddev = result.stddev() / result.mean() / std::sqrt(n_ranks);
 
   double estimate =
@@ -205,8 +207,7 @@ std::ostream& operator<<(std::ostream& os, const MC_targets& targets)
 
 bool MC_batch_stepper::done(const MC_result& result) const
 {
-  return targets.check(current, result.n_nonzero,
-                       result.stddev() / result.mean());
+  return targets.check(current, result);
 }
 
 void MC_batch_stepper::next()

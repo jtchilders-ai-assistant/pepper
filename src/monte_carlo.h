@@ -88,7 +88,7 @@ struct MC_targets {
   double max_stddev {std::numeric_limits<double>::max()};
 
   bool should_finish_with_nonzero_batch {false};
-  bool check(int batch, long n_nonzero, double stddev) const;
+  bool check(int batch, const MC_result&) const;
   int estimate_n_batches(int batch, const MC_result&) const;
   bool are_trivial() const
   {
