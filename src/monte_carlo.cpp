@@ -213,7 +213,8 @@ bool MC_batch_stepper::done(const MC_result& result) const
 void MC_batch_stepper::next()
 {
   ++current;
-  if (targets.should_finish_with_nonzero_batch && n_zero_since_last_write > 0) {
+  if (targets.should_finish_with_nonzero_batch && n_zero_since_last_write > 0 &&
+      targets.n_min_batches == current) {
     targets.n_min_batches = current + 1;
     did_continue_due_to_zero_batch = true;
   }
