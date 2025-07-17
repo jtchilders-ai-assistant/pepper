@@ -5,6 +5,7 @@ import time
 
 torch.manual_seed(42)  # Set a seed for reproducibility
 
+
 def main(pepper_args, _runs):
     """Main function to demonstrate the usage of the Python Interface
     for Pepper, which processes random numbers and computes a cross-section.
@@ -17,6 +18,7 @@ def main(pepper_args, _runs):
 
     # cross_section = 0.
 
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     python_time = time.time() - start
     for _ in range(_runs):
@@ -24,16 +26,15 @@ def main(pepper_args, _runs):
         start = time.time()
         # create torch tensor of FP64
         rns = torch.rand(pyi.random_numbers_per_batch(),
-                         dtype=torch.double, device="cuda")
-
-        # print if the tensor is in the gpu
-        print("Random numbers tensor is on GPU:", rns.is_cuda)
+                         dtype=torch.double, device=device)
 
         output_size = pyi.batch_size()
         output_tensor = torch.zeros(
-            output_size, dtype=torch.double, device="cuda")
+            output_size, dtype=torch.double, device=device)
 
-        print("Output tensor is on GPU:", output_tensor.is_cuda)
+        if torch.cuda.is_available():
+            print("Random numbers tensor is on GPU:", rns.is_cuda)
+            print("Output tensor is on GPU:", output_tensor.is_cuda)
 
         assert rns.is_contiguous()
         assert output_tensor.is_contiguous()
@@ -45,7 +46,6 @@ def main(pepper_args, _runs):
             rns.data_ptr(), rns.numel(),
             output_tensor.data_ptr(), output_size
         )
-
 
         print(output_tensor)
         # cross_section += torch.mean(output_tensor)
@@ -77,5 +77,5 @@ if __name__ == "__main__":
     if pyper_args == 0:
         sys.exit(0)
 
-    runs = 1000
+    runs = 1
     main(pyper_args, runs)

@@ -101,26 +101,25 @@ struct Pepper::PythonInterface::Impl {
     ViewType output_view(output_ptr, output_data_size);
 
     auto& evt_data = gen->event_data().device;
-    const int phase_space_rand_numbers =
-        evt_data.n_phase_space_random_numbers;
+    const int phase_space_rand_numbers = evt_data.n_phase_space_random_numbers;
     const int batch_size = evt_data.batch_size;
 
     // Point me2 to the output view
     // Avoids copying from the me2 results to the output view
     evt_data.me2 = output_view;
-    
-    Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy_mom(0, phase_space_rand_numbers * batch_size);
+
+    Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy_mom(
+        0, phase_space_rand_numbers * batch_size);
     Kokkos::parallel_for(
         // based on set_r_mom
-        "ReplaceMomentaValues", policy_mom,
-    KOKKOS_LAMBDA(const int idx) {
-          evt_data.set_r_idx(idx,  input_view(idx));
-    });
+        "ReplaceMomentaValues", policy_mom, KOKKOS_LAMBDA(const int idx) {
+          evt_data.set_r_idx(idx, input_view(idx));
+        });
 
-    Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy_hel(0, evt_data.n_helicity_blocks);
+    Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy_hel(
+        0, evt_data.n_helicity_blocks);
     Kokkos::parallel_for(
-        "ReplaceHelicityValues", policy_hel,
-        KOKKOS_LAMBDA(const int iblock) {
+        "ReplaceHelicityValues", policy_hel, KOKKOS_LAMBDA(const int iblock) {
           // based on set_r_hel
           int src_idx = phase_space_rand_numbers * batch_size + iblock;
           int dst_idx = (phase_space_rand_numbers + 3) * batch_size + iblock;
@@ -134,7 +133,6 @@ struct Pepper::PythonInterface::Impl {
     timer.reset();
     gen->generate_batches(1, true);
     gen_time += timer.elapsed();
-
   }
 
   int* argc;
