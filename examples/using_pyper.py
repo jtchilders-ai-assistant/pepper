@@ -1,4 +1,4 @@
-from pyper import PythonInterface, parse_cml_args
+from pyper import Pyper, parse_cml_args
 import torch
 import sys
 import time
@@ -10,7 +10,7 @@ def main(pepper_args, _runs):
     """Main function to demonstrate the usage of the Python Interface
     for Pepper, which processes random numbers and computes a cross-section.
     """
-    pyi = PythonInterface(pepper_args)
+    pyi = Pyper(pepper_args)
 
     start = time.time()
     # print('batch size:                     ', pyi.batch_size())

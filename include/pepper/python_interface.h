@@ -3,17 +3,17 @@
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
-#ifndef PEPPER_PYTHONINTERFACE_H
-#define PEPPER_PYTHONINTERFACE_H
+#ifndef PEPPER_Pyper_H
+#define PEPPER_Pyper_H
 
 #include <memory>
 
 namespace Pepper {
 
-class PythonInterface {
+class Pyper {
 public:
-  PythonInterface(int& argc, char** argv);
-  ~PythonInterface();
+  Pyper(int& argc, char** argv);
+  ~Pyper();
 
   std::string version();
   int random_numbers_per_batch() const { return _rn_per_batch; }

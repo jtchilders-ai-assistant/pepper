@@ -12,7 +12,9 @@
 #include "settings_reader.h"
 #include "timing.h"
 
-struct Pepper::PythonInterface::Impl {
+namespace Pepper {
+
+struct Pyper::Impl {
 
   typedef Kokkos::View<double*, Kokkos::DefaultExecutionSpace,
                        Kokkos::MemoryTraits<Kokkos::Unmanaged>>
@@ -147,10 +149,11 @@ struct Pepper::PythonInterface::Impl {
   double rng_time = 0.0;
 };
 
-// Constructor and destructor for PythonInterface
+// Constructor and destructor for Pyper
 //  Calls the Impl constructor
 //  Initializes rn_per_batch and data_batch_size
-Pepper::PythonInterface::PythonInterface(int& argc, char** argv)
+
+Pyper::Pyper(int& argc, char** argv)
     : pimpl {std::make_unique<Impl>(argc, argv)}
 {
   Event_handle& _evt = pimpl->gen->event_data();
@@ -160,14 +163,12 @@ Pepper::PythonInterface::PythonInterface(int& argc, char** argv)
                   _evt.device.n_helicity_blocks;
 }
 
-Pepper::PythonInterface::~PythonInterface() = default;
+Pyper::~Pyper() = default;
 
-std::string Pepper::PythonInterface::version() { return Msg::version_string(); }
+std::string Pyper::version() { return Msg::version_string(); }
 
-void Pepper::PythonInterface::processRng(uintptr_t input_data_ptr,
-                                         std::size_t input_data_size,
-                                         uintptr_t output_data_ptr,
-                                         std::size_t output_data_size)
+void Pyper::processRng(uintptr_t input_data_ptr, std::size_t input_data_size,
+                       uintptr_t output_data_ptr, std::size_t output_data_size)
 {
   double* input_ptr = reinterpret_cast<double*>(input_data_ptr);
   double* output_ptr = reinterpret_cast<double*>(output_data_ptr);
@@ -187,7 +188,7 @@ void Pepper::PythonInterface::processRng(uintptr_t input_data_ptr,
   pimpl->processRng(input_ptr, input_data_size, output_ptr, output_data_size);
 }
 
-void Pepper::PythonInterface::finalize()
+void Pyper::finalize()
 {
   // call destructor
   pimpl.reset();

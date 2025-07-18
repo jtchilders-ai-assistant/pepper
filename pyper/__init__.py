@@ -1,4 +1,4 @@
-from ._core import PythonInterface
+from ._core import Pyper
 
 
 def parse_cml_args(sys_argv):
@@ -22,4 +22,4 @@ def parse_cml_args(sys_argv):
     return args
 
 
-__all__ = ["PythonInterface", "parse_cml_args"]
+__all__ = ["Pyper", "parse_cml_args"]

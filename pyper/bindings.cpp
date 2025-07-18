@@ -7,7 +7,7 @@ namespace py = pybind11;
 using namespace Pepper;
 
 // Wrapper function to parse command line arguments from Python to C++
-PythonInterface* createSettings(std::vector<std::string> args) {
+Pyper* createSettings(std::vector<std::string> args) {
     std::vector<char*> cstrs;
     cstrs.reserve(args.size());
     for (std::string& s : args) {
@@ -17,11 +17,11 @@ PythonInterface* createSettings(std::vector<std::string> args) {
         cstrs.push_back(cstr);
     }
 
-    // Create PythonInterface instance
+    // Create Pyper instance
     int size = static_cast<int>(cstrs.size());
     int& argc = size;
 
-    PythonInterface* obj = new PythonInterface(argc, cstrs.data());
+    Pyper* obj = new Pyper(argc, cstrs.data());
 
     // Free allocated memory for char*
     for (char* cstr : cstrs) {
@@ -32,15 +32,15 @@ PythonInterface* createSettings(std::vector<std::string> args) {
 }
 
 PYBIND11_MODULE(_core, m) {
-    m.doc() = "Python bindings for PythonInterface.h";
+    m.doc() = "Python bindings for Pyper.h";
 
-    // Bind PythonInterface class
-    py::class_<PythonInterface>(m, "PythonInterface")
+    // Bind Pyper class
+    py::class_<Pyper>(m, "Pyper")
         .def(py::init([](std::vector<std::string> args) {
             return createSettings(args);}))
-        .def("processRng", &PythonInterface::processRng)
-        .def("version", &PythonInterface::version)
-        .def("random_numbers_per_batch", &PythonInterface::random_numbers_per_batch)
-        .def("batch_size", &PythonInterface::batch_size)
-        .def("finalize", &PythonInterface::finalize);
+        .def("processRng", &Pyper::processRng)
+        .def("version", &Pyper::version)
+        .def("random_numbers_per_batch", &Pyper::random_numbers_per_batch)
+        .def("batch_size", &Pyper::batch_size)
+        .def("finalize", &Pyper::finalize);
 }
