@@ -646,7 +646,8 @@ MC_result Generator::generate_batches()
     if (stepper.current > 0) {
       progress_observer.print_info(
           result, stepper.current,
-          stepper.targets.estimate_n_batches(stepper.current, result));
+          stepper.targets.estimate_n_batches(
+              stepper.current, stepper.did_continue_due_to_zero_batch, result));
       if (stepper.did_continue_due_to_zero_batch)
         VERBOSE(
             "Last batch was zero. ",
@@ -777,10 +778,7 @@ MC_result Generator::generate_batches()
     }
     Kokkos::Profiling::popRegion(); // end batch_N
   }
-  // TODO: Reduce duplication here.
-  progress_observer.print_info(
-      result, stepper.current,
-      stepper.targets.estimate_n_batches(stepper.current, result));
+  progress_observer.print_final_info(result, stepper.current);
   Kokkos::Profiling::popRegion(); // end batch_loop
 
   Kokkos::Profiling::pushRegion("batch-finalize");

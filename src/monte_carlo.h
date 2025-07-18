@@ -89,13 +89,18 @@ struct MC_targets {
 
   bool should_finish_with_nonzero_batch {false};
   bool check(int batch, const MC_result&) const;
-  int estimate_n_batches(int batch, const MC_result&) const;
+  int estimate_n_batches(int batch, bool last_batch_was_zero,
+                         const MC_result&) const;
   bool are_trivial() const
   {
     return (n_min_batches <= 0 && n_min_nonzero <= 0 &&
             max_stddev == std::numeric_limits<double>::max());
   }
   friend std::ostream& operator<<(std::ostream& os, const MC_targets&);
+
+private:
+  static void scale_comparison_data_for_mpi(int& batch, long& n_nonzero,
+                                            double& stddev);
 };
 
 struct MC_batch_stepper {

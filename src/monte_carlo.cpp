@@ -9,6 +9,7 @@
 #include "print.h"
 #include "settings.h"
 #include <array>
+#include <limits>
 
 double MC_result::mean() const
 {
@@ -137,40 +138,80 @@ MC_targets::MC_targets(const Settings& s) :
 
 bool MC_targets::check(int batch, const MC_result& result) const
 {
+  long n_nonzero {result.n_nonzero};
+  double stddev {result.stddev()};
+  scale_comparison_data_for_mpi(batch, n_nonzero, stddev);
+
+  if (batch < n_min_batches)
+    return false;
+
+  if (n_nonzero < n_min_nonzero)
+    return false;
+
+  if (max_stddev < std::numeric_limits<double>::max()) {
+    const double mean {result.mean()};
+    if (mean == 0.0 || stddev / mean > max_stddev)
+      return false;
+  }
+
+  return true;
+}
+
+int MC_targets::estimate_n_batches(int batch, bool last_batch_was_zero,
+                                   const MC_result& result) const
+{
+  if (n_min_nonzero > 0 && result.n_nonzero == 0)
+    return std::numeric_limits<int>::quiet_NaN();
+
+  const double mean {result.mean()};
+  if (max_stddev < std::numeric_limits<double>::max() && mean == 0)
+    return std::numeric_limits<int>::quiet_NaN();
+
+  if (last_batch_was_zero && should_finish_with_nonzero_batch &&
+      result.n_trials == 0)
+    return std::numeric_limits<int>::quiet_NaN();
+
+  long n_nonzero {result.n_nonzero};
+  double stddev {result.stddev()};
+  scale_comparison_data_for_mpi(batch, n_nonzero, stddev);
+
+  double estimate {static_cast<double>(n_min_batches)};
+
+  if (n_min_nonzero > 0) {
+    const double n_nonzero_estimate {
+        batch /
+        (static_cast<double>(n_nonzero) / static_cast<double>(n_min_nonzero))};
+    estimate = std::max(estimate, std::ceil(n_nonzero_estimate));
+  }
+
+  if (max_stddev < std::numeric_limits<double>::max()) {
+    const double stddev_estimate {batch /
+                                  (square(max_stddev / (stddev / mean)))};
+    estimate = std::max(estimate, std::ceil(stddev_estimate));
+  }
+
+  if (last_batch_was_zero && should_finish_with_nonzero_batch) {
+    const double p_onezero = static_cast<double>(result.n_nonzero) /
+                             static_cast<double>(result.n_trials);
+    const double p_allzero =
+        std::pow(p_onezero, static_cast<double>(result.n_trials) / batch);
+    const double nonzero_batch_estimate {1.0 / (1.0 - p_allzero)};
+    estimate = std::max(estimate, std::ceil(nonzero_batch_estimate));
+  }
+
+  return static_cast<int>(estimate);
+}
+
+void MC_targets::scale_comparison_data_for_mpi(int& batch, long& n_nonzero,
+                                               double& stddev)
+{
   // Modify statistical criteria to take into account MPI parallelisation.
   // Note that for n_nonzero and stddev we assume that the statistics
   // are the same across all ranks, which is of course only an estimate.
   const int n_ranks {Mpi::n_ranks()};
   batch *= n_ranks;
-  long n_nonzero = result.n_nonzero * n_ranks;
-  // TODO: guard against results.mean() == 0
-  double stddev = result.stddev() / result.mean() / std::sqrt(n_ranks);
-  return (batch >= n_min_batches && n_nonzero >= n_min_nonzero &&
-          stddev < max_stddev);
-};
-
-int MC_targets::estimate_n_batches(int batch, const MC_result& result) const
-{
-  // TODO: remove duplication with previous function's n_ranks handling
-  const int n_ranks {Mpi::n_ranks()};
-  batch *= n_ranks;
-  long n_nonzero = result.n_nonzero * n_ranks;
-  // TODO: guard against results.mean() == 0
-  double stddev = result.stddev() / result.mean() / std::sqrt(n_ranks);
-
-  double estimate =
-      std::max((double)n_min_batches,
-               std::ceil(batch / ((double)n_nonzero / (double)n_min_nonzero)));
-  estimate =
-      std::max(estimate, std::ceil(batch / (square(max_stddev / stddev))));
-
-  if (should_finish_with_nonzero_batch) {
-    double p_onezero = (double)result.n_nonzero / (double)result.n_trials;
-    double p_allzero = std::pow(p_onezero, result.n_trials / batch);
-    estimate = std::max(estimate, 1.0 / (1.0 - p_allzero));
-  }
-
-  return static_cast<int>(estimate);
+  n_nonzero *= n_ranks;
+  stddev /= std::sqrt(n_ranks);
 }
 
 
