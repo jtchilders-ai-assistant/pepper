@@ -148,7 +148,7 @@ bool MC_targets::check(int batch, const MC_result& result) const
   if (n_nonzero < n_min_nonzero)
     return false;
 
-  if (max_rel_stddev < std::numeric_limits<double>::max()) {
+  if (!std::isinf(max_rel_stddev)) {
     const double mean {result.mean()};
     if (mean == 0.0 || stddev / mean > max_rel_stddev)
       return false;
@@ -164,7 +164,7 @@ int MC_targets::estimate_n_batches(int batch, bool last_batch_was_zero,
     return std::numeric_limits<int>::quiet_NaN();
 
   const double mean {result.mean()};
-  if (max_rel_stddev < std::numeric_limits<double>::max() && mean == 0)
+  if (std::isinf(max_rel_stddev) && mean == 0)
     return std::numeric_limits<int>::quiet_NaN();
 
   if (last_batch_was_zero && should_finish_with_nonzero_batch &&
@@ -184,7 +184,7 @@ int MC_targets::estimate_n_batches(int batch, bool last_batch_was_zero,
     estimate = std::max(estimate, n_nonzero_estimate);
   }
 
-  if (max_rel_stddev < std::numeric_limits<double>::max()) {
+  if (std::isinf(max_rel_stddev)) {
     const double stddev_estimate {batch /
                                   (square(max_rel_stddev / (stddev / mean)))};
     estimate = std::max(estimate, stddev_estimate);
@@ -232,7 +232,7 @@ std::ostream& operator<<(std::ostream& os, const MC_targets& targets)
     if (!is_fuzzy)
       is_fuzzy = Mpi::n_ranks() > 0;
   }
-  if (targets.max_rel_stddev < std::numeric_limits<double>::max()) {
+  if (!std::isinf(targets.max_rel_stddev)) {
     if (n_conditions > 0)
       os << " and ";
     os << "rel. std. dev. < " << targets.max_rel_stddev;

@@ -33,7 +33,7 @@ Settings me_settings()
   s.phase_space.generator = "Rambo";
   s.phase_space.use_cached_results_if_possible = false;
   s.cuts.ll_m2_min = 0.0;
-  s.cuts.ll_m2_max = std::numeric_limits<double>::max();
+  s.cuts.ll_m2_max = std::numeric_limits<double>::infinity();
   s.fixed_alpha_s = 0.118;
   return s;
 }
