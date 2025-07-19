@@ -20,6 +20,11 @@ class Debug_writer : public Event_writer {
 public:
   Debug_writer(const std::string& filepath, const Settings&);
 
+  Event_output_format format() const override
+  {
+    return Event_output_format::debug;
+  }
+
   void initialise(const Process&, const Pdf_and_alpha_s&) override;
 
   void write_n(const Event_handle&, int n, const MC_result&, long n_nonzero,

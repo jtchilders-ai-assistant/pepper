@@ -624,6 +624,24 @@ MC_result Generator::generate_batches()
     return result;
   }
 
+  // TODO: Move this somewhere else
+  if (event_writer && event_writer->wants_n_batches_based_mc_target()) {
+    VAR(mc_targets);
+    if (mc_targets.n_min_nonzero > 0) {
+      // estimate no. of weighted events needed
+      const double n_trials {static_cast<double>(mc_targets.n_min_nonzero) /
+                             proc.survey_data.expected_efficiency};
+      const double n_batches {n_trials / batch_size};
+      mc_targets.n_min_batches = std::max(
+          mc_targets.n_min_batches, static_cast<long>(std::ceil(n_batches)));
+      mc_targets.n_min_nonzero = 0;
+    }
+    if (mc_targets.max_stddev < std::numeric_limits<double>::max()) {
+      ERROR("Using a maximum error target is not supported when writing out ",
+            event_writer->format(), " events.");
+    }
+  }
+
   VERBOSE();
   STATUS("Begin generating events until ", mc_targets, " ...");
 

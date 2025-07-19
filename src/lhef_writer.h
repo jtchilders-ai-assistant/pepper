@@ -24,6 +24,11 @@ public:
               const SM_parameters&);
   Lhef_writer(std::ostream&, const Settings&, const SM_parameters&);
 
+  Event_output_format format() const override
+  {
+    return Event_output_format::lhef;
+  }
+
   void initialise(const Process&, const Pdf_and_alpha_s&) override;
   void finalise(const MC_result&) override;
 

@@ -18,11 +18,14 @@ struct Settings;
 struct SM_parameters;
 
 enum class Event_output_format { none, debug, hepmc3, lhef, hdf5 };
+std::ostream& operator<<(std::ostream& os, Event_output_format);
 
 class Event_writer {
 
 public:
   virtual ~Event_writer() = default;
+
+  virtual Event_output_format format() const = 0;
 
   // This is called right before and after event generation (i.e. any calls to
   // write_n are guaranteed to happen between these calls), and can be
@@ -46,6 +49,12 @@ public:
   // not. An example would be writers that need to synchronise via MPI, or
   // writers that can account for n_trials independently of non-zero events.
   virtual bool wants_zero_batches() const { return false; };
+
+  // Some writer might want a purely n_batches based event generation target.
+  // E.g. because they do a collective write-out via MPI, and a target
+  // that depends on some other target (e.g. the Monte-Carlo error)
+  // would potentially lead to synchronisation errors.
+  virtual bool wants_n_batches_based_mc_target() const { return false; };
 
   // Some writers will want event-wise leading-colour information.
   virtual bool prints_leading_colour_information() const { return false; };

@@ -143,6 +143,17 @@ Hdf5_writer::~Hdf5_writer()
   timer.register_elapsed({Task::Hdf5_close});
 }
 
+#if MPI_FOUND && H5_HAVE_PARALLEL
+bool Hdf5_writer::wants_n_batches_based_mc_target() const
+{
+  // If there is more than one MPI rank, using some other Monte Carlo target
+  // (such as the integration error),
+  // which would lead to a different number of batches on each rank,
+  // would break our collective MPI synchronisation.
+  return (Mpi::n_ranks() > 1);
+}
+#endif
+
 void Hdf5_writer::write_header(const Process& proc,
                                const Pdf_and_alpha_s& pdf_and_alphas)
 {
