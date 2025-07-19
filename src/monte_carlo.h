@@ -85,7 +85,7 @@ struct MC_targets {
   MC_targets(const Settings&);
   long n_min_batches {0};
   long n_min_nonzero {0};
-  double max_stddev {std::numeric_limits<double>::max()};
+  double max_rel_stddev {std::numeric_limits<double>::max()};
 
   bool should_finish_with_nonzero_batch {false};
   bool check(int batch, const MC_result&) const;
@@ -94,7 +94,7 @@ struct MC_targets {
   bool are_trivial() const
   {
     return (n_min_batches <= 0 && n_min_nonzero <= 0 &&
-            max_stddev == std::numeric_limits<double>::max());
+            max_rel_stddev == std::numeric_limits<double>::max());
   }
   friend std::ostream& operator<<(std::ostream& os, const MC_targets&);
 

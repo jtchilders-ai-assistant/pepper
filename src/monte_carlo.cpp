@@ -132,7 +132,7 @@ std::istream& operator>>(std::istream& os, MC_result::Raw_printer raw)
 MC_targets::MC_targets(const Settings& s) :
   n_min_batches {s.n_min_batches},
   n_min_nonzero {s.n_min_nonzero},
-  max_stddev {s.max_rel_stddev}
+  max_rel_stddev {s.max_rel_stddev}
 {
 }
 
@@ -148,9 +148,9 @@ bool MC_targets::check(int batch, const MC_result& result) const
   if (n_nonzero < n_min_nonzero)
     return false;
 
-  if (max_stddev < std::numeric_limits<double>::max()) {
+  if (max_rel_stddev < std::numeric_limits<double>::max()) {
     const double mean {result.mean()};
-    if (mean == 0.0 || stddev / mean > max_stddev)
+    if (mean == 0.0 || stddev / mean > max_rel_stddev)
       return false;
   }
 
@@ -164,7 +164,7 @@ int MC_targets::estimate_n_batches(int batch, bool last_batch_was_zero,
     return std::numeric_limits<int>::quiet_NaN();
 
   const double mean {result.mean()};
-  if (max_stddev < std::numeric_limits<double>::max() && mean == 0)
+  if (max_rel_stddev < std::numeric_limits<double>::max() && mean == 0)
     return std::numeric_limits<int>::quiet_NaN();
 
   if (last_batch_was_zero && should_finish_with_nonzero_batch &&
@@ -184,9 +184,9 @@ int MC_targets::estimate_n_batches(int batch, bool last_batch_was_zero,
     estimate = std::max(estimate, std::ceil(n_nonzero_estimate));
   }
 
-  if (max_stddev < std::numeric_limits<double>::max()) {
+  if (max_rel_stddev < std::numeric_limits<double>::max()) {
     const double stddev_estimate {batch /
-                                  (square(max_stddev / (stddev / mean)))};
+                                  (square(max_rel_stddev / (stddev / mean)))};
     estimate = std::max(estimate, std::ceil(stddev_estimate));
   }
 
@@ -206,8 +206,9 @@ void MC_targets::scale_comparison_data_for_mpi(int& batch, long& n_nonzero,
                                                double& stddev)
 {
   // Modify statistical criteria to take into account MPI parallelisation.
-  // Note that for n_nonzero and stddev we assume that the statistics
-  // are the same across all ranks, which is of course only an estimate.
+  // Note that for n_nonzero and for the relative standard deviation,
+  // we assume that the statistics are the same across all ranks,
+  // which is of course only an estimate.
   const int n_ranks {Mpi::n_ranks()};
   batch *= n_ranks;
   n_nonzero *= n_ranks;
@@ -231,10 +232,10 @@ std::ostream& operator<<(std::ostream& os, const MC_targets& targets)
     if (!is_fuzzy)
       is_fuzzy = Mpi::n_ranks() > 0;
   }
-  if (targets.max_stddev < std::numeric_limits<double>::max()) {
+  if (targets.max_rel_stddev < std::numeric_limits<double>::max()) {
     if (n_conditions > 0)
       os << " and ";
-    os << "std. dev. < " << targets.max_stddev;
+    os << "rel. std. dev. < " << targets.max_rel_stddev;
     ++n_conditions;
     if (!is_fuzzy)
       is_fuzzy = Mpi::n_ranks() > 0;

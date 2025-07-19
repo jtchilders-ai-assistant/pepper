@@ -651,7 +651,7 @@ MC_result Generator::generate_batches()
           mc_targets.n_min_batches, static_cast<long>(std::ceil(n_batches)));
       mc_targets.n_min_nonzero = 0;
     }
-    if (mc_targets.max_stddev < std::numeric_limits<double>::max()) {
+    if (mc_targets.max_rel_stddev < std::numeric_limits<double>::max()) {
       ERROR("Using a maximum error target is not supported when writing out ",
             event_writer->format(), " events.");
     }
