@@ -308,25 +308,28 @@ void Generator::report_run_statistics(
             kish / result.n_nonzero * 100.0, " %)");
   }
 
-  const double elapsed_s {progress_observer.elapsed_s()};
-  {
-    // Calculating n_events can easily result in an integer overflow.
-    // Therefore, we immediately cast to double.
-    const double n_events {static_cast<double>(stepper.current) *
-                           evt.h.batch_size};
-    const double elapsed_s_per_event {elapsed_s / n_events};
-    INFO(" -> Time per weighted event: ", elapsed_s_per_event, "s (",
-         3600.0 / elapsed_s_per_event, " events per hour)");
-  }
-  if (proc.unweighter().enabled()) {
-    const double n_events {static_cast<double>(result.n_nonzero)};
-    if (n_events == 0) {
-      INFO(" -> Time per unweighted event: Unknown (no unweighted events generated)");
-    }
-    else {
+  if (Msg::verbosity >= Msg::Verbosity::info) {
+    const double elapsed_s {progress_observer.elapsed_s()};
+    {
+      // Calculating n_events can easily result in an integer overflow.
+      // Therefore, we immediately cast to double.
+      const double n_events {static_cast<double>(stepper.current) *
+                             evt.h.batch_size};
       const double elapsed_s_per_event {elapsed_s / n_events};
-      INFO(" -> Time per unweighted event: ", elapsed_s_per_event, "s (",
+      INFO(" -> Time per weighted event: ", elapsed_s_per_event, "s (",
            3600.0 / elapsed_s_per_event, " events per hour)");
+    }
+    if (proc.unweighter().enabled()) {
+      const double n_events {static_cast<double>(result.n_nonzero)};
+      if (n_events == 0) {
+        INFO(" -> Time per unweighted event: Unknown"
+             " (no unweighted events generated)");
+      }
+      else {
+        const double elapsed_s_per_event {elapsed_s / n_events};
+        INFO(" -> Time per unweighted event: ", elapsed_s_per_event, "s (",
+             3600.0 / elapsed_s_per_event, " events per hour)");
+      }
     }
   }
 }
