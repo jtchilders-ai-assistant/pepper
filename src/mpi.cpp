@@ -9,6 +9,7 @@
 #include <cassert>
 #include <climits>
 #include <cstdint>
+#include <ostream>
 
 #if CHILI_ENABLE_MPI
 #include "compiler_warning_macros.h"

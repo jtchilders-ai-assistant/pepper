@@ -11,6 +11,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdlib>
+#include <iosfwd>
 #include <vector>
 
 #if MPI_FOUND
