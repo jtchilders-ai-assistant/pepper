@@ -341,9 +341,14 @@ void Generator::optimise_event_generation()
   VERBOSE("");
   STATUS("Optimise event sampling ...");
 
+  const int batch_size {evt.h.batch_size};
+  if (batch_size < 1) {
+    ERROR("Optimisation can not be done with batch size < 1.");
+    std::exit(-1);
+  }
+
   proc.start_optimisation();
 
-  const int batch_size {evt.h.batch_size};
   double n_nonzero_min {ps_settings.optimisation.n_nonzero_min};
   n_nonzero_min = rescaled_n_nonzero_min(n_nonzero_min);
 
@@ -453,10 +458,15 @@ void Generator::setup_and_optimise_event_unweighting()
   VERBOSE("");
   STATUS("Optimise event unweighting ...");
 
+  const int batch_size {evt.h.batch_size};
+  if (batch_size < 1) {
+    ERROR("Optimisation can not be done with batch size < 1.");
+    std::exit(-1);
+  }
+
   Process_integrator integrator{proc, diagnostic_output_enabled};
   integrator.start();
 
-  const int batch_size {evt.h.batch_size};
   double n_nonzero_min {ps_settings.integration.n_nonzero_min};
   n_nonzero_min = rescaled_n_nonzero_min(n_nonzero_min);
 
