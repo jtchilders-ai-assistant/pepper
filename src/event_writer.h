@@ -50,7 +50,7 @@ public:
   // writers that can account for n_trials independently of non-zero events.
   virtual bool wants_zero_batches() const { return false; };
 
-  // Some writer might want a purely n_batches based event generation target.
+  // Some writers might want a purely n_batches based event generation target.
   // E.g. because they do a collective write-out via MPI, and a target
   // that depends on some other target (e.g. the Monte-Carlo error)
   // would potentially lead to synchronisation errors.
