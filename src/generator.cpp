@@ -48,36 +48,56 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
 void Generator::initialise_event_output(const Settings& s, const SM_parameters& sm)
 {
   event_writer = create_event_writer(s, sm);
-  if (event_writer) {
-    if (event_writer->prints_leading_colour_information())
-      evt.add_required_nonzero_event_data_components(
-          Event_data_component::leading_colour_configuration);
-    if (event_writer->prints_random_number_information()) {
-      if (Kokkos::device_id() != -1) {
-        if (!s.unweighting_disabled) {
-          ERROR("Random number output is not yet supported for unweighted "
-                "event generation on CUDA devices.");
-          std::exit(1);
-        }
+  if (!event_writer)
+    return;
+
+  if (event_writer->prints_leading_colour_information())
+    evt.add_required_nonzero_event_data_components(
+        Event_data_component::leading_colour_configuration);
+  if (event_writer->prints_random_number_information()) {
+    if (Kokkos::device_id() != -1) {
+      if (!s.unweighting_disabled) {
+        ERROR("Random number output is not yet supported for unweighted "
+              "event generation on CUDA devices.");
+        std::exit(1);
       }
-#if HELICITY_BLOCK_SIZE > 1
-      if (s.helicity_settings.treatment == Helicity_treatment::sampled &&
-          s.batch_size > 1) {
-        WARN("Random number output is enabled, but event batch size (= ",
-             s.batch_size, ") > 1. Blocks of ", HELICITY_BLOCK_SIZE,
-             " will share the same random number used for helicity sampling."
-             " If you need uncorrelated helicity sampling,"
-             " then the event batch size must be set to 1."
-             " Please contact the authors for additional information.");
-      }
-#endif
-      evt.add_required_nonzero_event_data_components(
-          Event_data_component::random_numbers);
     }
-    // TODO: move event-generation initialisation into a separate function
-    mc_targets.should_finish_with_nonzero_batch =
-        !(event_writer->prints_zero_events() ||
-          event_writer->wants_zero_batches());
+#if HELICITY_BLOCK_SIZE > 1
+    if (s.helicity_settings.treatment == Helicity_treatment::sampled &&
+        s.batch_size > 1) {
+      WARN("Random number output is enabled, but event batch size (= ",
+           s.batch_size, ") > 1. Blocks of ", HELICITY_BLOCK_SIZE,
+           " will share the same random number used for helicity sampling."
+           " If you need uncorrelated helicity sampling,"
+           " then the event batch size must be set to 1."
+           " Please contact the authors for additional information.");
+    }
+#endif
+    evt.add_required_nonzero_event_data_components(
+        Event_data_component::random_numbers);
+  }
+  mc_targets.should_finish_with_nonzero_batch =
+      !(event_writer->prints_zero_events() ||
+        event_writer->wants_zero_batches());
+  if (event_writer->wants_n_batches_based_mc_target()) {
+    if (mc_targets.n_min_nonzero > 0) {
+      INFO("Adjusting event generation target because writing ",
+           event_writer->format(), " events requires a fixed no. of batches");
+      INFO(" -> Original target: ", mc_targets);
+      // estimate no. of weighted events needed
+      const double n_trials {static_cast<double>(mc_targets.n_min_nonzero) /
+                             proc.survey_data.expected_efficiency};
+      const double n_batches {n_trials / s.batch_size};
+      mc_targets.n_min_batches = std::max(
+          mc_targets.n_min_batches, static_cast<long>(std::ceil(n_batches)));
+      mc_targets.n_min_nonzero = 0;
+      INFO(" -> Adjusted target: ", mc_targets);
+    }
+    if (!std::isinf(mc_targets.max_rel_stddev)) {
+      ERROR("Using a maximum error target is not supported when writing out ",
+            event_writer->format(), " events.");
+      std::exit(-1);
+    }
   }
 }
 
@@ -640,24 +660,6 @@ MC_result Generator::generate_batches()
     STATUS("Skipping event generation: no events requested");
     Kokkos::Profiling::popRegion();
     return result;
-  }
-
-  // TODO: Move this somewhere else
-  if (event_writer && event_writer->wants_n_batches_based_mc_target()) {
-    VAR(mc_targets);
-    if (mc_targets.n_min_nonzero > 0) {
-      // estimate no. of weighted events needed
-      const double n_trials {static_cast<double>(mc_targets.n_min_nonzero) /
-                             proc.survey_data.expected_efficiency};
-      const double n_batches {n_trials / batch_size};
-      mc_targets.n_min_batches = std::max(
-          mc_targets.n_min_batches, static_cast<long>(std::ceil(n_batches)));
-      mc_targets.n_min_nonzero = 0;
-    }
-    if (!std::isinf(mc_targets.max_rel_stddev)) {
-      ERROR("Using a maximum error target is not supported when writing out ",
-            event_writer->format(), " events.");
-    }
   }
 
   VERBOSE();
