@@ -818,7 +818,7 @@ MC_result Generator::generate_batches()
 
   if (Mpi::n_ranks() > 1) {
     result.all_mpi_sum();
-    STATUS("Report event generation results for all nodes ...");
+    STATUS("Report event generation results for all MPI ranks ...");
     INFO(result);
   }
 
