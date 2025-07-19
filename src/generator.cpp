@@ -320,9 +320,14 @@ void Generator::report_run_statistics(
   }
   if (proc.unweighter().enabled()) {
     const double n_events {static_cast<double>(result.n_nonzero)};
-    const double elapsed_s_per_event {elapsed_s / n_events};
-    INFO(" -> Time per unweighted event: ", elapsed_s_per_event, "s (",
-         3600.0 / elapsed_s_per_event, " events per hour)");
+    if (n_events == 0) {
+      INFO(" -> Time per unweighted event: Unknown (no unweighted events generated)");
+    }
+    else {
+      const double elapsed_s_per_event {elapsed_s / n_events};
+      INFO(" -> Time per unweighted event: ", elapsed_s_per_event, "s (",
+           3600.0 / elapsed_s_per_event, " events per hour)");
+    }
   }
 }
 
