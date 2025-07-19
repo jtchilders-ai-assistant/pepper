@@ -65,7 +65,7 @@ void Mpi::print_configuration(std::ostream& os)
 {
   const int n_ranks {Mpi::n_ranks()};
   if (n_ranks > 1)
-    INFO("MPI configuration: ", n_ranks, " ranks");
+    os << "MPI configuration: " << n_ranks << " ranks\n";
 }
 
 int Mpi::rank()
