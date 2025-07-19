@@ -72,33 +72,9 @@ public:
   {
     if ((n_steps_done % print_interval) != 0)
       return;
-    // calculate remaining duration
-    const auto [elapsed, left] = estimator.elapsed_and_left(n_steps_done);
-    // remove last output (if we did not print something different,
-    // e.g. a warning, since that last output)
-    bool overwrite_last_print {should_update_existing_output &&
-                               last_print_id == Msg::print_counter};
-    if (overwrite_last_print &&
-        Msg::colourfulness != Msg::Colourfulness::never) {
-      print("\033[1A");
-      print("\033[2K");
-      print("\033[1A");
-      print("\033[2K");
-      print("\033[1A");
-      print("\033[2K");
-      print("\r");
-    }
-    // display current MC result
-    if (prints_step) {
-      if (std::isnan(estimator.n_steps_total))
-        INFO("Step ", n_steps_done, "/ Unknown: ", result);
-      else
-        INFO("Step ", n_steps_done, "/", estimator.n_steps_total, ": ", result);
-    }
-    else {
-      INFO(result);
-    }
+    print_result_and_step(result, n_steps_done);
     // display elapsed and estimated remaining time
+    const auto [elapsed, left] = estimator.elapsed_and_left(n_steps_done);
     if (left == Unknown_duration)
       INFO(elapsed, " elapsed, unknown left");
     else if (left == Time_unit {0})
@@ -113,9 +89,26 @@ public:
 
   void print_final_info(const MC_result& result, int n_steps_done)
   {
-    // TODO: reduce duplication with print_info
-    // remove last output (if we did not print something different,
-    // e.g. a warning, since that last output)
+    print_result_and_step(result, n_steps_done);
+    // display elapsed time
+    INFO(estimator.elapsed(), " elapsed");
+    last_print_id = Msg::print_counter;
+  }
+
+  Time_unit elapsed() const { return estimator.elapsed(); }
+
+  double elapsed_s() const
+  {
+    return std::chrono::duration<double>(elapsed()).count();
+  }
+
+  void reset() { estimator.reset(); }
+
+private:
+  void print_result_and_step(const MC_result& result, int n_steps_done)
+  {
+    // Remove last output (if we did not print something different,
+    // e.g. a warning, since that last output).
     bool overwrite_last_print {should_update_existing_output &&
                                last_print_id == Msg::print_counter};
     if (overwrite_last_print &&
@@ -138,20 +131,7 @@ public:
     else {
       INFO(result);
     }
-    INFO(estimator.elapsed(), " elapsed");
-    last_print_id = Msg::print_counter;
   }
-
-  Time_unit elapsed() const { return estimator.elapsed(); }
-
-  double elapsed_s() const
-  {
-    return std::chrono::duration<double>(elapsed()).count();
-  }
-
-  void reset() { estimator.reset(); }
-
-private:
   Estimator estimator;
   int print_interval {1};
   unsigned long long last_print_id {
