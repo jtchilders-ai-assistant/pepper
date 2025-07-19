@@ -97,6 +97,8 @@ struct MC_targets {
     return (n_min_batches <= 0 && n_min_nonzero <= 0 &&
             std::isinf(max_rel_stddev));
   }
+  void replace_n_min_nonzero_with_n_min_batches_target(
+      double expected_n_nonzero_per_batch);
   friend std::ostream& operator<<(std::ostream& os, const MC_targets&);
 
 private:

@@ -79,26 +79,6 @@ void Generator::initialise_event_output(const Settings& s, const SM_parameters& 
   mc_targets.should_finish_with_nonzero_batch =
       !(event_writer->prints_zero_events() ||
         event_writer->wants_zero_batches());
-  if (event_writer->wants_n_batches_based_mc_target()) {
-    if (mc_targets.n_min_nonzero > 0) {
-      INFO("Adjusting event generation target because writing ",
-           event_writer->format(), " events requires a fixed no. of batches");
-      INFO(" -> Original target: ", mc_targets);
-      // estimate no. of weighted events needed
-      const double n_trials {static_cast<double>(mc_targets.n_min_nonzero) /
-                             proc.survey_data.expected_efficiency};
-      const double n_batches {n_trials / s.batch_size};
-      mc_targets.n_min_batches = std::max(
-          mc_targets.n_min_batches, static_cast<long>(std::ceil(n_batches)));
-      mc_targets.n_min_nonzero = 0;
-      INFO(" -> Adjusted target: ", mc_targets);
-    }
-    if (!std::isinf(mc_targets.max_rel_stddev)) {
-      ERROR("Using a maximum error target is not supported when writing out ",
-            event_writer->format(), " events.");
-      std::exit(-1);
-    }
-  }
 }
 
 Generator::~Generator()
@@ -655,6 +635,7 @@ MC_result Generator::generate_batches()
     return result;
   }
 
+  ensure_mc_targets_compatibility();
   if (mc_targets.are_trivial()) {
     VERBOSE();
     STATUS("Skipping event generation: no events requested");
@@ -1023,6 +1004,30 @@ double Generator::me2(const std::vector<Pepper::Random_number_sets>& sets,
 
   evt.pull_weights_from_device();
   return evt.h.me2(0) * evt.h.w(0);
+}
+
+void Generator::ensure_mc_targets_compatibility()
+{
+  if (!event_writer)
+    return;
+
+  if (!event_writer->wants_n_batches_based_mc_target())
+    return;
+
+  if (mc_targets.n_min_nonzero > 0) {
+    INFO("Adjusting event generation target because writing ",
+         event_writer->format(), " events requires a fixed no. of batches");
+    INFO(" -> Original target: ", mc_targets);
+    mc_targets.replace_n_min_nonzero_with_n_min_batches_target(
+        proc.survey_data.expected_efficiency * evt.h.batch_size);
+    INFO(" -> Adjusted target: ", mc_targets);
+  }
+
+  if (!std::isinf(mc_targets.max_rel_stddev)) {
+    ERROR("Using a maximum error target is not supported when writing out ",
+          event_writer->format(), " events.");
+    std::exit(-1);
+  }
 }
 
 void Generator::evaluate_points(Event_handle& _evt)

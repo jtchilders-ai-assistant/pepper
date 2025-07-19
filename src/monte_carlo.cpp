@@ -202,6 +202,17 @@ int MC_targets::estimate_n_batches(int batch, bool last_batch_was_zero,
   return std::ceil(estimate / Mpi::n_ranks());
 }
 
+void MC_targets::replace_n_min_nonzero_with_n_min_batches_target(
+    double expected_n_nonzero_per_batch)
+{
+  // Estimate number of trials needed
+  const double n_batches {static_cast<double>(n_min_nonzero) /
+                         expected_n_nonzero_per_batch};
+  n_min_batches = std::max(
+      n_min_batches, static_cast<long>(std::ceil(n_batches)));
+  n_min_nonzero = 0;
+}
+
 void MC_targets::scale_comparison_data_for_mpi(int& batch, long& n_nonzero,
                                                double& stddev)
 {
