@@ -181,13 +181,13 @@ int MC_targets::estimate_n_batches(int batch, bool last_batch_was_zero,
     const double n_nonzero_estimate {
         batch /
         (static_cast<double>(n_nonzero) / static_cast<double>(n_min_nonzero))};
-    estimate = std::max(estimate, std::ceil(n_nonzero_estimate));
+    estimate = std::max(estimate, n_nonzero_estimate);
   }
 
   if (max_rel_stddev < std::numeric_limits<double>::max()) {
     const double stddev_estimate {batch /
                                   (square(max_rel_stddev / (stddev / mean)))};
-    estimate = std::max(estimate, std::ceil(stddev_estimate));
+    estimate = std::max(estimate, stddev_estimate);
   }
 
   if (last_batch_was_zero && should_finish_with_nonzero_batch) {
@@ -196,10 +196,10 @@ int MC_targets::estimate_n_batches(int batch, bool last_batch_was_zero,
     const double p_allzero =
         std::pow(p_onezero, static_cast<double>(result.n_trials) / batch);
     const double nonzero_batch_estimate {1.0 / (1.0 - p_allzero)};
-    estimate = std::max(estimate, std::ceil(nonzero_batch_estimate));
+    estimate = std::max(estimate, nonzero_batch_estimate);
   }
 
-  return static_cast<int>(estimate);
+  return std::ceil(estimate / Mpi::n_ranks());
 }
 
 void MC_targets::scale_comparison_data_for_mpi(int& batch, long& n_nonzero,
