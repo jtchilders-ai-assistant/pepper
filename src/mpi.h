@@ -28,6 +28,7 @@ PEPPER_SUPPRESS_WARNINGS_POP
 
 namespace Mpi {
 void initialise_and_register_finalise();
+void print_configuration(std::ostream&);
 
 // there is one "main" rank, all other ranks are called "workers"
 constexpr int main_rank {0};

@@ -37,4 +37,24 @@ void initialise_and_register_finalise(const Settings& s, int& argc, char* argv[]
   }
 }
 
+void print_configuration(std::ostream& os)
+{
+  os << "Kokkos configuration:\n";
+  std::stringstream kokkos_config_stream;
+  Kokkos::DefaultExecutionSpace {}.print_configuration(kokkos_config_stream);
+  kokkos_config_stream.seekg(0, std::ios::beg);
+  std::string line;
+  while (std::getline(kokkos_config_stream, line)) {
+    // Ignore empty lines in the Kokkos output.
+    if (line.empty())
+      continue;
+    // Ignore a specific trailing empty section in the Kokkos output.
+    if (kokkos_config_stream.peek() == std::stringstream::traits_type::eof() &&
+        line == "Serial Runtime Configuration:") {
+      break;
+    }
+    os << " -> " << line << '\n';
+  }
+}
+
 } // namespace Pepper_kokkos

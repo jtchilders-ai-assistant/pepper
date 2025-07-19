@@ -60,6 +60,13 @@ void Mpi::initialise_and_register_finalise()
 #endif
 }
 
+void Mpi::print_configuration(std::ostream& os)
+{
+  const int n_ranks {Mpi::n_ranks()};
+  if (n_ranks > 1)
+    INFO("MPI configuration: ", n_ranks, " ranks");
+}
+
 int Mpi::rank()
 {
 #if MPI_FOUND
