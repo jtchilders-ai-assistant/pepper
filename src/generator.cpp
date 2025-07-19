@@ -48,37 +48,37 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
 void Generator::initialise_event_output(const Settings& s, const SM_parameters& sm)
 {
   event_writer = create_event_writer(s, sm);
-  if (event_writer) {
-    if (event_writer->prints_leading_colour_information())
-      evt.add_required_nonzero_event_data_components(
-          Event_data_component::leading_colour_configuration);
-    if (event_writer->prints_random_number_information()) {
-      if (Kokkos::device_id() != -1) {
-        if (!s.unweighting_disabled) {
-          ERROR("Random number output is not yet supported for unweighted "
-                "event generation on CUDA devices.");
-          std::exit(1);
-        }
+  if (!event_writer)
+    return;
+
+  if (event_writer->prints_leading_colour_information())
+    evt.add_required_nonzero_event_data_components(
+        Event_data_component::leading_colour_configuration);
+  if (event_writer->prints_random_number_information()) {
+    if (Kokkos::device_id() != -1) {
+      if (!s.unweighting_disabled) {
+        ERROR("Random number output is not yet supported for unweighted "
+              "event generation on CUDA devices.");
+        std::exit(1);
       }
-#if HELICITY_BLOCK_SIZE > 1
-      if (s.helicity_settings.treatment == Helicity_treatment::sampled &&
-          s.batch_size > 1) {
-        WARN("Random number output is enabled, but event batch size (= ",
-             s.batch_size, ") > 1. Blocks of ", HELICITY_BLOCK_SIZE,
-             " will share the same random number used for helicity sampling."
-             " If you need uncorrelated helicity sampling,"
-             " then the event batch size must be set to 1."
-             " Please contact the authors for additional information.");
-      }
-#endif
-      evt.add_required_nonzero_event_data_components(
-          Event_data_component::random_numbers);
     }
-    // TODO: move event-generation initialisation into a separate function
-    mc_targets.should_finish_with_nonzero_batch =
-        !(event_writer->prints_zero_events() ||
-          event_writer->wants_zero_batches());
+#if HELICITY_BLOCK_SIZE > 1
+    if (s.helicity_settings.treatment == Helicity_treatment::sampled &&
+        s.batch_size > 1) {
+      WARN("Random number output is enabled, but event batch size (= ",
+           s.batch_size, ") > 1. Blocks of ", HELICITY_BLOCK_SIZE,
+           " will share the same random number used for helicity sampling."
+           " If you need uncorrelated helicity sampling,"
+           " then the event batch size must be set to 1."
+           " Please contact the authors for additional information.");
+    }
+#endif
+    evt.add_required_nonzero_event_data_components(
+        Event_data_component::random_numbers);
   }
+  mc_targets.should_finish_with_nonzero_batch =
+      !(event_writer->prints_zero_events() ||
+        event_writer->wants_zero_batches());
 }
 
 Generator::~Generator()
@@ -240,7 +240,7 @@ void Generator::fill_random_numbers(Event_handle& _evt)
 #if !KOKKOS_LHAPDF_FOUND
   // In case the KOKKOS LHAPDF version is not used, we should fall back to
   // the CPU LHAPDF version
-  if (pdf_and_alpha_s.pdf_enabled()) {
+  if (Kokkos::device_id() != -1 && pdf_and_alpha_s.pdf_enabled()) {
     WARN_ONCE(
         "Pulling random numbers for flavour process selection from "
         "device due to missing device implementation. To avoid this, "
@@ -308,21 +308,29 @@ void Generator::report_run_statistics(
             kish / result.n_nonzero * 100.0, " %)");
   }
 
-  const double elapsed_s {progress_observer.elapsed_s()};
-  {
-    // Calculating n_events can easily result in an integer overflow.
-    // Therefore, we immediately cast to double.
-    const double n_events {static_cast<double>(stepper.current) *
-                           evt.h.batch_size};
-    const double elapsed_s_per_event {elapsed_s / n_events};
-    INFO(" -> Time per weighted event: ", elapsed_s_per_event, "s (",
-         3600.0 / elapsed_s_per_event, " events per hour)");
-  }
-  if (proc.unweighter().enabled()) {
-    const double n_events {static_cast<double>(result.n_nonzero)};
-    const double elapsed_s_per_event {elapsed_s / n_events};
-    INFO(" -> Time per unweighted event: ", elapsed_s_per_event, "s (",
-         3600.0 / elapsed_s_per_event, " events per hour)");
+  if (Msg::verbosity >= Msg::Verbosity::info) {
+    const double elapsed_s {progress_observer.elapsed_s()};
+    {
+      // Calculating n_events can easily result in an integer overflow.
+      // Therefore, we immediately cast to double.
+      const double n_events {static_cast<double>(stepper.current) *
+                             evt.h.batch_size};
+      const double elapsed_s_per_event {elapsed_s / n_events};
+      INFO(" -> Time per weighted event: ", elapsed_s_per_event, "s (",
+           3600.0 / elapsed_s_per_event, " events per hour)");
+    }
+    if (proc.unweighter().enabled()) {
+      const double n_events {static_cast<double>(result.n_nonzero)};
+      if (n_events == 0) {
+        INFO(" -> Time per unweighted event: Unknown"
+             " (no unweighted events generated)");
+      }
+      else {
+        const double elapsed_s_per_event {elapsed_s / n_events};
+        INFO(" -> Time per unweighted event: ", elapsed_s_per_event, "s (",
+             3600.0 / elapsed_s_per_event, " events per hour)");
+      }
+    }
   }
 }
 
@@ -336,9 +344,14 @@ void Generator::optimise_event_generation()
   VERBOSE("");
   STATUS("Optimise event sampling ...");
 
+  const int batch_size {evt.h.batch_size};
+  if (batch_size < 1) {
+    ERROR("Optimisation can not be done with batch size < 1.");
+    std::exit(-1);
+  }
+
   proc.start_optimisation();
 
-  const int batch_size {evt.h.batch_size};
   double n_nonzero_min {ps_settings.optimisation.n_nonzero_min};
   n_nonzero_min = rescaled_n_nonzero_min(n_nonzero_min);
 
@@ -448,10 +461,15 @@ void Generator::setup_and_optimise_event_unweighting()
   VERBOSE("");
   STATUS("Optimise event unweighting ...");
 
+  const int batch_size {evt.h.batch_size};
+  if (batch_size < 1) {
+    ERROR("Optimisation can not be done with batch size < 1.");
+    std::exit(-1);
+  }
+
   Process_integrator integrator{proc, diagnostic_output_enabled};
   integrator.start();
 
-  const int batch_size {evt.h.batch_size};
   double n_nonzero_min {ps_settings.integration.n_nonzero_min};
   n_nonzero_min = rescaled_n_nonzero_min(n_nonzero_min);
 
@@ -617,6 +635,7 @@ MC_result Generator::generate_batches()
     return result;
   }
 
+  ensure_mc_targets_compatibility();
   if (mc_targets.are_trivial()) {
     VERBOSE();
     STATUS("Skipping event generation: no events requested");
@@ -646,7 +665,8 @@ MC_result Generator::generate_batches()
     if (stepper.current > 0) {
       progress_observer.print_info(
           result, stepper.current,
-          stepper.targets.estimate_n_batches(stepper.current, result));
+          stepper.targets.estimate_n_batches(
+              stepper.current, stepper.did_continue_due_to_zero_batch, result));
       if (stepper.did_continue_due_to_zero_batch)
         VERBOSE(
             "Last batch was zero. ",
@@ -777,13 +797,14 @@ MC_result Generator::generate_batches()
     }
     Kokkos::Profiling::popRegion(); // end batch_N
   }
+  progress_observer.print_final_info(result, stepper.current);
   Kokkos::Profiling::popRegion(); // end batch_loop
 
   Kokkos::Profiling::pushRegion("batch-finalize");
 
   if (Mpi::n_ranks() > 1) {
     result.all_mpi_sum();
-    STATUS("Report event generation results for all nodes ...");
+    STATUS("Report event generation results for all MPI ranks ...");
     INFO(result);
   }
 
@@ -983,6 +1004,30 @@ double Generator::me2(const std::vector<Pepper::Random_number_sets>& sets,
 
   evt.pull_weights_from_device();
   return evt.h.me2(0) * evt.h.w(0);
+}
+
+void Generator::ensure_mc_targets_compatibility()
+{
+  if (!event_writer)
+    return;
+
+  if (!event_writer->wants_n_batches_based_mc_target())
+    return;
+
+  if (mc_targets.n_min_nonzero > 0) {
+    INFO("Adjusting event generation target because writing ",
+         event_writer->format(), " events requires a fixed no. of batches");
+    INFO(" -> Original target: ", mc_targets);
+    mc_targets.replace_n_min_nonzero_with_n_min_batches_target(
+        proc.survey_data.expected_efficiency * evt.h.batch_size);
+    INFO(" -> Adjusted target: ", mc_targets);
+  }
+
+  if (!std::isinf(mc_targets.max_rel_stddev)) {
+    ERROR("Using a maximum error target is not supported when writing out ",
+          event_writer->format(), " events.");
+    std::exit(-1);
+  }
 }
 
 void Generator::evaluate_points(Event_handle& _evt)

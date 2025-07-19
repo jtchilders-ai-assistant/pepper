@@ -37,6 +37,22 @@ Event_output_format detect_event_output_format(const std::string& filepath)
                                "(or `.debug` for debugging purposes)."};
 }
 
+std::ostream& operator<<(std::ostream& os, Event_output_format f)
+{
+  switch (f) {
+  case Event_output_format::none:
+    return os << "None";
+  case Event_output_format::debug:
+    return os << "Debug";
+  case Event_output_format::hepmc3:
+    return os << "HepMC3";
+  case Event_output_format::lhef:
+    return os << "LHEF";
+  case Event_output_format::hdf5:
+    return os << "HDF5";
+  }
+}
+
 std::unique_ptr<Event_writer> create_event_writer(const Settings& s,
                                                   const SM_parameters& sm)
 {

@@ -13,6 +13,7 @@ struct Settings;
 namespace Pepper_kokkos {
 
 void initialise_and_register_finalise(const Settings&, int& argc, char* argv[]);
+void print_configuration(std::ostream&);
 
 } // namespace Pepper_kokkos
 

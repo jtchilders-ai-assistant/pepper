@@ -186,8 +186,7 @@ void Event_reader::validate_mc_targets(const MC_targets& mc_targets,
 
   // For some MC target criteria, we can not guarantee to meet them a priori,
   // so let's print a warning.
-  if (mc_targets.max_stddev < std::numeric_limits<double>::max()
-      || mc_targets.n_min_nonzero > 0) {
+  if (!std::isinf(mc_targets.max_rel_stddev) || mc_targets.n_min_nonzero > 0) {
     WARN("There is no guarantee that all of the defined Monte-Carlo targets",
          " (", mc_targets, ") can be met given the ", n_events,
          " in the event input file \"", _path, "\".");

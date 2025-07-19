@@ -9,6 +9,7 @@
 #include "print.h"
 #include "settings.h"
 #include <array>
+#include <limits>
 
 double MC_result::mean() const
 {
@@ -131,44 +132,98 @@ std::istream& operator>>(std::istream& os, MC_result::Raw_printer raw)
 MC_targets::MC_targets(const Settings& s) :
   n_min_batches {s.n_min_batches},
   n_min_nonzero {s.n_min_nonzero},
-  max_stddev {s.max_rel_stddev}
+  max_rel_stddev {s.max_rel_stddev}
 {
 }
 
-bool MC_targets::check(int batch, long n_nonzero, double stddev) const
+bool MC_targets::check(int batch, const MC_result& result) const
+{
+  long n_nonzero {result.n_nonzero};
+  double stddev {result.stddev()};
+  scale_comparison_data_for_mpi(batch, n_nonzero, stddev);
+
+  if (batch < n_min_batches)
+    return false;
+
+  if (n_nonzero < n_min_nonzero)
+    return false;
+
+  if (!std::isinf(max_rel_stddev)) {
+    const double mean {result.mean()};
+    if (mean == 0.0 || stddev / mean > max_rel_stddev)
+      return false;
+  }
+
+  return true;
+}
+
+int MC_targets::estimate_n_batches(int batch, bool last_batch_was_zero,
+                                   const MC_result& result) const
+{
+  if (n_min_nonzero > 0 && result.n_nonzero == 0)
+    return std::numeric_limits<int>::quiet_NaN();
+
+  const double mean {result.mean()};
+  if (std::isinf(max_rel_stddev) && mean == 0)
+    return std::numeric_limits<int>::quiet_NaN();
+
+  if (last_batch_was_zero && should_finish_with_nonzero_batch &&
+      result.n_trials == 0)
+    return std::numeric_limits<int>::quiet_NaN();
+
+  long n_nonzero {result.n_nonzero};
+  double stddev {result.stddev()};
+  scale_comparison_data_for_mpi(batch, n_nonzero, stddev);
+
+  double estimate {static_cast<double>(n_min_batches)};
+
+  if (n_min_nonzero > 0) {
+    const double n_nonzero_estimate {
+        batch /
+        (static_cast<double>(n_nonzero) / static_cast<double>(n_min_nonzero))};
+    estimate = std::max(estimate, n_nonzero_estimate);
+  }
+
+  if (std::isinf(max_rel_stddev)) {
+    const double stddev_estimate {batch /
+                                  (square(max_rel_stddev / (stddev / mean)))};
+    estimate = std::max(estimate, stddev_estimate);
+  }
+
+  if (last_batch_was_zero && should_finish_with_nonzero_batch) {
+    const double p_onezero = static_cast<double>(result.n_nonzero) /
+                             static_cast<double>(result.n_trials);
+    const double p_allzero =
+        std::pow(p_onezero, static_cast<double>(result.n_trials) / batch);
+    const double nonzero_batch_estimate {1.0 / (1.0 - p_allzero)};
+    estimate = std::max(estimate, nonzero_batch_estimate);
+  }
+
+  return std::ceil(estimate / Mpi::n_ranks());
+}
+
+void MC_targets::replace_n_min_nonzero_with_n_min_batches_target(
+    double expected_n_nonzero_per_batch)
+{
+  // Estimate number of trials needed
+  const double n_batches {static_cast<double>(n_min_nonzero) /
+                         expected_n_nonzero_per_batch};
+  n_min_batches = std::max(
+      n_min_batches, static_cast<long>(std::ceil(n_batches)));
+  n_min_nonzero = 0;
+}
+
+void MC_targets::scale_comparison_data_for_mpi(int& batch, long& n_nonzero,
+                                               double& stddev)
 {
   // Modify statistical criteria to take into account MPI parallelisation.
-  // Note that for n_nonzero and stddev we assume that the statistics
-  // are the same across all ranks, which is of course only an estimate.
+  // Note that for n_nonzero and for the relative standard deviation,
+  // we assume that the statistics are the same across all ranks,
+  // which is of course only an estimate.
   const int n_ranks {Mpi::n_ranks()};
   batch *= n_ranks;
   n_nonzero *= n_ranks;
   stddev /= std::sqrt(n_ranks);
-  return (batch >= n_min_batches && n_nonzero >= n_min_nonzero &&
-          stddev < max_stddev);
-};
-
-int MC_targets::estimate_n_batches(int batch, const MC_result& result) const
-{
-  // TODO: remove duplication with previous function's n_ranks handling
-  const int n_ranks {Mpi::n_ranks()};
-  batch *= n_ranks;
-  long n_nonzero = result.n_nonzero * n_ranks;
-  double stddev = result.stddev() / result.mean() / std::sqrt(n_ranks);
-
-  double estimate =
-      std::max((double)n_min_batches,
-               std::ceil(batch / ((double)n_nonzero / (double)n_min_nonzero)));
-  estimate =
-      std::max(estimate, std::ceil(batch / (square(max_stddev / stddev))));
-
-  if (should_finish_with_nonzero_batch) {
-    double p_onezero = (double)result.n_nonzero / (double)result.n_trials;
-    double p_allzero = std::pow(p_onezero, result.n_trials / batch);
-    estimate = std::max(estimate, 1.0 / (1.0 - p_allzero));
-  }
-
-  return static_cast<int>(estimate);
 }
 
 
@@ -188,10 +243,10 @@ std::ostream& operator<<(std::ostream& os, const MC_targets& targets)
     if (!is_fuzzy)
       is_fuzzy = Mpi::n_ranks() > 0;
   }
-  if (targets.max_stddev < std::numeric_limits<double>::max()) {
+  if (!std::isinf(targets.max_rel_stddev)) {
     if (n_conditions > 0)
       os << " and ";
-    os << "std. dev. < " << targets.max_stddev;
+    os << "rel. std. dev. < " << targets.max_rel_stddev;
     ++n_conditions;
     if (!is_fuzzy)
       is_fuzzy = Mpi::n_ranks() > 0;
@@ -205,14 +260,14 @@ std::ostream& operator<<(std::ostream& os, const MC_targets& targets)
 
 bool MC_batch_stepper::done(const MC_result& result) const
 {
-  return targets.check(current, result.n_nonzero,
-                       result.stddev() / result.mean());
+  return targets.check(current, result);
 }
 
 void MC_batch_stepper::next()
 {
   ++current;
-  if (targets.should_finish_with_nonzero_batch && n_zero_since_last_write > 0) {
+  if (targets.should_finish_with_nonzero_batch && n_zero_since_last_write > 0 &&
+      targets.n_min_batches == current) {
     targets.n_min_batches = current + 1;
     did_continue_due_to_zero_batch = true;
   }

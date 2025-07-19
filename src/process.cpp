@@ -424,6 +424,22 @@ void Process::stop_integration()
   survey_data.stop_integration();
   set_selection_weights_from_weight_maxima();
 
+  // Print verbose info about weight maxima and expected unweighting
+  // efficiencies.
+  // Also calculate the overall expected unweighting efficiency.
+  VERBOSE("Expected unweighting efficiencies per process:");
+  double overall_efficiency {0.0};
+  for (int i {0}; i < _n_procs; ++i) {
+    const auto& res_i = survey_data.partial_abs_results[i];
+    const double mean_weight_i = res_i.sum / res_i.n_nonzero;
+    VERBOSE(" -> ", procs[i].uid(), ": expected unweighting efficiency = ",
+            mean_weight_i / survey_data.partial_max_weights[i] * 100,
+            " %, w_max = ", survey_data.partial_max_weights[i]);
+    overall_efficiency += selection_weights[i] * mean_weight_i / survey_data.partial_max_weights[i];
+  }
+  survey_data.expected_efficiency =
+      survey_data.phasespace_efficiency * overall_efficiency;
+
   if (should_write_cached_results && Mpi::is_main_rank()) {
     fs::path unweighting_path {Paths::process_cache + "/event_unweighting"};
     std::ofstream file {unweighting_path.string()};
@@ -435,19 +451,6 @@ void Process::stop_integration()
       file << unweighters[i].w_max / sampling_factor(i) << '\n';
 
     write_selection_weights_to_stream(file);
-  }
-
-  // print verbose info about weight maxima und expected unweighting
-  // efficiencies
-  if (Msg::verbosity >= Msg::Verbosity::verbose) {
-    VERBOSE("Expected unweighting efficiencies per process:");
-    for (int i {0}; i < _n_procs; ++i) {
-      const auto res_i = survey_data.partial_abs_results[i];
-      const double mean_weight_i = res_i.sum / res_i.n_nonzero;
-      VERBOSE(" -> ", procs[i].uid(), ": expected unweighting efficiency = ",
-              mean_weight_i / survey_data.partial_max_weights[i] * 100,
-              " %, w_max = ", survey_data.partial_max_weights[i]);
-    }
   }
 
   integrating = false;

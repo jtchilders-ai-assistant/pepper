@@ -24,6 +24,11 @@ public:
               const SM_parameters&);
   ~Hdf5_writer() override;
 
+  Event_output_format format() const override
+  {
+    return Event_output_format::hdf5;
+  }
+
   void initialise(const Process&, const Pdf_and_alpha_s&) override;
   void finalise(const MC_result&) override;
 
@@ -44,6 +49,10 @@ public:
   {
     return true;
   }
+
+#if MPI_FOUND && H5_HAVE_PARALLEL
+  bool wants_n_batches_based_mc_target() const override;
+#endif
 
   bool prints_leading_colour_information() const override
   {

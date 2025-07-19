@@ -58,7 +58,7 @@ void Process_integrator::stop()
 
     // Find maximum weight from the histogram using the algorithm described
     // above, starting from the overflow bin ...
-    double w_max_from_histo {std::numeric_limits<double>::max()};
+    double w_max_from_histo {std::numeric_limits<double>::infinity()};
     double sum {h_i.axis(0).bin(h_i.size() - 2).lower() * h_i[h_i.size() - 2] *
                 mean_weight_i};
     if (sum > 0.0) {

@@ -93,7 +93,10 @@ private:
   void print_integration_info(double elapsed_s) const;
   double rescaled_n_nonzero_min(double n_nonzero_min) const;
 
-  // event-generation helpers
+  // Event-generation helpers
+  /// Must be called after warm-up, because the event generation efficiencies
+  /// must be known.
+  void ensure_mc_targets_compatibility();
   void evaluate_points(Event_handle&);
   void perform_colour_sum(Event_handle&, Helicity_configurations&);
   double prefactor() const;

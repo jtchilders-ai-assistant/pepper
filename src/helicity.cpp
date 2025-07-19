@@ -4,6 +4,7 @@
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "helicity.h"
+#include <iostream>
 
 std::ostream& operator<<(std::ostream& os, Helicity h)
 {

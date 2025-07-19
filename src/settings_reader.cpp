@@ -370,7 +370,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
               ignore_stddev = (s.max_rel_stddev == 0.0);
             }
             if (ignore_stddev)
-              s.max_rel_stddev = std::numeric_limits<double>::max();
+              s.max_rel_stddev = std::numeric_limits<double>::infinity();
           }
           else if (key == "verbosity")
             s.msg_verbosity = Msg::to_verbosity(value);

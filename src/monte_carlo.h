@@ -6,6 +6,7 @@
 #ifndef PEPPER_MONTE_CARLO_H
 #define PEPPER_MONTE_CARLO_H
 
+#include <cmath>
 #include <limits>
 #include <iostream>
 
@@ -85,17 +86,24 @@ struct MC_targets {
   MC_targets(const Settings&);
   long n_min_batches {0};
   long n_min_nonzero {0};
-  double max_stddev {std::numeric_limits<double>::max()};
+  double max_rel_stddev {std::numeric_limits<double>::infinity()};
 
   bool should_finish_with_nonzero_batch {false};
-  bool check(int batch, long n_nonzero, double stddev) const;
-  int estimate_n_batches(int batch, const MC_result&) const;
+  bool check(int batch, const MC_result&) const;
+  int estimate_n_batches(int batch, bool last_batch_was_zero,
+                         const MC_result&) const;
   bool are_trivial() const
   {
     return (n_min_batches <= 0 && n_min_nonzero <= 0 &&
-            max_stddev == std::numeric_limits<double>::max());
+            std::isinf(max_rel_stddev));
   }
+  void replace_n_min_nonzero_with_n_min_batches_target(
+      double expected_n_nonzero_per_batch);
   friend std::ostream& operator<<(std::ostream& os, const MC_targets&);
+
+private:
+  static void scale_comparison_data_for_mpi(int& batch, long& n_nonzero,
+                                            double& stddev);
 };
 
 struct MC_batch_stepper {

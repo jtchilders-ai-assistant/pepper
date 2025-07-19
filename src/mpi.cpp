@@ -9,6 +9,7 @@
 #include <cassert>
 #include <climits>
 #include <cstdint>
+#include <ostream>
 
 #if CHILI_ENABLE_MPI
 #include "compiler_warning_macros.h"
@@ -58,6 +59,13 @@ void Mpi::initialise_and_register_finalise()
 #endif
   std::atexit(finalise);
 #endif
+}
+
+void Mpi::print_configuration(std::ostream& os)
+{
+  const int n_ranks {Mpi::n_ranks()};
+  if (n_ranks > 1)
+    os << "MPI configuration: " << n_ranks << " ranks\n";
 }
 
 int Mpi::rank()

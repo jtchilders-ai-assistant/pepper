@@ -11,6 +11,7 @@ set(PEPPER_TEST_SOURCES
   math.cpp
   permutations.cpp
   matrix_elements.cpp
+  process.cpp
   progress.cpp
   sm.cpp
   # helpers

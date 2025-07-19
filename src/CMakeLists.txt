@@ -1,3 +1,16 @@
+include(CheckCXXSourceRuns)
+
+check_cxx_source_runs([[
+  #include <cmath>
+  #include <limits>
+  int main() {
+    if (!std::numeric_limits<double>::has_infinity)
+      return 1;
+    double inf = std::numeric_limits<double>::infinity();
+    return std::isinf(inf) ? 0 : 1;
+  }
+]] HAVE_WORKING_STD_INFINITY)
+
 set(PEPPER_COMMON_TARGET_COMPILE_FEATURES
   cxx_std_17
 )
