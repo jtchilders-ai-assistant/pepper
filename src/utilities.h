@@ -74,7 +74,8 @@ bool contains_extension_separator(const std::string&);
 // check if any "__" or "->" separator is present
 bool contains_flavour_in_out_separator(const std::string&);
 
-// transform to lower case (in place)
+// transform to lower case
 std::string to_lowercase(std::string);
+std::string to_lowercase(std::string_view);
 
 #endif

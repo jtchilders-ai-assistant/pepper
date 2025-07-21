@@ -19,7 +19,7 @@ public:
 };
 
 std::unique_ptr<Phase_space_manipulator>
-create_phase_space_manipulator(const std::string& spec);
+create_phase_space_manipulator(std::string_view spec);
 
 class Zpt_phase_space_biaser : public Phase_space_manipulator {
 public:
