@@ -18,12 +18,6 @@ set(PEPPER_TEST_SOURCES
   phase_space_points.h
   )
 
-if (VCL_ENABLED)
-  set(PEPPER_TEST_SOURCES ${PEPPER_TEST_SOURCES}
-    vcl.cpp
-  )
-endif()
-
 if (HDF5_FOUND)
   set(PEPPER_TEST_SOURCES ${PEPPER_TEST_SOURCES}
     labels.cpp

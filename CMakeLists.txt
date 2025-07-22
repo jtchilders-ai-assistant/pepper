@@ -17,7 +17,6 @@ option(PEPPER_HDF5_DISABLED   "Disables HDF5 support."           FALSE)
 option(PEPPER_MPI_DISABLED    "Disables MPI support."            FALSE)
 option(PEPPER_Chili_DISABLED  "Disables external Chili support." FALSE)
 option(PEPPER_LHAPDF_DISABLED "Disables LHAPDF support."         FALSE)
-option(PEPPER_VCL_DISABLED    "Disables VCL support."            FALSE)
 
 # options to disable optional targets
 option(PEPPER_DOCUMENTATION_DISABLED "Disables all documentation."      FALSE)
@@ -83,7 +82,6 @@ include(CMake/EnableExternalChili.cmake)
 include(CMake/EnableCppCheck.cmake)
 include(CMake/EnableCppTidy.cmake)
 include(CMake/EnableLHAPDF.cmake)
-include(CMake/EnableVCL.cmake)
 
 include_directories(.)
 include_directories(BEFORE SYSTEM src/boost)
