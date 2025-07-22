@@ -89,7 +89,6 @@ pages:
       cmake -S . -B build
       -DCMAKE_BUILD_TYPE=Release
       -DCMAKE_INSTALL_PREFIX="$Pepper_ROOT"
-      -DPEPPER_VCL_DISABLED=1
       $EXTRA_FLAGS $COVERAGE
     - cmake --build build -j 3 --target install
     - >

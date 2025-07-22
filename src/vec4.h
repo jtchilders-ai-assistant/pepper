@@ -9,24 +9,12 @@
 #include "pepper/config.h"
 #include "pepper/vec4.h"
 
-#if VCL_ENABLED
-
-#include "vcl_vec4.h"
-using Vec4 = Vcl_vec4;
-
-#else
-
-struct Scl_vec4;
-using Vec4 = Scl_vec4;
-
-#endif
-
 #include "vec3.h"
 #include <array>
 #include <cmath>
 #include <ostream>
 
-struct Scl_vec4 : std::array<double, 4> {
+struct Vec4 : std::array<double, 4> {
   KOKKOS_INLINE_FUNCTION 
   Vec3 vec3() const { return {(*this)[1], (*this)[2], (*this)[3]}; }
 
@@ -35,10 +23,10 @@ struct Scl_vec4 : std::array<double, 4> {
     return {(*this)[0], (*this)[1], (*this)[2], (*this)[3]};
   }
 
-  KOKKOS_INLINE_FUNCTION Scl_vec4(const Pepper::Vec4& v)
+  KOKKOS_INLINE_FUNCTION Vec4(const Pepper::Vec4& v)
       : std::array<double, 4> {v[0], v[1], v[2], v[3]} {};
-  KOKKOS_INLINE_FUNCTION Scl_vec4() : std::array<double, 4> {} {};
-  KOKKOS_INLINE_FUNCTION Scl_vec4(double e, double px, double py, double pz) {
+  KOKKOS_INLINE_FUNCTION Vec4() : std::array<double, 4> {} {};
+  KOKKOS_INLINE_FUNCTION Vec4(double e, double px, double py, double pz) {
     (*this)[0] = e;(*this)[1]=px;(*this)[2]=py;(*this)[3]=pz;
   };
   // NOTE: The following signed_abs member function is not physical, but can be
@@ -95,47 +83,47 @@ struct Scl_vec4 : std::array<double, 4> {
   }
 
   KOKKOS_INLINE_FUNCTION
-  Scl_vec4 operator-() const
+  Vec4 operator-() const
   {
     return {-(*this)[0], -(*this)[1], -(*this)[2], -(*this)[3]};
   }
   KOKKOS_INLINE_FUNCTION 
-  Scl_vec4& operator+=(const Scl_vec4& rhs)
+  Vec4& operator+=(const Vec4& rhs)
   {
     for (int i {0}; i < 4; ++i)
       (*this)[i] += rhs[i];
     return *this;
   }
   KOKKOS_INLINE_FUNCTION 
-  Scl_vec4& operator-=(const Scl_vec4& rhs)
+  Vec4& operator-=(const Vec4& rhs)
   {
     for (int i {0}; i < 4; ++i)
       (*this)[i] -= rhs[i];
     return *this;
   }
   KOKKOS_INLINE_FUNCTION 
-  Scl_vec4& operator*=(double rhs)
+  Vec4& operator*=(double rhs)
   {
     for (int i {0}; i < 4; ++i)
       (*this)[i] *= rhs;
     return *this;
   }
   KOKKOS_INLINE_FUNCTION 
-  friend Scl_vec4 operator*(Scl_vec4 lhs, double rhs) { return lhs *= rhs; }
+  friend Vec4 operator*(Vec4 lhs, double rhs) { return lhs *= rhs; }
   KOKKOS_INLINE_FUNCTION 
-  friend Scl_vec4 operator*(double lhs, Scl_vec4 rhs) { return rhs *= lhs; }
+  friend Vec4 operator*(double lhs, Vec4 rhs) { return rhs *= lhs; }
   KOKKOS_INLINE_FUNCTION 
-  friend Scl_vec4 operator+(Scl_vec4 lhs, const Scl_vec4& rhs) { return lhs += rhs; }
+  friend Vec4 operator+(Vec4 lhs, const Vec4& rhs) { return lhs += rhs; }
   KOKKOS_INLINE_FUNCTION 
-  friend Scl_vec4 operator-(Scl_vec4 lhs, const Scl_vec4& rhs) { return lhs -= rhs; }
+  friend Vec4 operator-(Vec4 lhs, const Vec4& rhs) { return lhs -= rhs; }
   KOKKOS_INLINE_FUNCTION 
-  friend double operator*(const Scl_vec4& lhs, const Scl_vec4& rhs)
+  friend double operator*(const Vec4& lhs, const Vec4& rhs)
   {
     return lhs[0] * rhs[0] - lhs[1] * rhs[1] - lhs[2] * rhs[2] -
            lhs[3] * rhs[3];
   };
 
-  friend std::ostream& operator<<(std::ostream& o, const Scl_vec4& v)
+  friend std::ostream& operator<<(std::ostream& o, const Vec4& v)
   {
     return o << "(" << v[0] << ", " << v[1] << ", " << v[2] << ", " << v[3] << ")";
   }

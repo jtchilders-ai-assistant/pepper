@@ -341,7 +341,6 @@ start_step "Pepper installation"
 		     -DCMAKE_INSTALL_PREFIX=local \
 		     -DCMAKE_BUILD_TYPE=$KOKKOS_BUILD \
 		     -DCMAKE_CXX_COMPILER=$CXX \
-		     -DPEPPER_VCL_DISABLED=1 \
 		     $EXTRA_FLAGS
    make -C build -j install
    

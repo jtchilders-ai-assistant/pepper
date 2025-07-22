@@ -13,4 +13,3 @@
 #cmakedefine01 KOKKOS_LHAPDF_FOUND
 
 #cmakedefine01 FORCE_HOST_RNG
-#cmakedefine01 VCL_ENABLED

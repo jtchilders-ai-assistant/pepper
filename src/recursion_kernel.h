@@ -331,7 +331,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_qgq_vertex_kernel(const event_data&
   const C j_minus {j.p_minus()};
   const C j_perp {j[1] + C(0,1) * j[2]};
   const C j_perp_star {j[1] - C(0,1) * j[2]};
-  Scl_cvec4 s_new;
+  CVec4 s_new;
   if (p > 0) {
     s_new[0] = s[2] * j_plus + s[3] * j_perp;
     s_new[1] = s[2] * j_perp_star + s[3] * j_minus;
@@ -372,7 +372,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_ffz_vertex_kernel(const event_data& evt, in
   const C u1v1 {u1 * v1};
   const C u0v1 {u0 * v1};
   const C u1v0 {u1 * v0};
-  Scl_cvec4 j;
+  CVec4 j;
   if (h1 == Helicity::plus) {
     // right-handed
     j[0] = u0v0 + u1v1;
@@ -416,7 +416,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_ffv_vertex_kernel(const event_data
   const C u1v1 {u1 * v1};
   const C u0v1 {u0 * v1};
   const C u1v0 {u1 * v0};
-  Scl_cvec4 j;
+  CVec4 j;
   if (h1 == Helicity::plus) {
     j[0] = u0v0 + u1v1;
     j[1] = u0v1 + u1v0;
@@ -459,7 +459,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_ffv_vertex_kernel(const event_data&
   const C u0v3 {u[0] * v[3]};
   const C u1v2 {u[1] * v[2]};
 
-  Scl_cvec4 j;
+  CVec4 j;
   j[0] = u3v1 + u2v0 + u0v2 + u1v3;
   j[1] = u2v1 + u3v0 + u0v3 + u1v2;
   j[2] = -C(0,1) * (u2v1 - u3v0 + u0v3 - u1v2);
@@ -596,7 +596,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_quark_propagator_kernel(const event
   const C p_perp {mom[1] + C(0,1) * mom[2]};
   const C p_perp_star {Complex::conj(p_perp)};
   CVec4 s {evt.internal_c(i, i1)};
-  Scl_cvec4 j;
+  CVec4 j;
   if (p > 0) {
     j[0] = s[2] * p_plus + s[3] * p_perp;
     j[1] = s[2] * p_perp_star + s[3] * p_minus;
