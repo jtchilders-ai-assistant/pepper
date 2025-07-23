@@ -110,6 +110,7 @@ struct Pyper::Impl {
     // Avoids copying from the me2 results to the output view
     evt_data.me2 = output_view;
 
+    gen->fill_random_numbers(gen->event_data());
     Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy_mom(
         0, phase_space_rand_numbers * batch_size);
     Kokkos::parallel_for(
@@ -133,7 +134,7 @@ struct Pyper::Impl {
 
     // Evaluation time is not included in the rng_timer
     timer.reset();
-    gen->generate_batches(1, true);
+    gen->generate_batches(1);
     gen_time += timer.elapsed();
   }
 
@@ -149,18 +150,17 @@ struct Pyper::Impl {
   double rng_time = 0.0;
 };
 
-// Constructor and destructor for Pyper
-//  Calls the Impl constructor
-//  Initializes rn_per_batch and data_batch_size
-
+// Pyper class definitions
 Pyper::Pyper(int& argc, char** argv)
     : pimpl {std::make_unique<Impl>(argc, argv)}
 {
   Event_handle& _evt = pimpl->gen->event_data();
 
   _batch_size = pimpl->settings.batch_size;
-  _rn_per_batch = _evt.device.n_phase_space_random_numbers * _batch_size +
-                  _evt.device.n_helicity_blocks;
+  _helicity_blocks = _evt.device.n_helicity_blocks;
+  _n_phase_space = _evt.device.n_phase_space_random_numbers;
+  _rn_per_batch = _n_phase_space * _batch_size + _helicity_blocks;
+  _rn_size = _evt.device._r.size();
 }
 
 Pyper::~Pyper() = default;
@@ -188,8 +188,11 @@ void Pyper::processRng(uintptr_t input_data_ptr, std::size_t input_data_size,
   pimpl->processRng(input_ptr, input_data_size, output_ptr, output_data_size);
 }
 
-void Pyper::finalize()
+uintptr_t Pyper::get_random_numbers_ptr()
 {
-  // call destructor
-  pimpl.reset();
+  _rn_size = pimpl->gen->event_data().device._r.size();
+  return reinterpret_cast<uintptr_t>(pimpl->gen->event_data().device._r.data());
 }
+
+void Pyper::finalize() { pimpl.reset(); }
+} // namespace Pepper

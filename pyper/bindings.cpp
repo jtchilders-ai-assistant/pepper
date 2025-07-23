@@ -32,7 +32,7 @@ Pyper* createSettings(std::vector<std::string> args) {
 }
 
 PYBIND11_MODULE(_core, m) {
-    m.doc() = "Python bindings for Pyper.h";
+    m.doc() = "Python bindings for python_interface.h";
 
     // Bind Pyper class
     py::class_<Pyper>(m, "Pyper")
@@ -42,5 +42,9 @@ PYBIND11_MODULE(_core, m) {
         .def("version", &Pyper::version)
         .def("random_numbers_per_batch", &Pyper::random_numbers_per_batch)
         .def("batch_size", &Pyper::batch_size)
+        .def("helicity_blocks", &Pyper::helicity_blocks)
+        .def("n_phase_space", &Pyper::n_phase_space)
+        .def("rn_size", &Pyper::rn_size)
+        .def("get_random_numbers_ptr", &Pyper::get_random_numbers_ptr)
         .def("finalize", &Pyper::finalize);
 }

@@ -563,7 +563,7 @@ void Generator::print_integration_info(double elapsed_s) const
 MC_result Generator::generate_batches(int n_batches)
 {
   Kokkos::Profiling::pushRegion(__func__);
-  if (n_batches==1) {
+  if (n_batches!=1) {
     reset_timing();
   }
 
@@ -599,7 +599,7 @@ MC_result Generator::generate_batches(int n_batches)
 
     event_reader.set_offset(b * static_cast<size_t>(batch_size));
 
-    if (n_batches==1) {
+    if (n_batches!=1) {
       fill_random_numbers(evt);
     }
 
