@@ -560,10 +560,10 @@ void Generator::print_integration_info(double elapsed_s) const
   Kokkos::Profiling::popRegion();
 }
 
-MC_result Generator::generate_batches(int n_batches, bool external_rn)
+MC_result Generator::generate_batches(int n_batches)
 {
   Kokkos::Profiling::pushRegion(__func__);
-  if (!external_rn) {
+  if (n_batches==1) {
     reset_timing();
   }
 
@@ -589,10 +589,8 @@ MC_result Generator::generate_batches(int n_batches, bool external_rn)
   if (event_writer)
     event_writer->initialise(proc, pdf_and_alpha_s);
 
-  if (!external_rn) {
-    rng.reset();
-    proc.ps_generator().reset_rng();
-  }
+  rng.reset();
+  proc.ps_generator().reset_rng();
 
   Kokkos::Profiling::pushRegion(std::string(__func__) + "::batch-loop");
   Progress::Event_generation_observer progress_observer {n_batches, 1.0};
@@ -601,7 +599,7 @@ MC_result Generator::generate_batches(int n_batches, bool external_rn)
 
     event_reader.set_offset(b * static_cast<size_t>(batch_size));
 
-    if (!external_rn) {
+    if (n_batches==1) {
       fill_random_numbers(evt);
     }
 
