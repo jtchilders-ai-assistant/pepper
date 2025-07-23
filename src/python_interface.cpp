@@ -95,7 +95,7 @@ struct Pyper::Impl {
     INFO("Please cite the references listed in \"pepper_citations.tex\".");
   }
 
-  void processRng(double* rans_ptr, std::size_t rns_data_size,
+  void process_batch(double* rans_ptr, std::size_t rns_data_size,
                   double* output_ptr, std::size_t output_data_size)
   {
     Timer timer;
@@ -174,7 +174,7 @@ Pyper::~Pyper() = default;
 
 std::string Pyper::version() { return Msg::version_string(); }
 
-void Pyper::processRng(uintptr_t input_data_ptr, std::size_t input_data_size,
+void Pyper::process_batch(uintptr_t input_data_ptr, std::size_t input_data_size,
                        uintptr_t output_data_ptr, std::size_t output_data_size)
 {
   double* input_ptr = reinterpret_cast<double*>(input_data_ptr);
@@ -195,7 +195,7 @@ void Pyper::processRng(uintptr_t input_data_ptr, std::size_t input_data_size,
   if (pimpl == nullptr) {
     throw std::runtime_error("Pyper instance has been finalized.");
   }
-  pimpl->processRng(input_ptr, input_data_size, output_ptr, output_data_size);
+  pimpl->process_batch(input_ptr, input_data_size, output_ptr, output_data_size);
 }
 
 uintptr_t Pyper::get_random_numbers_ptr()

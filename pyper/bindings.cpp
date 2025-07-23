@@ -38,7 +38,7 @@ PYBIND11_MODULE(_core, m) {
     py::class_<Pyper>(m, "Pyper")
         .def(py::init([](std::vector<std::string> args) {
             return createSettings(args);}))
-        .def("processRng", &Pyper::processRng)
+        .def("process_batch", &Pyper::process_batch)
         .def("version", &Pyper::version)
         .def("random_numbers_per_batch", &Pyper::random_numbers_per_batch)
         .def("batch_size", &Pyper::batch_size)

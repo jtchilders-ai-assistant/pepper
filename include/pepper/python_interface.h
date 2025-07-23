@@ -24,7 +24,7 @@ public:
   int rn_size() const { return _rn_size; }
 
   // Methods
-  void processRng(uintptr_t input_data_ptr, std::size_t input_data_size,
+  void process_batch(uintptr_t input_data_ptr, std::size_t input_data_size,
                   uintptr_t output_data_ptr, std::size_t output_data_size);
   uintptr_t get_random_numbers_ptr();
   void finalize();
