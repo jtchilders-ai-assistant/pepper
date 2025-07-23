@@ -152,8 +152,15 @@ struct Pyper::Impl {
 
 // Pyper class definitions
 Pyper::Pyper(int& argc, char** argv)
-    : pimpl {std::make_unique<Impl>(argc, argv)}
 {
+  int flag;
+  Mpi::check_initialized(flag);
+  if (flag) {
+    throw std::runtime_error(
+        "MPI is already initialized. Please exit session before creating a new one.");
+  }
+
+  pimpl = std::make_unique<Impl>(argc, argv);
   Event_handle& _evt = pimpl->gen->event_data();
 
   _batch_size = pimpl->settings.batch_size;
@@ -185,11 +192,17 @@ void Pyper::processRng(uintptr_t input_data_ptr, std::size_t input_data_size,
                              " != " + std::to_string(_batch_size));
   }
 
+  if (pimpl == nullptr) {
+    throw std::runtime_error("Pyper instance has been finalized.");
+  }
   pimpl->processRng(input_ptr, input_data_size, output_ptr, output_data_size);
 }
 
 uintptr_t Pyper::get_random_numbers_ptr()
 {
+  if (pimpl == nullptr) {
+    throw std::runtime_error("Pyper instance has been finalized.");
+  }
   _rn_size = pimpl->gen->event_data().device._r.size();
   return reinterpret_cast<uintptr_t>(pimpl->gen->event_data().device._r.data());
 }

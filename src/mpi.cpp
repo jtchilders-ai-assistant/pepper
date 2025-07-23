@@ -60,6 +60,13 @@ void Mpi::initialise_and_register_finalise()
 #endif
 }
 
+void Mpi::check_initialized(int &flag)
+{
+#if MPI_FOUND
+  MPI_Initialized(&flag);
+#endif
+}
+
 int Mpi::rank()
 {
 #if MPI_FOUND
