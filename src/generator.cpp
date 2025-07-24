@@ -772,27 +772,6 @@ MC_result Generator::generate_batches(int n_batches)
   return result;
 }
 
-// TODO: rename calculate me2
-// should replicate generate_batches
-// no event writing
-void Generator::external_batch() {
-    proc.reset_me2(evt);
-    int n_passed {0};
-    for (proc.reset(); proc.advance(evt, rng);) {
-      evt.reset_weights();
-      fill_momenta_and_apply_cuts(evt);
-      n_passed = evt.n_nonzero();
-      DEBUG("Number of events passed: ", n_passed);
-      if (n_passed != 0) {
-        evaluate_points(evt);
-      }
-      // update running Monte-Carlo result
-    }
-    // Update current Monte-Carlo result
-
-    // MPI reduction
-}
-
 void Generator::precalculate_all_external_states(
     const std::vector<Pepper::Vec4>& p)
 {
