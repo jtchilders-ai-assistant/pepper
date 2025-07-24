@@ -7,6 +7,7 @@
 #define PEPPER_Pyper_H
 
 #include <memory>
+#include <cstdint>
 
 namespace Pepper {
 
