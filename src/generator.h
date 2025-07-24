@@ -43,7 +43,7 @@ public:
   void find_active_helicity_configurations();
   void optimise_event_generation();
   void setup_and_optimise_event_unweighting();
-  MC_result generate_batches(int);
+  MC_result generate_batches(int n_batches, bool external = false);
   const Event_handle& event_data() const { return evt; }
   Event_handle& event_data() { return evt; }
   const BG_recursion& bg_recursion() const { return bg; }
@@ -60,7 +60,6 @@ public:
 
   /// return |ME|^2 for the given set of external momenta
   double me2(const std::vector<Pepper::Vec4>&);
-  void external_batch();
 
   /// return |ME|^2 for the given set of external momenta, with one external
   /// polarization vector fixed
