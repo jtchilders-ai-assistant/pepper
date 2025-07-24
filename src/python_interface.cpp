@@ -40,6 +40,7 @@ struct Pyper::Impl {
       else if (!settings_reader.ini_path().empty())
         INFO("Runcard: ", settings_reader.ini_path());
       INFO("Data: ", settings.data_path);
+      INFO("Cache: ", settings.phase_space.cache_path);
       VERBOSE("Done");
     }
 

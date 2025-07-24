@@ -42,7 +42,7 @@ def main(pepper_args, _runs):
         python_time += time.time() - start
 
         # evaluate the random numbers using the Python Interface
-        pyi.processRng(
+        pyi.process_batch(
             rns.data_ptr(), rns.numel(),
             output_tensor.data_ptr(), output_size
         )
@@ -77,5 +77,5 @@ if __name__ == "__main__":
     if pyper_args == 0:
         sys.exit(0)
 
-    runs = 1
+    runs = 10
     main(pyper_args, runs)
