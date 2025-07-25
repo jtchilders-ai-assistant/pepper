@@ -224,8 +224,8 @@ build-pyper:
   extends: .build
   image: python:3.10-slim
   before_script:
-    - apt update && apt -y install git cmake ccache libhdf5-dev gcc g++ make
-    libopenmpi-dev openmpi-bin
+    - apt update && apt -y install git cmake ccache libhdf5-dev gcc g++ make libopenmpi-dev openmpi-bin
+    
     - export KOKKOS_ENABLED="Kokkos_ENABLE_OPENMP"
     - export KOKKOS_ARCH_FLAG="Kokkos_ARCH_NATIVE"
     - export EXTRA_FLAGS="-DCMAKE_POSITION_INDEPENDENT_CODE=On"
