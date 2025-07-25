@@ -225,7 +225,6 @@ build-pyper:
   image: python:3.10-slim
   before_script:
     - apt update && apt -y install git cmake ccache libhdf5-dev gcc g++ make libopenmpi-dev openmpi-bin
-    
     - export KOKKOS_ENABLED="Kokkos_ENABLE_OPENMP"
     - export KOKKOS_ARCH_FLAG="Kokkos_ARCH_NATIVE"
     - export EXTRA_FLAGS="-DCMAKE_POSITION_INDEPENDENT_CODE=On"
@@ -271,9 +270,11 @@ test-base:
     PYTHON: python3
 
 test-pyper:
+  image: python:3.10-slim
   needs:
     - job: build-pyper
   before_script:
+    - apt update && apt -y install git cmake ccache libhdf5-dev gcc g++ make libopenmpi-dev openmpi-bin
     - export PYTHONPATH="$Pepper_ROOT:$PYTHONPATH"
     - python -m venv pyper_env
     - source ./pyper_env/bin/activate
