@@ -231,7 +231,7 @@ build-pyper:
     - export EXTRA_FLAGS="-DCMAKE_POSITION_INDEPENDENT_CODE=On"
     - python -m venv pyper_env
     - source ./pyper_env/bin/activate
-    - pip install pybind11[global] numpy pytest
+    - pip install pybind11[global]
     - !reference [.build, before_script]
   variables:
     BUILD_NAME: "pyper"
@@ -275,7 +275,9 @@ test-pyper:
     - job: build-pyper
   before_script:
     - export PYTHONPATH="$Pepper_ROOT:$PYTHONPATH"
+    - python -m venv pyper_env
     - source ./pyper_env/bin/activate
+    - pip install pybind11[global] numpy pytest
   script:
     - pytest
   variables:
