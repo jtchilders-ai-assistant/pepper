@@ -220,6 +220,18 @@ build-cuda:
     #   Could not resolve host: gitlab.com
     GET_SOURCES_ATTEMPTS: 3
 
+build-pyper:
+  extends: build-mpi
+  image: python:3.10-slim
+  before_script:
+    - export EXTRA_FLAGS="-DCMAKE_POSITION_INDEPENDENT_CODE=On 
+    - pip install pybind11[global] numpy pytest
+    - !reference [build-mpi, before_script]
+  variables:
+    BUILD_NAME: "pyper"
+  script:
+    - export PYTHONPATH="$Pepper_ROOT/bin:$PYTHONPATH"
+    - pytest
 
 ### Test pepper {{{
 

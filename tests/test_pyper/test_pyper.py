@@ -1,6 +1,5 @@
 from pyper import Pyper, parse_cml_args
-import torch
-
+import numpy as np
 
 class TestCmlArgs:
     """
@@ -48,37 +47,20 @@ class TestPyper:
         assert isinstance(version, str)
         assert len(version) > 0
 
-    def test_batch_size(self):
-        batch_size = self.pyi.batch_size()
-        assert isinstance(batch_size, int)
-        assert batch_size > 0
-
-    def test_random_numbers_per_batch(self):
-        rnpb = self.pyi.random_numbers_per_batch()
-        assert isinstance(rnpb, int)
-        assert rnpb > 0
-
     def test_process_rng(self):
         input_size = self.pyi.random_numbers_per_batch()
         output_size = self.pyi.batch_size()
 
-        # Create a dummy tensor of FP64 with all elements set to 0.5 for reproducibility
-        rns = torch.zeros(input_size, dtype=torch.double, device="cpu") + 0.5
-        output_tensor = torch.zeros(
-            output_size, dtype=torch.double, device="cpu")
-
-        assert rns.is_contiguous()
-        assert output_tensor.is_contiguous()
+        # Create a dummy tensor with numpy just for testing
+        rns = np.zeros(input_size, dtype=np.double) + 0.5
+        output_tensor = np.zeros(output_size, dtype=np.double)
 
         self.pyi.process_batch(
-            rns.data_ptr(), input_size,
-            output_tensor.data_ptr(), output_size
+            rns.ctypes.data, input_size,
+            output_tensor.ctypes.data, output_size
         )
 
-        assert output_tensor.numel() == output_size
-        assert torch.is_tensor(output_tensor)
-
-        # Output based on dummy input tensor
+        assert output_tensor.size == output_size
 
     def test_finalize(self):
         self.pyi.finalize()

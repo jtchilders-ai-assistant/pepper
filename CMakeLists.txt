@@ -87,6 +87,7 @@ include(CMake/EnableLHAPDF.cmake)
 include(CMake/EnableVCL.cmake)
 if((NOT PEPPER_PYBIND11_DISABLED) OR BUILD_TESTING)
   find_package(Python3 COMPONENTS Interpreter Development)
+  message(STATUS "Found Python: ${Python3_VERSION}, ${Python3_EXECUTABLE}")
 endif()
 include(CMake/EnablePybind11.cmake)
 
