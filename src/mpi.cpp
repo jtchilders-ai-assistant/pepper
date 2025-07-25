@@ -62,7 +62,6 @@ void Mpi::initialise_and_register_finalise()
 
 void Mpi::check_initialized(int &flag)
 {
-  flag = 0;
 #if MPI_FOUND
   MPI_Initialized(&flag);
 #endif
