@@ -274,7 +274,8 @@ test-pyper:
   needs:
     - job: build-pyper
   before_script:
-    - export PYTHONPATH="$Pepper_ROOT/bin:$PYTHONPATH"
+    - export PYTHONPATH="$Pepper_ROOT:$PYTHONPATH"
+    - source ./pyper_env/bin/activate
   script:
     - pytest
   variables:
