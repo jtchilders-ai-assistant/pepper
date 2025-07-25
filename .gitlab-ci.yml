@@ -221,17 +221,16 @@ build-cuda:
     GET_SOURCES_ATTEMPTS: 3
 
 build-pyper:
-  extends: build-mpi
+  extends: .build
   image: python:3.10-slim
   before_script:
     - export EXTRA_FLAGS="-DCMAKE_POSITION_INDEPENDENT_CODE=On"
+    - python -m venv pyper_env
+    - source ./pyper_env/bin/activate
     - pip install pybind11[global] numpy pytest
-    - !reference [build-mpi, before_script]
+    - !reference [.build, before_script]
   variables:
     BUILD_NAME: "pyper"
-  script:
-    - export PYTHONPATH="$Pepper_ROOT/bin:$PYTHONPATH"
-    - pytest
 
 ### Test pepper {{{
 
@@ -267,6 +266,16 @@ test-base:
   variables:
     PYTHON: python3
 
+test-pyper:
+  needs:
+    - job: build-pyper
+  before_script:
+    - export PYTHONPATH="$Pepper_ROOT/bin:$PYTHONPATH"
+  script:
+    - pytest
+  variables:
+    PYTHON: python3
+  
 test-macos:
   extends: .test
   tags:
