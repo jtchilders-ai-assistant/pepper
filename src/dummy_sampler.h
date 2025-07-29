@@ -3,8 +3,8 @@
 // Pepper is licenced under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
-#ifndef PEPPER_PYTHON_SAMPLER
-#define PEPPER_PYTHON_SAMPLER
+#ifndef PEPPER_DUMMY_SAMPLER
+#define PEPPER_DUMMY_SAMPLER
 
 #include "importance_sampler.h"
 
