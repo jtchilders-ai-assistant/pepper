@@ -475,6 +475,8 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
             s.phase_space.integration_info_output_enabled = stob(value);
           else if (key == "enhance_function")
             s.phase_space.bias = value;
+          else if (key == "sampler")
+            s.phase_space.sampler = value;
         }
 
         else if (section == "phase_space.chili") {
