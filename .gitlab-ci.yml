@@ -222,7 +222,7 @@ build-cuda:
 
 build-pyper:
   extends: .build
-  image: python:3.10-slim
+  image: python:slim
   before_script:
     - apt update && apt -y install git cmake ccache libhdf5-dev gcc g++ make libopenmpi-dev openmpi-bin
     - export KOKKOS_ENABLED="Kokkos_ENABLE_OPENMP"
@@ -270,11 +270,13 @@ test-base:
     PYTHON: python3
 
 test-pyper:
-  image: python:3.10-slim
+  image: python:slim
   needs:
     - job: build-pyper
   before_script:
     - apt update && apt -y install git cmake ccache libhdf5-dev gcc g++ make libopenmpi-dev openmpi-bin
+    - echo $Pepper_ROOT
+    - export Pepper_ROOT="$PWD/install"
     - export PYTHONPATH="$Pepper_ROOT:$PYTHONPATH"
     - python -m venv pyper_env
     - source ./pyper_env/bin/activate
