@@ -43,7 +43,7 @@ public:
   void find_active_helicity_configurations();
   void optimise_event_generation();
   void setup_and_optimise_event_unweighting();
-  MC_result generate_batches(int n_batches, bool external = false);
+  MC_result generate_batches(int n_batches);
   const Event_handle& event_data() const { return evt; }
   Event_handle& event_data() { return evt; }
   const BG_recursion& bg_recursion() const { return bg; }
@@ -86,6 +86,8 @@ public:
     return hel_conf.settings().treatment;
   }
 
+  void set_rng_enabled(bool flag) { rng_enabled = flag; }
+
 private:
   // warm-up helpers
   void print_integration_info(double elapsed_s) const;
@@ -122,6 +124,7 @@ private:
   mutable double me2_update_duration {0.0};
 
   bool diagnostic_output_enabled;
+  bool rng_enabled {true};
 };
 
 #endif

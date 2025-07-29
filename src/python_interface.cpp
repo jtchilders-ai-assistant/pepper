@@ -57,6 +57,7 @@ struct Pyper::Impl {
     // Generator settings
     validate_and_sync_particle_properties_with_pdf_info(settings);
     gen = std::make_unique<Generator>(settings, sm);
+    gen->set_rng_enabled(false);
 
     Timing::register_duration(
         {Timing::Task::Pyper, Timing::Task::Pyper_initialisation},

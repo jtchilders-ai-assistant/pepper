@@ -228,7 +228,12 @@ void Generator::find_active_helicity_configurations()
 void Generator::fill_random_numbers(Event_handle& _evt)
 {
   Kokkos::Profiling::pushRegion(__func__);
-  rng.fill(_evt);
+  if (rng_enabled) {
+    // If the RNG is not enabled, we do not fill random numbers. This is useful
+    // when we fill the event handle with random numbers from the
+    // Python interface, e.g. when using Pyper.
+    rng.fill(_evt);
+  }
 #if !KOKKOS_LHAPDF_FOUND
   // In case the KOKKOS LHAPDF version is not used, we should fall back to
   // the CPU LHAPDF version
@@ -560,10 +565,12 @@ void Generator::print_integration_info(double elapsed_s) const
   Kokkos::Profiling::popRegion();
 }
 
-MC_result Generator::generate_batches(int n_batches, bool external)
+MC_result Generator::generate_batches(int n_batches)
 {
   Kokkos::Profiling::pushRegion(__func__);
-  if (!external) {
+  if (n_batches > 1) {
+    // Do not reset the timing if we run one batch at a time
+    // (e.g. in the Python interface)
     reset_timing();
   }
 
@@ -599,9 +606,7 @@ MC_result Generator::generate_batches(int n_batches, bool external)
 
     event_reader.set_offset(b * static_cast<size_t>(batch_size));
 
-    if (!external) {
-      fill_random_numbers(evt);
-    }
+    fill_random_numbers(evt);
 
     // give the event reader a chance to overwrite random numbers (note that
     // currently we always fill all random numbers first and then the event
