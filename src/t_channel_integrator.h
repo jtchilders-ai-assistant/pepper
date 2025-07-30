@@ -51,20 +51,20 @@ public:
   {
     fs::path out_path {Paths::process_cache + "/t_channel/"};
     fs::create_directories({out_path});
-    sampler -> WriteOut(out_path.string() + procname + ".sampler");
+    sampler->write(out_path.string() + procname + ".sampler");
   }
 
   void read_from_cache(const std::string& procname) override
   {
     fs::path out_path {Paths::process_cache + "/t_channel/"};
     fs::create_directories({out_path});
-    sampler -> ReadIn(out_path.string() + procname + ".sampler");
+    sampler->read(out_path.string() + procname + ".sampler");
   }
 
 private:
   int n_ptcl;
   int type;
-  mutable std::unique_ptr<Pepper::ImportanceSampler> sampler;
+  mutable std::unique_ptr<Pepper::Phase_space_optimiser> sampler;
   bool should_bias_phase_space {false};
   Kokkos::View<detail::Cuts_data> d_data;
   Kokkos::View<detail::Cuts_data,Kokkos::HostSpace> h_data;

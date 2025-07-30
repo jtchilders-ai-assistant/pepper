@@ -1,26 +1,49 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Copyright (C) 2023-2025 The Pepper Collaboration
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
-#ifndef PEPPER_IMPORTANCE_SAMPLER
-#define PEPPER_IMPORTANCE_SAMPLER
+#ifndef PHASE_SPACE_OPTIMISER_H
+#define PHASE_SPACE_OPTIMISER_H
 
-#include "event_handle.h"
+class Event_handle;
+
+#import <string>
 
 namespace Pepper {
 
-class ImportanceSampler {
+class Phase_space_optimiser {
 public:
-  ImportanceSampler() = default;
-  virtual ~ImportanceSampler() = default;
-  
-  virtual void GeneratePoint(Event_handle &evt) = 0;
-  virtual void GenerateWeight(Event_handle &evt) const = 0;
-  virtual void AddPoint(Event_handle &evt) = 0;
-  virtual void Optimize() = 0;
-  virtual void WriteOut(const std::string &pid) = 0;
-  virtual void ReadIn(const std::string &pid) = 0;
+  Phase_space_optimiser() = default;
+  virtual ~Phase_space_optimiser() = default;
+  Phase_space_optimiser(const Phase_space_optimiser&) = delete;
+  Phase_space_optimiser& operator=(const Phase_space_optimiser&) = delete;
+  Phase_space_optimiser(Phase_space_optimiser&&) noexcept = default;
+  Phase_space_optimiser& operator=(Phase_space_optimiser&&) noexcept = default;
+
+  // Optimisation
+  virtual void add_training_data(Event_handle&) = 0;
+  virtual void optimise() = 0;
+
+  // Map and apply Jacobian of the mapping to the weights
+  virtual void map_random_numbers(Event_handle&) = 0;
+  virtual void fill_weights(Event_handle&) const = 0;
+
+  // Read/write the (optimised) mapping
+  virtual void write(const std::string& path) = 0;
+  virtual void read(const std::string& path) = 0;
+};
+
+class Dummy_optimiser : public Phase_space_optimiser {
+public:
+  void add_training_data(Event_handle&) override {}
+  void optimise() override {}
+
+  void map_random_numbers(Event_handle&) override {}
+  void fill_weights(Event_handle&) const override {}
+
+  void write(const std::string&) override {}
+  void read(const std::string&) override {}
 };
 
 } // end of namespace Pepper

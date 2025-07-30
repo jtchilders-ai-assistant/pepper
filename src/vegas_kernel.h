@@ -11,12 +11,12 @@
 #include "compiler_warning_macros.h"
 #include "kernel_macros.h"
 
-template<typename event_data,typename pxi_type>
-KOKKOS_INLINE_FUNCTION
-void map_random_numbers(const event_data& evt,const int& i, 
-                        const pxi_type& p_xi,
-                        const int& m_nd,
-                        const int& m_dim) {
+template <typename event_data, typename pxi_type>
+KOKKOS_INLINE_FUNCTION void
+map_random_numbers_kernel(const event_data& evt, const int& i,
+                          const pxi_type& p_xi, const int& m_nd,
+                          const int& m_dim)
+{
   for (int j=0;j<m_dim;++j) {
 
     double xx = evt.r(i,j)*(double)m_nd;
@@ -35,12 +35,11 @@ void map_random_numbers(const event_data& evt,const int& i,
 
 DEFINE_CUDA_KERNEL_NARGS_3(map_random_numbers, const pxi_type&, p_xi, const int&, m_nd, const int&, m_dim)
 
-template<typename event_data, typename pxi_type>
-KOKKOS_INLINE_FUNCTION
-void generate_weight(const event_data& evt, const int& i,
-                     const pxi_type& p_xi,
-                     const int& m_nd, const int& m_dim,
-                     const double& m_nc) {
+template <typename event_data, typename pxi_type>
+KOKKOS_INLINE_FUNCTION void
+fill_weights_kernel(const event_data& evt, const int& i, const pxi_type& p_xi,
+                    const int& m_nd, const int& m_dim, const double& m_nc)
+{
   evt.w(i) *= m_nc;
   for (int j=0;j<m_dim;++j) {
     size_t l(0), r(m_nd-1), c((l+r)/2);
@@ -58,19 +57,21 @@ void generate_weight(const event_data& evt, const int& i,
   }
 }
 
-DEFINE_CUDA_KERNEL_NARGS_4(generate_weight, const pxi_type&, p_xi, const int&, m_nd, const int&, m_dim,
-                           const double&, m_nc)
+DEFINE_CUDA_KERNEL_NARGS_4(fill_weights_kernel, const pxi_type&, p_xi,
+                           const int&, m_nd, const int&, m_dim, const double&,
+                           m_nc)
 
 // Since the methods below uses functions that are avaiable purely on the
 // defice (the atomics) we cannot use our CUDA_CALLABLE macro but have
 // to go back to __device__
-template<typename event_data, typename pxi_type, typename pd_type, typename phit_type>
-KOKKOS_INLINE_FUNCTION
-void fill_grids_kernel(const event_data& evt,
-                      const int& i,
-                      const pxi_type& p_xi, const pd_type& p_d,
-                      const phit_type& p_hit, const int& m_nd, const int& m_dim) {
-
+template <typename event_data, typename pxi_type, typename pd_type,
+          typename phit_type>
+KOKKOS_INLINE_FUNCTION void
+add_training_data_kernel(const event_data& evt, const int& i,
+                         const pxi_type& p_xi, const pd_type& p_d,
+                         const phit_type& p_hit, const int& m_nd,
+                         const int& m_dim)
+{
   double w {evt.me2(i)*evt.w(i)*evt.ps_bias(i)};
   double v2=w*w;
   for (int j=0;j<m_dim;j++) {

@@ -12,7 +12,6 @@
 #include "print.h"
 #include "timing.h"
 #include "t_channel_kernel.h"
-#include "dummy_sampler.h"
 #include "vegas.h"
 #include "utilities.h"
 
@@ -62,18 +61,20 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   Kokkos::View<double*,Kokkos::HostSpace> h_ms(&ms[0],ms.size());
   Kokkos::deep_copy(d_ms,h_ms);
 
-  if(case_insensitive_equal(s.phase_space.sampler, "Vegas")) {
+  if (case_insensitive_equal(s.phase_space.sampler, "Vegas")) {
     sampler = std::make_unique<Vegas>(n_random_numbers(), s.phase_space.vegas);
-  } else if(case_insensitive_equal(s.phase_space.sampler, "Python")) {
-    sampler = std::make_unique<Pepper::DummySampler>();
-  } else {
+  }
+  else if (case_insensitive_equal(s.phase_space.sampler, "Python")) {
+    sampler = std::make_unique<Pepper::Dummy_optimiser>();
+  }
+  else {
     throw std::invalid_argument {"Unknown sampler"};
   }
 }
 
 void T_channel::fill_momenta_and_weights(Event_handle& evt) const
 {
-  sampler->GeneratePoint(evt);
+  sampler->map_random_numbers(evt);
   Kokkos::fence(__func__);
   const auto& _e_cms = e_cms;
   const auto& _d_etmin = d_etmin;
@@ -87,18 +88,18 @@ void T_channel::fill_momenta_and_weights(Event_handle& evt) const
 
 void T_channel::add_training_data(Event_handle& evt)
 {
-  sampler->AddPoint(evt);
+  sampler->add_training_data(evt);
 }
 
 void T_channel::optimise()
 {
-  sampler->Optimize();
+  sampler->optimise();
 }
 
 void T_channel::update_weights(Event_handle& evt) const
 {
   Kokkos::Profiling::pushRegion("T_channel::update_weights");
-  sampler->GenerateWeight(evt);
+  sampler->fill_weights(evt);
   Kokkos::fence("T_channel::update_weights");
   Kokkos::Profiling::popRegion();
 }
