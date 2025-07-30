@@ -1,4 +1,4 @@
-if (NOT PEPPER_PYBIND11_DISABLED)
+if (NOT PEPPER_PYTHON_BINDINGS_DISABLED)
 
   # Make the find_package call optional by removing REQUIRED
   find_package(pybind11 CONFIG)
