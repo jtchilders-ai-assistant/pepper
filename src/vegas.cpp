@@ -225,8 +225,6 @@ void Vegas::read(const std::string &pid)
 }
 
 void Vegas::Push_grid_to_device() {
-  // TODO: I'm sure this could be done nicely using thrust::vectors
-  // but I failed
   Kokkos::deep_copy(d_p_xi,h_p_xi);
 }
 
