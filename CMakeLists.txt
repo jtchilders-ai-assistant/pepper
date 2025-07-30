@@ -12,13 +12,13 @@ set(PEPPER_REPOSITORY "https://gitlab.com/spice-mc/pepper")
 list(APPEND CMAKE_MESSAGE_CONTEXT "pepper")
 
 # options to disable optional external packages
-option(PEPPER_HepMC3_DISABLED "Disables HepMC3 support."         FALSE)
-option(PEPPER_HDF5_DISABLED   "Disables HDF5 support."           FALSE)
-option(PEPPER_MPI_DISABLED    "Disables MPI support."            FALSE)
-option(PEPPER_Chili_DISABLED  "Disables external Chili support." FALSE)
-option(PEPPER_LHAPDF_DISABLED "Disables LHAPDF support."         FALSE)
-option(PEPPER_VCL_DISABLED    "Disables VCL support."            FALSE)
-option(PEPPER_PYBIND11_DISABLED     "Disables Pybind11 support."      FALSE)
+option(PEPPER_HepMC3_DISABLED        "Disables HepMC3 support."         FALSE)
+option(PEPPER_HDF5_DISABLED          "Disables HDF5 support."           FALSE)
+option(PEPPER_MPI_DISABLED           "Disables MPI support."            FALSE)
+option(PEPPER_Chili_DISABLED         "Disables external Chili support." FALSE)
+option(PEPPER_LHAPDF_DISABLED        "Disables LHAPDF support."         FALSE)
+option(PEPPER_VCL_DISABLED           "Disables VCL support."            FALSE)
+option(PEPPER_PYBIND11_DISABLED      "Disables Pybind11 support."       FALSE)
 
 # options to disable optional targets
 option(PEPPER_DOCUMENTATION_DISABLED "Disables all documentation."      FALSE)
@@ -29,8 +29,8 @@ option(PEPPER_ENABLE_INTEGRATION     "Enables integration testing."     TRUE)
 option(PEPPER_ENABLE_COVERAGE        "Enable code coverage reporting."  FALSE)
 
 # options for instrumentation
-option(PEPPER_CLANG_TIDY_ENABLED "Enables clang-tidy support." FALSE)
-option(PEPPER_CPPCHECK_ENABLED "Enables cppcheck support." FALSE)
+option(PEPPER_CLANG_TIDY_ENABLED     "Enables clang-tidy support."      FALSE)
+option(PEPPER_CPPCHECK_ENABLED       "Enables cppcheck support."        FALSE)
 
 # provide a way to fetch external dependencies
 include(FetchContent)
