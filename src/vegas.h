@@ -6,10 +6,8 @@
 #ifndef VEGAS_H
 #define VEGAS_H
 
-#include "importance_sampler.h"
+#include "phase_space_optimiser.h"
 #include "settings.h"
-
-#include "Kokkos_Core.hpp"
 
 #include <string>
 #include <vector>

@@ -14,7 +14,7 @@
 #include "settings.h"
 #include "paths.h"
 #include "phase_space_manipulator.h"
-#include "importance_sampler.h"
+#include "phase_space_optimiser.h"
 
 #include <filesystem>
 
