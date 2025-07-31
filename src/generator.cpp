@@ -591,7 +591,9 @@ MC_result Generator::generate_batches(int n_batches)
   if (event_writer)
     event_writer->initialise(proc, pdf_and_alpha_s);
 
-  if (n_batches > 1) {
+  if (rng_enabled) {
+    // TODO: temporary logic for not resetting the RNG when running the
+    // generator in the Python interface, as opposed to using n_batches > 1
     rng.reset();
     proc.ps_generator().reset_rng();
   }
