@@ -6,8 +6,8 @@
 #ifndef PEPPER_Pyper_H
 #define PEPPER_Pyper_H
 
-#include <memory>
 #include <cstdint>
+#include <memory>
 
 namespace Pepper {
 
@@ -23,13 +23,15 @@ public:
   int helicity_blocks() const { return _helicity_blocks; }
   int n_phase_space() const { return _n_phase_space; }
   int rn_size() const { return _rn_size; }
+  int n_batches() const { return _n_batches; }
 
   // Methods
   void process_batch(uintptr_t input_data_ptr, std::size_t input_data_size,
-                  uintptr_t output_data_ptr, std::size_t output_data_size);
-  uintptr_t get_random_numbers_ptr();
+                     uintptr_t output_data_ptr, std::size_t output_data_size);
+  void optimize();
   void finalize();
 
+  uintptr_t get_random_numbers_ptr();
   struct Impl;
 
 private:
@@ -39,6 +41,7 @@ private:
   std::size_t _helicity_blocks = 0;
   std::size_t _n_phase_space = 0;
   std::size_t _rn_size = 0;
+  std::size_t _n_batches = 0;
 };
 
 } // namespace Pepper

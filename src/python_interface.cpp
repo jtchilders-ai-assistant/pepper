@@ -140,6 +140,20 @@ struct Pyper::Impl {
     gen_time += timer.elapsed();
   }
 
+  void optimize(){
+    Timer timer;
+    timer.reset();
+    gen->set_rng_enabled(true); // TODO: we need to use the external RNG
+    gen->find_active_helicity_configurations();
+    gen->optimise_event_generation();
+    timer.register_elapsed({Timing::Task::Optimisation});
+    timer.reset();
+    if (!settings.unweighting_disabled)
+      gen->setup_and_optimise_event_unweighting();
+    timer.register_elapsed({Timing::Task::Unweighting_setup});
+    gen->set_rng_enabled(false);
+  }
+
   int* argc;
   char** argv {nullptr};
   Settings settings;
@@ -165,6 +179,7 @@ Pyper::Pyper(int& argc, char** argv)
   pimpl = std::make_unique<Impl>(argc, argv);
   Event_handle& _evt = pimpl->gen->event_data();
 
+  _n_batches = pimpl->settings.n_batches;
   _batch_size = pimpl->settings.batch_size;
   _helicity_blocks = _evt.device.n_helicity_blocks;
   _n_phase_space = _evt.device.n_phase_space_random_numbers;
@@ -207,6 +222,13 @@ uintptr_t Pyper::get_random_numbers_ptr()
   }
   _rn_size = pimpl->gen->event_data().device._r.size();
   return reinterpret_cast<uintptr_t>(pimpl->gen->event_data().device._r.data());
+}
+
+void Pyper::optimize() {
+  if (pimpl == nullptr) {
+    throw std::runtime_error("Pyper instance has been finalized.");
+  }
+  pimpl->optimize();
 }
 
 void Pyper::finalize() { pimpl.reset(); }

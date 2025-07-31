@@ -4,24 +4,24 @@ import sys
 import time
 
 torch.manual_seed(42)  # Set a seed for reproducibility
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
-def main(pepper_args, _runs):
+def main(pepper_args):
     """Main function to demonstrate the usage of the Python Interface
     for Pepper, which processes random numbers and computes a cross-section.
     """
     pyi = Pyper(pepper_args)
+    pyi.optimize()  # Optimize and generate cache
 
     start = time.time()
-    # print('batch size:                     ', pyi.batch_size())
-    # print('number of random numbers:       ', pyi.random_numbers_per_batch())
+    print('batch size:                     ', pyi.batch_size())
+    print('number of random numbers:       ', pyi.random_numbers_per_batch())
 
-    # cross_section = 0.
-
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    cross_section = 0.
 
     python_time = time.time() - start
-    for _ in range(_runs):
+    for _ in range(pyi.n_batches()):
 
         start = time.time()
         # create torch tensor of FP64
@@ -47,16 +47,17 @@ def main(pepper_args, _runs):
             output_tensor.data_ptr(), output_size
         )
 
-        print(output_tensor)
-        # cross_section += torch.mean(output_tensor)
-        # print("output summary", output_tensor[0].item(), output_tensor[1].item(
-        #  ), output_tensor[3].item(), output_tensor[-1].item())
-        # print("output mean:", torch.mean(output_tensor).item())
+        cross_section += torch.mean(output_tensor)
+        print(
+            f"output summary:(0:{output_tensor[0].item()}, 1:{output_tensor[1].item()}, "\
+                f"3:{output_tensor[3].item()}, -1:{output_tensor[-1].item()}")
+        print("output mean:", torch.mean(output_tensor).item())
 
         del rns
         del output_tensor
 
     pyi.finalize()
+    print("Cross section:", (cross_section/pyi.n_batches()).item())
 
     # Calculate the relative ratio of Python time and add it to the file
     file = "pepper_diagnostics/2j/timers.csv"
@@ -66,7 +67,8 @@ def main(pepper_args, _runs):
     total_duration = float(lines[1].split(",")[1].strip())
     relative_ratio = (python_time / total_duration) * 100
 
-    new_line = f'{" Python/Pytorch,":<39} {python_time:.3e}, {relative_ratio:>21.2f}, {"-1":>7}, {"-1":>9}\n'
+    new_line = f'{" Python/Pytorch,":<39} {python_time:.3e}, '\
+        f'{relative_ratio:>21.2f}, {"-1":>7}, {"-1":>9}\n'
     with open(file, "a", encoding="utf-8") as f:
         f.write(new_line)
 
@@ -77,5 +79,4 @@ if __name__ == "__main__":
     if pyper_args == 0:
         sys.exit(0)
 
-    runs = 10
-    main(pyper_args, runs)
+    main(pyper_args)
