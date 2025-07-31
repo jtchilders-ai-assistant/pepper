@@ -53,7 +53,7 @@ struct Phase_space_settings {
   };
 
   std::string generator {"Basic Chili"};
-  std::string sampler {"Vegas"};
+  std::string optimiser {"Vegas"};
   Chili_settings chili;
   Vegas_settings vegas;
   bool write_cached_results {true};
