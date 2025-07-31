@@ -87,6 +87,7 @@ public:
   }
 
   void set_rng_enabled(bool flag) { rng_enabled = flag; }
+  void reset_rng() { rng.reset(); }
 
 private:
   // warm-up helpers

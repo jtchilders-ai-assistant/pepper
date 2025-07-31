@@ -228,12 +228,7 @@ void Generator::find_active_helicity_configurations()
 void Generator::fill_random_numbers(Event_handle& _evt)
 {
   Kokkos::Profiling::pushRegion(__func__);
-  if (rng_enabled) {
-    // If the RNG is not enabled, we do not fill random numbers. This is useful
-    // when we fill the event handle with random numbers from the
-    // Python interface, e.g. when using Pyper.
-    rng.fill(_evt);
-  }
+  rng.fill(_evt);
 #if !KOKKOS_LHAPDF_FOUND
   // In case the KOKKOS LHAPDF version is not used, we should fall back to
   // the CPU LHAPDF version
@@ -596,8 +591,10 @@ MC_result Generator::generate_batches(int n_batches)
   if (event_writer)
     event_writer->initialise(proc, pdf_and_alpha_s);
 
-  rng.reset();
-  proc.ps_generator().reset_rng();
+  if (n_batches > 1) {
+    rng.reset();
+    proc.ps_generator().reset_rng();
+  }
 
   Kokkos::Profiling::pushRegion(std::string(__func__) + "::batch-loop");
   Progress::Event_generation_observer progress_observer {n_batches, 1.0};
@@ -605,8 +602,12 @@ MC_result Generator::generate_batches(int n_batches)
     Kokkos::Profiling::pushRegion(std::string("batch_") + std::to_string(b));
 
     event_reader.set_offset(b * static_cast<size_t>(batch_size));
-
-    fill_random_numbers(evt);
+    if (rng_enabled){
+      // If the RNG is not enabled, we do not fill random numbers. This is 
+      // necessary when we fill the event handle with random numbers from the
+      // Python interface, e.g. when using Pyper.
+      fill_random_numbers(evt);
+    }
 
     // give the event reader a chance to overwrite random numbers (note that
     // currently we always fill all random numbers first and then the event

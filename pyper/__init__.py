@@ -8,7 +8,6 @@ def parse_cml_args(sys_argv):
         print("Use argument --pepper-help for more information.")
         return 0
 
-    print(sys_argv)
     args = ["pepper"]
 
     if not any("--pepper-runcard-path" in arg for arg in sys_argv):

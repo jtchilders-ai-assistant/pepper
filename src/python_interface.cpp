@@ -143,7 +143,6 @@ struct Pyper::Impl {
   void optimize(){
     Timer timer;
     timer.reset();
-    gen->set_rng_enabled(true); // TODO: we need to use the external RNG
     gen->find_active_helicity_configurations();
     gen->optimise_event_generation();
     timer.register_elapsed({Timing::Task::Optimisation});
@@ -151,7 +150,7 @@ struct Pyper::Impl {
     if (!settings.unweighting_disabled)
       gen->setup_and_optimise_event_unweighting();
     timer.register_elapsed({Timing::Task::Unweighting_setup});
-    gen->set_rng_enabled(false);
+    gen->reset_rng();
   }
 
   int* argc;
