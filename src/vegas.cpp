@@ -14,9 +14,9 @@
 #include <cmath>
 
 Vegas::Vegas(int dim, const Phase_space_settings::Vegas_settings& s)
-    : m_nd {s.disabled ? 1 : s.n_bins_start},
+    : m_nd {s.n_bins_start},
       m_dim {dim},
-      m_alpha {s.disabled ? 0.0 : s.alpha},
+      m_alpha {s.alpha},
       d_p_xi(Kokkos::ViewAllocateWithoutInitializing("p_xi"),m_dim,m_nd),
       d_d(Kokkos::ViewAllocateWithoutInitializing("d"),m_dim,m_nd),
       d_hit(Kokkos::ViewAllocateWithoutInitializing("hit"),m_dim,m_nd),
@@ -24,7 +24,7 @@ Vegas::Vegas(int dim, const Phase_space_settings::Vegas_settings& s)
       h_d(Kokkos::create_mirror_view(d_d)),
       h_hit(Kokkos::create_mirror_view(d_hit))
 {
-  if (!s.disabled && s.n_bins_start != s.n_bins_max) {
+  if (s.n_bins_start != s.n_bins_max) {
     WARN_ONCE(
         "The settings phase_space.vegas.n_bins_start (= ", s.n_bins_start,
         ") and phase_space.vegas.n_bins_max (= ", s.n_bins_max,

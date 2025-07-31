@@ -154,9 +154,8 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
     channel.mapping = std::move(mapping);
     // The constructor takes the number of integration dimensions and the
     // number of bins for vegas to start with.
-    chili::AdaptiveMap map(
-        channel.mapping->NDims(),
-        s.phase_space.vegas.disabled ? 1 : s.phase_space.vegas.n_bins_start);
+    chili::AdaptiveMap map(channel.mapping->NDims(),
+                           s.phase_space.vegas.n_bins_start);
     // The constructor takes the adaptive map and settings (found in the
     // VegasParams struct).
     channel.integrator = chili::Vegas(map, chili::VegasParams {});
@@ -167,8 +166,7 @@ Chili::Chili(const Flavour_process& proc, const Settings& s)
 
   // set some of the remaining multi-channel parameters
   auto& params = integrator.Parameters();
-  params.max_bins =
-      s.phase_space.vegas.disabled ? 1 : s.phase_space.vegas.n_bins_max;
+  params.max_bins = s.phase_space.vegas.n_bins_max;
   params.beta = s.phase_space.chili.beta;
 
   nchannels = integrator.NChannels();

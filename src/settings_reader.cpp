@@ -487,9 +487,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
         }
 
         else if (section == "phase_space.vegas") {
-          if (key == "disabled")
-            s.phase_space.vegas.disabled = stob(value);
-          else if (key == "n_bins_start")
+          if (key == "n_bins_start")
             s.phase_space.vegas.n_bins_start = std::stoi(value);
           else if (key == "n_bins_max")
             s.phase_space.vegas.n_bins_max = std::stoi(value);
