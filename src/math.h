@@ -94,6 +94,15 @@ struct MC_result {
   Raw_printer raw() { return Raw_printer {*this}; }
 };
 
+struct MC_batch_generation_data {
+  MC_result result;
+  int n_batches {0};
+  int batch_size {0};
+  int batch {0};
+  int n_zero_batches_since_last_write {0};
+  bool done() { return batch >= n_batches; }
+};
+
 struct Value_with_error {
   double value {0.0};
   double error {0.0};
