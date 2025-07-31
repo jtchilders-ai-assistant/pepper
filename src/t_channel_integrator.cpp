@@ -64,7 +64,7 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   if (case_insensitive_equal(s.phase_space.sampler, "Vegas")) {
     sampler = std::make_unique<Vegas>(n_random_numbers(), s.phase_space.vegas);
   }
-  else if (case_insensitive_equal(s.phase_space.sampler, "Python")) {
+  else if (case_insensitive_equal(s.phase_space.sampler, "None")) {
     sampler = std::make_unique<Pepper::Dummy_optimiser>();
   }
   else {
