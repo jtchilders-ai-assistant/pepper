@@ -4,7 +4,7 @@ from ._core import Pyper
 def parse_cml_args(sys_argv):
     # Parse command line arguments
     if len(sys_argv) < 2:
-        print("Usage: python using_pyper.py <runcard-path> [options]")
+        print("Usage: python <script-name> <runcard-path> [options]")
         print("Use argument --pepper-help for more information.")
         return 0
 

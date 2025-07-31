@@ -223,7 +223,7 @@ Finally, set the `PYTHONPATH` so Python can locate the compiled shared library:
 export PYTHONPATH="$PEPPER_ROOT:$PYTHONPATH"
 ```
 After completing these steps, you can import and use the Pyper module from
-Python. An example can be found in /pepper/examples/using_pyper.py
+Python. An example can be found in $PEPPER_ROOT/share/pepper/examples/using_pyper.py
 
 You can also import Pyper into a Jupyter notebook:
 ```python
