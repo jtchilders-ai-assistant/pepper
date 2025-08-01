@@ -213,10 +213,6 @@ python -m pip install "pybind11[global]"
 The `[global]` option is important since it installs the development headers
 required for compilation.
 Afterwards, build Pepper using the Python installation from your environment.
-Ensure that position-independent code is enabled:
-```bash
-cmake ... -DCMAKE_POSITION_INDEPENDENT_CODE=ON ...
-```
 Finally, set the `PYTHONPATH` so Python can locate the compiled shared library:
 ```bash
 # runtime
