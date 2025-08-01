@@ -6,6 +6,9 @@ import time
 torch.manual_seed(42)  # Set a seed for reproducibility
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
+verbose_print = print if True else lambda *a, **k: None
+very_verbose_print = print if False else lambda *a, **k: None
+
 
 def main(pepper_args):
     """Main function to demonstrate the usage of the Python Interface
@@ -15,8 +18,9 @@ def main(pepper_args):
     pyi.optimize()  # Optimize and generate cache
 
     start = time.time()
-    print('batch size:                     ', pyi.batch_size())
-    print('number of random numbers:       ', pyi.random_numbers_per_batch())
+    verbose_print('batch size:                     ', pyi.batch_size())
+    verbose_print('random numbers per batch:       ', pyi.random_numbers_per_batch())
+    verbose_print('number of batches:              ', pyi.n_batches())
 
     cross_section = 0.
 
@@ -33,8 +37,8 @@ def main(pepper_args):
             output_size, dtype=torch.double, device=device)
 
         if torch.cuda.is_available():
-            print("Random numbers tensor is on GPU:", rns.is_cuda)
-            print("Output tensor is on GPU:", output_tensor.is_cuda)
+            very_verbose_print("Random numbers tensor is on GPU:", rns.is_cuda)
+            very_verbose_print("Output tensor is on GPU:", output_tensor.is_cuda)
 
         assert rns.is_contiguous()
         assert output_tensor.is_contiguous()
@@ -48,16 +52,16 @@ def main(pepper_args):
         )
 
         cross_section += torch.mean(output_tensor)
-        print(
+        very_verbose_print(
             f"output summary:(0:{output_tensor[0].item()}, 1:{output_tensor[1].item()}, "\
-                f"3:{output_tensor[3].item()}, -1:{output_tensor[-1].item()}")
-        print("output mean:", torch.mean(output_tensor).item())
+                f"3:{output_tensor[3].item()}, -1:{output_tensor[-1].item()})")
+        very_verbose_print("output mean:", torch.mean(output_tensor).item())
 
         del rns
         del output_tensor
 
     pyi.finalize()
-    print("Cross section:", (cross_section/pyi.n_batches()).item())
+    verbose_print("Cross section:", (cross_section/pyi.n_batches()).item())
 
     # Calculate the relative ratio of Python time and add it to the file
     file = "pepper_diagnostics/2j/timers.csv"
