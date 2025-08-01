@@ -69,6 +69,16 @@ set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 
 set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/CMake/Modules")
 
+# enable Python bindings, has to be done before finding other dependencies
+# as it may require PIC flag
+if((NOT PEPPER_PYTHON_BINDINGS_DISABLED) OR BUILD_TESTING)
+  find_package(Python3 COMPONENTS Interpreter Development)
+endif()
+include(CMake/EnablePybind11.cmake)
+if (pybind11_FOUND)
+  set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+endif()
+
 # enable features and non-optional external dependencies
 include(CMake/ConfigureBuildType.cmake)
 include(CMake/DetermineGitVersion.cmake)
@@ -85,13 +95,6 @@ include(CMake/EnableCppCheck.cmake)
 include(CMake/EnableCppTidy.cmake)
 include(CMake/EnableLHAPDF.cmake)
 include(CMake/EnableVCL.cmake)
-if((NOT PEPPER_PYTHON_BINDINGS_DISABLED) OR BUILD_TESTING)
-  find_package(Python3 COMPONENTS Interpreter Development)
-endif()
-include(CMake/EnablePybind11.cmake)
-if (pybind11_FOUND)
-  set(CMAKE_POSITION_INDEPENDENT_CODE ON)
-endif()
 
 include_directories(.)
 include_directories(BEFORE SYSTEM src/boost)

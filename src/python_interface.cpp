@@ -29,9 +29,9 @@ struct Pyper::Impl {
 
     Timer timer;
     settings_reader.read(settings, _argc, _argv, "pepper");
-    settings.resolve_device_specific_settings();
     Msg::configure(settings);
     Pepper_kokkos::initialise_and_register_finalise(settings, _argc, _argv);
+    settings.resolve_device_specific_settings();
 
     if (Mpi::is_main_rank()) {
       Msg::print_banner();
