@@ -560,6 +560,22 @@ void Generator::print_integration_info(double elapsed_s) const
   Kokkos::Profiling::popRegion();
 }
 
+void Generator::initialise_io_for_batch_generation(const int n_batches)
+{
+  event_reader.initialise();
+  event_reader.validate(n_batches, evt, proc, hel_conf.settings().treatment);
+
+  if (event_writer)
+    event_writer->initialise(proc, pdf_and_alpha_s);
+}
+
+void Generator::finalise_io_for_batch_generation(MC_batch_generation_data batch_gen_data)
+{
+  if (event_writer)
+    event_writer->finalise(batch_gen_data.result);
+
+}
+
 MC_result Generator::generate_batches(int n_batches)
 {
   Kokkos::Profiling::pushRegion(__func__);
@@ -582,11 +598,7 @@ MC_result Generator::generate_batches(int n_batches)
     STATUS("Begin generating ", n_batches, " event ", batch_or_batches, " ...");
   }
 
-  event_reader.initialise();
-  event_reader.validate(n_batches, evt, proc, hel_conf.settings().treatment);
-
-  if (event_writer)
-    event_writer->initialise(proc, pdf_and_alpha_s);
+  initialise_io_for_batch_generation(n_batches);
 
   rng.reset();
   proc.ps_generator().reset_rng();
@@ -611,8 +623,7 @@ MC_result Generator::generate_batches(int n_batches)
     INFO(batch_gen_data.result);
   }
 
-  if (event_writer)
-    event_writer->finalise(batch_gen_data.result);
+  finalise_io_for_batch_generation(batch_gen_data);
 
   proc.report_run_statistics();
 

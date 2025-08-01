@@ -90,6 +90,10 @@ public:
   void set_rng_enabled(bool flag) { rng_enabled = flag; }
   void reset_rng() { rng.reset(); }
 
+  // io functions
+  void initialise_io_for_batch_generation(const int);
+  void finalise_io_for_batch_generation(MC_batch_generation_data);
+
 private:
   // warm-up helpers
   void print_integration_info(double elapsed_s) const;

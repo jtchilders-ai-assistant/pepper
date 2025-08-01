@@ -66,10 +66,13 @@ struct Pyper::Impl {
 
     batch_gen_data.n_batches = settings.n_batches;
     batch_gen_data.batch_size = settings.batch_size;
+
+    gen->initialise_io_for_batch_generation(batch_gen_data.n_batches);
   }
 
   ~Impl()
   {
+    gen->finalise_io_for_batch_generation(batch_gen_data);
     gen.reset();
 
     Timing::register_duration({Timing::Task::Pyper, Timing::Task::Pyper_rng},
