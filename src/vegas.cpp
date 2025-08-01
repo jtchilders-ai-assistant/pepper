@@ -185,9 +185,9 @@ void Vegas::Sync_grids() {
 #endif
 }
 
-void Vegas::write(const std::string &pid)
+void Vegas::write(const std::string& path_stem)
 {
-  std::ofstream ofile(pid);
+  std::ofstream ofile(path_stem + ".vegas");
   ofile<<m_dim<<" "<<m_nd<<std::endl;
   ofile.precision(12);
   for (int i=0;i<m_dim;i++) {
@@ -200,9 +200,9 @@ void Vegas::write(const std::string &pid)
   }
 }
 
-void Vegas::read(const std::string &pid)
+void Vegas::read(const std::string& path_stem)
 {
-  std::ifstream ifile(pid);
+  std::ifstream ifile(path_stem + ".vegas");
   int dim, nd;
   ifile>>dim>>nd;
   if (dim!=m_dim || nd!=m_nd) return;

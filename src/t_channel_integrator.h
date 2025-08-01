@@ -51,14 +51,14 @@ public:
   {
     fs::path out_path {Paths::process_cache + "/t_channel/"};
     fs::create_directories({out_path});
-    optimiser->write(out_path.string() + procname + ".sampler");
+    optimiser->write(out_path.string() + procname);
   }
 
   void read_from_cache(const std::string& procname) override
   {
     fs::path out_path {Paths::process_cache + "/t_channel/"};
     fs::create_directories({out_path});
-    optimiser->read(out_path.string() + procname + ".sampler");
+    optimiser->read(out_path.string() + procname);
   }
 
 private:

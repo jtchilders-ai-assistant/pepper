@@ -30,8 +30,8 @@ public:
   virtual void fill_weights(Event_handle&) const = 0;
 
   // Read/write the (optimised) mapping
-  virtual void write(const std::string& path) = 0;
-  virtual void read(const std::string& path) = 0;
+  virtual void write(const std::string& path_stem) = 0;
+  virtual void read(const std::string& path_stem) = 0;
 };
 
 class Dummy_optimiser : public Phase_space_optimiser {

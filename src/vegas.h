@@ -22,8 +22,8 @@ public:
   void map_random_numbers(Event_handle& evt) override;
   void fill_weights(Event_handle& evt) const override;
 
-  void write(const std::string& pid) override;
-  void read(const std::string& pid) override;
+  void write(const std::string& path_stem) override;
+  void read(const std::string& path_stem) override;
 
 private:
   void Push_grid_to_device();
