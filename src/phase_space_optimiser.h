@@ -8,7 +8,7 @@
 
 class Event_handle;
 
-#import <string>
+#include <string>
 
 namespace Pepper {
 
