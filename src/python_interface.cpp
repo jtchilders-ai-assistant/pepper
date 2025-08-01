@@ -122,7 +122,6 @@ struct Pyper::Impl {
     Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy_mom(
         0, phase_space_rand_numbers * batch_size);
     Kokkos::parallel_for(
-        // based on set_r_mom
         "ReplaceMomentaValues", policy_mom, KOKKOS_LAMBDA(const int idx) {
           evt_data.set_r_idx(idx, input_view(idx));
         });

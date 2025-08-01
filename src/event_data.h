@@ -309,11 +309,6 @@ public:
     set_r(block, n_phase_space_random_numbers + 3, v);
   }
 
-  // Convenience methods to set the appropriate random number for each purpose.
-  KOKKOS_INLINE_FUNCTION void set_r_mom(const int& evt, const int& i, const double &v) {
-    set_r(evt, i, v);
-  }
-
   KOKKOS_INLINE_FUNCTION Vec4 p(const int& evt, const int& _ptcl) const
   {
     Vec4 x = {e(evt, _ptcl), px(evt, _ptcl), py(evt, _ptcl), pz(evt, _ptcl)};
