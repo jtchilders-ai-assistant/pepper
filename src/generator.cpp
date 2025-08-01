@@ -563,11 +563,7 @@ void Generator::print_integration_info(double elapsed_s) const
 MC_result Generator::generate_batches(int n_batches)
 {
   Kokkos::Profiling::pushRegion(__func__);
-  if (n_batches > 1) {
-    // Do not reset the timing if we run one batch at a time
-    // (e.g. in the Python interface)
-    reset_timing();
-  }
+  reset_timing();
 
   MC_batch_generation_data batch_gen_data;
   batch_gen_data.n_batches = n_batches;
@@ -592,12 +588,8 @@ MC_result Generator::generate_batches(int n_batches)
   if (event_writer)
     event_writer->initialise(proc, pdf_and_alpha_s);
 
-  if (rng_enabled) {
-    // TODO: temporary logic for not resetting the RNG when running the
-    // generator in the Python interface, as opposed to using n_batches > 1
-    rng.reset();
-    proc.ps_generator().reset_rng();
-  }
+  rng.reset();
+  proc.ps_generator().reset_rng();
 
   Kokkos::Profiling::pushRegion(std::string(__func__) + "::batch-loop");
   Progress::Event_generation_observer progress_observer {n_batches, 1.0};

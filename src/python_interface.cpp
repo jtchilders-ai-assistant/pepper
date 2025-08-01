@@ -63,6 +63,9 @@ struct Pyper::Impl {
         {Timing::Task::Pyper, Timing::Task::Pyper_initialisation},
         timer.elapsed());
     pyper_time = timer.elapsed();
+
+    batch_gen_data.n_batches = settings.n_batches;
+    batch_gen_data.batch_size = settings.batch_size;
   }
 
   ~Impl()
@@ -98,7 +101,7 @@ struct Pyper::Impl {
   }
 
   void process_batch(double* rans_ptr, std::size_t rns_data_size,
-                  double* output_ptr, std::size_t output_data_size)
+                     double* output_ptr, std::size_t output_data_size)
   {
     Timer timer;
     ViewType input_view(rans_ptr, rns_data_size);
@@ -136,11 +139,12 @@ struct Pyper::Impl {
 
     // Evaluation time is not included in the rng_timer
     timer.reset();
-    gen->generate_batches(1);
+    gen->generate_batch(batch_gen_data);
     gen_time += timer.elapsed();
   }
 
-  void optimize(){
+  void optimize()
+  {
     Timer timer;
     timer.reset();
     gen->find_active_helicity_configurations();
@@ -159,6 +163,7 @@ struct Pyper::Impl {
   SM_parameters sm;
   std::unique_ptr<Generator> gen;
   Settings_reader settings_reader;
+  MC_batch_generation_data batch_gen_data;
   Timer global_timer;
   double pyper_time = 0.0;
   double gen_time = 0.0;
@@ -171,8 +176,8 @@ Pyper::Pyper(int& argc, char** argv)
   int flag;
   Mpi::check_initialized(flag);
   if (flag) {
-    throw std::runtime_error(
-        "MPI is already initialized. Please exit session before creating a new one.");
+    throw std::runtime_error("MPI is already initialized. Please exit session "
+                             "before creating a new one.");
   }
 
   pimpl = std::make_unique<Impl>(argc, argv);
@@ -191,7 +196,8 @@ Pyper::~Pyper() = default;
 std::string Pyper::version() { return Msg::version_string(); }
 
 void Pyper::process_batch(uintptr_t input_data_ptr, std::size_t input_data_size,
-                       uintptr_t output_data_ptr, std::size_t output_data_size)
+                          uintptr_t output_data_ptr,
+                          std::size_t output_data_size)
 {
   double* input_ptr = reinterpret_cast<double*>(input_data_ptr);
   double* output_ptr = reinterpret_cast<double*>(output_data_ptr);
@@ -211,7 +217,8 @@ void Pyper::process_batch(uintptr_t input_data_ptr, std::size_t input_data_size,
   if (pimpl == nullptr) {
     throw std::runtime_error("Pyper instance has been finalized.");
   }
-  pimpl->process_batch(input_ptr, input_data_size, output_ptr, output_data_size);
+  pimpl->process_batch(input_ptr, input_data_size, output_ptr,
+                       output_data_size);
 }
 
 uintptr_t Pyper::get_random_numbers_ptr()
@@ -223,7 +230,8 @@ uintptr_t Pyper::get_random_numbers_ptr()
   return reinterpret_cast<uintptr_t>(pimpl->gen->event_data().device._r.data());
 }
 
-void Pyper::optimize() {
+void Pyper::optimize()
+{
   if (pimpl == nullptr) {
     throw std::runtime_error("Pyper instance has been finalized.");
   }
