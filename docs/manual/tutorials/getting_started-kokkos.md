@@ -213,20 +213,14 @@ python -m pip install "pybind11[global]"
 The `[global]` option is important since it installs the development headers
 required for compilation.
 Afterwards, build Pepper using the Python installation from your environment.
-Finally, set the `PYTHONPATH` so Python can locate the compiled shared library:
+Finally, set the `PYTHONPATH` so Python can locate the compiled shared object.
 ```bash
 # runtime
-export PYTHONPATH="$PEPPER_ROOT:$PYTHONPATH"
+export PYTHONPATH=$PEPPER_ROOT/$(python -c "from distutils import sysconfig as sc; print(sc.get_python_lib(prefix='', plat_specific=True))"):$PYTHONPATH
 ```
-After completing these steps, you can import and use the Pyper module from
-Python. An example can be found in $PEPPER_ROOT/share/pepper/examples/using_pyper.py
 
-You can also import Pyper into a Jupyter notebook:
-```python
-import sys
-sys.path.append("PEPPER_ROOT") # Replace with the actual path to your build output
-from pyper import Pyper
-```
+After completing these steps, you can import and use the Pyper module from
+Python. An example can be found in $PEPPER_ROOT/share/pepper/examples/using_pyper.py.
 
 ## Building Pepper
 
