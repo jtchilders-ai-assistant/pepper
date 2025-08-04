@@ -277,7 +277,7 @@ test-pyper:
     - apt update && apt -y install git cmake ccache libhdf5-dev gcc g++ make libopenmpi-dev openmpi-bin
     - echo $Pepper_ROOT
     - export Pepper_ROOT="$PWD/install"
-    - export PYTHONPATH="$Pepper_ROOT:$PYTHONPATH"
+    - export PYTHONPATH=$PEPPER_ROOT/$(python -c "from distutils import sysconfig as sc; print(sc.get_python_lib(prefix='', plat_specific=True))")
     - python -m venv pyper_env
     - source ./pyper_env/bin/activate
     - pip install pybind11[global] numpy pytest

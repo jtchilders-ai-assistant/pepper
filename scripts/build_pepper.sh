@@ -443,5 +443,5 @@ export PEPPER_INSTALL_DIR=\$BASEDIR/install/\$INSTALL_VERSION
 export PATH=\$PEPPER_INSTALL_DIR/bin:\$PATH
 export LD_LIBRARY_PATH=\$PEPPER_INSTALL_DIR/lib64:\$PEPPER_INSTALL_DIR/lib:\$LD_LIBRARY_PATH
 export CMAKE_PREFIX_PATH=\$PEPPER_INSTALL_DIR/lib64/cmake/Kokkos:\$CMAKE_PREFIX_PATH
-export PYTHONPATH=\$PEPPER_INSTALL_DIR/lib64/python\$(python -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')/site-packages:\$PYTHONPATH
+export PYTHONPATH=\$PEPPER_INSTALL_DIR/\$(python -c "from distutils import sysconfig as sc; print(sc.get_python_lib(prefix='', plat_specific=True))"):\$PYTHONPATH
 EOF
