@@ -230,7 +230,7 @@ build-pyper:
     - export EXTRA_FLAGS="-DCMAKE_POSITION_INDEPENDENT_CODE=On"
     - python -m venv pyper_env
     - source ./pyper_env/bin/activate
-    - pip install pybind11[global]
+    - pip install pybind11[global] setuptools
     - !reference [.build, before_script]
   variables:
     BUILD_NAME: "pyper"
@@ -275,12 +275,11 @@ test-pyper:
     - job: build-pyper
   before_script:
     - apt update && apt -y install git cmake ccache libhdf5-dev gcc g++ make libopenmpi-dev openmpi-bin
-    - echo $Pepper_ROOT
     - export Pepper_ROOT="$PWD/install"
-    - export PYTHONPATH=$PEPPER_ROOT/$(python -c "from distutils import sysconfig as sc; print(sc.get_python_lib(prefix='', plat_specific=True))")
     - python -m venv pyper_env
     - source ./pyper_env/bin/activate
-    - pip install pybind11[global] numpy pytest
+    - pip install pybind11[global] numpy pytest setuptools
+    - export PYTHONPATH=$PEPPER_ROOT/$(python -c "from distutils import sysconfig as sc; print(sc.get_python_lib(prefix='', plat_specific=True))")
   script:
     - pytest
   variables:
