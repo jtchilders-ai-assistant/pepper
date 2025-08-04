@@ -279,7 +279,7 @@ test-pyper:
     - python -m venv pyper_env
     - source ./pyper_env/bin/activate
     - pip install pybind11[global] numpy pytest setuptools
-    - export PYTHONPATH=$PEPPER_ROOT/$(python -c "from distutils import sysconfig as sc; print(sc.get_python_lib(prefix='', plat_specific=True))")
+    - export PYTHONPATH=$Pepper_ROOT/$(python -c "from distutils import sysconfig as sc; print(sc.get_python_lib(prefix='', plat_specific=True))")
   script:
     - pytest
   variables:
