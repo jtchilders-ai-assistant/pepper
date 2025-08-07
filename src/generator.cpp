@@ -11,7 +11,6 @@
 #include "paths.h"
 #include "print.h"
 #include "process_integrator.h"
-#include "progress.h"
 #include "settings.h"
 #include "shuffle_z_direction.h"
 #include "timing.h"
@@ -21,7 +20,8 @@
 using Pepper::Helicity_treatment;
 
 Generator::Generator(Settings& s, const SM_parameters& sm)
-    : proc {s, sm},
+    : mc_targets {s},
+      proc {s, sm},
       event_reader {s.event_input_path},
       rng {s},
       cuts {s.cuts},
@@ -38,39 +38,47 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
       ps_settings {s.phase_space},
       diagnostic_output_enabled {s.diagnostic_output_enabled}
 {
-  if (s.batch_size * s.n_batches > 0) {
-    event_writer = create_event_writer(s, sm);
-    if (event_writer) {
-      if (event_writer->prints_leading_colour_information())
-        evt.add_required_nonzero_event_data_components(
-            Event_data_component::leading_colour_configuration);
-      if (event_writer->prints_random_number_information()) {
-        if (Kokkos::device_id() != -1) {
-          if (!s.unweighting_disabled) {
-            ERROR("Random number output is not yet supported for unweighted "
-                  "event generation on CUDA devices.");
-            std::exit(1);
-          }
-        }
-#if HELICITY_BLOCK_SIZE > 1
-        if (s.helicity_settings.treatment == Helicity_treatment::sampled &&
-            s.batch_size > 1) {
-          WARN("Random number output is enabled, but event batch size (= ",
-               s.batch_size, ") > 1. Blocks of ", HELICITY_BLOCK_SIZE,
-               " will share the same random number used for helicity sampling."
-               " If you need uncorrelated helicity sampling,"
-               " then the event batch size must be set to 1."
-               " Please contact the authors for additional information.");
-        }
-#endif
-        evt.add_required_nonzero_event_data_components(
-            Event_data_component::random_numbers);
-        }
-    }
-  }
+  if (s.batch_size > 0 && !mc_targets.are_trivial())
+    initialise_event_output(s, sm);
 
   if (scale_setter->is_fixed())
     pdf_and_alpha_s.set_fixed_mu2(scale_setter->fixed_mu2());
+}
+
+void Generator::initialise_event_output(const Settings& s, const SM_parameters& sm)
+{
+  event_writer = create_event_writer(s, sm);
+  if (!event_writer)
+    return;
+
+  if (event_writer->prints_leading_colour_information())
+    evt.add_required_nonzero_event_data_components(
+        Event_data_component::leading_colour_configuration);
+  if (event_writer->prints_random_number_information()) {
+    if (Kokkos::device_id() != -1) {
+      if (!s.unweighting_disabled) {
+        ERROR("Random number output is not yet supported for unweighted "
+              "event generation on CUDA devices.");
+        std::exit(1);
+      }
+    }
+#if HELICITY_BLOCK_SIZE > 1
+    if (s.helicity_settings.treatment == Helicity_treatment::sampled &&
+        s.batch_size > 1) {
+      WARN("Random number output is enabled, but event batch size (= ",
+           s.batch_size, ") > 1. Blocks of ", HELICITY_BLOCK_SIZE,
+           " will share the same random number used for helicity sampling."
+           " If you need uncorrelated helicity sampling,"
+           " then the event batch size must be set to 1."
+           " Please contact the authors for additional information.");
+    }
+#endif
+    evt.add_required_nonzero_event_data_components(
+        Event_data_component::random_numbers);
+  }
+  mc_targets.should_finish_with_nonzero_batch =
+      !(event_writer->prints_zero_events() ||
+        event_writer->wants_zero_batches());
 }
 
 Generator::~Generator()
@@ -232,7 +240,7 @@ void Generator::fill_random_numbers(Event_handle& _evt)
 #if !KOKKOS_LHAPDF_FOUND
   // In case the KOKKOS LHAPDF version is not used, we should fall back to
   // the CPU LHAPDF version
-  if (pdf_and_alpha_s.pdf_enabled()) {
+  if (Kokkos::device_id() != -1 && pdf_and_alpha_s.pdf_enabled()) {
     WARN_ONCE(
         "Pulling random numbers for flavour process selection from "
         "device due to missing device implementation. To avoid this, "
@@ -269,6 +277,63 @@ void Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
   Kokkos::Profiling::popRegion();
 }
 
+void Generator::report_run_statistics(
+    const MC_batch_generation_data& batch_gen_data,
+    const Progress::Event_generation_observer& progress_observer) const
+{
+  if (Msg::verbosity >= Msg::Verbosity::verbose) {
+    double ps_eff {1.0};
+    if (batch_gen_data.result.n_trials > 0) {
+      ps_eff = static_cast<double>(batch_gen_data.result.n_nonzero_after_cuts) /
+               static_cast<double>(batch_gen_data.result.n_trials);
+    }
+
+    double unw_eff {1.0};
+    if (batch_gen_data.result.n_nonzero_after_cuts > 0) {
+      unw_eff = static_cast<double>(batch_gen_data.result.n_nonzero) /
+                static_cast<double>(batch_gen_data.result.n_nonzero_after_cuts);
+    }
+
+    VERBOSE(" -> phase-space efficiency: ", ps_eff * 100.0, " %");
+    if (proc.unweighter().enabled()) {
+      VERBOSE(" -> unweighting efficiency: ", unw_eff * 100.0, " %");
+#if !CUDA_FOUND
+      VERBOSE(" -> no. of overweight events: ", evt.h.n_overweight());
+      VERBOSE(" -> max. overweight: ", evt.h.max_overweight());
+#endif
+    }
+    double kish {batch_gen_data.result.kish_sample_size()};
+    VERBOSE(" -> Kish sample size: ", kish, " (",
+            kish / batch_gen_data.result.n_nonzero * 100.0, " %)");
+  }
+
+  if (Msg::verbosity >= Msg::Verbosity::info) {
+    const double elapsed_s {progress_observer.elapsed_s()};
+    {
+      // Calculating n_events can easily result in an integer overflow.
+      // Therefore, we immediately cast to double.
+      const double n_events {static_cast<double>(batch_gen_data.batch) *
+                             evt.h.batch_size};
+      const double elapsed_s_per_event {elapsed_s / n_events};
+      INFO(" -> Time per weighted event: ", elapsed_s_per_event, "s (",
+           3600.0 / elapsed_s_per_event, " events per hour)");
+    }
+    if (proc.unweighter().enabled()) {
+      const double n_events {
+          static_cast<double>(batch_gen_data.result.n_nonzero)};
+      if (n_events == 0) {
+        INFO(" -> Time per unweighted event: Unknown"
+             " (no unweighted events generated)");
+      }
+      else {
+        const double elapsed_s_per_event {elapsed_s / n_events};
+        INFO(" -> Time per unweighted event: ", elapsed_s_per_event, "s (",
+             3600.0 / elapsed_s_per_event, " events per hour)");
+      }
+    }
+  }
+}
+
 void Generator::optimise_event_generation()
 {
   if (proc.is_optimised_for_event_generation() ||
@@ -279,9 +344,14 @@ void Generator::optimise_event_generation()
   VERBOSE("");
   STATUS("Optimise event sampling ...");
 
+  const int batch_size {evt.h.batch_size};
+  if (batch_size < 1) {
+    ERROR("Optimisation can not be done with batch size < 1.");
+    std::exit(-1);
+  }
+
   proc.start_optimisation();
 
-  const int batch_size {evt.h.batch_size};
   double n_nonzero_min {ps_settings.optimisation.n_nonzero_min};
   n_nonzero_min = rescaled_n_nonzero_min(n_nonzero_min);
 
@@ -354,13 +424,6 @@ void Generator::optimise_event_generation()
 
     progress_observer.print_info(proc.survey_data.unbiased_result, n_iter + 1);
     print_integration_info(progress_observer.elapsed_s());
-    if (mean_estimator.qvalue() < 0.1) {
-      WARN("The Q value = ", mean_estimator.qvalue(), " is below 0.1.");
-      WARN_ONCE("A low Q value indicates that the cross section estimates of "
-                "the optimisation steps do not seem to agree with each other "
-                "within errors. Consider to increase the value of the "
-                "phase_space.optimisation.n_iter setting.");
-    }
     if (summary_ofstream.is_open()) {
       summary_ofstream << n_iter + 1 << ", "
                        << proc.survey_data.unbiased_iter_result.mean() << ", "
@@ -385,13 +448,6 @@ void Generator::optimise_event_generation()
   // reset everything
   proc.full_reset();
 
-  // print weighted average over iteration results
-  double rel_unc {1.0};
-  if (mean_estimator.mean() != 0.0)
-    rel_unc = mean_estimator.stddev() / mean_estimator.mean();
-  INFO("Weighted average: ", Msg::green, mean_estimator.mean(), " +- ",
-       mean_estimator.stddev(), " pb", Msg::reset, " (", rel_unc * 100.0, " %",
-       ")");
   VERBOSE("Done");
   Kokkos::Profiling::popRegion();
 }
@@ -405,10 +461,15 @@ void Generator::setup_and_optimise_event_unweighting()
   VERBOSE("");
   STATUS("Optimise event unweighting ...");
 
+  const int batch_size {evt.h.batch_size};
+  if (batch_size < 1) {
+    ERROR("Optimisation can not be done with batch size < 1.");
+    std::exit(-1);
+  }
+
   Process_integrator integrator{proc, diagnostic_output_enabled};
   integrator.start();
 
-  const int batch_size {evt.h.batch_size};
   double n_nonzero_min {ps_settings.integration.n_nonzero_min};
   n_nonzero_min = rescaled_n_nonzero_min(n_nonzero_min);
 
@@ -560,10 +621,10 @@ void Generator::print_integration_info(double elapsed_s) const
   Kokkos::Profiling::popRegion();
 }
 
-void Generator::initialise_io_for_batch_generation(const int n_batches)
+void Generator::initialise_io_for_batch_generation()
 {
   event_reader.initialise();
-  event_reader.validate(n_batches, evt, proc, hel_conf.settings().treatment);
+  event_reader.validate(mc_targets, evt, proc, hel_conf.settings().treatment);
 
   if (event_writer)
     event_writer->initialise(proc, pdf_and_alpha_s);
@@ -573,86 +634,72 @@ void Generator::finalise_io_for_batch_generation(MC_batch_generation_data batch_
 {
   if (event_writer)
     event_writer->finalise(batch_gen_data.result);
-
 }
 
-MC_result Generator::generate_batches(int n_batches)
+MC_result Generator::generate_batches()
 {
   Kokkos::Profiling::pushRegion(__func__);
   reset_timing();
 
-  MC_batch_generation_data batch_gen_data;
-  batch_gen_data.n_batches = n_batches;
-  batch_gen_data.batch_size = evt.h.batch_size;
+  if (evt.h.batch_size < 1) {
+    VERBOSE();
+    STATUS("Skipping event generation: batch size < 1");
+    return {};
+  }
 
-  if (batch_gen_data.batch_size == 0 || batch_gen_data.n_batches == 0) {
+  ensure_mc_targets_compatibility();
+  if (mc_targets.are_trivial()) {
     VERBOSE();
     STATUS("Skipping event generation: no events requested");
     Kokkos::Profiling::popRegion();
-    return batch_gen_data.result;
+    return {};
   }
 
-  {
-    VERBOSE();
-    std::string batch_or_batches {(n_batches == 1) ? "batch" : "batches"};
-    STATUS("Begin generating ", n_batches, " event ", batch_or_batches, " ...");
-  }
+  VERBOSE();
+  STATUS("Begin generating events until ", mc_targets, " ...");
 
-  initialise_io_for_batch_generation(n_batches);
+  initialise_io_for_batch_generation();
 
   rng.reset();
   proc.ps_generator().reset_rng();
 
   Kokkos::Profiling::pushRegion(std::string(__func__) + "::batch-loop");
-  Progress::Event_generation_observer progress_observer {n_batches, 1.0};
-  for (; !batch_gen_data.done(); ++batch_gen_data.batch) {
-    Kokkos::Profiling::pushRegion(std::string("batch_") + std::to_string(batch_gen_data.batch));
+  Progress::Event_generation_observer progress_observer {0, 1.0};
+  MC_batch_generation_data batch_gen_data {evt.h.batch_size, mc_targets};
+  for (; !batch_gen_data.done(); batch_gen_data.next()) {
+    Kokkos::Profiling::pushRegion(std::string("batch_") +
+                                  std::to_string(batch_gen_data.batch));
+
+    if (batch_gen_data.batch > 0) {
+      progress_observer.print_info(batch_gen_data.result, batch_gen_data.batch,
+                                   batch_gen_data.estimate_n_batches());
+      if (batch_gen_data.did_continue_due_to_zero_batch)
+        VERBOSE(
+            "Last batch was zero. ",
+            "Continuing to end on a batch with at least one non-zero event.");
+    }
 
     generate_batch(batch_gen_data);
+    if (batch_gen_data.event_input_depleted)
+      break;
 
-    progress_observer.print_info(batch_gen_data.result, batch_gen_data.batch + 1);
     Kokkos::Profiling::popRegion(); // end batch_N
   }
+  progress_observer.print_final_info(batch_gen_data);
   Kokkos::Profiling::popRegion(); // end batch_loop
 
   Kokkos::Profiling::pushRegion("batch-finalize");
 
   if (Mpi::n_ranks() > 1) {
     batch_gen_data.result.all_mpi_sum();
-    STATUS("Report event generation results for all nodes ...");
+    STATUS("Report event generation results for all MPI ranks ...");
     INFO(batch_gen_data.result);
   }
 
   finalise_io_for_batch_generation(batch_gen_data);
 
   proc.report_run_statistics();
-
-  if (Msg::verbosity >= Msg::Verbosity::verbose) {
-    double ps_eff {1.0};
-    if (batch_gen_data.result.n_trials > 0)
-      ps_eff = batch_gen_data.result.n_nonzero_after_cuts / double(batch_gen_data.result.n_trials);
-
-    double unw_eff {1.0};
-    if (batch_gen_data.result.n_nonzero_after_cuts > 0)
-      unw_eff = batch_gen_data.result.n_nonzero / double(batch_gen_data.result.n_nonzero_after_cuts);
-
-    VERBOSE(" -> phase-space efficiency: ", ps_eff * 100.0, " %");
-    if (proc.unweighter().enabled()) {
-      VERBOSE(" -> unweighting efficiency: ", unw_eff * 100.0, " %");
-      VERBOSE(" -> no. of overweight events: ", evt.h.n_overweight());
-      VERBOSE(" -> max. overweight: ", evt.h.max_overweight());
-    }
-    double kish {batch_gen_data.result.kish_sample_size()};
-    VERBOSE(" -> Kish sample size: ", kish, " (",
-            kish / batch_gen_data.result.n_nonzero * 100.0, " %)");
-  }
-
-  // Calculating n_events = (n_batches * batch_size)
-  // can easily result in an integer overflow.
-  const double n_events {static_cast<double>(batch_gen_data.n_batches) * batch_gen_data.batch_size};
-  const double time_per_event {progress_observer.elapsed_s() / n_events};
-  INFO(" -> Time per event: ", time_per_event, "s (",
-       3600.0 / time_per_event, " events per hour)");
+  report_run_statistics(batch_gen_data, progress_observer);
 
   VERBOSE("Done");
 
@@ -665,6 +712,15 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
 {
   const int batch_size {evt.h.batch_size};
   event_reader.set_offset(batch_gen_data.batch * static_cast<size_t>(batch_size));
+  if (event_reader.has_input() &&
+      event_reader.n_events_remaining() < batch_size) {
+    WARN("Stopping event generation before reaching targets (",
+        batch_gen_data.targets, "), because there are not enough events left in"
+        " the event file \"", event_reader.path(), "\".");
+    batch_gen_data.event_input_depleted = true;
+    return;
+  }
+
   if (rng_enabled){
     // If the RNG is not enabled, we do not fill random numbers. This is 
     // necessary when we fill the event handle with random numbers from the
@@ -740,7 +796,8 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
       // into account here also, by adding
       // n_zero_batches_since_last_event_output * batch_size to calculate
       // n_batch.
-      const int n_trials {(1 + batch_gen_data.n_zero_batches_since_last_write) * batch_size};
+      const long n_trials {
+          (1 + batch_gen_data.n_zero_batches_since_last_write) * batch_size};
       batch_gen_data.n_zero_batches_since_last_write = 0;
 
       // Now the weights are correct and we can pass the event batch data to
@@ -779,12 +836,6 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
       // We could not pass an all-zero-weight event batch to the event
       // writer, remember this for a correct weight normalisation later.
       batch_gen_data.n_zero_batches_since_last_write++;
-      if (batch_gen_data.batch == batch_gen_data.n_batches - 1) {
-        // We do not want to end with an all-zero batch, as this would break
-        // the normalisation of our event writeout. So, try again.
-        VERBOSE("Last batch was zero. Continue to end on a batch with at least one non-zero event");
-        batch_gen_data.n_batches++;
-      }
     }
     write_events_duration += timer.elapsed();
     Kokkos::Profiling::popRegion(); // end event-writer
@@ -974,6 +1025,30 @@ double Generator::me2(const std::vector<Pepper::Random_number_sets>& sets,
 
   evt.pull_weights_from_device();
   return evt.h.me2(0) * evt.h.w(0);
+}
+
+void Generator::ensure_mc_targets_compatibility()
+{
+  if (!event_writer)
+    return;
+
+  if (!event_writer->wants_n_batches_based_mc_target())
+    return;
+
+  if (mc_targets.n_min_nonzero > 0) {
+    INFO("Adjusting event generation target because writing ",
+         event_writer->format(), " events requires a fixed no. of batches");
+    INFO(" -> Original target: ", mc_targets);
+    mc_targets.replace_n_min_nonzero_with_n_min_batches_target(
+        proc.survey_data.expected_efficiency * evt.h.batch_size);
+    INFO(" -> Adjusted target: ", mc_targets);
+  }
+
+  if (!std::isinf(mc_targets.max_rel_stddev)) {
+    ERROR("Using a maximum error target is not supported when writing out ",
+          event_writer->format(), " events.");
+    std::exit(-1);
+  }
 }
 
 void Generator::evaluate_points(Event_handle& _evt)

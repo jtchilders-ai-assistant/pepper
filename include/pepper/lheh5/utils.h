@@ -177,7 +177,7 @@ namespace LHEH5 {
     double aqcd() const { return data[5]; }
 
     vector<double> weights() const {
-      return std::vector<double>(data.begin()+5,data.end());
+      return std::vector<double>(data.begin()+6,data.end());
     }
 
     int ijt() const { return static_cast<int>(ctdata[0]); }

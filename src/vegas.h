@@ -26,16 +26,13 @@ public:
   void read(const std::string& path_stem) override;
 
 private:
-  void Push_grid_to_device();
-  void Reset();
-
-  void DeSerialize(std::vector<double>& x);
-  std::vector<double> Serialize() const;
-
-  void Sync_grids();
-
   void Pull_everything_from_device();
   void Push_everything_to_device();
+  void Reset();
+  void Sync_grids();
+  void Push_grid_to_device();
+  std::vector<double> Serialize() const;
+  void DeSerialize(std::vector<double>& x);
 
   template <typename xi_type>
   void Rebin(const double rc, const xi_type& xi, const std::vector<double>& p_r)

@@ -14,8 +14,11 @@
 #include <string>
 #include <vector>
 
+#include "src/compiler_warning_macros.h"
+PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include <cereal/types/vector.hpp>
 #include <cereal/types/string.hpp>
+PEPPER_SUPPRESS_WARNINGS_POP
 #include "cereal_filesystem.h" // IWYU pragma: keep
 
 struct Phase_space_settings {
@@ -103,7 +106,9 @@ struct Settings {
   long batch_size {1};
   long cpu_batch_size {-1};
   long gpu_batch_size {-1};
-  long n_batches {1};
+  long n_min_batches {0};
+  long n_min_nonzero {0};
+  double max_rel_stddev {std::numeric_limits<double>::infinity()};
   Helicity_settings helicity_settings;
   Msg::Colourfulness msg_colourfulness {Msg::colourfulness};
   Msg::Verbosity msg_verbosity {Msg::verbosity};
@@ -162,7 +167,9 @@ struct Settings {
        batch_size,
        cpu_batch_size,
        gpu_batch_size,
-       n_batches,
+       n_min_batches,
+       n_min_nonzero,
+       max_rel_stddev,
        helicity_settings,
        msg_colourfulness,
        msg_verbosity,

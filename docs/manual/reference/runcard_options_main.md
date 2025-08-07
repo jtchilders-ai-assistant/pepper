@@ -26,8 +26,12 @@ Available options are:
 - `batch_size`: The number of events processed simultaneously as a so-called batch.
   This is particularly important for tuning performance on GPU.
   - Default: `1`
-- `n_batches`: The Number of event batches to be generated in the simulation.
+- `n_batches`: The minimum number of event batches to be generated in the simulation.
   - Default: `0`
+- `n_events`: The minimum number of (non-zero) event batches to be generated in the simulation.
+  - Default: `0`
+- `rel_stddev`: The maximum relative standard deviation of the total cross section after the simulation.
+  - Default: `none` (i.e. there is no error target)
 - `verbosity`: The verbosity of Pepper.
   - Default: `info`
   - Options: `error`, `warn`, `info`, `verbose`, `debug`

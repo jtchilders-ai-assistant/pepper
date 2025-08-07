@@ -185,12 +185,12 @@ void Pepper::initialize(Initialization_settings& init_settings)
   s.msg_verbosity = Msg::Verbosity::warn;
   s.helicity_settings.treatment = Helicity_treatment::summed;
   s.batch_size = 1;
-  s.n_batches = 1;
+  s.n_min_batches = 1;
   s.me2_only = init_settings.pimpl->me2_only;
   s.event_output_disabled = true;
   s.phase_space.use_cached_results_if_possible = false;
   s.cuts.ll_m2_min = 0.0;
-  s.cuts.ll_m2_max = std::numeric_limits<double>::max();
+  s.cuts.ll_m2_max = std::numeric_limits<double>::infinity();
   s.fixed_alpha_s = 0.118;
 
   // read command line arguments (with "pepper" as a prefix, e.g.

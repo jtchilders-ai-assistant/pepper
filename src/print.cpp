@@ -96,19 +96,37 @@ void Msg::configure(const Settings& s)
         (get_environment_variable("NO_COLOR", "") == "1") ||
         (get_environment_variable("TERM", "") == "dumb") ||
         (get_environment_variable("BG2_NO_COLOR", "") == "1")))) {
-    bold = "";
-    red = "";
-    green = "";
-    yellow = "";
-    blue = "";
-    magenta = "";
-    cyan = "";
-    reset = "";
-    colourfulness = Colourfulness::never;
+    disable_colours();
   }
   else {
-    colourfulness = Colourfulness::always;
+    enable_colours();
   }
+}
+
+void Msg::enable_colours()
+{
+  bold = "\033[1m";
+  red = "\033[31m";
+  green = "\033[32m";
+  yellow = "\033[33m";
+  blue = "\033[34m";
+  magenta = "\033[35m";
+  cyan = "\033[36m";
+  reset = "\033[0m";
+  colourfulness = Colourfulness::always;
+}
+
+void Msg::disable_colours()
+{
+  bold = "";
+  red = "";
+  green = "";
+  yellow = "";
+  blue = "";
+  magenta = "";
+  cyan = "";
+  reset = "";
+  colourfulness = Colourfulness::never;
 }
 
 std::string Msg::version_string()
@@ -142,7 +160,7 @@ void Msg::print_right_facing_bee()
 }
 
 // adapted from https://stackoverflow.com/a/58127222
-std::ostream& operator<<(std::ostream& os, std::chrono::milliseconds ms)
+std::ostream& operator<<(std::ostream& os, std::chrono::microseconds ms)
 {
   using namespace std::chrono;
   using days = duration<int, std::ratio<86400>>;
@@ -154,13 +172,9 @@ std::ostream& operator<<(std::ostream& os, std::chrono::milliseconds ms)
   ms -= m;
   auto s = duration_cast<seconds>(ms);
   ms -= s;
-
-  std::optional<int> fs_count;
-  switch (os.precision()) {
-  case 3:
-    fs_count = duration_cast<milliseconds>(ms).count();
-    break;
-  }
+  auto milli = duration_cast<milliseconds>(ms);
+  ms -= milli;
+  auto micro = duration_cast<microseconds>(ms);
 
   char fill = os.fill('0');
   if (d.count())
@@ -169,11 +183,21 @@ std::ostream& operator<<(std::ostream& os, std::chrono::milliseconds ms)
     os << std::setw(2) << h.count() << "h ";
   if (d.count() || h.count() || m.count())
     os << std::setw(d.count() || h.count() ? 2 : 1) << m.count() << "min ";
-  os << std::setw(d.count() || h.count() || m.count() ? 2 : 1) << s.count();
-  if (fs_count.has_value())
-    os << "." << std::setw(os.precision()) << fs_count.value();
-  os << "s";
-
+  if (d.count() || h.count() || m.count() || s.count()) {
+    os << std::setw(d.count() || h.count() || m.count() ? 2 : 1) << s.count() << "s";
+  }
+  else {
+    if (milli.count()) {
+      os << milli.count() << "ms";
+    }
+    else if (micro.count()) {
+      os << micro.count() << "µs";
+    }
+    else {
+      os << "0s";
+    }
+  }
   os.fill(fill);
+
   return os;
 }

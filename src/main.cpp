@@ -48,9 +48,9 @@ void run_generator(Settings& s)
   timer.register_elapsed({Task::Unweighting_setup});
 
   timer.reset();
-  gen.generate_batches(s.n_batches);
+  const MC_result result {gen.generate_batches()};
 #if PEPPER_TIMING_ENABLED
-  if (s.batch_size * s.n_batches > 0) {
+  if (result.n_trials > 0) {
     const double event_gen_time {timer.elapsed()};
     register_duration({Task::Event_generation}, event_gen_time);
   }
@@ -81,15 +81,15 @@ int main(int argc, char* argv[])
     VERBOSE("");
   }
 
-  STATUS("Prepare parallel execution ...");
-  Kokkos::DefaultExecutionSpace{}.print_configuration(std::cerr);
-  const int n_ranks {Mpi::n_ranks()};
-  if (n_ranks > 1)
-    INFO(n_ranks, " MPI ranks join the swarm");
-  if (Kokkos::device_id() != -1)
-    INFO("Kokkos device #", Kokkos::device_id(), " joins the swarm");
-  VERBOSE("Done");
-  VERBOSE("");
+  if (Mpi::is_main_rank() && Msg::verbosity >= Msg::Verbosity::info) {
+    STATUS("Prepare parallel execution ...");
+    Mpi::print_configuration(std::cerr);
+    Pepper_kokkos::print_configuration(std::cerr);
+    if (Kokkos::device_id() != -1)
+      INFO("Kokkos device: #", Kokkos::device_id());
+    VERBOSE("Done");
+    VERBOSE("");
+  }
 
   run_generator(s);
 

@@ -8,6 +8,7 @@
 #include "event_data.h"
 #include "fill_leading_colour_information.h"
 #include "flavour_process.h"
+#include "monte_carlo.h"
 #include "paths.h"
 #include "pdf_and_alpha_s.h"
 #include "process.h"

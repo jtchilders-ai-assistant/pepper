@@ -1,3 +1,16 @@
+include(CheckCXXSourceRuns)
+
+check_cxx_source_runs([[
+  #include <cmath>
+  #include <limits>
+  int main() {
+    if (!std::numeric_limits<double>::has_infinity)
+      return 1;
+    double inf = std::numeric_limits<double>::infinity();
+    return std::isinf(inf) ? 0 : 1;
+  }
+]] HAVE_WORKING_STD_INFINITY)
+
 set(PEPPER_COMMON_TARGET_COMPILE_FEATURES
   cxx_std_17
 )
@@ -23,13 +36,15 @@ set(PEPPER_LIB_SOURCES
   argument_parser.cpp
   argument_parser.h
   bitmask/bitmask.h
-  cereal_filesystem.h
-  citations.cpp
-  citations.h
-  compiler_warning_macros.h
   blockgen_legacy/color.cpp
   blockgen_legacy/color.h
   blockgen_legacy/form_string.h
+  cereal_filesystem.h
+  chili_outlier_filter_kernel.h
+  chili_outlier_filter.cpp
+  chili_outlier_filter.h
+  citations.cpp
+  citations.h
   colour_factor_form_file_generator.cpp
   colour_factor_form_file_generator.h
   colour_factors.cpp
@@ -37,48 +52,48 @@ set(PEPPER_LIB_SOURCES
   colour_summer_kernel.h
   colour_summer.cpp
   colour_summer.h
-  chili_outlier_filter_kernel.h
-  chili_outlier_filter.cpp
-  chili_outlier_filter.h
+  compiler_warning_macros.h
   cuts.cpp
   cuts.h
   cvec4.h
-  debug_writer.h
   debug_writer.cpp
+  debug_writer.h
   event_data.h
   event_handle.cpp
   event_handle.h
-  event_reader.h
   event_reader.cpp
-  event_writer.h
+  event_reader.h
   event_writer.cpp
+  event_writer.h
   external_state_builders.h
+  flavour_process_spec.cpp
+  flavour_process_spec.h
+  flavour_process.cpp
+  flavour_process.h
+  floating_point_comparisons.h
   generator.cpp
   generator.h
-  flavour_process.h
-  flavour_process.cpp
-  flavour_process_spec.h
-  flavour_process_spec.cpp
-  floating_point_comparisons.h
-  helicity.cpp
-  helicity.h
-  helicity_configurations.cpp
-  helicity_configurations.h
   helicity_configurations_kernel.h
   helicity_configurations_mask.cpp
   helicity_configurations_mask.h
+  helicity_configurations.cpp
+  helicity_configurations.h
+  helicity.cpp
+  helicity.h
   histogram.h
   kernel_macros.h
   kokkos.cpp
   kokkos.h
-  massless_rambo_kernel.h
   mass_dresser_kernel.h
-  math.h
+  massless_rambo_kernel.h
   math.cpp
+  math.h
   melia_dyck_permutator.cpp
   melia_dyck_permutator.h
   melia_dyck_words.cpp
   melia_dyck_words.h
+  monte_carlo.cpp
+  monte_carlo.h
   mpi.cpp
   mpi.h
   paths.cpp
@@ -88,61 +103,61 @@ set(PEPPER_LIB_SOURCES
   pdf_and_alpha_s.h
   permutations.cpp
   permutations.h
+  phase_space_manipulator_kernel.h
+  phase_space_manipulator.cpp
+  phase_space_manipulator.h
   phase_space.cpp
   phase_space.h
   phase_space_optimiser.cpp
   phase_space_optimiser.h
   print.cpp
   print.h
+  process_integrator.cpp
+  process_integrator.h
+  process_kernel.h
+  process_survey_data.cpp
+  process_survey_data.h
   process.cpp
   process.h
-  process_kernel.h
-  process_integrator.h
-  process_integrator.cpp
-  process_survey_data.h
-  process_survey_data.cpp
+  progress.cpp
+  progress.h
   rambo.cpp
   rambo.h
-  recursion.h
-  recursion.cpp
   recursion_kernel.h
+  recursion.cpp
+  recursion.h
   rng.cpp
   rng.h
   run_statistics.cpp
   run_statistics.h
-  scale_setter.h
-  scale_setter.cpp
   scale_setter_kernel.h
-  settings.cpp
-  settings.h
+  scale_setter.cpp
+  scale_setter.h
   settings_reader.cpp
   settings_reader.h
+  settings.cpp
+  settings.h
   shuffle_z_direction.h
-  sm.h
   sm.cpp
+  sm.h
   system.cpp
   system.h
   t_channel_integrator.cpp
   t_channel_integrator.h
   t_channel_kernel.h
-  phase_space_manipulator.h
-  phase_space_manipulator.cpp
-  phase_space_manipulator_kernel.h
-  timing.h
   timing.cpp
-  progress.h
-  progress.cpp
+  timing.h
   tree/tree.h
-  unweighter.h
-  unweighter.cpp
   unweight_kernel.h
-  utilities.h
+  unweighter.cpp
+  unweighter.h
   utilities.cpp
+  utilities.h
   vec3.h
   vec4.h
+  vegas_kernel.h
   vegas.cpp
   vegas.h
-  vegas_kernel.h
   weyl.h
 )
 
@@ -171,13 +186,6 @@ if (Chili_FOUND)
   set(PEPPER_LIB_SOURCES ${PEPPER_LIB_SOURCES}
     chili_interface.cpp
     chili_interface.h
-  )
-endif()
-
-if (VCL_ENABLED)
-  set(PEPPER_LIB_SOURCES ${PEPPER_LIB_SOURCES}
-    vcl_vec4.h
-    vcl_vec4.cpp
   )
 endif()
 

@@ -15,9 +15,10 @@
 #include "event_reader.h"
 #include "event_writer.h"
 #include "helicity_configurations.h"
-#include "math.h"
+#include "monte_carlo.h"
 #include "pdf_and_alpha_s.h"
 #include "process.h"
+#include "progress.h"
 #include "recursion.h"
 #include "rng.h"
 #include "scale_setter.h"
@@ -27,6 +28,7 @@ namespace Pepper {
 struct Vec4;
 }
 
+struct MC_batch_generation_data;
 struct Settings;
 struct SM_parameters;
 
@@ -43,7 +45,7 @@ public:
   void find_active_helicity_configurations();
   void optimise_event_generation();
   void setup_and_optimise_event_unweighting();
-  MC_result generate_batches(int n_batches);
+  MC_result generate_batches();
   void generate_batch(MC_batch_generation_data&);
   const Event_handle& event_data() const { return evt; }
   Event_handle& event_data() { return evt; }
@@ -87,25 +89,38 @@ public:
     return hel_conf.settings().treatment;
   }
 
+  void set_mc_targets(const MC_targets& t) { mc_targets = t; }
+
   void set_rng_enabled(bool flag) { rng_enabled = flag; }
   void reset_rng() { rng.reset(); }
 
   // io functions
-  void initialise_io_for_batch_generation(const int);
+  void initialise_io_for_batch_generation();
   void finalise_io_for_batch_generation(MC_batch_generation_data);
 
 private:
+  // initialisation helpers
+  void initialise_event_output(const Settings&, const SM_parameters&);
+
   // warm-up helpers
   void print_integration_info(double elapsed_s) const;
   double rescaled_n_nonzero_min(double n_nonzero_min) const;
 
-  // event-generation helpers
+  // Event-generation helpers
+  /// Must be called after warm-up, because the event generation efficiencies
+  /// must be known.
+  void ensure_mc_targets_compatibility();
   void evaluate_points(Event_handle&);
   void perform_colour_sum(Event_handle&, Helicity_configurations&);
   double prefactor() const;
+public:
   void fill_momenta_and_apply_cuts(Event_handle&);
+private:
+  void report_run_statistics(const MC_batch_generation_data&,
+                             const Progress::Event_generation_observer&) const;
   void reset_timing() const;
 
+  MC_targets mc_targets;
   Process proc;
   Event_reader event_reader;
   Rng rng;

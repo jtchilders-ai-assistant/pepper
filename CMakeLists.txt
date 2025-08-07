@@ -1,12 +1,12 @@
 cmake_minimum_required(VERSION 3.19.0)
 project(Pepper
-  VERSION 1.4.0
+  VERSION 1.5.0
   DESCRIPTION "efficiently generate simulated parton-level events"
   HOMEPAGE_URL "https://spice-mc.gitlab.io/pepper"
   )
 set(PEPPER_V1_ARTICLE_DOI 10.48550/arXiv.2311.06198)
 set(PEPPER_INSPIRE_TEXKEY Bothmann:2023gew)
-set(RELEASE_DATE 2025-06-22)
+set(RELEASE_DATE 2025-07-20)
 set(PEPPER_REPOSITORY "https://gitlab.com/spice-mc/pepper")
 
 list(APPEND CMAKE_MESSAGE_CONTEXT "pepper")
@@ -17,7 +17,6 @@ option(PEPPER_HDF5_DISABLED            "Disables HDF5 support."           FALSE)
 option(PEPPER_MPI_DISABLED             "Disables MPI support."            FALSE)
 option(PEPPER_Chili_DISABLED           "Disables external Chili support." FALSE)
 option(PEPPER_LHAPDF_DISABLED          "Disables LHAPDF support."         FALSE)
-option(PEPPER_VCL_DISABLED             "Disables VCL support."            FALSE)
 option(PEPPER_PYTHON_BINDINGS_DISABLED "Disables Python bindings."        FALSE)
 
 # options to disable optional targets
@@ -90,7 +89,6 @@ include(CMake/EnableExternalChili.cmake)
 include(CMake/EnableCppCheck.cmake)
 include(CMake/EnableCppTidy.cmake)
 include(CMake/EnableLHAPDF.cmake)
-include(CMake/EnableVCL.cmake)
 
 include_directories(.)
 include_directories(BEFORE SYSTEM src/boost)

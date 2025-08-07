@@ -33,7 +33,7 @@ inline std::vector<std::string> split(const std::string& s, char delim)
   std::vector<std::string> elems;
   split(s, delim, std::back_inserter(elems));
   return elems;
-}
+} // LCOV_EXCL_LINE
 
 // Cf. https://stackoverflow.com/questions/9277906/stdvector-to-string-with-custom-delimiter
 template <typename T> std::string join(const T& v, const std::string& delim)
@@ -74,7 +74,8 @@ bool contains_extension_separator(const std::string&);
 // check if any "__" or "->" separator is present
 bool contains_flavour_in_out_separator(const std::string&);
 
-// transform to lower case (in place)
+// transform to lower case
 std::string to_lowercase(std::string);
+std::string to_lowercase(std::string_view);
 
 #endif

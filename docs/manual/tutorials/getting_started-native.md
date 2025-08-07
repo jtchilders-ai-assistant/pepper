@@ -58,10 +58,6 @@ but you can of course use any other place to install the tools.
 
 Pepper uses the LHAPDF library to evaluate parton density functions (PDF).
 
-Using `lhapdf install <pdf set name>`,
-you can install the PDF set you would like to use
-for your Pepper event generation.
-
 For best performance when running on GPU,
 you should install LHAPDF using its `kokkos_version` branch,
 which will enable Pepper to evaluate PDF directly on the GPU.
@@ -93,8 +89,15 @@ export PKG_CONFIG_PATH="$(lhapdf-config --libdir)/pkgconfig:$PKG_CONFIG_PATH"
 
 # install the PDF set used by your setup; in this case we install the default
 # one used by Pepper
-lhapdf install NNPDF30_nlo_as_0118.tar.gz
+curl -L "http://lhapdfsets.web.cern.ch/lhapdfsets/current/NNPDF30_nlo_as_0118.tar.gz" \
+                     | tar xz -C $(lhapdf-config --datadir)
 ```
+This should suffice to have a working installation of LHAPDF for Pepper.
+However, if you want to interact with this LHAPDF installation
+using the installed `lhapdf` binary,
+you might need to additionally set up some run-time search paths.
+For more details,
+see [the LHAPDF manual](https://www.lhapdf.org/install#install_paths).
 
 ### FORM
 

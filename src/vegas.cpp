@@ -24,6 +24,8 @@ Vegas::Vegas(int dim, const Phase_space_settings::Vegas_settings& s)
       h_d(Kokkos::create_mirror_view(d_d)),
       h_hit(Kokkos::create_mirror_view(d_hit))
 {
+  if (m_nd == 1)
+    return;
   if (s.n_bins_start != s.n_bins_max) {
     WARN_ONCE(
         "The settings phase_space.vegas.n_bins_start (= ", s.n_bins_start,
@@ -48,6 +50,8 @@ Vegas::Vegas(int dim, const Phase_space_settings::Vegas_settings& s)
 
 void Vegas::map_random_numbers(Event_handle& evt)
 {
+  if (m_nd == 1)
+    return;
   const auto& p_xi = d_p_xi;
   const auto& nd = m_nd;
   const auto& dim = m_dim;
@@ -57,6 +61,8 @@ void Vegas::map_random_numbers(Event_handle& evt)
 
 void Vegas::fill_weights(Event_handle& evt) const
 {
+  if (m_nd == 1)
+    return;
   const auto& p_xi = d_p_xi;
   const auto& nd = m_nd;
   const auto& dim = m_dim;
@@ -66,6 +72,8 @@ void Vegas::fill_weights(Event_handle& evt) const
 
 void Vegas::add_training_data(Event_handle& evt)
 {
+  if (m_nd == 1)
+    return;
   const auto& p_xi = d_p_xi;
   const auto& d = d_d;
   const auto& hit = d_hit;
@@ -74,14 +82,16 @@ void Vegas::add_training_data(Event_handle& evt)
   RUN_KERNEL(add_training_data_kernel, evt, p_xi, d, hit, nd, dim);
 }
 
-void Vegas::Push_everything_to_device() {
+void Vegas::Push_everything_to_device()
+{
   Kokkos::deep_copy(d_p_xi,h_p_xi);
   Kokkos::deep_copy(d_d,h_d);
   Kokkos::deep_copy(d_hit,h_hit);
 }
 
 
-void Vegas::Pull_everything_from_device() {
+void Vegas::Pull_everything_from_device()
+{
   Kokkos::deep_copy(h_p_xi,d_p_xi);
   Kokkos::deep_copy(h_d,d_d);
   Kokkos::deep_copy(h_hit,d_hit);
@@ -98,6 +108,9 @@ void Vegas::Reset()
 
 void Vegas::optimise()
 {
+  if (m_nd == 1)
+    return;
+
   // pull everything required from device
   Pull_everything_from_device();
 
@@ -187,6 +200,8 @@ void Vegas::Sync_grids() {
 
 void Vegas::write(const std::string& path_stem)
 {
+  if (m_nd == 1)
+    return;
   std::ofstream ofile(path_stem + ".vegas");
   ofile<<m_dim<<" "<<m_nd<<std::endl;
   ofile.precision(12);
@@ -202,6 +217,8 @@ void Vegas::write(const std::string& path_stem)
 
 void Vegas::read(const std::string& path_stem)
 {
+  if (m_nd == 1)
+    return;
   std::ifstream ifile(path_stem + ".vegas");
   int dim, nd;
   ifile>>dim>>nd;

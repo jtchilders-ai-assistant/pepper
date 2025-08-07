@@ -9,7 +9,7 @@
 #include "Kokkos_Core.hpp"
 
 #include <cassert>
-#include <iostream>
+#include <iosfwd>
 
 // This uses the COLOR_SUMMED_MELIA convention; for the Sherpa convention,
 // simply remove the "= 1" and the "= 0". The special value "unset" can be

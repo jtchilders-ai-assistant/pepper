@@ -11,11 +11,15 @@
 #include <array>
 #include <cstddef>
 #include <cstdlib>
+#include <iosfwd>
 #include <vector>
 
 #if MPI_FOUND
 #include <mpi.h>
+#include "compiler_warning_macros.h"
+PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include <cereal/archives/binary.hpp>
+PEPPER_SUPPRESS_WARNINGS_POP
 #include "empirical/ContiguousStream.hpp"
 #endif
 
@@ -26,6 +30,7 @@
 namespace Mpi {
 void initialise_and_register_finalise();
 bool is_initialised();
+void print_configuration(std::ostream&);
 
 // there is one "main" rank, all other ranks are called "workers"
 constexpr int main_rank {0};

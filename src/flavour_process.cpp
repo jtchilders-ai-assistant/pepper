@@ -52,7 +52,7 @@ std::map<Ptcl_num, int> Flavour_process::quark_pair_counts() const
     }
   }
   return counts;
-}
+} // LCOV_EXCL_LINE
 
 std::string Flavour_process::qcd_only_uid() const
 {
@@ -62,7 +62,7 @@ std::string Flavour_process::qcd_only_uid() const
       id += "__" + particle_name(i);
   }
   return id;
-}
+} // LCOV_EXCL_LINE
 
 std::string Flavour_process::uid() const
 {
@@ -71,7 +71,7 @@ std::string Flavour_process::uid() const
     id += "__" + particle_name(i);
   }
   return id;
-}
+} // LCOV_EXCL_LINE
 
 double Flavour_process::averaging_factor(const Helicity_settings& hel_settings) const
 {

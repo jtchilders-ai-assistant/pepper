@@ -242,16 +242,14 @@ struct sm_properties {
   {
     if (p < 0)
       return -CHARGES[-p];
-    else
-      return CHARGES[p];
+    return CHARGES[p];
   }
 
   double hcharge(Ptcl_num p) const
   {
     if (p < 0)
       return -H_CHARGES[-p];
-    else
-      return H_CHARGES[p];
+    return H_CHARGES[p];
   }
 
 };

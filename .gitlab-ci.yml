@@ -89,7 +89,6 @@ pages:
       cmake -S . -B build
       -DCMAKE_BUILD_TYPE=Release
       -DCMAKE_INSTALL_PREFIX="$Pepper_ROOT"
-      -DPEPPER_VCL_DISABLED=1
       $EXTRA_FLAGS $COVERAGE
     - cmake --build build -j 3 --target install
     - >
@@ -142,9 +141,13 @@ build-base:
 # Same, but for unit-test coverage reporting
 build-coverage:
   extends: .build
-  image: gcc
+  image:
+    name: registry.gitlab.com/spice-mc/pepper:1-4-0-kokkos
+    entrypoint: [""]
   before_script:
-    - apt update && apt -y install cmake ccache libhdf5-dev python3-h5py lcov curl
+    - >
+      dnf install -y
+      gcc g++ git ccache cmake openmpi-devel lhapdf-devel lcov
     - export KOKKOS_ENABLED="Kokkos_ENABLE_OPENMP"
     - export KOKKOS_ARCH_FLAG="Kokkos_ARCH_NATIVE"
     - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"

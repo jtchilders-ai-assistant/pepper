@@ -34,7 +34,6 @@ RUN cmake -S kokkos -B build-kokkos \
 RUN cmake -S . -B build \
 		    -DCMAKE_BUILD_TYPE=Release \
 		    -DCMAKE_INSTALL_PREFIX="/opt/pepper" \
-		    -DPEPPER_VCL_DISABLED=1 \
 		    -DKokkos_ROOT="/opt/kokkos" \
 		    $CUDA_BUILD_FLAGS \
 	    && cmake --build build -j 4 --target install \

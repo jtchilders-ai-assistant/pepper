@@ -21,7 +21,6 @@ endif ()
 
 message(STATUS "┌────────── SUMMARY ──────────┐")
 PrintLine("MPI parallelisation     " "${MPI_FOUND}")
-PrintLine("VCL vectorisation       " "${VCL_ENABLED}")
 PrintLine("HepMC3/LHEF output      " "${HepMC3_FOUND}")
 PrintLine("LHEH5 (HDF5) output     " "${HDF5_FOUND}")
 if(HDF5_FOUND)
