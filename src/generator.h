@@ -43,8 +43,8 @@ public:
   void find_active_helicity_configurations();
   void optimise_event_generation();
   void setup_and_optimise_event_unweighting();
-  void generate_batch(MC_batch_generation_data&);
   MC_result generate_batches(int n_batches);
+  void generate_batch(MC_batch_generation_data&);
   const Event_handle& event_data() const { return evt; }
   Event_handle& event_data() { return evt; }
   const BG_recursion& bg_recursion() const { return bg; }
