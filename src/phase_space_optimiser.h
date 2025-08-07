@@ -9,6 +9,7 @@
 class Event_handle;
 struct Phase_space_settings;
 
+#include <memory>
 #include <string>
 
 namespace Pepper {
