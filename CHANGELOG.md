@@ -10,7 +10,28 @@ as suggested in [Common Changelog](https://common-changelog.org).
 
 ## [Unreleased]
 
-There are no unreleased changes yet.
+### Added
+
+- Add python bindings with multi-event batch processing.
+  An example is provided on how to use the bindings with PyTorch.
+  ([!137](https://gitlab.com/spice-mc/pepper/-/merge_requests/137))
+- Print cache path during start-up.
+  ([645938a6](https://gitlab.com/spice-mc/pepper/-/commit/645938a64507ec6571e7ebf11af2a93d90d14039))
+
+### Fixed
+
+- Add missing MPI synchronisation of external Chili settings.
+  ([5202885e](https://gitlab.com/spice-mc/pepper/-/commit/5202885e52fbc16f1535747a6424ff2bd25e75bb))
+
+### Changed
+
+- Removed `[phase_space.vegas].disabled` setting,
+  use the new `[phase_space].optimiser = none` setting instead
+  to disable the default optimisation by Vegas.
+  ([!137](https://gitlab.com/spice-mc/pepper/-/merge_requests/137))
+- Move examples for using the single-event C++ bindings
+  to examples/using-serial-cpu-only-cpp-bindings.
+  ([711d274c](https://gitlab.com/spice-mc/pepper/-/commit/711d274ce0b11697e518d6f50da84979e41ac607))
 
 
 ## [1.5.0-kokkos] [1.5.0-native] - 2025-07-20
