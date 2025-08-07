@@ -141,7 +141,9 @@ if (HDF5_FOUND)
   add_subdirectory(scripts)
 endif()
 
-add_subdirectory(pyper)
+if(pybind11_FOUND)
+  add_subdirectory(pyper)
+endif()
 
 # the RPATH to be used when installing, but only if it's not a system directory,
 # cf. https://gitlab.kitware.com/cmake/community/-/wikis/doc/cmake/RPATH-handling
