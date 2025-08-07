@@ -1,3 +1,5 @@
+#!/bin/bash
+
 ###########################################################
 # Usage: bash scripts/build_pepper.sh <install-dir>       #
 #   Ensure you have your environment setup with proper    #
@@ -7,25 +9,9 @@
 #   build a pepper environment, but it is not failproof.  #
 ###########################################################
 
-# install in provided path or in current path
-export TARGET_DIR=$1
-if [ "$#" -ne 1 ]; then
-   export TARGET_DIR=$(pwd -LP)
-fi
-START_DIR=$(pwd -LP)
-echo Installing in path: $TARGET_DIR
-
-mkdir -p $TARGET_DIR
-
-cd "$TARGET_DIR" || exit 1
-
-export LOGDIR=$TARGET_DIR/build_logs
-mkdir -p $LOGDIR
-
 ##############
 ## SETTINGS ##
 ##############
-
 
 # Compiler settings (choose one):
 # A) generic GCC
@@ -41,13 +27,12 @@ CXX=$(which g++)
 # CC=$(which icx)
 # CXX=$(which icpx)
 
-
 # MPI Related settings
 MPI_ENABLED=0
 MPI_CC=NONE
 MPI_CXX=NONE
 if which mpicxx > /dev/null 2>&1; then
-   echo Enabling MPI
+   #echo Enabling MPI
    MPI_ENABLED=1
    # Choose one:
    # A) Standard MPI install
@@ -59,17 +44,19 @@ if which mpicxx > /dev/null 2>&1; then
 fi
 
 # KOKKOS Related settings
-KOKKOS_TAG=4.3.01
-KOKKOS_BUILD=DEBUG
+KOKKOS_TAG=4.5.00
+KOKKOS_BUILD=Release
 KOKKOS_URL=https://github.com/kokkos/kokkos.git
 
 # Enable Sofware Framework (choose one):
 # A) Enable CUDA
-KOKKOS_ENABLED=Kokkos_ENABLE_CUDA
+# KOKKOS_ENABLED=Kokkos_ENABLE_CUDA
 # B) Enable HIP
 # KOKKOS_ENABLED=Kokkos_ENABLE_HIP
 # C) Enable OpenMP
 # KOKKOS_ENABLED=Kokkos_ENABLE_OPENMP
+# D) Enable threads
+KOKKOS_ENABLED=Kokkos_ENABLE_THREADS
 # more available on Kokkos website
 
 # Enable Architecture (choose one):
@@ -78,13 +65,15 @@ KOKKOS_ENABLED=Kokkos_ENABLE_CUDA
 # B) NVidia A100
 # KOKKOS_ARCH_FLAG=Kokkos_ARCH_AMPERE80
 # C) NVidia V100
-KOKKOS_ARCH_FLAG=Kokkos_ARCH_VOLTA70
+# KOKKOS_ARCH_FLAG=Kokkos_ARCH_VOLTA70
 # D) AMD MI250
 # KOKKOS_ARCH_FLAG=Kokkos_ARCH_VEGA90A
 # E) AMD MI100
 # KOKKOS_ARCH_FLAG=Kokkos_ARCH_VEGA908
 # F) Intel Skylake
-# KOKKOS_ARCH_FLAG=Kokkos_ARCH_SKX
+#KOKKOS_ARCH_FLAG=Kokkos_ARCH_SKX
+# G) Mac
+KOKKOS_ARCH_FLAG=DKokkos_ARCH_ARMV80
 # more available on Kokkos website
 
 # Some need extra flags needed for some software frameworks
@@ -95,7 +84,7 @@ HIP_EXTRA_FLAGS="-DCMAKE_CXX_COMPILER=$CXX \
                  -DCMAKE_CXX_FLAGS=\"--gcc-toolchain=/soft/compilers/gcc/12.2.0/x86_64-suse-linux\""
 # Set this to HIP_EXTRA_FLAGS or CUDA_EXTRA_FLAGS 
 #   or NO_EXTRA_FLAGS depending on your build
-EXTRA_FLAGS="$CUDA_EXTRA_FLAGS -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DBUILD_SHARED_LIBS=ON -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF"
+EXTRA_FLAGS=$NO_EXTRA_FLAGS
 
 # select packages to install (!= 0 to enable)
 INSTALL_FORM=1
@@ -109,9 +98,7 @@ HDF5_VERSION=1_14_2
 FORM_VERSION=v4.3.1
 
 # PEPPER Related settings
-PEPPER_VERSION=41-add-api-for-ml-applications
-
-
+PEPPER_VERSION=main
 
 # sometimes autoconf is not available so try installing it
 INSTALL_AUTOCONF=0
@@ -120,167 +107,175 @@ if ! which autoconf > /dev/null && ([ "$INSTALL_LHAPDF" -ne 0 ] || [ "$INSTALL_H
 fi
 AUTOCONF_VERSION=2.71
 
-# Function to ensure directory exists and is not empty
-ensure_dir() {
-    if [ ! -d "$1" ]; then
-        git clone "$2" -b "$3" "$1"
-        check_exit_status "git clone $3"
+# install in provided path or in current path
+export TARGET_DIR=$1
+if [ "$#" -ne 1 ]; then
+   export TARGET_DIR=$(pwd -LP)
+fi
+
+# Alternative: Simple table format
+show_simple_summary() {
+    echo ""
+    echo "Installation Summary:"
+    echo "============================================================"    
+    echo "Target Directory:      $TARGET_DIR"
+    echo "Kokkos Architecture:   $KOKKOS_ARCH_FLAG"
+    echo "Build Type:            $KOKKOS_ENABLED"
+    echo "MPI Enabled:           $([ "$MPI_ENABLED" = "1" ] && echo "Yes" || echo "No")"
+    echo "Install Form:          $([ "$INSTALL_FORM" = "1" ] && echo "Yes" || echo "No")"
+    echo "Install Hdf5:          $([ "$INSTALL_HDF5" = "1" ] && echo "Yes" || echo "No")"
+    echo "Install LHAPDF:        $([ "$INSTALL_LHAPDF" = "1" ] && echo "Yes" || echo "No")"
+    echo ""
+}
+
+# Function to get user confirmation
+confirm_installation() {
+    echo "Do you want to proceed with this configuration? [y/N]"
+    read -r response
+    case "$response" in
+        [yY][eE][sS]|[yY]) 
+            return 0
+            ;;
+        *)
+            echo "Installation cancelled."
+            exit 1
+            ;;
+    esac
+}
+
+show_simple_summary
+confirm_installation
+
+#############################
+# installations start here ##
+#############################
+
+# make target dir and convert to absolute path
+mkdir -p $TARGET_DIR
+TARGET_DIR="$(cd "$TARGET_DIR" && pwd -P)"
+
+cd "$TARGET_DIR" || exit 1
+
+export LOGDIR=$TARGET_DIR/build_logs
+mkdir -p $LOGDIR
+
+
+
+#############################################
+## Some helper functions for pretty output ##
+#############################################
+
+# Global counter for steps
+STEP_COUNTER=0
+
+start_step() {
+    local description="$1"
+    
+    STEP_COUNTER=$((STEP_COUNTER + 1))
+    local step_indicator="[$STEP_COUNTER]"
+    echo "============================================================"    
+    echo "  $step_indicator $description"
+    echo -n "  Status: Installing..."
+}
+
+check_exit_status() {
+    local exit_code=$?
+    local description="$1"
+    local log_path="$2"
+    
+    local step_indicator="[$STEP_COUNTER]"
+    
+    # Clear the "Status: Starting..." line and move up to overwrite the gear line
+    printf "\r\033[2K\033[1A\033[2K"
+    if [ $exit_code -eq 0 ]; then
+        echo "✓ $step_indicator $description"
+        echo "  Status: Completed successfully"
+	echo "============================================================"    	
+        echo
+    else
+        echo "✗ $step_indicator $description"
+        echo "  Status: Failed with exit code $exit_code"
+        echo "  Logs: $log_path"
+	echo "============================================================"	
+        echo
+        exit $exit_code
     fi
 }
-
-# function for checking exit status
-check_exit_status() {
-   EXIT_STATUS=$?
-   COMMAND_NAME=$1
-   
-   if [ $EXIT_STATUS -ne 0 ]; then
-      echo "$COMMAND_NAME failed with exit status: $EXIT_STATUS"
-      exit $EXIT_STATUS
-   fi
-}
-
-# common build/install relative paths
-BUILD_DIR=build/kokkos-$KOKKOS_TAG/$KOKKOS_ARCH_FLAG/$KOKKOS_BUILD
-INSTALL_DIR=$TARGET_DIR/install/kokkos-$KOKKOS_TAG/$KOKKOS_ARCH_FLAG/$KOKKOS_BUILD
 
 ####################
 ## install Kokkos ##
 ####################
+start_step "Kokkos installation"
+(
+   set -e
+   git clone $KOKKOS_URL -b $KOKKOS_TAG
 
-# Base directory for Kokkos
-KOKKOS_DIR="$TARGET_DIR/kokkos"
-KOKKOS_BUILD_DIR="$KOKKOS_DIR/$BUILD_DIR"
-KOKKOS_INSTALL_DIR="$INSTALL_DIR"
+   cd kokkos   
+   cmake -S . -B build \
+		     -DCMAKE_INSTALL_PREFIX=local \
+		     -DCMAKE_BUILD_TYPE=$KOKKOS_BUILD \
+		     -DCMAKE_CXX_STANDARD=17 \
+		     -D$KOKKOS_ARCH_FLAG=ON \
+		     -D$KOKKOS_ENABLED=ON \
+		     $EXTRA_FLAGS
+   
+   make -C build -j install
 
-# Ensure the Kokkos directory is ready
-ensure_dir "$KOKKOS_DIR" "$KOKKOS_URL" "$KOKKOS_TAG" 1> $LOGDIR/kokkos_git.stdout.txt 2> $LOGDIR/kokkos_git.stderr.txt
-
-cd "$KOKKOS_DIR"
-
-echo Installing Kokkos ARCH=$KOKKOS_ARCH_FLAG
-# Check if Kokkos is already installed by looking for the binary
-if [ ! -f "$KOKKOS_INSTALL_DIR/lib64/libkokkoscore.a" ]; then
-   echo Installing Kokkos=$INSTALL_DIR
-   {  
-
-      # patch kokkos
-      wget https://raw.githubusercontent.com/jtchilders/python_kokkos_tests/main/extern/kokkos_4_3_00.patch
-      # apply patch
-      git apply kokkos_4_3_00.patch
-
-      echo Kokkos CMAKE command:
-      echo cmake -S . -B $KOKKOS_BUILD_DIR \
-      -DCMAKE_INSTALL_PREFIX=$KOKKOS_INSTALL_DIR \
-      -DCMAKE_BUILD_TYPE=$KOKKOS_BUILD \
-      -DCMAKE_CXX_STANDARD=17 \
-      -D$KOKKOS_ARCH_FLAG=ON \
-      -D$KOKKOS_ENABLED=ON \
-      $EXTRA_FLAGS \
-      -DCMAKE_CXX_COMPILER=$CXX \
-      -DCMAKE_C_COMPILER=$CC
-
-      cmake -S . -B $KOKKOS_BUILD_DIR \
-      -DCMAKE_INSTALL_PREFIX=$KOKKOS_INSTALL_DIR \
-      -DCMAKE_BUILD_TYPE=$KOKKOS_BUILD \
-      -DCMAKE_CXX_STANDARD=17 \
-      -D$KOKKOS_ARCH_FLAG=ON \
-      -D$KOKKOS_ENABLED=ON \
-      $EXTRA_FLAGS \
-      -DCMAKE_CXX_COMPILER=$CXX \
-      -DCMAKE_C_COMPILER=$CC
-      check_exit_status "kokkos cmake"
-      
-      make -C $KOKKOS_BUILD_DIR -j install
-      check_exit_status "kokkos make"
-
-      # echo "export KOKKOS_HOME=$KOKKOS_INSTALL_DIR" > setup.sh
-      # echo "export CMAKE_PREFIX_PATH=\$KOKKOS_HOME/lib64/cmake/Kokkos:\$CMAKE_PREFIX_PATH" >> setup.sh
-      # echo "export CPATH=\$KOKKOS_HOME/include:\$CPATH" >> setup.sh
-      # echo "export PATH=\$KOKKOS_HOME/bin:\$PATH" >> setup.sh
-      # echo "export LD_LIBRARY_PATH=\$KOKKOS_HOME/lib64:\$LD_LIBRARY_PATH" >> setup.sh
-      # source setup.sh
-   } 1> $LOGDIR/kokkos.stdout.txt 2> $LOGDIR/kokkos.stderr.txt
-else
-      echo "Kokkos $INSTALL_DIR is already installed."
-fi
-# add Kokkos to the environment
-export KOKKOS_HOME=$KOKKOS_INSTALL_DIR
-export CMAKE_PREFIX_PATH=$KOKKOS_INSTALL_DIR/lib64/cmake/Kokkos:$CMAKE_PREFIX_PATH
-export CPATH=$KOKKOS_INSTALL_DIR/include:$CPATH
-export PATH=$KOKKOS_INSTALL_DIR/bin:$PATH
-export LD_LIBRARY_PATH=$KOKKOS_INSTALL_DIR/lib64:$LD_LIBRARY_PATH
-
+   echo "export KOKKOS_HOME=$PWD/local" > setup.sh
+   echo "export CMAKE_PREFIX_PATH=\$KOKKOS_HOME/lib64/cmake/Kokkos:\$CMAKE_PREFIX_PATH" >> setup.sh
+   echo "export CPATH=\$KOKKOS_HOME/include:\$CPATH" >> setup.sh
+   echo "export PATH=\$KOKKOS_HOME/bin:\$PATH" >> setup.sh
+   echo "export LD_LIBRARY_PATH=\$KOKKOS_HOME/lib64:\$LD_LIBRARY_PATH" >> setup.sh
+   source setup.sh
+) 1> $LOGDIR/kokkos.stdout.txt 2> $LOGDIR/kokkos.stderr.txt
+check_exit_status "Kokkos installation" "$LOGDIR/kokkos..."
 
 cd "$TARGET_DIR" || exit 1
+
 #######################
 ## install Autoconf  ##
 #######################
 if [ "$INSTALL_AUTOCONF" -ne 0 ]; then
-   # Define the installation directory
-   AUTOCONF_INSTALL_DIR=$INSTALL_DIR
-   # Check if Autoconf is already installed by looking for the binary
-   if [ ! -f "$AUTOCONF_INSTALL_DIR/bin/autoconf" ]; then
-      echo Installing Autoconf $AUTOCONF_VERSION
-      {
-         wget https://ftp.gnu.org/gnu/autoconf/autoconf-$AUTOCONF_VERSION.tar.gz
-         check_exit_status "autoconf wget"
-         tar xf autoconf-$AUTOCONF_VERSION.tar.gz
-         cd autoconf-$AUTOCONF_VERSION
-         ./configure --prefix=$AUTOCONF_INSTALL_DIR
-         check_exit_status "autoconf configure"
-         make -j install
-         check_exit_status "autoconf make"
-         # echo "export AUTOCONF_PATH=$AUTOCONF_INSTALL_DIR" > setup.sh
-         # echo "export PATH=\$PATH:\$AUTOCONF_PATH/bin" >> setup.sh
-         # source setup.sh
-      } 1> $LOGDIR/autoconf.stdout.txt 2> $LOGDIR/autoconf.stderr.txt
-   else
-      echo "Autoconf $AUTOCONF_VERSION is already installed."
-   fi
-
-   # add Autoconf to the environment
-   export PATH=$AUTOCONF_INSTALL_DIR/bin:$PATH
+   start_step "AUTOCONF installation"
+   (
+      set -e
+      wget https://ftp.gnu.org/gnu/autoconf/autoconf-$AUTOCONF_VERSION.tar.gz
+      tar xf autoconf-$AUTOCONF_VERSION.tar.gz
+      cd autoconf-$AUTOCONF_VERSION
+      
+      ./configure --prefix=$PWD/local
+      make -j install
+      echo "export AUTOCONF_PATH=$PWD/local" > setup.sh
+      echo "export PATH=\$PATH:\$AUTOCONF_PATH/bin" >> setup.sh
+      source setup.sh
+   ) 1> $LOGDIR/autoconf.stdout.txt 2> $LOGDIR/autoconf.stderr.txt
+   check_exit_status "AUTOCONF installation" "$LOGDIR/autoconf..."
 fi
 
-
 cd "$TARGET_DIR" || exit 1
-
 #######################
 ## install HDF5      ##
 #######################
 if [ "$INSTALL_HDF5" -ne 0 ]; then
-   # Define the installation directory for HDF5
-   HDF5_DIR=$TARGET_DIR/hdf5
-   HDF5_INSTALL_DIR=$INSTALL_DIR
-   # Check if HDF5 is already installed by looking for the h5cc binary or other relevant binaries
-   if [ ! -f "$HDF5_INSTALL_DIR/bin/h5cc" ]; then
-      echo Installing HDF5 $HDF5_VERSION
-      {
-         git clone https://github.com/HDFGroup/hdf5.git -b hdf5-$HDF5_VERSION
-         check_exit_status "hdf5 git clone"
-         cd hdf5
-         if [ "$MPI_ENABLED" -ne 0 ]; then
-            ./configure --prefix=$HDF5_INSTALL_DIR --enable-parallel --enable-parallel-tools
-         else
-            ./configure --prefix=$HDF5_INSTALL_DIR CC=$CC CXX=$MPI_CXX
-         fi
-         check_exit_status "hdf5 configure"
-         make -j install
-         check_exit_status "hdf5 make"
-         # echo "export HDF5_PATH=$HDF5_INSTALL_DIR" > setup.sh
-         # echo "export PATH=\$PATH:\$HDF5_PATH/bin" >> setup.sh
-         # echo "export LD_LIBRARY_PATH=\$LD_LIBRARY_PATH:\$HDF5_PATH/lib" >> setup.sh
-         # source setup.sh
-      } 1> $LOGDIR/hdf5.stdout.txt 2> $LOGDIR/hdf5.stderr.txt
-   else
-      echo "HDF5 $HDF5_VERSION is already installed."
-   fi
-
-   # add HDF5 to the environment
-   export PATH=$HDF5_PATH/bin:$PATH
-   export LD_LIBRARY_PATH=$HDF5_PATH/lib:$LD_LIBRARY_PATH
+   start_step "Hdf5 installation"
+   (
+      set -e
+      git clone https://github.com/HDFGroup/hdf5.git -b hdf5-$HDF5_VERSION
+      cd hdf5
+      if [ "$MPI_ENABLED" -ne 0 ]; then
+         ./configure --prefix=$PWD/local --enable-parallel --enable-parallel-tools
+      else
+         ./configure --prefix=$PWD/local CC=$CC CXX=$MPI_CXX
+      fi      
+      make -j install
+      
+      echo "export HDF5_PATH=$PWD/local" > setup.sh
+      echo "export PATH=\$PATH:\$HDF5_PATH/bin" >> setup.sh
+      echo "export LD_LIBRARY_PATH=\$LD_LIBRARY_PATH:\$HDF5_PATH/lib" >> setup.sh
+      source setup.sh
+   ) 1> $LOGDIR/hdf5.stdout.txt 2> $LOGDIR/hdf5.stderr.txt
+   check_exit_status "Hdf5 installation" "$LOGDIR/hdf5..."
 fi
-
 
 cd "$TARGET_DIR" || exit 1
 
@@ -288,160 +283,101 @@ cd "$TARGET_DIR" || exit 1
 ## install LHAPDF    ##
 #######################
 if [ "$INSTALL_LHAPDF" -ne 0 ]; then
-   # Define the installation directory for LHAPDF
-   LHAPDF_DIR=$TARGET_DIR/lhapdf
-   LHAPDF_INSTALL_DIR=$INSTALL_DIR
-   # Check if LHAPDF is already installed by looking for a specific binary or library
-   if [ ! -f "$LHAPDF_INSTALL_DIR/bin/lhapdf-config" ]; then
-      echo Installing LHAPDF kokkos_version
-      {
-         git clone https://gitlab.com/hepcedar/lhapdf.git -b kokkos_version
-         check_exit_status "lhapdf git clone"
-         cd lhapdf
-         autoreconf -i --force
-         check_exit_status "lhapdf autoreconf"
-         if [ "$MPI_ENABLED" -ne 0 ]; then
-            ./configure --prefix=$LHAPDF_INSTALL_DIR --disable-python --enable-mpi
-         else
-            ./configure --prefix=$LHAPDF_INSTALL_DIR --disable-python
-         fi
-         check_exit_status "lhapdf configure"
-         make -j install
-         check_exit_status "lhapdf make"
-         wget https://lhapdfsets.web.cern.ch/current/NNPDF30_nlo_as_0118.tar.gz -O- | tar xz -C $LHAPDF_INSTALL_DIR/share/LHAPDF
+   start_step "LHAPDF installation"
+   (
+      set -e
+      git clone https://gitlab.com/hepcedar/lhapdf.git -b kokkos_version
+      cd lhapdf
+      
+      autoreconf -i --force
+      if [ "$MPI_ENABLED" -ne 0 ]; then
+         ./configure --prefix=$PWD/local --disable-python --enable-mpi
+      else
+         ./configure --prefix=$PWD/local --disable-python
+      fi
+      
+      make -j install
+      wget https://lhapdfsets.web.cern.ch/current/NNPDF30_nlo_as_0118.tar.gz -O- | tar xz -C $TARGET_DIR/lhapdf/local/share/LHAPDF
 
-         # echo "export LHAPDF_PATH=$LHAPDF_INSTALL_DIR" > setup.sh
-         # echo "export PKG_CONFIG_PATH=\$PKG_CONFIG_PATH:\$LHAPDF_PATH/lib/pkgconfig" >> setup.sh
-         # source setup.sh
-      } 1> $LOGDIR/lhapdf.stdout.txt 2> $LOGDIR/lhapdf.stderr.txt
-   else
-      echo "LHAPDF kokkos_version is already installed."
-   fi
-
-   # add LHAPDF to the environment
-   export PKG_CONFIG_PATH=$LHAPDF_INSTALL_DIR/lib/pkgconfig:$PKG_CONFIG_PATH
+      echo "export LHAPDF_PATH=$PWD/local" > setup.sh
+      echo "export PKG_CONFIG_PATH=\$PKG_CONFIG_PATH:\$LHAPDF_PATH/lib/pkgconfig" >> setup.sh
+      source setup.sh
+   ) 1> $LOGDIR/lhapdf.stdout.txt 2> $LOGDIR/lhapdf.stderr.txt
+   check_exit_status "LHAPDF installation" "$LOGDIR/lhapdf..."
 fi
 
-
 cd "$TARGET_DIR" || exit 1
-
 
 #######################
 ## install form      ##
 #######################
 if [ "$INSTALL_FORM" -ne 0 ]; then
-   # Define the installation directory for form
-   FORM_DIR=$TARGET_DIR/form
-   FORM_INSTALL_DIR=$INSTALL_DIR
-   # Check if form is already installed by looking for a specific binary, such as `form`
-   if [ ! -f "$FORM_INSTALL_DIR/bin/form" ]; then
-      echo Installing form $FORM_VERSION
-      {
-         git clone https://github.com/vermaseren/form.git -b $FORM_VERSION
-         check_exit_status "form git clone"
-         cd form
-         autoreconf -i
-         ./configure --prefix=$FORM_INSTALL_DIR CC=$CC CXX=$CXX
-         check_exit_status "form configure"
-         make -j install
-         check_exit_status "form make"
-         # echo "export FORM_PATH=$FORM_INSTALL_DIR" > setup.sh
-         # echo "export PATH=\$PATH:\$FORM_PATH/bin" >> setup.sh
-         # echo "export LD_LIBRARY_PATH=\$LD_LIBRARY_PATH:\$FORM_PATH/lib" >> setup.sh
-         # source setup.sh
-      } 1> $LOGDIR/form.stdout.txt 2> $LOGDIR/form.stderr.txt
-   else
-      echo "Form $FORM_VERSION is already installed."
-   fi
-
-   # add form to the environment
-   export PATH=$FORM_INSTALL_DIR/bin:$PATH
-   export LD_LIBRARY_PATH=$FORM_INSTALL_DIR/lib:$LD_LIBRARY_PATH
+   start_step "form installation"
+   (
+      git clone https://github.com/vermaseren/form.git -b $FORM_VERSION
+      cd form
+      autoreconf -i
+      ./configure --prefix=$PWD/local CC=$CC CXX=$CXX
+      make -j install
+      
+      echo "export FORM_PATH=$PWD/local" > setup.sh
+      echo "export PATH=\$PATH:\$FORM_PATH/bin" >> setup.sh
+      source setup.sh
+   ) 1> $LOGDIR/form.stdout.txt 2> $LOGDIR/form.stderr.txt
+   check_exit_status "form installation" "$LOGDIR/form..."
 fi
-
-
 
 cd "$TARGET_DIR" || exit 1
 
 ######################
 ## install Pepper   ##
 ######################
-echo Installing pepper $PEPPER_VERSION
-{
+start_step "Pepper installation"
+(
+   set -e
    git clone https://gitlab.com/spice-mc/pepper.git -b $PEPPER_VERSION
-   check_exit_status "pepper git clone"
    cd pepper
-   sed -i 's\option(BUILD_SHARED_LIBS "Build using shared libraries" ON)\\g' src/CMakeLists.txt
-   cmake -S . -B build/kokkos-$KOKKOS_TAG/$KOKKOS_BUILD \
-      -DCMAKE_INSTALL_PREFIX=install/kokkos-$KOKKOS_TAG/$KOKKOS_BUILD \
-      -DCMAKE_BUILD_TYPE=$KOKKOS_BUILD \
-      -DCMAKE_CXX_COMPILER=$CXX \
-      -DPEPPER_VCL_DISABLED=1 \
-      $EXTRA_FLAGS
-   check_exit_status "pepper cmake"
-
-# Base directory for Kokkos
-PEPPER_DIR="$TARGET_DIR/pepper"
-PEPPER_BUILD_DIR="$PEPPER_DIR/$BUILD_DIR"
-PEPPER_INSTALL_DIR="$INSTALL_DIR"
-
-ensure_dir "$PEPPER_DIR" https://gitlab.com/spice-mc/pepper.git "$PEPPER_VERSION" 1> $LOGDIR/pepper_git.stdout.txt 2> $LOGDIR/pepper_git.stderr.txt
-
-cd $PEPPER_DIR
-
-if [ ! -f "$PEPPER_INSTALL_DIR/bin/pepper" ]; then
-   echo Installing pepper $PEPPER_INSTALL_DIR
-   {
-      sed -i 's\option(BUILD_SHARED_LIBS "Build using shared libraries" ON)\\g' src/CMakeLists.txt
-
-      echo PEPPER CMAKE command:
-      echo cmake -S . -B $PEPPER_BUILD_DIR \
-         -DCMAKE_INSTALL_PREFIX=$PEPPER_INSTALL_DIR \
-         -DCMAKE_BUILD_TYPE=$KOKKOS_BUILD \
-         -DCMAKE_CXX_COMPILER=$CXX \
-         -DPEPPER_VCL_DISABLED=1 \
-         $EXTRA_FLAGS \
-         "${CRAY_EXTRA_FLAGS[@]}"
-
-      cmake -S . -B $PEPPER_BUILD_DIR \
-         -DCMAKE_INSTALL_PREFIX=$PEPPER_INSTALL_DIR \
-         -DCMAKE_BUILD_TYPE=$KOKKOS_BUILD \
-         -DCMAKE_CXX_COMPILER=$CXX \
-         -DPEPPER_VCL_DISABLED=1 \
-         $EXTRA_FLAGS \
-         "${CRAY_EXTRA_FLAGS[@]}"
-      check_exit_status "pepper cmake"
-
-      make -C $PEPPER_BUILD_DIR -j install
-      check_exit_status "pepper make"
-      # echo "export PEPPER_PATH=$PEPPER_INSTALL_DIR" > setup.sh
-      # echo "export PATH=\$PATH:\$PEPPER_PATH/bin" >> setup.sh
-      # echo "export LD_LIBRARY_PATH=\$LD_LIBRARY_PATH:\$PEPPER_PATH/lib64" >> setup.sh
-      # source setup.sh
-   } 1> $LOGDIR/pepper.stdout.txt 2> $LOGDIR/pepper.stderr.txt
-else
-   echo "Pepper $PEPPER_INSTALL_DIR is already installed."
-fi
-
-# add pepper to the environment
-export PATH=$PEPPER_INSTALL_DIR/bin:$PATH
-export LD_LIBRARY_PATH=$PEPPER_INSTALL_DIR/lib64:$LD_LIBRARY_PATH
+   cmake -S . -B build \
+		     -DCMAKE_INSTALL_PREFIX=local \
+		     -DCMAKE_BUILD_TYPE=$KOKKOS_BUILD \
+		     -DCMAKE_CXX_COMPILER=$CXX \
+		     $EXTRA_FLAGS
+   make -C build -j install
+   
+   echo "export PEPPER_PATH=$PWD/local" > setup.sh
+   echo "export PATH=\$PATH:\$PEPPER_PATH/bin" >> setup.sh
+   source setup.sh
+) 1> $LOGDIR/pepper.stdout.txt 2> $LOGDIR/pepper.stderr.txt
+check_exit_status "Pepper installation" "$LOGDIR/form..."
 
 cd "$TARGET_DIR" || exit 1
 
+# Path where setup.sh will be created
+OUTPUT_FILE="setup.sh"
 
-# create a setup file that sets PATH, LD_LIBRARY_PATH, CMAKE_PREFIX_PATH, KOKKOS_HOME
-# but takes one command line argument which specifies the path string for the 
-# kokkos version, architecture, and build type
-cat << EOF > $TARGET_DIR/setup.sh
-export INSTALL_VERSION=\$1
-BASEDIR=$TARGET_DIR
-if [ "\$#" -ne 1 ]; then
-   export INSTALL_VERSION=kokkos-$KOKKOS_TAG/$KOKKOS_ARCH_FLAG/$KOKKOS_BUILD
-fi
-export PEPPER_INSTALL_DIR=\$BASEDIR/install/\$INSTALL_VERSION
-export PATH=\$PEPPER_INSTALL_DIR/bin:\$PATH
-export LD_LIBRARY_PATH=\$PEPPER_INSTALL_DIR/lib64:\$PEPPER_INSTALL_DIR/lib:\$LD_LIBRARY_PATH
-export CMAKE_PREFIX_PATH=\$PEPPER_INSTALL_DIR/lib64/cmake/Kokkos:\$CMAKE_PREFIX_PATH
-export PYTHONPATH=\$PEPPER_INSTALL_DIR/\$(python -c "from distutils import sysconfig as sc; print(sc.get_python_lib(prefix='', plat_specific=True))"):\$PYTHONPATH
+# Write the setup script
+cat > "$OUTPUT_FILE" << 'EOF'
+#!/bin/bash
+
+# Get the directory of this script
+BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# List of dependency directories
+DEPENDENCIES=("form" "hdf5" "kokkos" "lhapdf")
+
+# Source each setup.sh if it exists
+for dep in "${DEPENDENCIES[@]}"; do
+  SETUP_FILE="$BASE_DIR/$dep/setup.sh"
+  if [[ -f "$SETUP_FILE" ]]; then
+    echo "Sourcing $dep/setup.sh"
+    source "$SETUP_FILE"
+  else
+    echo "Warning: $dep/setup.sh not found"
+  fi
+done
+
+echo "Environment setup complete."
 EOF
+
+# Make the script executable (optional)
+chmod +x "$OUTPUT_FILE"
