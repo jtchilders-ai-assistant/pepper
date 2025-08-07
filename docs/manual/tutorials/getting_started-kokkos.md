@@ -220,7 +220,8 @@ export PYTHONPATH=$PEPPER_ROOT/$(python -c "from distutils import sysconfig as s
 ```
 
 After completing these steps, you can import and use the Pyper module from
-Python. An example can be found in $PEPPER_ROOT/share/pepper/examples/using_pyper.py.
+Python. An example which demonstrates using Pepper with PyTorch
+can be found in `$PEPPER_ROOT/share/pepper/examples/using_pyper.py`.
 
 ## Building Pepper
 
