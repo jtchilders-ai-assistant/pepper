@@ -105,8 +105,8 @@ pages:
           --data "{ \"body\": \"${MSG}\" }" --silent -o /dev/null
         fi
       else
-        # lastly, build and run the using-pepper-as-a-library test app
-        cd examples/using-pepper-as-a-library
+        # lastly, build and run the using-serial-cpu-only-cpp-bindings test app
+        cd examples/using-serial-cpu-only-cpp-bindings
         cmake -S . -B build -DCMAKE_BUILD_TYPE=Release $EXTRA_FLAGS
         cmake --build build -j 3
       fi
@@ -118,7 +118,7 @@ pages:
     paths:
       - build
       - install
-      - examples/using-pepper-as-a-library/build
+      - examples/using-serial-cpu-only-cpp-bindings/build
       - examples/external-random-numbers-and-weights
     expire_in: 1 week
   cache:
@@ -242,11 +242,11 @@ build-pyper:
   script:
     - Pepper_ROOT="$PWD/install"
     - ctest --test-dir build --output-on-failure
-    - ./examples/using-pepper-as-a-library/build/me2
-    - ./examples/using-pepper-as-a-library/build/me2_with_fixed_polarisation_vector
-    - ./examples/using-pepper-as-a-library/build/minimal_me2_with_fixed_polarisation_vector
-    - ./examples/using-pepper-as-a-library/build/me2_from_random_numbers --pepper-helicity-summing
-    - ./examples/using-pepper-as-a-library/build/me2_from_random_numbers --pepper-helicity-sampling
+    - ./examples/using-serial-cpu-only-cpp-bindings/build/me2
+    - ./examples/using-serial-cpu-only-cpp-bindings/build/me2_with_fixed_polarisation_vector
+    - ./examples/using-serial-cpu-only-cpp-bindings/build/minimal_me2_with_fixed_polarisation_vector
+    - ./examples/using-serial-cpu-only-cpp-bindings/build/me2_from_random_numbers --pepper-helicity-summing
+    - ./examples/using-serial-cpu-only-cpp-bindings/build/me2_from_random_numbers --pepper-helicity-sampling
     - cd ./examples/external-random-numbers-and-weights
     - $PYTHON generate_input_datasets.py
     - $Pepper_ROOT/bin/pepper

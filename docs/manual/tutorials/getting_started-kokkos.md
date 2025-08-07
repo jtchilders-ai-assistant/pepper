@@ -218,10 +218,13 @@ Finally, set the `PYTHONPATH` so Python can locate the compiled shared object.
 # runtime
 export PYTHONPATH=$PEPPER_ROOT/$(python -c "from distutils import sysconfig as sc; print(sc.get_python_lib(prefix='', plat_specific=True))"):$PYTHONPATH
 ```
+Note that you will need to set `PEPPER_ROOT` first,
+which is the desired Pepper installation path.
+For an example, see the next section.
 
 After completing these steps, you can import and use the Pyper module from
 Python. An example which demonstrates using Pepper with PyTorch
-can be found in `$PEPPER_ROOT/share/pepper/examples/using_pyper.py`.
+can be found in `examples/using-python-bindings/main.py`.
 
 ## Building Pepper
 
