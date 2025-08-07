@@ -5,7 +5,6 @@
 
 #include "phase_space.h"
 
-#include "flavour_process.h"
 #include "pepper/config.h"
 
 #include "print.h"
