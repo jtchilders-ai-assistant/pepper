@@ -176,9 +176,7 @@ struct Pyper::Impl {
 // Pyper class definitions
 Pyper::Pyper(int& argc, char** argv)
 {
-  int flag;
-  Mpi::check_initialized(flag);
-  if (flag) {
+  if (Mpi::is_initialised()) {
     throw std::runtime_error("MPI is already initialized. Please exit session "
                              "before creating a new one.");
   }

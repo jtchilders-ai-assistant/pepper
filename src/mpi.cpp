@@ -60,12 +60,13 @@ void Mpi::initialise_and_register_finalise()
 #endif
 }
 
-void Mpi::check_initialized(int &flag)
+bool Mpi::is_initialised()
 {
-  flag = 0;
+  int flag = 0;
 #if MPI_FOUND
   MPI_Initialized(&flag);
 #endif
+  return flag != 0;
 }
 
 int Mpi::rank()
