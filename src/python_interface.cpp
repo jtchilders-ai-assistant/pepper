@@ -50,15 +50,15 @@ struct Pyper::Impl {
       VERBOSE("Done");
     }
 
-    STATUS("Prepare parallel execution ...");
-    Kokkos::DefaultExecutionSpace {}.print_configuration(std::cerr);
-    const int n_ranks {Mpi::n_ranks()};
-    if (n_ranks > 1)
-      INFO(n_ranks, " MPI ranks join the swarm");
-    if (Kokkos::device_id() != -1)
-      INFO("Kokkos device #", Kokkos::device_id(), " joins the swarm");
-    VERBOSE("Done");
-    VERBOSE("");
+    if (Mpi::is_main_rank() && Msg::verbosity >= Msg::Verbosity::info) {
+      STATUS("Prepare parallel execution ...");
+      Mpi::print_configuration(std::cerr);
+      Pepper_kokkos::print_configuration(std::cerr);
+      if (Kokkos::device_id() != -1)
+        INFO("Kokkos device: #", Kokkos::device_id());
+      VERBOSE("Done");
+      VERBOSE("");
+    }
 
     // Generator settings
     validate_and_sync_particle_properties_with_pdf_info(settings);
