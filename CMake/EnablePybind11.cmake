@@ -8,6 +8,7 @@ if (NOT PEPPER_PYTHON_BINDINGS_DISABLED)
 
   if (pybind11_FOUND)
     message(STATUS "This build will include Python bindings (using pybind11).")
+    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
   else()
     message(STATUS
       "This build will not include Python bindings (pybind11 not found).")
