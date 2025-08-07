@@ -27,10 +27,12 @@ endif()
 
 set(PEPPER_LIB_SOURCES
   ../include/pepper/pepper.h
+  ../include/pepper/python_interface.h
   ../include/pepper/policies.h
   ../include/pepper/process.h
   ../include/pepper/vec4.h
   pepper.cpp
+  python_interface.cpp
   argument_parser.cpp
   argument_parser.h
   bitmask/bitmask.h
@@ -106,6 +108,8 @@ set(PEPPER_LIB_SOURCES
   phase_space_manipulator.h
   phase_space.cpp
   phase_space.h
+  phase_space_optimiser.cpp
+  phase_space_optimiser.h
   print.cpp
   print.h
   process_integrator.cpp

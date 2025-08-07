@@ -1,0 +1,52 @@
+#include <pybind11/pybind11.h>
+#include <pybind11/stl.h>  // For std::vector binding
+#include "pepper/python_interface.h"
+#include <iostream>
+
+namespace py = pybind11;
+using namespace Pepper;
+
+// Wrapper function to parse command line arguments from Python to C++
+Pyper* createSettings(std::vector<std::string> args) {
+    std::vector<char*> cstrs;
+    cstrs.reserve(args.size());
+    for (std::string& s : args) {
+        // Allocate memory for each argument's char*
+        char* cstr = new char[s.size() + 1]; // +1 for null terminator
+        std::strcpy(cstr, s.c_str());
+        cstrs.push_back(cstr);
+    }
+
+    // Create Pyper instance
+    int size = static_cast<int>(cstrs.size());
+    int& argc = size;
+
+    Pyper* obj = new Pyper(argc, cstrs.data());
+
+    // Free allocated memory for char*
+    for (char* cstr : cstrs) {
+        delete[] cstr;
+    }
+
+    return obj;
+}
+
+PYBIND11_MODULE(_core, m) {
+    m.doc() = "Python bindings for python_interface.h";
+
+    // Bind Pyper class
+    py::class_<Pyper>(m, "Pyper")
+        .def(py::init([](std::vector<std::string> args) {
+            return createSettings(args);}))
+        .def("process_batch", &Pyper::process_batch)
+        .def("version", &Pyper::version)
+        .def("random_numbers_per_batch", &Pyper::random_numbers_per_batch)
+        .def("batch_size", &Pyper::batch_size)
+        .def("n_batches", &Pyper::n_batches)
+        .def("helicity_blocks", &Pyper::helicity_blocks)
+        .def("n_phase_space", &Pyper::n_phase_space)
+        .def("rn_size", &Pyper::rn_size)
+        .def("get_random_numbers_ptr", &Pyper::get_random_numbers_ptr)
+        .def("optimize", &Pyper::optimize)
+        .def("finalize", &Pyper::finalize);
+}

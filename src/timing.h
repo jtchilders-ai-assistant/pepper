@@ -53,6 +53,9 @@ namespace Timing {
       Hdf5_init,
       Hdf5_close,
       Hdf5_phase_space_points_open,
+      Pyper,
+        Pyper_initialisation,
+        Pyper_rng
   };
 
 void initialise();

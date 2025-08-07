@@ -1,5 +1,4 @@
 # define and configure system-test driver
-find_package(Python3)
 set(SHELL /bin/bash)
 set(DRIVER ${PROJECT_BINARY_DIR}/tests/system_tests/driver.sh)
 configure_file (

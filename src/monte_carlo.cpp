@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
 // Copyright (C) 2025 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "monte_carlo.h"
@@ -136,7 +136,7 @@ MC_targets::MC_targets(const Settings& s) :
 {
 }
 
-bool MC_targets::check(int batch, const MC_result& result) const
+bool MC_targets::check(long batch, const MC_result& result) const
 {
   long n_nonzero {result.n_nonzero};
   double stddev {result.stddev()};
@@ -157,7 +157,7 @@ bool MC_targets::check(int batch, const MC_result& result) const
   return true;
 }
 
-int MC_targets::estimate_n_batches(int batch, bool last_batch_was_zero,
+int MC_targets::estimate_n_batches(long batch, bool last_batch_was_zero,
                                    const MC_result& result) const
 {
   if (n_min_nonzero > 0 && result.n_nonzero == 0)
@@ -174,18 +174,19 @@ int MC_targets::estimate_n_batches(int batch, bool last_batch_was_zero,
   long n_nonzero {result.n_nonzero};
   double stddev {result.stddev()};
   scale_comparison_data_for_mpi(batch, n_nonzero, stddev);
+  const double batch_d {static_cast<double>(batch)};
 
   double estimate {static_cast<double>(n_min_batches)};
 
   if (n_min_nonzero > 0) {
     const double n_nonzero_estimate {
-        batch /
+        batch_d /
         (static_cast<double>(n_nonzero) / static_cast<double>(n_min_nonzero))};
     estimate = std::max(estimate, n_nonzero_estimate);
   }
 
   if (std::isinf(max_rel_stddev)) {
-    const double stddev_estimate {batch /
+    const double stddev_estimate {batch_d /
                                   (square(max_rel_stddev / (stddev / mean)))};
     estimate = std::max(estimate, stddev_estimate);
   }
@@ -194,7 +195,7 @@ int MC_targets::estimate_n_batches(int batch, bool last_batch_was_zero,
     const double p_onezero = static_cast<double>(result.n_nonzero) /
                              static_cast<double>(result.n_trials);
     const double p_allzero =
-        std::pow(p_onezero, static_cast<double>(result.n_trials) / batch);
+        std::pow(p_onezero, static_cast<double>(result.n_trials) / batch_d);
     const double nonzero_batch_estimate {1.0 / (1.0 - p_allzero)};
     estimate = std::max(estimate, nonzero_batch_estimate);
   }
@@ -213,7 +214,7 @@ void MC_targets::replace_n_min_nonzero_with_n_min_batches_target(
   n_min_nonzero = 0;
 }
 
-void MC_targets::scale_comparison_data_for_mpi(int& batch, long& n_nonzero,
+void MC_targets::scale_comparison_data_for_mpi(long& batch, long& n_nonzero,
                                                double& stddev)
 {
   // Modify statistical criteria to take into account MPI parallelisation.
@@ -258,20 +259,26 @@ std::ostream& operator<<(std::ostream& os, const MC_targets& targets)
   return os;
 }
 
-bool MC_batch_stepper::done(const MC_result& result) const
+bool MC_batch_generation_data::done() const
 {
-  return targets.check(current, result);
+  return targets.check(batch, result);
 }
 
-void MC_batch_stepper::next()
+void MC_batch_generation_data::next()
 {
-  ++current;
-  if (targets.should_finish_with_nonzero_batch && n_zero_since_last_write > 0 &&
-      targets.n_min_batches == current) {
-    targets.n_min_batches = current + 1;
+  ++batch;
+  if (targets.should_finish_with_nonzero_batch && n_zero_batches_since_last_write > 0 &&
+      targets.n_min_batches == batch) {
+    targets.n_min_batches = batch + 1;
     did_continue_due_to_zero_batch = true;
   }
   else {
     did_continue_due_to_zero_batch = false;
   }
+}
+
+int MC_batch_generation_data::estimate_n_batches() const
+{
+  return targets.estimate_n_batches(batch, did_continue_due_to_zero_batch,
+                                    result);
 }

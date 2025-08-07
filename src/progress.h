@@ -49,7 +49,7 @@ public:
   }
 
   std::chrono::time_point<Clock> m_beg {Clock::now()};
-  int n_steps_total {0};
+  long n_steps_total {0};
   double growth_factor {1.0};
 };
 
@@ -62,7 +62,7 @@ public:
   {
   }
 
-  void print_info(const MC_result& result, int n_steps_done, int n_steps_total)
+  void print_info(const MC_result& result, long n_steps_done, long n_steps_total)
   {
     estimator.n_steps_total = n_steps_total;
     print_info(result, n_steps_done);
@@ -87,9 +87,9 @@ public:
       print_interval *= 10;
   }
 
-  void print_final_info(const MC_result& result, int n_steps_done)
+  void print_final_info(const MC_batch_generation_data& batch_gen_data)
   {
-    print_result_and_step(result, n_steps_done);
+    print_result_and_step(batch_gen_data.result, batch_gen_data.batch);
     // display elapsed time
     INFO(estimator.elapsed(), " elapsed");
     last_print_id = Msg::print_counter;

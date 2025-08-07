@@ -78,6 +78,7 @@ int main(int argc, char* argv[])
     else if (!settings_reader.ini_path().empty())
       INFO("Runcard: ", settings_reader.ini_path());
     INFO("Data: ", s.data_path);
+    INFO("Cache: ", s.phase_space.cache_path);
     VERBOSE("");
   }
 

@@ -4,17 +4,19 @@
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #include "vegas.h"
-#include "vegas_kernel.h"
+
+#include "event_handle.h"
 #include "print.h"
+#include "vegas_kernel.h"
 
 #include <iostream>
 #include <fstream>
 #include <cmath>
 
 Vegas::Vegas(int dim, const Phase_space_settings::Vegas_settings& s)
-    : m_nd {s.disabled ? 1 : s.n_bins_start},
+    : m_nd {s.n_bins_start},
       m_dim {dim},
-      m_alpha {s.disabled ? 0.0 : s.alpha},
+      m_alpha {s.alpha},
       d_p_xi(Kokkos::ViewAllocateWithoutInitializing("p_xi"),m_dim,m_nd),
       d_d(Kokkos::ViewAllocateWithoutInitializing("d"),m_dim,m_nd),
       d_hit(Kokkos::ViewAllocateWithoutInitializing("hit"),m_dim,m_nd),
@@ -24,7 +26,7 @@ Vegas::Vegas(int dim, const Phase_space_settings::Vegas_settings& s)
 {
   if (m_nd == 1)
     return;
-  if (!s.disabled && s.n_bins_start != s.n_bins_max) {
+  if (s.n_bins_start != s.n_bins_max) {
     WARN_ONCE(
         "The settings phase_space.vegas.n_bins_start (= ", s.n_bins_start,
         ") and phase_space.vegas.n_bins_max (= ", s.n_bins_max,
@@ -46,18 +48,18 @@ Vegas::Vegas(int dim, const Phase_space_settings::Vegas_settings& s)
 }
 
 
-void Vegas::GeneratePoint(Event_handle& evt)
+void Vegas::map_random_numbers(Event_handle& evt)
 {
   if (m_nd == 1)
     return;
   const auto& p_xi = d_p_xi;
   const auto& nd = m_nd;
   const auto& dim = m_dim;
-  RUN_KERNEL(map_random_numbers, evt, p_xi, nd, dim);
+  RUN_KERNEL(map_random_numbers_kernel, evt, p_xi, nd, dim);
   Kokkos::fence(__func__);
 }
 
-void Vegas::GenerateWeight(Event_handle& evt) const
+void Vegas::fill_weights(Event_handle& evt) const
 {
   if (m_nd == 1)
     return;
@@ -65,10 +67,10 @@ void Vegas::GenerateWeight(Event_handle& evt) const
   const auto& nd = m_nd;
   const auto& dim = m_dim;
   const auto& nc = m_nc;
-  RUN_KERNEL(generate_weight, evt, p_xi, nd, dim, nc);
+  RUN_KERNEL(fill_weights_kernel, evt, p_xi, nd, dim, nc);
 }
 
-void Vegas::AddPoint(Event_handle& evt)
+void Vegas::add_training_data(Event_handle& evt)
 {
   if (m_nd == 1)
     return;
@@ -77,7 +79,7 @@ void Vegas::AddPoint(Event_handle& evt)
   const auto& hit = d_hit;
   const auto& nd = m_nd;
   const auto& dim = m_dim;
-  RUN_KERNEL(fill_grids_kernel, evt, p_xi, d, hit, nd, dim);
+  RUN_KERNEL(add_training_data_kernel, evt, p_xi, d, hit, nd, dim);
 }
 
 void Vegas::Push_everything_to_device()
@@ -104,7 +106,7 @@ void Vegas::Reset()
   Push_everything_to_device();
 }
 
-void Vegas::Optimize()
+void Vegas::optimise()
 {
   if (m_nd == 1)
     return;
@@ -196,11 +198,11 @@ void Vegas::Sync_grids() {
 #endif
 }
 
-void Vegas::WriteOut(const std::string &pid)
+void Vegas::write(const std::string& path_stem)
 {
   if (m_nd == 1)
     return;
-  std::ofstream ofile(pid);
+  std::ofstream ofile(path_stem + ".vegas");
   ofile<<m_dim<<" "<<m_nd<<std::endl;
   ofile.precision(12);
   for (int i=0;i<m_dim;i++) {
@@ -213,11 +215,11 @@ void Vegas::WriteOut(const std::string &pid)
   }
 }
 
-void Vegas::ReadIn(const std::string &pid)
+void Vegas::read(const std::string& path_stem)
 {
   if (m_nd == 1)
     return;
-  std::ifstream ifile(pid);
+  std::ifstream ifile(path_stem + ".vegas");
   int dim, nd;
   ifile>>dim>>nd;
   if (dim!=m_dim || nd!=m_nd) return;
@@ -240,8 +242,6 @@ void Vegas::ReadIn(const std::string &pid)
 }
 
 void Vegas::Push_grid_to_device() {
-  // TODO: I'm sure this could be done nicely using thrust::vectors
-  // but I failed
   Kokkos::deep_copy(d_p_xi,h_p_xi);
 }
 

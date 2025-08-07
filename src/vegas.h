@@ -3,30 +3,27 @@
 // Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
-#ifndef PEPPER_VEGAS
-#define PEPPER_VEGAS
+#ifndef VEGAS_H
+#define VEGAS_H
+
+#include "phase_space_optimiser.h"
+#include "settings.h"
 
 #include <string>
 #include <vector>
-#include "event_handle.h"
-#include "timing.h"
-#include "Kokkos_Core.hpp"
-#include "paths.h"
-#include "settings.h"
-#include <filesystem>
 
-namespace fs = std::filesystem;
-
-class Vegas {
-
+class Vegas : public Pepper::Phase_space_optimiser {
 public:
   Vegas(int dim, const Phase_space_settings::Vegas_settings&);
-  void GeneratePoint(Event_handle& evt);
-  void GenerateWeight(Event_handle& evt) const;
-  void AddPoint(Event_handle& evt);
-  void Optimize();
-  void WriteOut(const std::string& pid);
-  void ReadIn(const std::string& pid);
+
+  void add_training_data(Event_handle&) override;
+  void optimise() override;
+
+  void map_random_numbers(Event_handle& evt) override;
+  void fill_weights(Event_handle& evt) const override;
+
+  void write(const std::string& path_stem) override;
+  void read(const std::string& path_stem) override;
 
 private:
   void Pull_everything_from_device();
@@ -37,23 +34,23 @@ private:
   std::vector<double> Serialize() const;
   void DeSerialize(std::vector<double>& x);
 
-  template<typename xi_type>
-  void Rebin(const double rc, const xi_type& xi,
-                    const std::vector<double>& p_r)
+  template <typename xi_type>
+  void Rebin(const double rc, const xi_type& xi, const std::vector<double>& p_r)
   {
-    int i, k=-1;
-    double dr=0., xn=0., xo=0.;
-    std::vector<double> xin(m_nd,1.);
-    for (i=0;i<m_nd-1;++i) {
+    int i, k = -1;
+    double dr = 0., xn = 0., xo = 0.;
+    std::vector<double> xin(m_nd, 1.);
+    for (i = 0; i < m_nd - 1; ++i) {
       while (rc > dr) {
-        dr+=p_r[++k];
-        xo=xn;
-        xn=xi[k];
+        dr += p_r[++k];
+        xo = xn;
+        xn = xi[k];
       }
-      dr-=rc;
-      xin[i]=xn-(xn-xo)*dr/p_r[k];
+      dr -= rc;
+      xin[i] = xn - (xn - xo) * dr / p_r[k];
     }
-    for (i=0;i<m_nd;i++) xi[i]=xin[i];
+    for (i = 0; i < m_nd; i++)
+      xi[i] = xin[i];
   }
 
   int m_nd, m_dim;
@@ -65,7 +62,6 @@ private:
   Kokkos::View<double**, Kokkos::DefaultExecutionSpace::array_layout,
                Kokkos::HostSpace>
       h_p_xi, h_d, h_hit;
-
-};// end of namespace Vegas
+};
 
 #endif

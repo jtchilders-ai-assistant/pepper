@@ -87,6 +87,12 @@ std::string to_string(Task t)
     return "HDF5 close";
   case Task::Hdf5_phase_space_points_open:
     return "HDF5 open phase-space points";
+  case Task::Pyper:
+    return "Pyper";
+  case Task::Pyper_initialisation:
+    return "Pyper initialisation";
+  case Task::Pyper_rng:
+    return "Pyper random numbers insertion";
   }
   assert(false);
   return "Unknown";

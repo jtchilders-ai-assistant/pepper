@@ -12,23 +12,24 @@ set(PEPPER_REPOSITORY "https://gitlab.com/spice-mc/pepper")
 list(APPEND CMAKE_MESSAGE_CONTEXT "pepper")
 
 # options to disable optional external packages
-option(PEPPER_HepMC3_DISABLED "Disables HepMC3 support."         FALSE)
-option(PEPPER_HDF5_DISABLED   "Disables HDF5 support."           FALSE)
-option(PEPPER_MPI_DISABLED    "Disables MPI support."            FALSE)
-option(PEPPER_Chili_DISABLED  "Disables external Chili support." FALSE)
-option(PEPPER_LHAPDF_DISABLED "Disables LHAPDF support."         FALSE)
+option(PEPPER_HepMC3_DISABLED          "Disables HepMC3 support."         FALSE)
+option(PEPPER_HDF5_DISABLED            "Disables HDF5 support."           FALSE)
+option(PEPPER_MPI_DISABLED             "Disables MPI support."            FALSE)
+option(PEPPER_Chili_DISABLED           "Disables external Chili support." FALSE)
+option(PEPPER_LHAPDF_DISABLED          "Disables LHAPDF support."         FALSE)
+option(PEPPER_PYTHON_BINDINGS_DISABLED "Disables Python bindings."        FALSE)
 
 # options to disable optional targets
-option(PEPPER_DOCUMENTATION_DISABLED "Disables all documentation."      FALSE)
-option(PEPPER_MANPAGES_DISABLED      "Disables building man pages."     FALSE)
-option(PEPPER_MANUAL_DISABLED        "Disables building the manual."    TRUE)
-option(PEPPER_DOXYGEN_DISABLED       "Disables building doxygen pages." TRUE)
-option(PEPPER_ENABLE_INTEGRATION     "Enables integration testing."     TRUE)
-option(PEPPER_ENABLE_COVERAGE        "Enable code coverage reporting."  FALSE)
+option(PEPPER_DOCUMENTATION_DISABLED   "Disables all documentation."      FALSE)
+option(PEPPER_MANPAGES_DISABLED        "Disables building man pages."     FALSE)
+option(PEPPER_MANUAL_DISABLED          "Disables building the manual."    TRUE)
+option(PEPPER_DOXYGEN_DISABLED         "Disables building doxygen pages." TRUE)
+option(PEPPER_ENABLE_INTEGRATION       "Enables integration testing."     TRUE)
+option(PEPPER_ENABLE_COVERAGE          "Enable code coverage reporting."  FALSE)
 
 # options for instrumentation
-option(PEPPER_CLANG_TIDY_ENABLED "Enables clang-tidy support." FALSE)
-option(PEPPER_CPPCHECK_ENABLED "Enables cppcheck support." FALSE)
+option(PEPPER_CLANG_TIDY_ENABLED       "Enables clang-tidy support."      FALSE)
+option(PEPPER_CPPCHECK_ENABLED         "Enables cppcheck support."        FALSE)
 
 # provide a way to fetch external dependencies
 include(FetchContent)
@@ -66,6 +67,12 @@ endif()
 set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 
 set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/CMake/Modules")
+
+include(CMake/EnablePython.cmake)
+
+# Enable Python bindings. This has to be done before finding
+# other dependencies, as they may require position-independent code.
+include(CMake/EnablePybind11.cmake)
 
 # enable features and non-optional external dependencies
 include(CMake/ConfigureBuildType.cmake)
@@ -130,6 +137,10 @@ add_subdirectory(docs)
 add_subdirectory(examples)
 if (HDF5_FOUND)
   add_subdirectory(scripts)
+endif()
+
+if(pybind11_FOUND)
+  add_subdirectory(pyper)
 endif()
 
 # the RPATH to be used when installing, but only if it's not a system directory,

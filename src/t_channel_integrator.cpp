@@ -12,12 +12,16 @@
 #include "print.h"
 #include "timing.h"
 #include "t_channel_kernel.h"
+#include "vegas.h"
 #include "utilities.h"
+
+using namespace Pepper;
 
 T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   : Phase_space_generator {s.e_cms},
     n_ptcl {proc.n_ptcl()},
-    vegas {n_random_numbers(), s.phase_space.vegas},
+    type {1},
+    optimiser { create_phase_space_optimiser(s.phase_space, n_random_numbers()) },
     d_data(Kokkos::ViewAllocateWithoutInitializing("cuts_data")),
     h_data(Kokkos::create_mirror_view(d_data)),
     d_etmin(Kokkos::ViewAllocateWithoutInitializing("etmin"),0),
@@ -28,7 +32,6 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   Kokkos::deep_copy(d_data,h_data);
   
   should_optimise = true;
-  type = 1;
   if (s.phase_space.bias != "None") {
     should_bias_phase_space = true;
     biaser = create_phase_space_manipulator(s.phase_space.bias);
@@ -64,7 +67,7 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
 
 void T_channel::fill_momenta_and_weights(Event_handle& evt) const
 {
-  vegas.GeneratePoint(evt);
+  optimiser->map_random_numbers(evt);
   Kokkos::fence(__func__);
   const auto& _e_cms = e_cms;
   const auto& _d_etmin = d_etmin;
@@ -78,18 +81,18 @@ void T_channel::fill_momenta_and_weights(Event_handle& evt) const
 
 void T_channel::add_training_data(Event_handle& evt)
 {
-  vegas.AddPoint(evt);
+  optimiser->add_training_data(evt);
 }
 
 void T_channel::optimise()
 {
-  vegas.Optimize();
+  optimiser->optimise();
 }
 
 void T_channel::update_weights(Event_handle& evt) const
 {
   Kokkos::Profiling::pushRegion("T_channel::update_weights");
-  vegas.GenerateWeight(evt);
+  optimiser->fill_weights(evt);
   Kokkos::fence("T_channel::update_weights");
   Kokkos::Profiling::popRegion();
 }

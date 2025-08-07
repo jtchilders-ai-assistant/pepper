@@ -33,14 +33,13 @@ struct Phase_space_settings {
   };
 
   struct Vegas_settings {
-    bool disabled {false};
     int n_bins_start {100};
     int n_bins_max {100};
     double alpha {0.8};
     // If you add a member variable, consider to also add it to serialize().
     template <class Archive> void serialize(Archive& ar)
     {
-      ar(disabled, n_bins_start, n_bins_max, alpha);
+      ar(n_bins_start, n_bins_max, alpha);
     }
   };
 
@@ -56,6 +55,7 @@ struct Phase_space_settings {
   };
 
   std::string generator {"Basic Chili"};
+  std::string optimiser {"Vegas"};
   Chili_settings chili;
   Vegas_settings vegas;
   bool write_cached_results {true};
@@ -71,6 +71,8 @@ struct Phase_space_settings {
   template <class Archive> void serialize(Archive& ar)
   {
     ar(generator,
+       optimiser,
+       chili,
        vegas,
        write_cached_results,
        use_cached_results_if_possible,

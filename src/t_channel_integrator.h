@@ -14,7 +14,7 @@
 #include "settings.h"
 #include "paths.h"
 #include "phase_space_manipulator.h"
-#include "vegas.h"
+#include "phase_space_optimiser.h"
 
 #include <filesystem>
 
@@ -51,20 +51,20 @@ public:
   {
     fs::path out_path {Paths::process_cache + "/t_channel/"};
     fs::create_directories({out_path});
-    vegas.WriteOut(out_path.string() + procname + ".vegas");
+    optimiser->write(out_path.string() + procname);
   }
 
   void read_from_cache(const std::string& procname) override
   {
     fs::path out_path {Paths::process_cache + "/t_channel/"};
     fs::create_directories({out_path});
-    vegas.ReadIn(out_path.string() + procname + ".vegas");
+    optimiser->read(out_path.string() + procname);
   }
 
 private:
   int n_ptcl;
   int type;
-  mutable Vegas vegas;
+  mutable std::unique_ptr<Pepper::Phase_space_optimiser> optimiser;
   bool should_bias_phase_space {false};
   Kokkos::View<detail::Cuts_data> d_data;
   Kokkos::View<detail::Cuts_data,Kokkos::HostSpace> h_data;

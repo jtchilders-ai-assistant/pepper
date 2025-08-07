@@ -1,0 +1,7 @@
+list(APPEND CMAKE_MESSAGE_CONTEXT "python")
+
+if((NOT PEPPER_PYTHON_BINDINGS_DISABLED) OR BUILD_TESTING)
+  find_package(Python3 COMPONENTS Interpreter Development)
+endif()
+
+list(POP_BACK CMAKE_MESSAGE_CONTEXT)

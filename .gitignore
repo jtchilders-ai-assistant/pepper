@@ -21,3 +21,5 @@ vegas.txt
 *.pptx
 *.gif
 *.pdf
+__pycache__
+*.egg-info

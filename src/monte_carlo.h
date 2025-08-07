@@ -1,6 +1,6 @@
 // This file is part of the portable parton-level event generator Pepper.
 // Copyright (C) 2025 The Pepper Collaboration
-// Pepper is licenced under version 3 of the GPL, see COPYING for details.
+// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 #ifndef PEPPER_MONTE_CARLO_H
@@ -89,8 +89,8 @@ struct MC_targets {
   double max_rel_stddev {std::numeric_limits<double>::infinity()};
 
   bool should_finish_with_nonzero_batch {false};
-  bool check(int batch, const MC_result&) const;
-  int estimate_n_batches(int batch, bool last_batch_was_zero,
+  bool check(long batch, const MC_result&) const;
+  int estimate_n_batches(long batch, bool last_batch_was_zero,
                          const MC_result&) const;
   bool are_trivial() const
   {
@@ -102,18 +102,25 @@ struct MC_targets {
   friend std::ostream& operator<<(std::ostream& os, const MC_targets&);
 
 private:
-  static void scale_comparison_data_for_mpi(int& batch, long& n_nonzero,
+  static void scale_comparison_data_for_mpi(long& batch, long& n_nonzero,
                                             double& stddev);
 };
 
-struct MC_batch_stepper {
-  MC_batch_stepper(MC_targets t) : targets {t} {};
-  int current {0};
-  int n_zero_since_last_write {0};
+struct MC_batch_generation_data {
+  MC_batch_generation_data() {}
+  MC_batch_generation_data(long _batch_size, MC_targets t)
+      : batch_size {_batch_size},
+        targets {t} {};
+  MC_result result;
+  long batch_size {0};
+  long batch {0};
+  long n_zero_batches_since_last_write {0};
   bool did_continue_due_to_zero_batch {false};
+  bool event_input_depleted {false};
   MC_targets targets;
-  bool done(const MC_result&) const;
+  bool done() const;
   void next();
+  int estimate_n_batches() const;
 };
 
 #endif

@@ -61,6 +61,15 @@ void Mpi::initialise_and_register_finalise()
 #endif
 }
 
+bool Mpi::is_initialised()
+{
+  int flag = 0;
+#if MPI_FOUND
+  MPI_Initialized(&flag);
+#endif
+  return flag != 0;
+}
+
 void Mpi::print_configuration(std::ostream& os)
 {
   const int n_ranks {Mpi::n_ranks()};

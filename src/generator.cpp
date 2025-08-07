@@ -278,21 +278,20 @@ void Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
 }
 
 void Generator::report_run_statistics(
-    const MC_batch_stepper& stepper,
-    const Progress::Event_generation_observer& progress_observer,
-    const MC_result& result) const
+    const MC_batch_generation_data& batch_gen_data,
+    const Progress::Event_generation_observer& progress_observer) const
 {
   if (Msg::verbosity >= Msg::Verbosity::verbose) {
     double ps_eff {1.0};
-    if (result.n_trials > 0) {
-      ps_eff = static_cast<double>(result.n_nonzero_after_cuts) /
-               static_cast<double>(result.n_trials);
+    if (batch_gen_data.result.n_trials > 0) {
+      ps_eff = static_cast<double>(batch_gen_data.result.n_nonzero_after_cuts) /
+               static_cast<double>(batch_gen_data.result.n_trials);
     }
 
     double unw_eff {1.0};
-    if (result.n_nonzero_after_cuts > 0) {
-      unw_eff = static_cast<double>(result.n_nonzero) /
-                static_cast<double>(result.n_nonzero_after_cuts);
+    if (batch_gen_data.result.n_nonzero_after_cuts > 0) {
+      unw_eff = static_cast<double>(batch_gen_data.result.n_nonzero) /
+                static_cast<double>(batch_gen_data.result.n_nonzero_after_cuts);
     }
 
     VERBOSE(" -> phase-space efficiency: ", ps_eff * 100.0, " %");
@@ -303,9 +302,9 @@ void Generator::report_run_statistics(
       VERBOSE(" -> max. overweight: ", evt.h.max_overweight());
 #endif
     }
-    double kish {result.kish_sample_size()};
+    double kish {batch_gen_data.result.kish_sample_size()};
     VERBOSE(" -> Kish sample size: ", kish, " (",
-            kish / result.n_nonzero * 100.0, " %)");
+            kish / batch_gen_data.result.n_nonzero * 100.0, " %)");
   }
 
   if (Msg::verbosity >= Msg::Verbosity::info) {
@@ -313,14 +312,15 @@ void Generator::report_run_statistics(
     {
       // Calculating n_events can easily result in an integer overflow.
       // Therefore, we immediately cast to double.
-      const double n_events {static_cast<double>(stepper.current) *
+      const double n_events {static_cast<double>(batch_gen_data.batch) *
                              evt.h.batch_size};
       const double elapsed_s_per_event {elapsed_s / n_events};
       INFO(" -> Time per weighted event: ", elapsed_s_per_event, "s (",
            3600.0 / elapsed_s_per_event, " events per hour)");
     }
     if (proc.unweighter().enabled()) {
-      const double n_events {static_cast<double>(result.n_nonzero)};
+      const double n_events {
+          static_cast<double>(batch_gen_data.result.n_nonzero)};
       if (n_events == 0) {
         INFO(" -> Time per unweighted event: Unknown"
              " (no unweighted events generated)");
@@ -621,18 +621,30 @@ void Generator::print_integration_info(double elapsed_s) const
   Kokkos::Profiling::popRegion();
 }
 
+void Generator::initialise_io_for_batch_generation()
+{
+  event_reader.initialise();
+  event_reader.validate(mc_targets, evt, proc, hel_conf.settings().treatment);
+
+  if (event_writer)
+    event_writer->initialise(proc, pdf_and_alpha_s);
+}
+
+void Generator::finalise_io_for_batch_generation(MC_batch_generation_data batch_gen_data)
+{
+  if (event_writer)
+    event_writer->finalise(batch_gen_data.result);
+}
+
 MC_result Generator::generate_batches()
 {
   Kokkos::Profiling::pushRegion(__func__);
   reset_timing();
 
-  const int batch_size {evt.h.batch_size};
-  MC_result result;
-
-  if (batch_size < 1) {
+  if (evt.h.batch_size < 1) {
     VERBOSE();
     STATUS("Skipping event generation: batch size < 1");
-    return result;
+    return {};
   }
 
   ensure_mc_targets_compatibility();
@@ -640,185 +652,194 @@ MC_result Generator::generate_batches()
     VERBOSE();
     STATUS("Skipping event generation: no events requested");
     Kokkos::Profiling::popRegion();
-    return result;
+    return {};
   }
 
   VERBOSE();
   STATUS("Begin generating events until ", mc_targets, " ...");
 
-  event_reader.initialise();
-  event_reader.validate(mc_targets, evt, proc, hel_conf.settings().treatment);
-
-  if (event_writer)
-    event_writer->initialise(proc, pdf_and_alpha_s);
+  initialise_io_for_batch_generation();
 
   rng.reset();
   proc.ps_generator().reset_rng();
 
   Kokkos::Profiling::pushRegion(std::string(__func__) + "::batch-loop");
   Progress::Event_generation_observer progress_observer {0, 1.0};
-  MC_batch_stepper stepper {mc_targets};
-  for (; !stepper.done(result); stepper.next()) {
+  MC_batch_generation_data batch_gen_data {evt.h.batch_size, mc_targets};
+  for (; !batch_gen_data.done(); batch_gen_data.next()) {
     Kokkos::Profiling::pushRegion(std::string("batch_") +
-                                  std::to_string(stepper.current));
+                                  std::to_string(batch_gen_data.batch));
 
-    if (stepper.current > 0) {
-      progress_observer.print_info(
-          result, stepper.current,
-          stepper.targets.estimate_n_batches(
-              stepper.current, stepper.did_continue_due_to_zero_batch, result));
-      if (stepper.did_continue_due_to_zero_batch)
+    if (batch_gen_data.batch > 0) {
+      progress_observer.print_info(batch_gen_data.result, batch_gen_data.batch,
+                                   batch_gen_data.estimate_n_batches());
+      if (batch_gen_data.did_continue_due_to_zero_batch)
         VERBOSE(
             "Last batch was zero. ",
             "Continuing to end on a batch with at least one non-zero event.");
     }
 
-    event_reader.set_offset(stepper.current * static_cast<size_t>(batch_size));
-    if (event_reader.has_input() &&
-        event_reader.n_events_remaining() < batch_size) {
-      WARN("Stopping event generation before reaching targets (",
-          stepper.targets, "), because there are not enough events left in"
-          " the event file \"", event_reader.path(), "\".");
+    generate_batch(batch_gen_data);
+    if (batch_gen_data.event_input_depleted)
       break;
-    }
 
-    fill_random_numbers(evt);
-
-    // give the event reader a chance to overwrite random numbers (note that
-    // currently we always fill all random numbers first and then the event
-    // reader can overwrite whatever it feels like; it would be more efficient
-    // to only fill random numbers that are not read in, but that would also
-    // complicate the implementation for a use case that's not performance
-    // critical so far)
-    event_reader.read_random_numbers_if_available(evt);
-
-    int n_passed {0}, n_nonzero {0};
-
-    for (proc.reset(); proc.advance(evt, rng);) {
-
-      // give the event reader a chance to set weights, otherwise reset them
-      if (!event_reader.read_weights_if_available(evt))
-        evt.reset_weights();
-
-      fill_momenta_and_apply_cuts(evt);
-      n_passed = evt.n_nonzero();
-      n_nonzero = n_passed;
-      if (n_passed != 0) {
-        evaluate_points(evt);
-      }
-      if (proc.unweighter().enabled()) {
-        Kokkos::Profiling::pushRegion("unweight");
-        proc.unweighter().unweight(evt);
-        n_nonzero = evt.n_nonzero();
-        Kokkos::Profiling::popRegion();
-      }
-
-      // Update running Monte-Carlo sums
-      Kokkos::Profiling::pushRegion("xs_sum");
-      result.sum += evt.xs_sum();
-      result.sum2 += evt.xs2_sum();
-      Kokkos::Profiling::popRegion();
-    }
-
-    // Update current Monte-Carlo result
-    result.n_trials += batch_size;
-    result.n_nonzero_after_cuts += n_passed;
-    result.n_nonzero += n_nonzero;
-
-    if (event_writer) {
-      Kokkos::Profiling::pushRegion("event_writer");
-      Timer timer;
-
-      if (n_nonzero != 0 || event_writer->prints_zero_events() ||
-          event_writer->wants_zero_batches()) {
-        // We usually only write non-zero events to not waste I/O, but if the
-        // event writer wants to print zero-weight events or otherwise process
-        // all-zero batches, we pass them on to it.
-
-        if (n_nonzero != 0 &&
-            event_writer->prints_leading_colour_information()) {
-          Kokkos::Profiling::pushRegion("select_leading_colour_configuration");
-          proc.colour_summer().select_leading_colour_configuration(
-              evt, hel_conf.settings());
-          Kokkos::Profiling::popRegion();
-        }
-
-        // TODO: In write_n() etc., we use w*me2, which is a bit weird; So do
-        // something like w *= me2 above.
-
-        // As we might only write non-zero events, we need to take into account
-        // the zeros by multiplying with n_nonzero / n_batch. Since we might
-        // have skipped entire batches with zeros only, we have to take them
-        // into account here also, by adding
-        // n_zero_batches_since_last_event_output * batch_size to calculate
-        // n_batch.
-        const int n_trials {(1 + stepper.n_zero_since_last_write) * batch_size};
-        stepper.n_zero_since_last_write = 0;
-
-        // Now the weights are correct and we can pass the event batch data to
-        // the write.
-        int n {batch_size};
-        if (event_writer->prints_zero_events()) {
-          Kokkos::Profiling::pushRegion("pulls_from_device");
-          evt.pull_weights_from_device();
-          evt.pull_me2_from_device();
-          evt.pull_momenta_from_device();
-          evt.pull_scales_from_device();
-          evt.pull_alpha_s_from_device();
-          evt.pull_flavour_channels();
-          evt.pull_biases_from_device();
-          if (event_writer->prints_leading_colour_information()) {
-            evt.pull_active_lc_conf_from_device();
-          }
-          if (event_writer->prints_random_number_information()) {
-            evt.pull_random_numbers_from_device();
-          }
-          Kokkos::Profiling::popRegion();
-        }
-        else {
-          evt.pull_nonzero_events_from_device();
-          n = n_nonzero;
-        }
-
-        // symmetrise the initial states if necessary
-        if (evt.h.ptcl(0) != evt.h.ptcl(1))
-          shuffle_z_direction_n(evt, rng, n);
-        Kokkos::Profiling::pushRegion("write_n");
-        event_writer->write_n(evt, n, result, n_nonzero, n_trials, proc);
-        Kokkos::Profiling::popRegion();
-      }
-      else {
-        // We could not pass an all-zero-weight event batch to the event
-        // writer, remember this for a correct weight normalisation later.
-        stepper.n_zero_since_last_write++;
-      }
-      write_events_duration += timer.elapsed();
-      Kokkos::Profiling::popRegion(); // end event-writer
-    }
     Kokkos::Profiling::popRegion(); // end batch_N
   }
-  progress_observer.print_final_info(result, stepper.current);
+  progress_observer.print_final_info(batch_gen_data);
   Kokkos::Profiling::popRegion(); // end batch_loop
 
   Kokkos::Profiling::pushRegion("batch-finalize");
 
   if (Mpi::n_ranks() > 1) {
-    result.all_mpi_sum();
+    batch_gen_data.result.all_mpi_sum();
     STATUS("Report event generation results for all MPI ranks ...");
-    INFO(result);
+    INFO(batch_gen_data.result);
   }
 
-  if (event_writer)
-    event_writer->finalise(result);
+  finalise_io_for_batch_generation(batch_gen_data);
 
   proc.report_run_statistics();
-  report_run_statistics(stepper, progress_observer, result);
+  report_run_statistics(batch_gen_data, progress_observer);
 
   VERBOSE("Done");
 
   Kokkos::Profiling::popRegion(); // end batch-finalize
   Kokkos::Profiling::popRegion(); // end __func__
-  return result;
+  return batch_gen_data.result;
+}
+
+void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
+{
+  const int batch_size {evt.h.batch_size};
+  event_reader.set_offset(batch_gen_data.batch * static_cast<size_t>(batch_size));
+  if (event_reader.has_input() &&
+      event_reader.n_events_remaining() < batch_size) {
+    WARN("Stopping event generation before reaching targets (",
+        batch_gen_data.targets, "), because there are not enough events left in"
+        " the event file \"", event_reader.path(), "\".");
+    batch_gen_data.event_input_depleted = true;
+    return;
+  }
+
+  if (rng_enabled){
+    // If the RNG is not enabled, we do not fill random numbers. This is 
+    // necessary when we fill the event handle with random numbers from the
+    // Python interface, e.g. when using Pyper.
+    fill_random_numbers(evt);
+  }
+
+  // give the event reader a chance to overwrite random numbers (note that
+  // currently we always fill all random numbers first and then the event
+  // reader can overwrite whatever it feels like; it would be more efficient
+  // to only fill random numbers that are not read in, but that would also
+  // complicate the implementation for a use case that's not performance
+  // critical so far)
+  event_reader.read_random_numbers_if_available(evt);
+
+  int n_passed {0}, n_nonzero {0};
+
+  for (proc.reset(); proc.advance(evt, rng);) {
+
+    // give the event reader a chance to set weights, otherwise reset them
+    if (!event_reader.read_weights_if_available(evt))
+      evt.reset_weights();
+
+    fill_momenta_and_apply_cuts(evt);
+    n_passed = evt.n_nonzero();
+    n_nonzero = n_passed;
+    if (n_passed != 0) {
+      evaluate_points(evt);
+    }
+    if (proc.unweighter().enabled()) {
+      Kokkos::Profiling::pushRegion("unweight");
+      proc.unweighter().unweight(evt);
+      n_nonzero = evt.n_nonzero();
+      Kokkos::Profiling::popRegion();
+    }
+
+    // Update running Monte-Carlo sums
+    Kokkos::Profiling::pushRegion("xs_sum");
+    batch_gen_data.result.sum += evt.xs_sum();
+    batch_gen_data.result.sum2 += evt.xs2_sum();
+    Kokkos::Profiling::popRegion();
+  }
+
+  // Update current Monte-Carlo result
+  batch_gen_data.result.n_trials += batch_size;
+  batch_gen_data.result.n_nonzero_after_cuts += n_passed;
+  batch_gen_data.result.n_nonzero += n_nonzero;
+
+  if (event_writer) {
+    Kokkos::Profiling::pushRegion("event_writer");
+    Timer timer;
+
+    if (n_nonzero != 0 || event_writer->prints_zero_events() ||
+        event_writer->wants_zero_batches()) {
+      // We usually only write non-zero events to not waste I/O, but if the
+      // event writer wants to print zero-weight events or otherwise process
+      // all-zero batches, we pass them on to it.
+
+      if (n_nonzero != 0 &&
+          event_writer->prints_leading_colour_information()) {
+        Kokkos::Profiling::pushRegion("select_leading_colour_configuration");
+        proc.colour_summer().select_leading_colour_configuration(
+            evt, hel_conf.settings());
+        Kokkos::Profiling::popRegion();
+      }
+
+      // TODO: In write_n() etc., we use w*me2, which is a bit weird; So do
+      // something like w *= me2 above.
+
+      // As we might only write non-zero events, we need to take into account
+      // the zeros by multiplying with n_nonzero / n_batch. Since we might
+      // have skipped entire batches with zeros only, we have to take them
+      // into account here also, by adding
+      // n_zero_batches_since_last_event_output * batch_size to calculate
+      // n_batch.
+      const long n_trials {
+          (1 + batch_gen_data.n_zero_batches_since_last_write) * batch_size};
+      batch_gen_data.n_zero_batches_since_last_write = 0;
+
+      // Now the weights are correct and we can pass the event batch data to
+      // the write.
+      int n {batch_size};
+      if (event_writer->prints_zero_events()) {
+        Kokkos::Profiling::pushRegion("pulls_from_device");
+        evt.pull_weights_from_device();
+        evt.pull_me2_from_device();
+        evt.pull_momenta_from_device();
+        evt.pull_scales_from_device();
+        evt.pull_alpha_s_from_device();
+        evt.pull_flavour_channels();
+        evt.pull_biases_from_device();
+        if (event_writer->prints_leading_colour_information()) {
+          evt.pull_active_lc_conf_from_device();
+        }
+        if (event_writer->prints_random_number_information()) {
+          evt.pull_random_numbers_from_device();
+        }
+        Kokkos::Profiling::popRegion();
+      }
+      else {
+        evt.pull_nonzero_events_from_device();
+        n = n_nonzero;
+      }
+
+      // symmetrise the initial states if necessary
+      if (evt.h.ptcl(0) != evt.h.ptcl(1))
+        shuffle_z_direction_n(evt, rng, n);
+      Kokkos::Profiling::pushRegion("write_n");
+      event_writer->write_n(evt, n, batch_gen_data.result, n_nonzero, n_trials, proc);
+      Kokkos::Profiling::popRegion();
+    }
+    else {
+      // We could not pass an all-zero-weight event batch to the event
+      // writer, remember this for a correct weight normalisation later.
+      batch_gen_data.n_zero_batches_since_last_write++;
+    }
+    write_events_duration += timer.elapsed();
+    Kokkos::Profiling::popRegion(); // end event-writer
+  }
 }
 
 void Generator::precalculate_all_external_states(

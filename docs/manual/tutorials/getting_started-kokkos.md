@@ -203,6 +203,32 @@ as an external generator.
 Let us know if you need installation instructions
 for using the standalone Chili with Pepper.
 
+### Pyper
+
+Pyper is the Python interface to Pepper, built using
+[pybind11](https://github.com/pybind/pybind11). 
+It allows users to make calls into the Pepper library directly from Python.
+
+To build the python interface, simply install pybind11 into the environment
+```bash
+python -m pip install "pybind11[global]"
+```
+The `[global]` option is important since it installs the development headers
+required for compilation.
+Afterwards, build Pepper using the Python installation from your environment.
+Finally, set the `PYTHONPATH` so Python can locate the compiled shared object.
+```bash
+# runtime
+export PYTHONPATH=$PEPPER_ROOT/$(python -c "from distutils import sysconfig as sc; print(sc.get_python_lib(prefix='', plat_specific=True))"):$PYTHONPATH
+```
+Note that you will need to set `PEPPER_ROOT` first,
+which is the desired Pepper installation path.
+For an example, see the next section.
+
+After completing these steps, you can import and use the Pyper module from
+Python. An example which demonstrates using Pepper with PyTorch
+can be found in `examples/using-python-bindings/main.py`.
+
 ## Building Pepper
 
 Finally, with the above dependencies in place,
