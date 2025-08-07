@@ -7,6 +7,7 @@
 #define PHASE_SPACE_OPTIMISER_H
 
 class Event_handle;
+struct Phase_space_settings;
 
 #include <string>
 
@@ -45,6 +46,9 @@ public:
   void write(const std::string&) override {}
   void read(const std::string&) override {}
 };
+
+std::unique_ptr<Phase_space_optimiser>
+create_phase_space_optimiser(const Phase_space_settings&, int n_dim);
 
 } // end of namespace Pepper
 

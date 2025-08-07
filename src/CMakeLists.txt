@@ -90,6 +90,8 @@ set(PEPPER_LIB_SOURCES
   permutations.h
   phase_space.cpp
   phase_space.h
+  phase_space_optimiser.cpp
+  phase_space_optimiser.h
   print.cpp
   print.h
   process.cpp

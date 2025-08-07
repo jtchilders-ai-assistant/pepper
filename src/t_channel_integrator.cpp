@@ -15,9 +15,13 @@
 #include "vegas.h"
 #include "utilities.h"
 
+using namespace Pepper;
+
 T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   : Phase_space_generator {s.e_cms},
     n_ptcl {proc.n_ptcl()},
+    type {1},
+    optimiser { create_phase_space_optimiser(s.phase_space, n_random_numbers()) },
     d_data(Kokkos::ViewAllocateWithoutInitializing("cuts_data")),
     h_data(Kokkos::create_mirror_view(d_data)),
     d_etmin(Kokkos::ViewAllocateWithoutInitializing("etmin"),0),
@@ -28,7 +32,6 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   Kokkos::deep_copy(d_data,h_data);
   
   should_optimise = true;
-  type = 1;
   if (s.phase_space.bias != "None") {
     should_bias_phase_space = true;
     biaser = create_phase_space_manipulator(s.phase_space.bias);
@@ -60,19 +63,6 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   Kokkos::resize(d_ms,ms.size());
   Kokkos::View<double*,Kokkos::HostSpace> h_ms(&ms[0],ms.size());
   Kokkos::deep_copy(d_ms,h_ms);
-
-  if (case_insensitive_equal(s.phase_space.optimiser, "Vegas")) {
-    optimiser =
-        std::make_unique<Vegas>(n_random_numbers(), s.phase_space.vegas);
-  }
-  else if (case_insensitive_equal(s.phase_space.optimiser, "None")) {
-    optimiser = std::make_unique<Pepper::Dummy_optimiser>();
-  }
-  else {
-    throw std::invalid_argument {"Phase-space optimiser " +
-                                 s.phase_space.optimiser +
-                                 " could not be found"};
-  }
 }
 
 void T_channel::fill_momenta_and_weights(Event_handle& evt) const
