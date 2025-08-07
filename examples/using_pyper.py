@@ -63,18 +63,21 @@ def main(pepper_args):
     pyi.finalize()
     verbose_print("Cross section:", (cross_section/pyi.n_batches()).item())
 
-    # Calculate the relative ratio of Python time and add it to the file
-    file = "pepper_diagnostics/2j/timers.csv"
-    with open(file, "r", encoding="utf-8") as f:
-        lines = f.readlines()
+    # Calculate the relative ratio of Python time and add it to the file.
+    try:
+        file = "pepper_diagnostics/2j/timers.csv"
+        with open(file, "r", encoding="utf-8") as f:
+            lines = f.readlines()
 
-    total_duration = float(lines[1].split(",")[1].strip())
-    relative_ratio = (python_time / total_duration) * 100
+        total_duration = float(lines[1].split(",")[1].strip())
+        relative_ratio = (python_time / total_duration) * 100
 
-    new_line = f'{" Python/Pytorch,":<39} {python_time:.3e}, '\
-        f'{relative_ratio:>21.2f}, {"-1":>7}, {"-1":>9}\n'
-    with open(file, "a", encoding="utf-8") as f:
-        f.write(new_line)
+        new_line = f'{" Python/Pytorch,":<39} {python_time:.3e}, '\
+            f'{relative_ratio:>21.2f}, {"-1":>7}, {"-1":>9}\n'
+        with open(file, "a", encoding="utf-8") as f:
+            f.write(new_line)
+    except FileNotFoundError:
+        pass
 
 
 if __name__ == "__main__":
