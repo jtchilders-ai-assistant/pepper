@@ -68,6 +68,8 @@ struct Phase_space_settings {
   template <class Archive> void serialize(Archive& ar)
   {
     ar(generator,
+       optimiser,
+       chili,
        vegas,
        write_cached_results,
        use_cached_results_if_possible,
