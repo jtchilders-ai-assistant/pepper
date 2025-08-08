@@ -154,7 +154,7 @@ void Lhef_writer::write_n(const Event_handle& evt, int n, const MC_result&,
     lhef_writer->hepeup.resize(evt.h.n_ptcl);
     lhef_writer->hepeup.IDPRUP = evt.proc_idx;
     if (unweighting_disabled)
-      lhef_writer->hepeup.XWGTUP = evt.h.w(i) * evt.h.me2(i);
+      lhef_writer->hepeup.XWGTUP = evt.h.w(i);
     else
       lhef_writer->hepeup.XWGTUP = (evt.h.w(i) < 0.0) ? -1.0 : 1.0;
     lhef_writer->hepeup.SCALUP = std::sqrt(evt.h.mu2(i));

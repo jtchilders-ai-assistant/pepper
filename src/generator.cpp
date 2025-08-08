@@ -393,25 +393,27 @@ void Generator::optimise_event_generation()
         evt.pull_me2_from_device();
         evt.pull_biases_from_device();
 
-        // get helicities
-        evt.pull_active_helicity_configuration_indexes_from_device();
-        // auto hels = evt.active_hel_conf_indexes();
-
-        // update running Monte-Carlo sums
-        for (int i {0}; i < batch_size; ++i) {
-          const double wgt {evt.h.w(i) * evt.h.me2(i)};
-
-          // add helicity
-          if (n_passed != 0 &&
-              hel_conf.settings().treatment == Helicity_treatment::sampled) {
-            int b = i / HELICITY_BLOCK_SIZE;
-            proc.add_helicity_training_data_to_flavour_process(
-                evt.h.active_hel_conf_idx(b), wgt * evt.h.ps_bias(i));
-          }
-          proc.update_iter_weights(wgt, evt.h.ps_bias(i));
+        // Pull active helicity configurations if needed for optimising
+        // the sampling over them.
+        const bool should_train_helicity_sampling {
+            n_passed != 0 &&
+            hel_conf.settings().treatment == Helicity_treatment::sampled};
+        if (should_train_helicity_sampling) {
+          evt.pull_active_helicity_configuration_indexes_from_device();
         }
 
-        // supply each ps generator with its training data
+        for (int i {0}; i < batch_size; ++i) {
+          if (should_train_helicity_sampling) {
+            // Add helicity optimisation data.
+            int b = i / HELICITY_BLOCK_SIZE;
+            proc.add_helicity_training_data_to_flavour_process(
+                evt.h.active_hel_conf_idx(b), evt.h.w(i) * evt.h.ps_bias(i));
+          }
+          // Update Monte-Carlo statistics.
+          proc.update_iter_weights(evt.h.w(i), evt.h.ps_bias(i));
+        }
+
+        // Add phase-space optimisation data.
         if (!me2_only) {
           proc.ps_generator().add_training_data(evt);
         }
@@ -515,18 +517,15 @@ void Generator::setup_and_optimise_event_unweighting()
         evt.pull_biases_from_device();
 
         for (int i {0}; i < batch_size; ++i) {
-          const double wgt {evt.h.w(i) * evt.h.me2(i)};
           if (n_iter >= 0) {
-            // Update running Monte-Carlo sums and fill weight histogram.
-            // TODO: Use w (= phase space weight * me2)
-            // instead of w (= phase space weight) for simplicity.
-            integrator.add_weight(wgt, evt.h.ps_bias(i));
+            // Update Monte-Carlo statistics.
+            integrator.add_weight(evt.h.w(i), evt.h.ps_bias(i));
           }
           else {
             // If we are still doing warm-up, we bypass the integrator
-            // and update process statistics only.
+            // and update process Monte-Carlo statistics only.
             proc.integrating = false;
-            proc.update_iter_weights(wgt, evt.h.ps_bias(i));
+            proc.update_iter_weights(evt.h.w(i), evt.h.ps_bias(i));
             proc.integrating = true;
           }
         }
@@ -787,9 +786,6 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
         Kokkos::Profiling::popRegion();
       }
 
-      // TODO: In write_n() etc., we use w*me2, which is a bit weird; So do
-      // something like w *= me2 above.
-
       // As we might only write non-zero events, we need to take into account
       // the zeros by multiplying with n_nonzero / n_batch. Since we might
       // have skipped entire batches with zeros only, we have to take them
@@ -915,11 +911,11 @@ double Generator::me2(const std::vector<Pepper::Vec4>& p)
         perform_colour_sum(evt, hel_conf);
       }
     }
-    evt.pull_me2_from_device();
   }
 
+  evt.multiply_weights_by_me2();
   evt.pull_weights_from_device();
-  return evt.h.me2(0) * evt.h.w(0);
+  return evt.h.w(0);
 }
 
 double Generator::me2(const std::vector<Pepper::Vec4>& p,
@@ -961,11 +957,11 @@ double Generator::me2(const std::vector<Pepper::Vec4>& p,
         perform_colour_sum(evt, _hel_conf);
       }
     }
-    evt.pull_me2_from_device();
   }
 
+  evt.multiply_weights_by_me2();
   evt.pull_weights_from_device();
-  return evt.h.me2(0) * evt.h.w(0);
+  return evt.h.w(0);
 }
 
 double Generator::me2(const std::vector<Pepper::Random_number_sets>& sets,
@@ -1023,8 +1019,9 @@ double Generator::me2(const std::vector<Pepper::Random_number_sets>& sets,
     evt.pull_me2_from_device();
   }
 
+  evt.multiply_weights_by_me2();
   evt.pull_weights_from_device();
-  return evt.h.me2(0) * evt.h.w(0);
+  return evt.h.w(0);
 }
 
 void Generator::ensure_mc_targets_compatibility()
@@ -1125,6 +1122,7 @@ void Generator::evaluate_points(Event_handle& _evt)
 
     perform_colour_sum(_evt, hel_conf);
   }
+  _evt.multiply_weights_by_me2();
   if (!me2_only &&
       (hel_conf.settings().treatment == Helicity_treatment::sampled)) {
     Kokkos::Profiling::pushRegion("update_helicity_weights");

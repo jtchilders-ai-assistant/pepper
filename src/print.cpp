@@ -6,9 +6,9 @@
 #include "print.h"
 #include "settings.h"
 #include "system.h"
+#include "tui.h"
 
 #include <iomanip>
-#include <optional>
 #include <unistd.h>
 
 using namespace Msg;
@@ -141,7 +141,7 @@ void Msg::print_banner()
 {
   std::string label {PROJECT_NAME " v" + version_string()};
   VERBOSE("");
-  INFO("🌶️ ", label);
+  INFO(Double_width_emoji {"🌶️"}, ' ', label);
   VERBOSE("");
 }
 

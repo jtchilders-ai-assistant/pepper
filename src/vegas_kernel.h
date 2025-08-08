@@ -67,7 +67,7 @@ add_training_data_kernel(const event_data& evt, const int& i,
                          const phit_type& p_hit, const int& m_nd,
                          const int& m_dim)
 {
-  double w {evt.me2(i)*evt.w(i)*evt.ps_bias(i)};
+  double w {evt.w(i) * evt.ps_bias(i)};
   double v2=w*w;
   for (int j=0;j<m_dim;j++) {
     size_t l(0), r(m_nd-1), c((l+r)/2);

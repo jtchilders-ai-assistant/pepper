@@ -55,17 +55,15 @@ void Debug_writer::write_n(const Event_handle& evt, int n,
 
   for (int i {0}; i < n; ++i) {
 
-    const double weight {evt.h.w(i) * evt.h.me2(i)};
-
-    if (!zero_weight_event_output_enabled && weight == 0.0)
+    if (!zero_weight_event_output_enabled && evt.h.w(i) == 0.0)
       continue;
 
     out << "Event " << i << '\n';
-    if (weight != 0.0)
+    if (evt.h.w(i) != 0.0)
       out << "Nonzero event " << n_nonzero_written << '\n';
-    out << "W " << evt.h.w(i) << '\n';
+    out << "Phase-space weight " << evt.h.w(i) / evt.h.me2(i) << '\n';
     out << "ME2 " << evt.h.me2(i) << '\n';
-    out << "Weight " << weight << '\n';
+    out << "Weight " << evt.h.w(i) << '\n';
 
     if (prints_random_numbers) {
       out << "Random numbers (phase space)";
@@ -127,7 +125,7 @@ void Debug_writer::write_n(const Event_handle& evt, int n,
 
     out << '\n';
 
-    if (weight != 0.0)
+    if (evt.h.w(i) != 0.0)
       n_nonzero_written++;
   }
 }

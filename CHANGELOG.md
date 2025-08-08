@@ -15,6 +15,7 @@ as suggested in [Common Changelog](https://common-changelog.org).
 - Add python bindings with multi-event batch processing.
   An example is provided on how to use the bindings with PyTorch.
   ([!137](https://gitlab.com/spice-mc/pepper/-/merge_requests/137))
+  ([!215](https://gitlab.com/spice-mc/pepper/-/merge_requests/215))
 - Print cache path during start-up.
   ([645938a6](https://gitlab.com/spice-mc/pepper/-/commit/645938a64507ec6571e7ebf11af2a93d90d14039))
 
@@ -22,6 +23,9 @@ as suggested in [Common Changelog](https://common-changelog.org).
 
 - Add missing MPI synchronisation of external Chili settings.
   ([5202885e](https://gitlab.com/spice-mc/pepper/-/commit/5202885e52fbc16f1535747a6424ff2bd25e75bb))
+- Fix double-width emoji printing in some terminals.
+  ([05a95bd0](https://gitlab.com/spice-mc/pepper/-/commit/05a95bd010e981f00bb22474c41d70d5285d982e))
+
 
 ### Changed
 

@@ -148,6 +148,8 @@ set(PEPPER_LIB_SOURCES
   timing.cpp
   timing.h
   tree/tree.h
+  tui.cpp
+  tui.h
   unweight_kernel.h
   unweighter.cpp
   unweighter.h

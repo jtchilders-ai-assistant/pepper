@@ -195,9 +195,12 @@ double Event_handle::xs_sum() const
 {
   double sum {0.0};
   const auto& devdata = device;
-  Kokkos::parallel_reduce(__func__,devdata.w.extent(0), KOKKOS_LAMBDA(const int& i,double& local_sum){
-    local_sum += devdata.w(i) * devdata.me2(i);
-  },sum);
+  Kokkos::parallel_reduce(
+      __func__, devdata.w.extent(0),
+      KOKKOS_LAMBDA(const int& i, double& local_sum) {
+        local_sum += devdata.w(i);
+      },
+      sum);
   return sum;
 }
 
@@ -205,9 +208,12 @@ double Event_handle::xs2_sum() const
 {
   double sum {0.0};
   const auto& devdata = device;
-  Kokkos::parallel_reduce(__func__,devdata.w.extent(0), KOKKOS_LAMBDA(const int& i,double& local_sum){
-    local_sum += devdata.w(i) * devdata.w(i) * devdata.me2(i) * devdata.me2(i);
-  },sum);
+  Kokkos::parallel_reduce(
+      __func__, devdata.w.extent(0),
+      KOKKOS_LAMBDA(const int& i, double& local_sum) {
+        local_sum += devdata.w(i) * devdata.w(i);
+      },
+      sum);
   return sum;
 }
 
@@ -235,6 +241,15 @@ void Event_handle::apply_weight_prefactor(double fac)
   Kokkos::parallel_for(__func__,device.w.extent(0),KOKKOS_LAMBDA(const int& evt_idx){
     devdata.w(evt_idx) *= fac;
   });
+}
+
+void Event_handle::multiply_weights_by_me2()
+{
+  const auto& devdata = device;
+  Kokkos::parallel_for(
+      __func__, device.w.extent(0), KOKKOS_LAMBDA(const int& evt_idx) {
+        devdata.w(evt_idx) *= devdata.me2(evt_idx);
+      });
 }
 
 void Event_handle::reset_me(int perm)

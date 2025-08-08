@@ -386,7 +386,7 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
           std::sqrt(evt.h.mu2(i)), // mur
           ew_alpha,
           evt.h.alpha_s(i),
-          evt.h.w(i) * evt.h.me2(i)
+          evt.h.w(i),
           });
 
       // fill particles information
