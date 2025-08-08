@@ -66,13 +66,6 @@ public:
 
   void reset_me(int perm);
   void reset_alt_me(int perm);
-  void apply_me2_prefactor(const double& fac)
-  {
-    const auto& me2 = device.me2;
-    Kokkos::parallel_for("apply_me2_prefactor",device.me2.extent(0),KOKKOS_LAMBDA(const int& i){
-      me2[i] = me2[i] * fac;
-    });
-  }
 
   void set_fixed_alpha_s(double val){
     Kokkos::deep_copy(h.alpha_s,val);
