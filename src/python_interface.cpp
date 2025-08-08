@@ -121,9 +121,9 @@ struct Pyper::Impl {
     const int phase_space_rand_numbers = evt_data.n_phase_space_random_numbers;
     const int batch_size = evt_data.batch_size;
 
-    // Point me2 to the output view
-    // Avoids copying from the me2 results to the output view
-    evt_data.me2 = output_view;
+    // Let the pointer to the event weights point to our output view.
+    // Thus there is no need for a deep copy.
+    evt_data.w = output_view;
 
     gen->fill_random_numbers(gen->event_data());
     Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy_mom(
