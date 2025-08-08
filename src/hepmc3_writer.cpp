@@ -134,8 +134,7 @@ void Hepmc3_writer::write_n(const Event_handle& evt, int n,
 
     const auto n_evt_trials = trials_add + trials_remainder[remainder_idx++];
 
-    gen_evt.weights() = {evt.h.w(i) * evt.h.me2(i),
-                         static_cast<double>(n_evt_trials)};
+    gen_evt.weights() = {evt.h.w(i), static_cast<double>(n_evt_trials)};
 
     // If there are beams, add them and their vertices (which will connect each
     // beam with their respective incoming parton of the hard scattering
