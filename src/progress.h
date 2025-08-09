@@ -70,6 +70,8 @@ public:
 
   void print_info(const MC_result& result, int n_steps_done)
   {
+    if (Msg::verbosity < Msg::Verbosity::info)
+      return;
     if ((n_steps_done % print_interval) != 0)
       return;
     print_result_and_step(result, n_steps_done);
@@ -89,6 +91,8 @@ public:
 
   void print_final_info(const MC_batch_generation_data& batch_gen_data)
   {
+    if (Msg::verbosity < Msg::Verbosity::info)
+      return;
     print_result_and_step(batch_gen_data.result, batch_gen_data.batch);
     // display elapsed time
     INFO(estimator.elapsed(), " elapsed");
@@ -107,6 +111,8 @@ public:
 private:
   void print_result_and_step(const MC_result& result, int n_steps_done)
   {
+    if (Msg::verbosity < Msg::Verbosity::info)
+      return;
     // Remove last output (if we did not print something different,
     // e.g. a warning, since that last output).
     bool overwrite_last_print {should_update_existing_output &&
