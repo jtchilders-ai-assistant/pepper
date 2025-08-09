@@ -139,9 +139,9 @@ std::string Msg::version_string()
 
 void Msg::print_banner()
 {
-  std::string label {PROJECT_NAME " v" + version_string()};
   VERBOSE("");
-  INFO("🌶️ ", label);
+  STATUS(PROJECT_NAME, " 🌶️");
+  INFO(version_string());
   VERBOSE("");
 }
 
