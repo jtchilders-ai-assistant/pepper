@@ -23,9 +23,19 @@ struct Settings;
 class Settings_reader {
 
 public:
+  /// Read settings optionally from an INI file/from standard input, and from
+  /// the command line, and update the provided Settings object accordingly.
   void read(Settings&, int argc, char** argv, const std::string& argprefix = "");
+
+  /// Write INI file with all resolved settings (i.e. with overrides from the
+  /// command line applied).
   void write_resolved_settings();
+
+  /// Return if settings were read from standard input.
   bool did_read_from_stdin() const { return _did_read_from_stdin; }
+
+  /// Return the path to the used INI file. If none has been used,
+  /// the returned path will be empty.
   const std::filesystem::path& ini_path() const { return _ini_path; }
 
 private:

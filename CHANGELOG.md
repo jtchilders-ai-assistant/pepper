@@ -14,18 +14,26 @@ as suggested in [Common Changelog](https://common-changelog.org).
 
 - Add python bindings with multi-event batch processing.
   An example is provided on how to use the bindings with PyTorch.
-  ([!137](https://gitlab.com/spice-mc/pepper/-/merge_requests/137))
+  ([!137](https://gitlab.com/spice-mc/pepper/-/merge_requests/137),
   ([!215](https://gitlab.com/spice-mc/pepper/-/merge_requests/215))
-- Print cache path during start-up.
-  ([645938a6](https://gitlab.com/spice-mc/pepper/-/commit/645938a64507ec6571e7ebf11af2a93d90d14039))
+- Print cache path during start-up,
+  add missing "Done" after writing paths in verbose output.
+  ([645938a6](https://gitlab.com/spice-mc/pepper/-/commit/645938a64507ec6571e7ebf11af2a93d90d14039),
+  [2e6a9cd6](https://gitlab.com/spice-mc/pepper/-/commit/2e6a9cd6c1d977c1dd3e99771f3c66271ed82ae0),
+  [1b4272b6](https://gitlab.com/spice-mc/pepper/-/commit/1b4272b69ceb4e0cc8fb23a174294561e061ff8d))
 
 ### Fixed
 
 - Add missing MPI synchronisation of external Chili settings.
   ([5202885e](https://gitlab.com/spice-mc/pepper/-/commit/5202885e52fbc16f1535747a6424ff2bd25e75bb))
-- Fix double-width emoji printing in some terminals.
-  ([05a95bd0](https://gitlab.com/spice-mc/pepper/-/commit/05a95bd010e981f00bb22474c41d70d5285d982e))
-
+- Fix double-width emoji printing in some terminals
+  by printing it at the end of the output line.
+  ([f8f9f745](https://gitlab.com/spice-mc/pepper/-/commit/f8f9f74541683e2011de462d079ece75c9dff20f))
+- Write resolved INI file when diagnostics is enabled,
+  even if there is no input INI file.
+  ([!216](https://gitlab.com/spice-mc/pepper/-/merge_requests/216))
+- Fix output issue when using the `--quiet` verbosity option.
+  ([e8e9cda7](https://gitlab.com/spice-mc/pepper/-/commit/e8e9cda795bb5e02408191d39cc615e6569aafcb))
 
 ### Changed
 
@@ -36,6 +44,8 @@ as suggested in [Common Changelog](https://common-changelog.org).
 - Move examples for using the single-event C++ bindings
   to examples/using-serial-cpu-only-cpp-bindings.
   ([711d274c](https://gitlab.com/spice-mc/pepper/-/commit/711d274ce0b11697e518d6f50da84979e41ac607))
+- Replace "Begin generating" -> "Generate" in status output line.
+  ([6fac7dd0](https://gitlab.com/spice-mc/pepper/-/commit/6fac7dd0010a25ea4c9f7ee0cc6c50590cdba1f7))
 
 
 ## [1.5.0-kokkos] [1.5.0-native] - 2025-07-20

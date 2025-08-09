@@ -60,7 +60,7 @@ struct Phase_space_settings {
   Vegas_settings vegas;
   bool write_cached_results {true};
   bool use_cached_results_if_possible {true};
-  std::string cache_path {"pepper_cache"};
+  std::filesystem::path cache_path {"pepper_cache"};
   bool integration_info_output_enabled {false};
   bool helicity_integrator_enabled {true};
   Warmup_settings optimisation {15, 1e4, 1.0};

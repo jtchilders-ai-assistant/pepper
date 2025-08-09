@@ -580,30 +580,49 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
 
 void Settings_reader::write_resolved_settings()
 {
-  // write ini file with all resolved settings (i.e. with overrides from the cmd
-  // line applied)
-  if (ini_file) {
-    fs::path ini_filename {_ini_path.filename()};
+  // Make a copy of `_ini_path`, as we might modify it to point
+  // to a dummy file.
+  fs::path original_path {_ini_path};
 
-    fs::path tmp_path {fs::path{Paths::process_diagnostics}};
-    tmp_path /= ini_filename;
-    tmp_path += ".original";
+  // We might need a temporary location to make a copy of the original file,
+  // before modifying it, such that we can restore it afterwards.
+  // The reason is that mINI does not allow to change the path of an INIFile
+  // instance, and it can also not be copied, so we can only modify in-place.
+  fs::path tmp_path;
 
-    fs::path storage_path {fs::path{Paths::process_diagnostics}};
-    storage_path /= "resolved.ini";
-
-    fs::copy(_ini_path, tmp_path, fs::copy_options::update_existing);
-
-    ini_file->write(ini_structure, true);
-
-    // mINI does not seem to write a final newline, rectify this
-    std::ofstream file {_ini_path, std::ios_base::app};
-    file << '\n';
-    file.close();
-
-    fs::rename(_ini_path, storage_path);
-    fs::rename(tmp_path, _ini_path);
+  // If there is no input file, we use a dummy input file instead.
+  bool is_using_dummy_ini_file {!ini_file};
+  if (is_using_dummy_ini_file) {
+    original_path = Paths::process_temp + "/pepper.ini";
+    ini_file = std::make_shared<mINI::INIFile>(original_path);
   }
+  else {
+    // If we operate on a non-dummy file, we want to preserve it
+    // by making a temporary copy of the original file.
+    tmp_path = Paths::process_temp;
+    tmp_path /= original_path.filename();
+    tmp_path += ".original";
+    fs::copy(original_path, tmp_path, fs::copy_options::update_existing);
+  }
+
+  // Write the resolved settings. Note that mINI does not seem
+  // to write a final newline, so we write it manually.
+  ini_file->write(ini_structure, true);
+  std::ofstream file {original_path, std::ios_base::app};
+  file << '\n';
+  file.close();
+
+  // Move the updated file to storage.
+  fs::path storage_path {fs::path {Paths::process_diagnostics}};
+  storage_path /= "resolved.ini";
+  fs::rename(original_path, storage_path);
+
+  // If we did operate on a dummy file, we delete the mINI instance pointing to
+  // it, otherwise we restore the original INI file.
+  if (is_using_dummy_ini_file)
+    ini_file.reset();
+  else
+    fs::rename(tmp_path, original_path);
 }
 
 void Settings_reader::add_settings_from_args(const Argument_parser& parser)
