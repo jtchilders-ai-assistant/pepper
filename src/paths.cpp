@@ -27,7 +27,7 @@ void create_process_paths(const Settings& s, const Process& proc)
 {
   const std::string process_uid {proc.uid()};
 
-  process_cache = s.phase_space.cache_path + "/" + process_uid;
+  process_cache = s.phase_space.cache_path / process_uid;
   DEBUG("Create cache directory: " + process_cache);
   fs::create_directories({process_cache});
 
