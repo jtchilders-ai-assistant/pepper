@@ -58,6 +58,8 @@ public:
   double xs2_sum() const;
 
   int n_nonzero() const;
+  int n_nan() const;
+  int n_negative() const;
   void reset_weights();
   void apply_weight_prefactor(double);
   void multiply_weights_by_me2();
