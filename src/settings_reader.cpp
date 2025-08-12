@@ -538,8 +538,8 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
             s.deterministic_random_numbers_on_cuda_enabled = stob(value);
           else if (key == "diagnostic_output_enabled")
             s.diagnostic_output_enabled = stob(value);
-          else if (key == "diagnostic_path")
-            s.diagnostic_path = value;
+          else if (key == "diagnostics_path" || key == "diagnostic_path")
+            s.diagnostics_path = value;
         }
       }
     }

@@ -128,7 +128,7 @@ struct Settings {
   bool dummy_colour_factors_allowed {false};
   bool deterministic_random_numbers_on_cuda_enabled {false};
   bool diagnostic_output_enabled {false};
-  std::string diagnostic_path {"pepper_diagnostics"};
+  std::string diagnostics_path {"pepper_diagnostics"};
   // If you add a member variable, consider to also add it to serialize().
 
   // events settings
@@ -187,7 +187,7 @@ struct Settings {
        dummy_colour_factors_allowed,
        deterministic_random_numbers_on_cuda_enabled,
        diagnostic_output_enabled,
-       diagnostic_path,
+       diagnostics_path,
        // events settings
        event_input_path,
        event_output_path,
