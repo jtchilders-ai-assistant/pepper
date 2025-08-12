@@ -18,18 +18,35 @@ list(APPEND CMAKE_MESSAGE_CONTEXT "build")
 # Below, we define our own, "Trace", which is suited e.g. to generate flame
 # graphs, and "Asan", which enables address sanitizer checks.
 
+# Define all allowed build types (standard and custom)
+set(ALLOWED_BUILD_TYPES 
+  "Release" 
+  "Debug" 
+  "RelWithDebInfo" 
+  "MinSizeRel"
+  "Asan"              # Custom: Debug with address sanitizer enabled
+  "Trace"             # Custom: RelWithDebInfo without frame pointer omission
+)
+
 # set a default build type if none was specified
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   message(STATUS "Setting build type to 'RelWithDebInfo' as none was specified.")
   set(CMAKE_BUILD_TYPE RelWithDebInfo
       CACHE STRING "Choose the type of build." FORCE)
 else()
+  # Validate the build type
+  if(NOT CMAKE_BUILD_TYPE IN_LIST ALLOWED_BUILD_TYPES)
+    list(JOIN ALLOWED_BUILD_TYPES ", " ALLOWED_BUILD_TYPES_OUTPUT)
+    message(FATAL_ERROR
+      "CMAKE_BUILD_TYPE can only be one of the following:\n"
+      "     ${ALLOWED_BUILD_TYPES_OUTPUT}.\n"
+      "The current value is \"${CMAKE_BUILD_TYPE}\".")
+  endif()
   message(STATUS "This is a ${CMAKE_BUILD_TYPE} build.")
 endif()
 
-# set the possible values of build type for cmake-gui, ccmake
-set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS
-  "Debug" "Release" "MinSizeRel" "RelWithDebInfo" "Asan" "Trace")
+# Set the possible values of build type for `cmake-gui` and `ccmake`
+set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS ${ALLOWED_BUILD_TYPES})
 
 # set Asan compiler flags
 set(CMAKE_C_FLAGS_ASAN
