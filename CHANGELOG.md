@@ -34,6 +34,8 @@ as suggested in [Common Changelog](https://common-changelog.org).
   ([!216](https://gitlab.com/spice-mc/pepper/-/merge_requests/216))
 - Fix output issue when using the `--quiet` verbosity option.
   ([e8e9cda7](https://gitlab.com/spice-mc/pepper/-/commit/e8e9cda795bb5e02408191d39cc615e6569aafcb))
+- Validate user-specified `CMAKE_BUILD_TYPE`.
+  ([!217](https://gitlab.com/spice-mc/pepper/-/merge_requests/217))
 
 ### Changed
 
