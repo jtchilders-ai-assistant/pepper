@@ -11,6 +11,8 @@ set(PEPPER_REPOSITORY "https://gitlab.com/spice-mc/pepper")
 
 list(APPEND CMAKE_MESSAGE_CONTEXT "pepper")
 
+include(CMake/ConfigureBuildType.cmake)
+
 # options to disable optional external packages
 option(PEPPER_HepMC3_DISABLED          "Disables HepMC3 support."         FALSE)
 option(PEPPER_HDF5_DISABLED            "Disables HDF5 support."           FALSE)
@@ -75,7 +77,6 @@ include(CMake/EnablePython.cmake)
 include(CMake/EnablePybind11.cmake)
 
 # enable features and non-optional external dependencies
-include(CMake/ConfigureBuildType.cmake)
 include(CMake/DetermineGitVersion.cmake)
 include(CMake/EnableKokkos.cmake)
 include(CMake/EnableArgParse.cmake)
