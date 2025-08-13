@@ -11,6 +11,8 @@ PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "bitmask/bitmask.h"
 PEPPER_SUPPRESS_WARNINGS_POP
 
+#include <string>
+
 enum class Diagnostic {
   none = 0,
   timing = 1,
