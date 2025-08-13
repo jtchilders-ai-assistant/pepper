@@ -132,15 +132,20 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
     parser.add_argument("-g", "--diagnostic-output-enabled")
         .help("enable diagnostic output")
         .implicit_value(true);
+    parser.add_argument("--diagnostics")
+        .help("enable specific diagnostic output");
     parser.add_argument("--me2-only")
         .help("integrate over |ME|^2 only")
         .implicit_value(true);
     parser.add_argument("--dummy-color-factors-allowed")
-        .help("set colour factors to `1' if no colour factor file is found");
+        .help("set colour factors to `1' if no colour factor file is found")
+        .implicit_value(true);
     parser.add_argument("--dummy-averaging-factors-enabled")
-        .help("set initial state averaging factors to `1'");
+        .help("set initial state averaging factors to `1'")
+        .implicit_value(true);
     parser.add_argument("--dummy-symmetry-factors-enabled")
-        .help("set initial and final state symmetry factors to `1'");
+        .help("set initial and final state symmetry factors to `1'")
+        .implicit_value(true);
     parser.add_argument("--fixed-helicities")
         .help("select a fixed helicity configuration");
 
@@ -309,9 +314,14 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
       ini_structure["phase_space"]["integrator"] = *fn;
     };
 
-    // write dev options to ini structure
-    if (parser.is_used("--diagnostic-output-enabled")) {
-      ini_structure["dev"]["diagnostic_output_enabled"] = "true";
+    // Write dev options to INI structure
+    if (auto fn = parser.present("--diagnostics")) {
+      ini_structure["dev"]["diagnostics"] = *fn;
+    }
+    else if (parser.is_used("--diagnostic-output-enabled")) {
+      // The newer more fine-grained `--diagnostics` option takes precedence,
+      // but we still allow to use the older `--diagnostic-output-enabled`.
+      ini_structure["dev"]["diagnostics"] = "all";
     };
     if (parser.is_used("--me2-only")) {
       ini_structure["dev"]["me2_only"] = "true";
@@ -536,8 +546,10 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
             s.dummy_symmetry_factors_enabled = stob(value);
           else if (key == "deterministic_random_numbers_on_cuda_enabled")
             s.deterministic_random_numbers_on_cuda_enabled = stob(value);
+          else if (key == "diagnostics")
+            s.diagnostics = to_diagnostics(value);
           else if (key == "diagnostic_output_enabled")
-            s.diagnostic_output_enabled = stob(value);
+            s.diagnostics.enable_all();
           else if (key == "diagnostics_path" || key == "diagnostic_path")
             s.diagnostics_path = value;
         }
@@ -613,7 +625,7 @@ void Settings_reader::write_resolved_settings()
   file.close();
 
   // Move the updated file to storage.
-  fs::path storage_path {fs::path {Paths::process_diagnostics}};
+  fs::path storage_path {fs::path {Paths::process_cache}};
   storage_path /= "resolved.ini";
   fs::rename(original_path, storage_path);
 

@@ -195,8 +195,8 @@ void Pepper::initialize(Initialization_settings& init_settings)
 
   // read command line arguments (with "pepper" as a prefix, e.g.
   // "--pepper-help") and an input file if present
-  Settings_reader reader;
-  reader.read(s, init_settings.argc(), init_settings.argv(), "pepper");
+  Settings_reader settings_reader;
+  settings_reader.read(s, init_settings.argc(), init_settings.argv(), "pepper");
   Msg::configure(s);
   Pepper_kokkos::initialise_and_register_finalise(s, init_settings.argc(),
                                                   init_settings.argv());
@@ -209,13 +209,15 @@ void Pepper::initialize(Initialization_settings& init_settings)
     Citations::register_citation("Pepper v" PROJECT_VERSION,
                                  PEPPER_INSPIRE_TEXKEY);
     std::ofstream citations_file {"pepper_citations.tex"};
-    Citations::print_citations(citations_file);
-    if (Msg::verbosity >= Msg::Verbosity::info)
-      Run_statistics::print_occurrences(std::cerr);
-    if (s.diagnostic_output_enabled) {
-      reader.write_resolved_settings();
-      std::ofstream file {Paths::process_diagnostics + "/timers.csv"};
-      Timing::print_durations(file);
+    settings_reader.write_resolved_settings();
+    if (s.diagnostics & Diagnostic::timing) {
+      std::ofstream timers_file {Paths::process_diagnostics + "/timers.csv"};
+      Timing::print_durations(timers_file);
+    }
+    if (s.diagnostics != Diagnostic::none) {
+      std::ofstream occurrences_file {Paths::process_diagnostics +
+                                      "/occurrences.csv"};
+      Run_statistics::print_occurrences(occurrences_file);
     }
   }
 }

@@ -95,12 +95,12 @@ struct Pyper::Impl {
                                    PEPPER_INSPIRE_TEXKEY);
       std::ofstream citations_file {"pepper_citations.tex"};
       Citations::print_citations(citations_file);
-      if (settings.diagnostic_output_enabled) {
         settings_reader.write_resolved_settings();
+      if (settings.diagnostics & Diagnostic::timing) {
         std::ofstream timers_file {Paths::process_diagnostics + "/timers.csv"};
-        STATUS("Durations printed to ",
-               (Paths::process_diagnostics + "/timers.csv"));
         Timing::print_durations(timers_file);
+      }
+      if (settings.diagnostics != Diagnostic::none) {
         std::ofstream occurrences_file {Paths::process_diagnostics +
                                         "/occurrences.csv"};
         Run_statistics::print_occurrences(occurrences_file);

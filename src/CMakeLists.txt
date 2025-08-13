@@ -56,6 +56,8 @@ set(PEPPER_LIB_SOURCES
   cuts.cpp
   cuts.h
   cvec4.h
+  diagnostics.cpp
+  diagnostics.h
   debug_writer.cpp
   debug_writer.h
   event_data.h

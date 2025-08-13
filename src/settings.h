@@ -6,6 +6,7 @@
 #ifndef PEPPER_SETTINGS_H
 #define PEPPER_SETTINGS_H
 
+#include "diagnostics.h"
 #include "helicity_configurations.h"
 #include "cuts.h"
 #include "print.h"
@@ -20,6 +21,8 @@ PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include <cereal/types/string.hpp>
 PEPPER_SUPPRESS_WARNINGS_POP
 #include "cereal_filesystem.h" // IWYU pragma: keep
+
+class Argument_parser;
 
 struct Phase_space_settings {
   struct Chili_settings {
@@ -85,8 +88,6 @@ struct Phase_space_settings {
   }
 };
 
-class Argument_parser;
-
 /** \brief Main settings struct.
  *
  *  This struct handles all settings that can be changed by the user.
@@ -127,7 +128,7 @@ struct Settings {
   bool dummy_symmetry_factors_enabled {false};
   bool dummy_colour_factors_allowed {false};
   bool deterministic_random_numbers_on_cuda_enabled {false};
-  bool diagnostic_output_enabled {false};
+  Diagnostics diagnostics {Diagnostic::none};
   std::string diagnostics_path {"pepper_diagnostics"};
   // If you add a member variable, consider to also add it to serialize().
 
@@ -186,7 +187,7 @@ struct Settings {
        dummy_symmetry_factors_enabled,
        dummy_colour_factors_allowed,
        deterministic_random_numbers_on_cuda_enabled,
-       diagnostic_output_enabled,
+       diagnostics,
        diagnostics_path,
        // events settings
        event_input_path,

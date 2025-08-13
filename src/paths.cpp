@@ -31,7 +31,7 @@ void create_process_paths(const Settings& s, const Process& proc)
   DEBUG("Create cache directory: " + process_cache);
   fs::create_directories({process_cache});
 
-  if (s.diagnostic_output_enabled) {
+  if (s.diagnostics != Diagnostic::none) {
     process_diagnostics = s.diagnostics_path + "/" + process_uid;
     DEBUG("Create diagnostics directory: " + process_diagnostics);
     fs::create_directories({process_diagnostics});
