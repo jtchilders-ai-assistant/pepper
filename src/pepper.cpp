@@ -209,16 +209,11 @@ void Pepper::initialize(Initialization_settings& init_settings)
     Citations::register_citation("Pepper v" PROJECT_VERSION,
                                  PEPPER_INSPIRE_TEXKEY);
     std::ofstream citations_file {"pepper_citations.tex"};
-    settings_reader.write_resolved_settings();
-    if (s.diagnostics & Diagnostic::timing) {
-      std::ofstream timers_file {Paths::process_diagnostics + "/timers.csv"};
-      Timing::print_durations(timers_file);
-    }
-    if (s.diagnostics != Diagnostic::none) {
-      std::ofstream occurrences_file {Paths::process_diagnostics +
-                                      "/occurrences.csv"};
-      Run_statistics::print_occurrences(occurrences_file);
-    }
+    // TODO: If we want to write a resolved settings file,
+    // or certain diagnostics, as we would normally do
+    // in Pepper's main() implementation, we would need to do this
+    // in Pepper::Process instead. Otherwise, we can not resolve
+    // the process-dependent subdirectories correctly.
   }
 }
 
