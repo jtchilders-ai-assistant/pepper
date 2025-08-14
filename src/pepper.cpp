@@ -195,8 +195,9 @@ void Pepper::initialize(Initialization_settings& init_settings)
 
   // read command line arguments (with "pepper" as a prefix, e.g.
   // "--pepper-help") and an input file if present
-  Settings_reader settings_reader;
-  settings_reader.read(s, init_settings.argc(), init_settings.argv(), "pepper");
+  Settings_reader reader;
+  reader.set_explicit_mc_target_required(false);
+  reader.read(s, init_settings.argc(), init_settings.argv(), "pepper");
   Msg::configure(s);
   Pepper_kokkos::initialise_and_register_finalise(s, init_settings.argc(),
                                                   init_settings.argv());
