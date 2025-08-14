@@ -1,0 +1,63 @@
+# This file is part of the portable parton-level event generator Pepper.
+# Please respect the MCnet academic usage guidelines, see GUIDELINES.
+#
+# SPDX-FileCopyrightText: © 2025 Enrico Bothmann <enrico.bothmann@cern.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+version = 1
+
+[[annotations]]
+path = "tests/unit_tests/doctest.h"
+SPDX-FileCopyrightText = "(c) 2016-2021 Viktor Kirilov"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "src/boost/**"
+SPDX-License-Identifier = "BSL-1.0"
+
+[[annotations]]
+path = [
+    "src/boost/boost/histogram/detail/ignore_deprecation_warning_begin.hpp",
+    "src/boost/boost/histogram/detail/ignore_deprecation_warning_end.hpp",
+]
+SPDX-FileCopyrightText = "Copyright 2021 Hans Dembinski"
+SPDX-License-Identifier = "BSL-1.0"
+
+[[annotations]]
+path = "src/cereal/**"
+SPDX-FileCopyrightText = "(c) 2014, Randolph Voorhies, Shane Grant"
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = "src/bitmask/bitmask.h"
+SPDX-FileCopyrightText = "(c) 2016-2017 Andrey Upadyshev (oliora@gmail.com)"
+SPDX-License-Identifier = "BSL-1.0"
+
+[[annotations]]
+path = "src/tree/tree.h"
+SPDX-FileCopyrightText = "(C) 2001-2020 Kasper Peeters <kasper@phi-sci.com>"
+SPDX-License-Identifier = "GPL-3.0-only"
+
+[[annotations]]
+path = "src/empirical/ContiguousStream.hpp"
+SPDX-FileCopyrightText = "(C) Michigan State University"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "GUIDELINES"
+SPDX-FileCopyrightText = "(c) Nils Lavesson and David Grellscheid"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+# Computer-generated and "trivial" files.
+[[annotations]]
+path = [
+    "tests/coverage.json",
+    "tests/system_tests/events.hdf5",
+    "**/*.patch",
+    ".projections.json",
+    ".mailmap",
+    "**/*.bib"
+]
+SPDX-FileCopyrightText = "NONE"
+SPDX-License-Identifier = "CC0-1.0"

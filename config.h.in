@@ -1,3 +1,14 @@
+/*
+ * This file is part of the portable parton-level event generator Pepper.
+ * Please respect the MCnet academic usage guidelines, see GUIDELINES.
+ *
+ * SPDX-FileCopyrightText: © 2022 Enrico Bothmann <enrico.bothmann@cern.ch>
+ * SPDX-FileCopyrightText: © 2023 Max Knobbe
+ * SPDX-FileCopyrightText: © 2023 Taylor Childers <taylor@jtchilders.com>
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
 #cmakedefine PROJECT_NAME "@PROJECT_NAME@"
 #cmakedefine PROJECT_VERSION "@PROJECT_VERSION@"
 #cmakedefine PACKAGE_GIT_VERSION "@PACKAGE_GIT_VERSION@"

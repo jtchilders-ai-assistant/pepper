@@ -1,5 +1,16 @@
 #!/bin/bash
 
+# This file is part of the portable parton-level event generator Pepper.
+# Please respect the MCnet academic usage guidelines, see GUIDELINES.
+#
+# SPDX-FileCopyrightText: © 2023 Enrico Bothmann <enrico.bothmann@cern.ch>
+# SPDX-FileCopyrightText: © 2023 Taylor Childers <taylor@jtchilders.com>
+# SPDX-FileCopyrightText: © 2024 Joshua Isaacson <isaacson@fnal.gov>
+# SPDX-FileCopyrightText: © 2025 Carla Lopez <calopez@student.ethz.ch>
+# SPDX-FileCopyrightText: © 2025 Max Knobbe
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 ###########################################################
 # Usage: bash scripts/build_pepper.sh <install-dir>       #
 #   Ensure you have your environment setup with proper    #

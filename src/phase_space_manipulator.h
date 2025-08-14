@@ -1,7 +1,12 @@
-// This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023-2025 The Pepper Collaboration
-// Pepper is licensed under version 3 of the GPL, see COPYING for details.
-// Please respect the MCnet academic usage guidelines, see GUIDELINES.
+/*
+ * This file is part of the portable parton-level event generator Pepper.
+ * Please respect the MCnet academic usage guidelines, see GUIDELINES.
+ *
+ * SPDX-FileCopyrightText: © 2023 Max Knobbe
+ * SPDX-FileCopyrightText: © 2025 Enrico Bothmann <enrico.bothmann@cern.ch>
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 
 #ifndef PHASE_SPACE_MANIPULATOR_H
 #define PHASE_SPACE_MANIPULATOR_H
