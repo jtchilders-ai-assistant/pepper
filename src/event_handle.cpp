@@ -227,6 +227,26 @@ int Event_handle::n_nonzero() const
   return num_nonzero;
 }
 
+int Event_handle::n_nan() const
+{
+  int num_nan = 0;
+  const auto& devdata = device;
+  Kokkos::parallel_reduce(__func__,devdata.w.extent(0), KOKKOS_LAMBDA(const int& evt_idx, int& sum) {
+    if(std::isnan(devdata.w(evt_idx)*devdata.me2(evt_idx))) sum++;
+  },num_nan);
+  return num_nan;
+}
+
+int Event_handle::n_negative() const
+{
+  int num_negative = 0;
+  const auto& devdata = device;
+  Kokkos::parallel_reduce(__func__,devdata.w.extent(0), KOKKOS_LAMBDA(const int& evt_idx, int& sum) {
+    if(devdata.w(evt_idx)*devdata.me2(evt_idx) < 0) sum++;
+  },num_negative);
+  return num_negative;
+}
+
 void Event_handle::reset_weights()
 {
   const auto& devdata = device;

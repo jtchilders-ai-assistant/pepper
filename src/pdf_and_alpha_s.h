@@ -47,7 +47,7 @@ public:
 #endif
     return -1;
   }
-  void reset_timing() const {
+  void reset_diagnostics() const {
     fill_pdf_duration = 0.0;
     update_couplings_duration = 0.0;
   }
@@ -74,6 +74,10 @@ private:
   bool _pdf_enabled;
   /// when using a dummy PDF, we will use x_i f(x_i, mu2) = x_i
   bool dummy_pdf_enabled {false};
+
+  /// should we count the number of events with a negative PDF product?
+  bool should_count_number_of_negative_pdf_products {false};
+  mutable int n_negative {0};
 
 #if KOKKOS_LHAPDF_FOUND
   // TODO: KKPDF should be in LHAPDF namespace

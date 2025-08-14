@@ -161,6 +161,11 @@ namespace bitmask {
 
         constexpr underlying_type bits() const noexcept { return m_bits; }
 
+        void enable_all() noexcept
+        {
+          m_bits = std::numeric_limits<underlying_type>::max();
+        }
+
         constexpr explicit operator bool() const noexcept { return bits() ? true : false; }
 
         constexpr bitmask operator ~ () const noexcept

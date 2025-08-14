@@ -37,7 +37,7 @@ struct Cuts {
 
   void fill(Event_handle&) const;
 
-  void reset_timing() const { kernel_duration = 0.0; }
+  void reset_diagnostics() const { kernel_duration = 0.0; }
 
 private:
   // std::unique_ptr<detail::Cuts_data> data;

@@ -107,10 +107,12 @@ int main(int argc, char* argv[])
                                  PEPPER_INSPIRE_TEXKEY);
     std::ofstream citations_file {"pepper_citations.tex"};
     Citations::print_citations(citations_file);
-    if (s.diagnostic_output_enabled) {
-      settings_reader.write_resolved_settings();
+    settings_reader.write_resolved_settings();
+    if (s.diagnostics & Diagnostic::timing) {
       std::ofstream timers_file {Paths::process_diagnostics + "/timers.csv"};
       Timing::print_durations(timers_file);
+    }
+    if (s.diagnostics != Diagnostic::none) {
       std::ofstream occurrences_file {Paths::process_diagnostics +
                                       "/occurrences.csv"};
       Run_statistics::print_occurrences(occurrences_file);

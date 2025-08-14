@@ -8,13 +8,14 @@
 
 #include "pepper/config.h"
 
+#include "diagnostics.h"
 #include "Kokkos_Core.hpp"
 #include <cstddef>
 
 class Event_handle;
 
 namespace detail {
-struct Chili_outlier_filter_data {
+struct Chili_outlier_filter_diagnostic_counters {
   mutable int n_initial_state_nan_energy {0};
   mutable int n_final_state_nan_energy {0};
   mutable int n_initial_state_invariant_mass_violation {0};
@@ -29,17 +30,21 @@ struct Chili_outlier_filter_data {
 
 struct Chili_outlier_filter {
   Chili_outlier_filter() = delete;
-  Chili_outlier_filter(double _e_cms);
+  Chili_outlier_filter(double _e_cms, Diagnostics);
   ~Chili_outlier_filter();
   void run(Event_handle&) const;
   void reset_diagnostics() const;
 private:
-  void push_to_device() const;
-  void pull_from_device() const;
+  void push_counters_to_device() const;
+  void pull_counters_from_device() const;
   double e_cms {0.0};
+  bool diagnostic_counters_enabled {false};
   mutable double kernel_duration {0};
-  mutable Kokkos::View<detail::Chili_outlier_filter_data> d;
-  mutable Kokkos::View<detail::Chili_outlier_filter_data, Kokkos::HostSpace> h;
+  mutable Kokkos::View<detail::Chili_outlier_filter_diagnostic_counters>
+      device_counters;
+  mutable Kokkos::View<detail::Chili_outlier_filter_diagnostic_counters,
+                       Kokkos::HostSpace>
+      host_counters;
 };
 
 #endif

@@ -8,12 +8,14 @@
 #include "pepper/config.h"
 
 #include "citations.h"
+#include "diagnostics.h"
 #include "event_handle.h"
 #include "process.h"
 #include "settings.h"
 #include "sm.h"
 #include "timing.h"
 #include "utilities.h"
+#include "run_statistics.h"
 
 #if KOKKOS_LHAPDF_FOUND
 #include "compiler_warning_macros.h"
@@ -63,7 +65,9 @@ void validate_and_sync_particle_properties_with_pdf_info(const Settings& s)
 Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
     : g_em {sm.ew.g()},
       fixed_alpha_s {s.fixed_alpha_s},
-      _pdf_enabled {!s.pdf_disabled && !s.me2_only}
+      _pdf_enabled {!s.pdf_disabled && !s.me2_only},
+      should_count_number_of_negative_pdf_products {s.diagnostics &
+                                                    Diagnostic::negative_events}
 {
   if (!_pdf_enabled && fixed_alpha_s != -1.0) {
     INFO("PDF: disabled");
@@ -119,6 +123,9 @@ Pdf_and_alpha_s::~Pdf_and_alpha_s()
                     fill_pdf_duration);
   register_duration({Task::Event_generation, Task::Pdf_and_alpha_s, Task::Alpha_s},
                     update_couplings_duration);
+  if (should_count_number_of_negative_pdf_products) {
+    Run_statistics::register_occurences("Negative-PDF events", n_negative);
+  }
 }
 
 void Pdf_and_alpha_s::enable_dummy_pdf()
@@ -294,6 +301,17 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
              _xfx_products, _abs_xfx_products);
   Kokkos::fence();
 
+  if (should_count_number_of_negative_pdf_products) {
+    const auto& devdata = evt.device;
+    Kokkos::parallel_reduce(
+        __func__, xfx_products.extent(0),
+        KOKKOS_LAMBDA(const int& evt_idx, int& n) {
+          if (xfx_products(evt_idx) < 0)
+            n++;
+        },
+        n_negative);
+  }
+
   for (int j {0}; j < n_channels; ++j) {
     const auto f1 = flav_proc[j * n_ptcl];
     const auto f2 = flav_proc[j * n_ptcl + 1];
@@ -336,6 +354,12 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
     }
 
     evt.h.w(i) *= (xfx_products_sum) / (x1 * x1 * x2 * x2);
+
+    if (should_count_number_of_negative_pdf_products) {
+      if (xfx_products_sum < 0.0) {
+        n_negative++;
+      }
+    }
 
     // select flavour process channel according to their PDF weight
     const double r {evt.h.r_flav_proc(i)};

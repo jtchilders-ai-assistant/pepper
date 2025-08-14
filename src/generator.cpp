@@ -11,6 +11,7 @@
 #include "paths.h"
 #include "print.h"
 #include "process_integrator.h"
+#include "run_statistics.h"
 #include "settings.h"
 #include "shuffle_z_direction.h"
 #include "timing.h"
@@ -25,7 +26,7 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
       event_reader {s.event_input_path},
       rng {s},
       cuts {s.cuts},
-      chili_outlier_filter {s.e_cms},
+      chili_outlier_filter {s.e_cms, s.diagnostics},
       hel_conf {s.helicity_settings, proc.n_ptcl()},
       should_precalculate_all_external_states {hel_conf.settings().treatment ==
                                                Helicity_treatment::summed},
@@ -36,7 +37,7 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
       scale_setter {create_scale_setter(s.scale2_spec)},
       pdf_and_alpha_s {s, sm},
       ps_settings {s.phase_space},
-      diagnostic_output_enabled {s.diagnostic_output_enabled}
+      diagnostics {s.diagnostics}
 {
   if (s.batch_size > 0 && !mc_targets.are_trivial())
     initialise_event_output(s, sm);
@@ -98,6 +99,12 @@ Generator::~Generator()
   register_duration(
       {Task::Event_generation, Task::Phase_space, Task::Update_weights},
       phase_space_weights_duration);
+
+  using namespace Run_statistics;
+  if (diagnostics & Diagnostic::negative_events)
+    register_occurences("Negative events", n_negative);
+  if (diagnostics & Diagnostic::nan_events)
+    register_occurences("NaN events", n_nan);
 }
 
 void Generator::find_active_helicity_configurations()
@@ -362,9 +369,9 @@ void Generator::optimise_event_generation()
   Common_mean_estimator mean_estimator;
   mean_estimator.reserve(ps_settings.optimisation.n_iter);
 
-  // if diagnostics are requested, we write out addition iteration data
   std::ofstream summary_ofstream;
-  if (!Paths::process_diagnostics.empty()) {
+  if (diagnostics & Diagnostic::optimisation) {
+    // Write out additional iteration data
     summary_ofstream.open(Paths::process_diagnostics + "/optimisation.csv");
     summary_ofstream << "itn, xs, xs_err, wgt_avg, wgt_avg_err, chi2/dof, Q\n";
   }
@@ -469,7 +476,7 @@ void Generator::setup_and_optimise_event_unweighting()
     std::exit(-1);
   }
 
-  Process_integrator integrator{proc, diagnostic_output_enabled};
+  Process_integrator integrator{proc, diagnostics};
   integrator.start();
 
   double n_nonzero_min {ps_settings.integration.n_nonzero_min};
@@ -638,7 +645,7 @@ void Generator::finalise_io_for_batch_generation(MC_batch_generation_data batch_
 MC_result Generator::generate_batches()
 {
   Kokkos::Profiling::pushRegion(__func__);
-  reset_timing();
+  reset_diagnostics();
 
   if (evt.h.batch_size < 1) {
     VERBOSE();
@@ -755,6 +762,13 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
       n_nonzero = evt.n_nonzero();
       Kokkos::Profiling::popRegion();
     }
+
+    // Update no. of negative and NaN events
+    // TODO: consider to add these to batch_gen_data and rename init/finalise io -> init/finalise batch event generation
+    if (diagnostics & Diagnostic::negative_events)
+      n_negative += evt.n_negative();
+    if (diagnostics & Diagnostic::nan_events)
+      n_nan += evt.n_nan();
 
     // Update running Monte-Carlo sums
     Kokkos::Profiling::pushRegion("xs_sum");
@@ -1178,18 +1192,18 @@ double Generator::prefactor() const
   return prefac;
 }
 
-void Generator::reset_timing() const
+void Generator::reset_diagnostics() const
 {
   recursion_duration = 0.0;
   phase_space_duration = 0.0;
   evaluate_points_duration = 0.0;
   fill_momenta_and_weights_duration = 0.0;
   phase_space_weights_duration = 0.0;
-  bg.reset_timing();
-  cuts.reset_timing();
+  bg.reset_diagnostics();
+  cuts.reset_diagnostics();
   chili_outlier_filter.reset_diagnostics();
-  proc.ps_generator().reset_timing();
-  hel_conf.reset_timing();
-  rng.reset_timing();
-  pdf_and_alpha_s.reset_timing();
+  proc.ps_generator().reset_diagnostics();
+  hel_conf.reset_diagnostics();
+  rng.reset_diagnostics();
+  pdf_and_alpha_s.reset_diagnostics();
 }

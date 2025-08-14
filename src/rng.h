@@ -38,7 +38,7 @@ public:
 
   void reset();
 
-  void reset_timing() const { fill_d_duration = 0.0; }
+  void reset_diagnostics() const { fill_d_duration = 0.0; }
 
   // helper function for fill()
   template <typename T> void fill_d(T& v)

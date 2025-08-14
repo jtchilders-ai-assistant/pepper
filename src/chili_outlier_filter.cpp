@@ -11,33 +11,41 @@
 #include "run_statistics.h"
 #include "timing.h"
 
-Chili_outlier_filter::Chili_outlier_filter(double _e_cms)
+Chili_outlier_filter::Chili_outlier_filter(double _e_cms,
+                                           Diagnostics diagnostics)
     : e_cms {_e_cms},
-      d(Kokkos::ViewAllocateWithoutInitializing("d_chili_outlier_filter_data")),
-      h(Kokkos::create_mirror_view(d))
+      diagnostic_counters_enabled {diagnostics & Diagnostic::phase_space},
+      device_counters(Kokkos::ViewAllocateWithoutInitializing(
+          "d_chili_outlier_filter_diagnostic_counters")),
+      host_counters(Kokkos::create_mirror_view(device_counters))
 {
-  push_to_device();
+  if (diagnostic_counters_enabled)
+    push_counters_to_device();
 }
 
 Chili_outlier_filter::~Chili_outlier_filter()
 {
-  pull_from_device();
   using namespace Timing;
   register_duration(
       {Task::Event_generation, Task::Phase_space, Task::Chili_outlier_filter},
       kernel_duration);
-  if (h().n_final_state_nan_energy > 0) {
-    Run_statistics::register_occurences("Energy is nan in Chili final state",
-                                        h().n_final_state_nan_energy);
-  }
-  if (h().n_initial_state_nan_energy > 0) {
-    Run_statistics::register_occurences("Energy is nan in Chili initial state",
-                                        h().n_initial_state_nan_energy);
-  }
-  if (h().n_initial_state_invariant_mass_violation > 0) {
-    Run_statistics::register_occurences(
-        "Invariant mass too large in Chili initial state",
-        h().n_initial_state_invariant_mass_violation);
+  if (diagnostic_counters_enabled) {
+    pull_counters_from_device();
+    if (host_counters().n_final_state_nan_energy > 0) {
+      Run_statistics::register_occurences(
+          "Energy is nan in Chili final state",
+          host_counters().n_final_state_nan_energy);
+    }
+    if (host_counters().n_initial_state_nan_energy > 0) {
+      Run_statistics::register_occurences(
+          "Energy is nan in Chili initial state",
+          host_counters().n_initial_state_nan_energy);
+    }
+    if (host_counters().n_initial_state_invariant_mass_violation > 0) {
+      Run_statistics::register_occurences(
+          "Invariant mass too large in Chili initial state",
+          host_counters().n_initial_state_invariant_mass_violation);
+    }
   }
 }
 
@@ -45,8 +53,9 @@ void Chili_outlier_filter::run(Event_handle& evt) const
 {
   Timer timer;
   const auto& _e_cms = e_cms;
-  const auto& data = d;
-  RUN_KERNEL(chili_outlier_filter_kernel, evt, _e_cms, data);
+  const auto& _diagnostics_enabled = diagnostic_counters_enabled;
+  const auto& data = device_counters;
+  RUN_KERNEL(chili_outlier_filter_kernel, evt, _e_cms, _diagnostics_enabled, data);
   Kokkos::fence(__func__);
   kernel_duration += timer.elapsed();
 }
@@ -54,9 +63,17 @@ void Chili_outlier_filter::run(Event_handle& evt) const
 void Chili_outlier_filter::reset_diagnostics() const
 {
   kernel_duration = 0.0;
-  h().reset();
-  push_to_device();
+  if (diagnostic_counters_enabled) {
+    host_counters().reset();
+    push_counters_to_device();
+  }
 }
 
-void Chili_outlier_filter::push_to_device() const { Kokkos::deep_copy(d, h); }
-void Chili_outlier_filter::pull_from_device() const { Kokkos::deep_copy(h, d); }
+void Chili_outlier_filter::push_counters_to_device() const
+{
+  Kokkos::deep_copy(device_counters, host_counters);
+}
+void Chili_outlier_filter::pull_counters_from_device() const
+{
+  Kokkos::deep_copy(host_counters, device_counters);
+}

@@ -71,7 +71,7 @@ public:
 
   void debug_current(const Event_handle& evt) const;
 
-  void reset_timing() const { kernel_duration = 0.0; }
+  void reset_diagnostics() const { kernel_duration = 0.0; }
 
   void set_fixed_current(int index, const CVec4&);
   void construct_external_state(Event_handle&,

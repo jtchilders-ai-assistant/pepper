@@ -118,7 +118,7 @@ public:
 private:
   void report_run_statistics(const MC_batch_generation_data&,
                              const Progress::Event_generation_observer&) const;
-  void reset_timing() const;
+  void reset_diagnostics() const;
 
   MC_targets mc_targets;
   Process proc;
@@ -143,8 +143,10 @@ private:
   mutable double fill_momenta_and_weights_duration {0.0};
   mutable double phase_space_weights_duration {0.0};
   mutable double me2_update_duration {0.0};
+  mutable long n_negative {0};
+  mutable long n_nan {0};
 
-  bool diagnostic_output_enabled;
+  Diagnostics diagnostics;
   bool rng_enabled {true};
 };
 
