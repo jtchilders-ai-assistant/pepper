@@ -60,6 +60,9 @@ as suggested in [Common Changelog](https://common-changelog.org).
   ([6fac7dd0](https://gitlab.com/spice-mc/pepper/-/commit/6fac7dd0010a25ea4c9f7ee0cc6c50590cdba1f7))
 - Renamed `diagnostic_path` setting to `diagnostics_path`.
   ([cfa0092a](https://gitlab.com/spice-mc/pepper/-/commit/cfa0092a03c1c9148a9eeeb70f3bb313f14dd549))
+- The user must now explicitly provide an event generation target
+  (number of batches, number of events, and/or an error target).
+  ([!218](https://gitlab.com/spice-mc/pepper/-/merge_requests/218))
 
 ### Removed
 
