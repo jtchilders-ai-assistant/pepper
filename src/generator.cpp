@@ -26,7 +26,7 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
       event_reader {s.event_input_path},
       rng {s},
       cuts {s.cuts},
-      chili_outlier_filter {s.e_cms},
+      chili_outlier_filter {s.e_cms, s.diagnostics},
       hel_conf {s.helicity_settings, proc.n_ptcl()},
       should_precalculate_all_external_states {hel_conf.settings().treatment ==
                                                Helicity_treatment::summed},
@@ -645,7 +645,7 @@ void Generator::finalise_io_for_batch_generation(MC_batch_generation_data batch_
 MC_result Generator::generate_batches()
 {
   Kokkos::Profiling::pushRegion(__func__);
-  reset_timing();
+  reset_diagnostics();
 
   if (evt.h.batch_size < 1) {
     VERBOSE();
@@ -1192,18 +1192,18 @@ double Generator::prefactor() const
   return prefac;
 }
 
-void Generator::reset_timing() const
+void Generator::reset_diagnostics() const
 {
   recursion_duration = 0.0;
   phase_space_duration = 0.0;
   evaluate_points_duration = 0.0;
   fill_momenta_and_weights_duration = 0.0;
   phase_space_weights_duration = 0.0;
-  bg.reset_timing();
-  cuts.reset_timing();
+  bg.reset_diagnostics();
+  cuts.reset_diagnostics();
   chili_outlier_filter.reset_diagnostics();
-  proc.ps_generator().reset_timing();
-  hel_conf.reset_timing();
-  rng.reset_timing();
-  pdf_and_alpha_s.reset_timing();
+  proc.ps_generator().reset_diagnostics();
+  hel_conf.reset_diagnostics();
+  rng.reset_diagnostics();
+  pdf_and_alpha_s.reset_diagnostics();
 }

@@ -31,6 +31,10 @@ Diagnostics to_diagnostics(const std::string& s)
       opts |= Diagnostic::unweighting;
       continue;
     }
+    if (case_insensitive_begins_with(diagnostic, "phase")) {
+      opts |= Diagnostic::phase_space;
+      continue;
+    }
     throw std::invalid_argument {"`" + s +
                                  "' can not be translated to a diagnostic."};
   }

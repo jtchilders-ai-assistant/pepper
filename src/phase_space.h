@@ -85,7 +85,7 @@ public:
   virtual void read_from_cache(const std::string& procname);
 
   // Optionally reset performance timers.
-  virtual void reset_timing() const {}
+  virtual void reset_diagnostics() const {}
 
 protected:
   double e_cms;

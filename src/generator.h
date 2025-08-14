@@ -118,7 +118,7 @@ public:
 private:
   void report_run_statistics(const MC_batch_generation_data&,
                              const Progress::Event_generation_observer&) const;
-  void reset_timing() const;
+  void reset_diagnostics() const;
 
   MC_targets mc_targets;
   Process proc;

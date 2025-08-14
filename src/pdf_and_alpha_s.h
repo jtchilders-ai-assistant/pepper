@@ -47,7 +47,7 @@ public:
 #endif
     return -1;
   }
-  void reset_timing() const {
+  void reset_diagnostics() const {
     fill_pdf_duration = 0.0;
     update_couplings_duration = 0.0;
   }

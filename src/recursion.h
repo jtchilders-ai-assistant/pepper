@@ -40,7 +40,7 @@ public:
   void update_matrix_elements(Event_handle&, const Helicity_configurations&,
                               const Permutations&, int qcd_perm_idx) const;
 
-  void reset_timing() const
+  void reset_diagnostics() const
   {
     prepare_momenta_duration = 0.0;
     prepare_currents_duration = 0.0;

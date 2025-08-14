@@ -20,6 +20,7 @@ enum class Diagnostic {
   nan_events = 1<<2,
   optimisation = 1<<3,
   unweighting = 1<<4,
+  phase_space = 1<<5
 };
 BITMASK_DEFINE_MAX_ELEMENT(Diagnostic, nan_events)
 using Diagnostics = bitmask::bitmask<Diagnostic>;
