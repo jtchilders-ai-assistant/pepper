@@ -27,7 +27,7 @@ Settings me_settings()
          Helicity_summing_option::parity_symmetric);
   }
   s.batch_size = 1;
-  s.n_min_batches = 1;
+  s.mc_targets.n_min_batches = 1;
   s.me2_only = true;
   s.event_output_disabled = true;
   s.phase_space.generator = "Rambo";

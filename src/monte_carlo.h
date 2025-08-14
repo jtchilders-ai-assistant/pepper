@@ -10,8 +10,6 @@
 #include <limits>
 #include <iostream>
 
-struct Settings;
-
 struct MC_result {
   double sum {0.0};
   double sum2 {0.0};
@@ -82,11 +80,10 @@ struct MC_result {
 };
 
 struct MC_targets {
-  MC_targets() = default;
-  MC_targets(const Settings&);
   long n_min_batches {0};
   long n_min_nonzero {0};
   double max_rel_stddev {std::numeric_limits<double>::infinity()};
+  // If you add a member variable, consider to also add it to serialize().
 
   bool should_finish_with_nonzero_batch {false};
   bool check(long batch, const MC_result&) const;
@@ -99,7 +96,13 @@ struct MC_targets {
   }
   void replace_n_min_nonzero_with_n_min_batches_target(
       double expected_n_nonzero_per_batch);
+
   friend std::ostream& operator<<(std::ostream& os, const MC_targets&);
+
+  template <class Archive> void serialize(Archive& ar)
+  {
+    ar(n_min_batches, n_min_nonzero, max_rel_stddev);
+  }
 
 private:
   static void scale_comparison_data_for_mpi(long& batch, long& n_nonzero,

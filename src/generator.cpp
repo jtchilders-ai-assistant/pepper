@@ -21,7 +21,7 @@
 using Pepper::Helicity_treatment;
 
 Generator::Generator(Settings& s, const SM_parameters& sm)
-    : mc_targets {s},
+    : mc_targets {s.mc_targets},
       proc {s, sm},
       event_reader {s.event_input_path},
       rng {s},

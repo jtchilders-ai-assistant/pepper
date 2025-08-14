@@ -12,7 +12,7 @@ Settings event_generation_settings()
   // Adapt common test settings for event generation tests
   Settings s {settings};
   s.batch_size = 1;
-  s.n_min_batches = 1;
+  s.mc_targets.n_min_batches = 1;
   s.process_specs = {"g g -> g g"};
   s.unweighting_disabled = true;
   return s;

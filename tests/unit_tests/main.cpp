@@ -10,8 +10,7 @@
 #include "src/mpi.h"
 #include "src/settings_reader.h"
 
-// Cf.
-// https://github.com/doctest/doctest/blob/master/doc/markdown/commandline.md
+// See https://github.com/doctest/doctest/blob/master/doc/markdown/commandline.md
 class dt_removed {
   std::vector<char*> vec;
 
@@ -35,6 +34,7 @@ int main(int argc, char** argv)
   settings.msg_verbosity = Msg::Verbosity::warn;
   settings.process_specs = {"d u -> d u"};
   Settings_reader reader;
+  reader.set_explicit_mc_target_required(false);
   reader.read(settings, args.argc(), args.argv());
   Msg::configure(settings);
   Pepper_kokkos::initialise_and_register_finalise(settings, argc, argv);

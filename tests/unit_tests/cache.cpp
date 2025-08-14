@@ -25,7 +25,7 @@ void run_cache_test(Settings& s)
   // the event generation
   s.event_output_disabled = true;
 
-  s.n_min_batches = 1;
+  s.mc_targets.n_min_batches = 1;
   if(Kokkos::device_id() != -1) {
     s.batch_size = 9216;
     // this test requires that random number generation is fully deterministic
