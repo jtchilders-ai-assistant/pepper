@@ -16,6 +16,16 @@ as suggested in [Common Changelog](https://common-changelog.org).
   An example is provided on how to use the bindings with PyTorch.
   ([!137](https://gitlab.com/spice-mc/pepper/-/merge_requests/137),
   ([!215](https://gitlab.com/spice-mc/pepper/-/merge_requests/215))
+- Add new `[dev].diagnostics` setting to control which diagnostics are enabled.
+  Currently, one can choose any combination of the following flags:
+  `all`, `timing`, `negative events`, `NaN events`, `optimisation`,
+  `unweighting`, `phase space`.
+  ([!190](https://gitlab.com/spice-mc/pepper/-/merge_requests/190))
+- The new `NaN events` and `negative events` diagnostic flags enable
+  diagnostics that count the number of NaN and negative-weight events during
+  the event generation, respectively.
+  The latter also includes counting events with a negative PDF weight.
+  ([!190](https://gitlab.com/spice-mc/pepper/-/merge_requests/190))
 - Print cache path during start-up,
   add missing "Done" after writing paths in verbose output.
   ([645938a6](https://gitlab.com/spice-mc/pepper/-/commit/645938a64507ec6571e7ebf11af2a93d90d14039),
@@ -48,6 +58,15 @@ as suggested in [Common Changelog](https://common-changelog.org).
   ([711d274c](https://gitlab.com/spice-mc/pepper/-/commit/711d274ce0b11697e518d6f50da84979e41ac607))
 - Replace "Begin generating" -> "Generate" in status output line.
   ([6fac7dd0](https://gitlab.com/spice-mc/pepper/-/commit/6fac7dd0010a25ea4c9f7ee0cc6c50590cdba1f7))
+- Renamed `diagnostic_path` setting to `diagnostics_path`.
+  ([cfa0092a](https://gitlab.com/spice-mc/pepper/-/commit/cfa0092a03c1c9148a9eeeb70f3bb313f14dd549))
+
+### Removed
+
+- When using the older single-point serial API, resolved settings
+  and diagnostics are not written to files any longer,
+  because the previous implementation was buggy.
+  ([20fe9b29](https://gitlab.com/spice-mc/pepper/-/commit/20fe9b291d08a4c976adb193747c31a0847397f2))
 
 
 ## [1.5.0-kokkos] [1.5.0-native] - 2025-07-20
