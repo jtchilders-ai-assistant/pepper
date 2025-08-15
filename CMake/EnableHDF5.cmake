@@ -3,7 +3,7 @@
 #
 # SPDX-FileCopyrightText: © 2022 Enrico Bothmann <enrico.bothmann@cern.ch>
 # SPDX-FileCopyrightText: © 2023 Max Knobbe
-# SPDX-FileCopyrightText: © 2024 Joshua Isaacson <isaacson@fnal.gov>
+# SPDX-FileCopyrightText: © 2024 Joshua Isaacson
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 

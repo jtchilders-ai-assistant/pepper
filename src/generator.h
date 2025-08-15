@@ -4,9 +4,9 @@
  *
  * SPDX-FileCopyrightText: © 2022 Enrico Bothmann <enrico.bothmann@cern.ch>
  * SPDX-FileCopyrightText: © 2023 Max Knobbe
- * SPDX-FileCopyrightText: © 2023 Taylor Childers <taylor@jtchilders.com>
- * SPDX-FileCopyrightText: © 2024 Joshua Isaacson <isaacson@fnal.gov>
- * SPDX-FileCopyrightText: © 2025 Carla Lopez <calopez@student.ethz.ch>
+ * SPDX-FileCopyrightText: © 2023 Taylor Childers
+ * SPDX-FileCopyrightText: © 2024 Joshua Isaacson
+ * SPDX-FileCopyrightText: © 2025 Carla Lopez
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */

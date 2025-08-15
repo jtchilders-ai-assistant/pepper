@@ -4,7 +4,7 @@
 // Copyright (C) 2023-2025 The Pepper Collaboration
 // SPDX-FileCopyrightText: © 2022 Enrico Bothmann <enrico.bothmann@cern.ch>
 // SPDX-FileCopyrightText: © 2023 Max Knobbe
-// SPDX-FileCopyrightText: © 2023 Taylor Childers <taylor@jtchilders.com>
+// SPDX-FileCopyrightText: © 2023 Taylor Childers
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 

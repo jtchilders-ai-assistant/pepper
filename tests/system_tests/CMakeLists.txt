@@ -3,8 +3,8 @@
 #
 # SPDX-FileCopyrightText: © 2023 Enrico Bothmann <enrico.bothmann@cern.ch>
 # SPDX-FileCopyrightText: © 2023 Max Knobbe
-# SPDX-FileCopyrightText: © 2023 Taylor Childers <taylor@jtchilders.com>
-# SPDX-FileCopyrightText: © 2025 Christian Gütschow <chris.g@cern.ch>
+# SPDX-FileCopyrightText: © 2023 Taylor Childers
+# SPDX-FileCopyrightText: © 2025 Christian Gütschow
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 

@@ -3,7 +3,9 @@
 //
 // SPDX-FileCopyrightText: © 2022 Enrico Bothmann <enrico.bothmann@cern.ch>
 // SPDX-FileCopyrightText: © 2023 Max Knobbe
-// SPDX-FileCopyrightText: © 2023 Taylor Childers <taylor@jtchilders.com>
+// SPDX-FileCopyrightText: © 2023 Taylor Childers
+// SPDX-FileContributor: Stefan Höche
+// SPDX-FileContributor: Walter Giele
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
