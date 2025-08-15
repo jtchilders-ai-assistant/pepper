@@ -473,8 +473,11 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
         else if (section == "cuts") {
           if (key == "jets.pt_min" || key == "jets.pT_min")
             s.cuts.pT_min = std::stod(value);
-          else if (key == "jets.nu_max")
-            s.cuts.nu_max = std::stod(value);
+          // Initially, `nu_max` had been introduced mistakenly
+          // to denote the maximal rapidity.
+          // We still accept it here to not break compatibility with old setups.
+          else if (key == "jets.y_max" || key == "jets.nu_max")
+            s.cuts.y_max = std::stod(value);
           else if (key == "jets.dR_min" || key == "jets.dr_min")
             s.cuts.dR_min = std::stod(value);
           else if (key == "ll.m_min")

@@ -17,7 +17,7 @@ class Event_handle;
 namespace detail {
 struct Cuts_data {
   double pT_min {30.0};
-  double nu_max {5.0};
+  double y_max {5.0};
   double dR_min {0.4};
   double e_cms {14000};
   // invariant mass of lepton pairs
@@ -26,7 +26,7 @@ struct Cuts_data {
   // If you add a member variable, consider to also add it to serialize().
   template <class Archive> void serialize(Archive& ar)
   {
-    ar(pT_min, nu_max, dR_min, e_cms, ll_m2_min, ll_m2_max);
+    ar(pT_min, y_max, dR_min, e_cms, ll_m2_min, ll_m2_max);
   }
 };
 } // namespace detail

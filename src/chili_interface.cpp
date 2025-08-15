@@ -120,7 +120,7 @@ chili::Cuts create_chili_cuts(const chili::Model& model,
   // add internal eta_max cuts
   for (size_t i {0}; i < particles.size(); ++i) {
     if (is_jet(particles[i]))
-      internal_cuts.etamax[1 << i] = cuts.nu_max;
+      internal_cuts.etamax[1 << i] = cuts.y_max;
     else
       internal_cuts.etamax[1 << i] = std::numeric_limits<double>::max();
   }

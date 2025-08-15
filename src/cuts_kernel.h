@@ -34,7 +34,7 @@ void cuts_kernel(const evt_type& evt,const int& i,
       continue;
     evt.y(i, p - 2) = 0.5 * Kokkos::log((evt.e(i, p) + evt.pz(i, p)) /
                                      (evt.e(i, p) - evt.pz(i, p)));
-    if (std::abs(evt.y(i, p - 2)) > cuts.nu_max) {
+    if (std::abs(evt.y(i, p - 2)) > cuts.y_max) {
       evt.w(i) = 0.0;
       return;
     }
