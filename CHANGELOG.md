@@ -41,6 +41,9 @@ as suggested in [Common Changelog](https://common-changelog.org).
   ([645938a6](https://gitlab.com/spice-mc/pepper/-/commit/645938a64507ec6571e7ebf11af2a93d90d14039),
   [2e6a9cd6](https://gitlab.com/spice-mc/pepper/-/commit/2e6a9cd6c1d977c1dd3e99771f3c66271ed82ae0),
   [1b4272b6](https://gitlab.com/spice-mc/pepper/-/commit/1b4272b69ceb4e0cc8fb23a174294561e061ff8d))
+- Adopt the REUSE copyright and licensing specification,
+  update author information.
+  ([!219](https://gitlab.com/spice-mc/pepper/-/merge_requests/219))
 
 ### Fixed
 
