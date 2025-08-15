@@ -38,12 +38,19 @@ public:
   /// the returned path will be empty.
   const std::filesystem::path& ini_path() const { return _ini_path; }
 
+  /// Set whether an explicit MC target is required.
+  void set_explicit_mc_target_required(bool b)
+  {
+    explicit_mc_target_required = b;
+  }
+
 private:
   void add_settings_from_args(const Argument_parser&);
   std::filesystem::path _ini_path;
   std::shared_ptr<mINI::INIFile> ini_file;
   mINI::INIStructure ini_structure;
   bool _did_read_from_stdin {false};
+  bool explicit_mc_target_required {true};
 };
 
 #endif

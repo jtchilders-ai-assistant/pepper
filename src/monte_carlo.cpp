@@ -129,13 +129,6 @@ std::istream& operator>>(std::istream& os, MC_result::Raw_printer raw)
          raw.data.n_nonzero_after_cuts >> raw.data.n_nonzero;
 }
 
-MC_targets::MC_targets(const Settings& s) :
-  n_min_batches {s.n_min_batches},
-  n_min_nonzero {s.n_min_nonzero},
-  max_rel_stddev {s.max_rel_stddev}
-{
-}
-
 bool MC_targets::check(long batch, const MC_result& result) const
 {
   long n_nonzero {result.n_nonzero};

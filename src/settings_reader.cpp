@@ -367,20 +367,21 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
           else if (key == "batch_size")
             s.batch_size = std::stoi(value);
           else if (key == "n_batches")
-            s.n_min_batches = std::stoi(value);
+            s.mc_targets.n_min_batches = std::stoi(value);
           else if (key == "n_events")
-            s.n_min_nonzero = std::stoi(value);
+            s.mc_targets.n_min_nonzero = std::stoi(value);
           else if (key == "rel_stddev") {
             bool ignore_stddev {false};
             if (!stob(value)) {
               ignore_stddev = true;
             }
             else {
-              s.max_rel_stddev = std::stod(value);
-              ignore_stddev = (s.max_rel_stddev == 0.0);
+              s.mc_targets.max_rel_stddev = std::stod(value);
+              ignore_stddev = (s.mc_targets.max_rel_stddev == 0.0);
             }
             if (ignore_stddev)
-              s.max_rel_stddev = std::numeric_limits<double>::infinity();
+              s.mc_targets.max_rel_stddev =
+                  std::numeric_limits<double>::infinity();
           }
           else if (key == "verbosity")
             s.msg_verbosity = Msg::to_verbosity(value);
@@ -556,18 +557,43 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
       }
     }
 
+    std::stringstream error_epilog;
     if (s.process_specs.empty()) {
-      std::stringstream epilog;
-      epilog << "A process must either be specified using `"
-             << parser.prefixed_argument("--process")
-             << " <process>` or using the\n"
-             << "`process = <process>` setting in the `[main]` "
-             << "section of a runcard.";
+      error_epilog << "A process must either be specified using `"
+                   << parser.prefixed_argument("--process")
+                   << " <process>` or using the\n"
+                   << "`process = <process>` setting in the `[main]` "
+                   << "section of a runcard.";
+    }
+    else if (explicit_mc_target_required) {
+      if (!ini_structure["main"].has("n_batches") &&
+          !ini_structure["main"].has("n_events") &&
+          !ini_structure["main"].has("rel_stddev")) {
+        error_epilog << "An event generation target must be specified by using "
+                        "at least\n"
+                     << "one of the following options:\n"
+                     << '\n'
+                     << "- min. no. of batches: `"
+                     << parser.prefixed_argument("--n-batches") << "`\n"
+                     << "- min. no. of non-zero events: `"
+                     << parser.prefixed_argument("--n-events") << "`\n"
+                     << "- max. relative error target: `"
+                     << parser.prefixed_argument("--rel-stddev") << "`\n"
+                     << '\n'
+                     << "Alternatively, you can specify them in the `[main]` "
+                        "section of the runcards,\n"
+                     << "using the `n_batches`, `n_events` or `rel_stddev` "
+                        "settings, respectively.";
+      }
+    }
+
+    if (error_epilog.rdbuf()->in_avail() != 0) {
       if (argprefix.empty()) {
-        epilog << "\n\nDijet production example:\n\n"
-               << "    " << program_name << " -p ppjj\n\n"
-               << "For a listing of options, use " << program_name
-               << " --help.";
+        error_epilog << "\n\nDijet production example:\n\n"
+                     << "    " << program_name
+                     << " --process ppjj --n-batches 1000\n\n"
+                     << "For a listing of options, use " << program_name
+                     << " --help.";
       }
       // generate a dummy parser to print only the most basic usage
       Argument_parser dummy_parser {program_name, argprefix};
@@ -580,7 +606,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
                   "for a process at a high-energy physics collider such as "
                   "the LHC.";
       dummy_parser.add_description(desc.str());
-      dummy_parser.add_epilog(epilog.str());
+      dummy_parser.add_epilog(error_epilog.str());
       std::cerr << dummy_parser;
       Mpi::exit_with_error();
     }

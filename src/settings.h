@@ -6,10 +6,12 @@
 #ifndef PEPPER_SETTINGS_H
 #define PEPPER_SETTINGS_H
 
+#include "cuts.h"
 #include "diagnostics.h"
 #include "helicity_configurations.h"
-#include "cuts.h"
+#include "monte_carlo.h"
 #include "print.h"
+
 #include <filesystem>
 #include <limits>
 #include <string>
@@ -107,9 +109,7 @@ struct Settings {
   long batch_size {1};
   long cpu_batch_size {-1};
   long gpu_batch_size {-1};
-  long n_min_batches {0};
-  long n_min_nonzero {0};
-  double max_rel_stddev {std::numeric_limits<double>::infinity()};
+  MC_targets mc_targets;
   Helicity_settings helicity_settings;
   Msg::Colourfulness msg_colourfulness {Msg::colourfulness};
   Msg::Verbosity msg_verbosity {Msg::verbosity};
@@ -168,9 +168,7 @@ struct Settings {
        batch_size,
        cpu_batch_size,
        gpu_batch_size,
-       n_min_batches,
-       n_min_nonzero,
-       max_rel_stddev,
+       mc_targets,
        helicity_settings,
        msg_colourfulness,
        msg_verbosity,

@@ -185,7 +185,7 @@ void Pepper::initialize(Initialization_settings& init_settings)
   s.msg_verbosity = Msg::Verbosity::warn;
   s.helicity_settings.treatment = Helicity_treatment::summed;
   s.batch_size = 1;
-  s.n_min_batches = 1;
+  s.mc_targets.n_min_batches = 1;
   s.me2_only = init_settings.pimpl->me2_only;
   s.event_output_disabled = true;
   s.phase_space.use_cached_results_if_possible = false;
@@ -195,8 +195,9 @@ void Pepper::initialize(Initialization_settings& init_settings)
 
   // read command line arguments (with "pepper" as a prefix, e.g.
   // "--pepper-help") and an input file if present
-  Settings_reader settings_reader;
-  settings_reader.read(s, init_settings.argc(), init_settings.argv(), "pepper");
+  Settings_reader reader;
+  reader.set_explicit_mc_target_required(false);
+  reader.read(s, init_settings.argc(), init_settings.argv(), "pepper");
   Msg::configure(s);
   Pepper_kokkos::initialise_and_register_finalise(s, init_settings.argc(),
                                                   init_settings.argv());

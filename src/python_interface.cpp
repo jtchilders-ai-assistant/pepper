@@ -33,6 +33,7 @@ struct Pyper::Impl {
     global_timer.reset();
 
     Timer timer;
+    settings_reader.set_explicit_mc_target_required(false);
     settings_reader.read(settings, _argc, _argv, "pepper");
     Msg::configure(settings);
     Pepper_kokkos::initialise_and_register_finalise(settings, _argc, _argv);
@@ -70,7 +71,7 @@ struct Pyper::Impl {
         timer.elapsed());
     pyper_time = timer.elapsed();
 
-    batch_gen_data.targets = MC_targets {settings};
+    batch_gen_data.targets = settings.mc_targets;
     batch_gen_data.batch_size = settings.batch_size;
 
     gen->set_mc_targets(batch_gen_data.targets);
@@ -190,7 +191,7 @@ Pyper::Pyper(int& argc, char** argv)
   pimpl = std::make_unique<Impl>(argc, argv);
   Event_handle& _evt = pimpl->gen->event_data();
 
-  _n_batches = pimpl->settings.n_min_batches;
+  _n_batches = pimpl->settings.mc_targets.n_min_batches;
   _batch_size = pimpl->settings.batch_size;
   _helicity_blocks = _evt.device.n_helicity_blocks;
   _n_phase_space = _evt.device.n_phase_space_random_numbers;
