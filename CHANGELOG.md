@@ -63,6 +63,10 @@ as suggested in [Common Changelog](https://common-changelog.org).
 - The user must now explicitly provide an event generation target
   (number of batches, number of events, and/or an error target).
   ([!218](https://gitlab.com/spice-mc/pepper/-/merge_requests/218))
+- Renamed the `nu_max` setting to the more appropriate `y_max`.
+  The old setting name can still be used,
+  such that old setups remain compatible.
+  ([!220](https://gitlab.com/spice-mc/pepper/-/merge_requests/220))
 
 ### Removed
 
