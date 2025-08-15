@@ -20,6 +20,17 @@ as suggested in [Common Changelog](https://common-changelog.org).
 
 ## [Unreleased]
 
+There are no unreleased changes yet.
+
+
+## [1.6.0] - 2025-08-15
+
+_As of this release, there will be no more synchronised “kokkos” and “native”
+variants. Instead, the releases will only be based on the “kokkos” variant.
+As this is now the only variant, the “kokkos” label will no longer be used
+as part of the release name. There might be further bugfixes of the “native”
+variant in the future, but they will be tracked separately._
+
 ### Added
 
 - Add python bindings with multi-event batch processing.
@@ -671,7 +682,8 @@ LHC events, with the last building block being the proper symmetrisation
 of the initial state.
 
 
-[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.5.0-kokkos...main
+[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.6.0...main
+[1.6.0]: https://gitlab.com/spice-mc/pepper/-/compare/1.5.0-kokkos...1.6.0
 [1.5.0-kokkos]: https://gitlab.com/spice-mc/pepper/-/compare/1.4.0-kokkos...1.5.0-kokkos
 [1.5.0-native]: https://gitlab.com/spice-mc/pepper/-/compare/1.4.0-native...1.5.0-native
 [1.4.0-kokkos]: https://gitlab.com/spice-mc/pepper/-/compare/1.3.0-kokkos...1.4.0-kokkos
