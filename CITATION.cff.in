@@ -8,7 +8,7 @@
 
 cff-version: 1.2.0
 message: "If you use this software, please cite both the article from preferred-citation and the software itself."
-authors: &v1authors
+authors:
   - family-names: Bothmann
     given-names: Enrico
     orcid: https://orcid.org/0000-0001-6786-6843
@@ -33,14 +33,39 @@ authors: &v1authors
   - family-names: López Zurita
     given-names: Carla Judith
     orcid: https://orcid.org/0009-0007-2875-1198
+contact:
+  - email: enrico.bothmann@cern.ch
+    family-names: Bothmann
+    given-names: Enrico
 title: "@PROJECT_NAME@"
+type: software
+url: @PROJECT_HOMEPAGE_URL@
 version: @PROJECT_VERSION@
+commit: @PACKAGE_GIT_VERSION@
 date-released: @RELEASE_DATE@
 abstract: "@PROJECT_DESCRIPTION@"
-license: GPL-3.0
+license: GPL-3.0-or-later
 repository-code: "@PEPPER_REPOSITORY@"
 preferred-citation:
-  authors: *v1authors
+  authors:
+    - family-names: Bothmann
+      given-names: Enrico
+      orcid: https://orcid.org/0000-0001-6786-6843
+    - family-names: Knobbe
+      given-names: Max
+      orcid: https://orcid.org/0000-0002-6632-6869
+    - family-names: Childers
+      given-names: Taylor
+      orcid: https://orcid.org/0000-0002-0492-613X
+    - family-names: Isaacson
+      given-names: Joshua
+      orcid: https://orcid.org/0000-0001-6164-1707
+    - family-names: Höche
+      given-names: Stefan
+      orcid: https://orcid.org/0000-0002-1370-6059
+    - family-names: Giele
+      given-names: Walter
+      orcid: https://orcid.org/0000-0001-5108-2307
   title: "A Portable Parton-Level Event Generator for the High-Luminosity LHC"
   type: article
   date-published: 16 September 2024
