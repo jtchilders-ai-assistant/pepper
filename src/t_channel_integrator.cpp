@@ -1,7 +1,13 @@
 // This file is part of the portable parton-level event generator Pepper.
-// Copyright (C) 2023-2025 The Pepper Collaboration
-// Pepper is licensed under version 3 of the GPL, see COPYING for details.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
+//
+// SPDX-FileCopyrightText: © 2023 Enrico Bothmann <enrico.bothmann@cern.ch>
+// SPDX-FileCopyrightText: © 2023 Max Knobbe
+// SPDX-FileCopyrightText: © 2023 Taylor Childers
+// SPDX-FileCopyrightText: © 2024 Joshua Isaacson
+// SPDX-FileCopyrightText: © 2025 Carla Lopez
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "t_channel_integrator.h"
 

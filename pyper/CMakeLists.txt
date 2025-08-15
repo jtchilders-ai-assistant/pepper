@@ -1,3 +1,12 @@
+# This file is part of the portable parton-level event generator Pepper.
+# Please respect the MCnet academic usage guidelines, see GUIDELINES.
+#
+# SPDX-FileCopyrightText: © 2024 Taylor Childers
+# SPDX-FileCopyrightText: © 2025 Carla Lopez
+# SPDX-FileCopyrightText: © 2025 Enrico Bothmann <enrico.bothmann@cern.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 include_directories(${CMAKE_SOURCE_DIR})
 
 pybind11_add_module(_core bindings.cpp)

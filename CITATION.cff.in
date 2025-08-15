@@ -1,35 +1,69 @@
+# This file is part of the portable parton-level event generator Pepper.
+# Please respect the MCnet academic usage guidelines, see GUIDELINES.
+#
+# SPDX-FileCopyrightText: © 2023 Enrico Bothmann <enrico.bothmann@cern.ch>
+# SPDX-FileCopyrightText: © 2023 Taylor Childers
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 cff-version: 1.2.0
 message: "If you use this software, please cite both the article from preferred-citation and the software itself."
-authors: &v1authors
-  - family-names: Bothmann
+authors:
+  - &ebothmann
+    family-names: Bothmann
     given-names: Enrico
     orcid: https://orcid.org/0000-0001-6786-6843
-  - family-names: Knobbe
+    email: enrico.bothmann@cern.ch
+  - &mknobbe
+    family-names: Knobbe
     given-names: Max
     orcid: https://orcid.org/0000-0002-6632-6869
-  - family-names: Childers
+  - &tchilders
+    family-names: Childers
     given-names: Taylor
     orcid: https://orcid.org/0000-0002-0492-613X
-  - family-names: Isaacson
+  - &jisaacson
+    family-names: Isaacson
     given-names: Joshua
     orcid: https://orcid.org/0000-0001-6164-1707
-  - family-names: Höche
+  - &shoeche
+    family-names: Höche
     given-names: Stefan
     orcid: https://orcid.org/0000-0002-1370-6059
-  - family-names: Giele
+  - &wgiele
+    family-names: Giele
     given-names: Walter
     orcid: https://orcid.org/0000-0001-5108-2307
+  - &cguetschow
+    family-names: Gütschow
+    given-names: Christian
+    orcid: https://orcid.org/0000-0003-0857-794X
+  - &clopez
+    family-names: López Zurita
+    given-names: Carla Judith
+    orcid: https://orcid.org/0009-0007-2875-1198
+contact:
+  - *ebothmann
 title: "@PROJECT_NAME@"
+type: software
+url: @PROJECT_HOMEPAGE_URL@
 version: @PROJECT_VERSION@
+commit: @PACKAGE_GIT_VERSION@
 date-released: @RELEASE_DATE@
 abstract: "@PROJECT_DESCRIPTION@"
-license: GPL-3.0
+license: GPL-3.0-or-later
 repository-code: "@PEPPER_REPOSITORY@"
 preferred-citation:
-  authors: *v1authors
+  authors:
+    - *ebothmann
+    - *mknobbe
+    - *tchilders
+    - *jisaacson
+    - *shoeche
+    - *wgiele
   title: "A Portable Parton-Level Event Generator for the High-Luminosity LHC"
   type: article
-  date-published: 16 September 2024
+  date-published: 2024-09-16
   journal: SciPost Phys.
   volume: 17
   number: 3

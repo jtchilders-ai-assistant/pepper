@@ -1,3 +1,11 @@
+# This file is part of the portable parton-level event generator Pepper.
+# Please respect the MCnet academic usage guidelines, see GUIDELINES.
+#
+# SPDX-FileCopyrightText: © 2025 Enrico Bothmann <enrico.bothmann@cern.ch>
+# SPDX-FileCopyrightText: © 2025 Max Knobbe
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # small example to generate random number file that can be read in by Pepper
 import h5py
 from numpy import random, ones

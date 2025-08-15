@@ -1,4 +1,10 @@
-# scripts/CMakeLists.txt
+# This file is part of the portable parton-level event generator Pepper.
+# Please respect the MCnet academic usage guidelines, see GUIDELINES.
+#
+# SPDX-FileCopyrightText: © 2025 Christian Gütschow
+# SPDX-FileCopyrightText: © 2025 Enrico Bothmann <enrico.bothmann@cern.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
 
 foreach(tag h5edit h5show)
   set(script "pepper-${tag}")

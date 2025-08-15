@@ -1,3 +1,10 @@
+# This file is part of the portable parton-level event generator Pepper.
+# Please respect the MCnet academic usage guidelines, see GUIDELINES.
+#
+# SPDX-FileCopyrightText: © 2024 Enrico Bothmann <enrico.bothmann@cern.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Remove system library from Kokkos::LIBDL. This is a hack that was necessary
 # to compile on macOS with MacPorts-provided installations of Kokkos and
 # clang-17. Otherwise the injected system header search path was used before

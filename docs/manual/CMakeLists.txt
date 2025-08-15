@@ -1,3 +1,10 @@
+# This file is part of the portable parton-level event generator Pepper.
+# Please respect the MCnet academic usage guidelines, see GUIDELINES.
+#
+# SPDX-FileCopyrightText: © 2023 Enrico Bothmann <enrico.bothmann@cern.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 find_program(JUPYTERBOOK_COMMAND NAMES jupyter-book)
 
 if (JUPYTERBOOK_COMMAND)

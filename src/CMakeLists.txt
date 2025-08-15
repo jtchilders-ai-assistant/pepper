@@ -1,3 +1,15 @@
+# This file is part of the portable parton-level event generator Pepper.
+# Please respect the MCnet academic usage guidelines, see GUIDELINES.
+#
+# SPDX-FileCopyrightText: © 2022 Enrico Bothmann <enrico.bothmann@cern.ch>
+# SPDX-FileCopyrightText: © 2023 Joshua Isaacson
+# SPDX-FileCopyrightText: © 2023 Max Knobbe
+# SPDX-FileCopyrightText: © 2023 Taylor Childers
+# SPDX-FileCopyrightText: © 2025 Carla Lopez
+# SPDX-FileCopyrightText: © 2025 Christian Gütschow
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 include(CheckCXXSourceRuns)
 
 check_cxx_source_runs([[
