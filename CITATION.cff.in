@@ -27,6 +27,12 @@ authors: &v1authors
   - family-names: Giele
     given-names: Walter
     orcid: https://orcid.org/0000-0001-5108-2307
+  - family-names: Gütschow
+    given-names: Christian
+    orcid: https://orcid.org/0000-0003-0857-794X
+  - family-names: López Zurita
+    given-names: Carla Judith
+    orcid: https://orcid.org/0009-0007-2875-1198
 title: "@PROJECT_NAME@"
 version: @PROJECT_VERSION@
 date-released: @RELEASE_DATE@
