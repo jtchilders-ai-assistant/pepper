@@ -7,6 +7,7 @@
 
 # This snippet is adapted from:
 # https://kokkos.org/kokkos-core-wiki/get-started/integrating-kokkos-into-your-cmake-project.html#supporting-both-external-and-embedded-kokkos
+
 list(APPEND CMAKE_MESSAGE_CONTEXT "kokkos")
 set(PEPPER_KOKKOS_EMBEDDED FALSE)
 find_package(Kokkos CONFIG) # Try to find Kokkos externally

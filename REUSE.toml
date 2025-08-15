@@ -30,6 +30,11 @@ SPDX-FileCopyrightText = "(c) 2014, Randolph Voorhies, Shane Grant"
 SPDX-License-Identifier = "BSD-3-Clause"
 
 [[annotations]]
+path = "CMake/Modules/FindFilesystem.cmake"
+SPDX-FileCopyrightText = "(c) The CMakeCM project authors"
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
 path = "src/bitmask/bitmask.h"
 SPDX-FileCopyrightText = "(c) 2016-2017 Andrey Upadyshev (oliora@gmail.com)"
 SPDX-License-Identifier = "BSL-1.0"
@@ -57,7 +62,8 @@ path = [
     "**/*.patch",
     ".projections.json",
     ".mailmap",
-    "**/*.bib"
+    "**/*.bib",
+    "docs/manual/requirements.txt",
 ]
 SPDX-FileCopyrightText = "NONE"
 SPDX-License-Identifier = "CC0-1.0"

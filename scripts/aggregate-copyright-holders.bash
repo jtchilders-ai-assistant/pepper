@@ -21,6 +21,8 @@ ignore=(
     "^\.projections\.json"
     "^tests/unit_tests/doctest.h"
     ".bib$"
+    "^CMake/Modules/FindFilesystem.cmake"
+    "^docs/manual/requirements.txt"
 )
 
 ignore_pattern=$(IFS='|'; echo "${ignore[*]}")
