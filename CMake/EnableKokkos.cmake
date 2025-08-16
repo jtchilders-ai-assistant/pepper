@@ -13,6 +13,10 @@ set(PEPPER_KOKKOS_EMBEDDED FALSE)
 find_package(Kokkos CONFIG) # Try to find Kokkos externally
 if(Kokkos_FOUND)
     message(STATUS "Found Kokkos: ${Kokkos_DIR} (version \"${Kokkos_VERSION}\")")
+    kokkos_check(DEVICES CUDA RETURN_VALUE HAS_CUDA)
+    if (HAS_CUDA)
+      kokkos_check(OPTIONS CUDA_LAMBDA CUDA_CONSTEXPR)
+    endif()
     include(CMake/FixMacPortsKokkos.cmake)
     install(
       FILES "${PROJECT_SOURCE_DIR}/CMake/FixMacPortsKokkos.cmake"
