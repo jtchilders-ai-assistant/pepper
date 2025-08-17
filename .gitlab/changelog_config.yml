@@ -1,0 +1,9 @@
+---
+categories:
+  added: Added
+  fixed: Fixed
+  changed: Changed
+  deprecated: Deprecated
+  removed: Removed
+  performance: Performance
+  other: Other
