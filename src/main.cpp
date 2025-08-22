@@ -23,43 +23,7 @@
 #include <cstdlib>
 #include <fstream>
 
-using namespace Timing;
-
-void run_generator(Settings& s)
-{
-  STATUS("Initialise processes and event generation ...");
-  if (s.process_specs.size() == 1)
-    INFO("Process: ", s.process_specs[0]);
-  else
-    INFO("Processes: ", s.process_specs);
-  Timer timer;
-
-  validate_and_sync_particle_properties_with_pdf_info(s);
-
-  SM_parameters sm;
-  Generator gen {s, sm};
-
-  timer.register_elapsed({Task::Initialisation});
-  VERBOSE("Done");
-
-  timer.reset();
-  gen.find_active_helicity_configurations();
-  gen.optimise_event_generation();
-  timer.register_elapsed({Task::Optimisation});
-  timer.reset();
-  if (!s.unweighting_disabled)
-    gen.setup_and_optimise_event_unweighting();
-  timer.register_elapsed({Task::Unweighting_setup});
-
-  timer.reset();
-  const MC_result result {gen.generate_batches()};
-#if PEPPER_TIMING_ENABLED
-  if (result.n_trials > 0) {
-    const double event_gen_time {timer.elapsed()};
-    register_duration({Task::Event_generation}, event_gen_time);
-  }
-#endif
-}
+void run_generator(Settings&);
 
 int main(int argc, char* argv[])
 {
@@ -128,4 +92,45 @@ int main(int argc, char* argv[])
   VERBOSE("");
 
   return EXIT_SUCCESS;
+}
+
+void run_generator(Settings& s)
+{
+  STATUS("Initialise processes and event generation ...");
+  if (s.process_specs.size() == 1) {
+    INFO("Process: \"", s.process_specs[0], "\" at √s = ", s.e_cms, " GeV");
+  }
+  else {
+    INFO("Processes: ", s.process_specs);
+    INFO("Centre-of-mass energy: √s = ", s.e_cms, " GeV");
+  }
+  Timer timer;
+
+  validate_and_sync_particle_properties_with_pdf_info(s);
+
+  SM_parameters sm;
+  Generator gen {s, sm};
+
+  using namespace Timing; // for the Task enum
+
+  timer.register_elapsed({Task::Initialisation});
+  VERBOSE("Done");
+
+  timer.reset();
+  gen.find_active_helicity_configurations();
+  gen.optimise_event_generation();
+  timer.register_elapsed({Task::Optimisation});
+  timer.reset();
+  if (!s.unweighting_disabled)
+    gen.setup_and_optimise_event_unweighting();
+  timer.register_elapsed({Task::Unweighting_setup});
+
+  timer.reset();
+  const MC_result result {gen.generate_batches()};
+#if PEPPER_TIMING_ENABLED
+  if (result.n_trials > 0) {
+    const double event_gen_time {timer.elapsed()};
+    register_duration({Task::Event_generation}, event_gen_time);
+  }
+#endif
 }

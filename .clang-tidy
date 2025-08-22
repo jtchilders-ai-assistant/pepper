@@ -22,3 +22,4 @@ Checks: >-
 CheckOptions:
   cppcoreguidelines-avoid-do-while.IgnoreMacros: true
   performance-enum-size.EnumIgnoreList: Pepper::Random_number_sets
+  readability-function-cognitive-complexity.IgnoreMacros: true
