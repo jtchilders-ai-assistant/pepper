@@ -28,10 +28,13 @@ using namespace Timing;
 void run_generator(Settings& s)
 {
   STATUS("Initialise processes and event generation ...");
-  if (s.process_specs.size() == 1)
-    INFO("Process: ", s.process_specs[0]);
-  else
+  if (s.process_specs.size() == 1) {
+    INFO("Process: \"", s.process_specs[0], "\" at √s = ", s.e_cms, " GeV");
+  }
+  else {
     INFO("Processes: ", s.process_specs);
+    INFO("Centre-of-mass energy: √s = ", s.e_cms, " GeV");
+  }
   Timer timer;
 
   validate_and_sync_particle_properties_with_pdf_info(s);
