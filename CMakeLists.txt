@@ -4,7 +4,7 @@
 # SPDX-FileCopyrightText: © 2022 Enrico Bothmann <enrico.bothmann@cern.ch>
 # SPDX-FileCopyrightText: © 2023 Max Knobbe
 # SPDX-FileCopyrightText: © 2023 Taylor Childers
-# SPDX-FileCopyrightText: © 2024 Dmitry Konstantinov <dakonst@gmail.com>
+# SPDX-FileCopyrightText: © 2024 Dmitry Konstantinov
 # SPDX-FileCopyrightText: © 2024 Joshua Isaacson
 # SPDX-FileCopyrightText: © 2025 Carla Lopez
 # SPDX-FileCopyrightText: © 2025 Christian Gütschow

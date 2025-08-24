@@ -64,6 +64,7 @@ path = [
     ".mailmap",
     "**/*.bib",
     "docs/manual/requirements.txt",
+    ".reuse/templates/default.jinja2",
 ]
 SPDX-FileCopyrightText = "NONE"
 SPDX-License-Identifier = "CC0-1.0"
