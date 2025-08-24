@@ -26,7 +26,7 @@ enum class Diagnostic {
   unweighting = 1<<4,
   phase_space = 1<<5
 };
-BITMASK_DEFINE_MAX_ELEMENT(Diagnostic, nan_events)
+BITMASK_DEFINE_MAX_ELEMENT(Diagnostic, phase_space)
 using Diagnostics = bitmask::bitmask<Diagnostic>;
 Diagnostics to_diagnostics(const std::string&);
 
