@@ -26,12 +26,18 @@ to provide cross-platform support with parallel algorithm implementations.
 Below, we will assume that you let Pepper
 install an embedded version of Kokkos automatically,
 which is the most convenient option.
-For more details,
-see [Configuring Kokkos](../guides/kokkos.md).
-
 To select the hardware you want to run Pepper on,
 we will therefore pass the appropriate Kokkos flags
-directly to Pepper below.
+to Pepper below.
+Pepper's configuration passes them on without modification
+to the configuration of the embedded version of Kokkos.
+
+If you want to use an external installation of Kokkos,
+then the Kokkos flags must be passed directly to Kokkos
+during its configuration, before configuring Pepper.
+
+For more details,
+see [Configuring Kokkos](../guides/kokkos.md).
 
 ### No special hardware support
 
@@ -59,7 +65,7 @@ KOKKOS_OPTIONS="-DKokkos_ENABLE_CUDA=On \
 
 We use `Kokkos_ENABLE_CUDA`
 and specify the CUDA device to compile for with `Kokkos_ARCH`.
-In this case it was `VOLTA70` for the V100 GPU,
+In this case it was `VOLTA70` for the Nvidia V100 GPU,
 but we can swap that out for other CUDA architectures.
 All the options are listed on the
 [Kokkos CMake Keywords](https://kokkos.github.io/kokkos-core-wiki/keywords.html)
@@ -83,12 +89,12 @@ This should usually only be required to achieve the best optimisation.
 Therefore, if you do not find your CPU hardware on the list,
 you can safely remove the Kokkos architecture option from `KOKKOS_OPTIONS`.
 
-### Installing Kokkos on AMD GPUs with HIP/ROCM
+### Installing Kokkos on AMD GPUs with HIP/ROCm
 
-This installation uses HIP/ROCM to run parallel portions of the code
+This installation uses HIP/ROCm to run parallel portions of the code
 on AMD GPUs.
 We set the Kokkos architecture option to `Kokkos_ARCH_AMD_GFX90A`
-for MI250 usage.
+for AMD MI250 usage.
 
 ``` bash
 KOKKOS_OPTIONS="-DKokkos_ENABLE_HIP=On \
@@ -107,7 +113,8 @@ in doubt please refer to the manual of the respective package.
 
 Pepper uses MPI to utilize many CPU cores in parallel.
 Excellent scaling has been shown for up to 1000 cores
-on the Polaris system at ALCF {cite}`Bothmann:2023gew`.
+on the Polaris system
+at the Argonne Leadership Computing Facility {cite}`Bothmann:2023gew`.
 
 An MPI installation is usually best provided by the local system admins
 to ensure best performance.
@@ -186,7 +193,8 @@ see [the LHAPDF manual](https://www.lhapdf.org/install#install_paths).
 
 ### FORM
 
-For standard processes and jet multiplicities, color factors are pre-installed by Pepper.
+For standard processes and jet multiplicities,
+colour factors are pre-installed by Pepper.
 Beyond this, FORM is required to calculate them.
 Pepper will do this automatically, as long as FORM is found in the `PATH`.
 
@@ -256,11 +264,22 @@ PEPPER_ROOT="$HOME/.opt/pepper"
 cmake -S . -B build/Release \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX="$PEPPER_ROOT" \
+        -DCMAKE_DISABLE_FIND_PACKAGE_Kokkos=TRUE \
         $KOKKOS_OPTIONS
 
 cmake --build build/ -j --target install
 
 PATH="$PEPPER_ROOT/bin:$PATH"
+```
+
+```{note}
+We force the use of an embedded installation of Kokkos
+by providing the `-DCMAKE_DISABLE_FIND_PACKAGE_Kokkos=TRUE`,
+which ensures that the `$KOKKOS_OPTIONS` can be passed on to configure Kokkos.
+If an external installation of Kokkos was used,
+passing `$KOKKOS_OPTIONS` would have no effect.
+For more details,
+see [Configuring Kokkos](../guides/kokkos.md).
 ```
 
 You should now be able to run Pepper, and e.g. display its help using
