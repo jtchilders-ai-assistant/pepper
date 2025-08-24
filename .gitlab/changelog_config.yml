@@ -21,7 +21,7 @@ template: |
   ### {{ title }}
 
   {% each entries %}
-  - {{ title }}\
+  - {{ title }} \
   ([{{ commit.reference }}]({{ commit.web_url }})\
   {% if author.credit %} by {{ author.reference }}{% end %}\
   {% if merge_request %}, ([{{ merge_request.reference }}]({{ merge_request.web_url }})){% end %})
