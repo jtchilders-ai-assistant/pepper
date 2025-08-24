@@ -23,6 +23,18 @@ as suggested in [Common Changelog](https://common-changelog.org).
 There are no unreleased changes yet.
 
 
+## 1.6.1 (2025-08-24)
+
+### Added
+
+- Add check for required Kokkos options ([spice-mc/pepper@48133d4b50b3b91f2de9cd62b5e67c67ec11a4d2](https://gitlab.com/spice-mc/pepper/-/commit/48133d4b50b3b91f2de9cd62b5e67c67ec11a4d2), [spice-mc/pepper!221](https://gitlab.com/spice-mc/pepper/-/merge_requests/221))
+
+
+### Changed
+
+- Add beam centre-of-mass energy to output ([spice-mc/pepper@d9d2edeaf089a73ec41e391d7615618a349cc8e4](https://gitlab.com/spice-mc/pepper/-/commit/d9d2edeaf089a73ec41e391d7615618a349cc8e4), [spice-mc/pepper!223](https://gitlab.com/spice-mc/pepper/-/merge_requests/223))
+
+
 ## [1.6.0] - 2025-08-15
 
 _As of this release, there will be no more synchronised “kokkos” and “native”
@@ -682,7 +694,8 @@ LHC events, with the last building block being the proper symmetrisation
 of the initial state.
 
 
-[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.6.0...main
+[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.6.1...main
+[1.6.1]: https://gitlab.com/spice-mc/pepper/-/compare/1.6.0...1.6.1
 [1.6.0]: https://gitlab.com/spice-mc/pepper/-/compare/1.5.0-kokkos...1.6.0
 [1.5.0-kokkos]: https://gitlab.com/spice-mc/pepper/-/compare/1.4.0-kokkos...1.5.0-kokkos
 [1.5.0-native]: https://gitlab.com/spice-mc/pepper/-/compare/1.4.0-native...1.5.0-native
