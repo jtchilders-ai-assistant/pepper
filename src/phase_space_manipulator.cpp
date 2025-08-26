@@ -24,21 +24,21 @@ create_phase_space_manipulator(std::string_view spec)
 
   // The following factor corresponds to Sherpa notation:
   // VAR{PPerp2(p[2] + p[3])) / 400.0}
-  if (spec_lc == "Zpt2" || spec_lc == "zpt2")
+  if (spec_lc == "zpt2")
     return std::make_unique<Zpt_phase_space_biaser>();
 
   // The following factor corresponds to Sherpa notation:
   // VAR{max(pow(sqrt(H_T2) - PPerp(p[2]) - PPerp(p[3]), 2),
   //         PPerp2(p[2] + p[3]))
   //     / 400.0}
-  if (spec_lc == "Max(Htp2,Zpt2)" || spec_lc == "max_htp2_zpt2")
+  if (spec_lc == "max(htp2,zpt2)" || spec_lc == "max_htp2_zpt2")
     return std::make_unique<Max_htp_zpt_phase_space_biaser>();
 
   // The following factor corresponds to Sherpa notation:
   // VAR{pow(max(sqrt(H_T2) - PPerp(p[2]) - PPerp(p[3]),
   //             (PPerp(p[2]) + PPerp(p[3])) / 2)
   //         / 30.0, 2)}
-  if (spec_lc == "Max(Htp2,ttpt2)" || spec_lc == "max_htp2_ttpt2")
+  if (spec_lc == "max(htp2,ttpt2)" || spec_lc == "max_htp2_ttpt2")
     return std::make_unique<Max_htp_ttpt_phase_space_biaser>();
 
   throw std::invalid_argument {"Unknown phase space biaser: " +
