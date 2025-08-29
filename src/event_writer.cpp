@@ -54,6 +54,9 @@ std::ostream& operator<<(std::ostream& os, Event_output_format f)
     return os << "LHEF";
   case Event_output_format::hdf5:
     return os << "HDF5";
+  default:
+    // This should never be reached if enum is valid
+    throw std::invalid_argument {"Invalid Event_output_format value"};
   }
 }
 
