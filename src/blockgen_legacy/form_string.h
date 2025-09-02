@@ -63,7 +63,7 @@ namespace Form{
     "* color structures\n"
     "\n"
     "c T, F(c);\n"
-    "i i1, ..., i200, j1, ..., j200, a1, ..., a200, b1, ..., b200;\n";
+    "AutoDeclare i i, j, a, b;\n";
 
   std::string form_start_leading_colour =
     "*********************************\n"
@@ -106,7 +106,7 @@ namespace Form{
     "* color structures\n"
     "\n"
     "c T, F(c);\n"
-    "i i1, ..., i200, j1, ..., j200, a1, ..., a200, b1, ..., b200;\n";
+    "AutoDeclare i i, j, a, b;\n";
 
   std::string form_set_nc = "$NC=3;\n";
 
