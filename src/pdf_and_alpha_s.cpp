@@ -306,11 +306,10 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
   Kokkos::fence();
 
   if (should_count_number_of_negative_pdf_products) {
-    const auto& devdata = evt.device;
     Kokkos::parallel_reduce(
-        __func__, xfx_products.extent(0),
+        __func__, _xfx_products.extent(0),
         KOKKOS_LAMBDA(const int& evt_idx, int& n) {
-          if (xfx_products(evt_idx) < 0)
+          if (_xfx_products(evt_idx) < 0)
             n++;
         },
         n_negative);
