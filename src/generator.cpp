@@ -621,7 +621,7 @@ void Generator::print_integration_info(double elapsed_s) const
   }
 
   if (Mpi::is_main_rank() && ps_settings.integration_info_output_enabled) {
-    const auto oldprecision = std::cout.precision(15);
+    const auto oldprecision = std::cout.precision(12);
     const MC_result& result {proc.survey_data.unbiased_result};
     std::cout << "sum_w: " << result.sum
               << ", sum_w2: " << result.sum2
