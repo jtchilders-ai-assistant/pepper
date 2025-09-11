@@ -49,7 +49,7 @@ private:
     _g_left_1 = -1.0 / std::sqrt(cos2_theta_w) * std::sqrt(sin2_theta_w) * _g;
     _g_left_2 = 1.0 / (std::sqrt(cos2_theta_w) * std::sqrt(sin2_theta_w)) * _g;
   }
-  double _alpha {1.0 / 128.802223295};
+  double _alpha {1.0 / 128.802027533};
   double sin2_theta_w {0.23155};
   double cos2_theta_w {1.0 - 0.23155};
   double _g {0.0};
