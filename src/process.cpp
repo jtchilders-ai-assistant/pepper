@@ -22,6 +22,8 @@
 #include <fstream>
 #include <numeric>
 
+constexpr int cache_precision {12};
+
 using Pepper::Helicity_treatment;
 
 namespace fs = std::filesystem;
@@ -397,6 +399,7 @@ void Process::stop_optimisation()
   if (should_write_cached_results && Mpi::is_main_rank()) {
     fs::path evtgen_path {Paths::process_cache + "/event_generation"};
     std::ofstream file {evtgen_path.string()};
+    file.precision(cache_precision);
 
     survey_data.write_optimisation_data(file);
 
@@ -447,6 +450,7 @@ void Process::stop_integration()
   if (should_write_cached_results && Mpi::is_main_rank()) {
     fs::path unweighting_path {Paths::process_cache + "/event_unweighting"};
     std::ofstream file {unweighting_path.string()};
+    file.precision(cache_precision);
 
     survey_data.write_integration_data(file);
 

@@ -35,6 +35,7 @@ int main(int argc, char** argv)
   Mpi::initialise_and_register_finalise();
   doctest::Context context(argc, argv);
   dt_removed args(argv);
+  sm.ew.set_alpha(1.0 / 128.802223295);
   settings.msg_verbosity = Msg::Verbosity::warn;
   settings.process_specs = {"d u -> d u"};
   Settings_reader reader;

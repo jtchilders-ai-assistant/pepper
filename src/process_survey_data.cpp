@@ -30,14 +30,12 @@ void Process_survey_data::read_optimisation_data(
 void Process_survey_data::write_optimisation_data(
     std::ostream& stream)
 {
-  const auto precision {stream.precision(18)};
   stream << expected_efficiency << '\n';
   const size_t n {partial_abs_results.size()};
   for (size_t i {0}; i < n; ++i) {
     stream << partial_results[i].raw() << '\n';
     stream << partial_abs_results[i].raw() << '\n';
   }
-  stream.precision(precision);
 }
 
 void Process_survey_data::read_integration_data(
@@ -60,12 +58,10 @@ void Process_survey_data::read_integration_data(
 void Process_survey_data::write_integration_data(
     std::ostream& stream)
 {
-  const auto precision {stream.precision(18)};
   stream << expected_efficiency << '\n';
   const size_t n {partial_results.size()};
   for (size_t i {0}; i < n; ++i)
     stream << partial_results[i].raw() << '\n';
-  stream.precision(precision);
 }
 
 void Process_survey_data::start_optimisation(int n)
