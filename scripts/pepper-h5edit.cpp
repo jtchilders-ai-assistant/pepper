@@ -247,7 +247,7 @@ int main(int argc, char** argv) {
       compress = true;
     }
     else if (arg == "--seed") {
-      nskip = stoul(args[i+1]); ++i;
+      seed = stoul(args[i+1]); ++i;
     }
     else if (arg.size() > 0 && arg.substr(0,1) != "-"s) {
       fnames.push_back(arg);
