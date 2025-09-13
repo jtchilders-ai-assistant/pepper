@@ -162,78 +162,60 @@ void Generator::find_active_helicity_configurations()
   const bool was_process_summing_enabled {proc.summing_enabled()};
   proc.set_summing_enabled(true);
 
-  for (int b {0}; b < 1; ++b) {
-    // TODO: Accidentally, we found that setting all momenta to zero
-    // gives NaN MEs for all helicities that should be enabled.
-    // Could this be the most numerically stable way even to find them?
-    // You can test this by just commenting out the fill line.
-    rng.fill(_evt);
+  _evt.reset_weights();
 
-    _evt.reset_weights();
+  // Accidentally, we found that setting all momenta to zero
+  // gives NaN MEs for all helicities that should be enabled,
+  // and zero MEs for those that should be disabled.
+  _evt.reset_momenta();
 
-    // We can use the same phase-space point for all flavour channels of our
-    // process. Hence let's fill it and check cuts once for all of them.
-    proc.reset();
-    proc.advance(_evt, rng);
-    fill_momenta_and_apply_cuts(_evt);
-    const int n_passed = _evt.n_nonzero();
-    if (!n_passed) {
-      b--;
-      continue;
+  for (proc.reset(); proc.advance(_evt, rng);) {
+
+    _hel_conf.precalculate_all_external_states(_evt);
+    std::vector<double> me2(_hel_conf.n_helicities(), 0.0);
+    for (_hel_conf.reset(_evt);
+         _hel_conf.advance(_evt, proc.helicity_mask());) {
+      proc.reset_me2(_evt);
+      perform_colour_sum(_evt, _hel_conf);
+      _evt.pull_me2_from_device();
+      me2[_evt.h.hel_conf_idx(0)] = _evt.h.me2(0);
     }
 
-    for (proc.reset(); proc.advance(_evt, rng);) {
-
-      _hel_conf.precalculate_all_external_states(_evt);
-      std::vector<double> me2(_hel_conf.n_helicities(), 0.0);
-      for (_hel_conf.reset(_evt);
-           _hel_conf.advance(_evt, proc.helicity_mask());) {
-        proc.reset_me2(_evt);
-        perform_colour_sum(_evt, _hel_conf);
-        _evt.pull_me2_from_device();
-        me2[_evt.h.hel_conf_idx(0)] = _evt.h.me2(0);
-      }
-
-      for (size_t i {0}; i < me2.size(); ++i) {
-        if (Mpi::is_main_rank() && Msg::verbosity >= Msg::Verbosity::debug) {
-          print(MARK_DEBUG, " - ", std::setw(3), i, " (");
-          for (int p {0}; p < evt.h.n_ptcl; ++p) {
-            print(calculate_helicity(i, p));
-          }
-          print(") = ", std::setw(12), std::left, me2[i], std::right);
+    for (size_t i {0}; i < me2.size(); ++i) {
+      if (Mpi::is_main_rank() && Msg::verbosity >= Msg::Verbosity::debug) {
+        print(MARK_DEBUG, std::setw(3), i, " (");
+        for (int p {0}; p < evt.h.n_ptcl; ++p) {
+          print(calculate_helicity(i, p));
         }
-        if (me2[i] == 0.0) {
-          // Configure the *proper* helicity configurations object to ignore
-          // this helicity configuration since the corresponding colour-summed
-          // ME evaluates to zero.
-          proc.set_helicity_enabled(i, false);
-          if (Mpi::is_main_rank() && Msg::verbosity >= Msg::Verbosity::debug) {
-            println(" -> disabled");
-          }
-        }
-        else {
-          if (Mpi::is_main_rank() && Msg::verbosity >= Msg::Verbosity::debug) {
-            println();
-          }
-        }
-        // NOTE: Do not activate helicity configurations that have already been
-        // disabled.  This might be the case when cached_summing is used,
-        // because the Helicity_configurations object will have already disabled
-        // some of its configs.
+        print("): ");
+        if (me2[i] == 0.0)
+          println(Msg::red, "inactive", Msg::reset);
+        else
+          println(Msg::green, "active", Msg::reset);
       }
-
-      if (proc.n_active_helicities() < 1) {
-        ERROR("All helicity configurations gave a vanishing amplitude during "
-              "optimisation for `" +
-              proc.current_uid() +
-              "'. This indicates that this process is invalid.");
-        std::exit(1);
+      if (me2[i] == 0.0) {
+        // Configure the *proper* helicity configurations object to ignore
+        // this helicity configuration since the corresponding colour-summed
+        // ME evaluates to zero.
+        proc.set_helicity_enabled(i, false);
       }
-
-      VERBOSE(proc.current_uid(), " -> ",
-              proc.n_active_helicities(), " of ", hel_conf.n_helicities(),
-              " helicity configurations are active");
+      // NOTE: Do not activate helicity configurations that have already been
+      // disabled.  This might be the case when cached_summing is used,
+      // because the Helicity_configurations object will have already disabled
+      // some of its configs.
     }
+
+    if (proc.n_active_helicities() < 1) {
+      ERROR("All helicity configurations gave a vanishing amplitude during "
+            "optimisation for `" +
+            proc.current_uid() +
+            "'. This indicates that this process is invalid.");
+      std::exit(1);
+    }
+
+    VERBOSE(proc.current_uid(), " -> ",
+            proc.n_active_helicities(), " of ", hel_conf.n_helicities(),
+            " helicity configurations are active");
   }
 
   proc.stop_active_helicity_optimisation();

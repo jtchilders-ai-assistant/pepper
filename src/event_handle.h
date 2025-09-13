@@ -70,6 +70,8 @@ public:
   void apply_weight_prefactor(double);
   void multiply_weights_by_me2();
 
+  void reset_momenta();
+
   int flav_channel(const int& evt) const { return h.flav_channels[evt]; }
   void set_flav_channel(const int& evt, const int& i) { h.flav_channels[evt] = i; }
 
