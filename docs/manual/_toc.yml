@@ -26,6 +26,7 @@ parts:
       - file: guides/reusing_cached_results
       - file: guides/writing_events
       - file: guides/reading_events
+      - file: guides/python_bindings
   - caption: Reference
     chapters:
       - file: reference/cmd_line_interface
