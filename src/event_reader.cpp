@@ -264,11 +264,13 @@ bool Event_reader::read_weights_if_available(Event_handle& evt) const
   if (!_has_weights)
     return false;
   evt.pull_weights_from_device();
+  evt.pull_phase_space_weights_from_device();
   // if we want to use the momentum rans from a file overwrite them afterwards
   const int batch_size {evt.h.batch_size};
   for (int i {0}; i < batch_size; ++i) {
     const auto eidx {_offset + i};
     evt.h.w(i) = weights[eidx][0];
+    evt.h.ps_w(i) = weights[eidx][0];
   }
   evt.push_weights_to_device();
   return true;

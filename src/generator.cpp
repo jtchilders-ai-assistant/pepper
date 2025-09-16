@@ -258,6 +258,7 @@ void Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
     _evt.push_momenta_to_device();
     _evt.push_x12_to_device();
     _evt.push_weights_to_device();
+    _evt.push_phase_space_weights_to_device();
   }
   if (proc.ps_generator().requires_chili_outlier_filter()) {
     chili_outlier_filter.run(_evt);
@@ -804,6 +805,7 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
       if (event_writer->prints_zero_events()) {
         Kokkos::Profiling::pushRegion("pulls_from_device");
         evt.pull_weights_from_device();
+	evt.pull_phase_space_weights_from_device();
         evt.pull_me2_from_device();
         evt.pull_momenta_from_device();
         evt.pull_scales_from_device();
@@ -1095,6 +1097,7 @@ void Generator::evaluate_points(Event_handle& _evt)
   else if (!last_weight_update_on_device &&
            pdf_and_alpha_s.updates_weights_on_device()) {
     _evt.push_weights_to_device();
+    _evt.push_phase_space_weights_to_device();
     last_weight_update_on_device = true;
   }
 
@@ -1104,6 +1107,7 @@ void Generator::evaluate_points(Event_handle& _evt)
   // push back weights if they have been updated on the host last
   if (!last_weight_update_on_device) {
     _evt.push_weights_to_device();
+    _evt.push_phase_space_weights_to_device();
   }
 
   Kokkos::Profiling::popRegion();

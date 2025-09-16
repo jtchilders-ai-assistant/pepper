@@ -118,6 +118,10 @@ public:
   {
     Kokkos::deep_copy(h.w, device.w);
   };
+  void pull_phase_space_weights_from_device() const
+  {
+    Kokkos::deep_copy(h.ps_w, device.ps_w);
+  };
   void pull_x12_from_device() const
   {
     Kokkos::deep_copy(h.x1, device.x1);
@@ -210,6 +214,7 @@ public:
   }
   void push_random_numbers_to_device() {Kokkos::deep_copy(device._r,h._r);};
   void push_weights_to_device() {Kokkos::deep_copy(device.w,h.w);};
+  void push_phase_space_weights_to_device() {Kokkos::deep_copy(device.ps_w,h.ps_w);};
   void push_x12_to_device(){
     Kokkos::deep_copy(device.x1,h.x1);
     Kokkos::deep_copy(device.x2,h.x2);
@@ -321,6 +326,7 @@ template <typename T>
 void configure_weight_and_me2_storage(T& data)
 {
   resize_and_init_1d(data.w,data.batch_size,1.0);
+  resize_and_init_1d(data.ps_w,data.batch_size,1.0);
   resize_and_init_1d(data.me2,data.batch_size,-1.0);
   resize_and_init_1d(data.alpha_s,data.batch_size,-1.0);
 }

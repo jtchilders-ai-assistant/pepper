@@ -111,6 +111,7 @@ private:
   size_t n_zero_events {0};
   std::vector<std::array<double, 10>> evt_cache;
   std::vector<std::array<double, 13>> ptcl_cache;
+  std::vector<std::array<double, 9>> ctptcl_cache;
   std::vector<std::vector<double>> random_numbers_cache;
 
   mutable double write_events_duration {0.0};
