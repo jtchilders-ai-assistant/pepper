@@ -386,7 +386,6 @@ void Generator::optimise_event_generation()
         proc.update_iter_stats(batch_size, n_passed);
 
         evt.pull_weights_from_device();
-        evt.pull_me2_from_device();
         evt.pull_biases_from_device();
 
         // Pull active helicity configurations if needed for optimising
@@ -509,7 +508,6 @@ void Generator::setup_and_optimise_event_unweighting()
         proc.update_iter_stats(batch_size, n_passed);
 
         evt.pull_weights_from_device();
-        evt.pull_me2_from_device();
         evt.pull_biases_from_device();
 
         for (int i {0}; i < batch_size; ++i) {
