@@ -89,7 +89,6 @@ void Hdf5_writer::initialise(const Process& proc,
   evt_cache.reserve(100);
   if (ptcl_output_enabled)
     ptcl_cache.reserve(100);
-  ctptcl_cache.reserve(100);
   if (random_numbers_output_enabled)
     random_numbers_cache.reserve(100);
 #endif
@@ -123,7 +122,6 @@ void Hdf5_writer::set_expected_n_nonzero_per_batch(double n_nonzero)
   batch_cache_size = int(std::max(1.0, 100 / n_nonzero));
   evt_cache.reserve(200);
   if (ptcl_output_enabled)            ptcl_cache.reserve(200);
-  ctptcl_cache.reserve(200);
   if (random_numbers_output_enabled)  random_numbers_cache.reserve(200);
 #else
   (void)n_nonzero;
@@ -298,22 +296,6 @@ void Hdf5_writer::write_header(const Process& proc,
         .createAttribute("properties", ptcl_data_keys);
   }
 
-  // Event phase space weight information
-  // This has to be enabled to be able to reweight events
-  const std::vector<std::string>& ctptcl_data_keys =
-      LHEH5::lhef_ctparticle_keys();
-  DataSetCreateProps ctptcl_props {};
-  ctptcl_props.add(Chunking(
-      {static_cast<size_t>(100 * n_ptcl_max), ctptcl_data_keys.size()}));
-
-  std::vector<size_t> ctptcl_data_dimensions_min {0, ctptcl_data_keys.size()};
-  std::vector<size_t> ctptcl_data_dimensions_max {DataSpace::UNLIMITED,
-                                                  ctptcl_data_keys.size()};
-  auto ctptcl_data_space {
-      DataSpace(ctptcl_data_dimensions_min, ctptcl_data_dimensions_max)};
-  file->createDataSet<double>("ctparticles", ctptcl_data_space, ctptcl_props)
-      .createAttribute("properties", ctptcl_data_keys);
-
   // Random numbers
   if (random_numbers_output_enabled) {
 
@@ -411,6 +393,8 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
           ew_alpha,
           evt.h.alpha_s(i),
           evt.h.w(i),
+          evt.h.me2(i),
+          evt.h.ps_w(i),
           });
 
       // fill particles information
@@ -457,12 +441,6 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
               2 * spin(ptcl_num)
               });
         }
-      }
-
-      // ct particle output
-      for (int p {0}; p < evt.n_ptcl(); ++p) {
-        double ps_weight = evt.h.ps_w(i);
-        ctptcl_cache.push_back({0., 0., 0., 0., 0., 0., 0., 0., ps_weight});
       }
 
       // fill random numbers
@@ -551,10 +529,12 @@ void Hdf5_writer::write_cache()
     return;
 
   auto evt_data_set {file->getDataSet("events")};
-  evt_data_set.resize({n_written_across_all_ranks + n_total, 10});
+  size_t n_evt_keys {LHEH5::lhef_event_keys().size() +
+                     LHEH5::lhef_weight_keys().size()};
+  evt_data_set.resize({n_written_across_all_ranks + n_total, n_evt_keys});
   const size_t absolute_evt_idx {n_written_across_all_ranks + relative_evt_idx};
   evt_data_set
-    .select({absolute_evt_idx, 0}, {n, 10})
+    .select({absolute_evt_idx, 0}, {n, n_evt_keys})
     .write(evt_cache, transfer_props);
 
   if (ptcl_output_enabled) {
@@ -565,13 +545,6 @@ void Hdf5_writer::write_cache()
         .select({absolute_evt_idx * n_ptcl_max, 0}, {n * n_ptcl_max, 13})
         .write(ptcl_cache, transfer_props);
   }
-
-  auto ctptcl_data_set {file->getDataSet("ctparticles")};
-  ctptcl_data_set.resize(
-      {(n_written_across_all_ranks + n_total) * n_ptcl_max, 9});
-  ctptcl_data_set
-      .select({absolute_evt_idx * n_ptcl_max, 0}, {n * n_ptcl_max, 9})
-      .write(ctptcl_cache, transfer_props);
 
   if (random_numbers_output_enabled) {
     auto r_data_set {file->getDataSet("randomNumbers")};
@@ -589,7 +562,6 @@ void Hdf5_writer::clear_cache()
 {
   evt_cache.clear();
   ptcl_cache.clear();
-  ctptcl_cache.clear();
   random_numbers_cache.clear();
   n_cached_batches = 0;
 }

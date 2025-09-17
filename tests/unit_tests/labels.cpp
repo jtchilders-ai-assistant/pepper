@@ -42,7 +42,7 @@ DOCTEST_TEST_CASE("Labels Event Keys") {
 
 DOCTEST_TEST_CASE("Labels Weight Keys") {
   const vector<string>& labels = lhef_weight_keys();
-  DOCTEST_CHECK(labels.size() == 1);
+  DOCTEST_CHECK(labels.size() == 3);
 }
 
 DOCTEST_TEST_CASE("Labels Particle Keys") {
