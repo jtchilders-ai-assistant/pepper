@@ -288,10 +288,6 @@ void t_channel_fill_momenta_and_weights_kernel(const event_data& evt,
   evt.x2(ii) = Kokkos::abs(-pm/2 / (e_cms / 2));
 
   evt.w(ii) *= weight;
-
-  // while the above weight keeps track of the cuts, the pure ps weights
-  // does not
-  // handling nans etc. is handled via the complete weight
   evt.ps_w(ii) = weight;
 }
 
