@@ -298,20 +298,22 @@ void Hdf5_writer::write_header(const Process& proc,
         .createAttribute("properties", ptcl_data_keys);
   }
 
-  // event phase space weight information
-  // this has to be enabled to be able to reweight events
-  const std::vector<std::string>& ctptcl_data_keys = LHEH5::lhef_ctparticle_keys();
+  // Event phase space weight information
+  // This has to be enabled to be able to reweight events
+  const std::vector<std::string>& ctptcl_data_keys =
+      LHEH5::lhef_ctparticle_keys();
   DataSetCreateProps ctptcl_props {};
-  ctptcl_props.add(Chunking({static_cast<size_t>(100 * n_ptcl_max), ctptcl_data_keys.size()}));
-  
+  ctptcl_props.add(Chunking(
+      {static_cast<size_t>(100 * n_ptcl_max), ctptcl_data_keys.size()}));
+
   std::vector<size_t> ctptcl_data_dimensions_min {0, ctptcl_data_keys.size()};
   std::vector<size_t> ctptcl_data_dimensions_max {DataSpace::UNLIMITED,
                                                   ctptcl_data_keys.size()};
   auto ctptcl_data_space {
       DataSpace(ctptcl_data_dimensions_min, ctptcl_data_dimensions_max)};
   file->createDataSet<double>("ctparticles", ctptcl_data_space, ctptcl_props)
-    .createAttribute("properties", ctptcl_data_keys);
-  
+      .createAttribute("properties", ctptcl_data_keys);
+
   // Random numbers
   if (random_numbers_output_enabled) {
 
@@ -459,11 +461,8 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
 
       // ct particle output
       for (int p {0}; p < evt.n_ptcl(); ++p) {
-	double ps_weight = evt.h.ps_w(i);
-	ctptcl_cache.push_back({
-	    0.,0.,0.,0.,0.,0.,0.,0.,
-	    ps_weight
-	  });
+        double ps_weight = evt.h.ps_w(i);
+        ctptcl_cache.push_back({0., 0., 0., 0., 0., 0., 0., 0., ps_weight});
       }
 
       // fill random numbers
@@ -569,11 +568,11 @@ void Hdf5_writer::write_cache()
 
   auto ctptcl_data_set {file->getDataSet("ctparticles")};
   ctptcl_data_set.resize(
-      {(n_written_across_all_ranks + n_total) * n_ptcl_max, 9});  
+      {(n_written_across_all_ranks + n_total) * n_ptcl_max, 9});
   ctptcl_data_set
-    .select({absolute_evt_idx * n_ptcl_max, 0}, {n * n_ptcl_max, 9})
-    .write(ctptcl_cache, transfer_props);
-  
+      .select({absolute_evt_idx * n_ptcl_max, 0}, {n * n_ptcl_max, 9})
+      .write(ctptcl_cache, transfer_props);
+
   if (random_numbers_output_enabled) {
     auto r_data_set {file->getDataSet("randomNumbers")};
     r_data_set.resize({n_written_across_all_ranks + n_total,

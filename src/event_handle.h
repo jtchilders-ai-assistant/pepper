@@ -214,7 +214,9 @@ public:
   }
   void push_random_numbers_to_device() {Kokkos::deep_copy(device._r,h._r);};
   void push_weights_to_device() {Kokkos::deep_copy(device.w,h.w);};
-  void push_phase_space_weights_to_device() {Kokkos::deep_copy(device.ps_w,h.ps_w);};
+  void push_phase_space_weights_to_device() {
+    Kokkos::deep_copy(device.ps_w,h.ps_w);
+  };
   void push_x12_to_device(){
     Kokkos::deep_copy(device.x1,h.x1);
     Kokkos::deep_copy(device.x2,h.x2);
