@@ -273,6 +273,7 @@ bool Event_reader::read_weights_if_available(Event_handle& evt) const
     evt.h.ps_w(i) = weights[eidx][0];
   }
   evt.push_weights_to_device();
+  evt.push_phase_space_weights_to_device();
   return true;
 #else
   (void)evt;
