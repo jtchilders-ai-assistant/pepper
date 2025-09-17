@@ -120,7 +120,7 @@ void Event_handle::pull_nonzero_events_from_device() {
   const auto& devdata = device;
   // shared counter that returns sum
   Kokkos::parallel_reduce("copy_nonzero_events_on_device",devdata.w.extent(0), KOKKOS_LAMBDA(const int& i, int& sum) {
-    if(devdata.w(i) != 0 && devdata.me2(i) != 0) {
+    if (devdata.w(i) != 0.0) {
       // non-zero index is same for all threads
       unsigned int idx = Kokkos::atomic_fetch_add(&counter(),1);
       if(idx<d_buffer_w.extent(0)) { // just a sanity check
