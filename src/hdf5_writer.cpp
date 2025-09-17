@@ -229,7 +229,7 @@ void Hdf5_writer::write_header(const Process& proc,
   proc_data[0][3] = xs.value;
   proc_data[0][4] = xs.error;
   if (unweighting_disabled) {
-    proc_data[0][5] = -1.0;
+    proc_data[0][5] = 1.0;
   }
   else {
     double w_max {0.0};
