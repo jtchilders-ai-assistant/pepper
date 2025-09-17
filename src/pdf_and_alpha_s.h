@@ -48,7 +48,7 @@ public:
   int lhapdf_id() const
   {
 #if LHAPDF_FOUND
-    if (!dummy_pdf_enabled)
+    if (gridpdf && !dummy_pdf_enabled)
       return gridpdf->lhapdfID();
 #endif
     return -1;
