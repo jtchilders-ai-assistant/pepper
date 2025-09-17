@@ -43,7 +43,7 @@ public:
   void set_fixed_mu2(double mu2);
   void update_couplings(Event_handle&, Process&) const;
   void update_pdf(Event_handle&, Process&) const;
-  void update_weights(Event_handle&, Process&) const;
+  void update_me2(Event_handle&, Process&) const;
 
   int lhapdf_id() const
   {
@@ -61,7 +61,7 @@ public:
   // Declare whether the PDF/AlphaS weight updates will happen on the device.
   // We expose this because Generator::evaluate_points is responsible for making
   // sure that the weights are on the host or on the device, as needed.
-  bool updates_weights_on_device() const;
+  bool updates_me2_on_device() const;
 
 private:
 

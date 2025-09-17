@@ -68,6 +68,7 @@ public:
   int n_negative() const;
   void reset_weights();
   void apply_weight_prefactor(double);
+  void apply_me2_prefactor(double);
   void multiply_weights_by_me2();
 
   void reset_momenta();

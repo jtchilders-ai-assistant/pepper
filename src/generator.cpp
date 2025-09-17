@@ -902,7 +902,6 @@ double Generator::me2(const std::vector<Pepper::Vec4>& p)
   if (n_passed != 0) {
     for (proc.reset(); proc.advance(evt, rng);) {
       scale_setter->fill_scales(evt);
-      pdf_and_alpha_s.update_weights(evt, proc);
       if (should_precalculate_all_external_states) {
         hel_conf.precalculate_all_external_states(evt);
       }
@@ -912,6 +911,7 @@ double Generator::me2(const std::vector<Pepper::Vec4>& p)
         }
         perform_colour_sum(evt, hel_conf);
       }
+      pdf_and_alpha_s.update_me2(evt, proc);
     }
   }
 
@@ -943,7 +943,6 @@ double Generator::me2(const std::vector<Pepper::Vec4>& p,
   if (n_passed != 0) {
     for (proc.reset(); proc.advance(evt, rng);) {
       scale_setter->fill_scales(evt);
-      pdf_and_alpha_s.update_weights(evt, proc);
       if (should_precalculate_all_external_states) {
         _hel_conf.precalculate_all_external_states(evt);
       }
@@ -958,6 +957,7 @@ double Generator::me2(const std::vector<Pepper::Vec4>& p,
         }
         perform_colour_sum(evt, _hel_conf);
       }
+      pdf_and_alpha_s.update_me2(evt, proc);
     }
   }
 
@@ -1007,7 +1007,6 @@ double Generator::me2(const std::vector<Pepper::Random_number_sets>& sets,
     proc.ps_generator().update_weights(evt);
     for (proc.reset(); proc.advance(evt, rng);) {
       scale_setter->fill_scales(evt);
-      pdf_and_alpha_s.update_weights(evt, proc);
       if (should_precalculate_all_external_states) {
         hel_conf.precalculate_all_external_states(evt);
       }
@@ -1017,8 +1016,8 @@ double Generator::me2(const std::vector<Pepper::Random_number_sets>& sets,
         }
         perform_colour_sum(evt, hel_conf);
       }
+      pdf_and_alpha_s.update_me2(evt, proc);
     }
-    evt.pull_me2_from_device();
   }
 
   evt.multiply_weights_by_me2();
@@ -1053,68 +1052,43 @@ void Generator::ensure_mc_targets_compatibility()
 void Generator::evaluate_points(Event_handle& _evt)
 {
   Kokkos::Profiling::pushRegion(__func__);
+
   Kokkos::Profiling::pushRegion("fill_scales");
   scale_setter->fill_scales(_evt);
   Kokkos::Profiling::popRegion();
 
-  Kokkos::Profiling::pushRegion("update_weights");
-
-  // before computing any new matrix elements we should reset the old ones
-  proc.reset_me2(_evt);
-
-
-  // We need to keep track of where the weights have been updated last, on
-  // device or on host, in the following, because both the phase-space weight
-  // and the pdf/alphas weights might either be host-only or not, depending on
-  // the compile-time configuration and the run-time settings.
-  // Note that we don't need to bother whether we actually have a host/device
-  // split or not here, because the pull/push functions will just do nothgin if
-  // there is only a host to begin with.
-  bool last_weight_update_on_device {true};
-
   if (!me2_only) {
-    // make sure the weights are where we need them to be
-    if (last_weight_update_on_device && proc.ps_generator().is_host_only()) {
+    Kokkos::Profiling::pushRegion("update_weights");
+
+    // Make sure the weights are where we need them to be
+    if (proc.ps_generator().is_host_only()) {
       _evt.pull_weights_from_device();
-      last_weight_update_on_device = false;
     }
-    // update phase-space weights
+
+    // Update phase-space weights
     Timer timer;
     proc.ps_generator().update_weights(_evt);
     const double duration {timer.elapsed()};
     phase_space_weights_duration += duration;
     phase_space_duration += duration;
-  }
 
-  // make sure the weights are where we need them to be
-  if (last_weight_update_on_device &&
-      !pdf_and_alpha_s.updates_weights_on_device()) {
-    _evt.pull_weights_from_device();
-    last_weight_update_on_device = false;
-  }
-  else if (!last_weight_update_on_device &&
-           pdf_and_alpha_s.updates_weights_on_device()) {
-    _evt.push_weights_to_device();
-    _evt.push_phase_space_weights_to_device();
-    last_weight_update_on_device = true;
-  }
+    // Make sure the weights are where we need them to be
+    if (proc.ps_generator().is_host_only()) {
+      _evt.push_weights_to_device();
+      _evt.push_phase_space_weights_to_device();
+    }
 
-  // update PDF and AlphaS weights
-  pdf_and_alpha_s.update_weights(_evt, proc);
-
-  // push back weights if they have been updated on the host last
-  if (!last_weight_update_on_device) {
-    _evt.push_weights_to_device();
-    _evt.push_phase_space_weights_to_device();
+    Kokkos::Profiling::popRegion();
   }
-
-  Kokkos::Profiling::popRegion();
 
   if (should_precalculate_all_external_states) {
     Kokkos::Profiling::pushRegion("precalculate_all_external_states");
     hel_conf.precalculate_all_external_states(_evt);
     Kokkos::Profiling::popRegion();
   }
+
+  // Before computing new matrix elements we reset the old ones.
+  proc.reset_me2(_evt);
 
   for (hel_conf.reset(_evt); hel_conf.advance(_evt, proc.helicity_mask());) {
 
@@ -1126,13 +1100,27 @@ void Generator::evaluate_points(Event_handle& _evt)
 
     perform_colour_sum(_evt, hel_conf);
   }
-  _evt.multiply_weights_by_me2();
   if (!me2_only &&
       (hel_conf.settings().treatment == Helicity_treatment::sampled)) {
     Kokkos::Profiling::pushRegion("update_helicity_weights");
     proc.update_helicity_weights(_evt);
     Kokkos::Profiling::popRegion();
   }
+
+  if (!pdf_and_alpha_s.updates_me2_on_device()) {
+    _evt.pull_weights_from_device();
+  }
+
+  // Update ME2 results with PDF and AlphaS weights
+  pdf_and_alpha_s.update_me2(_evt, proc);
+
+  if (!pdf_and_alpha_s.updates_me2_on_device()) {
+    _evt.push_weights_to_device();
+  }
+
+  // Multiply weights with ME2 results
+  _evt.multiply_weights_by_me2();
+
   Kokkos::Profiling::popRegion(); // end __func__
 }
 

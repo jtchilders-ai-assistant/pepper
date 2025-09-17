@@ -271,6 +271,14 @@ void Event_handle::apply_weight_prefactor(double fac)
   });
 }
 
+void Event_handle::apply_me2_prefactor(double fac)
+{
+  const auto& devdata = device;
+  Kokkos::parallel_for(
+      __func__, device.me2.extent(0),
+      KOKKOS_LAMBDA(const int& evt_idx) { devdata.me2(evt_idx) *= fac; });
+}
+
 void Event_handle::multiply_weights_by_me2()
 {
   const auto& devdata = device;
