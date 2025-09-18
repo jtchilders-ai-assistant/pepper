@@ -68,7 +68,7 @@ Hdf5_phase_space_reader::Hdf5_phase_space_reader(const Flavour_process& proc,
   particles_data.select(poffsets, pcounts).read(particles, transfer_props);
 }
 
-void Hdf5_phase_space_reader::fill_momenta_and_weights(Event_handle& evt) const
+void Hdf5_phase_space_reader::fill_momenta_and_phasespace_weights(Event_handle& evt) const
 {
   const int batch_size {evt.h.batch_size};
   for (int i {0}; i < batch_size; ++i) {

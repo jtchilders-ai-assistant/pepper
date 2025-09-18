@@ -33,8 +33,8 @@ public:
   double flux_factor() const { return _flux_factor; }
 
   // functions that must be overridden by derived classes
-  virtual void fill_momenta_and_weights(Event_handle&) const = 0;
-  virtual void update_weights(Event_handle&) const = 0;
+  virtual void fill_momenta_and_phasespace_weights(Event_handle&) const = 0;
+  virtual void update_phasespace_weights(Event_handle&) const = 0;
 
   // Optional optimisation function that can be overridden by derived classes.
   // The default implementation does nothing.

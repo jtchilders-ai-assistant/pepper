@@ -68,8 +68,11 @@ public:
   int n_negative() const;
   void reset_weights();
   void apply_weight_prefactor(double);
+  void reset_phasespace_weights();
+  void multiply_weights_by_phasespace_weights();
   void apply_me2_prefactor(double);
   void multiply_weights_by_me2();
+  void multiply_weights_by_phasespace_weights_and_me2();
 
   void reset_momenta();
 
@@ -85,6 +88,8 @@ public:
   }
 
   void debug_w(const int& evt) const;
+  void debug_ps_w(const int& evt) const;
+  void debug_me2(const int& evt) const;
   void debug_r(const int& evt) const;
   void debug_p(const int& evt) const;
   void debug_c(const int& evt) const;
@@ -269,6 +274,9 @@ public:
   };
   void push_particles_to_device() {
     Kokkos::deep_copy(device.ptcl,h.ptcl);
+  };
+  void push_me2_to_device() {
+    Kokkos::deep_copy(device.me2,h.me2);
   };
   void push_internal_particles_to_device() {
     Kokkos::deep_copy(device.ptcl,h.ptcl);

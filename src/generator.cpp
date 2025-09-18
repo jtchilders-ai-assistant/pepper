@@ -101,7 +101,7 @@ Generator::~Generator()
                     phase_space_duration);
   register_duration(
       {Task::Event_generation, Task::Phase_space, Task::Momenta_and_weights},
-      fill_momenta_and_weights_duration);
+      fill_momenta_and_phasespace_weights_duration);
   register_duration(
       {Task::Event_generation, Task::Phase_space, Task::Update_weights},
       phase_space_weights_duration);
@@ -250,14 +250,16 @@ void Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
 {
   Kokkos::Profiling::pushRegion(__func__);
   Timer timer;
-  proc.ps_generator().fill_momenta_and_weights(_evt);
-  fill_momenta_and_weights_duration += timer.elapsed();
+  if (proc.ps_generator().is_host_only()) {
+    _evt.pull_phase_space_weights_from_device();
+  }
+  proc.ps_generator().fill_momenta_and_phasespace_weights(_evt);
+  fill_momenta_and_phasespace_weights_duration += timer.elapsed();
   if (proc.ps_generator().is_host_only()) {
     // When Pairing pepper with a host-only PS generator, we need to push
     // the momenta and weights to the device for the remaining processing
     _evt.push_momenta_to_device();
     _evt.push_x12_to_device();
-    _evt.push_weights_to_device();
     _evt.push_phase_space_weights_to_device();
   }
   if (proc.ps_generator().requires_chili_outlier_filter()) {
@@ -265,8 +267,9 @@ void Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
   }
   cuts.fill(_evt);
   if (proc.ps_generator().allows_phase_space_biasing()) {
-    // Important that this happens only after the cuts have been evaluated
-    // to make sure that potential NaNs have been filtered out
+    // It is important that this happens only after the Chili outliers
+    // have been removed to make sure that potential NaNs
+    // have been filtered out.
     proc.ps_generator().bias_phase_space(_evt);
   }
   phase_space_duration += timer.elapsed();
@@ -377,6 +380,7 @@ void Generator::optimise_event_generation()
 
       for (proc.reset(); proc.advance(evt, rng);) {
         evt.reset_weights();
+        evt.reset_phasespace_weights();
         fill_momenta_and_apply_cuts(evt);
         int n_passed = evt.n_nonzero();
         // TODO: Add shortcut in case there are zero events that passed the cuts.
@@ -500,6 +504,7 @@ void Generator::setup_and_optimise_event_unweighting()
 
       for (proc.reset(); proc.advance(evt, rng);) {
         evt.reset_weights();
+        evt.reset_phasespace_weights();
         fill_momenta_and_apply_cuts(evt);
         int n_passed = evt.n_nonzero();
         if (n_passed != 0) {
@@ -733,9 +738,12 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
 
   for (proc.reset(); proc.advance(evt, rng);) {
 
-    // give the event reader a chance to set weights, otherwise reset them
-    if (!event_reader.read_weights_if_available(evt))
-      evt.reset_weights();
+    evt.reset_weights();
+
+    // Give the event reader a chance to set phasepace weights,
+    // otherwise reset them.
+    if (!event_reader.read_phasespace_weights_if_available(evt))
+      evt.reset_phasespace_weights();
 
     fill_momenta_and_apply_cuts(evt);
     n_passed = evt.n_nonzero();
@@ -867,7 +875,7 @@ Pepper::CVec4 Generator::external_state(int ptcl_idx, Helicity hel)
 std::vector<Pepper::Vec4> Generator::generate_momenta()
 {
   fill_random_numbers(evt);
-  proc.ps_generator().fill_momenta_and_weights(evt);
+  proc.ps_generator().fill_momenta_and_phasespace_weights(evt);
   return momenta();
 }
 
@@ -994,17 +1002,19 @@ double Generator::me2(const std::vector<Pepper::Random_number_sets>& sets,
   }
   evt.push_random_numbers_to_device();
 
+  evt.reset_weights();
+
   // map the random numbers to momenta and take
   // the corresponding phase-space weight into account
-  evt.reset_weights();
-  proc.ps_generator().fill_momenta_and_weights(evt);
+  evt.reset_phasespace_weights();
+  proc.ps_generator().fill_momenta_and_phasespace_weights(evt);
 
   // calculate the squared matrix element
   proc.reset_me2(evt);
   cuts.fill(evt);
   const int n_passed = evt.n_nonzero();
   if (n_passed != 0) {
-    proc.ps_generator().update_weights(evt);
+    proc.ps_generator().update_phasespace_weights(evt);
     for (proc.reset(); proc.advance(evt, rng);) {
       scale_setter->fill_scales(evt);
       if (should_precalculate_all_external_states) {
@@ -1020,7 +1030,7 @@ double Generator::me2(const std::vector<Pepper::Random_number_sets>& sets,
     }
   }
 
-  evt.multiply_weights_by_me2();
+  evt.multiply_weights_by_phasespace_weights_and_me2();
   evt.pull_weights_from_device();
   return evt.h.w(0);
 }
@@ -1057,26 +1067,32 @@ void Generator::evaluate_points(Event_handle& _evt)
   scale_setter->fill_scales(_evt);
   Kokkos::Profiling::popRegion();
 
+  // Host-only phasespace or PDF might need the weights to decide
+  // whether they process an event or not.
+  if ((!me2_only && proc.ps_generator().is_host_only()) ||
+      !pdf_and_alpha_s.updates_me2_on_device()) {
+    _evt.pull_weights_from_device();
+  }
+
+  // Update phase-space weights
   if (!me2_only) {
     Kokkos::Profiling::pushRegion("update_weights");
 
-    // Make sure the weights are where we need them to be
+    Timer timer;
+
     if (proc.ps_generator().is_host_only()) {
-      _evt.pull_weights_from_device();
+      _evt.pull_phase_space_weights_from_device();
     }
 
-    // Update phase-space weights
-    Timer timer;
-    proc.ps_generator().update_weights(_evt);
+    proc.ps_generator().update_phasespace_weights(_evt);
+
+    if (proc.ps_generator().is_host_only()) {
+      _evt.push_phase_space_weights_to_device();
+    }
+
     const double duration {timer.elapsed()};
     phase_space_weights_duration += duration;
     phase_space_duration += duration;
-
-    // Make sure the weights are where we need them to be
-    if (proc.ps_generator().is_host_only()) {
-      _evt.push_weights_to_device();
-      _evt.push_phase_space_weights_to_device();
-    }
 
     Kokkos::Profiling::popRegion();
   }
@@ -1108,18 +1124,18 @@ void Generator::evaluate_points(Event_handle& _evt)
   }
 
   if (!pdf_and_alpha_s.updates_me2_on_device()) {
-    _evt.pull_weights_from_device();
+    _evt.pull_me2_from_device();
   }
 
   // Update ME2 results with PDF and AlphaS weights
   pdf_and_alpha_s.update_me2(_evt, proc);
 
   if (!pdf_and_alpha_s.updates_me2_on_device()) {
-    _evt.push_weights_to_device();
+    _evt.push_me2_to_device();
   }
 
-  // Multiply weights with ME2 results
-  _evt.multiply_weights_by_me2();
+  // Multiply event weights with phasespace and ME2 results
+  _evt.multiply_weights_by_phasespace_weights_and_me2();
 
   Kokkos::Profiling::popRegion(); // end __func__
 }
@@ -1175,7 +1191,7 @@ void Generator::reset_diagnostics() const
   recursion_duration = 0.0;
   phase_space_duration = 0.0;
   evaluate_points_duration = 0.0;
-  fill_momenta_and_weights_duration = 0.0;
+  fill_momenta_and_phasespace_weights_duration = 0.0;
   phase_space_weights_duration = 0.0;
   bg.reset_diagnostics();
   cuts.reset_diagnostics();

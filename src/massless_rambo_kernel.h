@@ -94,7 +94,7 @@ void massless_rambo_update_weights_kernel(const event_data& evt, int i,
       static_cast<double>(factorial(n - 3) * factorial(n - 4))};
   const double Vn =
       pow(M_PI / 2., n - 3) * pow(w, 2 * (n - 2) - 4) / gamma_product * dlips;
-  evt.w(i) *= Vn;
+  evt.ps_w(i) *= Vn;
 }
 DEFINE_CUDA_KERNEL_NARGS_1(massless_rambo_update_weights_kernel, double, e_cms)
 

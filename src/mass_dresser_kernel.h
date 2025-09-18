@@ -102,7 +102,7 @@ mass_dresser_update_weights_kernel(const event_type& evt, int i,
   // orders of magnitude away from 1.0, and, even more importantly, not
   // dimensionless. It's unclear why it is missing in CPC 40 (1986). It is
   // included however in the implementation in Sherpa (`Rambo::MassiveWeight`).
-  evt.w(i) = evt.w(i) * (pow(ksum / data.e_cms, 2 * (evt.n_ptcl - 2) - 3) * kprod / k2sum * data.e_cms);
+  evt.ps_w(i) *= pow(ksum / data.e_cms, 2 * (evt.n_ptcl - 2) - 3) * kprod / k2sum * data.e_cms;
 
   // NOTE: Sherpa implements the calculation using exp(log(...)). Perhaps due
   // to numerical reasons, but we have not seen an issue with the above

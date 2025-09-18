@@ -159,7 +159,6 @@ void t_channel_fill_momenta_and_weights_kernel(const event_data& evt,
                                               const int& m_type,
                                               const sm_properties& smprops)
 {
-
   const int nin = 2;
   const int nout = evt.n_ptcl - nin;
 
@@ -287,8 +286,7 @@ void t_channel_fill_momenta_and_weights_kernel(const event_data& evt,
   evt.x1(ii) = Kokkos::abs(-pp / 2 / (e_cms / 2));
   evt.x2(ii) = Kokkos::abs(-pm/2 / (e_cms / 2));
 
-  evt.w(ii) *= weight;
-  evt.ps_w(ii) = weight;
+  evt.ps_w(ii) *= weight;
 }
 
 DEFINE_CUDA_KERNEL_NARGS_6(t_channel_fill_momenta_kernel, double, e_cms,

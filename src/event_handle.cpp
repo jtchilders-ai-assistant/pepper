@@ -271,6 +271,23 @@ void Event_handle::apply_weight_prefactor(double fac)
   });
 }
 
+void Event_handle::reset_phasespace_weights()
+{
+  const auto& devdata = device;
+  Kokkos::parallel_for(
+      __func__, device.ps_w.extent(0),
+      KOKKOS_LAMBDA(const int& evt_idx) { devdata.ps_w(evt_idx) = 1.0; });
+}
+
+void Event_handle::multiply_weights_by_phasespace_weights()
+{
+  const auto& devdata = device;
+  Kokkos::parallel_for(
+      __func__, device.w.extent(0), KOKKOS_LAMBDA(const int& evt_idx) {
+        devdata.w(evt_idx) *= devdata.ps_w(evt_idx);
+      });
+}
+
 void Event_handle::apply_me2_prefactor(double fac)
 {
   const auto& devdata = device;
@@ -285,6 +302,15 @@ void Event_handle::multiply_weights_by_me2()
   Kokkos::parallel_for(
       __func__, device.w.extent(0), KOKKOS_LAMBDA(const int& evt_idx) {
         devdata.w(evt_idx) *= devdata.me2(evt_idx);
+      });
+}
+
+void Event_handle::multiply_weights_by_phasespace_weights_and_me2()
+{
+  const auto& devdata = device;
+  Kokkos::parallel_for(
+      __func__, device.w.extent(0), KOKKOS_LAMBDA(const int& evt_idx) {
+        devdata.w(evt_idx) *= devdata.ps_w(evt_idx) * devdata.me2(evt_idx);
       });
 }
 
@@ -330,6 +356,20 @@ void Event_handle::debug_w(const int& evt) const
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
   DEBUG("Weight for evt ", evt + 1, "/", h.batch_size, " = ", h.w(evt));
+}
+
+void Event_handle::debug_ps_w(const int& evt) const
+{
+  if (Msg::verbosity < Msg::Verbosity::debug)
+    return;
+  DEBUG("Phasespace weight for evt ", evt + 1, "/", h.batch_size, " = ", h.ps_w(evt));
+}
+
+void Event_handle::debug_me2(const int& evt) const
+{
+  if (Msg::verbosity < Msg::Verbosity::debug)
+    return;
+  DEBUG("ME2 for evt ", evt + 1, "/", h.batch_size, " = ", h.me2(evt));
 }
 
 void Event_handle::debug_r(const int& evt) const

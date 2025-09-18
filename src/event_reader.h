@@ -40,11 +40,11 @@ public:
   const std::string& path() const { return _path; }
   bool has_input() const { return !_path.empty(); }
   bool has_random_numbers() const { return _has_random_numbers; }
-  bool has_weights() const { return _has_weights; }
+  bool has_phasespace_weights() const { return _has_phasespace_weights; }
 
   // try to read data and update event data; return false if the attempt fails
   bool read_random_numbers_if_available(Event_handle&) const;
-  bool read_weights_if_available(Event_handle&) const;
+  bool read_phasespace_weights_if_available(Event_handle&) const;
 
   size_t offset() const { return _offset; }
   void set_offset(size_t i) { _offset = i; }
@@ -52,7 +52,7 @@ public:
   long n_events_remaining() const
   {
 #if HDF5_FOUND
-    return static_cast<long>(weights.size() - _offset);
+    return static_cast<long>(phasespace_weights.size() - _offset);
 #else
     return 0;
 #endif
@@ -61,13 +61,13 @@ public:
 private:
   std::string _path;
   bool _has_random_numbers {false};
-  bool _has_weights {false};
+  bool _has_phasespace_weights {false};
   size_t _offset {0};
 #if HDF5_FOUND
   void validate_mc_targets(const MC_targets&, int batch_size) const;
   void validate_n_phase_space_random_numbers(int) const;
   void validate_proc(const Process&) const;
-  std::vector<std::vector<double>> random_numbers, weights;
+  std::vector<std::vector<double>> random_numbers, phasespace_weights;
   int n_random_numbers_per_event {0};
   int n_ptcl {0};
   std::vector<int> version {{2, 0, 0}};

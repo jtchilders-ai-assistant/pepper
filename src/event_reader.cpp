@@ -133,8 +133,8 @@ void Event_reader::initialise()
     Event_range w_range {range_for_dataset(w_data)};
     std::vector<size_t> w_offsets {w_range.begin, 0};
     std::vector<size_t> w_counts {w_range.n, 1};
-    w_data.select(w_offsets, w_counts).read(weights, transfer_props);
-    _has_weights = true;
+    w_data.select(w_offsets, w_counts).read(phasespace_weights, transfer_props);
+    _has_phasespace_weights = true;
   }
 
 #endif
@@ -183,12 +183,12 @@ void Event_reader::validate_mc_targets(const MC_targets& mc_targets,
           _path, "\" (", random_numbers.size(), ").");
     std::exit(1);
   }
-  if (!weights.empty() &&
-      n_events != weights.size()) {
+  if (!phasespace_weights.empty() &&
+      n_events != phasespace_weights.size()) {
     ERROR("The total number of events requested (", n_events,
           ") does not match the number of rows in the \"weights\" dataset"
           " in the event input file \"",
-          _path, "\" (", weights.size(), ").");
+          _path, "\" (", phasespace_weights.size(), ").");
     std::exit(1);
   }
 
@@ -258,18 +258,16 @@ bool Event_reader::read_random_numbers_if_available(Event_handle& evt) const
   return false;
 }
 
-bool Event_reader::read_weights_if_available(Event_handle& evt) const
+bool Event_reader::read_phasespace_weights_if_available(Event_handle& evt) const
 {
 #if HDF5_FOUND
-  if (!_has_weights)
+  if (!_has_phasespace_weights)
     return false;
   const int batch_size {evt.h.batch_size};
   for (int i {0}; i < batch_size; ++i) {
     const auto eidx {_offset + i};
-    evt.h.w(i) = weights[eidx][0];
-    evt.h.ps_w(i) = weights[eidx][0];
+    evt.h.ps_w(i) = phasespace_weights[eidx][0];
   }
-  evt.push_weights_to_device();
   evt.push_phase_space_weights_to_device();
   return true;
 #else
