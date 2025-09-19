@@ -101,7 +101,7 @@ Generator::~Generator()
                     phase_space_duration);
   register_duration(
       {Task::Event_generation, Task::Phase_space, Task::Momenta_and_weights},
-      fill_momenta_and_phasespace_weights_duration);
+      fill_momenta_and_phase_space_weights_duration);
   register_duration(
       {Task::Event_generation, Task::Phase_space, Task::Update_weights},
       phase_space_weights_duration);
@@ -253,8 +253,8 @@ void Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
   if (proc.ps_generator().is_host_only()) {
     _evt.pull_phase_space_weights_from_device();
   }
-  proc.ps_generator().fill_momenta_and_phasespace_weights(_evt);
-  fill_momenta_and_phasespace_weights_duration += timer.elapsed();
+  proc.ps_generator().fill_momenta_and_phase_space_weights(_evt);
+  fill_momenta_and_phase_space_weights_duration += timer.elapsed();
   if (proc.ps_generator().is_host_only()) {
     // When Pairing pepper with a host-only PS generator, we need to push
     // the momenta and weights to the device for the remaining processing
@@ -380,7 +380,7 @@ void Generator::optimise_event_generation()
 
       for (proc.reset(); proc.advance(evt, rng);) {
         evt.reset_weights();
-        evt.reset_phasespace_weights();
+        evt.reset_phase_space_weights();
         fill_momenta_and_apply_cuts(evt);
         int n_passed = evt.n_nonzero();
         // TODO: Add shortcut in case there are zero events that passed the cuts.
@@ -476,7 +476,7 @@ void Generator::setup_and_optimise_event_unweighting()
 
   // we want at least one batch for each subprocess in each iteration
   proc.enforce_minimum_selection_weight(
-      batch_size * proc.survey_data.phasespace_efficiency / n_nonzero_min);
+      batch_size * proc.survey_data.phase_space_efficiency / n_nonzero_min);
 
   // If the phase-space optimisation has not been run, there are no partial mean
   // absolute weights. These are required by the integrator to scale the weight
@@ -504,7 +504,7 @@ void Generator::setup_and_optimise_event_unweighting()
 
       for (proc.reset(); proc.advance(evt, rng);) {
         evt.reset_weights();
-        evt.reset_phasespace_weights();
+        evt.reset_phase_space_weights();
         fill_momenta_and_apply_cuts(evt);
         int n_passed = evt.n_nonzero();
         if (n_passed != 0) {
@@ -740,10 +740,10 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
 
     evt.reset_weights();
 
-    // Give the event reader a chance to set phasepace weights,
+    // Give the event reader a chance to set phase-space weights,
     // otherwise reset them.
-    if (!event_reader.read_phasespace_weights_if_available(evt))
-      evt.reset_phasespace_weights();
+    if (!event_reader.read_phase_space_weights_if_available(evt))
+      evt.reset_phase_space_weights();
 
     fill_momenta_and_apply_cuts(evt);
     n_passed = evt.n_nonzero();
@@ -875,7 +875,7 @@ Pepper::CVec4 Generator::external_state(int ptcl_idx, Helicity hel)
 std::vector<Pepper::Vec4> Generator::generate_momenta()
 {
   fill_random_numbers(evt);
-  proc.ps_generator().fill_momenta_and_phasespace_weights(evt);
+  proc.ps_generator().fill_momenta_and_phase_space_weights(evt);
   return momenta();
 }
 
@@ -1006,15 +1006,15 @@ double Generator::me2(const std::vector<Pepper::Random_number_sets>& sets,
 
   // map the random numbers to momenta and take
   // the corresponding phase-space weight into account
-  evt.reset_phasespace_weights();
-  proc.ps_generator().fill_momenta_and_phasespace_weights(evt);
+  evt.reset_phase_space_weights();
+  proc.ps_generator().fill_momenta_and_phase_space_weights(evt);
 
   // calculate the squared matrix element
   proc.reset_me2(evt);
   cuts.fill(evt);
   const int n_passed = evt.n_nonzero();
   if (n_passed != 0) {
-    proc.ps_generator().update_phasespace_weights(evt);
+    proc.ps_generator().update_phase_space_weights(evt);
     for (proc.reset(); proc.advance(evt, rng);) {
       scale_setter->fill_scales(evt);
       if (should_precalculate_all_external_states) {
@@ -1030,7 +1030,7 @@ double Generator::me2(const std::vector<Pepper::Random_number_sets>& sets,
     }
   }
 
-  evt.multiply_weights_by_phasespace_weights_and_me2();
+  evt.multiply_weights_by_phase_space_weights_and_me2();
   evt.pull_weights_from_device();
   return evt.h.w(0);
 }
@@ -1067,8 +1067,8 @@ void Generator::evaluate_points(Event_handle& _evt)
   scale_setter->fill_scales(_evt);
   Kokkos::Profiling::popRegion();
 
-  // Host-only phasespace or PDF might need the weights to decide
-  // whether they process an event or not.
+  // Host-only phase space or PDF evaluation might need the weights
+  // to decide whether they process an event or not.
   if ((!me2_only && proc.ps_generator().is_host_only()) ||
       !pdf_and_alpha_s.updates_me2_on_device()) {
     _evt.pull_weights_from_device();
@@ -1084,7 +1084,7 @@ void Generator::evaluate_points(Event_handle& _evt)
       _evt.pull_phase_space_weights_from_device();
     }
 
-    proc.ps_generator().update_phasespace_weights(_evt);
+    proc.ps_generator().update_phase_space_weights(_evt);
 
     if (proc.ps_generator().is_host_only()) {
       _evt.push_phase_space_weights_to_device();
@@ -1134,8 +1134,8 @@ void Generator::evaluate_points(Event_handle& _evt)
     _evt.push_me2_to_device();
   }
 
-  // Multiply event weights with phasespace and ME2 results
-  _evt.multiply_weights_by_phasespace_weights_and_me2();
+  // Multiply event weights with phase-space and ME2 results
+  _evt.multiply_weights_by_phase_space_weights_and_me2();
 
   Kokkos::Profiling::popRegion(); // end __func__
 }
@@ -1191,7 +1191,7 @@ void Generator::reset_diagnostics() const
   recursion_duration = 0.0;
   phase_space_duration = 0.0;
   evaluate_points_duration = 0.0;
-  fill_momenta_and_phasespace_weights_duration = 0.0;
+  fill_momenta_and_phase_space_weights_duration = 0.0;
   phase_space_weights_duration = 0.0;
   bg.reset_diagnostics();
   cuts.reset_diagnostics();

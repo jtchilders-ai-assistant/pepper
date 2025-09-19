@@ -33,8 +33,8 @@ public:
   double flux_factor() const { return _flux_factor; }
 
   // functions that must be overridden by derived classes
-  virtual void fill_momenta_and_phasespace_weights(Event_handle&) const = 0;
-  virtual void update_phasespace_weights(Event_handle&) const = 0;
+  virtual void fill_momenta_and_phase_space_weights(Event_handle&) const = 0;
+  virtual void update_phase_space_weights(Event_handle&) const = 0;
 
   // Optional optimisation function that can be overridden by derived classes.
   // The default implementation does nothing.
@@ -81,7 +81,7 @@ public:
   // The default returns false.
   virtual bool allows_phase_space_biasing() const { return false; }
 
-  // Optionally reset random number generator if the phasespace uses its own.
+  // Optionally reset random number generator if the phase space uses its own.
   // The default implementation does nothing.
   virtual void reset_rng() {}
 

@@ -218,7 +218,7 @@ void Chili::fill_momenta_and_weights(Event_data& evt) const
   }
 }
 
-void Chili::update_phasespace_weights(Event_handle& evt) const
+void Chili::update_phase_space_weights(Event_handle& evt) const
 {
   std::vector<chili::FourVector> point(n_ptcl);
 

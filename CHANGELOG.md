@@ -569,8 +569,8 @@ and parallel execution on CUDA devices using native CUDA bindings.
       example, this would be "ppzjj", which is then parsed and transformed
       to the correct Pepper filename before trying to read the file.
     - There is no longer a default process.
-- Change default of `phasespace.optimisation.n_steps` to 7 and
-  `phasespace.integration.n_nonzero_min` to 45000
+- Change default of `phase_space.optimisation.n_steps` to 7 and
+  `phase_space.integration.n_nonzero_min` to 45000
 - Use CMake's FetchContent method instead of git submodules to fetch external
   codes during the configuration (#36). This allows us to generate working tarballs.
 

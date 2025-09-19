@@ -68,11 +68,11 @@ public:
   int n_negative() const;
   void reset_weights();
   void apply_weight_prefactor(double);
-  void reset_phasespace_weights();
-  void multiply_weights_by_phasespace_weights();
+  void reset_phase_space_weights();
+  void multiply_weights_by_phase_space_weights();
   void apply_me2_prefactor(double);
   void multiply_weights_by_me2();
-  void multiply_weights_by_phasespace_weights_and_me2();
+  void multiply_weights_by_phase_space_weights_and_me2();
 
   void reset_momenta();
 

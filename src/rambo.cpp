@@ -33,21 +33,21 @@ Rambo::Rambo(const Flavour_process& proc, double _e_cms)
   }
 }
 
-void Rambo::fill_momenta_and_phasespace_weights(Event_handle& evt) const
+void Rambo::fill_momenta_and_phase_space_weights(Event_handle& evt) const
 {
   if (!fixed_momenta.empty()) {
     fill_fixed_momenta(evt);
   } else {
-    massless_rambo.fill_momenta_and_phasespace_weights(evt);
+    massless_rambo.fill_momenta_and_phase_space_weights(evt);
     if (is_massive_case)
       mass_dresser.transform_momenta(evt);
   }
   Kokkos::fence("Rambo::fill_momenta_and_weights");
 }
 
-void Rambo::update_phasespace_weights(Event_handle& evt) const
+void Rambo::update_phase_space_weights(Event_handle& evt) const
 {
-  massless_rambo.update_phasespace_weights(evt);
+  massless_rambo.update_phase_space_weights(evt);
   if (is_massive_case)
     mass_dresser.update_weights(evt);
 }
@@ -72,13 +72,13 @@ Massless_rambo::Massless_rambo(const Flavour_process& proc, double _e_cms)
 {
 }
 
-void Massless_rambo::fill_momenta_and_phasespace_weights(Event_handle& evt) const
+void Massless_rambo::fill_momenta_and_phase_space_weights(Event_handle& evt) const
 {
   const auto& _e_cms = e_cms;
   RUN_KERNEL(massless_rambo_fill_momenta_and_weights_kernel, evt, _e_cms);
 }
 
-void Massless_rambo::update_phasespace_weights(Event_handle& evt) const
+void Massless_rambo::update_phase_space_weights(Event_handle& evt) const
 {
   const auto& _e_cms = e_cms;
   RUN_KERNEL(massless_rambo_update_weights_kernel, evt, _e_cms);

@@ -227,7 +227,7 @@ Process::Process(Settings& s, const SM_parameters& sm)
         }
       }
 
-      // let the phasespace generator read in its cache (if any)
+      // Let the phase-space generator read in its cache (if any)
       for (int i {0}; i < _n_procs; ++i) {
         ps_generator(i).read_from_cache(procs[i].uid());
       }
@@ -413,7 +413,7 @@ void Process::stop_optimisation()
       }
     }
 
-    // let the phasespace generator write to its cache (if any)
+    // Let the phase-space generator write to its cache (if any)
     for (int i {0}; i < _n_procs; ++i) {
       ps_generator(i).write_to_cache(procs[i].uid());
     }
@@ -445,7 +445,7 @@ void Process::stop_integration()
     overall_efficiency += selection_weights[i] * mean_weight_i / survey_data.partial_max_weights[i];
   }
   survey_data.expected_efficiency =
-      survey_data.phasespace_efficiency * overall_efficiency;
+      survey_data.phase_space_efficiency * overall_efficiency;
 
   if (should_write_cached_results && Mpi::is_main_rank()) {
     fs::path unweighting_path {Paths::process_cache + "/event_unweighting"};

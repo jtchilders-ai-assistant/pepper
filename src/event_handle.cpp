@@ -271,7 +271,7 @@ void Event_handle::apply_weight_prefactor(double fac)
   });
 }
 
-void Event_handle::reset_phasespace_weights()
+void Event_handle::reset_phase_space_weights()
 {
   const auto& devdata = device;
   Kokkos::parallel_for(
@@ -279,7 +279,7 @@ void Event_handle::reset_phasespace_weights()
       KOKKOS_LAMBDA(const int& evt_idx) { devdata.ps_w(evt_idx) = 1.0; });
 }
 
-void Event_handle::multiply_weights_by_phasespace_weights()
+void Event_handle::multiply_weights_by_phase_space_weights()
 {
   const auto& devdata = device;
   Kokkos::parallel_for(
@@ -305,7 +305,7 @@ void Event_handle::multiply_weights_by_me2()
       });
 }
 
-void Event_handle::multiply_weights_by_phasespace_weights_and_me2()
+void Event_handle::multiply_weights_by_phase_space_weights_and_me2()
 {
   const auto& devdata = device;
   Kokkos::parallel_for(
