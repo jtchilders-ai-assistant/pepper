@@ -71,7 +71,7 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   Kokkos::deep_copy(d_ms,h_ms);
 }
 
-void T_channel::fill_momenta_and_phase_space_weights(Event_handle& evt) const
+void T_channel::fill_p_and_do_first_ps_w_update(Event_handle& evt) const
 {
   optimiser->map_random_numbers(evt);
   Kokkos::fence(__func__);
@@ -81,8 +81,8 @@ void T_channel::fill_momenta_and_phase_space_weights(Event_handle& evt) const
   const auto& _d_data = d_data;
   const auto& smprops = sm_properties::getInstance();
   const auto& _type = type;
-  RUN_KERNEL(t_channel_fill_momenta_and_weights_kernel, evt, _e_cms, _d_etmin, _d_ms, _d_data,
-             _type,smprops);
+  RUN_KERNEL(t_channel_fill_p_and_do_first_ps_w_update_kernel, evt, _e_cms,
+             _d_etmin, _d_ms, _d_data, _type, smprops);
 }
 
 void T_channel::add_training_data(Event_handle& evt)
@@ -95,7 +95,7 @@ void T_channel::optimise()
   optimiser->optimise();
 }
 
-void T_channel::update_phase_space_weights(Event_handle& evt) const
+void T_channel::do_second_ps_w_update(Event_handle& evt) const
 {
   Kokkos::Profiling::pushRegion("T_channel::update_weights");
   optimiser->fill_weights(evt);

@@ -51,8 +51,9 @@ Hdf5_phase_space_reader::Hdf5_phase_space_reader(const Flavour_process& proc,
     last_event = n_events_all_ranks - 1;
   const size_t n_events {last_event - first_event + 1};
 
-  // in the following, read all events (later we might only read a chunk every
-  // now and then, and move the logic to fill_momenta_and_weights accordingly)
+  // In the following, read all events (later we might only read a chunk every
+  // now and then, and move the logic
+  // to fill_p_and_do_first_ps_w_update accordingly).
 
   // read all events
   HighFive::DataSet events_data {file->getDataSet("events")};
@@ -68,7 +69,8 @@ Hdf5_phase_space_reader::Hdf5_phase_space_reader(const Flavour_process& proc,
   particles_data.select(poffsets, pcounts).read(particles, transfer_props);
 }
 
-void Hdf5_phase_space_reader::fill_momenta_and_phase_space_weights(Event_handle& evt) const
+void Hdf5_phase_space_reader::fill_p_and_do_first_ps_w_update(
+    Event_handle& evt) const
 {
   const int batch_size {evt.h.batch_size};
   for (int i {0}; i < batch_size; ++i) {

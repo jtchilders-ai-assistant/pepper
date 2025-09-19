@@ -87,8 +87,9 @@ void Event_reader::initialise()
                                 File::ReadOnly);
 #endif
 
-  // in the following, read all events (later we might only read a chunk every
-  // now and then, and move the logic to fill_momenta_and_weights accordingly)
+  // In the following, read all events (later we might only read a chunk every
+  // now and then, and move the logic
+  // to fill_p_and_do_first_ps_w_update accordingly).
 
   HighFive::DataSet version_dataset {file->getDataSet("version")};
   std::vector<int> version_data;

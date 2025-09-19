@@ -194,7 +194,7 @@ void Chili::report_run_statistics(const Flavour_process& proc)
   }
 }
 
-void Chili::fill_momenta_and_weights(Event_data& evt) const
+void Chili::fill_p_and_do_first_ps_w_update(Event_data& evt) const
 {
   const int batch_size {evt.host.batch_size};
   for (int i {0}; i < batch_size; ++i) {
@@ -218,7 +218,7 @@ void Chili::fill_momenta_and_weights(Event_data& evt) const
   }
 }
 
-void Chili::update_phase_space_weights(Event_handle& evt) const
+void Chili::do_second_ps_w_update(Event_handle& evt) const
 {
   std::vector<chili::FourVector> point(n_ptcl);
 

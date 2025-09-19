@@ -101,7 +101,7 @@ Generator::~Generator()
                     phase_space_duration);
   register_duration(
       {Task::Event_generation, Task::Phase_space, Task::Momenta_and_weights},
-      fill_momenta_and_phase_space_weights_duration);
+      fill_p_and_do_first_ps_w_update_duration);
   register_duration(
       {Task::Event_generation, Task::Phase_space, Task::Update_weights},
       phase_space_weights_duration);
@@ -253,7 +253,7 @@ void Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
   if (proc.ps_generator().is_host_only()) {
     _evt.pull_phase_space_weights_from_device();
   }
-  proc.ps_generator().fill_momenta_and_phase_space_weights(_evt);
+  proc.ps_generator().fill_p_and_do_first_ps_w_update(_evt);
   fill_momenta_and_phase_space_weights_duration += timer.elapsed();
   if (proc.ps_generator().is_host_only()) {
     // When Pairing pepper with a host-only PS generator, we need to push
@@ -875,7 +875,7 @@ Pepper::CVec4 Generator::external_state(int ptcl_idx, Helicity hel)
 std::vector<Pepper::Vec4> Generator::generate_momenta()
 {
   fill_random_numbers(evt);
-  proc.ps_generator().fill_momenta_and_phase_space_weights(evt);
+  proc.ps_generator().fill_p_and_do_first_ps_w_update(evt);
   return momenta();
 }
 
@@ -1007,14 +1007,14 @@ double Generator::me2(const std::vector<Pepper::Random_number_sets>& sets,
   // map the random numbers to momenta and take
   // the corresponding phase-space weight into account
   evt.reset_phase_space_weights();
-  proc.ps_generator().fill_momenta_and_phase_space_weights(evt);
+  proc.ps_generator().fill_p_and_do_first_ps_w_update(evt);
 
   // calculate the squared matrix element
   proc.reset_me2(evt);
   cuts.fill(evt);
   const int n_passed = evt.n_nonzero();
   if (n_passed != 0) {
-    proc.ps_generator().update_phase_space_weights(evt);
+    proc.ps_generator().do_second_ps_w_update(evt);
     for (proc.reset(); proc.advance(evt, rng);) {
       scale_setter->fill_scales(evt);
       if (should_precalculate_all_external_states) {
@@ -1084,7 +1084,7 @@ void Generator::evaluate_points(Event_handle& _evt)
       _evt.pull_phase_space_weights_from_device();
     }
 
-    proc.ps_generator().update_phase_space_weights(_evt);
+    proc.ps_generator().do_second_ps_w_update(_evt);
 
     if (proc.ps_generator().is_host_only()) {
       _evt.push_phase_space_weights_to_device();
@@ -1191,7 +1191,7 @@ void Generator::reset_diagnostics() const
   recursion_duration = 0.0;
   phase_space_duration = 0.0;
   evaluate_points_duration = 0.0;
-  fill_momenta_and_phase_space_weights_duration = 0.0;
+  fill_p_and_do_first_ps_w_update_duration = 0.0;
   phase_space_weights_duration = 0.0;
   bg.reset_diagnostics();
   cuts.reset_diagnostics();

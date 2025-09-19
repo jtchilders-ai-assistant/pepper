@@ -77,7 +77,7 @@ create_phase_space_generator(const Settings& s, const Flavour_process& proc)
 
 void Phase_space_generator::update_weights_and_train(Event_handle& evt)
 {
-  update_phase_space_weights(evt);
+  do_second_ps_w_update(evt);
 }
 
 void Phase_space_generator::optimise() {}
