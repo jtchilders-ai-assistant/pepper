@@ -254,7 +254,6 @@ void Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
     _evt.pull_phase_space_weights_from_device();
   }
   proc.ps_generator().fill_p_and_do_first_ps_w_update(_evt);
-  fill_momenta_and_phase_space_weights_duration += timer.elapsed();
   if (proc.ps_generator().is_host_only()) {
     // When Pairing pepper with a host-only PS generator, we need to push
     // the momenta and weights to the device for the remaining processing
@@ -262,6 +261,7 @@ void Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
     _evt.push_x12_to_device();
     _evt.push_phase_space_weights_to_device();
   }
+  fill_p_and_do_first_ps_w_update_duration += timer.elapsed();
   if (proc.ps_generator().requires_chili_outlier_filter()) {
     chili_outlier_filter.run(_evt);
   }
