@@ -75,7 +75,7 @@ void Hdf5_phase_space_reader::fill_p_and_do_first_ps_w_update(
   const int batch_size {evt.h.batch_size};
   for (int i {0}; i < batch_size; ++i) {
     const int eidx {i + n_events_read};
-    evt.h.w(i) = events[eidx][9];
+    evt.h.ps_w(i) *= events[eidx][11];
     for (int p {0}; p < evt.h.n_ptcl; ++p) {
       const int pidx {static_cast<int>(events[eidx][2] - events[0][2] + p)};
       const double prefac {(p < 2) ? -1.0 : 1.0};
