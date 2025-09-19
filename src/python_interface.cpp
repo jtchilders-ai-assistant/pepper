@@ -68,7 +68,7 @@ struct Pyper::Impl {
 
     // Generator settings
     validate_and_sync_particle_properties_with_pdf_info(settings);
-    gen = std::make_unique<Generator>(settings, sm);
+    gen = std::make_unique<Generator>(settings);
     gen->set_rng_enabled(false);
 
     Timing::register_duration(
@@ -175,7 +175,6 @@ struct Pyper::Impl {
   int* argc;
   char** argv {nullptr};
   Settings settings;
-  SM_parameters sm;
   std::unique_ptr<Generator> gen;
   Settings_reader settings_reader;
   MC_batch_generation_data batch_gen_data;

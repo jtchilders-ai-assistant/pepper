@@ -57,10 +57,8 @@ std::ostream& operator<<(std::ostream& os, Event_output_format f)
   }
 }
 
-std::unique_ptr<Event_writer> create_event_writer(const Settings& s,
-                                                  const SM_parameters& sm)
+std::unique_ptr<Event_writer> create_event_writer(const Settings& s)
 {
-  (void)sm;
   if (s.event_output_disabled)
     return nullptr;
   if (!s.event_output_path.empty()) {
@@ -71,7 +69,7 @@ std::unique_ptr<Event_writer> create_event_writer(const Settings& s,
     }
     if (format == Event_output_format::hdf5) {
 #if HDF5_FOUND
-      return std::make_unique<Hdf5_writer>(s.event_output_path, s, sm);
+      return std::make_unique<Hdf5_writer>(s.event_output_path, s);
 #else
       throw std::invalid_argument {
         "Can not write to `" + s.event_output_path +
@@ -80,7 +78,7 @@ std::unique_ptr<Event_writer> create_event_writer(const Settings& s,
     }
     if (format == Event_output_format::hepmc3) {
 #if HepMC3_FOUND
-      return std::make_unique<Hepmc3_writer>(s.event_output_path, s, sm);
+      return std::make_unique<Hepmc3_writer>(s.event_output_path, s);
 #else
       throw std::invalid_argument {
         "Can not write to `" + s.event_output_path +
@@ -89,7 +87,7 @@ std::unique_ptr<Event_writer> create_event_writer(const Settings& s,
     }
     if (format == Event_output_format::lhef) {
 #if HepMC3_FOUND
-      return std::make_unique<Lhef_writer>(s.event_output_path, s, sm);
+      return std::make_unique<Lhef_writer>(s.event_output_path, s);
 #else
       throw std::invalid_argument {
         "Can not write to `" + s.event_output_path +
@@ -104,8 +102,8 @@ std::unique_ptr<Event_writer> create_event_writer(const Settings& s,
   // worker nodes.
   if (!Mpi::has_workers()) {
     if (s.lhef_event_output_enabled)
-      return std::make_unique<Lhef_writer>(std::cout, s, sm);
-    return std::make_unique<Hepmc3_writer>(std::cout, s, sm);
+      return std::make_unique<Lhef_writer>(std::cout, s);
+    return std::make_unique<Hepmc3_writer>(std::cout, s);
   }
   VERBOSE("Disabling event output to cout"
           " since this is an MPI job with workers.");

@@ -33,6 +33,23 @@ PEPPER_SUPPRESS_WARNINGS_POP
 
 class Argument_parser;
 
+struct Model_parameter {
+  // QCD couplings etc
+  // TODO: move strong coupling etc here
+
+  // EW coupling etc
+  int ew_scheme {-1};
+  double alpha_em {-1};
+  double sin2_theta_w {-1};
+  double cos2_theta_w {-1};
+  double GF {-1};
+
+  // sm parameter
+  std::vector< std::pair<std::string, bool> > external_activations;
+  std::vector< std::pair<std::string, double> > external_masses;
+  std::vector< std::pair<std::string, double> > external_widths;
+};
+
 struct Phase_space_settings {
   struct Chili_settings {
     int n_s_channels {99};
@@ -154,6 +171,9 @@ struct Settings {
   // phase-space settings
   Phase_space_settings phase_space;
 
+  // Model settings
+  Model_parameter model_params;
+  
   // PDF settings
   bool pdf_disabled {false};
   std::string pdfset {"NNPDF30_nlo_as_0118"};

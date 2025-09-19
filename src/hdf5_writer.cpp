@@ -38,8 +38,7 @@ using Pepper::Helicity_treatment;
 using namespace Paths;
 using namespace HighFive;
 
-Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
-                         const SM_parameters& sm)
+Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s)
     : batch_size {s.batch_size},
       unweighting_disabled {s.unweighting_disabled},
       zero_weight_event_output_enabled {s.zero_weight_event_output_enabled},
@@ -47,9 +46,11 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
       leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
       random_numbers_output_enabled {s.random_numbers_output_enabled},
       hel_treatment {s.helicity_settings.treatment},
-      e_cms {s.e_cms},
-      ew_alpha {sm.ew.alpha()}
+      e_cms {s.e_cms}
 {
+  const auto& smprops = sm_properties::getInstance();
+  ew_alpha = smprops.halpha_em().real();
+  
   Timer timer;
 #if MPI_FOUND && H5_HAVE_PARALLEL
   INFO("Events will be written collectively in LHEH5 format to \"", filename, "\"");
@@ -68,6 +69,7 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
 void Hdf5_writer::initialise(const Process& proc,
                              const Pdf_and_alpha_s& pdf_and_alphas)
 {
+  (void) batch_size;
   Timer timer;
   Citations::register_citation("HDF5-based LHE storage (LHEH5) v2",
                                "Hoeche:2019rti,Bothmann:2023ozs");

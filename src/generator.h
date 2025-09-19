@@ -38,7 +38,6 @@ struct Vec4;
 
 struct MC_batch_generation_data;
 struct Settings;
-struct SM_parameters;
 
 /** \brief Monte-Carlo event generator class.
  *
@@ -48,7 +47,7 @@ struct SM_parameters;
  */
 class Generator {
 public:
-  Generator(Settings&, const SM_parameters&);
+  Generator(Settings&);
   ~Generator();
   void find_active_helicity_configurations();
   void optimise_event_generation();
@@ -108,7 +107,7 @@ public:
 
 private:
   // initialisation helpers
-  void initialise_event_output(const Settings&, const SM_parameters&);
+  void initialise_event_output(const Settings&);
 
   // warm-up helpers
   void print_integration_info(double elapsed_s) const;

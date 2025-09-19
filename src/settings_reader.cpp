@@ -468,6 +468,34 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
           else if (key == "random_numbers_output_enabled")
             s.random_numbers_output_enabled = stob(value);
         }
+	else if (section == "model") {
+	  // split string
+	  // c.f. https://stackoverflow.com/a/14266139
+	  const std::string delimiter {"."};
+	  const auto pos_delimiter {key.find(delimiter)};
+	  const std::string pid {key.substr(0, pos_delimiter)};
+	  const std::string param {key.substr(pos_delimiter+1,key.length())};
+	  
+	  if (key == "active")
+	    s.model_params.external_activations.push_back({pid, stob(value)});
+	  else if (key == "mass")
+	    s.model_params.external_masses.push_back({pid, std::stod(value)});
+	  else if (key == "width")
+	    s.model_params.external_widths.push_back({pid, std::stod(value)});
+	}
+	else if (section == "couplings") {
+	  // TODO: also add QCD coupling
+	  if (key == "ew_scheme")
+	    s.model_params.ew_scheme = std::stoi(value);
+	  else if (key == "alpha_em")
+	    s.model_params.alpha_em = std::stod(value);
+	  else if (key == "sin2_theta_w")
+	    s.model_params.sin2_theta_w = std::stod(value);
+	  else if (key == "cos2_theta_w")
+	    s.model_params.cos2_theta_w = std::stod(value);
+	  else if (key == "gf")
+	    s.model_params.GF = std::stod(value);
+	}
 
         else if (section == "pdf") {
           if (key == "set") {

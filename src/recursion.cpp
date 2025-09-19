@@ -19,19 +19,15 @@
 #include "recursion_kernel.h"
 #include "timing.h"
 #include "vec4.h"
+#include "sm.h"
 #include "Kokkos_Core.hpp"
 
 using Pepper::Helicity_treatment;
 
-BG_recursion::BG_recursion(int n_ptcl, const SM_parameters& sm)
-    : d_data(Kokkos::ViewAllocateWithoutInitializing("d_gb_data")),
-      h_data(Kokkos::create_mirror_view(d_data)),
-      active_neutral_gauge_boson {sm.ew.z_enabled ? PHOTON_AND_Z : PHOTON}
+BG_recursion::BG_recursion()
 {
-  detail::BG_recursion_data tmp {n_ptcl, sm.ew.g_right() / sm.ew.g(), sm.ew.g_left_1() / sm.ew.g(),
-        sm.ew.g_left_2() / sm.ew.g()};
-  h_data() = tmp;
-  Kokkos::deep_copy(d_data,h_data);
+  const auto& smprops = sm_properties::getInstance();
+  active_neutral_gauge_boson = {smprops.hactive_particle(Z) ? PHOTON_AND_Z : PHOTON};  
 }
 
 BG_recursion::~BG_recursion()
@@ -69,15 +65,14 @@ void BG_recursion::prepare(Event_handle& evt,
   
   const auto& _perm = perm.h_or_d();
   const auto& perm_size = perm.perm_size();
-  const auto& dd = d_data;
   const auto& smprops = sm_properties::getInstance();
-  RUN_KERNEL(prepare_momenta_kernel, evt, perm_idx, _perm, perm_size, dd);
+  RUN_KERNEL(prepare_momenta_kernel, evt, perm_idx, _perm, perm_size);
   Kokkos::fence("BG_recursion::prepare:prepare_momenta_kernel::fence");
   prepare_momenta_duration += timer.elapsed();
 
   timer.reset();
   RUN_KERNEL(prepare_currents_kernel, evt, perm_idx,
-             should_resolve_helicity, _perm, perm_size, dd, smprops);
+             should_resolve_helicity, _perm, perm_size, smprops);
   Kokkos::fence("BG_recursion::prepare:prepare_currents_kernel::fence");
   prepare_currents_duration += timer.elapsed();
   Kokkos::Profiling::popRegion();
@@ -87,12 +82,11 @@ void BG_recursion::reset_internal_currents(Event_handle& evt)
 {
   Kokkos::Profiling::pushRegion("BG_recursion::reset_internal_currents");
   Timer currents_timer;
-  const auto& dd = d_data;
-  RUN_KERNEL(reset_internal_currents_kernel, evt, dd);
+  RUN_KERNEL(reset_internal_currents_kernel, evt);
   reset_internal_currents_duration += currents_timer.elapsed();
 
   Timer ptcl_timer;
-  RUN_HELICITY_BLOCK_KERNEL(reset_internal_particles_kernel, evt, dd);
+  RUN_HELICITY_BLOCK_KERNEL(reset_internal_particles_kernel, evt);
   reset_internal_particle_information_duration += ptcl_timer.elapsed();
 
   Kokkos::fence("BG_recursion::reset_internal_currents");
@@ -106,12 +100,11 @@ void BG_recursion::reset_internal_currents(Event_handle& evt)
 void BG_recursion::perform(Event_handle& evt) const
 {
   Timer timer;
-  const auto& dd = d_data;
   const auto& smprops = sm_properties::getInstance();
   const auto& _min_row = min_row;
   const auto& _min_column = min_column;
   const auto& _active_neutral_gauge_boson = active_neutral_gauge_boson;
-  RUN_KERNEL(perform_kernel, evt, dd, _min_row, _min_column,
+  RUN_KERNEL(perform_kernel, evt, _min_row, _min_column,
              _active_neutral_gauge_boson,smprops);
   Kokkos::fence(__func__);
 
@@ -144,20 +137,16 @@ void BG_recursion::update_matrix_elements(
   const int final_idx {perm.get_final()};
   const Ptcl_num pb {evt.h.ptcl(final_idx)};
   const double perm_sign {perm.sign(qcd_perm_idx)};
-
+  const auto& smprops = sm_properties::getInstance();
   if (hel_conf.settings().cached_summing()) {
-    const auto& dd = d_data;
-    const auto& smprops = sm_properties::getInstance();
     RUN_KERNEL(update_matrix_element_with_cached_summing_kernel, evt,
-               qcd_perm_idx, perm_sign, final_idx, pb, dd, smprops);
+               qcd_perm_idx, perm_sign, final_idx, pb, smprops);
   }
   else {
     const bool should_resolve_helicity {hel_conf.settings().treatment ==
                                         Helicity_treatment::summed};
-    const auto& dd = d_data;
-    const auto& smprops = sm_properties::getInstance();
     RUN_KERNEL(update_matrix_element_kernel, evt, qcd_perm_idx, perm_sign,
-               final_idx, pb, should_resolve_helicity, dd, smprops);
+               final_idx, pb, should_resolve_helicity, smprops);
   }
 
   Kokkos::fence("BG_recursion::update_matrix_elements::fence");

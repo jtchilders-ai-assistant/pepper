@@ -40,13 +40,13 @@ enum class Hepmc3_particle_status {
 using namespace Paths;
 using namespace HepMC3;
 
-Hepmc3_writer::Hepmc3_writer(const std::string& _filepath, const Settings& s,
-                             const SM_parameters& sm)
+Hepmc3_writer::Hepmc3_writer(const std::string& _filepath, const Settings& s)
     : leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
       e_cms {s.e_cms},
-      ew_alpha {sm.ew.alpha()},
       filepath {path_with_rank_info(_filepath)}
 {
+  const auto& smprops = sm_properties::getInstance();
+  ew_alpha = smprops.halpha();
   INFO("Events will be written in the HepMC3 Asciiv3 format to \"",
        path_with_rank_pattern(_filepath), "\"");
 }

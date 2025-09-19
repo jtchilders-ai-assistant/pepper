@@ -21,7 +21,6 @@ class Pdf_and_alpha_s;
 class Process;
 struct MC_result;
 struct Settings;
-struct SM_parameters;
 
 enum class Event_output_format { none, debug, hepmc3, lhef, hdf5 };
 std::ostream& operator<<(std::ostream& os, Event_output_format);
@@ -69,7 +68,6 @@ public:
   virtual bool prints_random_number_information() const { return false; };
 };
 
-std::unique_ptr<Event_writer> create_event_writer(const Settings&,
-                                                  const SM_parameters&);
+std::unique_ptr<Event_writer> create_event_writer(const Settings&);
 
 #endif

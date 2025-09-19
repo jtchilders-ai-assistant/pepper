@@ -44,6 +44,11 @@ Settings me_settings()
   s.cuts.ll_m2_min = 0.0;
   s.cuts.ll_m2_max = std::numeric_limits<double>::infinity();
   s.fixed_alpha_s = 0.118;
+  
+  s.model_params.external_activations.push_back({"Z",true});
+  s.model_params.ew_scheme = 1;
+  s.model_params.alpha_em = 1.0 / 128.802223295;
+  
   return s;
 }
 
@@ -52,7 +57,7 @@ DOCTEST_TEST_CASE("gggg event")
   // Setup a generator for a single g g -> g g event.
   Settings s {me_settings()};
   s.process_specs = {"g g -> g g"};
-  Generator gen {s, sm};
+  Generator gen {s};
   gen.process_group().set_fixed_momenta(phase_space_points_n4[0]);
   MC_result mc_result = gen.generate_batches();
 
@@ -193,14 +198,16 @@ void print_footer()
 void check_points(
     const std::vector<std::vector<Vec4>>& phase_space_points,
     const std::map<std::string, std::vector<double>>& comparison_data,
-    const Settings& _s = me_settings(),
-    const SM_parameters& _sm = sm)
+    const Settings& _s = me_settings())
 {
+  auto& smprops = sm_properties::getInstance();
+  smprops.configure(_s);
+  
   std::cerr << std::scientific;
   for (const auto& proc_results_pair : comparison_data) {
     Settings s {_s};
     s.process_specs = split(proc_results_pair.first, ',');
-    Generator gen {s, _sm};
+    Generator gen {s};
     DOCTEST_REQUIRE_EQ(gen.process_group().n_procs(), 1);
     DOCTEST_REQUIRE_EQ(gen.process_group()[0].n_channels(), 1);
     for (size_t i {0}; i < phase_space_points.size(); i++) {
@@ -394,27 +401,27 @@ DOCTEST_TEST_CASE("Single massive QCD-only events")
 DOCTEST_TEST_CASE("Single massless single lepton-pair events (photon only)")
 {
   print_header("2->n processes incl. a single lepton pair attached via photon");
-
-  SM_parameters _sm {sm};
-  _sm.ew.z_enabled = false;
-  _sm.ew.set_alpha(1.0 / 128.802);
+  auto _s {me_settings()};
+  _s.model_params.external_activations.push_back({"Z",false});
+  _s.model_params.ew_scheme = 1;
+  _s.model_params.alpha_em = 1.0 / 128.802;
   const std::map<std::string, std::vector<double>> me2_results_comix_n4 {
       {"d db -> e- e+", {0.00044316572029024, 0.0004631050098032084}},
       {"e e+ -> d db", {0.00398849148261224, 0.004167945088228875}},
   };
-  check_points(phase_space_points_n4, me2_results_comix_n4, me_settings(), _sm);
+  check_points(phase_space_points_n4, me2_results_comix_n4, _s);
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n5 {
       {"d db -> e- e+ g", {1.385633557945832e-09, 1.758974070410129e-09}},
   };
-  check_points(phase_space_points_n5, me2_results_comix_n5, me_settings(), _sm);
+  check_points(phase_space_points_n5, me2_results_comix_n5, _s);
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n6 {
       {"d db -> e- e+ g g", {3.160124867059688e-13, 1.343997796598399e-15}},
       {"d db -> e- e+ u ub", {4.655824180348359e-15, 7.13058981175279e-17}},
       {"d db -> e- e+ d db", {5.97226572378023e-15, 1.2303830742716e-16}},
   };
-  check_points(phase_space_points_n6, me2_results_comix_n6, me_settings(), _sm);
+  check_points(phase_space_points_n6, me2_results_comix_n6, _s);
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n7 {
     {
@@ -423,7 +430,7 @@ DOCTEST_TEST_CASE("Single massless single lepton-pair events (photon only)")
       {"d db -> e- e+ g g g", {3.994469992907988e-19}},
     },
   };
-  check_points(phase_space_points_n7, me2_results_comix_n7, me_settings(), _sm);
+  check_points(phase_space_points_n7, me2_results_comix_n7, _s);
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n8 {
     {
@@ -434,7 +441,7 @@ DOCTEST_TEST_CASE("Single massless single lepton-pair events (photon only)")
       {"d db -> e- e+ g g g g"  , {6.231202380064498e-24}}
     },
   };
-  check_points(phase_space_points_n8, me2_results_comix_n8, me_settings(), _sm);
+  check_points(phase_space_points_n8, me2_results_comix_n8, _s);
 
   print_footer();
 }

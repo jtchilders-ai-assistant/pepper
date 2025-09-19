@@ -14,10 +14,237 @@
 #include <iostream>
 #include <iterator>
 #include <sstream>
-
+#include "settings.h"
 
 bool sm_properties::instanceFlag = false;
 sm_properties* sm_properties::single = NULL;
+
+void sm_properties::configure(const Settings& s)
+{
+  // configure model parameters based on settings input
+
+  // enable/disable particles
+  for (const auto& param : s.model_params.external_activations) {
+    // at the moment we can only disable the Z
+    // in the future, we might want to extend the logic
+    if (param.first == "z" || param.first == "Z")
+      set_active(Z, param.second);
+  }
+
+  // set particle masses and widths
+  // Note: this should be done before the couplings are read and updated,
+  // since, depending on the scheme, the EW masses are used to determine
+  // the EW couplings
+  for (const auto& param : s.model_params.external_masses)
+    set_mass(particle_from_string(param.first), param.second);
+
+  for (const auto& param : s.model_params.external_masses)
+    set_width(particle_from_string(param.first), param.second);
+
+  int ew_scheme {1};
+
+  // configure couplings
+  if (s.model_params.ew_scheme != -1)
+    ew_scheme = s.model_params.ew_scheme;
+  if (s.model_params.alpha_em != -1)
+    set_alpha_em(s.model_params.alpha_em);
+  if (s.model_params.sin2_theta_w != -1)
+    set_sin2_theta_w(s.model_params.sin2_theta_w);
+  if (s.model_params.cos2_theta_w != -1)
+    set_cos2_theta_w(s.model_params.cos2_theta_w);
+  if (s.model_params.GF != -1)
+    set_GF(s.model_params.GF);
+
+  if (ew_scheme == 1) {
+    // default scheme
+    const double _g = alpha_to_g(alpha_em().real());
+    const double sin2_theta_w = 0.23155;
+    const double cos2_theta_w = 1.0 - 0.23155;
+    const double _g_right = 1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
+    const double _g_left_1 = -1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
+    const double _g_left_2 = 1.0 / (sqrt(cos2_theta_w) * sqrt(sin2_theta_w)) * _g;
+    set_g_em(_g);
+    set_g_right(_g_right);
+    set_g_left_1(_g_left_1);
+    set_g_left_2(_g_left_2);
+
+    set_stripped_g_right(_g_right / _g);
+    set_stripped_g_left_1(_g_left_1 / _g);
+    set_stripped_g_left_2(_g_left_2 / _g);
+} else if (ew_scheme == 2) {
+    // complex mass scheme
+    const C _GF {GF()};
+    C muW2 {mass(W) * mass(W),
+            -width(W) * mass(W)};
+    C muZ2 {mass(Z) * mass(Z),
+            -width(Z) * mass(Z)};
+    const C cos2_theta_w = muW2 / muZ2;
+    const C sin2_theta_w = 1. - cos2_theta_w;
+
+    std::complex<double> temp = std::complex<double>(sqrt(2) * _GF / M_PI) *
+                                mass(W) * mass(W) *
+                                (1 - (mass(W) / mass(Z)) * (mass(W) / mass(Z)));
+    const auto zaemmz = temp.real();
+
+    const C _g = alpha_to_g(zaemmz);
+    const C _g_right = 1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
+    const C _g_left_1 = -1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
+    const C _g_left_2 = 1.0 / (sqrt(cos2_theta_w) * sqrt(sin2_theta_w)) * _g;
+    set_g_em(_g);
+    set_g_right(_g_right);
+    set_g_left_1(_g_left_1);
+    set_g_left_2(_g_left_2);
+
+    set_stripped_g_right(_g_right / _g);
+    set_stripped_g_left_1(_g_left_1 / _g);
+    set_stripped_g_left_2(_g_left_2 / _g);
+
+  } else {
+    std::cout << "Could not find EW Scheme " << ew_scheme << std::endl;
+  }
+}
+
+Kokkos::View<bool*> sm_properties::make_active_particles()
+{
+  Kokkos::View<bool*> active_ptcl(
+      Kokkos::ViewAllocateWithoutInitializing("active_ptcl"), LAST_PTCL + 1);
+  Kokkos::View<bool*, Kokkos::HostSpace> h_active_ptcl("h_active_ptcl", LAST_PTCL + 1);
+  for ( int i {0}; i<LAST_PTCL+1; ++i)
+    h_active_ptcl[i] = true;
+
+  Kokkos::deep_copy(active_ptcl, h_active_ptcl);
+  return active_ptcl;
+}
+
+Kokkos::View<double*> sm_properties::make_masses()
+{
+  Kokkos::View<double*> masses(
+      Kokkos::ViewAllocateWithoutInitializing("masses"), LAST_PTCL + 1);
+  Kokkos::View<double*, Kokkos::HostSpace> h_masses("h_masses", LAST_PTCL + 1);
+  h_masses[TOP_QUARK] = 173.21;
+  h_masses[Z] = 91.1876;
+  h_masses[W] = 80.385;
+  Kokkos::deep_copy(masses, h_masses);
+  return masses;
+}
+
+Kokkos::View<double*> sm_properties::make_widths()
+{
+  Kokkos::View<double*> widths(
+      Kokkos::ViewAllocateWithoutInitializing("widths"), LAST_PTCL + 1);
+  Kokkos::View<double*, Kokkos::HostSpace> h_widths("h_widths", LAST_PTCL + 1);
+  // NOTE: This choice for the top quark has been made for testing purposes,
+  // where top quarks appear as external states. Reconsider if this makes sense
+  // as a default.
+  h_widths[TOP_QUARK] = 0.0;
+  h_widths[Z] = 2.4952;
+  h_widths[W] = 2.085;
+  Kokkos::deep_copy(widths, h_widths);
+  return widths;
+}
+
+Kokkos::View<double*> sm_properties::make_charges()
+{
+  Kokkos::View<double*> charges(
+      Kokkos::ViewAllocateWithoutInitializing("charges"), LAST_PTCL + 1);
+  Kokkos::View<double*, Kokkos::HostSpace> h_charges("h_charges",
+                                                     LAST_PTCL + 1);
+  h_charges[DOWN_QUARK] = -1.0 / 3.0;
+  h_charges[UP_QUARK] = 2.0 / 3.0;
+  h_charges[STRANGE_QUARK] = -1.0 / 3.0;
+  h_charges[CHARM_QUARK] = 2.0 / 3.0;
+  h_charges[BOTTOM_QUARK] = -1.0 / 3.0;
+  h_charges[TOP_QUARK] = 2.0 / 3.0;
+  h_charges[ELECTRON] = -1.0;
+  h_charges[MUON] = -1.0;
+  h_charges[TAUON] = -1.0;
+  Kokkos::deep_copy(charges, h_charges);
+  return charges;
+}
+
+Kokkos::View<C*> sm_properties::make_ew_couplings()
+{
+  // TODO how many coupling to we actually need, probably only 4?
+  Kokkos::View<C*> couplings(
+      Kokkos::ViewAllocateWithoutInitializing("couplings"), LAST_PTCL + 1);
+  Kokkos::View<C*, Kokkos::HostSpace> h_couplings("h_couplings", LAST_PTCL + 1);
+
+  // this sets the default EW parameters
+  const C alpha_em {1.0 / 128.802223295};
+  const C g_em {sqrt(4.0 * M_PI * alpha_em)};
+  const C sin2_theta_w {0.23155};
+  const C cos2_theta_w {1.0 - 0.23155};
+
+  const C g_right {1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * g_em};
+  const C g_left_1 {-1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * g_em};
+  const C g_left_2 {1.0 / (sqrt(cos2_theta_w) * sqrt(sin2_theta_w)) * g_em};
+
+  h_couplings[0] = alpha_em;
+  h_couplings[1] = g_em;
+  h_couplings[2] = sin2_theta_w;
+  h_couplings[3] = cos2_theta_w;
+  h_couplings[4] = g_right;
+  h_couplings[5] = g_left_1;
+  h_couplings[6] = g_left_2;
+
+  h_couplings[7] = g_right / g_em;
+  h_couplings[8] = g_left_1 / g_em;
+  h_couplings[9] = g_left_2 / g_em;
+
+  Kokkos::deep_copy(couplings,h_couplings);
+  return couplings;
+}
+
+void EW_parameters::update_g() noexcept
+{
+  if (ew_scheme == 1) {
+    // default scheme
+    _g = alpha_to_g(_alpha);
+    sin2_theta_w = 0.23155;
+    cos2_theta_w = 1.0 - 0.23155;
+    _g_right = 1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
+    _g_left_1 = -1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
+    _g_left_2 = 1.0 / (sqrt(cos2_theta_w) * sqrt(sin2_theta_w)) * _g;
+  } else if (ew_scheme == 2) {
+    // complex mass scheme
+    const auto& smprops = sm_properties::getInstance();
+    _g = alpha_to_g(_alpha);
+    C muW2 {smprops.mass(W) * smprops.mass(W),
+            -smprops.width(W) * smprops.mass(W)};
+    C muZ2 {smprops.mass(Z) * smprops.mass(Z),
+            -smprops.width(Z) * smprops.mass(Z)};
+    cos2_theta_w = muW2 / muZ2;
+    sin2_theta_w = 1. - cos2_theta_w;
+    _g_right = 1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
+    _g_left_1 = -1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
+    _g_left_2 = 1.0 / (sqrt(cos2_theta_w) * sqrt(sin2_theta_w)) * _g;
+  } else {
+    std::cout << "Could not find EW Scheme " << ew_scheme << std::endl;
+  }
+}
+
+bool sm_properties::hactive_particle(Ptcl_num p) const
+{
+  return H_ACTIVE_PARTICLES[std::abs(p)];
+}
+double sm_properties::hmass(Ptcl_num p) const { return H_MASSES[std::abs(p)]; }
+double sm_properties::hwidth(Ptcl_num p) const { return H_WIDTHS[std::abs(p)]; }
+double sm_properties::hcharge(Ptcl_num p) const
+{
+  if (p < 0)
+    return -H_CHARGES[-p];
+  else
+    return H_CHARGES[p];
+}
+
+C sm_properties::halpha_em() const { return H_EW_COUPLINGS[0]; }
+C sm_properties::hg_em() const { return H_EW_COUPLINGS[1]; }
+C sm_properties::hsin2_theta_w() const { return H_EW_COUPLINGS[2]; }
+C sm_properties::hcos2_theta_w() const { return H_EW_COUPLINGS[3]; }
+C sm_properties::hg_right() const { return H_EW_COUPLINGS[4]; }
+C sm_properties::hg_left_1() const { return H_EW_COUPLINGS[5]; }
+C sm_properties::hg_left_2() const { return H_EW_COUPLINGS[6]; }
+
 
 Ptcl_num antiparticle(Ptcl_num p) noexcept
 {

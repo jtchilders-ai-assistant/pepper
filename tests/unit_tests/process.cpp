@@ -13,7 +13,7 @@ DOCTEST_TEST_CASE("generate from process file")
 {
   Settings s {settings};
   s.process_specs = {"ppee"};
-  Process proc {s, sm};
+  Process proc {s};
   DOCTEST_CHECK_EQ(proc.uid(), "z0j");
   DOCTEST_CHECK_EQ(proc.n_ptcl(), 4);
   DOCTEST_CHECK_EQ(proc.n_lepton_pairs(), 1);
@@ -29,7 +29,7 @@ DOCTEST_TEST_CASE("generate from process file (one additional jet)")
 {
   Settings s {settings};
   s.process_specs = {"ppeej"};
-  Process proc {s, sm};
+  Process proc {s};
   DOCTEST_CHECK_EQ(proc.uid(), "z1j");
   DOCTEST_CHECK_EQ(proc.n_ptcl(), 5);
   DOCTEST_CHECK_EQ(proc.n_lepton_pairs(), 1);
@@ -46,7 +46,7 @@ DOCTEST_TEST_CASE("check max. no. of quark pairs")
   Settings s {settings};
   s.n_max_quark_pairs = 2;
   s.process_specs = {"d u -> d u s sb", "d u -> g g d u", "d db -> g g g g"};
-  Process proc {s, sm};
+  Process proc {s};
   DOCTEST_CHECK_EQ(proc.n_procs(), 2);
 }
 
@@ -57,7 +57,7 @@ DOCTEST_TEST_CASE("set up with fixed helicities")
   s.process_specs = {"d u -> d u"};
   s.helicity_settings.treatment = Pepper::Helicity_treatment::fixed;
   s.helicity_settings.fixed_helicities = "+-+-";
-  Process proc {s, sm};
+  Process proc {s};
   // There is no need to optimise when the helicity configuration
   // is fixed.
   DOCTEST_CHECK(proc.has_optimised_active_helicities());

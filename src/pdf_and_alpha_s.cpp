@@ -38,10 +38,11 @@ void validate_and_sync_particle_properties_with_pdf_info(const Settings& s)
 #if LHAPDF_FOUND
   INFO("PDF: ", s.pdfset, "/", s.pdfmember);
   LHAPDF::PDFInfo pdfinfo {s.pdfset, s.pdfmember};
-  if (pdfinfo.has_key("MTop"))
-    sm_properties::getInstance().set_mass(TOP_QUARK, pdfinfo.get_entry_as<double>("MTop"));
-  if (pdfinfo.has_key("MZ"))
-    sm_properties::getInstance().set_mass(Z, pdfinfo.get_entry_as<double>("MZ"));
+  // TODO: how should this be handled?
+  // if (pdfinfo.has_key("MTop"))
+  //   sm_properties::getInstance().set_mass(TOP_QUARK, pdfinfo.get_entry_as<double>("MTop"));
+  // if (pdfinfo.has_key("MZ"))
+  //   sm_properties::getInstance().set_mass(Z, pdfinfo.get_entry_as<double>("MZ"));
   if (pdfinfo.has_key("NumFlavors")) {
     const int n_flav {pdfinfo.get_entry_as<int>("NumFlavors")};
     if (n_flav != 5) {
@@ -66,13 +67,15 @@ void validate_and_sync_particle_properties_with_pdf_info(const Settings& s)
 #endif
 }
 
-Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
-    : g_em {sm.ew.g()},
-      fixed_alpha_s {s.fixed_alpha_s},
+Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s)
+    :  fixed_alpha_s {s.fixed_alpha_s},
       _pdf_enabled {!s.pdf_disabled && !s.me2_only},
       should_count_number_of_negative_pdf_products {s.diagnostics &
                                                     Diagnostic::negative_events}
 {
+  // TODO: is it correct to assume that the g_em is a real number?
+  const auto& smprops = sm_properties::getInstance();
+  g_em = smprops.hg_em().real();
   if (!_pdf_enabled && fixed_alpha_s != -1.0) {
     INFO("PDF: disabled");
     return;
