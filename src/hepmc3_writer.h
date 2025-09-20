@@ -27,7 +27,7 @@
 class Hepmc3_writer : public Event_writer {
 
 public:
-  Hepmc3_writer(const std::string& filepath, const Settings&)
+  Hepmc3_writer(const std::string& filepath, const Settings&);
   Hepmc3_writer(std::ostream&, const Settings&);
 
   Event_output_format format() const override
