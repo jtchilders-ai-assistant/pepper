@@ -120,7 +120,7 @@ struct sm_properties {
   Kokkos::View<double*,array_type,device_space> WIDTHS;
   Kokkos::View<double*,array_type,device_space> CHARGES;
   Kokkos::View<C*,array_type,device_space> EW_COUPLINGS;
-  Kokkos::View<bool*,array_type,device_space> H_ACTIVE_PARTICLES;
+  Kokkos::View<bool*,array_type,host_space> H_ACTIVE_PARTICLES;
   Kokkos::View<double*,array_type,host_space> H_MASSES;
   Kokkos::View<double*,array_type,host_space> H_WIDTHS;
   Kokkos::View<double*,array_type,host_space> H_CHARGES;
