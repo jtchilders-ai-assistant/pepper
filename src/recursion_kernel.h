@@ -20,11 +20,10 @@
 #include "recursion.h"
 #include "sm.h"
 
-template<typename Permutations_t,typename event_data>
+template <typename Permutations_t, typename event_data>
 KOKKOS_INLINE_FUNCTION void
 prepare_momenta_kernel(const event_data& evt, int i, int perm_idx,
-                       const Permutations_t& perm,
-                       const int& perm_size)
+                       const Permutations_t& perm, const int& perm_size)
 {
   if (evt.w(i) == 0.0)
     return;
@@ -55,10 +54,9 @@ prepare_momenta_kernel(const event_data& evt, int i, int perm_idx,
   }
 }
 DEFINE_CUDA_KERNEL_NARGS_3(prepare_momenta_kernel, int, perm_idx,
-                           const Permutations_t&, perm,
-                           const int&, perm_size)
+                           const Permutations_t&, perm, const int&, perm_size)
 
-template<typename Permutations_t,typename event_data>
+template<typename Permutations_t, typename event_data>
 KOKKOS_INLINE_FUNCTION void
 prepare_currents_kernel(const event_data& evt, const int& i,const int& perm_idx,
                         const bool& should_resolve_helicity,
@@ -107,13 +105,14 @@ prepare_currents_kernel(const event_data& evt, const int& i,const int& perm_idx,
     }
   }
 }
-
 DEFINE_CUDA_KERNEL_NARGS_5(prepare_currents_kernel, const int&, perm_idx,
-                           const bool&, should_resolve_helicity, const Permutations_t&,
-                           perm, const int&, perm_size, const sm_properties&, smprops)
+                           const bool&, should_resolve_helicity,
+                           const Permutations_t&, perm, const int&, perm_size,
+                           const sm_properties&, smprops)
 
-template<typename event_data>
-KOKKOS_INLINE_FUNCTION void reset_internal_currents_kernel(const event_data& evt, const int& i)
+template <typename event_data>
+KOKKOS_INLINE_FUNCTION void
+reset_internal_currents_kernel(const event_data& evt, const int& i)
 {
   if (evt.w(i) == 0.0)
     return;
@@ -127,9 +126,9 @@ KOKKOS_INLINE_FUNCTION void reset_internal_currents_kernel(const event_data& evt
 }
 DEFINE_CUDA_KERNEL_NARGS_0(reset_internal_currents_kernel)
 
-
-template<typename event_data>
-KOKKOS_INLINE_FUNCTION void reset_internal_particles_kernel(const event_data& evt,const int& b)
+template <typename event_data>
+KOKKOS_INLINE_FUNCTION void
+reset_internal_particles_kernel(const event_data& evt, const int& b)
 {
   constexpr auto _NO_PTCL = NO_PTCL;
   for (int to {evt.n_ptcl - 1}; to < evt.n_ptcl * (evt.n_ptcl - 1) / 2; ++to) {
@@ -160,9 +159,8 @@ KOKKOS_INLINE_FUNCTION void reset_internal_currents_kernel(const event_data& evt
     }
   }
 }
-DEFINE_CUDA_KERNEL_NARGS_2(reset_internal_currents_kernel,
-                           int, min_row, int, min_column)
-  
+DEFINE_CUDA_KERNEL_NARGS_2(reset_internal_currents_kernel, int, min_row, int,
+                           min_column)
 
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION void reset_internal_particles_kernel(const event_data& evt, const int& b,
@@ -178,8 +176,7 @@ KOKKOS_INLINE_FUNCTION void reset_internal_particles_kernel(const event_data& ev
     }
   }
 }
-DEFINE_CUDA_KERNEL_NARGS_2(reset_internal_particles_kernel,
-                           int, min_row, int,
+DEFINE_CUDA_KERNEL_NARGS_2(reset_internal_particles_kernel, int, min_row, int,
                            min_column)
 
 template<typename event_data>
@@ -689,8 +686,7 @@ KOKKOS_INLINE_FUNCTION void update_matrix_element_with_cached_summing_kernel(
 }
 DEFINE_CUDA_KERNEL_NARGS_5(update_matrix_element_with_cached_summing_kernel,
                            int, qcd_perm_idx, double, perm_sign, int, final_idx,
-                           Ptcl_num, pb,
-                           const sm_properties&, smprops)
+                           Ptcl_num, pb, const sm_properties&, smprops)
 
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION void evaluate_fzf_vertex(const event_data& evt, int i,
@@ -709,8 +705,8 @@ KOKKOS_INLINE_FUNCTION void evaluate_fzf_vertex(const event_data& evt, int i,
   else {
     // left-handed current
     const double weak_isospin {p_charge < 0 ? -0.5 : 0.5};
-    coupling = C(0,1) * (p_charge * smprops.stripped_g_left_1() +
-			 weak_isospin * smprops.stripped_g_left_2());
+    coupling = C(0, 1) * (p_charge * smprops.stripped_g_left_1() +
+                          weak_isospin * smprops.stripped_g_left_2());
   }
   evaluate_fzf_vertex_kernel(evt, i, i1, i2, i3, p, coupling);
 }
@@ -777,10 +773,10 @@ KOKKOS_INLINE_FUNCTION void evaluate_fvf_vertex(const event_data& evt, int i, in
   }
 }
 
-template<typename event_data>
+template <typename event_data>
 KOKKOS_INLINE_FUNCTION void evaluate_ffz_vertex(const event_data& evt, int i,
-						int i1, int i2, int i3,
-						const sm_properties& smprops)
+                                                int i1, int i2, int i3,
+                                                const sm_properties& smprops)
 { 
   constexpr auto _NO_PTCL = NO_PTCL;
   const int block {i / HELICITY_BLOCK_SIZE};
@@ -947,6 +943,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_propagator(const event_data& evt, int i,
     }
   }
 }
+
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION void perform_kernel(const event_data& evt, const int& i,
                            const int& min_row,
@@ -989,8 +986,8 @@ KOKKOS_INLINE_FUNCTION void perform_kernel(const event_data& evt, const int& i,
     }
   }
 }
-DEFINE_CUDA_KERNEL_NARGS_4(perform_kernel, int,
-                           min_row, int, min_column, Ptcl_num, active_neutral_gauge_boson,
+DEFINE_CUDA_KERNEL_NARGS_4(perform_kernel, int, min_row, int, min_column,
+                           Ptcl_num, active_neutral_gauge_boson,
                            const sm_properties&, smprops)
 
 #endif

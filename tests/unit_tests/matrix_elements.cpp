@@ -44,11 +44,9 @@ Settings me_settings()
   s.cuts.ll_m2_min = 0.0;
   s.cuts.ll_m2_max = std::numeric_limits<double>::infinity();
   s.fixed_alpha_s = 0.118;
-  
   s.model_params.external_activations.push_back({"Z",true});
   s.model_params.ew_scheme = 1;
   s.model_params.alpha_em = 1.0 / 128.802223295;
-  
   return s;
 }
 
@@ -200,8 +198,7 @@ void check_points(
     const std::map<std::string, std::vector<double>>& comparison_data,
     const Settings& _s = me_settings())
 {
-  auto& smprops = sm_properties::getInstance();
-  smprops.configure(_s);
+  sm_properties::getInstance().configure(_s);
   
   std::cerr << std::scientific;
   for (const auto& proc_results_pair : comparison_data) {
@@ -401,10 +398,12 @@ DOCTEST_TEST_CASE("Single massive QCD-only events")
 DOCTEST_TEST_CASE("Single massless single lepton-pair events (photon only)")
 {
   print_header("2->n processes incl. a single lepton pair attached via photon");
-  auto _s {me_settings()};
-  _s.model_params.external_activations.push_back({"Z",false});
+
+  Settings _s {me_settings()};
+  _s.model_params.external_activations.push_back({"Z", false});
   _s.model_params.ew_scheme = 1;
   _s.model_params.alpha_em = 1.0 / 128.802;
+
   const std::map<std::string, std::vector<double>> me2_results_comix_n4 {
       {"d db -> e- e+", {0.00044316572029024, 0.0004631050098032084}},
       {"e e+ -> d db", {0.00398849148261224, 0.004167945088228875}},

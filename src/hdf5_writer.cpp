@@ -46,11 +46,9 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s)
       leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
       random_numbers_output_enabled {s.random_numbers_output_enabled},
       hel_treatment {s.helicity_settings.treatment},
-      e_cms {s.e_cms}
+      e_cms {s.e_cms},
+      ew_alpha {sm_properties::getInstance().halpha_em().real()}
 {
-  const auto& smprops = sm_properties::getInstance();
-  ew_alpha = smprops.halpha_em().real();
-  
   Timer timer;
 #if MPI_FOUND && H5_HAVE_PARALLEL
   INFO("Events will be written collectively in LHEH5 format to \"", filename, "\"");
@@ -69,7 +67,6 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s)
 void Hdf5_writer::initialise(const Process& proc,
                              const Pdf_and_alpha_s& pdf_and_alphas)
 {
-  (void) batch_size;
   Timer timer;
   Citations::register_citation("HDF5-based LHE storage (LHEH5) v2",
                                "Hoeche:2019rti,Bothmann:2023ozs");
@@ -87,6 +84,7 @@ void Hdf5_writer::initialise(const Process& proc,
 #if MPI_FOUND && H5_HAVE_PARALLEL
   set_expected_n_nonzero_per_batch(batch_size);
 #else
+  (void)batch_size;
   event_cache_size = 100;
   evt_cache.reserve(100);
   if (ptcl_output_enabled)

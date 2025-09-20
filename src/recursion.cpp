@@ -17,17 +17,18 @@
 #include "permutations.h"
 #include "print.h"
 #include "recursion_kernel.h"
+#include "sm.h"
 #include "timing.h"
 #include "vec4.h"
-#include "sm.h"
 #include "Kokkos_Core.hpp"
 
 using Pepper::Helicity_treatment;
 
 BG_recursion::BG_recursion()
+    : active_neutral_gauge_boson {
+          sm_properties::getInstance().hactive_particle(Z) ? PHOTON_AND_Z
+                                                           : PHOTON}
 {
-  const auto& smprops = sm_properties::getInstance();
-  active_neutral_gauge_boson = {smprops.hactive_particle(Z) ? PHOTON_AND_Z : PHOTON};  
 }
 
 BG_recursion::~BG_recursion()
@@ -65,14 +66,14 @@ void BG_recursion::prepare(Event_handle& evt,
   
   const auto& _perm = perm.h_or_d();
   const auto& perm_size = perm.perm_size();
-  const auto& smprops = sm_properties::getInstance();
   RUN_KERNEL(prepare_momenta_kernel, evt, perm_idx, _perm, perm_size);
   Kokkos::fence("BG_recursion::prepare:prepare_momenta_kernel::fence");
   prepare_momenta_duration += timer.elapsed();
 
   timer.reset();
-  RUN_KERNEL(prepare_currents_kernel, evt, perm_idx,
-             should_resolve_helicity, _perm, perm_size, smprops);
+  const auto& smprops = sm_properties::getInstance();
+  RUN_KERNEL(prepare_currents_kernel, evt, perm_idx, should_resolve_helicity,
+             _perm, perm_size, smprops);
   Kokkos::fence("BG_recursion::prepare:prepare_currents_kernel::fence");
   prepare_currents_duration += timer.elapsed();
   Kokkos::Profiling::popRegion();
@@ -105,7 +106,7 @@ void BG_recursion::perform(Event_handle& evt) const
   const auto& _min_column = min_column;
   const auto& _active_neutral_gauge_boson = active_neutral_gauge_boson;
   RUN_KERNEL(perform_kernel, evt, _min_row, _min_column,
-             _active_neutral_gauge_boson,smprops);
+             _active_neutral_gauge_boson, smprops);
   Kokkos::fence(__func__);
 
   perform_duration += timer.elapsed();

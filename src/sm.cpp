@@ -8,13 +8,13 @@
 
 #include "sm.h"
 
+#include "settings.h"
 #include "utilities.h"
 
 #include <algorithm>
 #include <iostream>
 #include <iterator>
 #include <sstream>
-#include "settings.h"
 
 bool sm_properties::instanceFlag = false;
 sm_properties* sm_properties::single = NULL;
@@ -32,7 +32,7 @@ void sm_properties::configure(const Settings& s)
   }
 
   // set particle masses and widths
-  // Note: this should be done before the couplings are read and updated,
+  // NOTE: this should be done before the couplings are read and updated,
   // since, depending on the scheme, the EW masses are used to determine
   // the EW couplings
   for (const auto& param : s.model_params.external_masses)
@@ -111,7 +111,6 @@ Kokkos::View<bool*> sm_properties::make_active_particles()
   Kokkos::View<bool*, Kokkos::HostSpace> h_active_ptcl("h_active_ptcl", LAST_PTCL + 1);
   for ( int i {0}; i<LAST_PTCL+1; ++i)
     h_active_ptcl[i] = true;
-
   Kokkos::deep_copy(active_ptcl, h_active_ptcl);
   return active_ptcl;
 }
@@ -193,34 +192,6 @@ Kokkos::View<C*> sm_properties::make_ew_couplings()
 
   Kokkos::deep_copy(couplings,h_couplings);
   return couplings;
-}
-
-void EW_parameters::update_g() noexcept
-{
-  if (ew_scheme == 1) {
-    // default scheme
-    _g = alpha_to_g(_alpha);
-    sin2_theta_w = 0.23155;
-    cos2_theta_w = 1.0 - 0.23155;
-    _g_right = 1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
-    _g_left_1 = -1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
-    _g_left_2 = 1.0 / (sqrt(cos2_theta_w) * sqrt(sin2_theta_w)) * _g;
-  } else if (ew_scheme == 2) {
-    // complex mass scheme
-    const auto& smprops = sm_properties::getInstance();
-    _g = alpha_to_g(_alpha);
-    C muW2 {smprops.mass(W) * smprops.mass(W),
-            -smprops.width(W) * smprops.mass(W)};
-    C muZ2 {smprops.mass(Z) * smprops.mass(Z),
-            -smprops.width(Z) * smprops.mass(Z)};
-    cos2_theta_w = muW2 / muZ2;
-    sin2_theta_w = 1. - cos2_theta_w;
-    _g_right = 1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
-    _g_left_1 = -1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
-    _g_left_2 = 1.0 / (sqrt(cos2_theta_w) * sqrt(sin2_theta_w)) * _g;
-  } else {
-    std::cout << "Could not find EW Scheme " << ew_scheme << std::endl;
-  }
 }
 
 bool sm_properties::hactive_particle(Ptcl_num p) const

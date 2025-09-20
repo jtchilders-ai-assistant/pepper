@@ -38,7 +38,6 @@ Generator::Generator(Settings& s)
                                                Helicity_treatment::summed},
       evt {proc, hel_conf.settings(), s.batch_size,
            proc.ps_generator().n_random_numbers()},
-      bg {},
       me2_only {s.me2_only},
       scale_setter {create_scale_setter(s.scale2_spec)},
       pdf_and_alpha_s {s},

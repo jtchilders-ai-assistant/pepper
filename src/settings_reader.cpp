@@ -485,7 +485,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
 	}
 	else if (section == "couplings") {
 	  // TODO: also add QCD coupling
-	  if (key == "ew_scheme")
+          if (key == "ew_scheme")
 	    s.model_params.ew_scheme = std::stoi(value);
 	  else if (key == "alpha_em")
 	    s.model_params.alpha_em = std::stod(value);

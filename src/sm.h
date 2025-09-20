@@ -129,30 +129,31 @@ struct sm_properties {
   static sm_properties *single;
   static sm_properties& getInstance()
   {
-      if(! instanceFlag) {
-        single = new sm_properties();
-        instanceFlag = true;
-        return *single;
-      } else {
-        return *single;
-      }
+    if (!instanceFlag) {
+      single = new sm_properties();
+      instanceFlag = true;
+      return *single;
+    }
+    else {
+      return *single;
+    }
   }
-  sm_properties():
-    ACTIVE_PARTICLES(make_active_particles()),
-    MASSES(make_masses()),
-    WIDTHS(make_widths()),
-    CHARGES(make_charges()),
-    EW_COUPLINGS(make_ew_couplings()),
-    H_ACTIVE_PARTICLES(Kokkos::create_mirror_view_and_copy(
+  sm_properties()
+      : ACTIVE_PARTICLES(make_active_particles()),
+        MASSES(make_masses()),
+        WIDTHS(make_widths()),
+        CHARGES(make_charges()),
+        EW_COUPLINGS(make_ew_couplings()),
+        H_ACTIVE_PARTICLES(Kokkos::create_mirror_view_and_copy(
             Kokkos::HostSpace(), ACTIVE_PARTICLES)),
-    H_MASSES(
-	     Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), MASSES)),
-    H_WIDTHS(
-	     Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), WIDTHS)),
-    H_CHARGES(
-	      Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), CHARGES)),
-    H_EW_COUPLINGS(Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(),
-						       EW_COUPLINGS)) {};
+        H_MASSES(
+            Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), MASSES)),
+        H_WIDTHS(
+            Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), WIDTHS)),
+        H_CHARGES(
+            Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), CHARGES)),
+        H_EW_COUPLINGS(Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(),
+                                                           EW_COUPLINGS)) {};
 
   Kokkos::View<bool*> make_active_particles();
   Kokkos::View<double*> make_masses();
@@ -351,33 +352,5 @@ int pdf_id(Ptcl_num) noexcept;
 Ptcl_num particle_from_string(const std::string&);
 std::string string_from_particle(Ptcl_num);
 std::string particles_to_process_spec_n(const std::vector<Ptcl_num>&,int);
-
-class EW_parameters {
-public:
-  EW_parameters() { update_g(); }
-  double alpha() const noexcept { return _alpha; }
-  double g() const noexcept { return _g; }
-  const C& g_right() const noexcept { return _g_right; }
-  const C& g_left_1() const noexcept { return _g_left_1; }
-  const C& g_left_2() const noexcept { return _g_left_2; }
-  void set_alpha(double a) noexcept
-  {
-    _alpha = a;
-    update_g();
-  }
-  bool z_enabled {true};
-
-private:
-  void update_g() noexcept;
-
-  int ew_scheme {0};
-  double _alpha {1.0 / 128.802223295};
-  C sin2_theta_w {0.23155};
-  C cos2_theta_w {1.0 - 0.23155};
-  double _g {0.0};
-  C _g_right;
-  C _g_left_1;
-  C _g_left_2;
-};
 
 #endif
