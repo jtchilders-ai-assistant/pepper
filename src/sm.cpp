@@ -27,6 +27,7 @@ void sm_properties::configure(const Settings& s)
   for (const auto& param : s.model_params.external_activations) {
     // at the moment we can only disable the Z
     // in the future, we might want to extend the logic
+    // TODO: hence, for other particles, throw an exception
     if (param.first == "z" || param.first == "Z")
       set_active(Z, param.second);
   }
@@ -101,6 +102,7 @@ void sm_properties::configure(const Settings& s)
 
   } else {
     std::cout << "Could not find EW Scheme " << ew_scheme << std::endl;
+    // TODO: better throw here
   }
 }
 

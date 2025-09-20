@@ -31,6 +31,7 @@ prepare_momenta_kernel(const event_data& evt, int i, int perm_idx,
   // Copy external momenta into internal momentum storage re-ordered according
   // to the permutation, leaving out the momentum of the particle which takes
   // part in the final contraction only. Then calculate all partial sums.
+  // TODO: Check if n_ptcl is actually available on device event handle
   for (int to {0}; to < evt.n_ptcl - 1; ++to) {
     const int from {perm(perm_idx * perm_size + (to + 1))};
     evt.internal_e(i, to, evt.e(i, from));
@@ -700,6 +701,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_fzf_vertex(const event_data& evt, int i,
   C coupling;
   if ((p > 0) ^ (hel == Helicity::minus)) {
     // right-handed current
+    // TODO: Reconsider choice to change g_ew to g (isn't the latter used for QCD usually?)
     coupling = -C(0,1) * p_charge * smprops.stripped_g_right();
   }
   else {

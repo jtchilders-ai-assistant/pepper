@@ -33,6 +33,7 @@ PEPPER_SUPPRESS_WARNINGS_POP
 
 class Argument_parser;
 
+// TODO: reconsider names (use plural, drop "external" prefix etc.)
 struct Model_parameter {
   // QCD couplings etc
   // TODO: move strong coupling etc here
@@ -172,6 +173,7 @@ struct Settings {
   Phase_space_settings phase_space;
 
   // Model settings
+  // TODO: check if this is missing from serialization
   Model_parameter model_params;
   
   // PDF settings

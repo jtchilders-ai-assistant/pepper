@@ -469,7 +469,9 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
             s.random_numbers_output_enabled = stob(value);
         }
 	else if (section == "model") {
+          // TODO: check if defaults.ini has been updated
 	  // split string
+          // TODO: use our split function in utilities instead?
 	  // c.f. https://stackoverflow.com/a/14266139
 	  const std::string delimiter {"."};
 	  const auto pos_delimiter {key.find(delimiter)};
@@ -484,7 +486,10 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
 	    s.model_params.external_widths.push_back({pid, std::stod(value)});
 	}
 	else if (section == "couplings") {
-	  // TODO: also add QCD coupling
+          // TODO: check if defaults.ini has been updated
+          // TODO: why is couplings different from model? should model be called
+          // model.particles and couplings model.couplings?
+          // TODO: also add QCD coupling
           if (key == "ew_scheme")
 	    s.model_params.ew_scheme = std::stoi(value);
 	  else if (key == "alpha_em")

@@ -46,6 +46,7 @@ struct Pepper::Process::Impl {
   Impl(const Settings& s) : settings {s}
   {
     validate_and_sync_particle_properties_with_pdf_info(settings);
+    // TODO: Is a smprops.configure(s) missing here?
     gen = std::make_unique<Generator>(settings);
     gen->find_active_helicity_configurations();
   }

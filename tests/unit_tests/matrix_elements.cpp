@@ -45,7 +45,7 @@ Settings me_settings()
   s.cuts.ll_m2_max = std::numeric_limits<double>::infinity();
   s.fixed_alpha_s = 0.118;
   s.model_params.external_activations.push_back({"Z",true});
-  s.model_params.ew_scheme = 1;
+  s.model_params.ew_scheme = 1;  // TODO: add enumerator for EW schemes
   s.model_params.alpha_em = 1.0 / 128.802223295;
   return s;
 }
@@ -400,6 +400,8 @@ DOCTEST_TEST_CASE("Single massless single lepton-pair events (photon only)")
   print_header("2->n processes incl. a single lepton pair attached via photon");
 
   Settings _s {me_settings()};
+  // TODO: The following syntax is awkward, there should be a setter
+  // that accepts a Ptcl_num and a bool.
   _s.model_params.external_activations.push_back({"Z", false});
   _s.model_params.ew_scheme = 1;
   _s.model_params.alpha_em = 1.0 / 128.802;

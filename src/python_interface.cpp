@@ -68,6 +68,7 @@ struct Pyper::Impl {
 
     // Generator settings
     validate_and_sync_particle_properties_with_pdf_info(settings);
+    // TODO: Is a smprops.configure(s) missing here?
     gen = std::make_unique<Generator>(settings);
     gen->set_rng_enabled(false);
 
