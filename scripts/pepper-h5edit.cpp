@@ -21,8 +21,11 @@
 #include <iomanip>
 #include <iostream>
 #include <random>
+#include <unistd.h>
 
 using namespace std;
+
+static bool colours_ok = isatty(fileno(stdout));
 
 // Print usage/help message
 void print_help(const string& progname) {
@@ -37,22 +40,32 @@ void print_help(const string& progname) {
        << "  -c, --compress    Compress the HDF5 dataset structures\n"
        << "  -s, --shuffle     Shuffle events in the file\n"
        << "      --seed        Set random seed for shuffling (default: 12345)\n"
+       << "      --no-cols     Disable colours in log messages\n"
        << endl;
 }
 
 // Print progress bar to visualise length of the procedure
 void print_progress(size_t current, size_t total) {
   size_t width = 50;
-  double fraction = double(current) / total;
-  size_t filled = size_t(fraction * width);
+  double frac = double(current) / total;
+  size_t filled = size_t(frac * width + 0.5);
 
-  cout << "\r[";
+  std::cout << (colours_ok? "\r\033[K\U0001F336\uFE0F " : "\r[");
   for (size_t i = 0; i < width; ++i) {
-    cout << (i < filled ? "#" : "-");
+    double t = (double)i / (width - 1);
+    if (colours_ok) {
+      if (i < filled) {
+        std::cout << "\033[48;2;255;" << int((1.0-t)*154.5) << ";0;m \033[0m";
+      }
+      else { std::cout << " "; }
+    }
+    else {
+      cout << (i < filled ? "#" : "-");
+    }
   }
-  cout << "] " << setw(6) << fixed << setprecision(1)
-               << (fraction * 100.0) << "%";
-  cout.flush();
+  std::cout << (colours_ok? "\033[0m " : "] ");
+  std::cout << setw(5) << fixed << setprecision(1) << (frac * 100) << "%";
+  std::cout << std::flush;
 }
 
 
@@ -245,6 +258,9 @@ int main(int argc, char** argv) {
     }
     else if (arg == "-c" || arg == "--compress") {
       compress = true;
+    }
+    else if (arg == "--no-cols") {
+      colours_ok = false;
     }
     else if (arg == "--seed") {
       seed = stoul(args[i+1]); ++i;

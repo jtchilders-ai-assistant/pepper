@@ -18,6 +18,8 @@
 namespace LHEH5 {
 
   /// Short Changelog for the output file versions:
+  /// - v2.2.0: Two new auxiliary weights added, making it possible to disentangle
+  ///   ME and PS weight components.
   /// - v2.1.0: All attribute container keys are not called "properties". Previously
   ///   the attribute container for the dataset "events" was also called "events".
   /// - v2.0.2: Add an optional "randomNumbers" dataset. If it is present, an
@@ -29,7 +31,7 @@ namespace LHEH5 {
   ///   that factor, we increment the version number.
   /// - v2.0.0: Initial version implemented in Pepper, as specified
   ///   in Phys.Rev.D 109 (2024) 014013 [arXiv:2309.13154].
-  constexpr std::array<int, 3> format_version{2, 1, 0};
+  constexpr std::array<int, 3> format_version{2, 2, 0};
 
   /// HDF5 dataset keys for the file metadata
   const std::vector<std::string>& hdf5_file_keys();
