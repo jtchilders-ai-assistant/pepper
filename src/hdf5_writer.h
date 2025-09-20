@@ -109,7 +109,7 @@ private:
   size_t n_written_across_all_ranks {0};
   size_t n_cached_batches {0};
   size_t n_zero_events {0};
-  std::vector<std::array<double, 10>> evt_cache;
+  std::vector<std::array<double, 12>> evt_cache;
   std::vector<std::array<double, 13>> ptcl_cache;
   std::vector<std::vector<double>> random_numbers_cache;
 

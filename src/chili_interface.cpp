@@ -194,7 +194,7 @@ void Chili::report_run_statistics(const Flavour_process& proc)
   }
 }
 
-void Chili::fill_momenta_and_weights(Event_data& evt) const
+void Chili::fill_p_and_do_first_ps_w_update(Event_data& evt) const
 {
   const int batch_size {evt.host.batch_size};
   for (int i {0}; i < batch_size; ++i) {
@@ -215,13 +215,10 @@ void Chili::fill_momenta_and_weights(Event_data& evt) const
     // update momentum fractions
     evt.host.x1(i) = std::abs(current_point[0][0] / (e_cms / 2.0));
     evt.host.x2(i) = std::abs(current_point[1][0] / (e_cms / 2.0));
-
-    // fill weight
-    evt.w(i) = 1.0;
   }
 }
 
-void Chili::update_weights(Event_handle& evt) const
+void Chili::do_second_ps_w_update(Event_handle& evt) const
 {
   std::vector<chili::FourVector> point(n_ptcl);
 
@@ -253,7 +250,7 @@ void Chili::update_weights(Event_handle& evt) const
       wgt = 0.0;
     }
     ps_weight[i] = wgt;
-    evt.h.w(i) = wgt;
+    evt.h.ps_w(i) *= wgt;
   }
 }
 

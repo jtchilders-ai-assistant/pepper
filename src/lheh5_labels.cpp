@@ -70,7 +70,9 @@ const std::vector<std::string>& LHEH5::lhef_event_keys() {
 }
 
 const std::vector<std::string>& LHEH5::lhef_weight_keys() {
-  static const std::vector<std::string> labels = { "NOMINAL" };
+  static const std::vector<std::string> labels = {
+    "NOMINAL", "EXTRA__MEWeight", "EXTRA__PSWeight"
+  };
   return labels;
 }
 

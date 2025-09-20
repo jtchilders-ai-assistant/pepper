@@ -24,8 +24,8 @@ public:
   Hdf5_phase_space_reader(const Flavour_process&, const Settings&);
   ~Hdf5_phase_space_reader() override {}
 
-  void fill_momenta_and_weights(Event_handle&) const override;
-  void update_weights(Event_handle&) const override {}
+  void fill_p_and_do_first_ps_w_update(Event_handle&) const override;
+  void do_second_ps_w_update(Event_handle&) const override {}
 
   bool is_host_only() const override { return true; }
   bool allows_optimisation() const override { return false; }

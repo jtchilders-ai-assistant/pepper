@@ -17,10 +17,10 @@
 #include "math.h"
 #include "vec4.h"
 
-template<typename event_data>
-KOKKOS_INLINE_FUNCTION
-void massless_rambo_fill_momenta_and_weights_kernel(const event_data& evt, int i,
-                                                    double e_cms)
+template <typename event_data>
+KOKKOS_INLINE_FUNCTION void
+massless_rambo_fill_p_and_do_first_ps_w_update_kernel(const event_data& evt,
+                                                      int i, double e_cms)
 {
   // Incoming particles
   evt.e(i, 0) = -evt.x1(i) * e_cms / 2.0;
@@ -76,12 +76,13 @@ void massless_rambo_fill_momenta_and_weights_kernel(const event_data& evt, int i
     evt.pz(i, p) = gamma_factor * (pz - beta * e);
   }
 }
-DEFINE_CUDA_KERNEL_NARGS_1(massless_rambo_fill_momenta_and_weights_kernel, double, e_cms)
+DEFINE_CUDA_KERNEL_NARGS_1(
+    massless_rambo_fill_p_and_do_first_ps_w_update_kernel, double, e_cms)
 
-template<typename event_data>
-KOKKOS_INLINE_FUNCTION
-void massless_rambo_update_weights_kernel(const event_data& evt, int i,
-                                                 double e_cms)
+template <typename event_data>
+KOKKOS_INLINE_FUNCTION void
+massless_rambo_do_second_ps_w_update_kernel(const event_data& evt, int i,
+                                            double e_cms)
 {
   if (evt.w(i) == 0.0)
     return;
@@ -94,8 +95,9 @@ void massless_rambo_update_weights_kernel(const event_data& evt, int i,
       static_cast<double>(factorial(n - 3) * factorial(n - 4))};
   const double Vn =
       pow(M_PI / 2., n - 3) * pow(w, 2 * (n - 2) - 4) / gamma_product * dlips;
-  evt.w(i) *= Vn;
+  evt.ps_w(i) *= Vn;
 }
-DEFINE_CUDA_KERNEL_NARGS_1(massless_rambo_update_weights_kernel, double, e_cms)
+DEFINE_CUDA_KERNEL_NARGS_1(massless_rambo_do_second_ps_w_update_kernel, double,
+                           e_cms)
 
 #endif

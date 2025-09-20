@@ -38,8 +38,8 @@ class Chili : public Phase_space_generator {
 public:
   Chili(const Flavour_process&, const Settings&);
 
-  void fill_momenta_and_weights(Event_handle&) const override;
-  void update_weights(Event_handle&) const override;
+  void fill_p_and_do_first_ps_w_update(Event_handle&) const override;
+  void do_second_ps_w_update(Event_handle&) const override;
 
   // methods to train the integrator, i.e. optimise vegas grids and channel
   // weights

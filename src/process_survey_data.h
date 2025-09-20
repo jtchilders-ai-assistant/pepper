@@ -30,7 +30,7 @@ struct Process_survey_data {
   std::vector<double> partial_mean_abs_weights;
   std::vector<double> partial_max_weights;
   double expected_efficiency {1.0};
-  double phasespace_efficiency {1.0};
+  double phase_space_efficiency {1.0};
   void read_optimisation_data(std::istream&, int n);
   void write_optimisation_data(std::ostream&);
   void read_integration_data(std::istream&, int n);

@@ -87,8 +87,9 @@ void Event_reader::initialise()
                                 File::ReadOnly);
 #endif
 
-  // in the following, read all events (later we might only read a chunk every
-  // now and then, and move the logic to fill_momenta_and_weights accordingly)
+  // In the following, read all events (later we might only read a chunk every
+  // now and then, and move the logic
+  // to fill_p_and_do_first_ps_w_update accordingly).
 
   HighFive::DataSet version_dataset {file->getDataSet("version")};
   std::vector<int> version_data;
@@ -133,8 +134,8 @@ void Event_reader::initialise()
     Event_range w_range {range_for_dataset(w_data)};
     std::vector<size_t> w_offsets {w_range.begin, 0};
     std::vector<size_t> w_counts {w_range.n, 1};
-    w_data.select(w_offsets, w_counts).read(weights, transfer_props);
-    _has_weights = true;
+    w_data.select(w_offsets, w_counts).read(phase_space_weights, transfer_props);
+    _has_phase_space_weights = true;
   }
 
 #endif
@@ -183,12 +184,12 @@ void Event_reader::validate_mc_targets(const MC_targets& mc_targets,
           _path, "\" (", random_numbers.size(), ").");
     std::exit(1);
   }
-  if (!weights.empty() &&
-      n_events != weights.size()) {
+  if (!phase_space_weights.empty() &&
+      n_events != phase_space_weights.size()) {
     ERROR("The total number of events requested (", n_events,
           ") does not match the number of rows in the \"weights\" dataset"
           " in the event input file \"",
-          _path, "\" (", weights.size(), ").");
+          _path, "\" (", phase_space_weights.size(), ").");
     std::exit(1);
   }
 
@@ -258,19 +259,17 @@ bool Event_reader::read_random_numbers_if_available(Event_handle& evt) const
   return false;
 }
 
-bool Event_reader::read_weights_if_available(Event_handle& evt) const
+bool Event_reader::read_phase_space_weights_if_available(Event_handle& evt) const
 {
 #if HDF5_FOUND
-  if (!_has_weights)
+  if (!_has_phase_space_weights)
     return false;
-  evt.pull_weights_from_device();
-  // if we want to use the momentum rans from a file overwrite them afterwards
   const int batch_size {evt.h.batch_size};
   for (int i {0}; i < batch_size; ++i) {
     const auto eidx {_offset + i};
-    evt.h.w(i) = weights[eidx][0];
+    evt.h.ps_w(i) = phase_space_weights[eidx][0];
   }
-  evt.push_weights_to_device();
+  evt.push_phase_space_weights_to_device();
   return true;
 #else
   (void)evt;

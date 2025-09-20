@@ -77,7 +77,7 @@ create_phase_space_generator(const Settings& s, const Flavour_process& proc)
 
 void Phase_space_generator::update_weights_and_train(Event_handle& evt)
 {
-  update_weights(evt);
+  do_second_ps_w_update(evt);
 }
 
 void Phase_space_generator::optimise() {}
@@ -90,7 +90,6 @@ void Phase_space_generator::add_training_data(Event_handle& evt)
 void Phase_space_generator::stop_optimisation() { should_optimise = false; }
 
 void Phase_space_generator::bias_phase_space(Event_handle&)
-
 {
   ERROR("Phase-space biasing is not supported by this phase-space generator.");
   std::exit(1);

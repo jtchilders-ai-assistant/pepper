@@ -44,21 +44,22 @@ DEFINE_CUDA_KERNEL_NARGS_1(combine_abs_xfxs, double*, abs_xfx_products)
 
 template<typename event_data, typename xfx_type, typename abs_xfx_type>
 KOKKOS_INLINE_FUNCTION
-void apply_pdf_to_weight_and_prepare_flavour_channel_selection(
+void apply_pdf_to_me2_and_prepare_flavour_channel_selection(
       const event_data& evt, int i,
       const xfx_type& xfx_prods,
       const abs_xfx_type& abs_xfx_prods)
 {
-  if (evt.w(i) != 0) {
-    // apply weight
-    evt.w(i) *= xfx_prods(i) / (evt.x1(i) * evt.x1(i) * evt.x2(i) * evt.x2(i));
-    // prepare flavour channel selection
+  if (evt.w(i) != 0.0) {
+    // Apply PDF weight
+    evt.me2(i) *=
+        xfx_prods(i) / (evt.x1(i) * evt.x1(i) * evt.x2(i) * evt.x2(i));
+    // Prepare flavour channel selection
     abs_xfx_prods(i) *= evt.r_flav_proc(i);
     evt.flav_channels(i) = -1;
   }
 }
 DEFINE_CUDA_KERNEL_NARGS_2(
-    apply_pdf_to_weight_and_prepare_flavour_channel_selection, double*,
+    apply_pdf_to_me2_and_prepare_flavour_channel_selection, double*,
     xfx_prods, double*, abs_xfx_prods)
 
 template<typename event_data, typename abs_xfx_type>
@@ -66,7 +67,7 @@ KOKKOS_INLINE_FUNCTION
 void flavour_channel_selection_kernel(const event_data& evt, int i,
                                       abs_xfx_type& abs_xfx_prods, int channel_idx)
 {
-  if (evt.w(i) != 0 && evt.flav_channels(i) == -1) {
+  if (evt.w(i) != 0.0 && evt.flav_channels(i) == -1) {
     abs_xfx_prods(i) -= Kokkos::abs(evt.xfx1(i) * evt.xfx2(i));
     if (abs_xfx_prods[i] < 0.0) {
       evt.flav_channels(i) = channel_idx;
@@ -89,7 +90,7 @@ void compute_coupling_factor_kernel(const event_data& evt, int i,
   const double fac1 {Kokkos::pow(g_s, 2 * (evt.n_ptcl - 2 * _n_lepton_pairs) - 4)};
   const double fac {fac1*Kokkos::pow(g_em, 4 * _n_lepton_pairs)};
 
-  evt.w(i) *= fac;
+  evt.me2(i) *= fac;
 }
 DEFINE_CUDA_KERNEL_NARGS_2(compute_coupling_factor_kernel, const double, g_em,
                            const int, _n_lepton_pairs)
@@ -111,7 +112,7 @@ void compute_fixed_coupling_factor_kernel(const event_data& evt, int i,
     return;
   }
   if(evt.w(i) != 0)
-    evt.w(i) *= fac;
+    evt.me2(i) *= fac;
 
   // TODO: Should add this to device event data
   // evt.alpha_s(i) = alphas[i];

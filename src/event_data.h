@@ -30,6 +30,7 @@ public:
   Event_data():
       n_active_helicities("n_active_helicities"),
       w(Kokkos::ViewAllocateWithoutInitializing("w"),0),
+      ps_w(Kokkos::ViewAllocateWithoutInitializing("ps_w"),0),
       n_overweight("n_overweight"),
       max_overweight(Kokkos::ViewAllocateWithoutInitializing("max_overweight")),
       _r(Kokkos::ViewAllocateWithoutInitializing("r"),0),
@@ -87,6 +88,7 @@ public:
       n_me(lhs.n_me),
       
       w(Kokkos::create_mirror_view(lhs.w)),
+      ps_w(Kokkos::create_mirror_view(lhs.ps_w)),
       n_overweight(Kokkos::create_mirror_view(lhs.n_overweight)),
       max_overweight(Kokkos::create_mirror_view(lhs.max_overweight)),
       _r(Kokkos::create_mirror_view(lhs._r)),
@@ -140,6 +142,7 @@ public:
       n_external_helicity_states(lhs.n_external_helicity_states),
       n_me(lhs.n_me),
       w(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.w)),
+      ps_w(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.ps_w)),
       n_overweight("n_overweight"),
       max_overweight(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.max_overweight)),
       _r(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs._r)),
@@ -195,6 +198,7 @@ public:
 
   // Weights
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> w;
+  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> ps_w;
   Kokkos::View<int,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> n_overweight;
   Kokkos::View<double,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> max_overweight;
 
