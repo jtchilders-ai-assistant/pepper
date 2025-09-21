@@ -38,11 +38,10 @@ void validate_and_sync_particle_properties_with_pdf_info(const Settings& s)
 #if LHAPDF_FOUND
   INFO("PDF: ", s.pdfset, "/", s.pdfmember);
   LHAPDF::PDFInfo pdfinfo {s.pdfset, s.pdfmember};
-  // TODO: how should this be handled?
-  // if (pdfinfo.has_key("MTop"))
-  //   sm_properties::getInstance().set_mass(TOP_QUARK, pdfinfo.get_entry_as<double>("MTop"));
-  // if (pdfinfo.has_key("MZ"))
-  //   sm_properties::getInstance().set_mass(Z, pdfinfo.get_entry_as<double>("MZ"));
+  if (pdfinfo.has_key("MTop"))
+    sm_properties::getInstance().set_mass(TOP_QUARK, pdfinfo.get_entry_as<double>("MTop"));
+  if (pdfinfo.has_key("MZ"))
+    sm_properties::getInstance().set_mass(Z, pdfinfo.get_entry_as<double>("MZ"));
   if (pdfinfo.has_key("NumFlavors")) {
     const int n_flav {pdfinfo.get_entry_as<int>("NumFlavors")};
     if (n_flav != 5) {
