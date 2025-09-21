@@ -67,8 +67,7 @@ void validate_and_sync_particle_properties_with_pdf_info(const Settings& s)
 }
 
 Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s)
-    // TODO: is it correct to assume that the g_em is a real number?
-    : g_em {sm_properties::getInstance().hg_em().real()},
+    : g_em {sm_properties::getInstance().hg_em()},
       fixed_alpha_s {s.fixed_alpha_s},
       _pdf_enabled {!s.pdf_disabled && !s.me2_only},
       should_count_number_of_negative_pdf_products {s.diagnostics &

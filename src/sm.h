@@ -165,8 +165,8 @@ struct sm_properties {
   double hmass(Ptcl_num p) const;
   double hwidth(Ptcl_num p) const;
   double hcharge(Ptcl_num p) const;
-  C halpha_em() const;
-  C hg_em() const;
+  double halpha_em() const;
+  double hg_em() const;
   C hsin2_theta_w() const;
   C hcos2_theta_w() const;
   C hg_right() const;
@@ -197,8 +197,8 @@ struct sm_properties {
       return CHARGES[p];
   }
 
-  KOKKOS_INLINE_FUNCTION C alpha_em() const {return EW_COUPLINGS[0];}
-  KOKKOS_INLINE_FUNCTION C g_em() const {return EW_COUPLINGS[1];}
+  KOKKOS_INLINE_FUNCTION double alpha_em() const {return EW_COUPLINGS[0].real();}
+  KOKKOS_INLINE_FUNCTION double g_em() const {return EW_COUPLINGS[1].real();}
   KOKKOS_INLINE_FUNCTION C sin2_theta_w() const {return EW_COUPLINGS[2];}
   KOKKOS_INLINE_FUNCTION C cos2_theta_w() const {return EW_COUPLINGS[3];}
   KOKKOS_INLINE_FUNCTION C g_right() const {return EW_COUPLINGS[4];}
@@ -238,13 +238,13 @@ struct sm_properties {
     Kokkos::deep_copy(CHARGES, H_CHARGES);
   }
 
-  inline void set_alpha_em(const C val)
+  inline void set_alpha_em(const double val)
   {
     H_EW_COUPLINGS[0] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
- inline void set_g_em(const C val)
+ inline void set_g_em(const double val)
   {
     H_EW_COUPLINGS[1] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);

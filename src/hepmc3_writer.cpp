@@ -43,7 +43,7 @@ using namespace HepMC3;
 Hepmc3_writer::Hepmc3_writer(const std::string& _filepath, const Settings& s)
     : leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
       e_cms {s.e_cms},
-      ew_alpha {sm_properties::getInstance().halpha_em().real()},
+      ew_alpha {sm_properties::getInstance().halpha_em()},
       filepath {path_with_rank_info(_filepath)}
 {
   INFO("Events will be written in the HepMC3 Asciiv3 format to \"",
@@ -53,7 +53,7 @@ Hepmc3_writer::Hepmc3_writer(const std::string& _filepath, const Settings& s)
 Hepmc3_writer::Hepmc3_writer(std::ostream& _stream, const Settings& s)
     : leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
       e_cms {s.e_cms},
-      ew_alpha {sm_properties::getInstance().halpha_em().real()},
+      ew_alpha {sm_properties::getInstance().halpha_em()},
       stream {&_stream}
 {
   INFO("Events will be written in the HepMC3 Asciiv3 format to stdout");

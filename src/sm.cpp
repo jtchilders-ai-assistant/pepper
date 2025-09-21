@@ -58,7 +58,7 @@ void sm_properties::configure(const Settings& s)
 
   if (ew_scheme == 1) {
     // default scheme
-    const double _g = alpha_to_g(halpha_em().real());
+    const double _g = alpha_to_g(halpha_em());
     const double sin2_theta_w = 0.23155;
     const double cos2_theta_w = 1.0 - 0.23155;
     const double _g_right = 1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
@@ -87,7 +87,7 @@ void sm_properties::configure(const Settings& s)
                                 (1 - (hmass(W) / hmass(Z)) * (hmass(W) / hmass(Z)));
     const auto zaemmz = temp.real();
 
-    const C _g = alpha_to_g(zaemmz);
+    const double _g = alpha_to_g(zaemmz);
     const C _g_right = 1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
     const C _g_left_1 = -1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
     const C _g_left_2 = 1.0 / (sqrt(cos2_theta_w) * sqrt(sin2_theta_w)) * _g;
@@ -171,14 +171,14 @@ Kokkos::View<C*> sm_properties::make_ew_couplings()
   Kokkos::View<C*, Kokkos::HostSpace> h_couplings("h_couplings", LAST_PTCL + 1);
 
   // this sets the default EW parameters
-  const C alpha_em {1.0 / 128.802223295};
-  const C g_em {sqrt(4.0 * M_PI * alpha_em)};
-  const C sin2_theta_w {0.23155};
-  const C cos2_theta_w {1.0 - 0.23155};
+  const double alpha_em {1.0 / 128.802223295};
+  const double g_em {sqrt(4.0 * M_PI * alpha_em)};
+  const double sin2_theta_w {0.23155};
+  const double cos2_theta_w {1.0 - 0.23155};
 
-  const C g_right {1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * g_em};
-  const C g_left_1 {-1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * g_em};
-  const C g_left_2 {1.0 / (sqrt(cos2_theta_w) * sqrt(sin2_theta_w)) * g_em};
+  const double g_right {1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * g_em};
+  const double g_left_1 {-1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * g_em};
+  const double g_left_2 {1.0 / (sqrt(cos2_theta_w) * sqrt(sin2_theta_w)) * g_em};
 
   h_couplings[0] = alpha_em;
   h_couplings[1] = g_em;
@@ -210,8 +210,8 @@ double sm_properties::hcharge(Ptcl_num p) const
     return H_CHARGES[p];
 }
 
-C sm_properties::halpha_em() const { return H_EW_COUPLINGS[0]; }
-C sm_properties::hg_em() const { return H_EW_COUPLINGS[1]; }
+double sm_properties::halpha_em() const { return H_EW_COUPLINGS[0].real(); }
+double sm_properties::hg_em() const { return H_EW_COUPLINGS[1].real(); }
 C sm_properties::hsin2_theta_w() const { return H_EW_COUPLINGS[2]; }
 C sm_properties::hcos2_theta_w() const { return H_EW_COUPLINGS[3]; }
 C sm_properties::hg_right() const { return H_EW_COUPLINGS[4]; }

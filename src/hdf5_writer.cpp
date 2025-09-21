@@ -47,7 +47,7 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s)
       random_numbers_output_enabled {s.random_numbers_output_enabled},
       hel_treatment {s.helicity_settings.treatment},
       e_cms {s.e_cms},
-      ew_alpha {sm_properties::getInstance().halpha_em().real()}
+      ew_alpha {sm_properties::getInstance().halpha_em()}
 {
   Timer timer;
 #if MPI_FOUND && H5_HAVE_PARALLEL
