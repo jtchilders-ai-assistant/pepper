@@ -24,37 +24,38 @@ void sm_properties::configure(const Settings& s)
   // configure model parameters based on settings input
 
   // enable/disable particles
-  for (const auto& param : s.model_params.external_activations) {
+  for (const auto& [ptcl, active] : s.sm_params.active_particles) {
     // at the moment we can only disable the Z
     // in the future, we might want to extend the logic
-    // TODO: hence, for other particles, throw an exception
-    if (param.first == "z" || param.first == "Z")
-      set_active(Z, param.second);
+    if (ptcl == Z)
+      set_active(Z, active);
+    else
+      throw std::invalid_argument {"Only the Z boson can be disabled"};
   }
 
   // set particle masses and widths
   // NOTE: this should be done before the couplings are read and updated,
   // since, depending on the scheme, the EW masses are used to determine
   // the EW couplings
-  for (const auto& param : s.model_params.external_masses)
-    set_mass(particle_from_string(param.first), param.second);
+  for (const auto& [ptcl, mass] : s.sm_params.masses)
+    set_mass(ptcl, mass);
 
-  for (const auto& param : s.model_params.external_masses)
-    set_width(particle_from_string(param.first), param.second);
+  for (const auto& [ptcl, width] : s.sm_params.decay_widths)
+    set_width(ptcl, width);
 
   int ew_scheme {1};
 
   // configure couplings
-  if (s.model_params.ew_scheme != -1)
-    ew_scheme = s.model_params.ew_scheme;
-  if (s.model_params.alpha_em != -1)
-    set_alpha_em(s.model_params.alpha_em);
-  if (s.model_params.sin2_theta_w != -1)
-    set_sin2_theta_w(s.model_params.sin2_theta_w);
-  if (s.model_params.cos2_theta_w != -1)
-    set_cos2_theta_w(s.model_params.cos2_theta_w);
-  if (s.model_params.GF != -1)
-    set_GF(s.model_params.GF);
+  if (s.sm_params.ew_scheme != -1)
+    ew_scheme = s.sm_params.ew_scheme;
+  if (s.sm_params.alpha_em != -1)
+    set_alpha_em(s.sm_params.alpha_em);
+  if (s.sm_params.sin2_theta_w != -1)
+    set_sin2_theta_w(s.sm_params.sin2_theta_w);
+  if (s.sm_params.cos2_theta_w != -1)
+    set_cos2_theta_w(s.sm_params.cos2_theta_w);
+  if (s.sm_params.GF != -1)
+    set_GF(s.sm_params.GF);
 
   if (ew_scheme == 1) {
     // default scheme

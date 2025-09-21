@@ -33,22 +33,21 @@ PEPPER_SUPPRESS_WARNINGS_POP
 
 class Argument_parser;
 
-// TODO: reconsider names (use plural, drop "external" prefix etc.)
-struct Model_parameter {
-  // QCD couplings etc
-  // TODO: move strong coupling etc here
+struct Standard_model_settings {
+  // TODO: Move strong coupling here
 
-  // EW coupling etc
+  // EW couplings, and mixing angles
+  // TODO: Move default values here to make things simpler
   int ew_scheme {-1};
   double alpha_em {-1};
   double sin2_theta_w {-1};
   double cos2_theta_w {-1};
   double GF {-1};
 
-  // sm parameter
-  std::vector< std::pair<std::string, bool> > external_activations;
-  std::vector< std::pair<std::string, double> > external_masses;
-  std::vector< std::pair<std::string, double> > external_widths;
+  // Particle data: being enabled, masses, and widths
+  std::map<Ptcl_num, bool> active_particles;
+  std::map<Ptcl_num, double> masses;
+  std::map<Ptcl_num, double> decay_widths;
 };
 
 struct Phase_space_settings {
@@ -174,7 +173,7 @@ struct Settings {
 
   // Model settings
   // TODO: check if this is missing from serialization
-  Model_parameter model_params;
+  Standard_model_settings sm_params;
   
   // PDF settings
   bool pdf_disabled {false};
