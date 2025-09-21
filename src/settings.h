@@ -26,6 +26,7 @@
 
 #include "src/compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
+#include <cereal/types/map.hpp>
 #include <cereal/types/vector.hpp>
 #include <cereal/types/string.hpp>
 PEPPER_SUPPRESS_WARNINGS_POP
@@ -48,6 +49,20 @@ struct Standard_model_settings {
   std::map<Ptcl_num, bool> active_particles;
   std::map<Ptcl_num, double> masses;
   std::map<Ptcl_num, double> decay_widths;
+
+  // If you add a member variable, consider to also add it to serialize().
+
+  template <class Archive> void serialize(Archive& ar)
+  {
+    ar(ew_scheme,
+       alpha_em,
+       sin2_theta_w,
+       cos2_theta_w,
+       GF,
+       active_particles,
+       masses,
+       decay_widths);
+  }
 };
 
 struct Phase_space_settings {
@@ -172,7 +187,6 @@ struct Settings {
   Phase_space_settings phase_space;
 
   // Model settings
-  // TODO: check if this is missing from serialization
   Standard_model_settings sm_params;
   
   // PDF settings
@@ -227,6 +241,8 @@ struct Settings {
        random_numbers_output_enabled,
        // phase-space settings
        phase_space,
+       // Standard Model settings
+       sm_params,
        // PDF settings
        pdf_disabled,
        pdfset,
