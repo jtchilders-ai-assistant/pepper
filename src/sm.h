@@ -172,6 +172,7 @@ struct sm_properties {
   C hg_right() const;
   C hg_left_1() const;
   C hg_left_2() const;
+  C hGF() const;
 
   KOKKOS_INLINE_FUNCTION bool active_particle(Ptcl_num p) const
   {
