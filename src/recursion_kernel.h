@@ -31,7 +31,6 @@ prepare_momenta_kernel(const event_data& evt, int i, int perm_idx,
   // Copy external momenta into internal momentum storage re-ordered according
   // to the permutation, leaving out the momentum of the particle which takes
   // part in the final contraction only. Then calculate all partial sums.
-  // TODO: Check if n_ptcl is actually available on device event handle
   for (int to {0}; to < evt.n_ptcl - 1; ++to) {
     const int from {perm(perm_idx * perm_size + (to + 1))};
     evt.internal_e(i, to, evt.e(i, from));
