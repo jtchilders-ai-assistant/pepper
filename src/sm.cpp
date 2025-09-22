@@ -72,6 +72,8 @@ void sm_properties::configure(const Settings& s)
   // NOTE: this should be done before the couplings are read and updated,
   // since, depending on the scheme, the EW masses are used to determine
   // the EW couplings
+  // TODO: Do not use `set_...` function, as they will individually copy single
+  // values to the device.
   for (const auto& [ptcl, mass] : s.sm_params.masses)
     set_mass(ptcl, mass);
 
@@ -238,6 +240,9 @@ Kokkos::View<C*> sm_properties::make_ew_couplings()
   Kokkos::View<C*, Kokkos::HostSpace> h_couplings("h_couplings", LAST_PTCL + 1);
 
   // this sets the default EW parameters
+  // TODO: These settings will be overriden by sm_properties::configure
+  // by the Standard_model_settings input. It is misleading to set them here,
+  // there should only be one source of truth.
   const double alpha_em {1.0 / 128.802223295};
   const double g_em {sqrt(4.0 * M_PI * alpha_em)};
   const double sin2_theta_w {0.23155};
