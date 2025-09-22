@@ -700,7 +700,6 @@ KOKKOS_INLINE_FUNCTION void evaluate_fzf_vertex(const event_data& evt, int i,
   C coupling;
   if ((p > 0) ^ (hel == Helicity::minus)) {
     // right-handed current
-    // TODO: Reconsider choice to change g_ew to g (isn't the latter used for QCD usually?)
     coupling = -C(0,1) * p_charge * smprops.stripped_g_right();
   }
   else {

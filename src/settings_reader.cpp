@@ -473,7 +473,6 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
             s.random_numbers_output_enabled = stob(value);
         }
         else if (section == "model") {
-          // TODO: check if defaults.ini has been updated
           const auto key_parts = split(key, '.');
           if (key_parts.size() == 2) {
             const Ptcl_num ptcl {particle_from_string(key_parts.front())};
@@ -486,7 +485,6 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
               s.sm_params.decay_widths[ptcl] = std::stod(value);
           }
           if (key_parts.size() == 1) {
-            // TODO: also add QCD coupling
             if (key == "ew_scheme")
               s.sm_params.ew_scheme = to_electroweak_scheme(value);
             else if (key == "alpha_em")

@@ -35,7 +35,6 @@ PEPPER_SUPPRESS_WARNINGS_POP
 class Argument_parser;
 
 struct Standard_model_settings {
-  // TODO: Move strong coupling here
 
   // EW couplings, and mixing angles
   Electroweak_scheme ew_scheme {Electroweak_scheme::none};

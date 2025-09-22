@@ -68,12 +68,10 @@ void sm_properties::configure(const Settings& s)
       throw std::invalid_argument {"Only the Z boson can be disabled"};
   }
 
-  // set particle masses and widths
+  // Set particle masses and widths
   // NOTE: this should be done before the couplings are read and updated,
   // since, depending on the scheme, the EW masses are used to determine
   // the EW couplings
-  // TODO: Do not use `set_...` function, as they will individually copy single
-  // values to the device.
   for (const auto& [ptcl, mass] : s.sm_params.masses)
     set_mass(ptcl, mass);
 
@@ -146,9 +144,6 @@ void sm_properties::configure(const Settings& s)
   }
   }
 
-  // TODO: Set up unit tests for three schemes above with Sherpa values as
-  // reference.
-
   INFO(" -> alpha_QED = ", alpha_QED);
   INFO(" -> sin2_theta_W = ", sin2_theta_w);
   INFO(" -> cos2_theta_W = ", cos2_theta_w);
@@ -159,7 +154,6 @@ void sm_properties::configure(const Settings& s)
   const C _g_left_1 = -1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
   const C _g_left_2 = 1.0 / (sqrt(cos2_theta_w) * sqrt(sin2_theta_w)) * _g;
 
-  // TODO: Set all and push once instead of setting and pushing individually
   set_alpha_em(alpha_QED);
   set_sin2_theta_w(sin2_theta_w);
   set_cos2_theta_w(cos2_theta_w);
@@ -234,19 +228,10 @@ Kokkos::View<double*> sm_properties::make_charges()
 
 Kokkos::View<C*> sm_properties::make_ew_couplings()
 {
-  // TODO: How many coupling to we actually need, probably only 4?
-  // Use constants to denote the couplings and use them as keys,
-  // exactly like we do for the particles, and then have a LAST_COUPLING.
   Kokkos::View<C*> couplings(
       Kokkos::ViewAllocateWithoutInitializing("couplings"), LAST_PTCL + 1);
   Kokkos::View<C*, Kokkos::HostSpace> h_couplings("h_couplings", LAST_PTCL + 1);
 
-  // TODO: These settings will be overriden by sm_properties::configure
-  // by the Standard_model_settings input. It is misleading to set them here,
-  // there should only be one source of truth. In essence, we need a clearer
-  // separation between allocating the memory on the device and the host,
-  // and the actual settings of values, and a push function to copy
-  // the data from the host to the device.
   const double alpha_em {1.0 / 128.802223295};
   const double g_em {sqrt(4.0 * M_PI * alpha_em)};
   const double sin2_theta_w {0.23155};
