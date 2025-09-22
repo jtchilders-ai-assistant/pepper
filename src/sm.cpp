@@ -58,24 +58,28 @@ void sm_properties::configure(const Settings& s)
     set_GF(s.sm_params.GF);
 
   // The following quantities are determined below depending on the EW scheme.
-  double alpha_QED {1.0};
-  C sin2_theta_w {1.0};
-  C cos2_theta_w {0.0};
+  double alpha_QED {halpha_em()};
+  C sin2_theta_w {hsin2_theta_w()};
+  C cos2_theta_w {1.0 - sin2_theta_w};
+  double w_mass {hmass(W)};
+  double w_width {hwidth(W)};
 
   if (ew_scheme == 1) {
     // Default scheme, which corresponds to Sherpa's "UserDefined" scheme
 
-    // All EW parameters are given explicitly.
-    alpha_QED = halpha_em();
-    sin2_theta_w = hsin2_theta_w();
-    cos2_theta_w = 1.0 - sin2_theta_w;
+    INFO("EW scheme: Default (no derived parameters)");
 
   } else if (ew_scheme == 2) {
     // Standard G_mu scheme, which corresponds to Sherpa's "Gmu" scheme
     // with WIDTH_SCHEME="CMS" (i.e. complex mass scheme)
     // and GMU_CMS_AQED_CONVENTION=4
 
-    // The Fermi constant G_F, and the V masses and widths are given explicitly.
+    // The Fermi constant G_F, and the V masses and decay widths
+    // are given explicitly.
+    INFO("EW scheme: G_mu with complex mass scheme");
+    INFO("Input parameters: Fermi constant G_F, V boson masses and decay widths");
+    INFO("Derived parameters: alpha_QED, Weinberg angle theta_W");
+
     const double _GF {hGF()};
     alpha_QED = sqrt(2) * _GF / M_PI * hmass(W) * hmass(W) *
                 (1 - (hmass(W) / hmass(Z)) * (hmass(W) / hmass(Z)));
@@ -84,9 +88,32 @@ void sm_properties::configure(const Settings& s)
     cos2_theta_w = muW2 / muZ2;
     sin2_theta_w = 1. - cos2_theta_w;
 
+  } else if (ew_scheme == 3) {
+    // alpha(mZ)-mZ-sin(theta_W) scheme, which corresponds
+    // to Sherpa's "alphamZsW" scheme ("22" in Sherpa 2)
+    // with WIDTH_SCHEME="CMS" (i.e. complex mass scheme).
+
+    // alpha_QED, sin2(theta_W), and the Z mass and decay width
+    // are given explicitly.
+    INFO("EW scheme: alpha_QED-m_Z-sin(theta_W) with complex mass scheme");
+    INFO("Input parameters: alpha_QED, Weinberg angle theta_W, and Z boson mass and decay width");
+    INFO("Derived parameters: W mass and decay width");
+
+    const C muZ2 {hmass(Z) * hmass(Z), -hwidth(Z) * hmass(Z)};
+    const C muW2 {muZ2 * cos2_theta_w};
+    w_mass = std::sqrt(muW2.real());
+    w_width = -muW2.imag() / w_mass;
+
   } else {
     throw std::invalid_argument {"Unknown EW scheme: " + std::to_string(ew_scheme)};
   }
+
+  // TODO: Set up unit tests for three schemes above with Sherpa values as
+  // reference.
+
+  INFO(" -> alpha_QED = ", alpha_QED);
+  INFO(" -> sin2_theta_W = ", sin2_theta_w);
+  INFO(" -> cos2_theta_W = ", cos2_theta_w);
 
   // Calculate derived quantities
   const double _g = alpha_to_g(alpha_QED);
@@ -102,6 +129,8 @@ void sm_properties::configure(const Settings& s)
   set_stripped_g_right(_g_right / _g);
   set_stripped_g_left_1(_g_left_1 / _g);
   set_stripped_g_left_2(_g_left_2 / _g);
+  set_mass(W, w_mass);
+  set_width(W, w_width);
 }
 
 Kokkos::View<bool*> sm_properties::make_active_particles()
@@ -157,6 +186,7 @@ Kokkos::View<double*> sm_properties::make_charges()
   h_charges[ELECTRON] = -1.0;
   h_charges[MUON] = -1.0;
   h_charges[TAUON] = -1.0;
+  h_charges[W] = 1.0;
   Kokkos::deep_copy(charges, h_charges);
   return charges;
 }
@@ -430,6 +460,8 @@ std::string string_from_particle(Ptcl_num i)
     break;
   case Z:
     return "Z";
+  case W:
+    return "W";
   default:
     std::cout << "Error parsing particle integer '" << i << "'\n";
     std::exit(1);
