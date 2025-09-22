@@ -695,14 +695,11 @@ void Settings_reader::write_resolved_settings()
   // Move the updated file to storage.
   fs::path storage_path {fs::path {Paths::process_cache}};
   storage_path /= "resolved.ini";
-  fs::rename(original_path, storage_path);
+  fs::copy(original_path, storage_path);
 
-  // If we did operate on a dummy file, we delete the mINI instance pointing to
-  // it, otherwise we restore the original INI file.
+  // If we operated on a dummy file, we delete the mINI instance pointing to it.
   if (is_using_dummy_ini_file)
     ini_file.reset();
-  else
-    fs::rename(tmp_path, original_path);
 }
 
 void Settings_reader::add_settings_from_args(const Argument_parser& parser)
