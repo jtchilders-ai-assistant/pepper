@@ -208,7 +208,11 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
     // open runcard file
     if (_ini_path != "") {
       if (fs::exists(_ini_path)) {
-        ini_file = std::make_shared<mINI::INIFile>(_ini_path);
+        // First create a copy of the runcard file to the process cache directory
+        fs::path storage_path {fs::path {Paths::temp_original_runcard}};
+        fs::copy(_ini_path, storage_path, fs::copy_options::update_existing);
+        // Open the copy
+        ini_file = std::make_shared<mINI::INIFile>(storage_path);
       }
       else if (parser.runcard_path_is_used()) {
         ERROR("There is no file at the given runcard path `", _ini_path, "'.");
@@ -658,9 +662,10 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
 
 void Settings_reader::write_resolved_settings()
 {
-  // Make a copy of `_ini_path`, as we might modify it to point
-  // to a dummy file.
-  fs::path original_path {_ini_path};
+  // We use our copy of the runcard file stored in the cache,
+  // where we should have read/write access,
+  // which makes it safe to manipulate the file below.
+  fs::path original_path {fs::path {Paths::temp_original_runcard}};
 
   // We might need a temporary location to make a copy of the original file,
   // before modifying it, such that we can restore it afterwards.
@@ -671,7 +676,7 @@ void Settings_reader::write_resolved_settings()
   // If there is no input file, we use a dummy input file instead.
   bool is_using_dummy_ini_file {!ini_file};
   if (is_using_dummy_ini_file) {
-    original_path = Paths::process_temp + "/pepper.ini";
+    original_path = Paths::process_temp + "/dummy.ini";
     ini_file = std::make_shared<mINI::INIFile>(original_path);
   }
   else {
@@ -679,7 +684,6 @@ void Settings_reader::write_resolved_settings()
     // by making a temporary copy of the original file.
     tmp_path = Paths::process_temp;
     tmp_path /= original_path.filename();
-    tmp_path += ".original";
     fs::copy(original_path, tmp_path, fs::copy_options::update_existing);
   }
 
