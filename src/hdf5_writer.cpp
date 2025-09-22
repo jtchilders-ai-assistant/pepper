@@ -227,7 +227,7 @@ void Hdf5_writer::write_header(const Process& proc,
   proc_data[0][3] = xs.value;
   proc_data[0][4] = xs.error;
   if (unweighting_disabled) {
-    proc_data[0][5] = -1.0;
+    proc_data[0][5] = 1.0;
   }
   else {
     double w_max {0.0};
@@ -280,7 +280,7 @@ void Hdf5_writer::write_header(const Process& proc,
       DataSpace(evt_data_dimensions_min, evt_data_dimensions_max)};
   file->createDataSet<double>("events", evt_data_space, evt_props)
       .createAttribute("properties", evt_data_keys);
-
+  
   // LHEF particle information
   if (ptcl_output_enabled) {
     const std::vector<std::string>& ptcl_data_keys = LHEH5::lhef_particle_keys();
@@ -393,6 +393,8 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
           ew_alpha,
           evt.h.alpha_s(i),
           evt.h.w(i),
+          evt.h.me2(i),
+          evt.h.ps_w(i),
           });
 
       // fill particles information
@@ -527,10 +529,12 @@ void Hdf5_writer::write_cache()
     return;
 
   auto evt_data_set {file->getDataSet("events")};
-  evt_data_set.resize({n_written_across_all_ranks + n_total, 10});
+  size_t n_evt_keys {LHEH5::lhef_event_keys().size() +
+                     LHEH5::lhef_weight_keys().size()};
+  evt_data_set.resize({n_written_across_all_ranks + n_total, n_evt_keys});
   const size_t absolute_evt_idx {n_written_across_all_ranks + relative_evt_idx};
   evt_data_set
-    .select({absolute_evt_idx, 0}, {n, 10})
+    .select({absolute_evt_idx, 0}, {n, n_evt_keys})
     .write(evt_cache, transfer_props);
 
   if (ptcl_output_enabled) {

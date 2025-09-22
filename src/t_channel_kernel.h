@@ -147,19 +147,13 @@ double PeakedWeight(double a,double cn,double cxm,double cxp,int k)
   return w;
 }
 
-
-template<typename event_data,typename etmin_type,typename ms_type,typename cuts_data>
-KOKKOS_INLINE_FUNCTION
-void t_channel_fill_momenta_and_weights_kernel(const event_data& evt,
-                                              const int& ii,
-                                              const double& e_cms,
-                                              const etmin_type& etmin,
-                                              const ms_type& ms,
-                                              const cuts_data& cuts,
-                                              const int& m_type,
-                                              const sm_properties& smprops)
+template <typename event_data, typename etmin_type, typename ms_type,
+          typename cuts_data>
+KOKKOS_INLINE_FUNCTION void t_channel_fill_p_and_do_first_ps_w_update_kernel(
+    const event_data& evt, const int& ii, const double& e_cms,
+    const etmin_type& etmin, const ms_type& ms, const cuts_data& cuts,
+    const int& m_type, const sm_properties& smprops)
 {
-
   const int nin = 2;
   const int nout = evt.n_ptcl - nin;
 
@@ -287,12 +281,12 @@ void t_channel_fill_momenta_and_weights_kernel(const event_data& evt,
   evt.x1(ii) = Kokkos::abs(-pp / 2 / (e_cms / 2));
   evt.x2(ii) = Kokkos::abs(-pm/2 / (e_cms / 2));
 
-  evt.w(ii) *= weight;
+  evt.ps_w(ii) *= weight;
 }
 
-DEFINE_CUDA_KERNEL_NARGS_6(t_channel_fill_momenta_kernel, double, e_cms,
-                           const double *, etmin, const double*, ms,
-			                     const detail::Cuts_data&, cuts, int, m_type,
+DEFINE_CUDA_KERNEL_NARGS_6(t_channel_fill_p_and_do_first_ps_w_update_kernel,
+                           double, e_cms, const double*, etmin, const double*,
+                           ms, const detail::Cuts_data&, cuts, int, m_type,
                            const sm_properties&, smprops)
 
 #endif

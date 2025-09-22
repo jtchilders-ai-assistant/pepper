@@ -40,8 +40,8 @@ public:
   T_channel(const Flavour_process&, const Settings&);
   ~T_channel() override {};
 
-  void fill_momenta_and_weights(Event_handle&) const override;
-  void update_weights(Event_handle&) const override;
+  void fill_p_and_do_first_ps_w_update(Event_handle&) const override;
+  void do_second_ps_w_update(Event_handle&) const override;
 
   int n_random_numbers() const override { return 3 * (n_ptcl - 2) - 4 + 2; }
 

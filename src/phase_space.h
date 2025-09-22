@@ -20,6 +20,18 @@ class Event_handle;
 class Flavour_process;
 struct Settings;
 
+/** \brief Monte-Carlo phase-space generator abstract class.
+ *
+ * This abstract class defines the interface for the generation
+ * of Monte-Carlo phase-space points.
+ * A phase-space generator takes as input random numbers for each event,
+ * and maps them to the output, a set of physical four-momenta
+ * for all external particles of each event.
+ * Optionally, a secondary mapping is used to first remap the random numbers
+ * to achieve better phase-space efficiency.
+ * The Jacobians of both maps are multiplied to the phase-space weight
+ * of each event.
+ */
 class Phase_space_generator {
 
 public:
@@ -32,9 +44,16 @@ public:
 
   double flux_factor() const { return _flux_factor; }
 
-  // functions that must be overridden by derived classes
-  virtual void fill_momenta_and_weights(Event_handle&) const = 0;
-  virtual void update_weights(Event_handle&) const = 0;
+  // Functions that must be overridden by derived classes
+
+  /// Map random numbers to fill momenta
+  /// and do a first phase-space weight update.
+  /// This might also fill the longitudinal momentum fraction `x1` and `x2`
+  /// for the incoming particles.
+  virtual void fill_p_and_do_first_ps_w_update(Event_handle&) const = 0;
+
+  /// Do a second (and last) phase-space weight update
+  virtual void do_second_ps_w_update(Event_handle&) const = 0;
 
   // Optional optimisation function that can be overridden by derived classes.
   // The default implementation does nothing.
@@ -81,7 +100,7 @@ public:
   // The default returns false.
   virtual bool allows_phase_space_biasing() const { return false; }
 
-  // Optionally reset random number generator if the phasespace uses its own.
+  // Optionally reset random number generator if the phase space uses its own.
   // The default implementation does nothing.
   virtual void reset_rng() {}
 

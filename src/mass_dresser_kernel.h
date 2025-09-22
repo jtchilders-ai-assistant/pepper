@@ -75,11 +75,10 @@ DEFINE_CUDA_KERNEL_NARGS_2(mass_dresser_transform_momenta_kernel,
                            const detail::Mass_dresser_data&, data,
                            const sm_properties&, smprop)
 
-
-template<typename event_type,typename data_type>
+template <typename event_type, typename data_type>
 KOKKOS_INLINE_FUNCTION void
-mass_dresser_update_weights_kernel(const event_type& evt, int i,
-                                   const data_type& in_data)
+mass_dresser_update_ps_w_kernel(const event_type& evt, int i,
+                                const data_type& in_data)
 {
   const auto& data = in_data();
   if (evt.w(i) == 0.0)
@@ -102,7 +101,7 @@ mass_dresser_update_weights_kernel(const event_type& evt, int i,
   // orders of magnitude away from 1.0, and, even more importantly, not
   // dimensionless. It's unclear why it is missing in CPC 40 (1986). It is
   // included however in the implementation in Sherpa (`Rambo::MassiveWeight`).
-  evt.w(i) = evt.w(i) * (pow(ksum / data.e_cms, 2 * (evt.n_ptcl - 2) - 3) * kprod / k2sum * data.e_cms);
+  evt.ps_w(i) *= pow(ksum / data.e_cms, 2 * (evt.n_ptcl - 2) - 3) * kprod / k2sum * data.e_cms;
 
   // NOTE: Sherpa implements the calculation using exp(log(...)). Perhaps due
   // to numerical reasons, but we have not seen an issue with the above
@@ -110,7 +109,7 @@ mass_dresser_update_weights_kernel(const event_type& evt, int i,
   //    evt.w(i) *= exp(log(ksum / data.e_cms) * (2 * (evt.n_ptcl - 2) - 3)
   //                    + log(kprod / k2sum * data.e_cms));
 }
-DEFINE_CUDA_KERNEL_NARGS_1(mass_dresser_update_weights_kernel,
+DEFINE_CUDA_KERNEL_NARGS_1(mass_dresser_update_ps_w_kernel,
                            const detail::Mass_dresser_data&, data)
 
 #endif

@@ -19,8 +19,8 @@ class Massless_rambo : public Phase_space_generator {
 
 public:
   Massless_rambo(const Flavour_process&, double e_cms);
-  void fill_momenta_and_weights(Event_handle&) const override;
-  void update_weights(Event_handle&) const override;
+  void fill_p_and_do_first_ps_w_update(Event_handle&) const override;
+  void do_second_ps_w_update(Event_handle&) const override;
   int n_random_numbers() const override { return 4 * (_n_ptcl - 2); }
 
 private:
@@ -41,7 +41,7 @@ class Mass_dresser {
 public:
   Mass_dresser(const Flavour_process&, double e_cms);
   void transform_momenta(Event_handle&) const;
-  void update_weights(Event_handle&) const;
+  void update_ps_w(Event_handle&) const;
 
 private:
   Kokkos::View<detail::Mass_dresser_data> d_data;
@@ -53,8 +53,8 @@ class Rambo : public Phase_space_generator {
 public:
   Rambo(const Flavour_process&, double e_cms);
 
-  void fill_momenta_and_weights(Event_handle&) const override;
-  void update_weights(Event_handle&) const override;
+  void fill_p_and_do_first_ps_w_update(Event_handle&) const override;
+  void do_second_ps_w_update(Event_handle&) const override;
 
   // This is only useful for testing purposes.
   void set_fixed_momenta(const std::vector<Vec4>& mom) override

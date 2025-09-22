@@ -143,34 +143,34 @@ void Pdf_and_alpha_s::enable_dummy_pdf()
   }
 }
 
-bool Pdf_and_alpha_s::updates_weights_on_device() const
+bool Pdf_and_alpha_s::updates_me2_on_device() const
 {
 #if KOKKOS_LHAPDF_FOUND
-  // if running with LHAPDF Kokkos support, we will always update weights on
-  // the device
+  // If running with LHAPDF Kokkos support,
+  // we will always update ME2 values on the device.
   return true;
 #endif
 
-  // otherwise, we might still update weights on the device, but only if the
-  // only thing we have to do is to apply a constant coupling factor via
-  // set_fixed_alpha_s()
+  // Otherwise, we might still update ME2 values on the device,
+  // but only if the only thing we have to do
+  // is to apply a constant coupling factor via set_fixed_alpha_s().
   return (fixed_alpha_s != -1.0 && !_pdf_enabled);
 }
 
-void Pdf_and_alpha_s::update_weights(Event_handle& evt, Process& proc) const
+void Pdf_and_alpha_s::update_me2(Event_handle& evt, Process& proc) const
 {
-  Kokkos::Profiling::pushRegion("Pdf_and_alpha_s::update_weights");
+  Kokkos::Profiling::pushRegion("Pdf_and_alpha_s::update_me2");
   Timer timer;
 
 #if !KOKKOS_LHAPDF_FOUND
-  // If we update weights on the host, we need to make sure that we pull all the
-  // data needed:
-  // - If the phase-space generation happens on-device, we need to pull x12 data.
+  // If we update phase-space weights on the host,
+  // we need to make sure that we pull all the data needed:
+  // - If the phase-space generation happens on-device,
+  //   we need to pull x12 data.
   // - If there are dynamic scales, we need to pull them, too.
-  // Note that the random numbers, required for flavour channel sampling, should
-  // already have been pulled by Generator. Generator::evaluate_points is also
-  // responsible for making sure that the weights are where we need them.
-  if (!updates_weights_on_device()) {
+  // Note that the random numbers, required for flavour channel sampling,
+  // should already have been pulled by Generator.
+  if (!updates_me2_on_device()) {
     if (_pdf_enabled && !proc.ps_generator().is_host_only())
       evt.pull_x12_from_device();
     if (fixed_mu2 == -1.0)
@@ -193,16 +193,14 @@ void Pdf_and_alpha_s::update_weights(Event_handle& evt, Process& proc) const
   }
 
 #if !KOKKOS_LHAPDF_FOUND
-  // If we update weights on the host, we need to make sure that we push all the
-  // data generated.
-  // Note that we do not push the flav_channel data, because it anyway is only
-  // read on the host at this point, specifically by the event writers, that
-  // need to know which initial-state flavours to write out, and by the
-  // leading-colour filling, which needs to know the actual unmapped flavour
-  // structure.
-  // As above, we can ignore the weights, because Generator::evaluate_points is
-  // responsible for them.
-  if (!updates_weights_on_device()) {
+  // If we update phase-space weights on the host,
+  // we need to make sure that we push all the data generated.
+  // Note that we do not push the `flav_channel` data, because it anyway is only
+  // read on the host at this point. Specifically by the event writers,
+  // which need to know which initial-state flavours to write out,
+  // and by the leading-colour filling, which needs to know
+  // the actual unmapped flavour structure.
+  if (!updates_me2_on_device()) {
     if (fixed_alpha_s == -1.0)
       evt.push_alpha_s_to_device();
   }
@@ -231,14 +229,14 @@ void Pdf_and_alpha_s::set_fixed_alpha_s(Event_handle& evt, Process& proc) const
   const double fac {
     flav_proc.coupling_factor(alpha_to_g(fixed_alpha_s), g_em)};
 #if KOKKOS_LHAPDF_FOUND
-  evt.apply_weight_prefactor(fac);
+  evt.apply_me2_prefactor(fac);
 #else
-  if (!updates_weights_on_device()) {
-    for (int i=0;i < (int)evt.h.w.extent(0);++i)
-      evt.h.w(i) *= fac;
+  if (!updates_me2_on_device()) {
+    for (int i = 0; i < (int)evt.h.me2.extent(0); ++i)
+      evt.h.me2(i) *= fac;
   }
   else {
-    evt.apply_weight_prefactor(fac);
+    evt.apply_me2_prefactor(fac);
   }
 #endif
   evt.set_fixed_alpha_s(fixed_alpha_s);
@@ -271,7 +269,7 @@ void Pdf_and_alpha_s::update_couplings(Event_handle& evt, Process& proc) const
     // evaluate alpha_s and apply
     const double alpha_s {gridpdf->alphasQ2(mu2)};
     const double fac {flav_proc.coupling_factor(alpha_to_g(alpha_s), g_em)};
-    evt.h.w(i) *= fac;
+    evt.h.me2(i) *= fac;
     evt.h.alpha_s(i) = alpha_s;
   }
 #endif
@@ -301,7 +299,7 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
 
   const auto& _xfx_products {xfx_products};
   const auto& _abs_xfx_products {abs_xfx_products};
-  RUN_KERNEL(apply_pdf_to_weight_and_prepare_flavour_channel_selection, evt,
+  RUN_KERNEL(apply_pdf_to_me2_and_prepare_flavour_channel_selection, evt,
              _xfx_products, _abs_xfx_products);
   Kokkos::fence();
 
@@ -356,7 +354,7 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
       abs_xfx_products_sum += std::abs(xfx_products[j]);
     }
 
-    evt.h.w(i) *= (xfx_products_sum) / (x1 * x1 * x2 * x2);
+    evt.h.me2(i) *= (xfx_products_sum) / (x1 * x1 * x2 * x2);
 
     if (should_count_number_of_negative_pdf_products) {
       if (xfx_products_sum < 0.0) {

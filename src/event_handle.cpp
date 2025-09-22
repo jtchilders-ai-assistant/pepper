@@ -101,6 +101,7 @@ void Event_handle::pull_nonzero_events_from_device() {
   View1D_Double d_buffer_me2(Kokkos::ViewAllocateWithoutInitializing("buffer_me2"), num_nonzero);
   View1D_Double d_buffer_mu2(Kokkos::ViewAllocateWithoutInitializing("buffer_mu2"), num_nonzero);
   View1D_Double d_buffer_w(Kokkos::ViewAllocateWithoutInitializing("buffer_w"), num_nonzero);
+  View1D_Double d_buffer_ps_w(Kokkos::ViewAllocateWithoutInitializing("buffer_psw"), num_nonzero);
   View1D_Double d_buffer_alpha_s(Kokkos::ViewAllocateWithoutInitializing("buffer_alpha_s"), num_nonzero);
   View1D_Double d_buffer_ps_bias(Kokkos::ViewAllocateWithoutInitializing("buffer_ps_bias"), num_nonzero);
   View1D_Int d_buffer_active_lc_conf_idx(Kokkos::ViewAllocateWithoutInitializing("buffer_active_lc_conf_idx"), num_nonzero);
@@ -119,11 +120,12 @@ void Event_handle::pull_nonzero_events_from_device() {
   const auto& devdata = device;
   // shared counter that returns sum
   Kokkos::parallel_reduce("copy_nonzero_events_on_device",devdata.w.extent(0), KOKKOS_LAMBDA(const int& i, int& sum) {
-    if(devdata.w(i) != 0 && devdata.me2(i) != 0) {
+    if (devdata.w(i) != 0.0) {
       // non-zero index is same for all threads
       unsigned int idx = Kokkos::atomic_fetch_add(&counter(),1);
       if(idx<d_buffer_w.extent(0)) { // just a sanity check
         d_buffer_w(idx) = devdata.w(i);
+	d_buffer_ps_w(idx) = devdata.ps_w(i);
         d_buffer_me2(idx) = devdata.me2(i);
         d_buffer_mu2(idx) = devdata.mu2(i);
         d_buffer_alpha_s(idx) = devdata.alpha_s(i);
@@ -151,6 +153,7 @@ void Event_handle::pull_nonzero_events_from_device() {
   copy_buffer_1d<double>(d_buffer_me2,h.me2,num_nonzero);
   copy_buffer_1d<double>(d_buffer_mu2,h.mu2,num_nonzero);
   copy_buffer_1d<double>(d_buffer_w,h.w,num_nonzero);
+  copy_buffer_1d<double>(d_buffer_ps_w,h.ps_w,num_nonzero);
   copy_buffer_1d<double>(d_buffer_alpha_s,h.alpha_s,num_nonzero);
   copy_buffer_1d<double>(d_buffer_ps_bias,h.ps_bias,num_nonzero);
   copy_buffer_1d<int>(d_buffer_active_lc_conf_idx,h.active_lc_conf_idx,num_nonzero);
@@ -268,12 +271,46 @@ void Event_handle::apply_weight_prefactor(double fac)
   });
 }
 
+void Event_handle::reset_phase_space_weights()
+{
+  const auto& devdata = device;
+  Kokkos::parallel_for(
+      __func__, device.ps_w.extent(0),
+      KOKKOS_LAMBDA(const int& evt_idx) { devdata.ps_w(evt_idx) = 1.0; });
+}
+
+void Event_handle::multiply_weights_by_phase_space_weights()
+{
+  const auto& devdata = device;
+  Kokkos::parallel_for(
+      __func__, device.w.extent(0), KOKKOS_LAMBDA(const int& evt_idx) {
+        devdata.w(evt_idx) *= devdata.ps_w(evt_idx);
+      });
+}
+
+void Event_handle::apply_me2_prefactor(double fac)
+{
+  const auto& devdata = device;
+  Kokkos::parallel_for(
+      __func__, device.me2.extent(0),
+      KOKKOS_LAMBDA(const int& evt_idx) { devdata.me2(evt_idx) *= fac; });
+}
+
 void Event_handle::multiply_weights_by_me2()
 {
   const auto& devdata = device;
   Kokkos::parallel_for(
       __func__, device.w.extent(0), KOKKOS_LAMBDA(const int& evt_idx) {
         devdata.w(evt_idx) *= devdata.me2(evt_idx);
+      });
+}
+
+void Event_handle::multiply_weights_by_phase_space_weights_and_me2()
+{
+  const auto& devdata = device;
+  Kokkos::parallel_for(
+      __func__, device.w.extent(0), KOKKOS_LAMBDA(const int& evt_idx) {
+        devdata.w(evt_idx) *= devdata.ps_w(evt_idx) * devdata.me2(evt_idx);
       });
 }
 
@@ -319,6 +356,20 @@ void Event_handle::debug_w(const int& evt) const
   if (Msg::verbosity < Msg::Verbosity::debug)
     return;
   DEBUG("Weight for evt ", evt + 1, "/", h.batch_size, " = ", h.w(evt));
+}
+
+void Event_handle::debug_ps_w(const int& evt) const
+{
+  if (Msg::verbosity < Msg::Verbosity::debug)
+    return;
+  DEBUG("Phasespace weight for evt ", evt + 1, "/", h.batch_size, " = ", h.ps_w(evt));
+}
+
+void Event_handle::debug_me2(const int& evt) const
+{
+  if (Msg::verbosity < Msg::Verbosity::debug)
+    return;
+  DEBUG("ME2 for evt ", evt + 1, "/", h.batch_size, " = ", h.me2(evt));
 }
 
 void Event_handle::debug_r(const int& evt) const

@@ -129,7 +129,7 @@ high-energy physics collider such as the LHC.
 ### PHASESPACE OPTIONS
 
 * `-P`, `--psi` <phasespace_integrator>:
-  Select phasespace integrator.
+  Select phase-space integrator.
   Defaults to "Rambo".
 
 ## EXAMPLES

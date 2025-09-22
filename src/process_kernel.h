@@ -24,7 +24,7 @@ update_helicity_weights_kernel(const event_type& evt, int i)
   const int block {i / HELICITY_BLOCK_SIZE};
   const int hel {evt.active_hel_conf_idx(block)};
   const double sel_wgt {evt.hel_selection_weights(hel)};
-  evt.w(i) = evt.w(i) / (sel_wgt * evt.n_active_helicities());
+  evt.me2(i) /= sel_wgt * evt.n_active_helicities();
 }
 DEFINE_CUDA_KERNEL_NARGS_0(update_helicity_weights_kernel);
 

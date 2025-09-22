@@ -30,6 +30,7 @@ chili_outlier_filter_kernel(const evt_type& evt, const int& i,
   for (int p {0}; p < n_ptcl; p++) {
     if (Kokkos::isnan(evt.e(i, p))) {
       evt.w(i) = 0.0;
+      evt.ps_w(i) = 0.0;
       if (diagnostics_enabled) {
         if (p < 2) {
           // In Chili, we first build the final-state phase space, particle by
@@ -53,6 +54,7 @@ chili_outlier_filter_kernel(const evt_type& evt, const int& i,
   if ((m2 > e_cms * e_cms) ||
       (-evt.e(i, 0) > e_cms / 2. || -evt.e(i, 1) > e_cms / 2.)) {
     evt.w(i) = 0.0;
+    evt.ps_w(i) = 0.0;
     if (diagnostics_enabled) {
       atomic_inc(&data.n_initial_state_invariant_mass_violation);
     }
