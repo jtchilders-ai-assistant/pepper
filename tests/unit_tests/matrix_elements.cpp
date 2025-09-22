@@ -45,7 +45,7 @@ Settings me_settings()
   s.cuts.ll_m2_max = std::numeric_limits<double>::infinity();
   s.fixed_alpha_s = 0.118;
   s.sm_params.active_particles[Z] = true;
-  s.sm_params.ew_scheme = 1;  // TODO: add enumerator for EW schemes
+  s.sm_params.ew_scheme = Electroweak_scheme::none;
   s.sm_params.alpha_em = 1.0 / 128.802223295;
   return s;
 }
@@ -199,7 +199,6 @@ void check_points(
     const Settings& _s = me_settings())
 {
   sm_properties::getInstance().configure(_s);
-  
   std::cerr << std::scientific;
   for (const auto& proc_results_pair : comparison_data) {
     Settings s {_s};
@@ -401,7 +400,7 @@ DOCTEST_TEST_CASE("Single massless single lepton-pair events (photon only)")
 
   Settings _s {me_settings()};
   _s.sm_params.active_particles[Z] = false;
-  _s.sm_params.ew_scheme = 1;
+  _s.sm_params.ew_scheme = Electroweak_scheme::none;
   _s.sm_params.alpha_em = 1.0 / 128.802;
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n4 {

@@ -38,12 +38,10 @@ struct Standard_model_settings {
   // TODO: Move strong coupling here
 
   // EW couplings, and mixing angles
-  // TODO: Move default values here to make things simpler
-  int ew_scheme {-1};
-  double alpha_em {-1};
-  double sin2_theta_w {-1};
-  double cos2_theta_w {-1};
-  double GF {-1};
+  Electroweak_scheme ew_scheme {Electroweak_scheme::none};
+  double alpha_em {1.0 / 128.802223295};
+  double sin2_theta_w {0.23155};
+  double GF {1.16639e-5};
 
   // Particle data: being enabled, masses, and widths
   std::map<Ptcl_num, bool> active_particles;
@@ -57,7 +55,6 @@ struct Standard_model_settings {
     ar(ew_scheme,
        alpha_em,
        sin2_theta_w,
-       cos2_theta_w,
        GF,
        active_particles,
        masses,

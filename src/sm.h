@@ -26,6 +26,12 @@ struct Settings;
 
 constexpr inline int QCD_NC {3};
 
+enum class Electroweak_scheme {
+  none, gmu, alpha_mz_sinthetaw
+};
+Electroweak_scheme to_electroweak_scheme(const std::string&);
+std::string to_string(Electroweak_scheme);
+
 inline double alpha_to_g(double alpha) { return std::sqrt(4.0 * M_PI * alpha); }
 
 

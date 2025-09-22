@@ -488,13 +488,11 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
           if (key_parts.size() == 1) {
             // TODO: also add QCD coupling
             if (key == "ew_scheme")
-              s.sm_params.ew_scheme = std::stoi(value);
+              s.sm_params.ew_scheme = to_electroweak_scheme(value);
             else if (key == "alpha_em")
               s.sm_params.alpha_em = std::stod(value);
             else if (key == "sin2_theta_w")
               s.sm_params.sin2_theta_w = std::stod(value);
-            else if (key == "cos2_theta_w")
-              s.sm_params.cos2_theta_w = std::stod(value);
             else if (key == "gf")
               s.sm_params.GF = std::stod(value);
           }
