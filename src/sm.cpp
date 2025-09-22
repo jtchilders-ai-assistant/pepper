@@ -57,54 +57,51 @@ void sm_properties::configure(const Settings& s)
   if (s.sm_params.GF != -1)
     set_GF(s.sm_params.GF);
 
+  // The following quantities are determined below depending on the EW scheme.
+  double alpha_QED {1.0};
+  C sin2_theta_w {1.0};
+  C cos2_theta_w {0.0};
+
   if (ew_scheme == 1) {
-    // default scheme
-    const double _g = alpha_to_g(halpha_em());
-    const double sin2_theta_w = 0.23155;
-    const double cos2_theta_w = 1.0 - 0.23155;
-    const double _g_right = 1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
-    const double _g_left_1 = -1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
-    const double _g_left_2 = 1.0 / (sqrt(cos2_theta_w) * sqrt(sin2_theta_w)) * _g;
-    set_g_em(_g);
-    set_g_right(_g_right);
-    set_g_left_1(_g_left_1);
-    set_g_left_2(_g_left_2);
+    // Default scheme, which corresponds to Sherpa's "UserDefined" scheme
 
-    set_stripped_g_right(_g_right / _g);
-    set_stripped_g_left_1(_g_left_1 / _g);
-    set_stripped_g_left_2(_g_left_2 / _g);
+    // All EW parameters are given explicitly.
+    alpha_QED = halpha_em();
+    sin2_theta_w = hsin2_theta_w();
+    cos2_theta_w = 1.0 - sin2_theta_w;
+
   } else if (ew_scheme == 2) {
-    // complex mass scheme
-    const C _GF {hGF()};
-    C muW2 {hmass(W) * hmass(W),
-            -hwidth(W) * hmass(W)};
-    C muZ2 {hmass(Z) * hmass(Z),
-            -hwidth(Z) * hmass(Z)};
-    const C cos2_theta_w = muW2 / muZ2;
-    const C sin2_theta_w = 1. - cos2_theta_w;
+    // Standard G_mu scheme, which corresponds to Sherpa's "Gmu" scheme
+    // with WIDTH_SCHEME="CMS" (i.e. complex mass scheme)
+    // and GMU_CMS_AQED_CONVENTION=4
 
-    std::complex<double> temp = std::complex<double>(sqrt(2) * _GF / M_PI) *
-                                hmass(W) * hmass(W) *
-                                (1 - (hmass(W) / hmass(Z)) * (hmass(W) / hmass(Z)));
-    const auto zaemmz = temp.real();
-
-    const double _g = alpha_to_g(zaemmz);
-    const C _g_right = 1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
-    const C _g_left_1 = -1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
-    const C _g_left_2 = 1.0 / (sqrt(cos2_theta_w) * sqrt(sin2_theta_w)) * _g;
-    set_g_em(_g);
-    set_g_right(_g_right);
-    set_g_left_1(_g_left_1);
-    set_g_left_2(_g_left_2);
-
-    set_stripped_g_right(_g_right / _g);
-    set_stripped_g_left_1(_g_left_1 / _g);
-    set_stripped_g_left_2(_g_left_2 / _g);
+    // The Fermi constant G_F, and the V masses and widths are given explicitly.
+    const double _GF {hGF()};
+    alpha_QED = sqrt(2) * _GF / M_PI * hmass(W) * hmass(W) *
+                (1 - (hmass(W) / hmass(Z)) * (hmass(W) / hmass(Z)));
+    const C muW2 {hmass(W) * hmass(W), -hwidth(W) * hmass(W)};
+    const C muZ2 {hmass(Z) * hmass(Z), -hwidth(Z) * hmass(Z)};
+    cos2_theta_w = muW2 / muZ2;
+    sin2_theta_w = 1. - cos2_theta_w;
 
   } else {
-    std::cout << "Could not find EW Scheme " << ew_scheme << std::endl;
-    // TODO: better throw here
+    throw std::invalid_argument {"Unknown EW scheme: " + std::to_string(ew_scheme)};
   }
+
+  // Calculate derived quantities
+  const double _g = alpha_to_g(alpha_QED);
+  const C _g_right = 1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
+  const C _g_left_1 = -1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
+  const C _g_left_2 = 1.0 / (sqrt(cos2_theta_w) * sqrt(sin2_theta_w)) * _g;
+
+  // TODO: Set all and push once instead of setting and pushing individually
+  set_g_em(_g);
+  set_g_right(_g_right);
+  set_g_left_1(_g_left_1);
+  set_g_left_2(_g_left_2);
+  set_stripped_g_right(_g_right / _g);
+  set_stripped_g_left_1(_g_left_1 / _g);
+  set_stripped_g_left_2(_g_left_2 / _g);
 }
 
 Kokkos::View<bool*> sm_properties::make_active_particles()
@@ -218,7 +215,7 @@ C sm_properties::hcos2_theta_w() const { return H_EW_COUPLINGS[3]; }
 C sm_properties::hg_right() const { return H_EW_COUPLINGS[4]; }
 C sm_properties::hg_left_1() const { return H_EW_COUPLINGS[5]; }
 C sm_properties::hg_left_2() const { return H_EW_COUPLINGS[6]; }
-C sm_properties::hGF() const { return H_EW_COUPLINGS[10]; }
+double sm_properties::hGF() const { return H_EW_COUPLINGS[10].real(); }
 
 
 Ptcl_num antiparticle(Ptcl_num p) noexcept
