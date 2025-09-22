@@ -234,15 +234,19 @@ Kokkos::View<double*> sm_properties::make_charges()
 
 Kokkos::View<C*> sm_properties::make_ew_couplings()
 {
-  // TODO how many coupling to we actually need, probably only 4?
+  // TODO: How many coupling to we actually need, probably only 4?
+  // Use constants to denote the couplings and use them as keys,
+  // exactly like we do for the particles, and then have a LAST_COUPLING.
   Kokkos::View<C*> couplings(
       Kokkos::ViewAllocateWithoutInitializing("couplings"), LAST_PTCL + 1);
   Kokkos::View<C*, Kokkos::HostSpace> h_couplings("h_couplings", LAST_PTCL + 1);
 
-  // this sets the default EW parameters
   // TODO: These settings will be overriden by sm_properties::configure
   // by the Standard_model_settings input. It is misleading to set them here,
-  // there should only be one source of truth.
+  // there should only be one source of truth. In essence, we need a clearer
+  // separation between allocating the memory on the device and the host,
+  // and the actual settings of values, and a push function to copy
+  // the data from the host to the device.
   const double alpha_em {1.0 / 128.802223295};
   const double g_em {sqrt(4.0 * M_PI * alpha_em)};
   const double sin2_theta_w {0.23155};
