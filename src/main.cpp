@@ -108,8 +108,10 @@ void run_generator(Settings& s)
 
   validate_and_sync_particle_properties_with_pdf_info(s);
 
-  SM_parameters sm;
-  Generator gen {s, sm};
+  // Configure Standard Model properties based on input settings
+  sm_properties::getInstance().configure(s);
+
+  Generator gen {s};
 
   using namespace Timing; // for the Task enum
 

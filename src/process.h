@@ -29,7 +29,7 @@ class Flavour_process_spec;
 class Process {
 
 public:
-  Process(Settings&, const SM_parameters&);
+  Process(Settings&);
 
   void update_enabled_helicities(Event_handle&) const;
   void update_helicity_selection_weights(Event_handle&) const;

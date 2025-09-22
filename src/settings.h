@@ -26,12 +26,40 @@
 
 #include "src/compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
+#include <cereal/types/map.hpp>
 #include <cereal/types/vector.hpp>
 #include <cereal/types/string.hpp>
 PEPPER_SUPPRESS_WARNINGS_POP
 #include "cereal_filesystem.h" // IWYU pragma: keep
 
 class Argument_parser;
+
+struct Standard_model_settings {
+
+  // EW couplings, and mixing angles
+  Electroweak_scheme ew_scheme {Electroweak_scheme::none};
+  double alpha_em {1.0 / 128.802223295};
+  double sin2_theta_w {0.23155};
+  double GF {1.16639e-5};
+
+  // Particle data: being enabled, masses, and widths
+  std::map<Ptcl_num, bool> active_particles;
+  std::map<Ptcl_num, double> masses;
+  std::map<Ptcl_num, double> decay_widths;
+
+  // If you add a member variable, consider to also add it to serialize().
+
+  template <class Archive> void serialize(Archive& ar)
+  {
+    ar(ew_scheme,
+       alpha_em,
+       sin2_theta_w,
+       GF,
+       active_particles,
+       masses,
+       decay_widths);
+  }
+};
 
 struct Phase_space_settings {
   struct Chili_settings {
@@ -154,6 +182,9 @@ struct Settings {
   // phase-space settings
   Phase_space_settings phase_space;
 
+  // Model settings
+  Standard_model_settings sm_params;
+  
   // PDF settings
   bool pdf_disabled {false};
   std::string pdfset {"NNPDF30_nlo_as_0118"};
@@ -206,6 +237,8 @@ struct Settings {
        random_numbers_output_enabled,
        // phase-space settings
        phase_space,
+       // Standard Model settings
+       sm_params,
        // PDF settings
        pdf_disabled,
        pdfset,

@@ -8,6 +8,7 @@
 
 #include "sm.h"
 
+#include "settings.h"
 #include "utilities.h"
 
 #include <algorithm>
@@ -15,9 +16,270 @@
 #include <iterator>
 #include <sstream>
 
-
 bool sm_properties::instanceFlag = false;
 sm_properties* sm_properties::single = NULL;
+
+Electroweak_scheme to_electroweak_scheme(const std::string& s)
+{
+  if (case_insensitive_equal(s, "none")           // Pepper name
+      || case_insensitive_equal(s, "UserDefined") // short Sherpa v3 name
+      || case_insensitive_equal(s, "0")           // Sherpa v3 ID
+  )
+    return Electroweak_scheme::none;
+  if (case_insensitive_equal(s, "G_mu")           // long name
+      || case_insensitive_equal(s, "Gmu")         // Sherpa v3 name
+      || case_insensitive_equal(s, "3")           // Sherpa v2/v3 ID
+  )
+    return Electroweak_scheme::gmu;
+  if (case_insensitive_equal(s, "alpha_QED-m_Z-sin_theta_W") // long name
+      || case_insensitive_equal(s, "alphamZsW")   // Sherpa v3 name
+      || case_insensitive_equal(s, "4")           // Sherpa v3 ID
+      || case_insensitive_equal(s, "22")          // Sherpa v2/OpenLoops ID
+  )
+    return Electroweak_scheme::alpha_mz_sinthetaw;
+  throw std::invalid_argument {"Unknown EW scheme name: \"" + s + "\""};
+}
+
+std::string to_string(Electroweak_scheme s)
+{
+  switch (s) {
+  case Electroweak_scheme::none:
+    return "none";
+  case Electroweak_scheme::gmu:
+    return "G_mu";
+  case Electroweak_scheme::alpha_mz_sinthetaw:
+    return "alpha_QED-m_Z-sin_theta_W";
+  }
+  assert(false);
+  return "unknown";
+}
+
+void sm_properties::configure(const Settings& s)
+{
+  // configure model parameters based on settings input
+
+  // enable/disable particles
+  for (const auto& [ptcl, active] : s.sm_params.active_particles) {
+    // at the moment we can only disable the Z
+    // in the future, we might want to extend the logic
+    if (ptcl == Z)
+      set_active(Z, active);
+    else
+      throw std::invalid_argument {"Only the Z boson can be disabled"};
+  }
+
+  // Set particle masses and widths
+  // NOTE: this should be done before the couplings are read and updated,
+  // since, depending on the scheme, the EW masses are used to determine
+  // the EW couplings
+  for (const auto& [ptcl, mass] : s.sm_params.masses)
+    set_mass(ptcl, mass);
+
+  for (const auto& [ptcl, width] : s.sm_params.decay_widths)
+    set_width(ptcl, width);
+
+  // The following quantities are determined below depending on the EW scheme.
+  double alpha_QED {s.sm_params.alpha_em};
+  C sin2_theta_w {s.sm_params.sin2_theta_w};
+  C cos2_theta_w {1.0 - sin2_theta_w};
+  double w_mass {hmass(W)};
+  double w_width {hwidth(W)};
+
+  switch (s.sm_params.ew_scheme) {
+
+  case Electroweak_scheme::none: {
+    // Explicit scheme, which corresponds to Sherpa's "UserDefined" scheme
+
+    INFO("EW scheme: none (no derived parameters)");
+
+    break;
+  }
+
+  case Electroweak_scheme::gmu: {
+    // Standard G_mu scheme, which corresponds to Sherpa's "Gmu" scheme
+    // with WIDTH_SCHEME="CMS" (i.e. complex mass scheme)
+    // and GMU_CMS_AQED_CONVENTION=4
+
+    // The Fermi constant G_F, and the V masses and decay widths
+    // are given explicitly.
+    INFO("EW scheme: G_mu with complex mass scheme");
+    INFO("Input parameters: Fermi constant G_F, V boson masses "
+         "and decay widths");
+    INFO("Derived parameters: alpha_QED, Weinberg angle theta_W");
+
+    const double _GF {s.sm_params.GF};
+    alpha_QED = sqrt(2) * _GF / M_PI * hmass(W) * hmass(W) *
+                (1 - (hmass(W) / hmass(Z)) * (hmass(W) / hmass(Z)));
+    const C muW2 {hmass(W) * hmass(W), -hwidth(W) * hmass(W)};
+    const C muZ2 {hmass(Z) * hmass(Z), -hwidth(Z) * hmass(Z)};
+    cos2_theta_w = muW2 / muZ2;
+    sin2_theta_w = 1. - cos2_theta_w;
+
+    break;
+  }
+
+  case Electroweak_scheme::alpha_mz_sinthetaw: {
+    // alpha(mZ)-mZ-sin(theta_W) scheme, which corresponds
+    // to Sherpa's "alphamZsW" scheme ("22" in Sherpa 2)
+    // with WIDTH_SCHEME="CMS" (i.e. complex mass scheme).
+
+    // alpha_QED, sin2(theta_W), and the Z mass and decay width
+    // are given explicitly.
+    INFO("EW scheme: alpha_QED-m_Z-sin(theta_W) with complex mass scheme");
+    INFO("Input parameters: alpha_QED, Weinberg angle theta_W, and Z boson "
+         "mass and decay width");
+    INFO("Derived parameters: W mass and decay width");
+
+    const C muZ2 {hmass(Z) * hmass(Z), -hwidth(Z) * hmass(Z)};
+    const C muW2 {muZ2 * cos2_theta_w};
+    w_mass = std::sqrt(muW2.real());
+    w_width = -muW2.imag() / w_mass;
+
+    break;
+  }
+
+  default: {
+    assert(false);
+    break;
+  }
+  }
+
+  INFO(" -> alpha_QED = ", alpha_QED);
+  INFO(" -> sin2_theta_W = ", sin2_theta_w);
+  INFO(" -> cos2_theta_W = ", cos2_theta_w);
+
+  // Calculate derived quantities
+  const double _g = alpha_to_g(alpha_QED);
+  const C _g_right = 1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
+  const C _g_left_1 = -1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
+  const C _g_left_2 = 1.0 / (sqrt(cos2_theta_w) * sqrt(sin2_theta_w)) * _g;
+
+  set_alpha_em(alpha_QED);
+  set_sin2_theta_w(sin2_theta_w);
+  set_cos2_theta_w(cos2_theta_w);
+  set_g_em(_g);
+  set_g_right(_g_right);
+  set_g_left_1(_g_left_1);
+  set_g_left_2(_g_left_2);
+  set_stripped_g_right(_g_right / _g);
+  set_stripped_g_left_1(_g_left_1 / _g);
+  set_stripped_g_left_2(_g_left_2 / _g);
+  set_mass(W, w_mass);
+  set_width(W, w_width);
+}
+
+Kokkos::View<bool*> sm_properties::make_active_particles()
+{
+  Kokkos::View<bool*> active_ptcl(
+      Kokkos::ViewAllocateWithoutInitializing("active_ptcl"), LAST_PTCL + 1);
+  Kokkos::View<bool*, Kokkos::HostSpace> h_active_ptcl("h_active_ptcl", LAST_PTCL + 1);
+  for ( int i {0}; i<LAST_PTCL+1; ++i)
+    h_active_ptcl[i] = true;
+  Kokkos::deep_copy(active_ptcl, h_active_ptcl);
+  return active_ptcl;
+}
+
+Kokkos::View<double*> sm_properties::make_masses()
+{
+  Kokkos::View<double*> masses(
+      Kokkos::ViewAllocateWithoutInitializing("masses"), LAST_PTCL + 1);
+  Kokkos::View<double*, Kokkos::HostSpace> h_masses("h_masses", LAST_PTCL + 1);
+  h_masses[TOP_QUARK] = 173.21;
+  h_masses[Z] = 91.1876;
+  h_masses[W] = 80.379;
+  Kokkos::deep_copy(masses, h_masses);
+  return masses;
+}
+
+Kokkos::View<double*> sm_properties::make_widths()
+{
+  Kokkos::View<double*> widths(
+      Kokkos::ViewAllocateWithoutInitializing("widths"), LAST_PTCL + 1);
+  Kokkos::View<double*, Kokkos::HostSpace> h_widths("h_widths", LAST_PTCL + 1);
+  // NOTE: This choice for the top quark has been made for testing purposes,
+  // where top quarks appear as external states. Reconsider if this makes sense
+  // as a default.
+  h_widths[TOP_QUARK] = 0.0;
+  h_widths[Z] = 2.4952;
+  h_widths[W] = 2.085;
+  Kokkos::deep_copy(widths, h_widths);
+  return widths;
+}
+
+Kokkos::View<double*> sm_properties::make_charges()
+{
+  Kokkos::View<double*> charges(
+      Kokkos::ViewAllocateWithoutInitializing("charges"), LAST_PTCL + 1);
+  Kokkos::View<double*, Kokkos::HostSpace> h_charges("h_charges",
+                                                     LAST_PTCL + 1);
+  h_charges[DOWN_QUARK] = -1.0 / 3.0;
+  h_charges[UP_QUARK] = 2.0 / 3.0;
+  h_charges[STRANGE_QUARK] = -1.0 / 3.0;
+  h_charges[CHARM_QUARK] = 2.0 / 3.0;
+  h_charges[BOTTOM_QUARK] = -1.0 / 3.0;
+  h_charges[TOP_QUARK] = 2.0 / 3.0;
+  h_charges[ELECTRON] = -1.0;
+  h_charges[MUON] = -1.0;
+  h_charges[TAUON] = -1.0;
+  h_charges[W] = 1.0;
+  Kokkos::deep_copy(charges, h_charges);
+  return charges;
+}
+
+Kokkos::View<C*> sm_properties::make_ew_couplings()
+{
+  Kokkos::View<C*> couplings(
+      Kokkos::ViewAllocateWithoutInitializing("couplings"), LAST_PTCL + 1);
+  Kokkos::View<C*, Kokkos::HostSpace> h_couplings("h_couplings", LAST_PTCL + 1);
+
+  const double alpha_em {1.0 / 128.802223295};
+  const double g_em {sqrt(4.0 * M_PI * alpha_em)};
+  const double sin2_theta_w {0.23155};
+  const double cos2_theta_w {1.0 - 0.23155};
+
+  const double g_right {1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * g_em};
+  const double g_left_1 {-1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * g_em};
+  const double g_left_2 {1.0 / (sqrt(cos2_theta_w) * sqrt(sin2_theta_w)) * g_em};
+
+  h_couplings[0] = alpha_em;
+  h_couplings[1] = g_em;
+  h_couplings[2] = sin2_theta_w;
+  h_couplings[3] = cos2_theta_w;
+  h_couplings[4] = g_right;
+  h_couplings[5] = g_left_1;
+  h_couplings[6] = g_left_2;
+
+  h_couplings[7] = g_right / g_em;
+  h_couplings[8] = g_left_1 / g_em;
+  h_couplings[9] = g_left_2 / g_em;
+
+  Kokkos::deep_copy(couplings,h_couplings);
+  return couplings;
+}
+
+bool sm_properties::hactive_particle(Ptcl_num p) const
+{
+  return H_ACTIVE_PARTICLES[std::abs(p)];
+}
+double sm_properties::hmass(Ptcl_num p) const { return H_MASSES[std::abs(p)]; }
+double sm_properties::hwidth(Ptcl_num p) const { return H_WIDTHS[std::abs(p)]; }
+double sm_properties::hcharge(Ptcl_num p) const
+{
+  if (p < 0)
+    return -H_CHARGES[-p];
+  else
+    return H_CHARGES[p];
+}
+
+double sm_properties::halpha_em() const { return H_EW_COUPLINGS[0].real(); }
+double sm_properties::hg_em() const { return H_EW_COUPLINGS[1].real(); }
+C sm_properties::hsin2_theta_w() const { return H_EW_COUPLINGS[2]; }
+C sm_properties::hcos2_theta_w() const { return H_EW_COUPLINGS[3]; }
+C sm_properties::hg_right() const { return H_EW_COUPLINGS[4]; }
+C sm_properties::hg_left_1() const { return H_EW_COUPLINGS[5]; }
+C sm_properties::hg_left_2() const { return H_EW_COUPLINGS[6]; }
+double sm_properties::hGF() const { return H_EW_COUPLINGS[10].real(); }
+
 
 Ptcl_num antiparticle(Ptcl_num p) noexcept
 {
@@ -231,6 +493,8 @@ std::string string_from_particle(Ptcl_num i)
     break;
   case Z:
     return "Z";
+  case W:
+    return "W";
   default:
     std::cout << "Error parsing particle integer '" << i << "'\n";
     std::exit(1);

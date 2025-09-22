@@ -28,7 +28,7 @@ using Pepper::Helicity_treatment;
 
 namespace fs = std::filesystem;
 
-Process::Process(Settings& s, const SM_parameters& sm)
+Process::Process(Settings& s)
     : max_eps {s.max_eps},
       n_max_quark_pairs {s.n_max_quark_pairs},
       should_write_cached_results {s.phase_space.write_cached_results},
@@ -91,7 +91,8 @@ Process::Process(Settings& s, const SM_parameters& sm)
     colour_summers.emplace_back(procs[i], perms[i].n_qcd(), s);
 
   // validate (and potentially adjust) settings for the constructed process
-  if (procs[0].n_lepton_pairs() > 0 && sm.ew.z_enabled &&
+  const auto& smprops = sm_properties::getInstance();
+  if (procs[0].n_lepton_pairs() > 0 && smprops.hactive_particle(Z) &&
       (s.helicity_settings.summing_options &
        Helicity_summing_option::parity_symmetric)) {
     WARN_ONCE(

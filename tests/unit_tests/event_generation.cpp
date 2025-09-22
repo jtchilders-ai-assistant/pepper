@@ -27,7 +27,7 @@ Settings event_generation_settings()
 
 void run_event_generation_and_colour_balance_test(Settings& s)
 {
-  Generator gen {s, sm};
+  Generator gen {s};
   gen.find_active_helicity_configurations();
   gen.generate_batches();
 
@@ -75,7 +75,7 @@ DOCTEST_TEST_CASE("gggg event generation (HDF5 output)")
   s.event_output_path = "gggg_event_generation.hdf5";
   // getting a zero-weight event is fine, but at least print it to the HDF5 file
   s.zero_weight_event_output_enabled = true;
-  Generator gen {s, sm};
+  Generator gen {s};
   gen.find_active_helicity_configurations();
   gen.generate_batches();
 }

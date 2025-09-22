@@ -26,9 +26,9 @@
 
 using Pepper::Helicity_treatment;
 
-Generator::Generator(Settings& s, const SM_parameters& sm)
+Generator::Generator(Settings& s)
     : mc_targets {s.mc_targets},
-      proc {s, sm},
+      proc {s},
       event_reader {s.event_input_path},
       rng {s},
       cuts {s.cuts},
@@ -38,23 +38,22 @@ Generator::Generator(Settings& s, const SM_parameters& sm)
                                                Helicity_treatment::summed},
       evt {proc, hel_conf.settings(), s.batch_size,
            proc.ps_generator().n_random_numbers()},
-      bg {proc.n_ptcl(), sm},
       me2_only {s.me2_only},
       scale_setter {create_scale_setter(s.scale2_spec)},
-      pdf_and_alpha_s {s, sm},
+      pdf_and_alpha_s {s},
       ps_settings {s.phase_space},
       diagnostics {s.diagnostics}
 {
   if (s.batch_size > 0 && !mc_targets.are_trivial())
-    initialise_event_output(s, sm);
+    initialise_event_output(s);
 
   if (scale_setter->is_fixed())
     pdf_and_alpha_s.set_fixed_mu2(scale_setter->fixed_mu2());
 }
 
-void Generator::initialise_event_output(const Settings& s, const SM_parameters& sm)
+void Generator::initialise_event_output(const Settings& s)
 {
-  event_writer = create_event_writer(s, sm);
+  event_writer = create_event_writer(s);
   if (!event_writer)
     return;
 

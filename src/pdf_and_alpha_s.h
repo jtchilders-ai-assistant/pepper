@@ -37,7 +37,7 @@ void validate_and_sync_particle_properties_with_pdf_info(const Settings&);
 
 class Pdf_and_alpha_s {
 public:
-  Pdf_and_alpha_s(const Settings&, const SM_parameters&);
+  Pdf_and_alpha_s(const Settings&);
   ~Pdf_and_alpha_s();
   bool pdf_enabled() const { return _pdf_enabled; }
   void set_fixed_mu2(double mu2);

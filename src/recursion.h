@@ -21,20 +21,10 @@
 class Event_handle;
 class Permutations;
 class Helicity_configurations;
-struct SM_parameters;
-
-namespace detail {
-  struct BG_recursion_data {
-    int n;
-    C stripped_g_ew_right;
-    C stripped_g_ew_left_1;
-    C stripped_g_ew_left_2;
-  };
-}
 
 class BG_recursion {
 public:
-  BG_recursion(int n_ptcl, const SM_parameters&);
+  BG_recursion();
   ~BG_recursion();
   void prepare(Event_handle&, const Helicity_configurations&,
                const Permutations&,const int& perm_idx) const;
@@ -58,11 +48,6 @@ public:
   }
 
 private:
-
-  Kokkos::View<detail::BG_recursion_data> d_data;
-  Kokkos::View<detail::BG_recursion_data,Kokkos::HostSpace> h_data;
-  
-
   // The neutral gauge boson used to combine lepton-antilepton pairs.
   Ptcl_num active_neutral_gauge_boson;
 

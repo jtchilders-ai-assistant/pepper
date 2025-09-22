@@ -35,24 +35,22 @@ constexpr double lhef_spin_unknown_or_unpolarized {9.0};
 using namespace Paths;
 using namespace HepMC3;
 
-Lhef_writer::Lhef_writer(const std::string& _filepath, const Settings& s,
-                         const SM_parameters& sm)
+Lhef_writer::Lhef_writer(const std::string& _filepath, const Settings& s)
     : unweighting_disabled {s.unweighting_disabled},
       leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
       e_cms {s.e_cms},
-      ew_alpha {sm.ew.alpha()},
+      ew_alpha {sm_properties::getInstance().halpha_em()},
       filepath {path_with_rank_info(_filepath)}
 {
   INFO("Events will be written in LHEF v3 format to \"",
        path_with_rank_pattern(_filepath), "\"");
 }
 
-Lhef_writer::Lhef_writer(std::ostream& _stream, const Settings& s,
-                         const SM_parameters& sm)
+Lhef_writer::Lhef_writer(std::ostream& _stream, const Settings& s)
     : unweighting_disabled {s.unweighting_disabled},
       leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
       e_cms {s.e_cms},
-      ew_alpha {sm.ew.alpha()},
+      ew_alpha {sm_properties::getInstance().halpha_em()},
       stream {&_stream}
 {
   INFO("Events will be written in LHEF v3 format to stdout");

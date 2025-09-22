@@ -25,3 +25,43 @@ DOCTEST_TEST_CASE("Standard model top-quark mass modification")
   DOCTEST_CHECK(smprops.hmass(TOP_QUARK) == 190.0);
   smprops.set_mass(TOP_QUARK, m);
 }
+
+DOCTEST_TEST_CASE("Standard model electroweak scheme")
+{
+  auto _s {settings};
+  auto& smprops = sm_properties::getInstance();
+
+  _s.sm_params.ew_scheme = Electroweak_scheme::none;
+  _s.sm_params.alpha_em = 0.3;
+  _s.sm_params.sin2_theta_w = 0.4;
+  smprops.configure(_s);
+  DOCTEST_CHECK(smprops.halpha_em() == 0.3);
+  DOCTEST_CHECK(smprops.hsin2_theta_w() == 0.4);
+  DOCTEST_CHECK(smprops.hcos2_theta_w() == 1 - 0.4);
+
+  _s.sm_params.ew_scheme = Electroweak_scheme::gmu;
+  _s.sm_params.masses[Z] = 100;
+  _s.sm_params.decay_widths[Z] = 5;
+  _s.sm_params.GF = 1.0e-5;
+  smprops.configure(_s);
+  DOCTEST_CHECK(smprops.halpha_em() == doctest::Approx(1.0 / 97.1499462283));
+  DOCTEST_CHECK(smprops.hsin2_theta_w().real() == doctest::Approx(0.354696942469));
+  DOCTEST_CHECK(smprops.hsin2_theta_w().imag() == doctest::Approx(-0.0155061313766));
+  DOCTEST_CHECK(smprops.hcos2_theta_w().real() == doctest::Approx(0.645303057531));
+  DOCTEST_CHECK(smprops.hcos2_theta_w().imag() == doctest::Approx(0.0155061313766));
+
+  _s.sm_params.ew_scheme = Electroweak_scheme::alpha_mz_sinthetaw;
+  _s.sm_params.masses[Z] = 100;
+  _s.sm_params.decay_widths[Z] = 5;
+  _s.sm_params.alpha_em = 1.0 / 100.0;
+  _s.sm_params.sin2_theta_w = 0.4;
+  smprops.configure(_s);
+  DOCTEST_CHECK(smprops.halpha_em() == doctest::Approx(1.0 / 100.0));
+  DOCTEST_CHECK(smprops.hsin2_theta_w() == 0.4);
+  DOCTEST_CHECK(smprops.hcos2_theta_w() == 1 - 0.4);
+  DOCTEST_CHECK(smprops.hmass(W) == doctest::Approx(77.4596669241));
+  DOCTEST_CHECK(smprops.hwidth(W) == doctest::Approx(3.87298334621));
+
+  // Reset
+  smprops.configure(settings);
+}

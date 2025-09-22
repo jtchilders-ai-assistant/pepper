@@ -38,8 +38,7 @@ using Pepper::Helicity_treatment;
 using namespace Paths;
 using namespace HighFive;
 
-Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
-                         const SM_parameters& sm)
+Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s)
     : batch_size {s.batch_size},
       unweighting_disabled {s.unweighting_disabled},
       zero_weight_event_output_enabled {s.zero_weight_event_output_enabled},
@@ -48,7 +47,7 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
       random_numbers_output_enabled {s.random_numbers_output_enabled},
       hel_treatment {s.helicity_settings.treatment},
       e_cms {s.e_cms},
-      ew_alpha {sm.ew.alpha()}
+      ew_alpha {sm_properties::getInstance().halpha_em()}
 {
   Timer timer;
 #if MPI_FOUND && H5_HAVE_PARALLEL
@@ -85,6 +84,7 @@ void Hdf5_writer::initialise(const Process& proc,
 #if MPI_FOUND && H5_HAVE_PARALLEL
   set_expected_n_nonzero_per_batch(batch_size);
 #else
+  (void)batch_size;
   event_cache_size = 100;
   evt_cache.reserve(100);
   if (ptcl_output_enabled)

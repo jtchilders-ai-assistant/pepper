@@ -21,6 +21,7 @@ namespace Paths {
 const extern std::string default_runcard;
 const extern std::string temp;
 const extern std::string temp_stdin_runcard;
+const extern std::string temp_original_runcard;
 
 extern std::string process_diagnostics;
 extern std::string process_cache;
@@ -33,6 +34,8 @@ void erase_cache();
 
 std::string path_with_rank_pattern(const std::string&);
 std::string path_with_rank_info(const std::string&);
+
+std::string create_temporary_directory(unsigned long long max_tries = 100);
 
 } // namespace Paths
 

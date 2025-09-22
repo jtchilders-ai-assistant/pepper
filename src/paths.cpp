@@ -11,15 +11,18 @@
 #include "print.h"
 #include "process.h"
 #include "settings.h"
+
 #include <filesystem>
+#include <random>
 
 namespace fs = std::filesystem;
 
 namespace Paths {
 
 const std::string default_runcard {"pepper.ini"};
-const std::string temp {"pepper_cache/temp"};
+const std::string temp {create_temporary_directory()};
 const std::string temp_stdin_runcard {temp + "/stdin.ini"};
+const std::string temp_original_runcard {temp + "/original.ini"};
 
 std::string process_diagnostics;
 std::string process_cache;
@@ -40,7 +43,7 @@ void create_process_paths(const Settings& s, const Process& proc)
     fs::create_directories({process_diagnostics});
   }
 
-  process_temp = process_cache + "/temp";
+  process_temp = temp + "/" + process_uid;
   fs::create_directories({process_temp});
 
   process_logs = "pepper_logs/" + process_uid;
@@ -82,6 +85,32 @@ std::string path_with_rank_info(const std::string& filepath)
   if (!Mpi::has_workers())
     return filepath;
   return path_with_secondary_extension(filepath, std::to_string(Mpi::rank()));
+}
+
+// See https://stackoverflow.com/questions/3379956/how-to-create-a-temporary-directory-in-c
+std::string create_temporary_directory(unsigned long long max_tries)
+{
+  const auto tmp_dir = std::filesystem::temp_directory_path();
+  unsigned long long i = 0;
+  std::random_device dev;
+  std::mt19937 prng(dev());
+  std::uniform_int_distribution<uint64_t> rand(0);
+  std::filesystem::path path;
+  while (true) {
+    std::stringstream ss;
+    ss << std::hex << rand(prng);
+    path = tmp_dir / ss.str();
+    // true if the directory was created.
+    if (std::filesystem::create_directory(path)) {
+      break;
+    }
+    if (i == max_tries) {
+      throw std::runtime_error(
+          "Could not find non-existing temporary directory");
+    }
+    i++;
+  }
+  return path.string();
 }
 
 } // namespace Paths

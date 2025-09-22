@@ -22,50 +22,23 @@
 #include "math.h"
 #include "print.h"
 
+struct Settings;
+
 constexpr inline int QCD_NC {3};
+
+enum class Electroweak_scheme {
+  none, gmu, alpha_mz_sinthetaw
+};
+Electroweak_scheme to_electroweak_scheme(const std::string&);
+std::string to_string(Electroweak_scheme);
 
 inline double alpha_to_g(double alpha) { return std::sqrt(4.0 * M_PI * alpha); }
 
-class EW_parameters {
-public:
-  EW_parameters() { update_g(); }
-  double alpha() const noexcept { return _alpha; }
-  double g() const noexcept { return _g; }
-  const C& g_right() const noexcept { return _g_right; }
-  const C& g_left_1() const noexcept { return _g_left_1; }
-  const C& g_left_2() const noexcept { return _g_left_2; }
-  void set_alpha(double a) noexcept
-  {
-    _alpha = a;
-    update_g();
-  }
-  bool z_enabled {true};
-
-private:
-  void update_g() noexcept
-  {
-    _g = alpha_to_g(_alpha);
-    _g_right = 1.0 / std::sqrt(cos2_theta_w) * std::sqrt(sin2_theta_w) * _g;
-    _g_left_1 = -1.0 / std::sqrt(cos2_theta_w) * std::sqrt(sin2_theta_w) * _g;
-    _g_left_2 = 1.0 / (std::sqrt(cos2_theta_w) * std::sqrt(sin2_theta_w)) * _g;
-  }
-  double _alpha {1.0 / 128.802027533};
-  double sin2_theta_w {0.23155};
-  double cos2_theta_w {1.0 - 0.23155};
-  double _g {0.0};
-  C _g_right;
-  C _g_left_1;
-  C _g_left_2;
-};
-
-struct SM_parameters {
-  EW_parameters ew;
-};
 
 // For now, we will use the Sherpa 2.x defaults, for easy comparisons.
 // Later, we might want to pull the latest PDG numbers.
 /*
- List of Particle Data 
+ List of Particle Data
   IDName     kfc  MASS[<kfc>]   WIDTH[<kfc>]  STABLE[<kfc>] MASSIVE[<kfc>]  ACTIVE[<kfc>]  YUKAWA[<kfc>]
        d       1         0.01              0              1              0              1              0
        u       2        0.005              0              1              0              1              0
@@ -125,12 +98,13 @@ constexpr inline Ptcl_num TAU_NEUTRINO      {16};
 constexpr inline Ptcl_num GLUON             {21};
 constexpr inline Ptcl_num PHOTON            {22};
 constexpr inline Ptcl_num Z                 {23};
+constexpr inline Ptcl_num W                 {24};
 
 // NOTE: remember to update LAST_PTCL below after adding a new particle above
 
 // Mark largest particle identifier (not counting pseudoparticles), such that it
 // can be used to size arrays/vectors.
-constexpr inline Ptcl_num LAST_PTCL {Z};
+constexpr inline Ptcl_num LAST_PTCL {W};
 
 
 // Query vertices
@@ -144,120 +118,198 @@ struct Particle_combiner {
 
 
 struct sm_properties {
-
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::DefaultExecutionSpace::memory_space> MASSES;
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::DefaultExecutionSpace::memory_space> WIDTHS;
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::DefaultExecutionSpace::memory_space> CHARGES;
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::HostSpace> H_MASSES;
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::HostSpace> H_WIDTHS;
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,Kokkos::HostSpace> H_CHARGES;
+  using array_type = Kokkos::DefaultExecutionSpace::array_layout;
+  using device_space = Kokkos::DefaultExecutionSpace::memory_space;
+  using host_space = Kokkos::HostSpace;
+  Kokkos::View<bool*,array_type,device_space> ACTIVE_PARTICLES;
+  Kokkos::View<double*,array_type,device_space> MASSES;
+  Kokkos::View<double*,array_type,device_space> WIDTHS;
+  Kokkos::View<double*,array_type,device_space> CHARGES;
+  Kokkos::View<C*,array_type,device_space> EW_COUPLINGS;
+  Kokkos::View<bool*,array_type,host_space> H_ACTIVE_PARTICLES;
+  Kokkos::View<double*,array_type,host_space> H_MASSES;
+  Kokkos::View<double*,array_type,host_space> H_WIDTHS;
+  Kokkos::View<double*,array_type,host_space> H_CHARGES;
+  Kokkos::View<C*,array_type,host_space> H_EW_COUPLINGS;
   static bool instanceFlag;
   static sm_properties *single;
   static sm_properties& getInstance()
   {
-      if(! instanceFlag)
-      {
-        single = new sm_properties();
-        instanceFlag = true;
-        return *single;
-      }
-      else
-      {
-        return *single;
-      }
+    if (!instanceFlag) {
+      single = new sm_properties();
+      instanceFlag = true;
+      return *single;
+    }
+    else {
+      return *single;
+    }
   }
-  // ~sm_properties(){instanceFlag=false;};
-  sm_properties():
-    MASSES(make_masses()),
-    WIDTHS(make_widths()),
-    CHARGES(make_charges()),
-    H_MASSES(Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(),MASSES)),
-    H_WIDTHS(Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(),WIDTHS)),
-    H_CHARGES(Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(),CHARGES)) {};
+  sm_properties()
+      : ACTIVE_PARTICLES(make_active_particles()),
+        MASSES(make_masses()),
+        WIDTHS(make_widths()),
+        CHARGES(make_charges()),
+        EW_COUPLINGS(make_ew_couplings()),
+        H_ACTIVE_PARTICLES(Kokkos::create_mirror_view_and_copy(
+            Kokkos::HostSpace(), ACTIVE_PARTICLES)),
+        H_MASSES(
+            Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), MASSES)),
+        H_WIDTHS(
+            Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), WIDTHS)),
+        H_CHARGES(
+            Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), CHARGES)),
+        H_EW_COUPLINGS(Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(),
+                                                           EW_COUPLINGS)) {};
 
-  Kokkos::View<double*> make_masses()
+  Kokkos::View<bool*> make_active_particles();
+  Kokkos::View<double*> make_masses();
+  Kokkos::View<double*> make_widths();
+  Kokkos::View<double*> make_charges();
+  Kokkos::View<C*> make_ew_couplings();
+
+  bool hactive_particle(Ptcl_num p) const;
+  double hmass(Ptcl_num p) const;
+  double hwidth(Ptcl_num p) const;
+  double hcharge(Ptcl_num p) const;
+  double halpha_em() const;
+  double hg_em() const;
+  C hsin2_theta_w() const;
+  C hcos2_theta_w() const;
+  C hg_right() const;
+  C hg_left_1() const;
+  C hg_left_2() const;
+  double hGF() const;
+
+  KOKKOS_INLINE_FUNCTION bool active_particle(Ptcl_num p) const
   {
-    Kokkos::View<double*> masses(Kokkos::ViewAllocateWithoutInitializing("masses"),LAST_PTCL + 1);
-    Kokkos::View<double*,Kokkos::HostSpace> h_masses("h_masses",LAST_PTCL + 1);
-    // std::vector<double> masses(LAST_PTCL + 1, 0.0);
-    h_masses[TOP_QUARK] = 173.21;
-    h_masses[Z] = 91.1876;
-    Kokkos::deep_copy(masses,h_masses);
-    return masses;
+    return ACTIVE_PARTICLES[std::abs(p)];
   }
 
-  Kokkos::View<double*> make_widths()
-  {
-    Kokkos::View<double*> widths(Kokkos::ViewAllocateWithoutInitializing("widths"),LAST_PTCL + 1);
-    Kokkos::View<double*,Kokkos::HostSpace> h_widths("h_widths",LAST_PTCL + 1);
-    // NOTE: This choice for the top quark has been made for testing purposes,
-    // where top quarks appear as external states. Reconsider if this makes sense
-    // as a default.
-    h_widths[TOP_QUARK] = 0.0;
-    h_widths[Z] = 2.4952;
-    Kokkos::deep_copy(widths,h_widths);
-    return widths;
-  }
-
-  Kokkos::View<double*> make_charges()
-  {
-    Kokkos::View<double*> charges(Kokkos::ViewAllocateWithoutInitializing("charges"),LAST_PTCL + 1);
-    Kokkos::View<double*,Kokkos::HostSpace> h_charges("h_charges",LAST_PTCL + 1);
-    h_charges[DOWN_QUARK]    = -1.0 / 3.0;
-    h_charges[UP_QUARK]      =  2.0 / 3.0;
-    h_charges[STRANGE_QUARK] = -1.0 / 3.0;
-    h_charges[CHARM_QUARK]   =  2.0 / 3.0;
-    h_charges[BOTTOM_QUARK]  = -1.0 / 3.0;
-    h_charges[TOP_QUARK]     =  2.0 / 3.0;
-    h_charges[ELECTRON]      = -1.0;
-    h_charges[MUON]          = -1.0;
-    h_charges[TAUON]         = -1.0;
-    Kokkos::deep_copy(charges,h_charges);
-    return charges;
-  }
-
-  KOKKOS_INLINE_FUNCTION double mass(Ptcl_num p) const 
+  KOKKOS_INLINE_FUNCTION double mass(Ptcl_num p) const
   {
     return MASSES[std::abs(p)];
   }
 
-  double hmass(Ptcl_num p) const 
-  {
-    return H_MASSES[std::abs(p)];
-  }
-
-  inline void set_mass(Ptcl_num p, double m) noexcept
-  {
-    INFO(" -> ", string_from_particle(p), " mass = ", m);
-    H_MASSES[std::abs(p)] = m;
-    Kokkos::deep_copy(MASSES,H_MASSES);
-  }
-
-
-  KOKKOS_INLINE_FUNCTION double width(Ptcl_num p) const 
+  KOKKOS_INLINE_FUNCTION double width(Ptcl_num p) const
   {
     return WIDTHS[std::abs(p)];
-  }
-
-  double hwidth(Ptcl_num p) const 
-  {
-    return H_WIDTHS[std::abs(p)];
   }
 
   KOKKOS_INLINE_FUNCTION double charge(Ptcl_num p) const
   {
     if (p < 0)
       return -CHARGES[-p];
-    return CHARGES[p];
+    else
+      return CHARGES[p];
   }
 
-  double hcharge(Ptcl_num p) const
+  KOKKOS_INLINE_FUNCTION double alpha_em() const {return EW_COUPLINGS[0].real();}
+  KOKKOS_INLINE_FUNCTION double g_em() const {return EW_COUPLINGS[1].real();}
+  KOKKOS_INLINE_FUNCTION C sin2_theta_w() const {return EW_COUPLINGS[2];}
+  KOKKOS_INLINE_FUNCTION C cos2_theta_w() const {return EW_COUPLINGS[3];}
+  KOKKOS_INLINE_FUNCTION C g_right() const {return EW_COUPLINGS[4];}
+  KOKKOS_INLINE_FUNCTION C g_left_1() const {return EW_COUPLINGS[5];}
+  KOKKOS_INLINE_FUNCTION C g_left_2() const {return EW_COUPLINGS[6];}
+
+  KOKKOS_INLINE_FUNCTION C stripped_g_right() const {return EW_COUPLINGS[7];}
+  KOKKOS_INLINE_FUNCTION C stripped_g_left_1() const {return EW_COUPLINGS[8];}
+  KOKKOS_INLINE_FUNCTION C stripped_g_left_2() const {return EW_COUPLINGS[9];}
+  KOKKOS_INLINE_FUNCTION double GF() const {return EW_COUPLINGS[10].real();}
+
+  inline void set_active(Ptcl_num p, bool a)
   {
-    if (p < 0)
-      return -H_CHARGES[-p];
-    return H_CHARGES[p];
+    INFO(" -> ", string_from_particle(p), " active = ", a);
+    H_ACTIVE_PARTICLES[std::abs(p)] = a;
+    Kokkos::deep_copy(ACTIVE_PARTICLES, H_ACTIVE_PARTICLES);
   }
 
+  inline void set_mass(Ptcl_num p, double m)
+  {
+    INFO(" -> ", string_from_particle(p), " mass = ", m);
+    H_MASSES[std::abs(p)] = m;
+    Kokkos::deep_copy(MASSES, H_MASSES);
+  }
+
+  inline void set_width(Ptcl_num p, double w)
+  {
+    INFO(" -> ", string_from_particle(p), " width = ", w);
+    H_WIDTHS[std::abs(p)] = w;
+    Kokkos::deep_copy(WIDTHS, H_WIDTHS);
+  }
+
+  inline void set_charge(Ptcl_num p, double c)
+  {
+    INFO(" -> ", string_from_particle(p), " charge = ", c);
+    H_CHARGES[std::abs(p)] = c;
+    Kokkos::deep_copy(CHARGES, H_CHARGES);
+  }
+
+  inline void set_alpha_em(const double val)
+  {
+    H_EW_COUPLINGS[0] = val;
+    Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
+  }
+
+ inline void set_g_em(const double val)
+  {
+    H_EW_COUPLINGS[1] = val;
+    Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
+  }
+
+  inline void set_sin2_theta_w(const C val)
+  {
+    H_EW_COUPLINGS[2] = val;
+    Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
+  }
+
+  inline void set_cos2_theta_w(const C val)
+  {
+    H_EW_COUPLINGS[3] = val;
+    Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
+  }
+
+  inline void set_g_right(const C val)
+  {
+    H_EW_COUPLINGS[4] = val;
+    Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
+  }
+
+  inline void set_g_left_1(const C val)
+  {
+    H_EW_COUPLINGS[5] = val;
+    Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
+  }
+
+  inline void set_g_left_2(const C val)
+  {
+    H_EW_COUPLINGS[6] = val;
+    Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
+  }
+ inline void set_stripped_g_right(const C val)
+  {
+    H_EW_COUPLINGS[7] = val;
+    Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
+  }
+
+  inline void set_stripped_g_left_1(const C val)
+  {
+    H_EW_COUPLINGS[8] = val;
+    Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
+  }
+
+  inline void set_stripped_g_left_2(const C val)
+  {
+    H_EW_COUPLINGS[9] = val;
+    Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
+  }
+
+  inline void set_GF(const double val)
+  {
+    H_EW_COUPLINGS[10] = val;
+    Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
+  }
+
+  void configure(const Settings&);
 };
 
 // Query particle properties

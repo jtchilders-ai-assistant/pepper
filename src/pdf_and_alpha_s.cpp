@@ -66,8 +66,8 @@ void validate_and_sync_particle_properties_with_pdf_info(const Settings& s)
 #endif
 }
 
-Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s, const SM_parameters& sm)
-    : g_em {sm.ew.g()},
+Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s)
+    : g_em {sm_properties::getInstance().hg_em()},
       fixed_alpha_s {s.fixed_alpha_s},
       _pdf_enabled {!s.pdf_disabled && !s.me2_only},
       should_count_number_of_negative_pdf_products {s.diagnostics &

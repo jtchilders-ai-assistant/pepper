@@ -46,7 +46,8 @@ struct Pepper::Process::Impl {
   Impl(const Settings& s) : settings {s}
   {
     validate_and_sync_particle_properties_with_pdf_info(settings);
-    gen = std::make_unique<Generator>(settings, sm);
+    sm_properties::getInstance().configure(settings);
+    gen = std::make_unique<Generator>(settings);
     gen->find_active_helicity_configurations();
   }
   Helicity_treatment helicity_treatment()
@@ -87,7 +88,6 @@ struct Pepper::Process::Impl {
     return gen->external_state(ptcl_idx, helicity);
   }
   Settings settings;
-  SM_parameters sm;
   std::unique_ptr<Generator> gen;
 };
 

@@ -17,7 +17,7 @@
 
 MC_result generate_result(Settings& s)
 {
-  Generator gen {s, sm};
+  Generator gen {s};
   gen.find_active_helicity_configurations();
   gen.optimise_event_generation();
   if (!s.unweighting_disabled)
