@@ -237,10 +237,9 @@ start_step "Kokkos installation"
    echo "export CPATH=\$KOKKOS_HOME/include:\$CPATH" >> setup.sh
    echo "export PATH=\$KOKKOS_HOME/bin:\$PATH" >> setup.sh
    echo "export LD_LIBRARY_PATH=\$KOKKOS_HOME/lib64:\$LD_LIBRARY_PATH" >> setup.sh
-   source setup.sh
 ) 1> $LOGDIR/kokkos.stdout.txt 2> $LOGDIR/kokkos.stderr.txt
 check_exit_status "Kokkos installation" "$LOGDIR/kokkos..."
-
+source ./kokkos/setup.sh
 cd "$TARGET_DIR" || exit 1
 
 #######################
@@ -258,9 +257,9 @@ if [ "$INSTALL_AUTOCONF" -ne 0 ]; then
       make -j install
       echo "export AUTOCONF_PATH=$PWD/local" > setup.sh
       echo "export PATH=\$PATH:\$AUTOCONF_PATH/bin" >> setup.sh
-      source setup.sh
    ) 1> $LOGDIR/autoconf.stdout.txt 2> $LOGDIR/autoconf.stderr.txt
    check_exit_status "AUTOCONF installation" "$LOGDIR/autoconf..."
+   source autoconf-$AUTOCONF_VERSION/setup.sh
 fi
 
 cd "$TARGET_DIR" || exit 1
@@ -274,18 +273,19 @@ if [ "$INSTALL_HDF5" -ne 0 ]; then
       git clone https://github.com/HDFGroup/hdf5.git -b hdf5-$HDF5_VERSION
       cd hdf5
       if [ "$MPI_ENABLED" -ne 0 ]; then
-         ./configure --prefix=$PWD/local --enable-parallel --enable-parallel-tools
+	  cmake -S . -B build -DCMAKE_INSTALL_PREFIX=$PWD/local -DBUILD_TESTING=OFF -DHDF5_BUILD_EXAMPLES=OFF -DHDF5_ENABLE_PARALLEL=ON
       else
-         ./configure --prefix=$PWD/local CC=$CC CXX=$MPI_CXX
-      fi      
-      make -j install
+	  cmake -S . -B build -DCMAKE_INSTALL_PREFIX=$PWD/local -DBUILD_TESTING=OFF -DHDF5_BUILD_EXAMPLES=OFF
+      fi
+      make -C build -j install
       
       echo "export HDF5_PATH=$PWD/local" > setup.sh
-      echo "export PATH=\$PATH:\$HDF5_PATH/bin" >> setup.sh
-      echo "export LD_LIBRARY_PATH=\$LD_LIBRARY_PATH:\$HDF5_PATH/lib" >> setup.sh
-      source setup.sh
+      echo "export PATH=\$HDF5_PATH/bin:\$PATH" >> setup.sh
+      echo "export CMAKE_PREFIX_PATH=\$HDF5_PATH/cmake:\$CMAKE_PREFIX_PATH" >> setup.sh
+      echo "export LD_LIBRARY_PATH=\$HDF5_PATH/lib:\$LD_LIBRARY_PATH" >> setup.sh
    ) 1> $LOGDIR/hdf5.stdout.txt 2> $LOGDIR/hdf5.stderr.txt
    check_exit_status "Hdf5 installation" "$LOGDIR/hdf5..."
+   source ./hdf5/setup.sh
 fi
 
 cd "$TARGET_DIR" || exit 1
@@ -312,9 +312,9 @@ if [ "$INSTALL_LHAPDF" -ne 0 ]; then
 
       echo "export LHAPDF_PATH=$PWD/local" > setup.sh
       echo "export PKG_CONFIG_PATH=\$PKG_CONFIG_PATH:\$LHAPDF_PATH/lib/pkgconfig" >> setup.sh
-      source setup.sh
    ) 1> $LOGDIR/lhapdf.stdout.txt 2> $LOGDIR/lhapdf.stderr.txt
    check_exit_status "LHAPDF installation" "$LOGDIR/lhapdf..."
+   source ./lhapdf/setup.sh
 fi
 
 cd "$TARGET_DIR" || exit 1
@@ -333,10 +333,11 @@ if [ "$INSTALL_FORM" -ne 0 ]; then
       
       echo "export FORM_PATH=$PWD/local" > setup.sh
       echo "export PATH=\$PATH:\$FORM_PATH/bin" >> setup.sh
-      source setup.sh
    ) 1> $LOGDIR/form.stdout.txt 2> $LOGDIR/form.stderr.txt
    check_exit_status "form installation" "$LOGDIR/form..."
+   source ./form/setup.sh
 fi
+
 
 cd "$TARGET_DIR" || exit 1
 
@@ -357,9 +358,9 @@ start_step "Pepper installation"
    
    echo "export PEPPER_PATH=$PWD/local" > setup.sh
    echo "export PATH=\$PATH:\$PEPPER_PATH/bin" >> setup.sh
-   source setup.sh
 ) 1> $LOGDIR/pepper.stdout.txt 2> $LOGDIR/pepper.stderr.txt
 check_exit_status "Pepper installation" "$LOGDIR/form..."
+source ./pepper/setup.sh
 
 cd "$TARGET_DIR" || exit 1
 
