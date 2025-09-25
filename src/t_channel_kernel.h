@@ -59,7 +59,7 @@ double MassivePropMomenta(double m, double g, double smin, double smax,
 {
   double m2(m * m), mw(m * g), s;
   double ymax(Kokkos::atan((smin - m2) / mw)), ymin(Kokkos::atan((smax - m2) / mw));
-  s = m2 + mw * tan(ymin + ran * (ymax - ymin));
+  s = m2 + mw * Kokkos::tan(ymin + ran * (ymax - ymin));
   return s;
 }
 
@@ -221,8 +221,8 @@ KOKKOS_INLINE_FUNCTION void t_channel_fill_p_and_do_first_ps_w_update_kernel(
   double yj(nout>m_type?psum.y():0);
 
   double Qt(Kokkos::sqrt(m2+ptj2)), mt(Kokkos::sqrt(mj2+ptj2));
-  double ymin(-Kokkos::log(rtS/Qt*(1.-mt/rtS*exp(-yj))));
-  double ymax(Kokkos::log(rtS/Qt*(1.-mt/rtS*exp(yj))));
+  double ymin(-Kokkos::log(rtS / Qt * (1. - mt / rtS * Kokkos::exp(-yj))));
+  double ymax(Kokkos::log(rtS / Qt * (1. - mt / rtS * Kokkos::exp(yj))));
 
   double yv(ymin+(evt.r(ii,irn++)) *(ymax-ymin));
   weight*=ymax-ymin;
