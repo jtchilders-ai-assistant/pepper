@@ -18,6 +18,8 @@
 #include "math.h"
 #include "vec4.h"
 #include "sm.h"
+
+#include <cassert>
 #include <random>
 
 KOKKOS_INLINE_FUNCTION
@@ -212,6 +214,7 @@ KOKKOS_INLINE_FUNCTION void t_channel_fill_p_and_do_first_ps_w_update_kernel(
 
   double m2(ms[nin]);
   if (m_type == 2) {
+    assert(smprops.width(Z) > 0.0);
     const double _s {(rtS - psum.abs2()) * (rtS - psum.abs2())};
     const double smin {cuts().ll_m2_min};
     m2 = MassivePropMomenta(smprops.mass(Z), smprops.width(Z), smin, _s, evt.r(ii, irn++));
