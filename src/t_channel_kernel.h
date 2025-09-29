@@ -116,7 +116,7 @@ void SChannelMomenta(Vec4 p, double s1, double s2, Vec4& p1, Vec4& p2,
   double ct   = ctmin+(ctmax-ctmin)*ran1;
   double st   = Kokkos::sqrt(1.-ct*ct);
   double phi  = 2.*M_PI*ran2;
-  const auto tmp {p1m*Vec3{st*Kokkos::sin(phi),st*Kokkos::cos(phi),ct} };
+  const auto tmp {p1m*Vec3{st*Kokkos::cos(phi),st*Kokkos::sin(phi),ct} };
   Vec4 p1h {p1h0,tmp[0], tmp[1], tmp[2]};
   boost_forward(p,p1h,p1);
   p2  = p+(-1.)*p1;
