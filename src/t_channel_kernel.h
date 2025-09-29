@@ -73,21 +73,23 @@ double SqLam(double s, double s1, double s2)
 }
 
 KOKKOS_INLINE_FUNCTION
-void Boost(int lflag, const Vec4& q, const Vec4& ph, Vec4& p)
+void boost_forward(const Vec4& q, const Vec4& ph, Vec4& p)
 {
   double rsq = Kokkos::sqrt(q.abs2());
-  if (lflag==0) {
-    const double p0 {(q[0]*ph[0]+q.vec3()*ph.vec3())/rsq};
-    const double c1 = (ph[0]+p0)/(rsq+q[0]);
-    const auto tmp {ph.vec3()+c1*q.vec3()};
-    p = Vec4 {p0,tmp[0], tmp[1], tmp[2] };
-  }
-  else {
-    const double p0 {q*ph/rsq};
-    double c1 = (p0+ph[0])/(rsq+q[0]);
-    const auto tmp {ph.vec3()-c1*q.vec3()};
-    p = Vec4{p0,tmp[0], tmp[1], tmp[2]};
-  }
+  const double p0 {(q[0]*ph[0]+q.vec3()*ph.vec3())/rsq};
+  const double c1 = (ph[0]+p0)/(rsq+q[0]);
+  const auto tmp {ph.vec3()+c1*q.vec3()};
+  p = Vec4 {p0,tmp[0], tmp[1], tmp[2] };
+}
+
+KOKKOS_INLINE_FUNCTION
+void boost_back(const Vec4& q, const Vec4& ph, Vec4& p)
+{
+  double rsq = Kokkos::sqrt(q.abs2());
+  const double p0 {q*ph/rsq};
+  double c1 = (p0+ph[0])/(rsq+q[0]);
+  const auto tmp {ph.vec3()-c1*q.vec3()};
+  p = Vec4{p0,tmp[0], tmp[1], tmp[2]};
 }
 
 
@@ -116,7 +118,7 @@ void SChannelMomenta(Vec4 p, double s1, double s2, Vec4& p1, Vec4& p2,
   double phi  = 2.*M_PI*ran2;
   const auto tmp {p1m*Vec3{st*Kokkos::sin(phi),st*Kokkos::cos(phi),ct} };
   Vec4 p1h {p1h0,tmp[0], tmp[1], tmp[2]};
-  Boost(0,p,p1h,p1);
+  boost_forward(p,p1h,p1);
   p2  = p+(-1.)*p1;
 }
 
