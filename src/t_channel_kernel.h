@@ -68,6 +68,7 @@ double MassivePropMomenta(double m, double g, double smin, double smax,
 KOKKOS_INLINE_FUNCTION
 double SqLam(double s, double s1, double s2)
 {
+  assert(s > 0.0);
   double arg((s - s1 - s2)*(s - s1 - s2) - 4. * s1 * s2);
   if (arg > 0.)
     return Kokkos::sqrt(arg) / s;
