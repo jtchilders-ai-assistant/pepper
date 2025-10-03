@@ -173,15 +173,16 @@ KOKKOS_INLINE_FUNCTION void t_channel_fill_p_and_do_first_ps_w_update_kernel(
       if (pt2min > 1e-9) {
         if(j==1) continue;
         pt2=PeakedDist
-          (0.,m_alpha,pt2min,pt2max,1,evt.r(ii,irn++));
+          (0.,m_alpha,pt2min,pt2max,1,evt.r_phase_space(ii,irn++));
         weight*=save_pow(pt2,m_alpha)*
           PeakedWeight(0.,m_alpha,pt2min,pt2max,1);
-            } else {
+      }
+      else {
         if(j==0) {
           ++nnoj;
           continue;
         }
-        double xr(evt.r(ii,irn++));
+        double xr(evt.r_phase_space(ii,irn++));
         double ptmin(Kokkos::sqrt(ms[i])), ptmax(Kokkos::sqrt(pt2max));
         double pt(2.*ptmin*ptmax*xr/(2.*ptmin+ptmax*(1.-xr)));
         pt2=pt*pt;
@@ -191,9 +192,9 @@ KOKKOS_INLINE_FUNCTION void t_channel_fill_p_and_do_first_ps_w_update_kernel(
       double yb(Kokkos::log(Kokkos::sqrt(S/4/pt2)+Kokkos::sqrt(S/4/pt2-1.)));
       double ymax(yb), ymin(-yb);
 
-      double y(ymin+(evt.r(ii,irn++))*(ymax-ymin));
+      double y(ymin+(evt.r_phase_space(ii,irn++))*(ymax-ymin));
       weight*=ymax-ymin;
-      double phi(2.0 * PEPPER_PI * (evt.r(ii, irn++)));
+      double phi(2.0 * PEPPER_PI * (evt.r_phase_space(ii, irn++)));
       weight *= 2.0 * PEPPER_PI;
 
       double sinhy(Kokkos::sinh(y)), coshy(Kokkos::sqrt(1+sinhy*sinhy));
@@ -215,7 +216,7 @@ KOKKOS_INLINE_FUNCTION void t_channel_fill_p_and_do_first_ps_w_update_kernel(
     assert(smprops.width(Z) > 0.0);
     const double _s {(rtS - psum.abs2()) * (rtS - psum.abs2())};
     const double smin {cuts().ll_m2_min};
-    m2 = MassivePropMomenta(smprops.mass(Z), smprops.width(Z), smin, _s, evt.r(ii, irn++));
+    m2 = MassivePropMomenta(smprops.mass(Z), smprops.width(Z), smin, _s, evt.r_phase_space(ii, irn++));
     weight /=
         2.0 * PEPPER_PI *
         MassivePropWeight(smprops.mass(Z), smprops.width(Z), smin, _s, m2);
@@ -229,7 +230,7 @@ KOKKOS_INLINE_FUNCTION void t_channel_fill_p_and_do_first_ps_w_update_kernel(
   double ymin(-Kokkos::log(rtS / Qt * (1. - mt / rtS * Kokkos::exp(-yj))));
   double ymax(Kokkos::log(rtS / Qt * (1. - mt / rtS * Kokkos::exp(yj))));
 
-  double yv(ymin+(evt.r(ii,irn++)) *(ymax-ymin));
+  double yv(ymin+(evt.r_phase_space(ii,irn++)) *(ymax-ymin));
   weight*=ymax-ymin;
   evt.set_r(ii,irn-1,(yv-ymin)/(ymax-ymin));
   double sinhy(Kokkos::sinh(yv)), coshy(Kokkos::sqrt(1 + sinhy * sinhy));
@@ -266,8 +267,8 @@ KOKKOS_INLINE_FUNCTION void t_channel_fill_p_and_do_first_ps_w_update_kernel(
     // TODO: eventually, the methods should just accept the event data
     Vec4 p_2 = evt.p(ii, 2);
     Vec4 p_3 = evt.p(ii, 3);
-    SChannelMomenta(pv, ms[2], ms[3], p_2, p_3, evt.r(ii, irn),
-                    evt.r(ii, irn+1), -1, 1);
+    SChannelMomenta(pv, ms[2], ms[3], p_2, p_3, evt.r_phase_space(ii, irn),
+                    evt.r_phase_space(ii, irn+1), -1, 1);
     irn += 2;
 
     evt.e(ii, 2) = p_2[0];
