@@ -23,12 +23,9 @@
 #include <random>
 
 KOKKOS_INLINE_FUNCTION
-double save_pow(double base, double power) {
-  // this is certainly not ideal
-  if(base<1e-7)
-    return 0.;
-  else
-    return Kokkos::pow(base,power);
+double save_pow(double base, double power)
+{
+  return Kokkos::exp(power * Kokkos::log(Kokkos::max(base, 1.0e-7)));
 }
 
 KOKKOS_INLINE_FUNCTION
