@@ -72,10 +72,10 @@ void cuts_kernel(const evt_type& evt,const int& i,
       // within the interval [-Pi, Pi], which is guaranteed by the above
       // std::atan2 call used to calculate it)
       double dphi = evt.phi(i, p - 2) - evt.phi(i, other_p - 2);
-      if (dphi < -M_PI)
-        dphi += 2.0 * M_PI;
-      else if (dphi > M_PI)
-        dphi -= 2.0 * M_PI;
+      if (dphi < -PEPPER_PI)
+        dphi += 2.0 * PEPPER_PI;
+      else if (dphi > PEPPER_PI)
+        dphi -= 2.0 * PEPPER_PI;
       const double dR = Kokkos::sqrt(dy * dy + dphi * dphi);
       if (dR < cuts.dR_min) {
         evt.w(i) = 0.0;

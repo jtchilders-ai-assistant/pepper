@@ -108,7 +108,7 @@ void sm_properties::configure(const Settings& s)
     INFO("Derived parameters: alpha_QED, Weinberg angle theta_W");
 
     const double _GF {s.sm_params.GF};
-    alpha_QED = sqrt(2) * _GF / M_PI * hmass(W) * hmass(W) *
+    alpha_QED = PEPPER_SQRT2 * _GF * PEPPER_1_PI * hmass(W) * hmass(W) *
                 (1 - (hmass(W) / hmass(Z)) * (hmass(W) / hmass(Z)));
     const C muW2 {hmass(W) * hmass(W), -hwidth(W) * hmass(W)};
     const C muZ2 {hmass(Z) * hmass(Z), -hwidth(Z) * hmass(Z)};
@@ -233,7 +233,7 @@ Kokkos::View<C*> sm_properties::make_ew_couplings()
   Kokkos::View<C*, Kokkos::HostSpace> h_couplings("h_couplings", LAST_PTCL + 1);
 
   const double alpha_em {1.0 / 128.802223295};
-  const double g_em {sqrt(4.0 * M_PI * alpha_em)};
+  const double g_em {sqrt(4.0 * PEPPER_PI * alpha_em)};
   const double sin2_theta_w {0.23155};
   const double cos2_theta_w {1.0 - 0.23155};
 

@@ -40,7 +40,7 @@ massless_rambo_fill_p_and_do_first_ps_w_update_kernel(const event_data& evt,
   Vec4 Q {0.0, 0.0, 0.0, 0.0};
   for (int p {2}; p < evt.n_ptcl; p++) {
     const double c = 2.0 * evt.r_rambo(i, p, 0) - 1.0;
-    const double phi = 2.0 * M_PI * evt.r_rambo(i, p, 1);
+    const double phi = 2.0 * PEPPER_PI * evt.r_rambo(i, p, 1);
     evt.e(i, p) =
         -std::log(evt.r_rambo(i, p, 2) * evt.r_rambo(i, p, 3));
     evt.px(i, p) = evt.e(i, p) * std::sqrt(1.0 - c * c) * std::cos(phi);
@@ -90,11 +90,11 @@ massless_rambo_do_second_ps_w_update_kernel(const event_data& evt, int i,
   // 359—373
   const int n {evt.n_ptcl};
   const double w {sqrt(evt.x1(i) * evt.x2(i)) * e_cms};
-  const double dlips {pow(2 * M_PI, 4) * 1. / pow(2 * M_PI, 3 * (n - 2))};
+  const double dlips {pow(2.0 * PEPPER_PI, 4) * 1.0 / pow(2.0 * PEPPER_PI, 3 * (n - 2))};
   const double gamma_product {
       static_cast<double>(factorial(n - 3) * factorial(n - 4))};
   const double Vn =
-      pow(M_PI / 2., n - 3) * pow(w, 2 * (n - 2) - 4) / gamma_product * dlips;
+      pow(PEPPER_PI_2, n - 3) * pow(w, 2 * (n - 2) - 4) / gamma_product * dlips;
   evt.ps_w(i) *= Vn;
 }
 DEFINE_CUDA_KERNEL_NARGS_1(massless_rambo_do_second_ps_w_update_kernel, double,
