@@ -209,7 +209,7 @@ target_link_libraries(pepperlib PRIVATE argparse)
 
 if (HepMC3_FOUND)
   target_link_libraries(pepperlib PRIVATE ${HEPMC3_LIBRARIES})
-  target_link_libraries(pepperlib PRIVATE zstr::zstr)
+  target_link_libraries(pepperlib PUBLIC zstr::zstr)
 endif()
 
 target_compile_features(pepperlib PUBLIC ${PEPPER_COMMON_TARGET_COMPILE_FEATURES})

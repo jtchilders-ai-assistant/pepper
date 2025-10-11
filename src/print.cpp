@@ -86,7 +86,7 @@ void Msg::configure(const Settings& s)
 
   if (s.msg_colourfulness == Colourfulness::never ||
       (s.msg_colourfulness == Colourfulness::automatic &&
-       !should_enable_terminal_colours())) {
+       !should_enable_terminal_colours(stderr))) {
     disable_colours();
   }
   else {

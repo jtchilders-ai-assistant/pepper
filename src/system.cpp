@@ -58,15 +58,15 @@ bool stdin_has_data()
   return false;
 }
 
-bool should_enable_terminal_colours()
+bool should_enable_terminal_colours(FILE *f)
 {
   // This heuristics fails when the executable is wrapped with mpiexec
   // (or mpirun, equivalently), because isatty() gives back false in this case,
   // cf. https://stackoverflow.com/questions/73156434/tell-if-stdout-is-a-tty-using-mpi-in-c
   // There is no portable way to figure out if stderr/out is connected to a tty
-  // *via* mpiexec.  Hence, if the user wants color when running with mpirun,
+  // *via* mpiexec. Hence, if the user wants color when running with mpirun,
   // they must explicitly enforce it (by using --color on the command line).
-  return !((isatty(STDERR_FILENO) == 0) ||
+  return !((isatty(fileno(f)) == 0) ||
            (get_environment_variable("NO_COLOR", "") == "1") ||
            (get_environment_variable("TERM", "") == "dumb") ||
            (get_environment_variable("PEPPER_NO_COLOR", "") == "1"));

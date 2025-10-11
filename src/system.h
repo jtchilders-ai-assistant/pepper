@@ -20,6 +20,6 @@ void set_environment_variable(const std::string& key, const std::string& val);
 bool stdin_has_data();
 
 /// Check if using colours in the Terminal makes sense or is explicitly disabled
-bool should_enable_terminal_colours();
+bool should_enable_terminal_colours(FILE*);
 
 #endif

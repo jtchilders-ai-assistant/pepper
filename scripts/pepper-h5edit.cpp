@@ -10,6 +10,8 @@
 #include "pepper/lheh5/reader.h"
 #include "pepper/lheh5/writer.h"
 
+#include "src/system.h"
+
 #if HepMC3_FOUND
 #include "HepMC3/HepMC3.h"
 #include "HepMC3/GenEvent.h"
@@ -25,7 +27,7 @@
 
 using namespace std;
 
-static bool colours_ok = isatty(fileno(stdout));
+static bool colours_ok = should_enable_terminal_colours(stdout);
 
 // Print usage/help message
 void print_help(const string& progname) {
@@ -40,7 +42,8 @@ void print_help(const string& progname) {
        << "  -c, --compress    Compress the HDF5 dataset structures\n"
        << "  -s, --shuffle     Shuffle events in the file\n"
        << "      --seed        Set random seed for shuffling (default: 12345)\n"
-       << "      --no-cols     Disable colours in log messages\n"
+       << "      --color       Always enable the using colors in the output\n"
+       << "      --no-color    Always disable the using colors in the output\n"
        << endl;
 }
 
@@ -235,6 +238,7 @@ int main(int argc, char** argv) {
   const vector<string> args(argv + 1, argv + argc);
   vector<string> fnames; fnames.reserve(args.size());
 
+  int n_colour_flags {0};
   for (size_t i=0; i < args.size(); ++i) {
     const string& arg = args[i];
     if (arg == "-h" || arg == "--help") {
@@ -259,8 +263,13 @@ int main(int argc, char** argv) {
     else if (arg == "-c" || arg == "--compress") {
       compress = true;
     }
-    else if (arg == "--no-cols") {
+    else if (arg == "--no-color") {
+      n_colour_flags++;
       colours_ok = false;
+    }
+    else if (arg == "--color") {
+      n_colour_flags++;
+      colours_ok = true;
     }
     else if (arg == "--seed") {
       seed = stoul(args[i+1]); ++i;
@@ -278,6 +287,10 @@ int main(int argc, char** argv) {
 
   if (fnames.size() != 2) {
     cerr << "ERROR! Please supply an input and an output file name.\n";
+    return 1;
+  }
+  if (n_colour_flags > 1) {
+    cerr << "ERROR! Please supply only one of --color or --no-color may be used.\n";
     return 1;
   }
 
