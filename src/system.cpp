@@ -69,5 +69,5 @@ bool should_enable_terminal_colours()
   return !((isatty(STDERR_FILENO) == 0) ||
            (get_environment_variable("NO_COLOR", "") == "1") ||
            (get_environment_variable("TERM", "") == "dumb") ||
-           (get_environment_variable("BG2_NO_COLOR", "") == "1"));
+           (get_environment_variable("PEPPER_NO_COLOR", "") == "1"));
 }
