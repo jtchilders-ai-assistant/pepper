@@ -17,20 +17,30 @@
 
 namespace LHEH5 {
 
-  /// Short Changelog for the output file versions:
-  /// - v2.2.0: Two new auxiliary weights added, making it possible to disentangle
-  ///   ME and PS weight components.
-  /// - v2.1.0: All attribute container keys are not called "properties". Previously
-  ///   the attribute container for the dataset "events" was also called "events".
-  /// - v2.0.2: Add an optional "randomNumbers" dataset. If it is present, an
-  ///   additional column "numRandomNumbers" is appended to the "procInfo" dataset.
-  ///   Also, the "particles" is now optional. If it is not present, the "start"
-  ///   field of an event is always set to "-1".
-  /// - v2.0.1: The current standard is, that the 2.0.0 version contain weights
-  ///   without the pb/GeV^2 conversion factor. Since ours write out hdf5 *with*
-  ///   that factor, we increment the version number.
-  /// - v2.0.0: Initial version implemented in Pepper, as specified
-  ///   in Phys.Rev.D 109 (2024) 014013 [arXiv:2309.13154].
+  /// Version for the output file format
+  ///
+  /// Short Changelog:
+  ///
+  /// - 2.2.0: Add two new auxiliary event weights, "EXTRA__MEWeight"
+  ///   and "EXTRA__PSWeight", making it possible to disentangle
+  ///   the ME and PS weight components.
+  ///
+  /// - 2.1.0: Make attribute container keys consistent.
+  ///   They all are called "properties". Previously the attribute container
+  ///   for the dataset "events" was also called "events".
+  ///
+  /// - 2.0.2: Add an optional "randomNumbers" dataset. If it is present,
+  ///   an additional column "numRandomNumbers" is appended
+  ///   to the "procInfo" dataset. Also, the "particles" is now optional.
+  ///   If it is not present, the "start" field of an event is set to "-1".
+  ///
+  /// - 2.0.1: Increment the version number, because we write out event weights
+  ///   that include the pb/GeV^2 conversion factor,
+  ///   while the 2.0.0 specification does not.
+  ///
+  /// - 2.0.0: Implement specification of
+  ///   Phys.Rev.D 109 (2024) 014013 [arXiv:2309.13154].
+  ///
   constexpr std::array<int, 3> format_version{2, 2, 0};
 
   /// HDF5 dataset keys for the file metadata
