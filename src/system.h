@@ -16,7 +16,10 @@ std::string get_environment_variable(const std::string& key,
                                      const std::string& def = "");
 void set_environment_variable(const std::string& key, const std::string& val);
 
-/// check if there is any data in the input stream
+/// Check if there is any data in the input stream
 bool stdin_has_data();
+
+/// Check if using colours in the Terminal makes sense or is explicitly disabled
+bool should_enable_terminal_colours();
 
 #endif
