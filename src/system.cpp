@@ -58,7 +58,7 @@ bool stdin_has_data()
   return false;
 }
 
-bool should_enable_terminal_colours(FILE *f)
+bool should_enable_terminal_colours(FILE* f)
 {
   // This heuristics fails when the executable is wrapped with mpiexec
   // (or mpirun, equivalently), because isatty() gives back false in this case,

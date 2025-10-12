@@ -26,7 +26,7 @@
 
 using namespace std;
 
-static bool colours_ok = should_enable_terminal_colours(stdout);
+static bool colours_enabled = should_enable_terminal_colours(stdout);
 
 // Print usage/help message
 void print_help(const string& progname) {
@@ -52,20 +52,22 @@ void print_progress(size_t current, size_t total) {
   double frac = double(current) / total;
   size_t filled = size_t(frac * width + 0.5);
 
-  std::cout << (colours_ok? "\r\033[K\U0001F336\uFE0F " : "\r[");
+  std::cout << (colours_enabled ? "\r\033[K\U0001F336\uFE0F " : "\r[");
   for (size_t i = 0; i < width; ++i) {
     double t = (double)i / (width - 1);
-    if (colours_ok) {
+    if (colours_enabled) {
       if (i < filled) {
         std::cout << "\033[48;2;255;" << int((1.0-t)*154.5) << ";0;m \033[0m";
       }
-      else { std::cout << " "; }
+      else {
+        std::cout << " ";
+      }
     }
     else {
       cout << (i < filled ? "#" : "-");
     }
   }
-  std::cout << (colours_ok? "\033[0m " : "] ");
+  std::cout << (colours_enabled ? "\033[0m " : "] ");
   std::cout << setw(5) << fixed << setprecision(1) << (frac * 100) << "%";
   std::cout << std::flush;
 }
@@ -264,11 +266,11 @@ int main(int argc, char** argv) {
     }
     else if (arg == "--no-color") {
       n_colour_flags++;
-      colours_ok = false;
+      colours_enabled = false;
     }
     else if (arg == "--color") {
       n_colour_flags++;
-      colours_ok = true;
+      colours_enabled = true;
     }
     else if (arg == "--seed") {
       seed = stoul(args[i+1]); ++i;
