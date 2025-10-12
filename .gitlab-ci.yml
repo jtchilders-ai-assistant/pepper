@@ -80,7 +80,7 @@ pages:
     - export KOKKOS_HOME="$PWD/kokkos-install"
     - export Pepper_ROOT="$PWD/install"
     # first build Kokkos
-    - git clone -b 4.1.00 --depth 1 https://github.com/kokkos/kokkos.git
+    - git clone -b 4.7.01 --depth 1 https://github.com/kokkos/kokkos.git
     - >
       cmake -S kokkos -B kokkos-build
       -DCMAKE_BUILD_TYPE=Release
