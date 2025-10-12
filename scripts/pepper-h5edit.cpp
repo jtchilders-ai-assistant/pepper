@@ -10,6 +10,8 @@
 #include "pepper/lheh5/reader.h"
 #include "pepper/lheh5/writer.h"
 
+#include "src/system.h"
+
 #if HepMC3_FOUND
 #include "HepMC3/HepMC3.h"
 #include "HepMC3/GenEvent.h"
@@ -24,6 +26,8 @@
 
 using namespace std;
 
+static bool colours_enabled = should_enable_terminal_colours(stdout);
+
 // Print usage/help message
 void print_help(const string& progname) {
   cout << "Usage: " << progname << " [OPTIONS] infile.hdf5 outfile.hdf5\n"
@@ -37,22 +41,35 @@ void print_help(const string& progname) {
        << "  -c, --compress    Compress the HDF5 dataset structures\n"
        << "  -s, --shuffle     Shuffle events in the file\n"
        << "      --seed        Set random seed for shuffling (default: 12345)\n"
+       << "      --color       Always enable the using colors in the output\n"
+       << "      --no-color    Always disable the using colors in the output\n"
        << endl;
 }
 
 // Print progress bar to visualise length of the procedure
 void print_progress(size_t current, size_t total) {
   size_t width = 50;
-  double fraction = double(current) / total;
-  size_t filled = size_t(fraction * width);
+  double frac = double(current) / total;
+  size_t filled = size_t(frac * width + 0.5);
 
-  cout << "\r[";
+  std::cout << (colours_enabled ? "\r\033[K\U0001F336\uFE0F " : "\r[");
   for (size_t i = 0; i < width; ++i) {
-    cout << (i < filled ? "#" : "-");
+    double t = (double)i / (width - 1);
+    if (colours_enabled) {
+      if (i < filled) {
+        std::cout << "\033[48;2;255;" << int((1.0-t)*154.5) << ";0;m \033[0m";
+      }
+      else {
+        std::cout << " ";
+      }
+    }
+    else {
+      cout << (i < filled ? "#" : "-");
+    }
   }
-  cout << "] " << setw(6) << fixed << setprecision(1)
-               << (fraction * 100.0) << "%";
-  cout.flush();
+  std::cout << (colours_enabled ? "\033[0m " : "] ");
+  std::cout << setw(5) << fixed << setprecision(1) << (frac * 100) << "%";
+  std::cout << std::flush;
 }
 
 
@@ -222,6 +239,7 @@ int main(int argc, char** argv) {
   const vector<string> args(argv + 1, argv + argc);
   vector<string> fnames; fnames.reserve(args.size());
 
+  int n_colour_flags {0};
   for (size_t i=0; i < args.size(); ++i) {
     const string& arg = args[i];
     if (arg == "-h" || arg == "--help") {
@@ -246,6 +264,14 @@ int main(int argc, char** argv) {
     else if (arg == "-c" || arg == "--compress") {
       compress = true;
     }
+    else if (arg == "--no-color") {
+      n_colour_flags++;
+      colours_enabled = false;
+    }
+    else if (arg == "--color") {
+      n_colour_flags++;
+      colours_enabled = true;
+    }
     else if (arg == "--seed") {
       seed = stoul(args[i+1]); ++i;
     }
@@ -262,6 +288,10 @@ int main(int argc, char** argv) {
 
   if (fnames.size() != 2) {
     cerr << "ERROR! Please supply an input and an output file name.\n";
+    return 1;
+  }
+  if (n_colour_flags > 1) {
+    cerr << "ERROR! Please supply only one of --color or --no-color may be used.\n";
     return 1;
   }
 

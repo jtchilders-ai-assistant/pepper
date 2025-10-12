@@ -146,7 +146,7 @@ Generate 1000 gluon scattering trial events:
 
 The following environment variables affect the execution of pepper(1):
 
-* NO_COLOR | BG2_NO_COLOR:
+* NO_COLOR | PEPPER_NO_COLOR:
   If either of these is set to "1", pepper(1) will not use color in its output,
   unless explicitly told so by the use of the `--color` option.
 * TERM:
