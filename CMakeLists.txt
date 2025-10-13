@@ -40,11 +40,16 @@ option(PEPPER_MANPAGES_DISABLED        "Disables building man pages."     FALSE)
 option(PEPPER_MANUAL_DISABLED          "Disables building the manual."    TRUE)
 option(PEPPER_DOXYGEN_DISABLED         "Disables building doxygen pages." TRUE)
 option(PEPPER_ENABLE_INTEGRATION       "Enables integration testing."     TRUE)
-option(PEPPER_ENABLE_COVERAGE          "Enable code coverage reporting."  FALSE)
+option(PEPPER_ENABLE_COVERAGE          "Enables code coverage reporting." FALSE)
 
 # options for instrumentation
 option(PEPPER_CLANG_TIDY_ENABLED       "Enables clang-tidy support."      FALSE)
 option(PEPPER_CPPCHECK_ENABLED         "Enables cppcheck support."        FALSE)
+
+# other options
+option(PEPPER_DATA_FETCHING_ENABLED
+       "Enables fetching and installing process data."
+       TRUE)
 
 # provide a way to fetch external dependencies
 include(FetchContent)

@@ -81,9 +81,11 @@ if (HDF5_FOUND)
   )
 endif()
 
-set_tests_properties(${PEPPER_SYSTEM_TESTS}
-  PROPERTIES LABELS system_test
-  ENVIRONMENT PEPPER_DATA_PATH=${CMAKE_BINARY_DIR}/data)
+if (PEPPER_BUILD_DATADIR)
+  set_tests_properties(${PEPPER_SYSTEM_TESTS}
+    PROPERTIES LABELS system_test
+    ENVIRONMENT PEPPER_DATA_PATH=${PEPPER_BUILD_DATADIR})
+endif()
 
 # define custom system-tests target
 add_custom_target(system_test

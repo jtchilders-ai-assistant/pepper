@@ -25,9 +25,11 @@ namespace fs = std::filesystem;
 Settings::Settings()
 {
   data_path = fs::path {PEPPER_INSTALL_DATADIR} / "pepper_data";
+#ifdef PEPPER_BUILD_DATADIR
   if (!fs::exists(fs::path {PEPPER_INSTALL_DATADIR} / "pepper_data")) {
     data_path = fs::path {PEPPER_BUILD_DATADIR};
   }
+#endif
   data_path = get_environment_variable("PEPPER_DATA_PATH", data_path);
   device_id_spec = get_environment_variable("PEPPER_DEVICE_ID", "-1");
 }

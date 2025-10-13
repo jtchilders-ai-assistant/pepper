@@ -65,9 +65,11 @@ if (LHAPDF_FOUND)
 endif()
 
 add_test(NAME pepper_test COMMAND pepper_test)
-set_tests_properties(pepper_test
-  PROPERTIES LABELS unit_test
-  ENVIRONMENT PEPPER_DATA_PATH=${CMAKE_BINARY_DIR}/data)
+if (PEPPER_BUILD_DATADIR)
+  set_tests_properties(pepper_test
+    PROPERTIES LABELS unit_test
+    ENVIRONMENT PEPPER_DATA_PATH=${PEPPER_BUILD_DATADIR})
+endif()
 
 # define custom unit-tests target
 add_custom_target(unit_test
