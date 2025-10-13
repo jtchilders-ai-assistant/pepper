@@ -18,15 +18,14 @@
 #include "math.h"
 #include "vec4.h"
 #include "sm.h"
+
+#include <cassert>
 #include <random>
 
 KOKKOS_INLINE_FUNCTION
-double save_pow(double base, double power) {
-  // this is certainly not ideal
-  if(base<1e-7)
-    return 0.;
-  else
-    return Kokkos::pow(base,power);
+double save_pow(double base, double power)
+{
+  return Kokkos::exp(power * Kokkos::log(Kokkos::max(base, 1.0e-7)));
 }
 
 KOKKOS_INLINE_FUNCTION
@@ -59,13 +58,14 @@ double MassivePropMomenta(double m, double g, double smin, double smax,
 {
   double m2(m * m), mw(m * g), s;
   double ymax(Kokkos::atan((smin - m2) / mw)), ymin(Kokkos::atan((smax - m2) / mw));
-  s = m2 + mw * tan(ymin + ran * (ymax - ymin));
+  s = m2 + mw * Kokkos::tan(ymin + ran * (ymax - ymin));
   return s;
 }
 
 KOKKOS_INLINE_FUNCTION
 double SqLam(double s, double s1, double s2)
 {
+  assert(s > 0.0);
   double arg((s - s1 - s2)*(s - s1 - s2) - 4. * s1 * s2);
   if (arg > 0.)
     return Kokkos::sqrt(arg) / s;
@@ -73,21 +73,23 @@ double SqLam(double s, double s1, double s2)
 }
 
 KOKKOS_INLINE_FUNCTION
-void Boost(int lflag, const Vec4& q, const Vec4& ph, Vec4& p)
+void boost_forward(const Vec4& q, const Vec4& ph, Vec4& p)
 {
   double rsq = Kokkos::sqrt(q.abs2());
-  if (lflag==0) {
-    const double p0 {(q[0]*ph[0]+q.vec3()*ph.vec3())/rsq};
-    const double c1 = (ph[0]+p0)/(rsq+q[0]);
-    const auto tmp {ph.vec3()+c1*q.vec3()};
-    p = Vec4 {p0,tmp[0], tmp[1], tmp[2] };
-  }
-  else {
-    const double p0 {q*ph/rsq};
-    double c1 = (p0+ph[0])/(rsq+q[0]);
-    const auto tmp {ph.vec3()-c1*q.vec3()};
-    p = Vec4{p0,tmp[0], tmp[1], tmp[2]};
-  }
+  const double p0 {(q[0]*ph[0]+q.vec3()*ph.vec3())/rsq};
+  const double c1 = (ph[0]+p0)/(rsq+q[0]);
+  const auto tmp {ph.vec3()+c1*q.vec3()};
+  p = Vec4 {p0,tmp[0], tmp[1], tmp[2] };
+}
+
+KOKKOS_INLINE_FUNCTION
+void boost_back(const Vec4& q, const Vec4& ph, Vec4& p)
+{
+  double rsq = Kokkos::sqrt(q.abs2());
+  const double p0 {q*ph/rsq};
+  double c1 = (p0+ph[0])/(rsq+q[0]);
+  const auto tmp {ph.vec3()-c1*q.vec3()};
+  p = Vec4{p0,tmp[0], tmp[1], tmp[2]};
 }
 
 
@@ -113,10 +115,10 @@ void SChannelMomenta(Vec4 p, double s1, double s2, Vec4& p1, Vec4& p2,
   double p1m  = rs*SqLam(s,s1,s2)/2.;
   double ct   = ctmin+(ctmax-ctmin)*ran1;
   double st   = Kokkos::sqrt(1.-ct*ct);
-  double phi  = 2.*M_PI*ran2;
-  const auto tmp {p1m*Vec3{st*Kokkos::sin(phi),st*Kokkos::cos(phi),ct} };
+  double phi  = 2.0 * PEPPER_PI * ran2;
+  const auto tmp {p1m*Vec3{st*Kokkos::cos(phi),st*Kokkos::sin(phi),ct} };
   Vec4 p1h {p1h0,tmp[0], tmp[1], tmp[2]};
-  Boost(0,p,p1h,p1);
+  boost_forward(p,p1h,p1);
   p2  = p+(-1.)*p1;
 }
 
@@ -126,7 +128,7 @@ double SChannelWeight(const Vec4& p1, const Vec4& p2,
 {
   double massfactor = SqLam((p1+p2).abs2(),p1.abs2(),p2.abs2());
   if (massfactor < 1e-9) return 0.;
-  return 2./M_PI/massfactor*2.0/(ctmax-ctmin);
+  return PEPPER_2_PI / massfactor * 2.0 / (ctmax - ctmin);
 }
 
 KOKKOS_INLINE_FUNCTION
@@ -161,7 +163,7 @@ KOKKOS_INLINE_FUNCTION void t_channel_fill_p_and_do_first_ps_w_update_kernel(
 
   double S = e_cms*e_cms;
   double rtS(Kokkos::sqrt(S)), pt2max(S/4), nnoj {1};
-  double weight {2*M_PI/S};
+  double weight {2.0 * PEPPER_PI / S};
   Vec4 psum {0.,0.,0.,0.};
   for (size_t j{0}; j<2; ++j) {
     Vec4 psum2 {0., psum[1] / nnoj, psum[2]/nnoj, 0};
@@ -171,28 +173,29 @@ KOKKOS_INLINE_FUNCTION void t_channel_fill_p_and_do_first_ps_w_update_kernel(
       if (pt2min > 1e-9) {
         if(j==1) continue;
         pt2=PeakedDist
-          (0.,m_alpha,pt2min,pt2max,1,evt.r(ii,irn++));
+          (0.,m_alpha,pt2min,pt2max,1,evt.r_phase_space(ii,irn++));
         weight*=save_pow(pt2,m_alpha)*
           PeakedWeight(0.,m_alpha,pt2min,pt2max,1);
-            } else {
+      }
+      else {
         if(j==0) {
           ++nnoj;
           continue;
         }
-        double xr(evt.r(ii,irn++));
+        double xr(evt.r_phase_space(ii,irn++));
         double ptmin(Kokkos::sqrt(ms[i])), ptmax(Kokkos::sqrt(pt2max));
         double pt(2.*ptmin*ptmax*xr/(2.*ptmin+ptmax*(1.-xr)));
         pt2=pt*pt;
         weight*=2.*pt*ptmax/2./ptmin/(2.*ptmin+ptmax)*(2.*ptmin+pt)*(2.*ptmin+pt);
       }
-      weight/=32.*Kokkos::pow(M_PI,3);
+      weight /= 32.0 * PEPPER_PI * PEPPER_PI * PEPPER_PI;
       double yb(Kokkos::log(Kokkos::sqrt(S/4/pt2)+Kokkos::sqrt(S/4/pt2-1.)));
       double ymax(yb), ymin(-yb);
 
-      double y(ymin+(evt.r(ii,irn++))*(ymax-ymin));
+      double y(ymin+(evt.r_phase_space(ii,irn++))*(ymax-ymin));
       weight*=ymax-ymin;
-      double phi(2*M_PI*(evt.r(ii,irn++)));
-      weight*=2.*M_PI;
+      double phi(2.0 * PEPPER_PI * (evt.r_phase_space(ii, irn++)));
+      weight *= 2.0 * PEPPER_PI;
 
       double sinhy(Kokkos::sinh(y)), coshy(Kokkos::sqrt(1+sinhy*sinhy));
       double _pt(Kokkos::sqrt(pt2)), ref(psum.phi());;
@@ -210,10 +213,13 @@ KOKKOS_INLINE_FUNCTION void t_channel_fill_p_and_do_first_ps_w_update_kernel(
 
   double m2(ms[nin]);
   if (m_type == 2) {
+    assert(smprops.width(Z) > 0.0);
     const double _s {(rtS - psum.abs2()) * (rtS - psum.abs2())};
     const double smin {cuts().ll_m2_min};
-    m2 = MassivePropMomenta(smprops.mass(Z), smprops.width(Z), smin, _s, evt.r(ii, irn++));
-    weight /= 2. * M_PI * MassivePropWeight(smprops.mass(Z), smprops.width(Z), smin, _s, m2);
+    m2 = MassivePropMomenta(smprops.mass(Z), smprops.width(Z), smin, _s, evt.r_phase_space(ii, irn++));
+    weight /=
+        2.0 * PEPPER_PI *
+        MassivePropWeight(smprops.mass(Z), smprops.width(Z), smin, _s, m2);
   }
 
   double mj2(psum.abs2()), ptj2(psum.p_perp2());
@@ -221,10 +227,10 @@ KOKKOS_INLINE_FUNCTION void t_channel_fill_p_and_do_first_ps_w_update_kernel(
   double yj(nout>m_type?psum.y():0);
 
   double Qt(Kokkos::sqrt(m2+ptj2)), mt(Kokkos::sqrt(mj2+ptj2));
-  double ymin(-Kokkos::log(rtS/Qt*(1.-mt/rtS*exp(-yj))));
-  double ymax(Kokkos::log(rtS/Qt*(1.-mt/rtS*exp(yj))));
+  double ymin(-Kokkos::log(rtS / Qt * (1. - mt / rtS * Kokkos::exp(-yj))));
+  double ymax(Kokkos::log(rtS / Qt * (1. - mt / rtS * Kokkos::exp(yj))));
 
-  double yv(ymin+(evt.r(ii,irn++)) *(ymax-ymin));
+  double yv(ymin+(evt.r_phase_space(ii,irn++)) *(ymax-ymin));
   weight*=ymax-ymin;
   evt.set_r(ii,irn-1,(yv-ymin)/(ymax-ymin));
   double sinhy(Kokkos::sinh(yv)), coshy(Kokkos::sqrt(1 + sinhy * sinhy));
@@ -261,8 +267,8 @@ KOKKOS_INLINE_FUNCTION void t_channel_fill_p_and_do_first_ps_w_update_kernel(
     // TODO: eventually, the methods should just accept the event data
     Vec4 p_2 = evt.p(ii, 2);
     Vec4 p_3 = evt.p(ii, 3);
-    SChannelMomenta(pv, ms[2], ms[3], p_2, p_3, evt.r(ii, irn),
-                    evt.r(ii, irn+1), -1, 1);
+    SChannelMomenta(pv, ms[2], ms[3], p_2, p_3, evt.r_phase_space(ii, irn),
+                    evt.r_phase_space(ii, irn+1), -1, 1);
     irn += 2;
 
     evt.e(ii, 2) = p_2[0];
@@ -275,7 +281,7 @@ KOKKOS_INLINE_FUNCTION void t_channel_fill_p_and_do_first_ps_w_update_kernel(
     evt.py(ii, 3) = p_3[2];
     evt.pz(ii, 3) = p_3[3];
 
-    weight /= (4 * M_PI * M_PI);
+    weight *= (0.25 * square(PEPPER_1_PI));
     weight /= SChannelWeight(p_2, p_3, -1, 1);
   }
   evt.x1(ii) = Kokkos::abs(-pp / 2 / (e_cms / 2));

@@ -86,7 +86,7 @@ void compute_coupling_factor_kernel(const event_data& evt, int i,
     return;
 
   // directly taken from Flavour_process::coupling_factor
-  const double g_s {Kokkos::sqrt(4.0 * M_PI * evt.alpha_s(i))};
+  const double g_s {Kokkos::sqrt(4.0 * PEPPER_PI * evt.alpha_s(i))};
   const double fac1 {Kokkos::pow(g_s, 2 * (evt.n_ptcl - 2 * _n_lepton_pairs) - 4)};
   const double fac {fac1*Kokkos::pow(g_em, 4 * _n_lepton_pairs)};
 
@@ -103,7 +103,7 @@ void compute_fixed_coupling_factor_kernel(const event_data& evt, int i,
 						 int _n_lepton_pairs)
 {
   // directly taken from Flavour_process::coupling_factor
-  const double g_s {Kokkos::sqrt(4.0*M_PI*alphas)};
+  const double g_s {Kokkos::sqrt(4.0 * PEPPER_PI * alphas)};
   const double fac1 {Kokkos::pow(g_s, 2 * (evt.n_ptcl() - 2 * _n_lepton_pairs) - 4)};
   const double fac {fac1*Kokkos::pow(g_em, 4 * _n_lepton_pairs)};
 
