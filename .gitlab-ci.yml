@@ -80,15 +80,13 @@ pages:
     - export KOKKOS_HOME="$PWD/kokkos-install"
     - export Pepper_ROOT="$PWD/install"
     # first build Kokkos
-    - git clone -b 4.1.00 --depth 1 https://github.com/kokkos/kokkos.git
+    - git clone -b 4.7.01 --depth 1 https://github.com/kokkos/kokkos.git
     - >
       cmake -S kokkos -B kokkos-build
       -DCMAKE_BUILD_TYPE=Release
       -DCMAKE_INSTALL_PREFIX="$KOKKOS_HOME"
       -DCMAKE_CXX_STANDARD=17
-      -D$KOKKOS_ARCH_FLAG=ON
-      -D$KOKKOS_ENABLED=ON
-      $EXTRA_FLAGS
+      $KOKKOS_FLAGS $EXTRA_FLAGS
     - cmake --build kokkos-build -j 3 --target install
     - export CMAKE_PREFIX_PATH="$KOKKOS_HOME/lib64/cmake/Kokkos:$CMAKE_PREFIX_PATH"
     - export CPATH="$KOKKOS_HOME/include:$CPATH"
@@ -141,8 +139,7 @@ build-base:
   image: gcc
   before_script:
     - apt update && apt -y install cmake ccache libhdf5-dev python3-h5py
-    - export KOKKOS_ENABLED="Kokkos_ENABLE_OPENMP"
-    - export KOKKOS_ARCH_FLAG="Kokkos_ARCH_NATIVE"
+    - export KOKKOS_FLAGS="-DKokkos_ENABLE_OPENMP=ON -DKokkos_ARCH_NATIVE=ON"
     - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
     - !reference [.build, before_script]
   variables:
@@ -158,8 +155,7 @@ build-coverage:
     - >
       dnf install -y
       gcc g++ git ccache cmake openmpi-devel lhapdf-devel lcov
-    - export KOKKOS_ENABLED="Kokkos_ENABLE_OPENMP"
-    - export KOKKOS_ARCH_FLAG="Kokkos_ARCH_NATIVE"
+    - export KOKKOS_FLAGS="-DKokkos_ENABLE_OPENMP=ON -DKokkos_ARCH_NATIVE=ON"
     - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
     - !reference [.build, before_script]
   variables:
@@ -178,14 +174,9 @@ build-macos:
   tags:
     - saas-macos-medium-m1
   before_script:
-    - brew install cmake ccache llvm hdf5
+    - brew install cmake ccache hdf5
     - pip install h5py
-    - export KOKKOS_ENABLED="Kokkos_ENABLE_OPENMP"
-    - export KOKKOS_ARCH_FLAG="Kokkos_ARCH_NATIVE"
-    - export CC=/opt/homebrew/opt/llvm/bin/clang
-    - export CXX=/opt/homebrew/opt/llvm/bin/clang++
-    - export LDFLAGS="-L/opt/homebrew/opt/llvm/lib"
-    - export CPPFLAGS="-I/opt/homebrew/opt/llvm/include"
+    - export KOKKOS_FLAGS="-DKokkos_ARCH_NATIVE=ON"
     - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
     - !reference [.build, before_script]
   variables:
@@ -206,8 +197,7 @@ build-mpi:
     - export CC=mpicc
     - export HDF5_MPI="ON"
     - pip install h5py
-    - export KOKKOS_ENABLED="Kokkos_ENABLE_OPENMP"
-    - export KOKKOS_ARCH_FLAG="Kokkos_ARCH_NATIVE"
+    - export KOKKOS_FLAGS="-DKokkos_ENABLE_OPENMP=ON -DKokkos_ARCH_NATIVE=ON"
     - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
     - !reference [.build, before_script]
   variables:
@@ -221,8 +211,7 @@ build-cuda:
   image: nvcr.io/nvidia/cuda:12.3.1-devel-ubuntu22.04
   before_script:
     - apt update && apt -y install git cmake ccache python3 libhdf5-dev python3-h5py
-    - export KOKKOS_ENABLED="Kokkos_ENABLE_CUDA"
-    - export KOKKOS_ARCH_FLAG="Kokkos_ARCH_VOLTA70"
+    - export KOKKOS_FLAGS="-DKokkos_ENABLE_CUDA=ON -DKokkos_ARCH_VOLTA70=ON"
     - export EXTRA_FLAGS="-DKokkos_ENABLE_CUDA_LAMBDA=On -DKokkos_ENABLE_CUDA_CONSTEXPR=On"
     - !reference [.build, before_script]
   variables:
@@ -238,8 +227,7 @@ build-pyper:
   image: python:slim
   before_script:
     - apt update && apt -y install git cmake ccache libhdf5-dev gcc g++ make libopenmpi-dev openmpi-bin
-    - export KOKKOS_ENABLED="Kokkos_ENABLE_OPENMP"
-    - export KOKKOS_ARCH_FLAG="Kokkos_ARCH_NATIVE"
+    - export KOKKOS_FLAGS="-DKokkos_ENABLE_OPENMP=ON -DKokkos_ARCH_NATIVE=ON"
     - export EXTRA_FLAGS="-DCMAKE_POSITION_INDEPENDENT_CODE=On"
     - python -m venv pyper_env
     - source ./pyper_env/bin/activate
