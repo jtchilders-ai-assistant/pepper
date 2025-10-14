@@ -33,17 +33,27 @@ void print_help(const string& progname) {
   cout << "Usage: " << progname << " [OPTIONS] infile.hdf5 outfile.hdf5\n"
        << "\n"
        << "Options:\n"
-       << "  -h, --help        Show this help message\n"
-       << "  -v, --verbose     Enable verbose output\n"
-       << "  -q, --quiet       Disable all output, unless critical\n"
-       << "  -n, --nevents     Restrict the maximum number of events\n"
-       << "      --nskip       Skip leading NUM events\n"
-       << "  -c, --compress    Compress the HDF5 dataset structures\n"
-       << "  -s, --shuffle     Shuffle events in the file\n"
-       << "      --seed        Set random seed for shuffling (default: 12345)\n"
-       << "      --color       Always enable the using colors in the output\n"
-       << "      --no-color    Always disable the using colors in the output\n"
+       << "  -h, --help      Show this help message\n"
+       << "  -v, --verbose   Enable verbose output\n"
+       << "  -q, --quiet     Disable all output, unless critical\n"
+       << "  -n, --nevents   Restrict the maximum number of events\n"
+       << "  --nskip         Skip leading NUM events\n"
+       << "  -c, --compress  Compress the HDF5 dataset structures\n"
+       << "  -s, --shuffle   Shuffle events in the file\n"
+       << "  --seed          Set random seed for shuffling (default: 12345)\n"
+       << "  --color=value   Log color treatment, use (auto|always|never) as value\n"
+       << "  --force-color   Always enable colors in the logging\n"
+       << "  --no-color      Always disable colors in the logging\n"
        << endl;
+}
+
+// Parse --color=auto|always|never argument
+inline bool parse_color_arg(const std::string& s, bool& mode) {
+  if (s == "auto")   { return false; }
+  if (s == "always") { mode = true;  return false; }
+  if (s == "never")  { mode = false; return false; }
+  std::cerr << "ERROR: Invalid --color value: " << s << " (use auto|always|never)\n";
+  return true;
 }
 
 // Print progress bar to visualise length of the procedure
@@ -264,13 +274,17 @@ int main(int argc, char** argv) {
     else if (arg == "-c" || arg == "--compress") {
       compress = true;
     }
-    else if (arg == "--no-color") {
-      n_colour_flags++;
-      colours_enabled = false;
+    else if (arg.rfind("--color=", 0) == 0) {
+      if (parse_color_arg(arg.substr(8), colours_enabled))  return 1;
+      ++n_colour_flags;
     }
-    else if (arg == "--color") {
-      n_colour_flags++;
+    else if (arg == "--force-color") {
       colours_enabled = true;
+      ++n_colour_flags;
+    }
+    else if (arg == "--no-color") {
+      colours_enabled = false;
+      ++n_colour_flags;
     }
     else if (arg == "--seed") {
       seed = stoul(args[i+1]); ++i;
@@ -291,7 +305,7 @@ int main(int argc, char** argv) {
     return 1;
   }
   if (n_colour_flags > 1) {
-    cerr << "ERROR! Please supply only one of --color or --no-color may be used.\n";
+    cerr << "ERROR! Please supply only one of --color=value, --force-color or --no-color.\n";
     return 1;
   }
 
