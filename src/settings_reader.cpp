@@ -86,12 +86,21 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
     parser.add_argument("-d", "--debug")
         .help("use maximum output verbosity")
         .implicit_value(true);
-    parser.add_argument("--no-color")
-        .help("never use colored output")
-        .implicit_value(true);
+    auto& color_arg =
     parser.add_argument("--color")
         .help("always use colored output")
         .implicit_value(true);
+    parser.add_hidden_alias_for(color_arg, "--colour");
+    auto& force_color_arg =
+    parser.add_argument("--force-color")
+        .help("never use colored output")
+        .implicit_value(true);
+    parser.add_hidden_alias_for(force_color_arg, "--force-colour");
+    auto& no_color_arg =
+    parser.add_argument("--no-color")
+        .help("never use colored output")
+        .implicit_value(true);
+    parser.add_hidden_alias_for(no_color_arg, "--no-colour");
     auto& device_id_arg =
     parser.add_argument("-D", "--device-id")
         .help("select GPU device ID");
@@ -263,16 +272,20 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
       print_help_and_exit_with_error(parser);
     }
     int n_colour_flags {0};
+    if (auto fn = parser.present("--color")) {
+      n_colour_flags++;
+      ini_structure["main"]["color"] = *fn;
+    }
     if (parser.is_used("--no-color")) {
       n_colour_flags++;
       ini_structure["main"]["color"] = "never";
     }
-    if (parser.is_used("--color")) {
+    if (parser.is_used("--force-color")) {
       n_colour_flags++;
       ini_structure["main"]["color"] = "always";
     }
     if (n_colour_flags > 1) {
-      ERROR("Only one of --color or --no-color may be used.");
+      ERROR("Only one of --color, --force-color, or --no-color may be used.");
       print_help_and_exit_with_error(parser);
     }
     if (auto fn = parser.present("--device-id")) {

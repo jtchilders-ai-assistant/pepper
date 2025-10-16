@@ -3,7 +3,8 @@ pepper(1) -- efficiently generate simulated parton-level events
 
 ## SYNOPSIS
 
-`pepper` [-h | -v | --cite] [-q | -V | -d] [--color | --no-color]
+`pepper` [-h | -v | --cite] [-q | -V | -d]
+         [--color <auto|always|never> | --force-color | --no-color]
          [-pbn] [-D <uid>] [-s <seed>] [-e <collision_energy>]
          [-S[O <helicity_summing_options>]]
          [-zwc] [-Q[l] | -o <event_output_file>]
@@ -61,11 +62,20 @@ high-energy physics collider such as the LHC.
 * `-d`, `--debug`:
   Set debug mode, displaying additional non-essential and debugging information.
 
-* `--no-color`:
-  Always disable the using colors in the output.
+* `--color` <mode>:
+  Set when to enable the use of colors in the output.
+  The specified mode can be "auto", "always" or "never".
+  When "auto" is used, Pepper uses a heuristic to decide
+  whether colors are enabled. The modes "always" and "never" are equivalent
+  to using `--force-color` and `--no-color`, respectively.
+  Defaults to "auto". The default is ignored if `--force-color`
+  or `--no-color` is used.
 
-* `--color`:
-  Always enable the using colors in the output.
+* `--force-color`:
+  Always enable the use of colors in the output.
+
+* `--no-color`:
+  Always disable the use of colors in the output.
 
 * `-D`, `--device-id` <device_uid>:
   Select the GPU with the given <device_uid>.
