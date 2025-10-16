@@ -22,9 +22,9 @@ if (RONN_COMMAND)
     COMMAND "${RONN_COMMAND}"
     --roff
     --output-dir="${CMAKE_CURRENT_BINARY_DIR}"
-    --manual="Pepper v0 Manual"
+    --manual="${PROJECT_NAME} v${PROJECT_VERSION} Manual"
     --organization="Pepper Collaboration"
-    --date="2023-01-21"
+    --date="${RELEASE_DATE}"
     "${CMAKE_CURRENT_SOURCE_DIR}/pepper.1.ronn"
   )
 
