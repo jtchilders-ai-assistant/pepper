@@ -17,7 +17,7 @@ Argument_parser::Argument_parser(std::string program_name, std::string _prefix)
         print(parser.help().str());
         exit();
       })
-      .help("show help message and exit")
+      .help("display help message and exit")
       .implicit_value(true);
 
   add_argument("-v", "--version")
@@ -25,7 +25,7 @@ Argument_parser::Argument_parser(std::string program_name, std::string _prefix)
         println(Msg::version_string());
         exit();
       })
-      .help("show version information and exit")
+      .help("display version information and exit")
       .implicit_value(true);
 
   add_argument("--cite")
@@ -35,7 +35,7 @@ Argument_parser::Argument_parser(std::string program_name, std::string _prefix)
           std::cout << f.rdbuf();
         exit();
       })
-      .help("show citation information and exit")
+      .help("display citation information and exit")
       .implicit_value(true);
 }
 

@@ -86,12 +86,21 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
     parser.add_argument("-d", "--debug")
         .help("use maximum output verbosity")
         .implicit_value(true);
-    parser.add_argument("--no-color")
-        .help("never use colored output")
-        .implicit_value(true);
+    auto& color_arg =
     parser.add_argument("--color")
         .help("always use colored output")
         .implicit_value(true);
+    parser.add_hidden_alias_for(color_arg, "--colour");
+    auto& force_color_arg =
+    parser.add_argument("--force-color")
+        .help("never use colored output")
+        .implicit_value(true);
+    parser.add_hidden_alias_for(force_color_arg, "--force-colour");
+    auto& no_color_arg =
+    parser.add_argument("--no-color")
+        .help("never use colored output")
+        .implicit_value(true);
+    parser.add_hidden_alias_for(no_color_arg, "--no-colour");
     auto& device_id_arg =
     parser.add_argument("-D", "--device-id")
         .help("select GPU device ID");
@@ -127,9 +136,12 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
     parser.add_argument("--particle-output-disabled")
         .help("disable particle output")
         .implicit_value(true);
-    parser.add_argument("--leading-colour-flow-output-disabled")
-        .help("disable leading colour flow output")
+    auto& lc_flow_output_arg =
+    parser.add_argument("--leading-color-flow-output-disabled")
+        .help("disable leading color flow output")
         .implicit_value(true);
+    parser.add_hidden_alias_for(lc_flow_output_arg,
+                                "--leading-colour-flow-output-disabled");
     parser.add_argument("--random-number-output-enabled")
         .help("enable random number output")
         .implicit_value(true);
@@ -147,9 +159,12 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
     parser.add_argument("--me2-only")
         .help("integrate over |ME|^2 only")
         .implicit_value(true);
+    auto& dummy_color_factors_arg =
     parser.add_argument("--dummy-color-factors-allowed")
-        .help("set colour factors to `1' if no colour factor file is found")
+        .help("set color factors to `1' if no color factor file is found")
         .implicit_value(true);
+    parser.add_hidden_alias_for(dummy_color_factors_arg,
+                                "--dummy-colour-factors-allowed");
     parser.add_argument("--dummy-averaging-factors-enabled")
         .help("set initial state averaging factors to `1'")
         .implicit_value(true);
@@ -263,16 +278,20 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
       print_help_and_exit_with_error(parser);
     }
     int n_colour_flags {0};
+    if (auto fn = parser.present("--color")) {
+      n_colour_flags++;
+      ini_structure["main"]["color"] = *fn;
+    }
     if (parser.is_used("--no-color")) {
       n_colour_flags++;
       ini_structure["main"]["color"] = "never";
     }
-    if (parser.is_used("--color")) {
+    if (parser.is_used("--force-color")) {
       n_colour_flags++;
       ini_structure["main"]["color"] = "always";
     }
     if (n_colour_flags > 1) {
-      ERROR("Only one of --color or --no-color may be used.");
+      ERROR("Only one of --color, --force-color, or --no-color may be used.");
       print_help_and_exit_with_error(parser);
     }
     if (auto fn = parser.present("--device-id")) {
@@ -316,8 +335,8 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
     if (parser.is_used("--particle-output-disabled")) {
       ini_structure["events"]["particles_output_enabled"] = "false";
     }
-    if (parser.is_used("--leading-colour-flow-output-disabled")) {
-      ini_structure["events"]["leading_colour_flow_output_enabled"] = "false";
+    if (parser.is_used("--leading-color-flow-output-disabled")) {
+      ini_structure["events"]["leading_color_flow_output_enabled"] = "false";
     }
     if (parser.is_used("--random-number-output-enabled")) {
       ini_structure["events"]["random_numbers_output_enabled"] = "true";
@@ -399,7 +418,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
           }
           else if (key == "verbosity")
             s.msg_verbosity = Msg::to_verbosity(value);
-          else if (key == "color")
+          else if (key == "color" || key == "colour")
             s.msg_colourfulness = Msg::to_colourfulness(value);
           else if (key == "device_id" || key == "device")
             s.device_id_spec = value;
@@ -467,7 +486,8 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
             s.unweighting_disabled = stob(value);
           else if (key == "particles_output_enabled")
             s.particles_output_enabled = stob(value);
-          else if (key == "leading_colour_flow_output_enabled")
+          else if (key == "leading_color_flow_output_enabled" ||
+                   key == "leading_colour_flow_output_enabled")
             s.leading_colour_flow_output_enabled = stob(value);
           else if (key == "random_numbers_output_enabled")
             s.random_numbers_output_enabled = stob(value);
@@ -536,7 +556,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
             s.phase_space.integration_info_output_enabled = stob(value);
           else if (key == "enhance_function")
             s.phase_space.bias = value;
-          else if (key == "optimiser")
+          else if (key == "optimizer" || key == "optimiser")
             s.phase_space.optimiser = value;
         }
 
@@ -556,7 +576,8 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
             s.phase_space.vegas.alpha = std::stod(value);
         }
 
-        else if (section == "phase_space.optimisation") {
+        else if (section == "phase_space.optimization" ||
+                 section == "phase_space.optimisation") {
           if (key == "n_iter")
             s.phase_space.optimisation.n_iter = std::stoi(value);
           else if (key == "n_nonzero_min_growth_factor")
@@ -579,7 +600,8 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
         else if (section == "dev") {
           if (key == "me2_only")
             s.me2_only = stob(value);
-          else if (key == "dummy_color_factors_allowed")
+          else if (key == "dummy_color_factors_allowed" ||
+                   key == "dummy_colour_factors_allowed")
             s.dummy_colour_factors_allowed = stob(value);
           else if (key == "dummy_averaging_factors_enabled")
             s.dummy_averaging_factors_enabled = stob(value);
