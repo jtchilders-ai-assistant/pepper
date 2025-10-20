@@ -16,7 +16,6 @@ install_*/
 *.output
 *.png
 *.csv
-*.hdf5
 pepper_cache
 pepper_diagnostics*
 pepper_logs
