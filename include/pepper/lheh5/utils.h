@@ -124,7 +124,7 @@ namespace LHEH5 {
   }
 
   /// @brief A helper struct representing an Event (i.e. a list of Particles)
-  struct Event: public std::vector<Particle> {
+  struct Event : public std::vector<Particle> {
 
     /// @name Constructors
     /// @{
@@ -163,6 +163,8 @@ namespace LHEH5 {
     inline void AddCTInfo(const std::vector<double>& ctevt) { ctdata = ctevt; }
 
     inline void AddCTInfo(std::vector<double>&& ctevt) {  ctdata = std::move(ctevt); }
+
+    inline void AddRandomNumbers(std::vector<double>&& randat) { rnds = std::move(randat); }
 
     /// @}
 
@@ -210,6 +212,8 @@ namespace LHEH5 {
     std::vector<double> data;
 
     std::vector<double> ctdata;
+
+    std::vector<double> rnds;
 
     std::vector<Particle> ctparticles;
 

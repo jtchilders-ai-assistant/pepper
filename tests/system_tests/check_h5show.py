@@ -13,10 +13,11 @@ import sys, subprocess, os
 REF = """Data objects in events.hdf5
 	Number of events: 100
 	Uses compression: 0
+	Has random numbers: 1
 	Process type: 2 -> 2
 	Beam type: {2212,2212}
-	Beam energy: {7000,7000}
-	Number of weights: 1"""
+	Beam energy: {6800,6800}
+	Number of weights: 3"""
 
 def main():
   result = subprocess.run([sys.argv[1], 'events.hdf5'],

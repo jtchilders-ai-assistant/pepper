@@ -1,7 +1,7 @@
 // This file is part of the portable parton-level event generator Pepper.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 //
-// SPDX-FileCopyrightText: © 2025 Christian Gütschow
+// SPDX-FileCopyrightText: © 2025 Christian Gütschow <chris.g@cern.ch>
 // SPDX-FileCopyrightText: © 2025 Enrico Bothmann <enrico.bothmann@cern.ch>
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
@@ -20,9 +20,14 @@
 #include "zstr.hpp"
 #endif
 
+#include <cmath>
 #include <iomanip>
 #include <iostream>
+#include <memory>
 #include <random>
+#include <stdexcept>
+#include <type_traits>
+#include <vector>
 
 using namespace std;
 
@@ -30,12 +35,13 @@ static bool colours_enabled = should_enable_terminal_colours(stdout);
 
 // Print usage/help message
 void print_help(const string& progname) {
-  cout << "Usage: " << progname << " [OPTIONS] infile.hdf5 outfile.hdf5\n"
+  cout << "Usage: " << progname << " [OPTIONS] file1.hdf5 [file2.hdf5 ...]\n"
        << "\n"
        << "Options:\n"
        << "  -h, --help      Show this help message\n"
        << "  -v, --verbose   Enable verbose output\n"
        << "  -q, --quiet     Disable all output, unless critical\n"
+       << "  -o, --output    Name of the output file\n"
        << "  -n, --nevents   Restrict the maximum number of events\n"
        << "  --nskip         Skip leading NUM events\n"
        << "  -c, --compress  Compress the HDF5 dataset structures\n"
@@ -45,6 +51,34 @@ void print_help(const string& progname) {
        << "  --force-color   Always enable colors in the logging\n"
        << "  --no-color      Always disable colors in the logging\n"
        << endl;
+}
+
+// Forward declaration for recursive vector comparison
+template <typename T>
+bool allApproxEqual(const vector<T>& v1, const vector<T>& v2, double tol = 1e-9);
+
+// Utility method for comparing doubles within floating point fuzziness
+inline bool approxEqual(double x, double y, double tol = 1e-9) {
+  return std::abs(x - y) <= tol * std::max(1.0, std::max(std::abs(x), std::abs(y)));
+}
+
+// Utility method to recurively compare all vector elements within FP fuzziness
+template <typename T>
+bool allApproxEqual(const vector<T>& v1, const vector<T>& v2, double tol) {
+  if (v1.size() != v2.size()) return false;
+  for (size_t i = 0; i < v1.size(); ++i) {
+    if constexpr (is_floating_point_v<T>) {
+      if (!approxEqual(v1[i], v2[i], tol)) return false;
+    }
+    else if constexpr (is_same_v<T, vector<typename T::value_type>>) {
+      // recursive call for nested vectors
+      if (!allApproxEqual(v1[i], v2[i], tol)) return false;
+    }
+    else {
+      static_assert(!sizeof(T*), "Unsupported element type!");
+    }
+  }
+  return true;
 }
 
 // Parse --color=auto|always|never argument
@@ -88,17 +122,22 @@ bool ends_with(string_view str, string_view suffix) {
   return str.size() >= suffix.size() && str.substr(str.size() - suffix.size()) == suffix;
 }
 
+// Switch HDF5 file
+size_t switchFile(vector<unique_ptr<HighFive::File>>& files, unique_ptr<LHEH5::Reader>& reader) {
+  files.pop_back();
+  if (files.empty())  return 0;
+  reader->readHeader(*files.back());
+  return files.back()->getDataSet("events").getSpace().getDimensions().front();
+}
 
 // Virtual Writer base class providing a common interface for LHE- and HepMC-style writers
 class Writer {
 public:
-  virtual void setHeader(const vector<double>&, const vector<vector<double>>&) { }
+  virtual void setHeader(const vector<double>&, const vector<vector<double>>&, const vector<vector<int>>&) { }
   virtual void initialize(const size_t, const size_t) { }
   virtual void load(LHEH5::Event&&, double = 0., double = 0.) = 0;
   virtual void write() { }
   virtual void setSummaryStatistics(const std::array<double,2>&, const std::array<long,3>&) { }
-  virtual void setRandomNumbers(const std::vector<std::vector<double>>&,
-                                const std::vector<std::vector<int>>&) { }
   virtual ~Writer() = default;
 };
 
@@ -115,8 +154,9 @@ public:
   }
 
   void setHeader(const vector<double>& idata,
-                 const vector<vector<double>>& pdata) override {
-    _writer->setHeader(idata, pdata);
+                 const vector<vector<double>>& pdata,
+                 const vector<vector<int>>& rnd_info) override {
+    _writer->setHeader(idata, pdata, rnd_info);
   }
 
   void initialize(const size_t max_particles, const size_t nevts) override {
@@ -132,11 +172,6 @@ public:
   void setSummaryStatistics(const std::array<double,2>& xs,
                             const std::array<long,3>& stats) override {
     _writer->setSummaryStatistics(xs, stats);
-  }
-
-  void setRandomNumbers(const std::vector<std::vector<double>>& rnd_nums,
-                        const std::vector<std::vector<int>>& rnd_nums_info) override {
-    _writer->setRandomNumbers(rnd_nums, rnd_nums_info);
   }
 
 private:
@@ -241,11 +276,11 @@ private:
 
 int main(int argc, char** argv) {
 
-  // Parse command-line arguments
+  /// Parse command-line arguments
   size_t seed = 12345, verbosity = 1;
   bool quiet = false, shuffle = false, compress = false;
   ssize_t nmax = -1, nskip = -1;
-  string progname = argv[0];
+  string progname = argv[0], outname;
   const vector<string> args(argv + 1, argv + argc);
   vector<string> fnames; fnames.reserve(args.size());
 
@@ -261,6 +296,9 @@ int main(int argc, char** argv) {
     }
     else if (arg == "-q" || arg == "--quiet") {
       quiet = true;
+    }
+    else if (arg == "-o" || arg == "--output") {
+      outname = args[i+1]; ++i;
     }
     else if (arg == "-n" || arg == "--nevents") {
       nmax = stoul(args[i+1]); ++i;
@@ -300,8 +338,12 @@ int main(int argc, char** argv) {
   }
   if (quiet)  verbosity = 0;
 
-  if (fnames.size() != 2) {
-    cerr << "ERROR! Please supply an input and an output file name.\n";
+  if (fnames.empty()) {
+    cerr << "ERROR! Please supply at least one input file name.\n";
+    return 1;
+  }
+  if (outname.empty()) {
+    cerr << "ERROR! Please supply an output file name.\n";
     return 1;
   }
   if (n_colour_flags > 1) {
@@ -309,20 +351,48 @@ int main(int argc, char** argv) {
     return 1;
   }
 
-  // Open file
+  /// Open file and work out total number of events
+  size_t nevts = 0, file_end = 0, nfiles = fnames.size();
   HighFive::FileAccessProps fprops;
   HighFive::DataTransferProps dprops;
-  if (verbosity>1) cout << "Opening file " << fnames[0] << endl;
-  HighFive::File file(fnames[0], HighFive::File::ReadOnly, fprops);
-
-  // Retrieve number of events in this file
-  const size_t nevts = file.getDataSet("events").getSpace().getDimensions().front();
+  vector<unique_ptr<HighFive::File>> files;
+  files.reserve(nfiles);
+  vector<double> ref_init;
+  vector<vector<double>> ref_procs;
+  for (size_t i=nfiles; i>0; --i) {
+    if (verbosity>1) cout << "Opening file " << fnames[i-1] << endl;
+    files.push_back(make_unique<HighFive::File>(fnames[i-1], HighFive::File::ReadOnly, fprops));
+    if (i==nfiles) {
+      // Retrieve reference metadata to establish compatibility between multiple files
+      files[0]->getDataSet("init").read(ref_init, dprops);
+      files[0]->getDataSet("procInfo").read(ref_procs, dprops);
+      file_end = std::min((size_t)nmax, files[0]->getDataSet("events").getSpace().getDimensions().front());
+      // Increment nEvents counter
+      nevts += file_end;
+    }
+    else {
+      // Check file is compatible with the first file
+      vector<double> tmp_init;
+      vector<vector<double>> tmp_procs;
+      files[nfiles-i]->getDataSet("init").read(tmp_init, dprops);
+      files[nfiles-i]->getDataSet("procInfo").read(tmp_procs, dprops);
+      if (!allApproxEqual(ref_init, tmp_init) || !allApproxEqual(ref_procs, tmp_procs)) {
+        throw runtime_error("File \'"+fnames[i-1]+"\' incompatible with previous file(s)!");
+      }
+      // Increment nEvents counter
+      nevts += files[nfiles-i]->getDataSet("events").getSpace().getDimensions().front();
+    }
+  }
   if (verbosity>1) cout << "File has " << nevts << " events" << endl;
+  if (nskip >= (ssize_t)nevts) {
+    cerr << "ERROR! Not enough events to skip.\n";
+    return 1;
+  }
 
-  // Read input file header
+  /// Read input file header
   if (verbosity>1) cout << "Reading input file" << endl;
   unique_ptr<LHEH5::Reader> lhe_reader = make_unique<LHEH5::Reader>();
-  lhe_reader->readHeader(file);
+  lhe_reader->readHeader(*files.back());
 
   /// Extract and print format version
   const array<int,3>& version = lhe_reader->version();
@@ -336,68 +406,98 @@ int main(int argc, char** argv) {
     cout << endl;
   }
 
-  /// Read file content
+  /// Work out event range to be processed
   size_t read_start = std::max(nskip, 0l);
   size_t read_end = nmax>=0? std::min(read_start+nmax, (size_t)nevts) : nevts;
 
   /// Set up output file
   if (verbosity>1) cout << "Creating output file" << endl;
   unique_ptr<Writer> writer{nullptr};
-  if (ends_with(fnames[1], ".hepmc.gz") || ends_with(fnames[1], ".hepmc")) {
+  if (ends_with(outname, ".hepmc.gz") || ends_with(outname, ".hepmc")) {
     #if HepMC3_FOUND
     const vector<double>& init = lhe_reader->initData();
-    writer = make_unique<HEPMCwriter<HepMC3::WriterAscii>>(fnames[1],
-                                                           lhe_reader->weightNames(),
-                                                           init[0], init[1],
-                                                           init[2], init[3]);
+    writer = make_unique<HEPMCwriter<HepMC3::WriterAscii>>(outname, lhe_reader->weightNames(),
+                                                           init[0], init[1], init[2], init[3]);
     #else
     cerr << "ERROR! Pepper was not linked against HepMC3.\n";
     return 1;
     #endif
   }
   else {
-    writer = make_unique<LHEwriter>(fnames[1], lhe_reader->isNLO(),
+    writer = make_unique<LHEwriter>(outname, lhe_reader->isNLO(),
                                     lhe_reader->hasRandomNumbers(),
                                     compress);
   }
-  writer->setHeader(lhe_reader->initData(), lhe_reader->processInfo());
+  /// Write file metadata
+  writer->setHeader(lhe_reader->initData(),
+                    lhe_reader->processInfo(),
+                    lhe_reader->randomNumbersInfo());
   if (shuffle && verbosity>1) cout << "Shuffling enabled!" << endl;
 
+  /// Set up starting point for first batch of events, accounting
+  /// for the case that more events are skipped than are present
+  /// in the initial file(s)
+  size_t batch_start = read_start, file_start = read_start;
+  while (file_start >= file_end) {
+    file_start -= file_end;
+    file_end = switchFile(files, lhe_reader);
+  }
   /// Process events in batches of 1M
-  size_t batch_start = read_start;
   if (verbosity)  print_progress(batch_start, read_end);
   while (batch_start < read_end) {
     size_t batch_end = std::min(batch_start+1000000, read_end);
     size_t batch_len = batch_end - batch_start;
+    size_t quota = batch_len; //< batch_len may span multiple files
 
-    lhe_reader->readContent(file, batch_start, batch_len);
-    if (batch_start == read_start) {
-      // assumes maxParticles is identifiable in first batch
-      writer->initialize(lhe_reader->maxParticles(), read_end - read_start);
-    }
-    if (verbosity)  print_progress(batch_start+size_t(batch_len/2), read_end);
-
-    /// Shuffle events if need be, then load them into the writer
-    if (shuffle) {
-      vector<LHEH5::Event> events;
-      events.reserve(batch_len);
-      for (size_t i=0; i<batch_len; ++i) {
-        events.push_back(lhe_reader->event(i));
+    vector<LHEH5::Event> events;
+    if (shuffle)  events.reserve(batch_len);
+    while (quota > 0) {
+      if (file_start == file_end) {
+        file_start -= file_end;
+        file_end = switchFile(files, lhe_reader);
       }
+      size_t file_len = std::min(quota, file_end - file_start);
+
+
+      lhe_reader->readContent(*files.back(), file_start, file_len);
+      if (batch_start == read_start && quota == batch_len) {
+        /// assumes maxParticles is identifiable in first batch
+        writer->initialize(lhe_reader->maxParticles(), read_end - read_start);
+      }
+
+      /// if the events are meant to be shuffled, cache
+      /// them in a temp container first, otherwise
+      /// have the writer cache them directly
+      if (shuffle) {
+        for (size_t i=0; i<file_len; ++i) {
+          events.push_back(lhe_reader->event(i));
+        }
+      }
+      else {
+        for (size_t i=0; i<file_len; ++i) {
+          writer->load(lhe_reader->event(i),
+                       lhe_reader->queriedCrossSection(),
+                       lhe_reader->queriedCrossSectionError());
+        }
+      }
+      file_start += file_len;
+      quota -= file_len;
+      if (verbosity) {
+        // staging events is only "half" of the job, hence the factor 0.5
+        print_progress(batch_start+0.5*(batch_len-quota), read_end);
+      }
+    } // end of batch reached?
+    if (shuffle) {
+      // shuffle events
       std::shuffle(events.begin(), events.end(), std::mt19937(seed));
+      // have writer cache them
       for (LHEH5::Event& ev : events) {
         writer->load(std::move(ev),
-                     lhe_reader->crossSection(),
-                     lhe_reader->crossSectionError());
+                     lhe_reader->queriedCrossSection(),
+                     lhe_reader->queriedCrossSectionError());
       }
     }
-    else{
-      for (size_t i=0; i<batch_len; ++i) {
-        writer->load(lhe_reader->event(i),
-                     lhe_reader->crossSection(),
-                     lhe_reader->crossSectionError());
-      }
-    }
+    // empty cached events (i.e. the "other half" of the job)
     writer->write();
 
     if (verbosity)  print_progress(batch_end, read_end);
@@ -405,16 +505,13 @@ int main(int argc, char** argv) {
   }
   cout << endl;
 
-  // Finish up
   if (fmt > 200) {
     if (verbosity>1) cout << "Writing summary statistics" << endl;
-    writer->setSummaryStatistics(lhe_reader->generatedResult(),
-                                 lhe_reader->runStatistics());
-  }
-  if (lhe_reader->hasRandomNumbers()) {
-    if (verbosity>1) cout << "Writing random numbers" << endl;
-    writer->setRandomNumbers(lhe_reader->randomNumbers(),
-                             lhe_reader->randomNumbersInfo());
+    writer->setSummaryStatistics({lhe_reader->queriedCrossSection(),
+                                  lhe_reader->queriedCrossSectionError()},
+                                 {lhe_reader->queriedNumTrials(),
+                                  std::numeric_limits<long>::quiet_NaN(),
+                                  lhe_reader->queriedNumEvents()});
   }
 
   return 0;

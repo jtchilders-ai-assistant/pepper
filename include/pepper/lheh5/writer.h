@@ -39,8 +39,8 @@ namespace LHEH5 {
            const bool hasrandoms, const bool compress)
        : m_hasnlo(hasnlo), m_hasrandoms(hasrandoms),
          m_compress(compress), m_clevel(MAX_COMPRESSION{}),
-         m_cachelen(0), m_pmax(0), m_elen(0), m_plen(0),
-         m_ctplen(0), m_p4len(0), m_offset(0) {
+         m_cachelen(0), m_pmax(0), m_plen(0), m_ctplen(0),
+         m_p4len(0), m_rlen(0), m_offset(0) {
       p_file = std::make_unique<HighFive::File>(outfile,
                                 HighFive::File::OpenOrCreate | HighFive::File::Truncate);
     }
@@ -58,7 +58,8 @@ namespace LHEH5 {
 
     /// @brief Set the HDF5 file metadata
     void setHeader(const std::vector<double>& idata,
-                   const std::vector<std::vector<double>>& pdata) {
+                   const std::vector<std::vector<double>>& pdata,
+                   const std::vector<std::vector<int>>& rnd_info = {{}}) {
       // save file format version
       HighFive::DataTransferProps xfer_props;
       m_dss["version"] = p_file->createDataSet<int>("version",
@@ -75,6 +76,16 @@ namespace LHEH5 {
       m_dss["procInfo"] = p_file->createDataSet<double>("procInfo", HighFive::DataSpace::From(pdata));
       m_dss["procInfo"].write(pdata, xfer_props);
       m_dss["procInfo"].createAttribute<std::string>("properties", HighFive::DataSpace::From(pnames)).write(pnames);
+      if (m_hasrandoms) {
+        if (rnd_info.empty()) {
+          throw std::range_error("Expected non-zero length for random number metadata!");
+        }
+        m_rlen = std::round(pdata.front()[6]);
+        m_dss["randomNumbersInfo"] = p_file->createDataSet<int>("randomNumbersInfo",
+                                             HighFive::DataSpace::From(rnd_info));
+        m_dss["randomNumbersInfo"].write(rnd_info, xfer_props);
+        m_dss["randomNumbersInfo"].createAttribute("properties", LHEH5::random_number_keys());
+      }
     }
 
     /// @brief Initialise file
@@ -82,7 +93,6 @@ namespace LHEH5 {
       m_cachelen = nevts;
       m_pmax = max_particles;
       std::vector<std::string> enames = LHEH5::lhef_event_keys();
-      m_elen = enames.size();
       // append the weight stream names
       for (const std::string& w : LHEH5::lhef_weight_keys()) { enames.push_back(w); }
       size_t ewlen = enames.size();
@@ -134,6 +144,15 @@ namespace LHEH5 {
         m_dss["ctparticles"].createAttribute<std::string>("properties",
                              HighFive::DataSpace::From(p4names)).write(p4names);
       }
+      if (m_hasrandoms) {
+        HighFive::DataSetCreateProps r_props;
+        if (m_compress) {
+          r_props.add(HighFive::Chunking({chunksize, m_rlen}));
+          r_props.add(HighFive::Deflate(m_clevel));
+        }
+        m_dss["randomNumbers"] = p_file->createDataSet<double>("randomNumbers",
+                                         HighFive::DataSpace({m_cachelen,m_rlen}), r_props);
+      }
     }
 
     /// @brief Load @a evt data into cache
@@ -163,6 +182,7 @@ namespace LHEH5 {
           m_ctpcache.emplace_back(m_p4len,0.);
         }
       }
+      if (m_hasrandoms)  m_rancache.push_back(std::move(evt.rnds));
     }
 
     /// @brief Write data to file
@@ -184,6 +204,10 @@ namespace LHEH5 {
                                     {cachelen*m_pmax,m_ctpcache.front().size()}).write(m_ctpcache,xfer_props);
         m_ctpcache.clear();
       }
+      if (m_hasrandoms) {
+        m_dss["randomNumbers"].select({m_offset,0},{cachelen,m_rlen}).write(m_rancache, xfer_props);
+        m_rancache.clear();
+      }
       m_offset += cachelen;
     }
 
@@ -203,27 +227,6 @@ namespace LHEH5 {
       m_dss["runStatistics"].createAttribute("properties", LHEH5::stats_keys());
     }
 
-    /// @brief Set random numbers
-    void setRandomNumbers(const std::vector<std::vector<double>>& rnd_nums,
-                          const std::vector<std::vector<int>>& rnd_nums_info) {
-      // randomNumbers dataset: actual random numbers data
-      HighFive::DataTransferProps xfer_props;
-      HighFive::DataSetCreateProps props;
-      if (m_compress) {
-        props.add(HighFive::Chunking({rnd_nums.size(), m_elen}));
-        props.add(HighFive::Deflate(m_clevel));
-      }
-      m_dss["randomNumbers"] = p_file->createDataSet<double>("randomNumbers",
-                                       HighFive::DataSpace::From(rnd_nums), props);
-      m_dss["randomNumbers"].write(rnd_nums, xfer_props);
-
-      // randomNumbersInfo dataset: metadata for interpretation, one row per flavour process
-      m_dss["randomNumbersInfo"] = p_file->createDataSet<int>("randomNumbersInfo",
-                                           HighFive::DataSpace::From(rnd_nums_info));
-      m_dss["randomNumbersInfo"].write(rnd_nums_info, xfer_props);
-      m_dss["randomNumbersInfo"].createAttribute("properties", LHEH5::random_number_keys());
-    }
-
   private:
 
     std::unique_ptr<HighFive::File> p_file;
@@ -232,7 +235,7 @@ namespace LHEH5 {
 
     std::vector<std::vector<double> > m_ecache, m_pcache;
 
-    std::vector<std::vector<double> > m_ctecache, m_ctpcache;
+    std::vector<std::vector<double> > m_ctecache, m_ctpcache, m_rancache;
 
     const bool m_hasnlo;
 
@@ -240,7 +243,7 @@ namespace LHEH5 {
 
     const bool m_compress;
 
-    size_t m_clevel, m_cachelen, m_pmax, m_elen, m_plen, m_ctplen, m_p4len, m_offset;
+    size_t m_clevel, m_cachelen, m_pmax, m_plen, m_ctplen, m_p4len, m_rlen, m_offset;
   };
 
 }// end of namespace LHEH5

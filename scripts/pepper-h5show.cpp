@@ -1,7 +1,7 @@
 // This file is part of the portable parton-level event generator Pepper.
 // Please respect the MCnet academic usage guidelines, see GUIDELINES.
 //
-// SPDX-FileCopyrightText: © 2025 Christian Gütschow
+// SPDX-FileCopyrightText: © 2025 Christian Gütschow <chris.g@cern.ch>
 // SPDX-FileCopyrightText: © 2025 Enrico Bothmann <enrico.bothmann@cern.ch>
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
@@ -99,10 +99,12 @@ int main(int argc, char** argv) {
   const string evtlabel = "Number of events";
   const string ziplabel = "Uses compression";
   const string wgtlabel = "Number of weights";
+  const string rndlabel = "Has random numbers";
   if (unixFriendly) {
     cout << left << setw(maxlen) << "File name" << "\t";
     cout << left << setw(evtlabel.size()) << evtlabel << "\t";
     cout << left << setw(ziplabel.size()) << ziplabel << "\t";
+    cout << left << setw(rndlabel.size()) << rndlabel << "\t";
     cout << left << setw(wgtlabel.size()) << wgtlabel << endl;
   }
   for (size_t i=0; i < fnames.size(); ++i) {
@@ -138,6 +140,11 @@ int main(int argc, char** argv) {
     const bool isCompressed = checkCompressionHighFive(events);
     if (unixFriendly)  cout << left << setw(ziplabel.size()) << to_string(isCompressed) << "\t";
     else               cout << "\t" << ziplabel << ": " << isCompressed << endl;
+
+    /// Extract and print whether file contains random numbers
+    const bool hasRandomNumbers = file.exist("randomNumbers");
+    if (unixFriendly)  cout << left << setw(rndlabel.size()) << to_string(hasRandomNumbers) << "\t";
+    else               cout << "\t" << rndlabel << ": " << hasRandomNumbers << endl;
 
     if (nevts) {
       /// Extract and print process type
