@@ -89,7 +89,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
     auto& color_arg =
     parser.add_argument("--color")
         .help("always use colored output")
-        .implicit_value(true);
+        .choices("auto", "always", "never");
     parser.add_hidden_alias_for(color_arg, "--colour");
     auto& force_color_arg =
     parser.add_argument("--force-color")
