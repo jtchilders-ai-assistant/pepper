@@ -29,6 +29,10 @@ ignore=(
 ignore_pattern=$(IFS='|'; echo "${ignore[*]}")
 
 git ls-files | grep -vE "($ignore_pattern)" | while read -r file; do
+    # ignore symbolic links
+    if [ -L "$file" ]; then
+        continue
+    fi
     command=()
     command+=(reuse annotate --template default --copyright-prefix spdx-symbol --exclude-year --license GPL-3.0-or-later)
     if [[ $file == *.cff.in || $file == *.cmake.in || $file == docker/* || $file == tests/mkreport || $file == *Run.dat || $file == "tests/unit_tests/reference_setups/ddbar_uubar-ht_scale.dat" || $file == *.sh.in ]] ; then
@@ -47,7 +51,7 @@ git ls-files | grep -vE "($ignore_pattern)" | while read -r file; do
         author=${components[0]}
         email=${components[1]}
         year=${components[2]}
-        if [[ $author == "Enrico Bothmann" ]] ; then
+        if [[ $author == "Enrico Bothmann" || $author == "Christian Gütschow" ]] ; then
             # only add email of authors that gave their consent to sharing their email in the code
             command+=(--copyright "$year $author <$email>")
         else
