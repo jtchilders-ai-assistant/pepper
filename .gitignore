@@ -7,27 +7,5 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-build/
-build_*/
-install/
-install_*/
-*.cobaltlog
-*.error
-*.output
-*.png
-*.csv
-pepper_cache
-pepper_diagnostics*
-pepper_logs
-pepper_citations.tex
-tmp
-*.dat
-*.json
-.vscode
-logs/
-vegas.txt
-*.pptx
-*.gif
-*.pdf
-__pycache__
-*.egg-info
+/build*/
+/install*/
