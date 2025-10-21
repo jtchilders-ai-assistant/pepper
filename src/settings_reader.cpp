@@ -88,12 +88,12 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
         .implicit_value(true);
     auto& color_arg =
     parser.add_argument("--color")
-        .help("always use colored output")
+        .help("configure the use of colors in output")
         .choices("auto", "always", "never");
     parser.add_hidden_alias_for(color_arg, "--colour");
     auto& force_color_arg =
     parser.add_argument("--force-color")
-        .help("never use colored output")
+        .help("always use colored output")
         .implicit_value(true);
     parser.add_hidden_alias_for(force_color_arg, "--force-colour");
     auto& no_color_arg =
@@ -291,7 +291,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
       ini_structure["main"]["color"] = "always";
     }
     if (n_colour_flags > 1) {
-      ERROR("Only one of --color, --force-color, or --no-color may be used.");
+      ERROR("Only one of --color=value, --force-color, or --no-color may be used.");
       print_help_and_exit_with_error(parser);
     }
     if (auto fn = parser.present("--device-id")) {
