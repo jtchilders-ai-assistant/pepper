@@ -3,7 +3,7 @@
 #
 # SPDX-FileCopyrightText: © 2024 Enrico Bothmann <enrico.bothmann@cern.ch>
 # SPDX-FileCopyrightText: © 2024 Joshua Isaacson
-# SPDX-FileCopyrightText: © 2025 Christian Gütschow
+# SPDX-FileCopyrightText: © 2025 Christian Gütschow <chris.g@cern.ch>
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
