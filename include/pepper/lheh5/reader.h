@@ -23,7 +23,7 @@ PEPPER_SUPPRESS_WARNINGS_POP
 
 namespace LHEH5 {
 
-  /// A reader for LHEH5 files
+  /// @brief A reader for LHEH5 files
   class Reader {
   public:
 
@@ -46,7 +46,6 @@ namespace LHEH5 {
 
       m_hasRandomNums = file.exist("randomNumbers");
       if (m_hasRandomNums) {
-        file.getDataSet("randomNumbers").read(rnd_nums, props);
         file.getDataSet("randomNumbersInfo").read(rnd_nums_info, props);
       }
 
@@ -79,6 +78,12 @@ namespace LHEH5 {
         std::vector<size_t> ctpcounts{nps,4};
         ctparticles.select(ctpoffsets,ctpcounts).read(ctparts,props);
       }
+      if (m_hasRandomNums) {
+        HighFive::DataSet randoms(file.getDataSet("randomNumbers"));
+        size_t rlen = std::round(pinfo.front()[6]);
+        std::vector<size_t> rcounts{n_events, rlen};
+        randoms.select(eoffsets,rcounts).read(rnd_nums,props);
+      }
     }
 
     /// @brief Returns the version array
@@ -104,6 +109,27 @@ namespace LHEH5 {
       return 0.;
     }
 
+    /// @brief The cross-section for queried events
+    inline double queriedCrossSection() const { return sumw/(double)ntrials; }
+
+    inline double queriedCrossSectionError() const {
+      if (ntrials == 0)  return std::numeric_limits<double>::infinity();
+      double xs = queriedCrossSection();
+      if (ntrials < 2)  return std::abs(xs);
+      return std::sqrt((sumw2 / (double)ntrials - xs*xs) / ((double)ntrials - 1.0));
+    }
+    /// @brief The sum of weights for queried events
+    inline double queriedSumw() const { return sumw; }
+
+    /// @brief The sum of squared weights for queried events
+    inline double queriedSumw2() const { return sumw2; }
+
+    /// @brief The number of trials for queried events
+    inline long queriedNumTrials() const { return ntrials; }
+
+    /// @brief The number of raw queried events
+    inline long queriedNumEvents() const { return nevts; }
+
     /// @brief The total cross-section
     inline double integrationCrossSection() const {
       double xs = 0.;
@@ -119,9 +145,6 @@ namespace LHEH5 {
     /// Number of trials, number of non-zero trials
     /// after cuts, and non-zero number of trials
     inline const std::array<long,3>& runStatistics() const { return runStats; }
-
-    /// @brief Random numbers per process
-    inline const std::vector<std::vector<double>>& randomNumbers() const { return rnd_nums; }
 
     /// @brief Random number info per process
     inline const std::vector<std::vector<int>>& randomNumbersInfo() const { return rnd_nums_info; }
@@ -153,12 +176,13 @@ namespace LHEH5 {
     }
 
     /// @brief The LHEH5 event at position @a i
-    inline Event event(size_t i) const {
+    inline Event event(size_t i) {
       // calculate the event weight
-      double wgt = 0.;
-      auto wit = evts[i].begin()+LHEH5::lhef_event_keys().size();
-      const auto wend = evts[i].end();
-      while (wit != wend) { wgt += std::abs(*wit); ++wit; }
+      double wgt = evts[i][LHEH5::lhef_event_keys().size()];
+      ++nevts;
+      sumw += wgt;
+      sumw2 += wgt*wgt;
+      ntrials += std::round(evts[i][3]);
       // construct the base event
       size_t pid = evts[i][0]? evts[i][0]-1 : 0;
       Event e{ (double)pid, std::max(pinfo[pid][1], pinfo[pid][2]+1),
@@ -183,6 +207,7 @@ namespace LHEH5 {
         }
         e.AddCTInfo(std::move(ctevts[i]));
       }
+      if (m_hasRandomNums)  e.AddRandomNumbers(std::move(rnd_nums[i]));
       return e;
     }
 
@@ -198,16 +223,16 @@ namespace LHEH5 {
     std::vector<double> init_data;
 
     // Lists of event data, particles and process information
-    std::vector<std::vector<double> > evts, parts, pinfo;
+    std::vector<std::vector<double>> evts, parts, pinfo;
 
     // Lists of event data, particles and process information for counter events
-    std::vector<std::vector<double> > ctevts, ctparts;
+    std::vector<std::vector<double>> ctevts, ctparts;
 
     // Lists of random numbers for each process
-    std::vector<std::vector<double> > rnd_nums;
+    std::vector<std::vector<double>> rnd_nums;
 
     // Lists of random number info for each process
-    std::vector<std::vector<int> > rnd_nums_info;
+    std::vector<std::vector<int>> rnd_nums_info;
 
     // List of weight names
     std::vector<std::string> wnames;
@@ -217,6 +242,12 @@ namespace LHEH5 {
 
     // The summary statistics
     std::array<long,3> runStats;
+
+    // Running sumw counters for selected events
+    double sumw = 0., sumw2 = 0.;
+
+    // Running event counters for selected events
+    long ntrials = 0, nevts = 0;
 
   }; // end of struct LHEFile
 
