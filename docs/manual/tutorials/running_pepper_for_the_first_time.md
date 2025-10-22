@@ -71,7 +71,7 @@ to make sure that a given cache is still valid
 after changing event generation settings.
 In doubt you might want to remove cached results first
 to regenerate them in the next run,
-or use a different working directory altoether.
+or use a different working directory altogether.
 For more detailed information,
 see [](../guides/reusing_cached_results.md).
 ```
@@ -127,7 +127,7 @@ Please cite the references listed in "pepper_citations.tex".
 ```
 Note that we have highlighted the status lines
 of the output that denote the various run stages.
-First, Pepper prints a hot chilli pepper, along with versioning information.
+First, Pepper prints a hot chili pepper, along with versioning information.
 Then it prints the various input files and paths it has used for this run.
 After that, parallel execution information is printed
 (here, we just run on a single CPU thread, so it prints "None").
@@ -140,6 +140,18 @@ The second one optimises the event sampling.
 And the third and last one optimises the event unweighting.
 The event sampling and unweighting optimisations go through a number of steps.
 For each one, the current cross section result is printed.
+
+```{admonition} Event sampling cross sections
+In the first few event sampling optimisations steps,
+the sampler has not yet adapted adequately to the integrand.
+Therefore, the estimates are not yet reliable.
+This usually has an imprint on the cross section estimate
+of the entire event sampling optimisation stage.
+Only the estimated cross sections
+of the event unweighting optimisation stage
+and the actual event generation
+can be considered reliable.
+```
 
 Let's generate some events next.
 Run
@@ -170,5 +182,5 @@ Please cite the references listed in "pepper_citations.tex".
 ```
 We have suppressed event output using `-Q` which is why we only get the total
 cross section of the generated event sample as a result here.
-In addition, timing information is printed, such as the number of events
-generated per hour.
+In addition, timing information is printed,
+such as the number of (weighted) events generated per hour.

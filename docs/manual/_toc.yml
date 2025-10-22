@@ -23,6 +23,7 @@ parts:
       - file: guides/processes
       - file: guides/kokkos
       - file: guides/using_cuda
+      - file: guides/phasespace_optimisation
       - file: guides/reusing_cached_results
       - file: guides/writing_events
       - file: guides/reading_events
@@ -35,6 +36,7 @@ parts:
           - file: reference/runcard_options_main
           - file: reference/runcard_options_events
           - file: reference/runcard_options_pdf
+          - file: reference/runcard_options_phase_space
       - file: reference/api
       - file: reference/bibliography
   - caption: About Pepper
