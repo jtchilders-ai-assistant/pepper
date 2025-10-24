@@ -10,16 +10,19 @@
 
 import sys, subprocess, os
 
-REF ="""Opening file events.hdf5
-File has 100 events
+REF = """Opening file events.hdf5
+Successfully opened 1 file(s).
+Found 100 events
 Reading input file
 Format version of input file: 2.2.0
 Creating output file
 Shuffling enabled!
+Start processing events ...
 
 [--------------------------------------------------]   0.0%
 [#########################-------------------------]  50.0%
 [##################################################] 100.0%
+... finished processing events!
 Writing summary statistics"""
 
 def main():
