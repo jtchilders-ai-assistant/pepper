@@ -21,6 +21,7 @@
 #endif
 
 #include <cmath>
+#include <H5Epublic.h>
 #include <iomanip>
 #include <iostream>
 #include <memory>
@@ -338,6 +339,8 @@ int main(int argc, char** argv) {
   }
   if (quiet)  verbosity = 0;
 
+  if (verbosity < 2)  H5Eset_auto2(H5E_DEFAULT, nullptr, nullptr);
+
   if (fnames.empty()) {
     cerr << "ERROR! Please supply at least one input file name.\n";
     return 1;
@@ -360,30 +363,43 @@ int main(int argc, char** argv) {
   vector<double> ref_init;
   vector<vector<double>> ref_procs;
   for (size_t i=nfiles; i>0; --i) {
+    const bool useAsRef = files.empty();
     if (verbosity>1) cout << "Opening file " << fnames[i-1] << endl;
-    files.push_back(make_unique<HighFive::File>(fnames[i-1], HighFive::File::ReadOnly, fprops));
-    if (i==nfiles) {
+    try {
+      files.push_back(make_unique<HighFive::File>(fnames[i-1], HighFive::File::ReadOnly, fprops));
+    }
+    catch (const HighFive::FileException& e) {
+      cerr << "ERROR! " << e.what() << " - skipping." << endl;
+      --nfiles;
+      continue;
+    }
+    if (useAsRef) {
       // Retrieve reference metadata to establish compatibility between multiple files
       files[0]->getDataSet("init").read(ref_init, dprops);
       files[0]->getDataSet("procInfo").read(ref_procs, dprops);
-      file_end = std::min((size_t)nmax, files[0]->getDataSet("events").getSpace().getDimensions().front());
-      // Increment nEvents counter
-      nevts += file_end;
     }
     else {
       // Check file is compatible with the first file
       vector<double> tmp_init;
       vector<vector<double>> tmp_procs;
-      files[nfiles-i]->getDataSet("init").read(tmp_init, dprops);
-      files[nfiles-i]->getDataSet("procInfo").read(tmp_procs, dprops);
+      files[files.size()-1]->getDataSet("init").read(tmp_init, dprops);
+      files[files.size()-1]->getDataSet("procInfo").read(tmp_procs, dprops);
       if (!allApproxEqual(ref_init, tmp_init) || !allApproxEqual(ref_procs, tmp_procs)) {
         throw runtime_error("File \'"+fnames[i-1]+"\' incompatible with previous file(s)!");
       }
-      // Increment nEvents counter
-      nevts += files[nfiles-i]->getDataSet("events").getSpace().getDimensions().front();
     }
+    file_end = files[files.size()-1]->getDataSet("events").getSpace().getDimensions().front();
+    // Increment nEvents counter
+    nevts += file_end;
   }
-  if (verbosity>1) cout << "File has " << nevts << " events" << endl;
+  if (nfiles == 0) {
+    cerr << "ERROR! Unable to access files.\n";
+    return 1;
+  }
+  else if (verbosity>1) {
+    cout << "Successfully opened " << nfiles << " file(s)." << endl;
+  }
+  if (verbosity>1) cout << "Found " << nevts << " events" << endl;
   if (nskip >= (ssize_t)nevts) {
     cerr << "ERROR! Not enough events to skip.\n";
     return 1;
@@ -437,6 +453,7 @@ int main(int argc, char** argv) {
   /// Set up starting point for first batch of events, accounting
   /// for the case that more events are skipped than are present
   /// in the initial file(s)
+  if (verbosity>1) cout << "Start processing events ..." << endl;
   size_t batch_start = read_start, file_start = read_start;
   while (file_start >= file_end) {
     file_start -= file_end;
@@ -457,7 +474,6 @@ int main(int argc, char** argv) {
         file_end = switchFile(files, lhe_reader);
       }
       size_t file_len = std::min(quota, file_end - file_start);
-
 
       lhe_reader->readContent(*files.back(), file_start, file_len);
       if (batch_start == read_start && quota == batch_len) {
@@ -504,6 +520,7 @@ int main(int argc, char** argv) {
     batch_start += batch_len;
   }
   cout << endl;
+  if (verbosity>1) cout << "... finished processing events!" << endl;
 
   if (fmt > 200) {
     if (verbosity>1) cout << "Writing summary statistics" << endl;
