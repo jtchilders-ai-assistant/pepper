@@ -145,6 +145,7 @@ the contributors to those projects.
 - [HighFive - HDF5 header-only C++ Library](https://bluebrain.github.io/HighFive/)
 - [argparse](https://github.com/p-ranav/argparse)
 - [mINI](https://github.com/pulzed/mINI)
+- [RapidFuzz](https://github.com/rapidfuzz/rapidfuzz-cpp)
 - [zstr - A C++ ZLib wrapper](https://github.com/mateidavid/zstr)
 - [Bitmask](https://github.com/oliora/bitmask)
 - [Boost Histogram](https://www.boost.org/doc/libs/1_83_0/libs/histogram/doc/html/index.html)

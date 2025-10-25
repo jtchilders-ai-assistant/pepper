@@ -10,6 +10,7 @@
 #ifndef PEPPER_UTILITIES_H
 #define PEPPER_UTILITIES_H
 
+#include <optional>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -52,7 +53,7 @@ template <typename T> std::string join(const T& v, const std::string& delim)
   return s.str();
 }
 
-bool case_insensitive_equal(const std::string&, const std::string&);
+bool case_insensitive_equal(std::string_view, std::string_view);
 
 // trim from start (in place)
 void ltrim(std::string&);
@@ -81,5 +82,11 @@ bool contains_flavour_in_out_separator(const std::string&);
 // transform to lower case
 std::string to_lowercase(std::string);
 std::string to_lowercase(std::string_view);
+
+// determine best fuzzy match for "query" among "choices"
+std::optional<std::pair<std::string, double>>
+best_fuzzy_match(const std::string& query,
+                 const std::vector<std::string>& choices,
+                 double score_cutoff = 0.0);
 
 #endif

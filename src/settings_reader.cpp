@@ -18,10 +18,62 @@
 
 #include <cassert>
 
+// Helper class to check a user-provided key against other keys, allowing for
+// the distinction between a main key and some aliases.
+class Settings_key {
+public:
+  Settings_key(std::string_view _key) : key {_key} {}
+  bool equals(std::string_view main,
+              const std::vector<std::string_view>& aliases = {})
+  {
+    _checked_main_keys.push_back(std::string {main});
+    if (case_insensitive_equal(key, main))
+      return true;
+    return std::any_of(aliases.cbegin(), aliases.cend(),
+                       [this](std::string_view alias) {
+                         return case_insensitive_equal(key, alias);
+                       });
+  }
+  const std::vector<std::string>& checked_main_keys()
+  {
+    return _checked_main_keys;
+  }
+
+private:
+  std::string key;
+  std::vector<std::string> _checked_main_keys;
+};
+
 void print_help_and_exit_with_error(const Argument_parser& parser)
 {
   assert(Mpi::is_main_rank());
   std::cerr << parser;
+  Mpi::exit_with_error();
+}
+
+void report_unknown_setting_section_and_exit_with_error(
+    const std::string& section, const std::vector<std::string>& valid_keys)
+{
+  assert(Mpi::is_main_rank());
+  std::cerr << "Unknown settings section: [" << section << ']';
+  auto match {best_fuzzy_match(section, valid_keys, 50)};
+  if (match != std::nullopt)
+    std::cerr << ". Did you mean [" << match->first << "]?";
+  std::cerr << '\n';
+  Mpi::exit_with_error();
+}
+
+void report_unknown_setting_and_exit_with_error(
+    const std::string& section, const std::string& key,
+    const std::vector<std::string>& valid_keys)
+{
+  assert(Mpi::is_main_rank());
+  std::cerr << "Unknown setting: \"" << key << "\" (in the [" << section
+            << "] section)";
+  auto match {best_fuzzy_match(key, valid_keys, 50)};
+  if (match != std::nullopt)
+    std::cerr << ". Did you mean \"" << match->first << "\"?";
+  std::cerr << '\n';
   Mpi::exit_with_error();
 }
 
@@ -384,26 +436,28 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
 
     // now iterate over the sorted runcard sections
     for (const auto& section : sections) {
-      //println("[", section, "]");
+      // println("[", section, "]");
 
       for (auto const& [key, value] : ini_structure[section]) {
-      // println(key, " = ", value);
+        // println(key, " = ", value);
 
-        if (section == "main") {
-          if (key == "process" || key == "process_file") {
+        Settings_key section_key {section};
+        if (section_key.equals("main")) {
+          Settings_key s_key {key};
+          if (s_key.equals("process") || s_key.equals("process_file")) {
             const auto specs = split(value, ',');
             std::copy(specs.begin(), specs.end(),
                       std::back_inserter(s.process_specs));
           }
-          else if (key == "n_max_quark_pairs")
+          else if (s_key.equals("n_max_quark_pairs"))
             s.n_max_quark_pairs = std::stoi(value);
-          else if (key == "batch_size")
+          else if (s_key.equals("batch_size"))
             s.batch_size = std::stoi(value);
-          else if (key == "n_batches")
+          else if (s_key.equals("n_batches"))
             s.mc_targets.n_min_batches = std::stoi(value);
-          else if (key == "n_events")
+          else if (s_key.equals("n_events"))
             s.mc_targets.n_min_nonzero = std::stoi(value);
-          else if (key == "rel_stddev") {
+          else if (s_key.equals("rel_stddev")) {
             bool ignore_stddev {false};
             if (!stob(value)) {
               ignore_stddev = true;
@@ -416,15 +470,15 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
               s.mc_targets.max_rel_stddev =
                   std::numeric_limits<double>::infinity();
           }
-          else if (key == "verbosity")
+          else if (s_key.equals("verbosity"))
             s.msg_verbosity = Msg::to_verbosity(value);
-          else if (key == "color" || key == "colour")
+          else if (s_key.equals("color", {"colour"}))
             s.msg_colourfulness = Msg::to_colourfulness(value);
-          else if (key == "device_id" || key == "device")
+          else if (s_key.equals("device_id", {"device"}))
             s.device_id_spec = value;
-          else if (key == "seed")
+          else if (s_key.equals("seed"))
             s.seed_offset = std::stoi(value);
-          else if (key == "collision_energy") {
+          else if (s_key.equals("collision_energy")) {
             s.e_cms = std::stod(value);
             if (s.e_cms <= 0.0) {
               ERROR("The collision energy must be a positive number.");
@@ -432,189 +486,251 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
             }
             s.cuts.e_cms = s.e_cms;
           }
-          else if (key == "helicity_summing" || key == "helicity_sampling") {
+          else if (s_key.equals("helicity_summing") ||
+                   s_key.equals("helicity_sampling")) {
             if(stob(value) ^ (key == "helicity_sampling"))
               s.helicity_settings.treatment = Helicity_treatment::summed;
             else
               s.helicity_settings.treatment = Helicity_treatment::sampled;
           }
-          else if (key == "helicity_integrator") {
+          else if (s_key.equals("helicity_integrator")) {
             // TODO: should probably move this to helicity settings
             s.phase_space.helicity_integrator_enabled = stob(value);
           }
-          else if (key == "helicity_summing_options") {
+          else if (s_key.equals("helicity_summing_options")) {
             s.helicity_settings.summing_options =
                 to_helicity_summing_options(value);
           }
-          else if (key == "fixed_helicities" && stob(value)) {
+          else if (s_key.equals("fixed_helicities") && stob(value)) {
             s.helicity_settings.fixed_helicities = value;
             s.helicity_settings.treatment = Helicity_treatment::fixed;
           }
-          else if (key == "mu2") {
+          else if (s_key.equals("mu2")) {
             s.scale2_spec = value;
           }
-          else if (key == "fixed_alpha_s") {
+          else if (s_key.equals("fixed_alpha_s")) {
             s.fixed_alpha_s = std::stod(value);
           }
-          else if (key == "max_overweight_xs_contribution") {
+          else if (s_key.equals("max_overweight_xs_contribution")) {
             s.max_eps = std::stod(value);
           }
+          else
+            report_unknown_setting_and_exit_with_error(
+                section, key, s_key.checked_main_keys());
         }
 
-        else if (section == "main.gpu") {
+        else if (section_key.equals("main.gpu")) {
           if (key == "batch_size")
             s.gpu_batch_size = std::stoi(value);
+          else
+            report_unknown_setting_and_exit_with_error(
+                section, key, {"batch_size"});
         }
 
-        else if (section == "main.cpu") {
+        else if (section_key.equals("main.cpu")) {
           if (key == "batch_size")
             s.cpu_batch_size = std::stoi(value);
+          else
+            report_unknown_setting_and_exit_with_error(
+                section, key, {"batch_size"});
         }
 
-        else if (section == "events") {
-          if (key == "output_disabled")
+        else if (section_key.equals("events")) {
+          Settings_key s_key {key};
+          if (s_key.equals("output_disabled"))
             s.event_output_disabled = stob(value);
-          else if (key == "lhef")
+          else if (s_key.equals("lhef"))
             s.lhef_event_output_enabled = stob(value);
-          else if (key == "input_path" && stob(value))
+          else if (s_key.equals("input_path") && stob(value))
             s.event_input_path = value;
-          else if (key == "output_path" && stob(value))
+          else if (s_key.equals("output_path") && stob(value))
             s.event_output_path = value;
-          else if (key == "zero_weight_output_disabled")
+          else if (s_key.equals("zero_weight_output_disabled"))
             s.zero_weight_event_output_enabled = !stob(value);
-          else if (key == "unweighting_disabled")
+          else if (s_key.equals("unweighting_disabled"))
             s.unweighting_disabled = stob(value);
-          else if (key == "particles_output_enabled")
+          else if (s_key.equals("particles_output_enabled"))
             s.particles_output_enabled = stob(value);
-          else if (key == "leading_color_flow_output_enabled" ||
-                   key == "leading_colour_flow_output_enabled")
+          else if (s_key.equals("leading_color_flow_output_enabled",
+                                {"leading_colour_flow_output_enabled"}))
             s.leading_colour_flow_output_enabled = stob(value);
-          else if (key == "random_numbers_output_enabled")
+          else if (s_key.equals("random_numbers_output_enabled"))
             s.random_numbers_output_enabled = stob(value);
+          else
+            report_unknown_setting_and_exit_with_error(
+                section, key, s_key.checked_main_keys());
         }
-        else if (section == "model") {
+
+        else if (section_key.equals("model")) {
           const auto key_parts = split(key, '.');
           if (key_parts.size() == 2) {
-            const Ptcl_num ptcl {particle_from_string(key_parts.front())};
+            const std::string& ptcl_key {key_parts.front()};
+            const Ptcl_num ptcl {particle_from_string(ptcl_key)};
             const std::string& property {key_parts.back()};
-            if (property == "active")
+            Settings_key s_key {property};
+            if (s_key.equals(ptcl_key + ".active"))
               s.sm_params.active_particles[ptcl] = stob(value);
-            else if (property == "mass")
+            else if (s_key.equals(ptcl_key + ".mass"))
               s.sm_params.masses[ptcl] = std::stod(value);
-            else if (property == "width")
+            else if (s_key.equals(ptcl_key + ".width"))
               s.sm_params.decay_widths[ptcl] = std::stod(value);
+            else
+              report_unknown_setting_and_exit_with_error(
+                  section, key, s_key.checked_main_keys());
           }
           if (key_parts.size() == 1) {
-            if (key == "ew_scheme")
+            Settings_key s_key {key};
+            if (s_key.equals("ew_scheme"))
               s.sm_params.ew_scheme = to_electroweak_scheme(value);
-            else if (key == "alpha_em")
+            else if (s_key.equals("alpha_em"))
               s.sm_params.alpha_em = std::stod(value);
-            else if (key == "sin2_theta_w")
+            else if (s_key.equals("sin2_theta_w"))
               s.sm_params.sin2_theta_w = std::stod(value);
-            else if (key == "gf")
+            else if (s_key.equals("gf"))
               s.sm_params.GF = std::stod(value);
+            else
+              report_unknown_setting_and_exit_with_error(
+                  section, key, s_key.checked_main_keys());
           }
         }
 
-        else if (section == "pdf") {
-          if (key == "set") {
+        else if (section_key.equals("pdf")) {
+          Settings_key s_key {key};
+          if (s_key.equals("set")) {
             if (!stob(value))
               s.pdf_disabled = true;
             else
               s.pdfset = value;
           }
-          if (key == "member")
+          else if (s_key.equals("member"))
             s.pdfmember = std::stoi(value);
+          else
+            report_unknown_setting_and_exit_with_error(
+                section, key, s_key.checked_main_keys());
         }
 
-        else if (section == "cuts") {
-          if (key == "jets.pt_min" || key == "jets.pT_min")
+        else if (section_key.equals("cuts")) {
+          Settings_key s_key {key};
+          if (s_key.equals("jets.pt_min"))
             s.cuts.pT_min = std::stod(value);
           // Initially, `nu_max` had been introduced mistakenly
           // to denote the maximal rapidity.
           // We still accept it here to not break compatibility with old setups.
-          else if (key == "jets.y_max" || key == "jets.nu_max")
+          else if (s_key.equals("jets.y_max", {"jets.nu_max"}))
             s.cuts.y_max = std::stod(value);
-          else if (key == "jets.dR_min" || key == "jets.dr_min")
+          else if (s_key.equals("jets.dR_min"))
             s.cuts.dR_min = std::stod(value);
-          else if (key == "ll.m_min")
+          else if (s_key.equals("ll.m_min"))
             s.cuts.ll_m2_min = square(std::stod(value));
-          else if (key == "ll.m_max")
+          else if (s_key.equals("ll.m_max"))
             s.cuts.ll_m2_max = square(std::stod(value));
+          else
+            report_unknown_setting_and_exit_with_error(
+                section, key, s_key.checked_main_keys());
         }
 
-        else if (section == "phase_space") {
-          if (key == "integrator" || key == "points_file")
+        else if (section_key.equals("phase_space")) {
+          Settings_key s_key {key};
+          if (s_key.equals("integrator") || s_key.equals("points_file"))
             s.phase_space.generator = value;
-          else if (key == "write_cached_results")
+          else if (s_key.equals("write_cached_results"))
             s.phase_space.write_cached_results = stob(value);
-          else if (key == "cache_path")
+          else if (s_key.equals("cache_path"))
             s.phase_space.cache_path = value;
-          else if (key == "use_cached_results")
+          else if (s_key.equals("use_cached_results"))
             s.phase_space.use_cached_results_if_possible = stob(value);
-          else if (key == "integration_info_output_enabled")
+          else if (s_key.equals("integration_info_output_enabled"))
             s.phase_space.integration_info_output_enabled = stob(value);
-          else if (key == "enhance_function")
+          else if (s_key.equals("enhance_function"))
             s.phase_space.bias = value;
-          else if (key == "optimizer" || key == "optimiser")
+          else if (s_key.equals("optimizer", {"optimiser"}))
             s.phase_space.optimiser = value;
+          else
+            report_unknown_setting_and_exit_with_error(
+                section, key, s_key.checked_main_keys());
         }
 
-        else if (section == "phase_space.chili") {
-          if (key == "n_s_channels")
+        else if (section_key.equals("phase_space.chili")) {
+          Settings_key s_key {key};
+          if (s_key.equals("n_s_channels"))
             s.phase_space.chili.n_s_channels = std::stoi(value);
-          else if (key == "beta")
+          else if (s_key.equals("beta"))
             s.phase_space.chili.beta = std::stod(value);
+          else
+            report_unknown_setting_and_exit_with_error(
+                section, key, s_key.checked_main_keys());
         }
 
-        else if (section == "phase_space.vegas") {
-          if (key == "n_bins_start")
+        else if (section_key.equals("phase_space.vegas")) {
+          Settings_key s_key {key};
+          if (s_key.equals("n_bins_start"))
             s.phase_space.vegas.n_bins_start = std::stoi(value);
-          else if (key == "n_bins_max")
+          else if (s_key.equals("n_bins_max"))
             s.phase_space.vegas.n_bins_max = std::stoi(value);
-          else if (key == "alpha")
+          else if (s_key.equals("alpha"))
             s.phase_space.vegas.alpha = std::stod(value);
+          else
+            report_unknown_setting_and_exit_with_error(
+                section, key, s_key.checked_main_keys());
         }
 
-        else if (section == "phase_space.optimization" ||
-                 section == "phase_space.optimisation") {
-          if (key == "n_iter")
+        else if (section_key.equals("phase_space.optimization",
+                                    {"phase_space.optimisation"})) {
+          Settings_key s_key {key};
+          if (s_key.equals("n_iter"))
             s.phase_space.optimisation.n_iter = std::stoi(value);
-          else if (key == "n_nonzero_min_growth_factor")
+          else if (s_key.equals("n_nonzero_min_growth_factor"))
             s.phase_space.optimisation.n_nonzero_min_growth_factor =
                 std::stod(value);
-          else if (key == "n_nonzero_min")
+          else if (s_key.equals("n_nonzero_min"))
             s.phase_space.optimisation.n_nonzero_min = std::stoi(value);
+          else
+            report_unknown_setting_and_exit_with_error(
+                section, key, s_key.checked_main_keys());
         }
 
-        else if (section == "phase_space.integration") {
-          if (key == "n_iter")
+        else if (section_key.equals("phase_space.integration")) {
+          Settings_key s_key {key};
+          if (s_key.equals("n_iter"))
             s.phase_space.integration.n_iter = std::stoi(value);
-          else if (key == "n_nonzero_min_growth_factor")
+          else if (s_key.equals("n_nonzero_min_growth_factor"))
             s.phase_space.integration.n_nonzero_min_growth_factor =
                 std::stod(value);
-          else if (key == "n_nonzero_min")
+          else if (s_key.equals("n_nonzero_min"))
             s.phase_space.integration.n_nonzero_min = std::stoi(value);
+          else
+            report_unknown_setting_and_exit_with_error(
+                section, key, s_key.checked_main_keys());
         }
 
-        else if (section == "dev") {
-          if (key == "me2_only")
+        else if (section_key.equals("dev")) {
+          Settings_key s_key {key};
+          if (s_key.equals("me2_only"))
             s.me2_only = stob(value);
-          else if (key == "dummy_color_factors_allowed" ||
-                   key == "dummy_colour_factors_allowed")
+          else if (s_key.equals("dummy_color_factors_allowed",
+                                {"dummy_colour_factors_allowed"}))
             s.dummy_colour_factors_allowed = stob(value);
-          else if (key == "dummy_averaging_factors_enabled")
+          else if (s_key.equals("dummy_averaging_factors_enabled"))
             s.dummy_averaging_factors_enabled = stob(value);
-          else if (key == "dummy_symmetry_factors_enabled")
+          else if (s_key.equals("dummy_symmetry_factors_enabled"))
             s.dummy_symmetry_factors_enabled = stob(value);
-          else if (key == "deterministic_random_numbers_on_cuda_enabled")
+          else if (s_key.equals("deterministic_random_numbers_on_cuda_enabled"))
             s.deterministic_random_numbers_on_cuda_enabled = stob(value);
-          else if (key == "diagnostics")
+          else if (s_key.equals("diagnostics"))
             s.diagnostics = to_diagnostics(value);
-          else if (key == "diagnostic_output_enabled")
+          else if (s_key.equals("diagnostic_output_enabled"))
             s.diagnostics.enable_all();
-          else if (key == "diagnostics_path" || key == "diagnostic_path")
+          else if (s_key.equals("diagnostics_path",
+                                {"diagnostic_path"}))
             s.diagnostics_path = value;
+          else
+            report_unknown_setting_and_exit_with_error(
+                section, key, s_key.checked_main_keys());
+        }
+
+        else {
+          report_unknown_setting_section_and_exit_with_error(
+              section, section_key.checked_main_keys());
         }
       }
     }

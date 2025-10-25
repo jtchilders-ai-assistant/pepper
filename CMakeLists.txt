@@ -99,6 +99,7 @@ include(CMake/DetermineGitVersion.cmake)
 include(CMake/EnableKokkos.cmake)
 include(CMake/EnableArgParse.cmake)
 include(CMake/EnableMIni.cmake)
+include(CMake/EnableRapidFuzz.cmake)
 include(CMake/FetchProcessData.cmake)
 
 # try to enable external dependencies and/or features
