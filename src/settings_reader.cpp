@@ -848,16 +848,34 @@ void Settings_reader::add_settings_from_args(const Argument_parser& parser)
       const auto settings = split(settings_arg, ',');
       for (const auto& setting : settings) {
         const auto key_value {split(setting, '=')};
-        const auto key_parts {split(key_value[0], '.')};
-        std::string section;
-        for (size_t i {0}; i < key_parts.size() - 1; ++i) {
-          section += key_parts[i] + ".";
+        std::string section, key;
+        // Optionally, we allow to use the colon ':' as an unambiguous way
+        // to separate the section and the key.
+        const auto section_and_key {split(key_value[0], ':')};
+        if (section_and_key.size() > 2) {
+          throw std::invalid_argument(
+              "Only one colon ':' is allowed to separate the section "
+              "and the key in a --settings argument. "
+              "E.g., `--settings section:key=value");
         }
-        if (!section.empty())
-          section = section.substr(0, section.size() - 1);
-        else
-          section = "main";
-        ini_structure[section][key_parts.back()] = key_value[1];
+        if (section_and_key.size() == 2) {
+          section = section_and_key[0];
+          key = section_and_key[1];
+        }
+        else {
+          // No colon ':' was used, so let's assume that the last dot '.'
+          // separates the section and the key.
+          const auto key_parts {split(key_value[0], '.')};
+          for (size_t i {0}; i < key_parts.size() - 1; ++i) {
+            section += key_parts[i] + ".";
+          }
+          if (!section.empty())
+            section = section.substr(0, section.size() - 1);
+          else
+            section = "main";
+          key = key_parts.back();
+        }
+        ini_structure[section][key] = key_value[1];
       }
     }
   }
