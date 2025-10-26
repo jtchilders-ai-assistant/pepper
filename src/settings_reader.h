@@ -48,6 +48,15 @@ public:
     explicit_mc_target_required = b;
   }
 
+  void clear()
+  {
+    _ini_path.clear();
+    ini_file.reset();
+    ini_structure.clear();
+    _did_read_from_stdin = false;
+    explicit_mc_target_required = true;
+  }
+
 private:
   void add_settings_from_args(const Argument_parser&);
   std::filesystem::path _ini_path;
