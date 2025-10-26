@@ -17,6 +17,8 @@
 #include "utilities.h"
 
 #include <cassert>
+#include <stdexcept>
+#include <sstream>
 
 // Helper class to check a user-provided key against other keys, allowing for
 // the distinction between a main key and some aliases.
@@ -51,30 +53,30 @@ void print_help_and_exit_with_error(const Argument_parser& parser)
   Mpi::exit_with_error();
 }
 
-void report_unknown_setting_section_and_exit_with_error(
+void throw_unknown_setting_section_exception(
     const std::string& section, const std::vector<std::string>& valid_keys)
 {
   assert(Mpi::is_main_rank());
-  std::cerr << "Unknown settings section: [" << section << ']';
+  std::stringstream ss;
+  ss << "Unknown settings section [" << section << ']';
   auto match {best_fuzzy_match(section, valid_keys, 50)};
   if (match != std::nullopt)
-    std::cerr << ". Did you mean [" << match->first << "]?";
-  std::cerr << '\n';
-  Mpi::exit_with_error();
+    ss << ". Did you mean [" << match->first << "]?";
+  throw std::invalid_argument {ss.str()};
 }
 
-void report_unknown_setting_and_exit_with_error(
+void throw_unknown_setting_exception(
     const std::string& section, const std::string& key,
     const std::vector<std::string>& valid_keys)
 {
   assert(Mpi::is_main_rank());
-  std::cerr << "Unknown setting: \"" << key << "\" (in the [" << section
-            << "] section)";
+  std::stringstream ss;
+  ss << "Unknown setting \"" << key << "\" (in the [" << section
+     << "] section)";
   auto match {best_fuzzy_match(key, valid_keys, 50)};
   if (match != std::nullopt)
-    std::cerr << ". Did you mean \"" << match->first << "\"?";
-  std::cerr << '\n';
-  Mpi::exit_with_error();
+    ss << ". Did you mean \"" << match->first << "\"?";
+  throw std::invalid_argument {ss.str()};
 }
 
 bool stob(const std::string& s)
@@ -515,7 +517,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
             s.max_eps = std::stod(value);
           }
           else
-            report_unknown_setting_and_exit_with_error(
+            throw_unknown_setting_exception(
                 section, key, s_key.checked_main_keys());
         }
 
@@ -523,7 +525,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
           if (key == "batch_size")
             s.gpu_batch_size = std::stoi(value);
           else
-            report_unknown_setting_and_exit_with_error(
+            throw_unknown_setting_exception(
                 section, key, {"batch_size"});
         }
 
@@ -531,7 +533,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
           if (key == "batch_size")
             s.cpu_batch_size = std::stoi(value);
           else
-            report_unknown_setting_and_exit_with_error(
+            throw_unknown_setting_exception(
                 section, key, {"batch_size"});
         }
 
@@ -557,7 +559,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
           else if (s_key.equals("random_numbers_output_enabled"))
             s.random_numbers_output_enabled = stob(value);
           else
-            report_unknown_setting_and_exit_with_error(
+            throw_unknown_setting_exception(
                 section, key, s_key.checked_main_keys());
         }
 
@@ -575,7 +577,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
             else if (s_key.equals(ptcl_key + ".width"))
               s.sm_params.decay_widths[ptcl] = std::stod(value);
             else
-              report_unknown_setting_and_exit_with_error(
+              throw_unknown_setting_exception(
                   section, key, s_key.checked_main_keys());
           }
           if (key_parts.size() == 1) {
@@ -589,7 +591,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
             else if (s_key.equals("gf"))
               s.sm_params.GF = std::stod(value);
             else
-              report_unknown_setting_and_exit_with_error(
+              throw_unknown_setting_exception(
                   section, key, s_key.checked_main_keys());
           }
         }
@@ -605,7 +607,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
           else if (s_key.equals("member"))
             s.pdfmember = std::stoi(value);
           else
-            report_unknown_setting_and_exit_with_error(
+            throw_unknown_setting_exception(
                 section, key, s_key.checked_main_keys());
         }
 
@@ -625,7 +627,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
           else if (s_key.equals("ll.m_max"))
             s.cuts.ll_m2_max = square(std::stod(value));
           else
-            report_unknown_setting_and_exit_with_error(
+            throw_unknown_setting_exception(
                 section, key, s_key.checked_main_keys());
         }
 
@@ -646,7 +648,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
           else if (s_key.equals("optimizer", {"optimiser"}))
             s.phase_space.optimiser = value;
           else
-            report_unknown_setting_and_exit_with_error(
+            throw_unknown_setting_exception(
                 section, key, s_key.checked_main_keys());
         }
 
@@ -657,7 +659,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
           else if (s_key.equals("beta"))
             s.phase_space.chili.beta = std::stod(value);
           else
-            report_unknown_setting_and_exit_with_error(
+            throw_unknown_setting_exception(
                 section, key, s_key.checked_main_keys());
         }
 
@@ -670,7 +672,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
           else if (s_key.equals("alpha"))
             s.phase_space.vegas.alpha = std::stod(value);
           else
-            report_unknown_setting_and_exit_with_error(
+            throw_unknown_setting_exception(
                 section, key, s_key.checked_main_keys());
         }
 
@@ -685,7 +687,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
           else if (s_key.equals("n_nonzero_min"))
             s.phase_space.optimisation.n_nonzero_min = std::stoi(value);
           else
-            report_unknown_setting_and_exit_with_error(
+            throw_unknown_setting_exception(
                 section, key, s_key.checked_main_keys());
         }
 
@@ -699,7 +701,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
           else if (s_key.equals("n_nonzero_min"))
             s.phase_space.integration.n_nonzero_min = std::stoi(value);
           else
-            report_unknown_setting_and_exit_with_error(
+            throw_unknown_setting_exception(
                 section, key, s_key.checked_main_keys());
         }
 
@@ -724,12 +726,12 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
                                 {"diagnostic_path"}))
             s.diagnostics_path = value;
           else
-            report_unknown_setting_and_exit_with_error(
+            throw_unknown_setting_exception(
                 section, key, s_key.checked_main_keys());
         }
 
         else {
-          report_unknown_setting_section_and_exit_with_error(
+          throw_unknown_setting_section_exception(
               section, section_key.checked_main_keys());
         }
       }
