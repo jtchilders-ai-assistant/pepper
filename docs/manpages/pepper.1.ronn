@@ -208,6 +208,12 @@ The following environment variables affect the execution of pepper(1):
   or, alternatively, the `--force-color` option.
 * PEPPER_DATA_PATH:
   The search path used by pepper(1) to find color factor files.
+* PEPPER_CATCH_ALL_EXCEPTIONS:
+  If this is set to "1", pepper(1) will always catch all exceptions.
+  If this is instead set to "0", pepper(1) will not attempt to catch
+  all exceptions, which can be helpful for debugging crashes.
+  The default behavior is option "1" for release builds
+  (i.e., with NDEBUG set), or option "0" for debug builds.
 
 ## EXAMPLES
 

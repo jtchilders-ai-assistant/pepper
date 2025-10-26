@@ -71,3 +71,22 @@ bool should_enable_terminal_colours(FILE* f)
            (get_environment_variable("TERM", "") == "dumb") ||
            (get_environment_variable("PEPPER_NO_COLOR", "") == "1"));
 }
+
+bool should_catch_all_exceptions()
+{
+  // Normally, the default should be to catch all exceptions,
+  // mainly to present a consistent and friendly error message to the user.
+  bool result {true};
+#if !defined(NDEBUG)
+  // Debug builds should not per default attempt to catch all exceptions,
+  // it's better to let the debugger handle the exception.
+  result = false;
+#endif
+  const std::string env {
+      get_environment_variable("PEPPER_CATCH_ALL_EXCEPTIONS", "")};
+  if (env == "1")
+    result = true;
+  else if (env == "0")
+    result = false;
+  return result;
+}

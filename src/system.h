@@ -22,4 +22,7 @@ bool stdin_has_data();
 /// Check if using colours in the Terminal makes sense or is explicitly disabled
 bool should_enable_terminal_colours(FILE*);
 
+/// Check if it is desirable to catch all exceptions, or to allow crashes
+bool should_catch_all_exceptions();
+
 #endif

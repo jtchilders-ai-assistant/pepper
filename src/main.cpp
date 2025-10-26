@@ -19,13 +19,33 @@
 #include "settings.h"
 #include "settings_reader.h"
 #include "sm.h"
+#include "system.h"
 #include "timing.h"
 #include <cstdlib>
 #include <fstream>
 
+int run_pepper(int argc, char* argv[]);
 void run_generator(Settings&);
 
 int main(int argc, char* argv[])
+{
+  // Run unchecked if we should not attempt to catch all exceptions.
+  if (!should_catch_all_exceptions())
+    return run_pepper(argc, argv);
+
+  // Otherwise, we catch all exceptions that come with a description
+  // (guaranteed by deriving from std::exception), print it,
+  // and exit gracefully.
+  try {
+    return run_pepper(argc, argv);
+  }
+  catch (const std::exception& e) {
+    std::cerr << "ERROR: " << e.what() << '\n';
+    Mpi::exit_with_error();
+  }
+}
+
+int run_pepper(int argc, char* argv[])
 {
   Mpi::initialise_and_register_finalise();
   Timing::initialise();

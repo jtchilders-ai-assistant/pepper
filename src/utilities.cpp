@@ -7,6 +7,7 @@
 
 #include "utilities.h"
 #include <algorithm>
+#include <rapidfuzz/fuzz.hpp>
 
 using namespace std;
 
@@ -49,7 +50,7 @@ size_t replace_all(string& inout, string_view what, string_view with)
   return count;
 }
 
-bool case_insensitive_equal(const string& lhs, const string& rhs)
+bool case_insensitive_equal(string_view lhs, string_view rhs)
 {
   return equal(lhs.begin(), lhs.end(), rhs.begin(), rhs.end(),
                [](char a, char b) { return tolower(a) == tolower(b); });
@@ -119,4 +120,33 @@ std::string to_lowercase(std::string_view sv)
   std::transform(s.begin(), s.end(), s.begin(),
                  [](unsigned char c) { return std::tolower(c); });
   return s;
+}
+
+// Adapted from the example given at
+// https://github.com/rapidfuzz/rapidfuzz-cpp
+std::optional<std::pair<std::string, double>>
+best_fuzzy_match(const std::string& query,
+                 const std::vector<std::string>& choices, double score_cutoff)
+{
+  bool match_found = false;
+  double best_score = score_cutoff;
+  std::string best_match;
+
+  rapidfuzz::fuzz::CachedRatio<std::string::value_type> scorer(query);
+
+  for (const auto& choice : choices) {
+    double score = scorer.similarity(choice, best_score);
+
+    if (score >= best_score) {
+      match_found = true;
+      best_score = score;
+      best_match = choice;
+    }
+  }
+
+  if (!match_found) {
+    return nullopt;
+  }
+
+  return std::make_pair(best_match, best_score);
 }

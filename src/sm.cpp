@@ -361,6 +361,9 @@ Ptcl_num particle_from_string(const std::string& s)
   case 'g':
     return GLUON;
     break;
+  case 'z':
+    return Z;
+    break;
   case 'd':
     p = DOWN_QUARK;
     scan_position = 1;

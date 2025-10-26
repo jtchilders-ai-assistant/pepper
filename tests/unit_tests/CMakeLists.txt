@@ -23,6 +23,7 @@ set(PEPPER_TEST_SOURCES
   matrix_elements.cpp
   process.cpp
   progress.cpp
+  settings.cpp
   sm.cpp
   # helpers
   phase_space_points.h
