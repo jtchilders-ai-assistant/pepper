@@ -116,7 +116,7 @@ void Permutations::append_full_permutations_for_melia_permuation(
   assert(proc.n_photons() == 0);
 
   // Treat trivial zero-lepton case.
-  if (proc.n_lepton_pairs() == 0) {
+  if (proc.n_lepton_pairs() == 0 && proc.n_lepton_neutrino_pairs() == 0) {
     for (size_t i {0}; i < melia_perm.size(); ++i) {
       permutations.push_back(melia_perm[i]);
     }
@@ -126,7 +126,7 @@ void Permutations::append_full_permutations_for_melia_permuation(
   }
 
   // NOTE: For now, we assume here that there is only one lepton pair.
-  assert(proc.n_lepton_pairs() == 1);
+  assert(proc.n_lepton_pairs() == 1 ^ proc.n_lepton_neutrino_pairs() == 1);
 
   // First determine where to insert the lepton pair.
   std::vector<size_t> insertion_points;

@@ -41,27 +41,55 @@ int Flavour_process_spec::n_lepton_pairs() const
   return _n_lepton_pairs;
 }
 
+int Flavour_process_spec::n_lepton_neutrino_pairs() const
+{
+  if (_n_lepton_neutrino_pairs == -1)
+    calculate_particle_type_numbers();
+  return _n_lepton_neutrino_pairs;
+}
+
 void Flavour_process_spec::calculate_particle_type_numbers() const
 {
   _n_gluons = 0;
   _n_photons = 0;
-  _n_quark_pairs = 0;
-  _n_lepton_pairs = 0;
+  int n_quarks = 0;
+  int n_leptons = 0;
+  int n_neutrinos = 0;
+
   for (int i {0}; i < _n; ++i) {
     const Ptcl_num ptcl {i < 2 ? antiparticle(_particles[i]) : _particles[i]};
     if (ptcl == GLUON) {
       _n_gluons++;
+      continue;
     }
-    else if (ptcl == PHOTON) {
+    if (ptcl == PHOTON) {
       _n_photons++;
+      continue;
     }
-    else if (ptcl > 0) {
-      if (is_quark(ptcl)) {
-        _n_quark_pairs++;
-      }
-      else if (is_lepton(ptcl)) {
-        _n_lepton_pairs++;
-      }
+    if (is_quark(ptcl)) {
+      n_quarks++;
+      continue;
+    }
+    // Note that a particle can be a lepton and a neutrino,
+    // therefore there are no `continue` statements below.
+    if (is_lepton(ptcl)) {
+      n_leptons++;
+    }
+    if (is_neutrino(ptcl)) {
+      n_neutrinos++;
     }
   }
+
+  // TODO: It is misleading to sort into lepton+neutrino pairs and "pure"
+  // neutrino pairs, given that a neutrino is also a lepton. Just use three
+  // variables, that are properly named, for the individual pair types and the
+  // sum.
+
+  _n_lepton_neutrino_pairs = n_neutrinos;
+
+  assert(n_quarks % 2 == 0);
+  _n_quark_pairs = n_quarks / 2;
+
+  assert((n_leptons - 2 * n_neutrinos) % 2 == 0);
+  _n_lepton_pairs = (n_leptons - 2 * n_neutrinos) / 2;
 }

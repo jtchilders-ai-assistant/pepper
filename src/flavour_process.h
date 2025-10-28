@@ -36,6 +36,7 @@ public:
   int n_photons() const { return _n_photons; };
   int n_quark_pairs() const { return _n_quark_pairs; };
   int n_lepton_pairs() const { return _n_lepton_pairs; };
+  int n_lepton_neutrino_pairs() const { return _n_lepton_neutrino_pairs; };
   std::map<Ptcl_num, int> quark_pair_counts() const;
   std::string qcd_only_uid() const;
   std::string uid() const;
@@ -90,6 +91,7 @@ private:
   int _n_photons {0};
   int _n_quark_pairs {0};
   int _n_lepton_pairs {0};
+  int _n_lepton_neutrino_pairs {0};
   int _n_channels {0};
   // _n_channels x n elements, where m is the number of flavour process
   // channels, and each successive series of n elements denotes the particles

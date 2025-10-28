@@ -67,6 +67,7 @@ public:
 
   int n_ptcl() const { return n; };
   int n_lepton_pairs() const { return procs.front().n_lepton_pairs(); };
+  int n_lepton_neutrino_pairs() const { return procs.front().n_lepton_neutrino_pairs(); };
   int max_n_perm() const;
   int max_n_perm_qcd() const;
   // max. no. of active helicities across all flavour process groups

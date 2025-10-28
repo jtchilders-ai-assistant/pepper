@@ -255,7 +255,7 @@ void Pdf_and_alpha_s::update_couplings(Event_handle& evt, Process& proc) const
 #if KOKKOS_LHAPDF_FOUND
   kk_pdf->alphasQ2(evt.device.mu2, evt.device.alpha_s);
   const auto& _g_em {g_em};
-  const auto& _n_lepton_pairs {flav_proc.n_lepton_pairs()};
+  const auto& _n_lepton_pairs {flav_proc.n_lepton_pairs() + flav_proc.n_lepton_neutrino_pairs()};
   RUN_KERNEL(compute_coupling_factor_kernel, evt, _g_em, _n_lepton_pairs);
   Kokkos::fence();
 #else

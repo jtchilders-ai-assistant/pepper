@@ -92,7 +92,8 @@ Process::Process(Settings& s)
 
   // validate (and potentially adjust) settings for the constructed process
   const auto& smprops = sm_properties::getInstance();
-  if (procs[0].n_lepton_pairs() > 0 && smprops.hactive_particle(Z) &&
+  if ((procs[0].n_lepton_neutrino_pairs() > 0 ||
+       (procs[0].n_lepton_pairs() > 0 && smprops.hactive_particle(Z))) &&
       (s.helicity_settings.summing_options &
        Helicity_summing_option::parity_symmetric)) {
     WARN_ONCE(

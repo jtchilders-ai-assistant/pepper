@@ -21,6 +21,7 @@ class Flavour_process_spec {
     int n_photons() const;
     int n_quark_pairs() const;
     int n_lepton_pairs() const;
+    int n_lepton_neutrino_pairs() const;
   private:
     void calculate_particle_type_numbers() const;
     std::vector<Ptcl_num> _particles;
@@ -29,6 +30,7 @@ class Flavour_process_spec {
     mutable int _n_photons {-1};
     mutable int _n_quark_pairs {-1};
     mutable int _n_lepton_pairs {-1};
+    mutable int _n_lepton_neutrino_pairs {-1};
 };
 
 #endif

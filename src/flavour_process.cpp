@@ -25,7 +25,8 @@ Flavour_process::Flavour_process(const Flavour_process_spec& spec)
       _n_gluons {spec.n_gluons()},
       _n_photons {spec.n_photons()},
       _n_quark_pairs {spec.n_quark_pairs()},
-      _n_lepton_pairs {spec.n_lepton_pairs()}
+      _n_lepton_pairs {spec.n_lepton_pairs()},
+      _n_lepton_neutrino_pairs {spec.n_lepton_neutrino_pairs()}
 {
   add_flavour_channel(spec);
   init_default_selection_weights();
@@ -103,8 +104,9 @@ double Flavour_process::averaging_factor(const Helicity_settings& hel_settings) 
 
 double Flavour_process::coupling_factor(double g_s, double g_em) const
 {
-  double fac {std::pow(g_s, 2 * (n - 2 * _n_lepton_pairs) - 4)};
-  fac *= std::pow(g_em, 4 * _n_lepton_pairs);
+  double fac {std::pow(
+      g_s, 2 * (n - 2 * (_n_lepton_pairs + _n_lepton_neutrino_pairs)) - 4)};
+  fac *= std::pow(g_em, 4 * (_n_lepton_pairs + _n_lepton_neutrino_pairs));
   return fac;
 }
 
