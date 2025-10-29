@@ -25,7 +25,7 @@ void Flavour_process_spec::modify_for_w_exchange()
     const int p {particle_all_outgoing(i)};
     if (p > 0)
       particle_counts[p]++;
-    else
+    else if (p < 0)
       particle_counts[p]--;
   }
 
