@@ -15,6 +15,7 @@
 class Flavour_process_spec {
   public:
     Flavour_process_spec(const std::string&);
+    void modify_for_w_exchange();
     const std::vector<Ptcl_num>& particles() const { return _particles; }
     Ptcl_num operator[](int i) const { return _particles[i]; }
     Ptcl_num particle_all_outgoing(int i) const;
@@ -49,6 +50,7 @@ class Flavour_process_spec {
     mutable int _n_quark_pairs {-1};
     mutable int _n_lepton_pairs {-1};
     mutable int _n_lepton_neutrino_pairs {-1};
+    mutable int _n_flavour_diagonal_pairs {-1}; // TODO: used eventually?
 };
 
 #endif

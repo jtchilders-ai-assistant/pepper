@@ -13,6 +13,63 @@ Flavour_process_spec::Flavour_process_spec(const std::string& string_spec) :
 {
 }
 
+// TODO: refactor and clean up
+void Flavour_process_spec::modify_for_w_exchange()
+{
+  if (n_lepton_neutrino_pairs() == 0)
+    return;
+  FUNC();
+  // determine particle counts, with particle-antiparticle pairs annihilated
+  std::map<int, int> particle_counts;
+  for (int i {0}; i < _n; ++i) {
+    const int p {particle_all_outgoing(i)};
+    if (p > 0)
+      particle_counts[p]++;
+    else
+      particle_counts[p]--;
+  }
+
+  for (auto kv : particle_counts) {
+    std::cerr << kv.first << ": " << kv.second << '\n';
+    if (kv.second == 0)
+      particle_counts.erase(kv.first);
+  }
+
+  if (particle_counts.size() > 0) {
+    std::cerr << "Checking for flavour-diagonal particle pairs ...\n";
+    for (auto kv : particle_counts) {
+      if (kv.first < 0) {
+        continue;
+      }
+      VAR(kv.first);
+      VAR(-su2_partner(kv.first));
+      if (kv.second != -particle_counts[-su2_partner(kv.first)]) {
+        std::cerr
+            << "Broken process definition: SU(2) partner don't match up\n";
+        std::cerr << kv.second << "\n";
+        std::cerr << particle_counts[-su2_partner(kv.first)] << "\n";
+      }
+    }
+  }
+
+  // Now replace all remaining antiparticles being part of flavor-diagonal pairs.
+  for (int i {0}; i < _n; ++i) {
+    const int p {particle_all_outgoing(i)};
+    if (p < 0 && particle_counts[p] < 0) {
+      _particles[i] = su2_partner(_particles[i]);
+      particle_counts[p]++;
+      _n_flavour_diagonal_pairs++;
+    }
+  }
+  for (auto kv : particle_counts) {
+    std::cerr << kv.first << ": " << kv.second << '\n';
+  }
+  for (int i {0}; i < _n; ++i) {
+    std::cerr << particle_all_outgoing(i) << ", ";
+  }
+  std::cerr << "\n";
+}
+
 Ptcl_num Flavour_process_spec::particle_all_outgoing(int i) const
 {
   if (i < 2)
