@@ -289,6 +289,29 @@ Ptcl_num antiparticle(Ptcl_num p) noexcept
   return -p;
 }
 
+Ptcl_num su2_partner(Ptcl_num ptcl) noexcept
+{
+  int sign = ptcl < 0 ? -1 : 1;
+  switch (std::abs(ptcl)) {
+    case 1:
+    case 3:
+    case 5:
+    case 11:
+    case 13:
+    case 15:
+      return ptcl + sign;
+    case 2:
+    case 4:
+    case 6:
+    case 12:
+    case 14:
+    case 16:
+      return ptcl - sign;
+    default:
+      return ptcl;
+  }
+}
+
 int pdf_id(Ptcl_num p) noexcept
 {
   if (is_quark(p))

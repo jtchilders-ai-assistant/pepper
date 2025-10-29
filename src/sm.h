@@ -359,6 +359,7 @@ double spin(Ptcl_num) noexcept;
 
 // Transform particles
 Ptcl_num antiparticle(Ptcl_num) noexcept;
+Ptcl_num su2_partner(Ptcl_num) noexcept;
 int pdf_id(Ptcl_num) noexcept;
 
 // Translate between particle numbers and string representations
