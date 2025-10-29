@@ -21,14 +21,9 @@
 using Pepper::Helicity_treatment;
 
 Flavour_process::Flavour_process(const Flavour_process_spec& spec)
-    : n {spec.n()},
-      _n_gluons {spec.n_gluons()},
-      _n_photons {spec.n_photons()},
-      _n_quark_pairs {spec.n_quark_pairs()},
-      _n_lepton_pairs {spec.n_lepton_pairs()},
-      _n_lepton_neutrino_pairs {spec.n_lepton_neutrino_pairs()}
+    : main_spec {spec}
 {
-  add_flavour_channel(spec);
+  add_flavour_channel(main_spec);
   init_default_selection_weights();
 }
 
@@ -38,45 +33,6 @@ void Flavour_process::add_flavour_channel(const Flavour_process_spec& spec)
                    spec.particles().cend());
   _n_channels += 1;
 }
-
-Ptcl_num Flavour_process::particle_all_outgoing(int i) const
-{
-  if (i < 2)
-    return antiparticle(particles[i]);
-  else
-    return particles[i];
-}
-
-std::map<Ptcl_num, int> Flavour_process::quark_pair_counts() const
-{
-  std::map<int, int> counts;
-  for (int i {0}; i < n; ++i) {
-    const int ptcl {particle_all_outgoing(i)};
-    if (is_quark(ptcl) && !is_antiparticle(ptcl)) {
-      counts[ptcl]++;
-    }
-  }
-  return counts;
-} // LCOV_EXCL_LINE
-
-std::string Flavour_process::qcd_only_uid() const
-{
-  std::string id = "2_" + std::to_string(n_qcd() - 2);
-  for (int i {0}; i < n; ++i) {
-    if (is_colour_charged(particles[i]))
-      id += "__" + particle_name(i);
-  }
-  return id;
-} // LCOV_EXCL_LINE
-
-std::string Flavour_process::uid() const
-{
-  std::string id = "2_" + std::to_string(n - 2);
-  for (int i {0}; i < n; ++i) {
-    id += "__" + particle_name(i);
-  }
-  return id;
-} // LCOV_EXCL_LINE
 
 double Flavour_process::averaging_factor(const Helicity_settings& hel_settings) const
 {
@@ -95,7 +51,7 @@ double Flavour_process::averaging_factor(const Helicity_settings& hel_settings) 
     helicity_factor = 1.0 / n_helicities;
   }
   else {
-    for (int i {0}; i < n - 2; ++i)
+    for (int i {0}; i < n_ptcl() - 2; ++i)
       helicity_factor *= 2.0;
   }
 
@@ -105,8 +61,9 @@ double Flavour_process::averaging_factor(const Helicity_settings& hel_settings) 
 double Flavour_process::coupling_factor(double g_s, double g_em) const
 {
   double fac {std::pow(
-      g_s, 2 * (n - 2 * (_n_lepton_pairs + _n_lepton_neutrino_pairs)) - 4)};
-  fac *= std::pow(g_em, 4 * (_n_lepton_pairs + _n_lepton_neutrino_pairs));
+      g_s,
+      2 * (n_ptcl() - 2 * (n_lepton_pairs() + n_lepton_neutrino_pairs())) - 4)};
+  fac *= std::pow(g_em, 4 * (n_lepton_pairs() + n_lepton_neutrino_pairs()));
   return fac;
 }
 
@@ -121,7 +78,7 @@ double Flavour_process::initial_state_symmetry_factor() const
 double Flavour_process::final_state_symmetry_factor() const
 {
   std::map<Ptcl_num, int> multiplicities;
-  for (int i {2}; i < n; ++i) {
+  for (int i {2}; i < n_ptcl(); ++i) {
     Ptcl_num p = particles[i];
     if (!multiplicities.insert(std::make_pair(p, 1)).second)
       ++multiplicities[p];
@@ -137,7 +94,7 @@ double Flavour_process::final_state_symmetry_factor() const
 void Flavour_process::init_default_selection_weights()
 {
   int n_hels {1};
-  for (int i {0}; i < n; i++) {
+  for (int i {0}; i < n_ptcl(); i++) {
     n_hels *= 2;
   }
   init_default_selection_weights(n_hels);

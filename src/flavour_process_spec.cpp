@@ -13,6 +13,20 @@ Flavour_process_spec::Flavour_process_spec(const std::string& string_spec) :
 {
 }
 
+Ptcl_num Flavour_process_spec::particle_all_outgoing(int i) const
+{
+  if (i < 2)
+    return antiparticle(_particles[i]);
+  return _particles[i];
+}
+
+int Flavour_process_spec::n_qcd() const
+{
+  if (_n_qcd == -1)
+    calculate_particle_type_numbers();
+  return _n_qcd;
+}
+
 int Flavour_process_spec::n_gluons() const
 {
   if (_n_gluons == -1)
@@ -47,6 +61,18 @@ int Flavour_process_spec::n_lepton_neutrino_pairs() const
     calculate_particle_type_numbers();
   return _n_lepton_neutrino_pairs;
 }
+
+std::map<Ptcl_num, int> Flavour_process_spec::quark_pair_counts() const
+{
+  std::map<int, int> counts;
+  for (int i {0}; i < _n; ++i) {
+    const int ptcl {particle_all_outgoing(i)};
+    if (is_quark(ptcl) && !is_antiparticle(ptcl)) {
+      counts[ptcl]++;
+    }
+  }
+  return counts;
+} // LCOV_EXCL_LINE
 
 void Flavour_process_spec::calculate_particle_type_numbers() const
 {
@@ -92,4 +118,25 @@ void Flavour_process_spec::calculate_particle_type_numbers() const
 
   assert((n_leptons - 2 * n_neutrinos) % 2 == 0);
   _n_lepton_pairs = (n_leptons - 2 * n_neutrinos) / 2;
+
+  _n_qcd = _n_gluons + (2 * _n_quark_pairs);
 }
+
+std::string Flavour_process_spec::qcd_only_uid() const
+{
+  std::string id = "2_" + std::to_string(n_qcd() - 2);
+  for (int i {0}; i < _n; ++i) {
+    if (is_colour_charged(_particles[i]))
+      id += "__" + particle_name(i);
+  }
+  return id;
+} // LCOV_EXCL_LINE
+
+std::string Flavour_process_spec::uid() const
+{
+  std::string id = "2_" + std::to_string(_n - 2);
+  for (int i {0}; i < _n; ++i) {
+    id += "__" + particle_name(i);
+  }
+  return id;
+} // LCOV_EXCL_LINE
