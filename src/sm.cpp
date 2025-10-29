@@ -504,13 +504,13 @@ std::string string_from_particle(Ptcl_num i)
     s = "e";
     break;
   case ELECTRON_NEUTRINO:
-    s = "nu_e";
+    s = "nue";
     break;
   case MUON_NEUTRINO:
-    s = "nu_mu";
+    s = "numu";
     break;
   case TAU_NEUTRINO:
-    s = "nu_tau";
+    s = "nutau";
     break;
   case MUON:
     s = "mu";
