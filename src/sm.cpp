@@ -279,7 +279,6 @@ C sm_properties::hcos2_theta_w() const { return H_EW_COUPLINGS[3]; }
 C sm_properties::hg_right() const { return H_EW_COUPLINGS[4]; }
 C sm_properties::hg_left_1() const { return H_EW_COUPLINGS[5]; }
 C sm_properties::hg_left_2() const { return H_EW_COUPLINGS[6]; }
-double sm_properties::hGF() const { return H_EW_COUPLINGS[10].real(); }
 
 
 Ptcl_num antiparticle(Ptcl_num p) noexcept

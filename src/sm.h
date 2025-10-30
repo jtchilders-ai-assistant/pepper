@@ -178,7 +178,6 @@ struct sm_properties {
   C hg_right() const;
   C hg_left_1() const;
   C hg_left_2() const;
-  double hGF() const;
 
   KOKKOS_INLINE_FUNCTION bool active_particle(Ptcl_num p) const
   {
@@ -214,7 +213,6 @@ struct sm_properties {
   KOKKOS_INLINE_FUNCTION C stripped_g_right() const {return EW_COUPLINGS[7];}
   KOKKOS_INLINE_FUNCTION C stripped_g_left_1() const {return EW_COUPLINGS[8];}
   KOKKOS_INLINE_FUNCTION C stripped_g_left_2() const {return EW_COUPLINGS[9];}
-  KOKKOS_INLINE_FUNCTION double GF() const {return EW_COUPLINGS[10].real();}
 
   inline void set_active(Ptcl_num p, bool a)
   {
@@ -300,12 +298,6 @@ struct sm_properties {
   inline void set_stripped_g_left_2(const C val)
   {
     H_EW_COUPLINGS[9] = val;
-    Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
-  }
-
-  inline void set_GF(const double val)
-  {
-    H_EW_COUPLINGS[10] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
