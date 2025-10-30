@@ -23,31 +23,24 @@ void Flavour_process_spec::modify_for_w_exchange()
   std::map<int, int> particle_counts;
   for (int i {0}; i < _n; ++i) {
     const int p {particle_all_outgoing(i)};
+    if (is_boson(p))
+      continue;
     if (p > 0)
       particle_counts[p]++;
-    else if (p < 0)
-      particle_counts[p]--;
-  }
-
-  for (auto kv : particle_counts) {
-    std::cerr << kv.first << ": " << kv.second << '\n';
-    if (kv.second == 0)
-      particle_counts.erase(kv.first);
+    else
+      particle_counts[-p]--;
   }
 
   if (particle_counts.size() > 0) {
-    std::cerr << "Checking for flavour-diagonal particle pairs ...\n";
+    DEBUG("Checking for flavour-diagonal particle pairs ...");
     for (auto kv : particle_counts) {
-      if (kv.first < 0) {
+      if (kv.first <= 0) {
         continue;
       }
-      VAR(kv.first);
-      VAR(-su2_partner(kv.first));
-      if (kv.second != -particle_counts[-su2_partner(kv.first)]) {
-        std::cerr
-            << "Broken process definition: SU(2) partner don't match up\n";
-        std::cerr << kv.second << "\n";
-        std::cerr << particle_counts[-su2_partner(kv.first)] << "\n";
+      if (kv.second != -particle_counts[su2_partner(kv.first)]) {
+        ERROR("Broken process definition: SU(2) partner don't match up");
+        ERROR(kv.second);
+        ERROR(particle_counts[-su2_partner(kv.first)]);
       }
     }
   }
@@ -55,19 +48,19 @@ void Flavour_process_spec::modify_for_w_exchange()
   // Now replace all remaining antiparticles being part of flavor-diagonal pairs.
   for (int i {0}; i < _n; ++i) {
     const int p {particle_all_outgoing(i)};
-    if (p < 0 && particle_counts[p] < 0) {
+    if (p < 0 && particle_counts[-p] < 0) {
       _particles[i] = su2_partner(_particles[i]);
-      particle_counts[p]++;
+      particle_counts[-p]++;
       _n_flavour_diagonal_pairs++;
     }
   }
   for (auto kv : particle_counts) {
-    std::cerr << kv.first << ": " << kv.second << '\n';
+    DEBUG(kv.first, ": ", kv.second);
   }
   for (int i {0}; i < _n; ++i) {
-    std::cerr << particle_all_outgoing(i) << ", ";
+    DEBUG(particle_all_outgoing(i), ", ");
   }
-  std::cerr << "\n";
+  DEBUG("");
 }
 
 Ptcl_num Flavour_process_spec::particle_all_outgoing(int i) const
