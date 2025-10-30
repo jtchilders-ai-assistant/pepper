@@ -154,6 +154,7 @@ void sm_properties::configure(const Settings& s)
   const C _g_right = 1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
   const C _g_left_1 = -1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
   const C _g_left_2 = 1.0 / (sqrt(cos2_theta_w) * sqrt(sin2_theta_w)) * _g;
+  const C _g_wff = PEPPER_SQRT1_2 / sqrt(sin2_theta_w) * _g;
 
   set_alpha_em(alpha_QED);
   set_sin2_theta_w(sin2_theta_w);
@@ -162,9 +163,11 @@ void sm_properties::configure(const Settings& s)
   set_g_right(_g_right);
   set_g_left_1(_g_left_1);
   set_g_left_2(_g_left_2);
+  set_g_wff(_g_wff);
   set_stripped_g_right(_g_right / _g);
   set_stripped_g_left_1(_g_left_1 / _g);
   set_stripped_g_left_2(_g_left_2 / _g);
+  set_stripped_g_wff(_g_wff / _g);
   set_mass(W, w_mass);
   set_width(W, w_width);
 }
@@ -238,9 +241,13 @@ Kokkos::View<C*> sm_properties::make_ew_couplings()
   const double sin2_theta_w {0.23155};
   const double cos2_theta_w {1.0 - 0.23155};
 
+  // Neutral EW vertices
   const double g_right {1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * g_em};
   const double g_left_1 {-1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * g_em};
   const double g_left_2 {1.0 / (sqrt(cos2_theta_w) * sqrt(sin2_theta_w)) * g_em};
+
+  // Charged EW vertices
+  const double g_wff {PEPPER_SQRT1_2 / sqrt(sin2_theta_w) * g_em};
 
   h_couplings[0] = alpha_em;
   h_couplings[1] = g_em;
@@ -249,10 +256,12 @@ Kokkos::View<C*> sm_properties::make_ew_couplings()
   h_couplings[4] = g_right;
   h_couplings[5] = g_left_1;
   h_couplings[6] = g_left_2;
+  h_couplings[7] = g_wff;
 
-  h_couplings[7] = g_right / g_em;
-  h_couplings[8] = g_left_1 / g_em;
-  h_couplings[9] = g_left_2 / g_em;
+  h_couplings[8] = g_right / g_em;
+  h_couplings[9] = g_left_1 / g_em;
+  h_couplings[10] = g_left_2 / g_em;
+  h_couplings[11] = g_wff / g_em;
 
   Kokkos::deep_copy(couplings,h_couplings);
   return couplings;

@@ -209,10 +209,12 @@ struct sm_properties {
   KOKKOS_INLINE_FUNCTION C g_right() const {return EW_COUPLINGS[4];}
   KOKKOS_INLINE_FUNCTION C g_left_1() const {return EW_COUPLINGS[5];}
   KOKKOS_INLINE_FUNCTION C g_left_2() const {return EW_COUPLINGS[6];}
+  KOKKOS_INLINE_FUNCTION C g_wff() const {return EW_COUPLINGS[7];}
 
-  KOKKOS_INLINE_FUNCTION C stripped_g_right() const {return EW_COUPLINGS[7];}
-  KOKKOS_INLINE_FUNCTION C stripped_g_left_1() const {return EW_COUPLINGS[8];}
-  KOKKOS_INLINE_FUNCTION C stripped_g_left_2() const {return EW_COUPLINGS[9];}
+  KOKKOS_INLINE_FUNCTION C stripped_g_right() const { return EW_COUPLINGS[8]; }
+  KOKKOS_INLINE_FUNCTION C stripped_g_left_1() const { return EW_COUPLINGS[9]; }
+  KOKKOS_INLINE_FUNCTION C stripped_g_left_2() const { return EW_COUPLINGS[10]; }
+  KOKKOS_INLINE_FUNCTION C stripped_g_wff() const { return EW_COUPLINGS[11]; }
 
   inline void set_active(Ptcl_num p, bool a)
   {
@@ -283,21 +285,34 @@ struct sm_properties {
     H_EW_COUPLINGS[6] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
- inline void set_stripped_g_right(const C val)
+
+  inline void set_g_wff(const C val)
   {
     H_EW_COUPLINGS[7] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
-  inline void set_stripped_g_left_1(const C val)
+  inline void set_stripped_g_right(const C val)
   {
     H_EW_COUPLINGS[8] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
-  inline void set_stripped_g_left_2(const C val)
+  inline void set_stripped_g_left_1(const C val)
   {
     H_EW_COUPLINGS[9] = val;
+    Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
+  }
+
+  inline void set_stripped_g_left_2(const C val)
+  {
+    H_EW_COUPLINGS[10] = val;
+    Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
+  }
+
+  inline void set_stripped_g_wff(const C val)
+  {
+    H_EW_COUPLINGS[11] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
