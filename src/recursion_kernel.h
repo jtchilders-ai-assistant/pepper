@@ -719,14 +719,15 @@ KOKKOS_INLINE_FUNCTION void evaluate_fwf_vertex(const event_data& evt, int i,
 {
   const int block {i / HELICITY_BLOCK_SIZE};
   const Helicity hel {evt.internal_helicity(block, i1)};
+  if ((p > 0) ^ (hel == Helicity::minus)) {
+    // right-handed current
+    return;
+  }
   const double p_charge {smprops.charge(std::abs(p))};
   C coupling;
   // left-handed current
-  const double weak_isospin {p_charge < 0 ? -0.5 : 0.5};
   coupling = C(0, 1) * smprops.stripped_g_wff();
 
-  (p_charge * smprops.stripped_g_left_1() +
-   weak_isospin * smprops.stripped_g_left_2());
   evaluate_fzf_vertex_kernel(evt, i, i1, i2, i3, p, coupling);
   evt.internal_ptcl(block, i3, su2_partner(p));
 }
@@ -776,9 +777,9 @@ KOKKOS_INLINE_FUNCTION void evaluate_fvf_vertex(const event_data& evt, int i, in
   else if (p2 == Z) {
     evaluate_fzf_vertex(evt, i, i1, i2, i3, p1, smprops);
   }
-  //else if (std::abs(p2) == W) {
-  //  evaluate_fwf_vertex(evt, i, i1, i2, i3, p1, smprops);
-  //}
+  else if (std::abs(p2) == W) {
+    evaluate_fwf_vertex(evt, i, i1, i2, i3, p1, smprops);
+  }
   else {
     if (p2 == PHOTON) {
       // TODO: Should we not multiply by charge(p1) here, to take into account
@@ -835,7 +836,8 @@ KOKKOS_INLINE_FUNCTION void evaluate_ffw_vertex(const event_data& evt, int i,
   const Helicity h1 {evt.internal_helicity(block, i1)};
   const Helicity h2 {evt.internal_helicity(block, i2)};
   if (h1 == h2 || h1 == Helicity::plus) {
-    evt.internal_ptcl(block, i3, NO_PTCL);
+    constexpr Ptcl_num d_NO_PTCL {NO_PTCL};
+    evt.internal_ptcl(block, i3, d_NO_PTCL);
     return;
   }
 
@@ -917,6 +919,9 @@ evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
   }
   else if (std::abs(p3) == d_W) {
     evaluate_ffw_vertex(evt, i, i1, i2, i3, smprops);
+    const int block {i / HELICITY_BLOCK_SIZE};
+    const double charge {smprops.charge(p1) + smprops.charge(p2)};
+    evt.internal_ptcl(block, i3, (charge < 0.0) ? d_W : -d_W);
   }
   else {
     const double m {smprops.mass(p1)};
