@@ -372,15 +372,44 @@ bool is_colour_charged(Ptcl_num) noexcept;
 double n_colour_states(Ptcl_num) noexcept;
 double spin(Ptcl_num) noexcept;
 
-
 // Transform particles
-Ptcl_num antiparticle(Ptcl_num) noexcept;
-Ptcl_num su2_partner(Ptcl_num) noexcept;
-int pdf_id(Ptcl_num) noexcept;
-
-// Translate between particle numbers and string representations
-Ptcl_num particle_from_string(const std::string&);
-std::string string_from_particle(Ptcl_num);
-std::string particles_to_process_spec_n(const std::vector<Ptcl_num>&,int);
+KOKKOS_INLINE_FUNCTION Ptcl_num antiparticle(Ptcl_num p) noexcept
+{
+  if (std::abs(p) == W)
+    return -p;
+  if (is_boson(p))
+    return p;
+  return -p;
+}
+KOKKOS_INLINE_FUNCTION Ptcl_num su2_partner(Ptcl_num ptcl) noexcept
+{
+  int sign = ptcl < 0 ? -1 : 1;
+  switch (std::abs(ptcl)) {
+    case 1:
+    case 3:
+    case 5:
+    case 11:
+    case 13:
+    case 15:
+      return ptcl + sign;
+    case 2:
+    case 4:
+    case 6:
+    case 12:
+    case 14:
+    case 16:
+      return ptcl - sign;
+    default:
+      return ptcl;
+  }
+}
+KOKKOS_INLINE_FUNCTION int pdf_id(Ptcl_num p) noexcept
+{
+  if (is_quark(p))
+    return p + 6;
+  if (p == GLUON)
+    return 6;
+  return -1;
+}
 
 #endif

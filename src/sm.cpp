@@ -289,48 +289,6 @@ C sm_properties::hg_right() const { return H_EW_COUPLINGS[4]; }
 C sm_properties::hg_left_1() const { return H_EW_COUPLINGS[5]; }
 C sm_properties::hg_left_2() const { return H_EW_COUPLINGS[6]; }
 
-
-Ptcl_num antiparticle(Ptcl_num p) noexcept
-{
-  if (std::abs(p) == W)
-    return -p;
-  if (is_boson(p))
-    return p;
-  return -p;
-}
-
-Ptcl_num su2_partner(Ptcl_num ptcl) noexcept
-{
-  int sign = ptcl < 0 ? -1 : 1;
-  switch (std::abs(ptcl)) {
-    case 1:
-    case 3:
-    case 5:
-    case 11:
-    case 13:
-    case 15:
-      return ptcl + sign;
-    case 2:
-    case 4:
-    case 6:
-    case 12:
-    case 14:
-    case 16:
-      return ptcl - sign;
-    default:
-      return ptcl;
-  }
-}
-
-int pdf_id(Ptcl_num p) noexcept
-{
-  if (is_quark(p))
-    return p + 6;
-  if (p == GLUON)
-    return 6;
-  return -1;
-}
-
 std::vector<Ptcl_num> possible_mothers(Ptcl_num j, Ptcl_num k) noexcept
 {
   if ((j == GLUON && k == Z) || (j == Z && k == GLUON))

@@ -741,7 +741,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_fvf_vertex(const event_data& evt, int i, in
   // an artifact of colour ordering.
   C coupling {0.0, 1.0};
   bool should_swap {false};
-    if (p2 == GLUON) {
+  if (p2 == GLUON) {
     if (p1 > 0)
       coupling *= -1.0;
   }
@@ -750,8 +750,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_fvf_vertex(const event_data& evt, int i, in
     if (p2 < 0)
       coupling *= -1.0;
   }
-  else if (is_neutral_ew_gauge_boson(p1)) {
-  //else if (is_neutral_gauge_boson(p1) || is_charged_gauge_boson(p1)) {
+  else if (is_neutral_ew_gauge_boson(p1) || is_charged_ew_gauge_boson(p1)) {
     should_swap = true;
   }
   if (should_swap) {
@@ -850,12 +849,12 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_ffv_vertex(const event_data& evt,
                                                        int i, int i1, int i2,
                                                        int i3, Ptcl_num p3)
 {
-  constexpr auto _NO_PTCL = NO_PTCL;
+  constexpr Ptcl_num d_NO_PTCL {NO_PTCL};
   const int block {i / HELICITY_BLOCK_SIZE};
   const Helicity h1 {evt.internal_helicity(block, i1)};
   const Helicity h2 {evt.internal_helicity(block, i2)};
   if (h1 == h2) {
-    evt.internal_ptcl(block, i3, _NO_PTCL);
+    evt.internal_ptcl(block, i3, d_NO_PTCL);
     return;
   }
   evaluate_massless_ffv_vertex_kernel(evt, i, i1, i2, i3, p3);
@@ -868,7 +867,12 @@ evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
                     Ptcl_num active_neutral_gauge_boson,
                     const sm_properties& smprops)
 {
-  Ptcl_num p3 {NO_PTCL};
+  constexpr Ptcl_num d_NO_PTCL {NO_PTCL};
+  constexpr Ptcl_num d_PHOTON_AND_Z {PHOTON_AND_Z};
+  constexpr Ptcl_num d_Z {Z};
+  constexpr Ptcl_num d_W {W};
+
+  Ptcl_num p3 {d_NO_PTCL};
   if (is_quark(p1))
     p3 = GLUON;
   else if (is_neutrino(p1) || is_neutrino(p2))
@@ -876,7 +880,7 @@ evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
   else
     p3 = active_neutral_gauge_boson;
 
-  if (p3 == PHOTON_AND_Z) {
+  if (p3 == d_PHOTON_AND_Z) {
     // We use the standard i3 current to evaluate the Z vertex; the Z propagator
     // will be added as usual after calculating all vertices.
     const int block {i / HELICITY_BLOCK_SIZE};
@@ -884,7 +888,7 @@ evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
     const Helicity h2 {evt.internal_helicity(block, i2)};
     if (h1 != h2) {
       evaluate_ffz_vertex(evt, i, i1, i2, i3, smprops);
-      evt.internal_ptcl(block, i3, PHOTON_AND_Z);
+      evt.internal_ptcl(block, i3, d_PHOTON_AND_Z);
 
       // We use the auxiliary i3prime current to evaluate the photon vertex; as
       // this auxiliary storage is outside the normal recursion, we have to add
@@ -895,10 +899,10 @@ evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
       evaluate_massless_ffv_vertex(evt, i, i1, i2, i3prime, PHOTON);
       evaluate_massless_boson_propagator_kernel(evt, i, i3, i3prime);
     } else {
-      evt.internal_ptcl(block, i3, NO_PTCL);
+      evt.internal_ptcl(block, i3, d_NO_PTCL);
     }
   }
-  else if (p3 == Z) {
+  else if (p3 == d_Z) {
     evaluate_ffz_vertex(evt, i, i1, i2, i3, smprops);
 
     // We break the logic here and set the particle type here instead of in the
@@ -908,10 +912,10 @@ evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
     //   https://gitlab.com/spice-mc/pepper/-/issues/24
     // or the corresponding MR.
     const int block {i / HELICITY_BLOCK_SIZE};
-    evt.internal_ptcl(block, i3, Z);
+    evt.internal_ptcl(block, i3, d_Z);
 
   }
-  else if (std::abs(p3) == W) {
+  else if (std::abs(p3) == d_W) {
     evaluate_ffw_vertex(evt, i, i1, i2, i3, smprops);
   }
   else {
