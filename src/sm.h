@@ -352,11 +352,20 @@ KOKKOS_INLINE_FUNCTION bool is_fermion(Ptcl_num p) noexcept
 }
 KOKKOS_INLINE_FUNCTION bool is_boson(Ptcl_num p) noexcept
 {
-  return (p == GLUON || p == PHOTON || p == Z || p == PHOTON_AND_Z);
+  return (p == GLUON || p == PHOTON || p == Z || p == PHOTON_AND_Z ||
+          std::abs(p) == W);
 }
-KOKKOS_INLINE_FUNCTION bool is_neutral_gauge_boson(Ptcl_num p) noexcept
+KOKKOS_INLINE_FUNCTION bool is_ew_gauge_boson(Ptcl_num p) noexcept
+{
+  return (p == PHOTON || p == Z || p == PHOTON_AND_Z || std::abs(p) == W);
+}
+KOKKOS_INLINE_FUNCTION bool is_neutral_ew_gauge_boson(Ptcl_num p) noexcept
 {
   return (p == PHOTON || p == Z || p == PHOTON_AND_Z);
+}
+KOKKOS_INLINE_FUNCTION bool is_charged_ew_gauge_boson(Ptcl_num p) noexcept
+{
+  return (std::abs(p) == W);
 }
 
 bool is_colour_charged(Ptcl_num) noexcept;

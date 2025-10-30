@@ -730,7 +730,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_fvf_vertex(const event_data& evt, int i, in
     if (p2 < 0)
       coupling *= -1.0;
   }
-  else if (is_neutral_gauge_boson(p1)) {
+  else if (is_neutral_ew_gauge_boson(p1)) {
     should_swap = true;
   }
   if (should_swap) {
@@ -888,8 +888,8 @@ KOKKOS_INLINE_FUNCTION void evaluate_3_vertex(const event_data& evt, int i, int 
     evaluate_ggg_vertex_kernel(evt, i, i1, i2, i3);
   }
   else if ((p1 == GLUON && is_quark(p2)) || (p2 == GLUON && is_quark(p1)) ||
-           (is_neutral_gauge_boson(p1) && is_fermion(p2)) ||
-           (is_neutral_gauge_boson(p2) && is_fermion(p1))) {
+           (is_neutral_ew_gauge_boson(p1) && is_fermion(p2)) ||
+           (is_neutral_ew_gauge_boson(p2) && is_fermion(p1))) {
     evaluate_fvf_vertex(evt, i, i1, i2, i3, p1, p2, smprops);
   }
   else if (p1 > 0 && p1 == -p2) {
