@@ -292,6 +292,8 @@ C sm_properties::hg_left_2() const { return H_EW_COUPLINGS[6]; }
 
 Ptcl_num antiparticle(Ptcl_num p) noexcept
 {
+  if (std::abs(p) == W)
+    return -p;
   if (is_boson(p))
     return p;
   return -p;
@@ -352,6 +354,8 @@ std::vector<Ptcl_num> possible_mothers(Ptcl_num j, Ptcl_num k) noexcept
 
 bool is_antiparticle(Ptcl_num p) noexcept
 {
+  if (p == W)
+    return false;
   if (is_boson(p))
     return true;
   return (p < 0);
