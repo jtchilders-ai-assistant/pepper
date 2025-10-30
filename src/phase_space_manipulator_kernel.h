@@ -26,7 +26,7 @@ void zpt_phase_space_bias(event_data& evt, int i)
   Vec4 z_mom {0.0, 0.0, 0.0, 0.0};
   const int n_ptcl {evt.n_ptcl};
   for (int p {2}; p < n_ptcl; p++)
-    if (is_lepton(evt.ptcl(p)))
+    if (is_charged_lepton(evt.ptcl(p)))
       z_mom += evt.p(i, p);
   evt.ps_bias(i) = z_mom.m_perp2() / 400;
 }
@@ -44,7 +44,7 @@ void max_htp_zpt_phase_space_bias(event_data& evt, int i)
   Vec4 z_mom {0.0, 0.0, 0.0, 0.0};
   const int n_ptcl {evt.n_ptcl};
   for (int p {2}; p < n_ptcl; p++) {
-    if (is_lepton(evt.ptcl(p)))
+    if (is_charged_lepton(evt.ptcl(p)))
       z_mom += evt.p(i, p);
     else
       h_tp += evt.p(i, p).p_perp();

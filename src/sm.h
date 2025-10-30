@@ -340,6 +340,11 @@ KOKKOS_INLINE_FUNCTION bool is_lepton(Ptcl_num p) noexcept
   const Ptcl_num abs_p {std::abs(p)};
   return (abs_p >= ELECTRON && abs_p <= TAU_NEUTRINO);
 }
+KOKKOS_INLINE_FUNCTION bool is_charged_lepton(Ptcl_num p) noexcept
+{
+  const Ptcl_num abs_p {std::abs(p)};
+  return (abs_p == ELECTRON) || (abs_p == MUON) || (abs_p == TAUON);
+}
 KOKKOS_INLINE_FUNCTION bool is_neutrino(Ptcl_num p)
 {
   const Ptcl_num abs_p {std::abs(p)};

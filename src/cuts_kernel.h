@@ -88,7 +88,7 @@ void cuts_kernel(const evt_type& evt,const int& i,
   int p1 {-1};
   int p2 {-1};
   for (int p {2}; p < n_ptcl; p++) {
-    if (!is_lepton(evt.ptcl(p)))
+    if (!is_charged_lepton(evt.ptcl(p)))
       continue;
     if (p1 == -1)
       p1 = p;
