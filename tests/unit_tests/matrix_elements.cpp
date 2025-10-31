@@ -47,6 +47,12 @@ Settings me_settings()
   s.sm_params.active_particles[Z] = true;
   s.sm_params.ew_scheme = Electroweak_scheme::none;
   s.sm_params.alpha_em = 1.0 / 128.802223295;
+  s.sm_params.masses[TOP_QUARK] = 173.21;
+  s.sm_params.masses[Z] = 91.1876;
+  s.sm_params.masses[W] = 80.379;
+  s.sm_params.decay_widths[TOP_QUARK] = 0.0;
+  s.sm_params.decay_widths[Z] = 2.4952;
+  s.sm_params.decay_widths[W] = 2.085;
   return s;
 }
 
