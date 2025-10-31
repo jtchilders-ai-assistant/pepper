@@ -237,6 +237,8 @@ void check_points(
                             proc_results_pair.first);
     }
   }
+  // Reset
+  sm_properties::getInstance().configure(me_settings());
 }
 
 DOCTEST_TEST_CASE("Single massless QCD-only events")
