@@ -723,10 +723,8 @@ KOKKOS_INLINE_FUNCTION void evaluate_fwf_vertex(const event_data& evt, int i,
     // right-handed current
     return;
   }
-  const double p_charge {smprops.charge(std::abs(p))};
-  C coupling;
   // left-handed current
-  coupling = C(0, 1) * smprops.stripped_g_wff();
+  const C coupling {C(0, 1) * smprops.stripped_g_wff()};
 
   evaluate_fzf_vertex_kernel(evt, i, i1, i2, i3, p, coupling);
   evt.internal_ptcl(block, i3, su2_partner(p));
@@ -917,11 +915,11 @@ evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
     evt.internal_ptcl(block, i3, d_Z);
 
   }
-  else if (std::abs(p3) == d_W) {
+  else if (p3 == d_W) {
     evaluate_ffw_vertex(evt, i, i1, i2, i3, smprops);
     const int block {i / HELICITY_BLOCK_SIZE};
     const double charge {smprops.charge(p1) + smprops.charge(p2)};
-    evt.internal_ptcl(block, i3, (charge < 0.0) ? d_W : -d_W);
+    evt.internal_ptcl(block, i3, (charge > 0.0) ? d_W : -d_W);
   }
   else {
     const double m {smprops.mass(p1)};
@@ -953,7 +951,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_3_vertex(const event_data& evt, int i, int 
             ((smprops.charge(p1) < 0) ^ (smprops.charge(p2) < 0)))) {
     evaluate_fvf_vertex(evt, i, i1, i2, i3, p1, p2, smprops);
   }
-  else if ((p1 > 0 && p1 == -p2) || (is_lepton(p1) && su2_partner(p1) == p2)) {
+  else if ((p1 > 0 && p1 == -p2) || (is_lepton(p1) && su2_partner(p1) == antiparticle(p2))) {
     evaluate_ffv_vertex(evt, i, i1, i2, i3, p1, p2, active_neutral_gauge_boson,
                         smprops);
   }
