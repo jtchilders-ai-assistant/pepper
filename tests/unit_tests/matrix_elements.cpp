@@ -521,7 +521,8 @@ DOCTEST_TEST_CASE("Single W production events (H_T scale)")
   print_header("2->n W production processes (H_T scale)");
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n4 {
-      {"d ub -> e- nueb", {18.3842136562051337}},
+      {"d ub -> e- nueb", {18.38421365620512}},
+      {"u db -> e+ nue", {0.1608957951721152}},
   };
   Settings s {me_settings()};
   s.scale2_spec = "H_Tp^2";
