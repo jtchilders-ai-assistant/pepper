@@ -18,7 +18,6 @@ void Flavour_process_spec::modify_for_w_exchange()
 {
   if (n_lepton_neutrino_pairs() == 0)
     return;
-  FUNC();
   // determine particle counts, with particle-antiparticle pairs annihilated
   std::map<int, int> particle_counts;
   for (int i {0}; i < _n; ++i) {

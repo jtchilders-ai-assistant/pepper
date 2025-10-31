@@ -56,7 +56,6 @@ DOCTEST_TEST_CASE("settings")
   args.add("pepper_test")
       .add("--settings")
       .add("unknown_section_1.unknown_setting_2=value");
-  VAR(args.argc());
   DOCTEST_REQUIRE_THROWS_WITH(
       reader.read(s, args.argc(), args.argv()),
       doctest::Contains("Unknown settings section [unknown_section_1]"));
