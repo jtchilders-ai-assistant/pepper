@@ -314,21 +314,6 @@ void Event_handle::multiply_weights_by_phase_space_weights_and_me2()
       });
 }
 
-void Event_handle::reset_momenta()
-{
-  const auto& devdata = device;
-  const auto& n_ptcl = h.n_ptcl;
-  Kokkos::parallel_for(
-      __func__, device.w.extent(0), KOKKOS_LAMBDA(const int& evt_idx) {
-        for (int ptcl {0}; ptcl < n_ptcl; ++ptcl) {
-          devdata.px(evt_idx, ptcl) = 0.0;
-          devdata.py(evt_idx, ptcl) = 0.0;
-          devdata.pz(evt_idx, ptcl) = 0.0;
-          devdata.e(evt_idx, ptcl) = 0.0;
-        }
-      });
-}
-
 void Event_handle::reset_me(int perm)
 { 
   const auto& devdata = device;

@@ -74,8 +74,6 @@ public:
   void multiply_weights_by_me2();
   void multiply_weights_by_phase_space_weights_and_me2();
 
-  void reset_momenta();
-
   int flav_channel(const int& evt) const { return h.flav_channels[evt]; }
   void set_flav_channel(const int& evt, const int& i) { h.flav_channels[evt] = i; }
 
