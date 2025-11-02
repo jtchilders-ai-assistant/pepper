@@ -520,19 +520,26 @@ DOCTEST_TEST_CASE("Single W production events (H_T scale)")
 {
   print_header("2->n W production processes (H_T scale)");
 
-  const std::map<std::string, std::vector<double>> me2_results_comix_n4 {
-      {"d ub -> e- nueb", {18.38421365620512}},
-      {"u db -> e+ nue", {0.1608957951721152}},
-  };
   Settings s {me_settings()};
-  s.scale2_spec = "H_Tp^2";
-  s.fixed_alpha_s = -1.0;
+  s.scale2_spec = "H_Tp^2/2";
+  s.fixed_alpha_s = -1;
   s.sm_params.alpha_em = 1.0 / 128.802027533910376;
   s.sm_params.masses[Z] = 91.199997;
   s.sm_params.masses[W] = 80.385;
   s.sm_params.decay_widths[Z] = 2.4952;
   s.sm_params.decay_widths[W] = 2.085;
+
+  const std::map<std::string, std::vector<double>> me2_results_comix_n4 {
+      {"d ub -> e- nueb", {18.38421365620512}},
+      {"u db -> e+ nue", {0.1608957951721152}},
+  };
   check_points(phase_space_points_n4_w_ht_scale, me2_results_comix_n4, s);
+
+  const std::map<std::string, std::vector<double>> me2_results_comix_n5 {
+      {"d ub -> e- nueb g", {1.149325699291427e-05, 1.717780036476193e-05}},
+      {"u db -> e+ nue g", {4.475570468361449e-06, 9.784384942006194e-07}},
+  };
+  check_points(phase_space_points_n5_w_ht_scale, me2_results_comix_n5, s);
 
   print_footer();
 }
