@@ -544,3 +544,26 @@ DOCTEST_TEST_CASE("Single W production events (H_T scale)")
   print_footer();
 }
 #endif
+
+#if LHAPDF_FOUND
+DOCTEST_TEST_CASE("w1jdebug")
+{
+  print_header("2->n W production processes (H_T scale)");
+
+  Settings s {me_settings()};
+  s.scale2_spec = "m_Z^2";
+  s.fixed_alpha_s = 0.118;
+  s.sm_params.alpha_em = 0.00776384113890384378;
+  s.sm_params.masses[Z] = 91.1876;// 91.199997;
+  s.sm_params.masses[W] = 80.385;
+  s.sm_params.decay_widths[Z] = 2.4952;
+  s.sm_params.decay_widths[W] = 2.085;
+
+  const std::map<std::string, std::vector<double>> me2_results_comix_n5 {
+      {"u db -> e+ nue g", {2.616506985839026e-08}},
+  };
+  check_points(phase_space_points_n5_debug, me2_results_comix_n5, s);
+
+  print_footer();
+}
+#endif
