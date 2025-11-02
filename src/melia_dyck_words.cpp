@@ -17,6 +17,52 @@
 int next_dyck_word(int word);
 std::vector<int> fill_bits(int n, int word);
 
+void print_dyck_array(const std::vector<int>& arr)
+{
+  int gluon_counter {0};
+  const char small_a {97};
+  for (unsigned int i {0}; i < arr.size(); ++i) {
+    const auto& letter = arr[i];
+    if (letter == NO_PTCL) {
+      std::cerr << '-';
+    }
+    else if (letter == GLUON) {
+      gluon_counter++;
+      // gluon
+      std::cerr << (char)(small_a - 1 + gluon_counter);
+    }
+    else {
+      // fermion
+      const auto abs_letter {std::abs(letter)};
+      if (abs_letter == ELECTRON) {
+        std::cerr << 'e';
+      }
+      else {
+        int color_code {(abs_letter % 12) + 30};
+        if (color_code > 36)
+          color_code = (abs_letter % 12) + 89;
+        std::cerr << "\x1B[" << color_code << 'm' << abs_letter << "\033[0m";
+      }
+    }
+  }
+}
+
+void print_quark_dyck_array(const std::vector<int>& arr)
+{
+  if (arr.empty()) {
+    std::cerr << "<empty word>";
+    return;
+  }
+  for (int i {0}; i < int(arr.size()); ++i) {
+    const auto& letter = arr[i];
+    const auto abs_letter {std::abs(letter)};
+    int color_code {(abs_letter % 12) + 30};
+    if (color_code > 36)
+      color_code = (abs_letter % 12) + 89;
+    std::cerr << "\x1B[" << color_code << 'm' << abs_letter << "\033[0m";
+  }
+}
+
 // Generate all ways to put n indistinguishable balls into k
 // distinguishable bins, or equivalently, orderings of n stars and k-1 bars,
 // cf. https://en.wikipedia.org/wiki/Stars_and_bars_(combinatorics) and
@@ -38,6 +84,14 @@ Melia_dyck_words::Melia_dyck_words(const Flavour_process& _proc)
   generate_base();
   generate_flavoured_base();
   fill_proc_to_base_perm();
+
+  DEBUG("  Base dyck word: ");
+  if (Msg::verbosity >= Msg::Verbosity::debug)
+    print_dyck_array(base());
+  DEBUG(" (from process: ");
+  for (auto p : proc_to_base_perm())
+    DEBUG(p);
+  DEBUG(")\n");
 }
 
 void Melia_dyck_words::generate_words()
@@ -125,6 +179,28 @@ void Melia_dyck_words::generate_words()
       array.insert(array.begin(), GLUON);
       array.push_back(GLUON);
     }
+  }
+
+  if (Msg::verbosity >= Msg::Verbosity::debug) {
+    std::cerr << "  number of fermion Dyck words |Dyck_{k-1}| = "
+              << quark_dyck_arrays.size() << '\n';
+    std::cerr << "  set of fermion Dyck words (before mixing in gluons or "
+                 "including the IS) = {\n";
+    for (const auto& dyck_array : quark_dyck_arrays) {
+      if (&dyck_array != &quark_dyck_arrays.front())
+        std::cerr << ",\n";
+      std::cerr << "    ";
+      print_quark_dyck_array(dyck_array);
+    }
+    std::cerr << "\n  }\n";
+    std::cerr << "  final set of Dyck words = {\n";
+    for (const auto& dyck_array : words) {
+      if (&dyck_array != &words.front())
+        std::cerr << ",\n";
+      std::cerr << "    ";
+      print_dyck_array(dyck_array);
+    }
+    std::cerr << "\n  }\n";
   }
 }
 

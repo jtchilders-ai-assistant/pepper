@@ -50,6 +50,8 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
   {
     for (int i {0}; i < 2; i++) {
 
+      INFO("Initialising color factors from '", paths[i], "'...");
+
       // try to read the respective colour file ...
       ifstreams[i].open(paths[i]);
       if (ifstreams[i].is_open())
