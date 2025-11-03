@@ -26,15 +26,9 @@ Melia_dyck_permutator::Melia_dyck_permutator(int n, int k,
     dyck_array.erase(dyck_array.begin());
   }
   gluon_indizes.reserve(n_gluons);
-  quark_indizes.reserve(n_inner_quark_pairs);
-  antiquark_indizes.reserve(n_inner_quark_pairs);
   for (unsigned int i {0}; i < dyck_array.size(); ++i) {
     if (dyck_array[i] == GLUON)
       gluon_indizes.push_back(i);
-    else if (dyck_array[i] > 0)
-      quark_indizes.push_back(i);
-    else
-      antiquark_indizes.push_back(i);
   }
 
   // prepare permutations for quark pairs and gluons

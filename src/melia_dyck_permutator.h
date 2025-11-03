@@ -30,7 +30,7 @@ private:
   std::map<int, std::vector<int>> identical_antiquark_orderings,
       identical_antiquark_indizes;
   std::vector<int> quark_pair_ordering, gluon_ordering;
-  std::vector<int> gluon_indizes, quark_indizes, antiquark_indizes;
+  std::vector<int> gluon_indizes;
   std::map<int, std::vector<int>> fermion_lines;
 };
 
