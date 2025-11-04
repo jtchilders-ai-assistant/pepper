@@ -49,6 +49,7 @@ private:
   void fill_proc_to_base_perm();
 
   Flavour_process_spec proc;
+  Flavour_process_spec unmodified_proc;
   std::vector<int> base_to_proc_perm;
   std::vector<int> _proc_to_base_perm;
   std::vector<std::vector<int>> words;

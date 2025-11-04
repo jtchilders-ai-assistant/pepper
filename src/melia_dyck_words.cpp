@@ -76,7 +76,7 @@ void generate_stars_bars_arrangements(int n_stars, int n_bars,
                                       Stars_and_bars start = {});
 
 Melia_dyck_words::Melia_dyck_words(const Flavour_process& _proc)
-    : proc {_proc.spec()}
+    : proc {_proc.spec()}, unmodified_proc {_proc.spec()}
 {
   proc.modify_for_w_exchange();
   fill_base_to_proc_perm();
@@ -278,7 +278,7 @@ void Melia_dyck_words::generate_flavoured_base()
   _flavoured_base.clear();
   const int n {proc.n_qcd()};
   for (int i {0}; i < n; ++i) {
-    _flavoured_base.push_back(proc.particle_all_outgoing(base_to_proc_perm[i]));
+    _flavoured_base.push_back(unmodified_proc.particle_all_outgoing(base_to_proc_perm[i]));
   }
 }
 

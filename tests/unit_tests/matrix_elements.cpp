@@ -541,6 +541,15 @@ DOCTEST_TEST_CASE("Single W production events (H_T scale)")
   };
   check_points(phase_space_points_n5_w_ht_scale, me2_results_comix_n5, s);
 
+  const std::map<std::string, std::vector<double>> me2_results_comix_n6 {
+      {"d ub -> e- nueb s sb", {1.297603336700104e-09, 1.207920149662294e-09}},
+      {"u db -> e+ nue s sb", {1.276828332278472e-09, 1.187814055522799e-09}},
+      {"d ub -> e- nueb g g ", {3.103209558993107e-09, 6.093305465004167e-09}},
+      {"u db -> e+ nue  g g ", {3.070940064232264e-09, 4.718588006668044e-09}},
+      {"u db -> e+ nue  u ub", {1.048529872331289e-08, 1.94746173052797e-09}},
+  };
+  check_points(phase_space_points_n6_w_ht_scale, me2_results_comix_n6, s);
+
   print_footer();
 }
 #endif

@@ -31,7 +31,7 @@ Permutations::Permutations(const Flavour_process& proc):
   // particles)
   const int melia_perm_size {proc.n_qcd()};
 
-  // Calculate the number of Melia QCD permutations.
+  // Calculate the lower limit for the number of Melia QCD permutations.
   int symm_fac = 1;
   for (const auto& [key, value] : proc.quark_pair_counts())
     symm_fac *= factorial(value);
@@ -40,15 +40,10 @@ Permutations::Permutations(const Flavour_process& proc):
 
   // We do not know a priori how many permutations we will have in the end (we
   // did not come up with a formula that also takes into account the QED
-  // insertions correctly). But let's at least reserve enough space to store
-  // all QCD permutations, since that gives us a lower limit.
+  // insertions correctly). But let's at least reserve a lower limit.
   permutations.reserve(n_qcdperm * dyck_words()[0].size());
+  signs.reserve(n_qcdperm);
 
-  // There are exactly n_qcdperm non-trivial signs (see below), so we can use
-  // resize().
-  signs.resize(n_qcdperm);
-
-  int melia_perm_idx {0};
   // Iterate dyck words, as a first step to find all permutations required by
   // the Melia basis.
   for (const auto& dyck_array : dyck_words()) {
@@ -74,10 +69,10 @@ Permutations::Permutations(const Flavour_process& proc):
       append_full_permutations_for_melia_permuation(proc, melia_perm);
 
       // Calculate sign for the permutation, relative to the ordering of the
-      // base dyck word. Note that it's sufficient to take into account the
+      // base Dyck word. Note that it's sufficient to take into account the
       // Melia QCD permutation, because for now we assume that only a single
-      // lepton pair is added on top of the QCD content of the process, hence
-      // there can be no additional sign from the QED sector.
+      // lepton pair is added on top of the QCD content of the process.
+      // Hence there can be no additional sign from the QED sector.
       std::vector<int> combined(melia_perm_size, -1);
       for (int i(0); i < melia_perm_size; ++i) {
         combined[quark_pair_and_gluon_perm[base_to_current_dyck_perm[i]]] = i;
@@ -100,9 +95,10 @@ Permutations::Permutations(const Flavour_process& proc):
         else
           nswaps += rswaps;
       }
-      signs[melia_perm_idx++] = (1 - 2 * (nswaps % 2));
+      signs.push_back((1 - 2 * (nswaps % 2)));
     } while (dyck_permutator.advance());
   } // end permutation loop
+  n_qcdperm = signs.size();
 
   Kokkos::resize(d_permutations,permutations.size());
   Kokkos::View<int*,Kokkos::HostSpace> h_p(&permutations[0],permutations.size());
