@@ -130,12 +130,12 @@ void BG_recursion::reset_matrix_elements(
 
 void BG_recursion::update_matrix_elements(
     Event_handle& evt, const Helicity_configurations& hel_conf,
-    const Permutations& perm, int qcd_perm_idx) const
+    const Permutations& perm, int perm_idx, int qcd_perm_idx) const
 {
   Kokkos::Profiling::pushRegion("BG_recursion::update_matrix_elements");
   Timer timer;
 
-  const int final_idx {perm.get_final()};
+  const int final_idx {perm.get_final(perm_idx)};
   const Ptcl_num pb {evt.h.ptcl(final_idx)};
   const double perm_sign {perm.sign(qcd_perm_idx)};
   const auto& smprops = sm_properties::getInstance();

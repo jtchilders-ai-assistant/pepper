@@ -140,7 +140,7 @@ Process::Process(Settings& s)
   if (should_optimise_active_helicities) {
     if (s.helicity_settings.cached_summing()) {
       for (int p {0}; p < _n_procs; ++p) {
-        const int final_idx {perms[p].get_final()};
+        const int final_idx {perms[p].get_final(0)};
         // Disable all helicities with "-" at this position, because the
         // corresponding amplitudes are calculated along with the corresponding "+"
         // configuration at that index for cached summing, by re-using the (n -
@@ -155,7 +155,7 @@ Process::Process(Settings& s)
     }
     if (s.helicity_settings.parity_symmetric_summing()) {
       for (int p {0}; p < _n_procs; ++p) {
-        const int final_idx {perms[p].get_final()};
+        const int final_idx {perms[p].get_final(0)};
         int idx {0};
         // Do not use the same index as for cached summing, such that both
         // optimisations can be combined.

@@ -1166,7 +1166,7 @@ void Generator::perform_colour_sum(Event_handle& _evt,
       bg.prepare(_evt, _hel_conf, proc.permutations(), perm_idx);
       bg.reset_internal_currents(_evt);
       bg.perform(_evt);
-      bg.update_matrix_elements(_evt, _hel_conf, proc.permutations(),
+      bg.update_matrix_elements(_evt, _hel_conf, proc.permutations(), perm_idx,
                                 qcd_perm_idx);
     }
   }
