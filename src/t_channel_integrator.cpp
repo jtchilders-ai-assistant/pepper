@@ -26,7 +26,7 @@ using namespace Pepper;
 T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   : Phase_space_generator {s.e_cms},
     n_ptcl {proc.n_ptcl()},
-    type {1},
+    resonance {NO_PTCL},
     optimiser { create_phase_space_optimiser(s.phase_space, n_random_numbers()) },
     d_data(Kokkos::ViewAllocateWithoutInitializing("cuts_data")),
     h_data(Kokkos::create_mirror_view(d_data)),
@@ -56,11 +56,15 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
       ms.push_back(m*m);
     } else {
       // This is probably not correct for ew particles
-      type = 2;
       etmin.push_back(0);
       ms.push_back(0);
     }
   }
+
+  if (proc.n_lepton_neutrino_pairs() == 1)
+    resonance = W;
+  else if (proc.n_lepton_pairs() == 1)
+    resonance = Z;
 
   Kokkos::resize(d_etmin,etmin.size());
   Kokkos::View<double*,Kokkos::HostSpace> h_etmin(&etmin[0],etmin.size());
@@ -80,9 +84,9 @@ void T_channel::fill_p_and_do_first_ps_w_update(Event_handle& evt) const
   const auto& _d_ms = d_ms;
   const auto& _d_data = d_data;
   const auto& smprops = sm_properties::getInstance();
-  const auto& _type = type;
+  const auto& _resonance = resonance;
   RUN_KERNEL(t_channel_fill_p_and_do_first_ps_w_update_kernel, evt, _e_cms,
-             _d_etmin, _d_ms, _d_data, _type, smprops);
+             _d_etmin, _d_ms, _d_data, _resonance, smprops);
 }
 
 void T_channel::add_training_data(Event_handle& evt)

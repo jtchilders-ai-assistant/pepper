@@ -154,10 +154,11 @@ template <typename event_data, typename etmin_type, typename ms_type,
 KOKKOS_INLINE_FUNCTION void t_channel_fill_p_and_do_first_ps_w_update_kernel(
     const event_data& evt, const int& ii, const double& e_cms,
     const etmin_type& etmin, const ms_type& ms, const cuts_data& cuts,
-    const int& m_type, const sm_properties& smprops)
+    Ptcl_num resonance, const sm_properties& smprops)
 {
   const int nin = 2;
   const int nout = evt.n_ptcl - nin;
+  const int nout_skip {resonance == NO_PTCL ? 1 : 2};
 
   int irn {0};
 
@@ -168,7 +169,7 @@ KOKKOS_INLINE_FUNCTION void t_channel_fill_p_and_do_first_ps_w_update_kernel(
   for (size_t j{0}; j<2; ++j) {
     Vec4 psum2 {0., psum[1] / nnoj, psum[2]/nnoj, 0};
     const double m_alpha = 2.0;
-    for(int i(nin+m_type);i<nin+nout;++i) {
+    for (int i {nin + nout_skip}; i < nin + nout; ++i) {
       double pt2min(etmin[i]*etmin[i]-ms[i]), pt2;
       if (pt2min > 1e-9) {
         if(j==1) continue;
@@ -212,19 +213,20 @@ KOKKOS_INLINE_FUNCTION void t_channel_fill_p_and_do_first_ps_w_update_kernel(
   }
 
   double m2(ms[nin]);
-  if (m_type == 2) {
-    assert(smprops.width(Z) > 0.0);
+  if (resonance != NO_PTCL) {
+    assert(smprops.width(resonance) > 0.0);
     const double _s {(rtS - psum.abs2()) * (rtS - psum.abs2())};
     const double smin {cuts().ll_m2_min};
-    m2 = MassivePropMomenta(smprops.mass(Z), smprops.width(Z), smin, _s, evt.r_phase_space(ii, irn++));
-    weight /=
-        2.0 * PEPPER_PI *
-        MassivePropWeight(smprops.mass(Z), smprops.width(Z), smin, _s, m2);
+    m2 = MassivePropMomenta(smprops.mass(resonance), smprops.width(resonance),
+                            smin, _s, evt.r_phase_space(ii, irn++));
+    weight /= 2.0 * PEPPER_PI *
+              MassivePropWeight(smprops.mass(resonance),
+                                smprops.width(resonance), smin, _s, m2);
   }
 
   double mj2(psum.abs2()), ptj2(psum.p_perp2());
 
-  double yj(nout>m_type?psum.y():0);
+  double yj {nout > nout_skip ? psum.y() : 0};
 
   double Qt(Kokkos::sqrt(m2+ptj2)), mt(Kokkos::sqrt(mj2+ptj2));
   double ymin(-Kokkos::log(rtS / Qt * (1. - mt / rtS * Kokkos::exp(-yj))));
@@ -260,7 +262,7 @@ KOKKOS_INLINE_FUNCTION void t_channel_fill_p_and_do_first_ps_w_update_kernel(
   m_status&=pm>0.&&pm<=e_cms;
 
   //const Vec4 xref {1., 1., 0., 0.};
-  if (m_status && m_type == 2) {
+  if (m_status && nout_skip == 2) {
 
     Vec4 pv = evt.p(ii,2);
 
@@ -292,7 +294,7 @@ KOKKOS_INLINE_FUNCTION void t_channel_fill_p_and_do_first_ps_w_update_kernel(
 
 DEFINE_CUDA_KERNEL_NARGS_6(t_channel_fill_p_and_do_first_ps_w_update_kernel,
                            double, e_cms, const double*, etmin, const double*,
-                           ms, const detail::Cuts_data&, cuts, int, m_type,
-                           const sm_properties&, smprops)
+                           ms, const detail::Cuts_data&, cuts, Ptcl_num,
+                           resonance, const sm_properties&, smprops)
 
 #endif

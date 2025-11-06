@@ -31,7 +31,7 @@ chili::Model create_chili_model()
     model.Width(i) = 0.0;
   }
 
-  for (Ptcl_num i {GLUON}; i <= Z; ++i) {
+  for (Ptcl_num i {GLUON}; i <= W; ++i) {
     model.Mass(i) = mass(i);
     model.Width(i) = width(i);
   }

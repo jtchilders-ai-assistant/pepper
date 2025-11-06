@@ -70,7 +70,7 @@ public:
 
 private:
   int n_ptcl;
-  int type;
+  Ptcl_num resonance;
   mutable std::unique_ptr<Pepper::Phase_space_optimiser> optimiser;
   bool should_bias_phase_space {false};
   Kokkos::View<detail::Cuts_data> d_data;
