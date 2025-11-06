@@ -98,7 +98,7 @@ chili::Cuts create_chili_cuts(const chili::Model& model,
   int i1 {-1};
   int i2 {-1};
   for (size_t i {0}; i < particles.size(); ++i) {
-    if (is_charged_lepton(particles[i])) {
+    if (is_lepton(particles[i])) {
       int idx = 1 << i;
       if (i1 == -1) {
         i1 = idx;

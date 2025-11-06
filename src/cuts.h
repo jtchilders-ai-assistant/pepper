@@ -27,8 +27,8 @@ struct Cuts_data {
   double dR_min {0.4};
   double e_cms {14000};
   // invariant mass of lepton pairs
-  double ll_m2_min {square(66.0)};
-  double ll_m2_max {square(116.0)};
+  double ll_m2_min {square(1.0)};
+  double ll_m2_max {square(std::numeric_limits<double>::infinity())};
   // If you add a member variable, consider to also add it to serialize().
   template <class Archive> void serialize(Archive& ar)
   {
