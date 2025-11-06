@@ -92,17 +92,39 @@ Process::Process(Settings& s)
 
   // validate (and potentially adjust) settings for the constructed process
   const auto& smprops = sm_properties::getInstance();
-  if ((procs[0].n_lepton_neutrino_pairs() > 0 ||
-       (procs[0].n_lepton_pairs() > 0 && smprops.hactive_particle(Z))) &&
-      (s.helicity_settings.summing_options &
-       Helicity_summing_option::parity_symmetric)) {
-    WARN_ONCE(
-        "Parity symmetric helicity summation (`-O p` or "
-        "`--helicity-summing-options parity_symmetric`) can not be used for "
-        "processes that involve EW interactions such as \"", procs[0], "\", "
-        "and will thus be ignored.");
-    s.helicity_settings.summing_options ^=
-        Helicity_summing_option::parity_symmetric;
+  if (s.helicity_settings.parity_symmetric_summing()) {
+    if (procs[0].n_lepton_neutrino_pairs() > 0 ||
+        (procs[0].n_lepton_pairs() > 0 && smprops.hactive_particle(Z))) {
+      WARN_ONCE(
+          "Parity symmetric helicity summation "
+          "(enabled by `p` in `helicity_summing_options`) can not be used "
+          "for processes that involve EW interactions such as ",
+          '"', procs[0], '"', ", and will thus be ignored.");
+      s.helicity_settings.summing_options ^=
+          Helicity_summing_option::parity_symmetric;
+    }
+  }
+  if (s.helicity_settings.cached_summing()) {
+    for (int p {0}; p < _n_procs; ++p) {
+      int final_idx {-1};
+      for (int perm_idx {0}; perm_idx < perms[p].n(); ++perm_idx) {
+        const int final_idx_p {perms[p].get_final(perm_idx)};
+        if (final_idx == -1) {
+          final_idx = final_idx_p;
+        }
+        else if (final_idx_p != final_idx) {
+          WARN_ONCE(
+              "Cached helicity summation "
+              "(enabled by `c` in `helicity_summing_options`) can not be used "
+              "for certain W production processes such as ",
+              '"', procs[p], '"', ", and will thus be ignored.");
+          s.helicity_settings.summing_options ^=
+              Helicity_summing_option::cached;
+          goto done;
+        }
+      }
+    }
+done:;
   }
 
   if (_n_procs < 2)
