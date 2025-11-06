@@ -354,6 +354,10 @@ Ptcl_num particle_from_string(const std::string& s)
   case 'g':
     return GLUON;
     break;
+  case 'w':
+    return W;
+    scan_position = 1;
+    break;
   case 'z':
     return Z;
     break;
@@ -432,10 +436,17 @@ Ptcl_num particle_from_string(const std::string& s)
     switch (s[scan_position]) {
     case '*':
     case 'b':
+      if (p == W) {
+        p = -W;
+        break;
+      }
     case '+':
-      p = antiparticle(p);
+      if (p != W)
+        p = antiparticle(p);
       break;
     case '-':
+      if (p == W)
+        p = -W;
       break;
     default:
       std::cout << "Error parsing modifier '" << s[scan_position] << "'\n";
