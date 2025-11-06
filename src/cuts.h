@@ -26,7 +26,7 @@ struct Cuts_data {
   double y_max {5.0};
   double dR_min {0.4};
   double e_cms {14000};
-  // invariant mass of lepton pairs
+  // Invariant mass of lepton-antilepton or lepton-antineutrino pairs
   double ll_m2_min {square(1.0)};
   double ll_m2_max {square(std::numeric_limits<double>::infinity())};
   // If you add a member variable, consider to also add it to serialize().

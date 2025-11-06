@@ -204,14 +204,15 @@ KOKKOS_INLINE_FUNCTION void evaluate_ggg_vertex_kernel(const event_data& evt, in
   evt.internal_ptcl(block, i3, _GLUON);
 }
 
-template<typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_fzf_vertex_kernel(const event_data& evt, int i, int i1,
-                                       int i2, int i3, Ptcl_num p, C coupling)
+template <typename event_data>
+KOKKOS_INLINE_FUNCTION void
+evaluate_fvf_vertex_kernel(const event_data& evt, int i, int i1, int i2, int i3,
+                           Ptcl_num p, C coupling)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
   const Helicity h {evt.internal_helicity(block, i1)};
 
-  // Obtain fermion spinor s and Z-boson 4-vector j
+  // Obtain fermion spinor `s` and vector-boson 4-vector `j`
   const C s0 {evt.internal_c0(i, i1)};
   const C s1 {evt.internal_c1(i, i1)};
   CVec4 j {evt.internal_c(i, i2)};
@@ -341,9 +342,10 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_qgq_vertex_kernel(const event_data&
   evt.internal_ptcl(block, i3, p);
 }
 
-template<typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_ffz_vertex_kernel(const event_data& evt, int i, int i1,
-                                       int i2, int i3, C coupling)
+template <typename event_data>
+KOKKOS_INLINE_FUNCTION void evaluate_ffv_vertex_kernel(const event_data& evt,
+                                                       int i, int i1, int i2,
+                                                       int i3, C coupling)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
   const Helicity h1 {evt.internal_helicity(block, i1)};
@@ -708,7 +710,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_fzf_vertex(const event_data& evt, int i,
     coupling = C(0, 1) * (p_charge * smprops.stripped_g_left_1() +
                           weak_isospin * smprops.stripped_g_left_2());
   }
-  evaluate_fzf_vertex_kernel(evt, i, i1, i2, i3, p, coupling);
+  evaluate_fvf_vertex_kernel(evt, i, i1, i2, i3, p, coupling);
 }
 
 template<typename event_data>
@@ -726,7 +728,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_fwf_vertex(const event_data& evt, int i,
   // left-handed current
   const C coupling {C(0, 1) * smprops.stripped_g_wff()};
 
-  evaluate_fzf_vertex_kernel(evt, i, i1, i2, i3, p, coupling);
+  evaluate_fvf_vertex_kernel(evt, i, i1, i2, i3, p, coupling);
   evt.internal_ptcl(block, i3, su2_partner(p));
 }
 
@@ -759,7 +761,8 @@ KOKKOS_INLINE_FUNCTION void evaluate_fvf_vertex(const event_data& evt, int i, in
   }
   if (p2 == PHOTON_AND_Z) {
     // TODO: Extend to massive fermions. This is trivial for the photon vertex,
-    // but we are missing an implementation for the Z vertex.
+    // but we are missing an implementation for the Z-boson vertex.
+    // The same is true for the W-boson vertex.
 
     // First treat the Z, as usual.
     evaluate_fzf_vertex(evt, i, i1, i2, i3, p1, smprops);
@@ -822,7 +825,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_ffz_vertex(const event_data& evt, int i,
                       weak_isospin * smprops.stripped_g_left_2());
   }
 
-  evaluate_ffz_vertex_kernel(evt, i, i1, i2, i3, coupling);
+  evaluate_ffv_vertex_kernel(evt, i, i1, i2, i3, coupling);
 }
 
 template <typename event_data>
@@ -841,7 +844,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_ffw_vertex(const event_data& evt, int i,
 
   const double charge {1};
   C coupling {-1.0 * charge * smprops.stripped_g_wff()};
-  evaluate_ffz_vertex_kernel(evt, i, i1, i2, i3, coupling);
+  evaluate_ffv_vertex_kernel(evt, i, i1, i2, i3, coupling);
 }
 
 template<typename event_data>
