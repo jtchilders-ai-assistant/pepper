@@ -69,9 +69,17 @@ Available options are:
    while adding `p` enables the use of parity symmetry (if possible).
   - Default: `cp`
   - Options: `c`, `p`, `cp`
-- `mu2`: The squared scale, setting both the factorisation and renormalisation scales.
+- `mu2`: The squared scale, setting both the factorization and renormalization scales.
   - Default: `m_Z^2`
-  - Options: `m_Z^2` (squared Z mass), `H_Tp^2` (the squared sum of the transverse Z mass and the transverse jet momenta)
+  - Options:
+    - `m_Z^2` (squared Z mass)
+    - `m_W^2` (squared W mass)
+    - `m_t^2` (squared top-quark mass)
+    - `H_Tp^2` (the squared sum of the transverse Z or W mass
+      and the transverse jet momenta)
+    - `H_Tp^2/2` (same, but devided by two)
+    - `H_T^2/2` (the squared sum of the transverse jet momenta, divided by two)
+    - `H_TM^2/2` (the squared sum of the transverse jet masses, divided by two)
 - `fixed_alpha_s`: Set to a positive number, e.g. `0.118`,
   to use a fixed strong coupling with that value.
   If this is not set, a running strong coupling will be determined using the LHAPDF6 library.
