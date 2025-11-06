@@ -402,9 +402,12 @@ DOCTEST_TEST_CASE("Single massive QCD-only events")
   print_footer();
 }
 
-DOCTEST_TEST_CASE("Single massless single lepton-pair events (photon only)")
+DOCTEST_TEST_CASE(
+    "Single massless lepton-antilepton pair production events (photon only)")
 {
-  print_header("2->n processes incl. a single lepton pair attached via photon");
+  print_header(
+      "2->n processes including a single lepton-antilepton pair "
+      "attached via a photon only");
 
   Settings _s {me_settings()};
   _s.sm_params.active_particles[Z] = false;
@@ -452,9 +455,10 @@ DOCTEST_TEST_CASE("Single massless single lepton-pair events (photon only)")
   print_footer();
 }
 
-DOCTEST_TEST_CASE("Single massless single lepton-pair events")
+DOCTEST_TEST_CASE("Single massless lepton-antilepton pair production events")
 {
-  print_header("2->n processes incl. a single lepton pair attached via photon/Z");
+  print_header("2->n processes including a single lepton-antilepton pair "
+               "attached via photon/Z");
 
   const std::vector<std::vector<Vec4>> _phase_space_points_n4 {
       phase_space_points_n4[1]};
@@ -501,7 +505,7 @@ DOCTEST_TEST_CASE("Single massless single lepton-pair events")
 #if LHAPDF_FOUND
 DOCTEST_TEST_CASE("Single massless QCD-only events (H_T scale)")
 {
-  print_header("Massless 2->n QCD processes (H_T scale)");
+  print_header("2->n QCD processes (H_T scale)");
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n4 {
       {"d db -> u ub", {0.669624114668463832}},
@@ -516,9 +520,11 @@ DOCTEST_TEST_CASE("Single massless QCD-only events (H_T scale)")
 #endif
 
 #if LHAPDF_FOUND
-DOCTEST_TEST_CASE("Single W production events (H_T scale)")
+DOCTEST_TEST_CASE(
+    "Single massless lepton-antineutrino pair production events (H_T scale)")
 {
-  print_header("2->n W production processes (H_T scale)");
+  print_header(
+      "2->n processes including a single lepton-antineutrino pair (H_T scale)");
 
   Settings s {me_settings()};
   s.scale2_spec = "H_Tp^2/2";
