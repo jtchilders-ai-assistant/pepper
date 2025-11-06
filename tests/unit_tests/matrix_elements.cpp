@@ -548,7 +548,6 @@ DOCTEST_TEST_CASE("Single W production events (H_T scale)")
       {"u db -> e+ nue  g g ", {3.070940064232264e-09, 4.718588006668044e-09}},
       {"d ub -> e- nueb d db", {1.176123174832229e-08, 2.070809623611393e-09}},
       {"u db -> e+ nue  u ub", {1.048529872331289e-08, 1.94746173052797e-09}},
-      //{"u db -> e+ nue  d db", {1.054035428897818e-13}},
   };
   check_points(phase_space_points_n6_w_ht_scale, me2_results_comix_n6, s);
 
@@ -573,6 +572,7 @@ DOCTEST_TEST_CASE("Single W production events (H_T scale, variable final index)"
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n6 {
       {"d ub -> e- nueb u ub", {4.009458657405599e-09, 4.347862285338987e-09}},
+      {"u db -> e+ nue  d db", {3.910670481601706e-09, 5.095264999046716e-09}},
   };
   check_points(phase_space_points_n6_w_ht_scale, me2_results_comix_n6, s);
 
@@ -622,8 +622,64 @@ DOCTEST_TEST_CASE("w2jdebug")
       {"u db -> e+ nue u ub", {8.930137416810319e-14}},
       {"d ub -> e- nueb u ub", {1.376986717045865e-14}},
       {"d ub -> e- nueb d db", {1.223958513283242e-14}},
+      {"u db -> e+ nue  d db", {1.054035428897818e-13}},
   };
   check_points(phase_space_points_n6_debug, me2_results_comix_n6, s);
+
+  const std::map<std::string, std::vector<double>> me2_results_comix_n7 {
+      {"u db -> e+ nue  g s sb ", {6.801589652235837e-20}},
+      {"d ub -> e- nueb g s sb ", {2.693825841777255e-20}},
+      {"d ub -> e- nueb g g g  ", {2.358288039081792e-18}},
+      {"u db -> e+ nue  g g g  ", {6.056855200738916e-18}},
+      {"d ub -> e- nueb g u ub ", {5.596595196588416e-20}},
+      {"d ub -> e- nueb g d db ", {7.477238919612963e-20}},
+      {"u db -> e+ nue  g u ub ", {9.172181438293138e-20}},
+      {"u db -> e+ nue  g d db ", {3.347377241264634e-19}},
+  };
+  check_points(phase_space_points_n7_debug, me2_results_comix_n7, s);
+
+  const std::map<std::string, std::vector<double>> me2_results_comix_n8 {
+      // 2->5 processes with an additional g
+      {"u db -> e+ nue  g g s sb ", {1.59709914468341e-23}},
+      {"d ub -> e- nueb g g s sb ", {1.010628346959096e-23}},
+      {"d ub -> e- nueb g g g g  ", {6.312316215805598e-23}},
+      {"u db -> e+ nue  g g g g  ", {6.89002177378518e-23}},
+      {"d ub -> e- nueb g g u ub ", {1.919857011531318e-21}},
+      {"d ub -> e- nueb g g d db ", {7.834698058324139e-23}},
+      {"u db -> e+ nue  g g u ub ", {4.761622471668767e-23}},
+      {"u db -> e+ nue  g g d db ", {3.582265859082583e-21}},
+
+      // above processes with g g -> d db
+      {"d ub -> e- nueb d s db sb", {2.786502226478983e-26}},
+      {"u db -> e+ nue d s db sb ", {9.062718848914788e-26}},
+      {"d ub -> e- nueb g g d db ", {7.834698058324139e-23}},
+      {"u db -> e+ nue g g d db  ", {3.582265859082583e-21}},
+      {"d ub -> e- nueb d u db ub", {4.245051191964239e-26}},
+      {"d ub -> e- nueb d d db db", {1.403567206742244e-26}},
+      {"u db -> e+ nue d u db ub ", {9.236990394142362e-26}},
+      {"u db -> e+ nue d d db db ", {1.370755760855684e-25}},
+
+      // above processes with g g -> u ub
+      {"d ub -> e- nueb u s ub sb", {3.29914439353134e-26}},
+      {"u db -> e+ nue u s ub sb ", {2.758044581840683e-26}},
+      {"d ub -> e- nueb g g u ub ", {1.919857011531318e-21}},
+      {"u db -> e+ nue g g u ub  ", {4.761622471668767e-23}},
+      {"d ub -> e- nueb u u ub ub", {5.83731726535642e-26}},
+      {"d ub -> e- nueb d u db ub", {4.245051191964239e-26}},
+      {"u db -> e+ nue u u ub ub ", {1.311221043960471e-26}},
+      {"u db -> e+ nue d u db ub ", {9.236990394142362e-26}},
+
+      // above processes with g g -> s sb
+      {"d ub -> e- nueb s s sb sb", {8.376460616620364e-27}},
+      {"u db -> e+ nue s s sb sb ", {1.147493136696337e-26}},
+      {"d ub -> e- nueb g g s sb ", {1.010628346959096e-23}},
+      {"u db -> e+ nue g g s sb  ", {1.59709914468341e-23}},
+      {"d ub -> e- nueb u s ub sb", {3.29914439353134e-26}},
+      {"d ub -> e- nueb d s db sb", {2.786502226478983e-26}},
+      {"u db -> e+ nue u s ub sb ", {2.758044581840683e-26}},
+      {"u db -> e+ nue d s db sb ", {9.062718848914788e-26}},
+  };
+  check_points(phase_space_points_n8_debug, me2_results_comix_n8, s);
 
   print_footer();
 }
