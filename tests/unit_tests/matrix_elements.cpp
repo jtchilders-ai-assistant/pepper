@@ -546,7 +546,7 @@ DOCTEST_TEST_CASE("Single W production events (H_T scale)")
       {"u db -> e+ nue s sb", {1.276828332278472e-09, 1.187814055522799e-09}},
       {"d ub -> e- nueb g g ", {3.103209558993107e-09, 6.093305465004167e-09}},
       {"u db -> e+ nue  g g ", {3.070940064232264e-09, 4.718588006668044e-09}},
-      //{"d ub -> e- nueb d db", {1.223958513283242e-14}},
+      {"d ub -> e- nueb d db", {1.176123174832229e-08, 2.070809623611393e-09}},
       {"u db -> e+ nue  u ub", {1.048529872331289e-08, 1.94746173052797e-09}},
       //{"u db -> e+ nue  d db", {1.054035428897818e-13}},
   };
@@ -619,8 +619,9 @@ DOCTEST_TEST_CASE("w2jdebug")
   s.helicity_settings.summing_options = Helicity_summing_option::simple;
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n6 {
-      //{"u db -> e+ nue u ub", {8.930137416810319e-14}},
+      {"u db -> e+ nue u ub", {8.930137416810319e-14}},
       {"d ub -> e- nueb u ub", {1.376986717045865e-14}},
+      {"d ub -> e- nueb d db", {1.223958513283242e-14}},
   };
   check_points(phase_space_points_n6_debug, me2_results_comix_n6, s);
 

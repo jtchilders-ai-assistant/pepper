@@ -947,7 +947,8 @@ KOKKOS_INLINE_FUNCTION void evaluate_3_vertex(const event_data& evt, int i, int 
   else if ((p1 == GLUON && is_quark(p2)) || (p2 == GLUON && is_quark(p1)) ||
            (is_neutral_ew_gauge_boson(p1) && is_fermion(p2)) ||
            (is_neutral_ew_gauge_boson(p2) && is_fermion(p1)) ||
-           (std::abs(p2) == W && is_fermion(p1) &&
+           (((std::abs(p2) == W && is_fermion(p1)) ||
+             (std::abs(p1) == W && is_fermion(p2))) &&
             ((smprops.charge(p1) < 0) ^ (smprops.charge(p2) < 0)))) {
     evaluate_fvf_vertex(evt, i, i1, i2, i3, p1, p2, smprops);
   }
