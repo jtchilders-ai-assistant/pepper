@@ -21,6 +21,9 @@ std::unique_ptr<Scale_setter> create_scale_setter(const std::string& spec)
   if (spec == "m_Z^2") {
     return std::make_unique<Fixed_scale_setter>(square(sm_properties::getInstance().hmass(Z)));
   }
+  if (spec == "m_W^2") {
+    return std::make_unique<Fixed_scale_setter>(square(sm_properties::getInstance().hmass(W)));
+  }
   if (spec == "m_t^2") {
     return std::make_unique<Fixed_scale_setter>(square(sm_properties::getInstance().hmass(TOP_QUARK)));
   }
