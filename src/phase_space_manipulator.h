@@ -26,12 +26,12 @@ public:
 std::unique_ptr<Phase_space_manipulator>
 create_phase_space_manipulator(std::string_view spec);
 
-class Zpt_phase_space_biaser : public Phase_space_manipulator {
+class Vpt_phase_space_biaser : public Phase_space_manipulator {
 public:
   void fill_biasing_factor(Event_handle&) const override;
 };
 
-class Max_htp_zpt_phase_space_biaser : public Phase_space_manipulator {
+class Max_htp_vpt_phase_space_biaser : public Phase_space_manipulator {
 public:
   void fill_biasing_factor(Event_handle&) const override;
 };
