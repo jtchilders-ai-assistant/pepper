@@ -47,8 +47,8 @@ Process::Process(Settings& s)
     trim(spec);
     bool is_partonic_spec {false};
     if (contains_path_separator(spec) || contains_extension_separator(spec)) {
-      // slashes and file extensions are now allowed in a partonic process
-      // specification, treat this as a process *file*
+      // Path separators and file extensions are not allowed
+      // in a partonic process specification. Treat this as a process *file*.
       is_partonic_spec = false;
     }
     else if (contains_flavour_in_out_separator(spec)) {
