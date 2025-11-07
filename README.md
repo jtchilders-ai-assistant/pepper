@@ -34,7 +34,7 @@ Please have a look at our [contributor's guide](CONTRIBUTING.md).
 
 # Installation
 
-As of version 1.0.0, Pepper releases come in two variants:
+From version 1.0.0 to version 1.5.0, Pepper has been released in two variants:
 1. A variant written in C++ and optionally enabled Nvidia CUDA,
    which supports running on CPU and Nvidia GPU hardware.
    Note that this variant might be removed in later releases.
@@ -49,6 +49,9 @@ As of version 1.0.0, Pepper releases come in two variants:
    is not yet documented,
    the steps below are written for the non-Kokkos variant.
    Please contact us if you need help.
+
+From version 1.6.0 onward, the first variant has been retired,
+and only the second, Kokkos-based, variant is further developed.
 
 Both variants support parallel execution using MPI
 (Message Passing Interface).
@@ -116,7 +119,7 @@ while `HEPMC3_ROOT` is incorrect and will have no effect.
 Detailed compilation instructions can be found in the manual:
 * [Getting started (main Kokkos version)](docs/manual/tutorials/getting_started-kokkos.md)
   [HTML version](https://spice-mc.gitlab.io/pepper/tutorials/getting_started-kokkos.html)
-* [Getting started (native version)](docs/manual/tutorials/getting_started-native.md)
+* [Getting started (old native version)](docs/manual/tutorials/getting_started-native.md)
   [HTML version](https://spice-mc.gitlab.io/pepper/tutorials/getting_started-native.html)
 
 # Copyright
