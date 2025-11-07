@@ -17,10 +17,6 @@ Melia_dyck_permutator::Melia_dyck_permutator(int n, int k,
     : dyck_array {_dyck_array}, n_inner_quark_pairs {std::max(0, k - 1)},
       n_gluons {n - 2 * std::max(1, k)}, gluon_only {k == 0}
 {
-  // VAR(n);
-  // VAR(k);
-  // VAR(_dyck_array);
-  // VAR(_flavour_dyck_array);
   // collect indizes for quark pairs and gluons
   dyck_array.erase(dyck_array.begin());
   if (gluon_only) {
@@ -42,8 +38,8 @@ Melia_dyck_permutator::Melia_dyck_permutator(int n, int k,
   std::iota(gluon_ordering.begin(), gluon_ordering.end(), 0);
 
   // find potential SU(2) rotated pair
-  std::map<int, int> identical_flavour_signs;
-  for (unsigned int i {DOWN_QUARK}; i < TOP_QUARK + 1; ++i) {
+  std::map<Ptcl_num, int> identical_flavour_signs;
+  for (Ptcl_num i {DOWN_QUARK}; i < TOP_QUARK + 1; ++i) {
     identical_flavour_signs[i] = -1;
   }
   for (int i {0}; i < k; i++) {
