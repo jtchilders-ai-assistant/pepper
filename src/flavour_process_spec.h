@@ -15,7 +15,7 @@
 class Flavour_process_spec {
   public:
     Flavour_process_spec(const std::string&);
-    void modify_for_w_exchange();
+    void rotate_w_to_z_exchange();
     const std::vector<Ptcl_num>& particles() const { return _particles; }
     Ptcl_num operator[](int i) const { return _particles[i]; }
     Ptcl_num particle_all_outgoing(int i) const;
@@ -29,6 +29,7 @@ class Flavour_process_spec {
     int n_photons() const;
     int n_quark_pairs() const;
     int n_lepton_pairs() const;
+    int n_lepton_antilepton_pairs() const;
     int n_lepton_neutrino_pairs() const;
     std::map<Ptcl_num, int> quark_pair_counts() const;
     std::string qcd_only_uid() const;
@@ -48,9 +49,8 @@ class Flavour_process_spec {
     mutable int _n_gluons {-1};
     mutable int _n_photons {-1};
     mutable int _n_quark_pairs {-1};
-    mutable int _n_lepton_pairs {-1};
+    mutable int _n_lepton_antilepton_pairs {-1};
     mutable int _n_lepton_neutrino_pairs {-1};
-    mutable int _n_flavour_diagonal_pairs {-1}; // TODO: used eventually?
 };
 
 #endif

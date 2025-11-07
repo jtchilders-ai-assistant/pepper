@@ -94,7 +94,8 @@ Process::Process(Settings& s)
   const auto& smprops = sm_properties::getInstance();
   if (s.helicity_settings.parity_symmetric_summing()) {
     if (procs[0].n_lepton_neutrino_pairs() > 0 ||
-        (procs[0].n_lepton_pairs() > 0 && smprops.hactive_particle(Z))) {
+        (procs[0].n_lepton_antilepton_pairs() > 0 &&
+         smprops.hactive_particle(Z))) {
       WARN_ONCE(
           "Parity symmetric helicity summation "
           "(enabled by `p` in `helicity_summing_options`) can not be used "

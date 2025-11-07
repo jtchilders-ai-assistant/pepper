@@ -78,7 +78,7 @@ void generate_stars_bars_arrangements(int n_stars, int n_bars,
 Melia_dyck_words::Melia_dyck_words(const Flavour_process& _proc)
     : proc {_proc.spec()}, unmodified_proc {_proc.spec()}
 {
-  proc.modify_for_w_exchange();
+  proc.rotate_w_to_z_exchange();
   fill_base_to_proc_perm();
   generate_words();
   generate_base();

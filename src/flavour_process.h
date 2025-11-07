@@ -39,6 +39,10 @@ public:
   int n_photons() const { return main_spec.n_photons(); }
   int n_quark_pairs() const { return main_spec.n_quark_pairs(); }
   int n_lepton_pairs() const { return main_spec.n_lepton_pairs(); }
+  int n_lepton_antilepton_pairs() const
+  {
+    return main_spec.n_lepton_antilepton_pairs();
+  }
   int n_lepton_neutrino_pairs() const
   {
     return main_spec.n_lepton_neutrino_pairs();

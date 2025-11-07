@@ -13,53 +13,35 @@ Flavour_process_spec::Flavour_process_spec(const std::string& string_spec) :
 {
 }
 
-// TODO: refactor and clean up
-void Flavour_process_spec::modify_for_w_exchange()
+void Flavour_process_spec::rotate_w_to_z_exchange()
 {
   if (n_lepton_neutrino_pairs() == 0)
     return;
-  // determine particle counts, with particle-antiparticle pairs annihilated
-  std::map<int, int> particle_counts;
-  for (int i {0}; i < _n; ++i) {
-    const int p {particle_all_outgoing(i)};
-    if (is_boson(p))
-      continue;
-    if (p > 0)
-      particle_counts[p]++;
-    else
-      particle_counts[-p]--;
-  }
 
-  if (particle_counts.size() > 0) {
-    DEBUG("Checking for flavour-diagonal particle pairs ...");
-    for (auto kv : particle_counts) {
-      if (kv.first <= 0) {
-        continue;
-      }
-      if (kv.second != -particle_counts[su2_partner(kv.first)]) {
-        ERROR("Broken process definition: SU(2) partner don't match up");
-        ERROR(kv.second);
-        ERROR(particle_counts[-su2_partner(kv.first)]);
-      }
+  // Determine particle counts, with particle-antiparticle pairs "annihilated"
+  std::map<Ptcl_num, int> particle_counts;
+  for (int i {0}; i < _n; ++i) {
+    const Ptcl_num p {particle_all_outgoing(i)};
+    if (is_fermion(p)) {
+      if (p > 0)
+        particle_counts[p]++;
+      else
+        particle_counts[-p]--;
     }
   }
 
-  // Now replace all remaining antiparticles being part of flavor-diagonal pairs.
+  // SU(2)-rotate remaining antiparticles being part of flavor-diagonal pairs
   for (int i {0}; i < _n; ++i) {
     const int p {particle_all_outgoing(i)};
     if (p < 0 && particle_counts[-p] < 0) {
       _particles[i] = su2_partner(_particles[i]);
       particle_counts[-p]++;
-      _n_flavour_diagonal_pairs++;
     }
   }
-  for (auto kv : particle_counts) {
-    DEBUG(kv.first, ": ", kv.second);
-  }
-  for (int i {0}; i < _n; ++i) {
-    DEBUG(particle_all_outgoing(i), ", ");
-  }
-  DEBUG("");
+
+  // Update particle type numbers
+  _n_lepton_neutrino_pairs--;
+  _n_lepton_antilepton_pairs++;
 }
 
 Ptcl_num Flavour_process_spec::particle_all_outgoing(int i) const
@@ -99,9 +81,16 @@ int Flavour_process_spec::n_quark_pairs() const
 
 int Flavour_process_spec::n_lepton_pairs() const
 {
-  if (_n_lepton_pairs == -1)
+  if (_n_lepton_antilepton_pairs == -1 || _n_lepton_neutrino_pairs == -1)
     calculate_particle_type_numbers();
-  return _n_lepton_pairs;
+  return _n_lepton_antilepton_pairs + _n_lepton_neutrino_pairs;
+}
+
+int Flavour_process_spec::n_lepton_antilepton_pairs() const
+{
+  if (_n_lepton_antilepton_pairs == -1)
+    calculate_particle_type_numbers();
+  return _n_lepton_antilepton_pairs;
 }
 
 int Flavour_process_spec::n_lepton_neutrino_pairs() const
@@ -128,7 +117,7 @@ void Flavour_process_spec::calculate_particle_type_numbers() const
   _n_gluons = 0;
   _n_photons = 0;
   int n_quarks = 0;
-  int n_leptons = 0;
+  int n_charged_leptons = 0;
   int n_neutrinos = 0;
 
   for (int i {0}; i < _n; ++i) {
@@ -145,28 +134,23 @@ void Flavour_process_spec::calculate_particle_type_numbers() const
       n_quarks++;
       continue;
     }
-    // Note that a particle can be a lepton and a neutrino,
-    // therefore there are no `continue` statements below.
-    if (is_lepton(ptcl)) {
-      n_leptons++;
+    if (is_charged_lepton(ptcl)) {
+      n_charged_leptons++;
+      continue;
     }
     if (is_neutrino(ptcl)) {
       n_neutrinos++;
+      continue;
     }
   }
-
-  // TODO: It is misleading to sort into lepton+neutrino pairs and "pure"
-  // neutrino pairs, given that a neutrino is also a lepton. Just use three
-  // variables, that are properly named, for the individual pair types and the
-  // sum.
 
   _n_lepton_neutrino_pairs = n_neutrinos;
 
   assert(n_quarks % 2 == 0);
   _n_quark_pairs = n_quarks / 2;
 
-  assert((n_leptons - 2 * n_neutrinos) % 2 == 0);
-  _n_lepton_pairs = (n_leptons - 2 * n_neutrinos) / 2;
+  assert((n_charged_leptons - n_neutrinos) % 2 == 0);
+  _n_lepton_antilepton_pairs = (n_charged_leptons - n_neutrinos) / 2;
 
   _n_qcd = _n_gluons + (2 * _n_quark_pairs);
 }

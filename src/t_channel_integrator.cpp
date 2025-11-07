@@ -63,7 +63,7 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
 
   if (proc.n_lepton_neutrino_pairs() == 1)
     resonance = W;
-  else if (proc.n_lepton_pairs() == 1)
+  else if (proc.n_lepton_antilepton_pairs() == 1)
     resonance = Z;
 
   Kokkos::resize(d_etmin,etmin.size());
