@@ -757,7 +757,6 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
       evt.reset_phase_space_weights();
 
     fill_momenta_and_apply_cuts(evt);
-    evt.debug_p(0);
     n_passed = evt.n_nonzero();
     n_nonzero = n_passed;
     if (n_passed != 0) {
