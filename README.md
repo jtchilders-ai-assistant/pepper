@@ -17,7 +17,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 Pepper
 (**P**ortable **E**ngine for the **P**roduction of **P**arton-level **E**vent **R**ecords)
-is an efficent parton-level event generator
+is an efficient parton-level event generator
 to simulate high-energy physics at colliders such as the LHC.
 It is scalable from a laptop
 to a Leadership Class HPC Facility.
@@ -131,10 +131,10 @@ version.
 
 This program is distributed in the hope that it will be useful, but WITHOUT ANY
 WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
-PARTICULAR PURPOSE.  See the GNU General Public License for more details.
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License along with
-this program.  If not, see [GNU licenses](https://www.gnu.org/licenses/).
+this program. If not, see [GNU licenses](https://www.gnu.org/licenses/).
 
 # Third party components
 
