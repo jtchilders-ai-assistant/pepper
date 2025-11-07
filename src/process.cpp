@@ -153,7 +153,7 @@ done:;
           file >> enabled;
           helicities_masks[p].set_enabled(i, enabled);
         }
-        VERBOSE("-> ", procs[p].uid(),
+        VERBOSE(" -> ", procs[p].uid(),
                 ": #active helicities = ", helicities_masks[p].n_enabled());
       }
       initialise_helicity_selection_weights();
