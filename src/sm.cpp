@@ -300,10 +300,10 @@ std::vector<Ptcl_num> possible_mothers(Ptcl_num j, Ptcl_num k) noexcept
     return {PHOTON, Z};
   if ((j == ELECTRON && k == -ELECTRON_NEUTRINO)
       || (j == -ELECTRON_NEUTRINO && k == ELECTRON))
-    return {W};
+    return {-W};
   if ((j == -ELECTRON && k == ELECTRON_NEUTRINO)
       || (j == ELECTRON_NEUTRINO && k == -ELECTRON))
-    return {-W};
+    return {W};
   if (j == -k)
     return {GLUON};
   if (j != k) {
