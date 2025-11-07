@@ -56,7 +56,7 @@ and only the second, Kokkos-based, variant is further developed.
 Both variants support parallel execution using MPI
 (Message Passing Interface).
 
-Configuring the project requires `CMake` v3.17.0,
+Configuring the project requires `CMake` v3.19.0,
 `git` and a compiler supporting C++17.
 
 To configure:
