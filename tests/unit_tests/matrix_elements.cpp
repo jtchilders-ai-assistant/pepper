@@ -610,16 +610,20 @@ DOCTEST_TEST_CASE(
 }
 #endif
 
-#if LHAPDF_FOUND
-DOCTEST_TEST_CASE("Comparisons with BlockGen")
+DOCTEST_TEST_CASE("Single massless lepton-antineutrino pair production events")
 {
-  print_header("2->n W production processes (H_T scale)");
+  // This test demonstrates how to repeat a unit test as implemented
+  // in the pathfinder prototype, BlockGen. This works demonstrably
+  // when comparing against BlockGen's master branch
+  // @ `df3d483a3dc961972835285137ac9b6fd312bc25`.
+
+  print_header("2->n W production processes");
 
   Settings s {me_settings()};
   s.scale2_spec = "m_Z^2";
   s.fixed_alpha_s = 0.118;
   s.sm_params.alpha_em = 0.00776384113890384378;
-  s.sm_params.masses[Z] = 91.1876;// 91.199997;
+  s.sm_params.masses[Z] = 91.1876;;
   s.sm_params.masses[W] = 80.385;
   s.sm_params.decay_widths[Z] = 2.4952;
   s.sm_params.decay_widths[W] = 2.085;
@@ -628,8 +632,7 @@ DOCTEST_TEST_CASE("Comparisons with BlockGen")
   const std::map<std::string, std::vector<double>> me2_results_comix_n8 {
       {"u db -> e+ nue  g g s sb ", {1.59709914468341e-23}},
   };
-  check_points(phase_space_points_n8_debug, me2_results_comix_n8, s);
+  check_points(phase_space_points_n8_blockgen, me2_results_comix_n8, s);
 
   print_footer();
 }
-#endif

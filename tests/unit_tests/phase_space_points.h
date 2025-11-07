@@ -184,8 +184,8 @@ const std::vector<std::vector<Vec4>> phase_space_points_n8_w_ht_scale {
   },
 };
 
-const std::vector<std::vector<Vec4>> phase_space_points_n8_debug {
-  { // corresponds to our Rambo with random-seed 1 on Max's Laptop
+const std::vector<std::vector<Vec4>> phase_space_points_n8_blockgen {
+  {
     {-7000,0,0,-7000},
     {-7000,0,0,7000},
     {905.99300679550436,-315.31660939973585,530.77175991098909,663.08378285100946},
@@ -196,4 +196,3 @@ const std::vector<std::vector<Vec4>> phase_space_points_n8_debug {
     {4106.4461715631642,914.51329499320047,1667.6364980996805,-3639.4442025441581},
   },
 };
-
