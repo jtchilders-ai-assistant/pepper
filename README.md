@@ -17,10 +17,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 Pepper
 (**P**ortable **E**ngine for the **P**roduction of **P**arton-level **E**vent **R**ecords)
-is an efficient parton-level event generator
-to simulate high-energy physics at colliders such as the LHC.
-It is scalable from a laptop
-to a Leadership Class HPC Facility.
+is an efficient parton-level event generator to simulate high-energy physics
+at colliders such as the Large Hadron Collider (LHC).
+It is scalable from a laptop to large High Performance Computing (HPC) clusters.
 
 This README covers basic installation instructions,
 as well as information about Pepper's copyright and third-party components.
