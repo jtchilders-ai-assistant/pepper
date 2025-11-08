@@ -55,6 +55,30 @@ std::string to_string(Electroweak_scheme s)
   return "unknown";
 }
 
+Gmu_cms_alpha_qed_convention
+to_gmu_cms_alpha_qed_convention(const std::string& s)
+{
+  if (case_insensitive_begins_with(s, "abs"))
+    return Gmu_cms_alpha_qed_convention::abs;
+  if (case_insensitive_equal(s, "sherpa2") ||
+      case_insensitive_equal(s, "sherpa 2"))
+    return Gmu_cms_alpha_qed_convention::sherpa2;
+  throw std::invalid_argument {
+    "Unknown Gmu CMS alpha_QED convention: \"" + s + "\""};
+}
+
+std::string to_string(Gmu_cms_alpha_qed_convention s)
+{
+  switch (s) {
+  case Gmu_cms_alpha_qed_convention::abs:
+    return "absolute value";
+  case Gmu_cms_alpha_qed_convention::sherpa2:
+    return "Sherpa 2";
+  }
+  assert(false);
+  return "unknown";
+}
+
 void sm_properties::configure(const Settings& s)
 {
   // configure model parameters based on settings input
@@ -104,17 +128,35 @@ void sm_properties::configure(const Settings& s)
     // The Fermi constant G_F, and the V masses and decay widths
     // are given explicitly.
     INFO("EW scheme: G_mu with complex mass scheme");
-    INFO("Input parameters: Fermi constant G_F, V boson masses "
+    INFO("Input parameters: Fermi constant G_F, V boson masses, "
          "and decay widths");
-    INFO("Derived parameters: alpha_QED, Weinberg angle theta_W");
+    INFO("Derived parameters: alpha_QED, Weinberg angle, and theta_W");
 
-    const double _GF {s.sm_params.GF};
-    alpha_QED = PEPPER_SQRT2 * _GF * PEPPER_1_PI * hmass(W) * hmass(W) *
-                (1 - (hmass(W) / hmass(Z)) * (hmass(W) / hmass(Z)));
     const C muW2 {hmass(W) * hmass(W), -hwidth(W) * hmass(W)};
     const C muZ2 {hmass(Z) * hmass(Z), -hwidth(Z) * hmass(Z)};
+
     cos2_theta_w = muW2 / muZ2;
-    sin2_theta_w = 1. - cos2_theta_w;
+    sin2_theta_w = 1.0 - cos2_theta_w;
+
+    switch (s.sm_params.gmu_cms_alpha_qed_convention) {
+    case Gmu_cms_alpha_qed_convention::abs:
+      // The following choice for the QED coupling
+      // corresponds to Eq. (5.59) arXiv:1804.10017,
+      // and to the Sherpa 3 default choice (GMU_CMS_AQED_CONVENTION = 0).
+      alpha_QED = (PEPPER_SQRT2 * s.sm_params.GF / PEPPER_PI *
+                   Kokkos::abs(muW2 * sin2_theta_w));
+      break;
+    case Gmu_cms_alpha_qed_convention::sherpa2:
+      // The following choice for the QED coupling corresponds
+      // to the Sherpa 2 choice of simply using the real input masses.
+      alpha_QED = PEPPER_SQRT2 * s.sm_params.GF * PEPPER_1_PI * hmass(W) *
+                  hmass(W) *
+                  (1 - (hmass(W) / hmass(Z)) * (hmass(W) / hmass(Z)));
+      break;
+    default:
+      assert(false);
+      break;
+    }
 
     break;
   }

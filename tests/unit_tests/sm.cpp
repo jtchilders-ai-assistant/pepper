@@ -40,6 +40,8 @@ DOCTEST_TEST_CASE("Standard model electroweak scheme")
   DOCTEST_CHECK(smprops.hcos2_theta_w() == 1 - 0.4);
 
   _s.sm_params.ew_scheme = Electroweak_scheme::gmu;
+  _s.sm_params.gmu_cms_alpha_qed_convention =
+      Gmu_cms_alpha_qed_convention::sherpa2;
   _s.sm_params.masses[Z] = 100;
   _s.sm_params.decay_widths[Z] = 5;
   _s.sm_params.GF = 1.0e-5;

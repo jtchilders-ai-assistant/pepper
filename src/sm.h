@@ -32,6 +32,13 @@ enum class Electroweak_scheme {
 Electroweak_scheme to_electroweak_scheme(const std::string&);
 std::string to_string(Electroweak_scheme);
 
+enum class Gmu_cms_alpha_qed_convention {
+  abs, sherpa2
+};
+Gmu_cms_alpha_qed_convention
+to_gmu_cms_alpha_qed_convention(const std::string&);
+std::string to_string(Gmu_cms_alpha_qed_convention);
+
 inline double alpha_to_g(double alpha) { return std::sqrt(4.0 * PEPPER_PI * alpha); }
 
 
