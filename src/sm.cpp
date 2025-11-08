@@ -154,6 +154,7 @@ void sm_properties::configure(const Settings& s)
   const C _g_right = 1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
   const C _g_left_1 = -1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
   const C _g_left_2 = 1.0 / (sqrt(cos2_theta_w) * sqrt(sin2_theta_w)) * _g;
+  const C _g_wff = PEPPER_SQRT1_2 / sqrt(sin2_theta_w) * _g;
 
   set_alpha_em(alpha_QED);
   set_sin2_theta_w(sin2_theta_w);
@@ -162,9 +163,11 @@ void sm_properties::configure(const Settings& s)
   set_g_right(_g_right);
   set_g_left_1(_g_left_1);
   set_g_left_2(_g_left_2);
+  set_g_wff(_g_wff);
   set_stripped_g_right(_g_right / _g);
   set_stripped_g_left_1(_g_left_1 / _g);
   set_stripped_g_left_2(_g_left_2 / _g);
+  set_stripped_g_wff(_g_wff / _g);
   set_mass(W, w_mass);
   set_width(W, w_width);
 }
@@ -238,9 +241,13 @@ Kokkos::View<C*> sm_properties::make_ew_couplings()
   const double sin2_theta_w {0.23155};
   const double cos2_theta_w {1.0 - 0.23155};
 
+  // Neutral EW vertices
   const double g_right {1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * g_em};
   const double g_left_1 {-1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * g_em};
   const double g_left_2 {1.0 / (sqrt(cos2_theta_w) * sqrt(sin2_theta_w)) * g_em};
+
+  // Charged EW vertices
+  const double g_wff {PEPPER_SQRT1_2 / sqrt(sin2_theta_w) * g_em};
 
   h_couplings[0] = alpha_em;
   h_couplings[1] = g_em;
@@ -249,10 +256,12 @@ Kokkos::View<C*> sm_properties::make_ew_couplings()
   h_couplings[4] = g_right;
   h_couplings[5] = g_left_1;
   h_couplings[6] = g_left_2;
+  h_couplings[7] = g_wff;
 
-  h_couplings[7] = g_right / g_em;
-  h_couplings[8] = g_left_1 / g_em;
-  h_couplings[9] = g_left_2 / g_em;
+  h_couplings[8] = g_right / g_em;
+  h_couplings[9] = g_left_1 / g_em;
+  h_couplings[10] = g_left_2 / g_em;
+  h_couplings[11] = g_wff / g_em;
 
   Kokkos::deep_copy(couplings,h_couplings);
   return couplings;
@@ -279,33 +288,22 @@ C sm_properties::hcos2_theta_w() const { return H_EW_COUPLINGS[3]; }
 C sm_properties::hg_right() const { return H_EW_COUPLINGS[4]; }
 C sm_properties::hg_left_1() const { return H_EW_COUPLINGS[5]; }
 C sm_properties::hg_left_2() const { return H_EW_COUPLINGS[6]; }
-double sm_properties::hGF() const { return H_EW_COUPLINGS[10].real(); }
-
-
-Ptcl_num antiparticle(Ptcl_num p) noexcept
-{
-  if (is_boson(p))
-    return p;
-  return -p;
-}
-
-int pdf_id(Ptcl_num p) noexcept
-{
-  if (is_quark(p))
-    return p + 6;
-  if (p == GLUON)
-    return 6;
-  return -1;
-}
 
 std::vector<Ptcl_num> possible_mothers(Ptcl_num j, Ptcl_num k) noexcept
 {
-  if ((j == GLUON && k == Z) || (j == Z && k == GLUON))
+  if ((j == GLUON && is_ew_gauge_boson(k)) ||
+      (is_ew_gauge_boson(j) && k == GLUON))
     return {};
   if (j == GLUON && k == GLUON)
     return {GLUON};
   if ((j == ELECTRON && k == -ELECTRON) || (j == -ELECTRON && k == ELECTRON))
     return {PHOTON, Z};
+  if ((j == ELECTRON && k == -ELECTRON_NEUTRINO)
+      || (j == -ELECTRON_NEUTRINO && k == ELECTRON))
+    return {-W};
+  if ((j == -ELECTRON && k == ELECTRON_NEUTRINO)
+      || (j == ELECTRON_NEUTRINO && k == -ELECTRON))
+    return {W};
   if (j == -k)
     return {GLUON};
   if (j != k) {
@@ -321,6 +319,8 @@ std::vector<Ptcl_num> possible_mothers(Ptcl_num j, Ptcl_num k) noexcept
 
 bool is_antiparticle(Ptcl_num p) noexcept
 {
+  if (p == W)
+    return false;
   if (is_boson(p))
     return true;
   return (p < 0);
@@ -360,6 +360,10 @@ Ptcl_num particle_from_string(const std::string& s)
   switch (s[0]) {
   case 'g':
     return GLUON;
+    break;
+  case 'w':
+    return W;
+    scan_position = 1;
     break;
   case 'z':
     return Z;
@@ -439,10 +443,17 @@ Ptcl_num particle_from_string(const std::string& s)
     switch (s[scan_position]) {
     case '*':
     case 'b':
+      if (p == W) {
+        p = -W;
+        break;
+      }
     case '+':
-      p = antiparticle(p);
+      if (p != W)
+        p = antiparticle(p);
       break;
     case '-':
+      if (p == W)
+        p = -W;
       break;
     default:
       std::cout << "Error parsing modifier '" << s[scan_position] << "'\n";
@@ -481,13 +492,13 @@ std::string string_from_particle(Ptcl_num i)
     s = "e";
     break;
   case ELECTRON_NEUTRINO:
-    s = "nu_e";
+    s = "nue";
     break;
   case MUON_NEUTRINO:
-    s = "nu_mu";
+    s = "numu";
     break;
   case TAU_NEUTRINO:
-    s = "nu_tau";
+    s = "nutau";
     break;
   case MUON:
     s = "mu";

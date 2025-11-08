@@ -95,31 +95,6 @@ void compute_coupling_factor_kernel(const event_data& evt, int i,
 DEFINE_CUDA_KERNEL_NARGS_2(compute_coupling_factor_kernel, const double, g_em,
                            const int, _n_lepton_pairs)
 
-
-template<typename event_data>
-KOKKOS_INLINE_FUNCTION
-void compute_fixed_coupling_factor_kernel(const event_data& evt, int i,
-						 double alphas, double g_em,
-						 int _n_lepton_pairs)
-{
-  // directly taken from Flavour_process::coupling_factor
-  const double g_s {Kokkos::sqrt(4.0 * PEPPER_PI * alphas)};
-  const double fac1 {Kokkos::pow(g_s, 2 * (evt.n_ptcl() - 2 * _n_lepton_pairs) - 4)};
-  const double fac {fac1*Kokkos::pow(g_em, 4 * _n_lepton_pairs)};
-
-  // TODO: remove once LHAPDF is properly debugged
-  if(Kokkos::isnan(fac)||Kokkos::isinf(fac)) {
-    return;
-  }
-  if(evt.w(i) != 0)
-    evt.me2(i) *= fac;
-
-  // TODO: Should add this to device event data
-  // evt.alpha_s(i) = alphas[i];
-}
-DEFINE_CUDA_KERNEL_NARGS_3(compute_fixed_coupling_factor_kernel, double, alphas,
-			   double, g_em, int, _n_lepton_pairs)
-
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION
 void reset_flavour_channel(const event_data& evt, int i)

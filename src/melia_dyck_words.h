@@ -10,9 +10,10 @@
 #ifndef PEPPER_MELIA_DYCK_WORDS_H
 #define PEPPER_MELIA_DYCK_WORDS_H
 
-#include "math.h"
-#include "flavour_process.h"
+#include "flavour_process_spec.h"
 #include <vector>
+
+class Flavour_process;
 
 class Melia_dyck_words {
 
@@ -47,7 +48,8 @@ private:
   void fill_base_to_proc_perm();
   void fill_proc_to_base_perm();
 
-  Flavour_process proc;
+  Flavour_process_spec proc;
+  Flavour_process_spec unmodified_proc;
   std::vector<int> base_to_proc_perm;
   std::vector<int> _proc_to_base_perm;
   std::vector<std::vector<int>> words;

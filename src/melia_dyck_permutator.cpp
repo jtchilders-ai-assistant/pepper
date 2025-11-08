@@ -26,15 +26,9 @@ Melia_dyck_permutator::Melia_dyck_permutator(int n, int k,
     dyck_array.erase(dyck_array.begin());
   }
   gluon_indizes.reserve(n_gluons);
-  quark_indizes.reserve(n_inner_quark_pairs);
-  antiquark_indizes.reserve(n_inner_quark_pairs);
   for (unsigned int i {0}; i < dyck_array.size(); ++i) {
     if (dyck_array[i] == GLUON)
       gluon_indizes.push_back(i);
-    else if (dyck_array[i] > 0)
-      quark_indizes.push_back(i);
-    else
-      antiquark_indizes.push_back(i);
   }
 
   // prepare permutations for quark pairs and gluons
@@ -43,9 +37,26 @@ Melia_dyck_permutator::Melia_dyck_permutator(int n, int k,
   gluon_ordering.resize(n_gluons);
   std::iota(gluon_ordering.begin(), gluon_ordering.end(), 0);
 
+  // find potential SU(2) rotated pair
+  std::map<Ptcl_num, int> identical_flavour_signs;
+  for (Ptcl_num i {DOWN_QUARK}; i < TOP_QUARK + 1; ++i) {
+    identical_flavour_signs[i] = -1;
+  }
+  for (int i {0}; i < k; i++) {
+    auto it1 = std::find(_dyck_array.cbegin(), _dyck_array.cend(), i + 1);
+    auto it2 = std::find(it1 + 1, _dyck_array.cend(), -(i + 1));
+    auto idx1 = std::distance(_dyck_array.cbegin(), it1);
+    auto idx2 = std::distance(_dyck_array.cbegin(), it2);
+    if (_flavour_dyck_array[idx1] != -_flavour_dyck_array[idx2]) {
+      identical_flavour_signs[_flavour_dyck_array[idx1]] = 1;
+      identical_flavour_signs[-_flavour_dyck_array[idx2]] = -1;
+    }
+  }
+
   // collect indizes for identical flavours
   for (unsigned int i {0}; i < _flavour_dyck_array.size(); ++i) {
-    if (_flavour_dyck_array[i] < 0)
+    if ((_flavour_dyck_array[i] < 0)
+        ^ (identical_flavour_signs[std::abs(_flavour_dyck_array[i])] > 0))
       identical_antiquark_indizes[_flavour_dyck_array[i]].push_back(i);
   }
 

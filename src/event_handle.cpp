@@ -50,7 +50,8 @@ Event_handle::Event_handle(const Process& proc_group,
   h.n_ptcl = proc_group.n_ptcl();
   h.n_perm = proc_group.max_n_perm_qcd();
 
-  detail::configure_internal_state_count(h, proc_group.n_lepton_pairs());
+  detail::configure_internal_state_count(
+      h, proc_group.n_lepton_antilepton_pairs());
   h.n_external_states = h.n_ptcl;
 
   detail::configure_helicity_state_counts(h, hel_settings.treatment);
@@ -311,21 +312,6 @@ void Event_handle::multiply_weights_by_phase_space_weights_and_me2()
   Kokkos::parallel_for(
       __func__, device.w.extent(0), KOKKOS_LAMBDA(const int& evt_idx) {
         devdata.w(evt_idx) *= devdata.ps_w(evt_idx) * devdata.me2(evt_idx);
-      });
-}
-
-void Event_handle::reset_momenta()
-{
-  const auto& devdata = device;
-  const auto& n_ptcl = h.n_ptcl;
-  Kokkos::parallel_for(
-      __func__, device.w.extent(0), KOKKOS_LAMBDA(const int& evt_idx) {
-        for (int ptcl {0}; ptcl < n_ptcl; ++ptcl) {
-          devdata.px(evt_idx, ptcl) = 0.0;
-          devdata.py(evt_idx, ptcl) = 0.0;
-          devdata.pz(evt_idx, ptcl) = 0.0;
-          devdata.e(evt_idx, ptcl) = 0.0;
-        }
       });
 }
 

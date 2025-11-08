@@ -32,11 +32,11 @@ public:
   {
     return get(get_index_for_qcd_permutation_group(qcd_perm_idx), inner_idx);
   }
-  int get_final() const
+  int get_final(int perm_idx) const
   {
     // With our conventions, the index of the "final" current is not affected
     // by permutations.
-    return get(0, 0);
+    return get(perm_idx, 0);
   }
   double sign(int perm_idx) const { return signs[perm_idx]; }
   const std::vector<int>& get() const { return permutations; }

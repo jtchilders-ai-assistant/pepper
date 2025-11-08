@@ -47,8 +47,8 @@ Process::Process(Settings& s)
     trim(spec);
     bool is_partonic_spec {false};
     if (contains_path_separator(spec) || contains_extension_separator(spec)) {
-      // slashes and file extensions are now allowed in a partonic process
-      // specification, treat this as a process *file*
+      // Path separators and file extensions are not allowed
+      // in a partonic process specification. Treat this as a process *file*.
       is_partonic_spec = false;
     }
     else if (contains_flavour_in_out_separator(spec)) {
@@ -92,16 +92,40 @@ Process::Process(Settings& s)
 
   // validate (and potentially adjust) settings for the constructed process
   const auto& smprops = sm_properties::getInstance();
-  if (procs[0].n_lepton_pairs() > 0 && smprops.hactive_particle(Z) &&
-      (s.helicity_settings.summing_options &
-       Helicity_summing_option::parity_symmetric)) {
-    WARN_ONCE(
-        "Parity symmetric helicity summation (`-O p` or "
-        "`--helicity-summing-options parity_symmetric`) can not be used for "
-        "processes that involve EW interactions such as \"", procs[0], "\", "
-        "and will thus be ignored.");
-    s.helicity_settings.summing_options ^=
-        Helicity_summing_option::parity_symmetric;
+  if (s.helicity_settings.parity_symmetric_summing()) {
+    if (procs[0].n_lepton_neutrino_pairs() > 0 ||
+        (procs[0].n_lepton_antilepton_pairs() > 0 &&
+         smprops.hactive_particle(Z))) {
+      WARN_ONCE(
+          "Parity symmetric helicity summation "
+          "(enabled by `p` in `helicity_summing_options`) can not be used "
+          "for processes that involve EW interactions such as ",
+          '"', procs[0], '"', ", and will thus be ignored.");
+      s.helicity_settings.summing_options ^=
+          Helicity_summing_option::parity_symmetric;
+    }
+  }
+  if (s.helicity_settings.cached_summing()) {
+    for (int p {0}; p < _n_procs; ++p) {
+      int final_idx {-1};
+      for (int perm_idx {0}; perm_idx < perms[p].n(); ++perm_idx) {
+        const int final_idx_p {perms[p].get_final(perm_idx)};
+        if (final_idx == -1) {
+          final_idx = final_idx_p;
+        }
+        else if (final_idx_p != final_idx) {
+          WARN_ONCE(
+              "Cached helicity summation "
+              "(enabled by `c` in `helicity_summing_options`) can not be used "
+              "for certain W production processes such as ",
+              '"', procs[p], '"', ", and will thus be ignored.");
+          s.helicity_settings.summing_options ^=
+              Helicity_summing_option::cached;
+          goto done;
+        }
+      }
+    }
+done:;
   }
 
   if (_n_procs < 2)
@@ -129,7 +153,7 @@ Process::Process(Settings& s)
           file >> enabled;
           helicities_masks[p].set_enabled(i, enabled);
         }
-        VERBOSE("-> ", procs[p].uid(),
+        VERBOSE(" -> ", procs[p].uid(),
                 ": #active helicities = ", helicities_masks[p].n_enabled());
       }
       initialise_helicity_selection_weights();
@@ -139,7 +163,7 @@ Process::Process(Settings& s)
   if (should_optimise_active_helicities) {
     if (s.helicity_settings.cached_summing()) {
       for (int p {0}; p < _n_procs; ++p) {
-        const int final_idx {perms[p].get_final()};
+        const int final_idx {perms[p].get_final(0)};
         // Disable all helicities with "-" at this position, because the
         // corresponding amplitudes are calculated along with the corresponding "+"
         // configuration at that index for cached summing, by re-using the (n -
@@ -154,7 +178,7 @@ Process::Process(Settings& s)
     }
     if (s.helicity_settings.parity_symmetric_summing()) {
       for (int p {0}; p < _n_procs; ++p) {
-        const int final_idx {perms[p].get_final()};
+        const int final_idx {perms[p].get_final(0)};
         int idx {0};
         // Do not use the same index as for cached summing, such that both
         // optimisations can be combined.
@@ -270,8 +294,9 @@ void Process::add_processes_from_file_spec(const Settings& s, std::string spec)
 {
   // we allow the user to specify OL-like process specs, e.g. ppzjjj for "p p ->
   // Z j j j", translate this into our shorter filename convention, e.g. z3j.csv
-  const std::vector<std::vector<std::string>> replacement_rules {{"ee", "z"},
-                                                                 {"Z", "z"}};
+  const std::vector<std::vector<std::string>> replacement_rules {
+      {"ee", "z"},   {"Z", "z"},    {"e+v", "w+"}, {"e-v", "w-"},
+      {"e+n", "w+"}, {"e-n", "w-"}, {"W", "w"}};
 
   if (begins_with(spec, "pp")) {
     for (const auto& rule : replacement_rules) {

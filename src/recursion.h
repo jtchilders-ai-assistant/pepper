@@ -34,7 +34,7 @@ public:
   void reset_matrix_elements(Event_handle&, const Helicity_configurations&,
                              int qcd_perm_idx) const;
   void update_matrix_elements(Event_handle&, const Helicity_configurations&,
-                              const Permutations&, int qcd_perm_idx) const;
+                              const Permutations&, int perm_idx, int qcd_perm_idx) const;
 
   void reset_diagnostics() const
   {

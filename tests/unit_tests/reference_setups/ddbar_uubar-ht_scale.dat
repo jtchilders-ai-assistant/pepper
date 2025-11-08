@@ -25,6 +25,8 @@
   # use the H_T scale and sum over colours, disable PDF for incoming particles
   SCALES VAR{H_T2};
   COLOUR_SCHEME 1
+  # NOTE: When adding more final-state particles,
+  # one might need to increase the center-of-mass energy.
   BEAM_1 1 45.59; BEAM_2 -1 45.59;
 
   # use LHAPDF to evaluate alpha_s
@@ -44,8 +46,18 @@
 
   # generate a single weighted event and use enough verbosity to show the
   # "MEweight" and the momenta, that are both needed to set up a unit test in
-  # Pepper; note that you might need to increase the precision of the MEweight
-  # print in Sherpa to 8 or more digits
+  # Pepper. Note that you might need to increase the precision of the MEweight
+  # print in Sherpa to 8 or more digits, as by applying the following patch:
+  # tests/unit_tests/reference_setups/ddbar_uubar-ht_scale.patch
+  # After generating a single point, the `p_lab[*] = Vec4D(*,*,*,*);` lines
+  # in the output can be copied to a file `point.dat`
+  # (and to Pepper's unit tests; note, however, that the Pepper unit tests
+  # use the all-outgoing notation, while the Sherpa output uses
+  # physical (mixed ingoing/outgoing) notation, so one needs
+  # to flip the minus signs of the momenta output by Sherpa.)
+  # A `points.dat` file can be subsequently be read in by further Sherpa runs
+  # using PS_PT_FILE=point.dat, which then simply outputs
+  # the required |ME|^2  reference value.
   EVENT_GENERATION_MODE Weighted;
   EVENTS 1;
   EVT_OUTPUT 8;

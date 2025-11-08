@@ -18,6 +18,8 @@ DOCTEST_TEST_CASE("generate from process file")
   DOCTEST_CHECK_EQ(proc.uid(), "z0j");
   DOCTEST_CHECK_EQ(proc.n_ptcl(), 4);
   DOCTEST_CHECK_EQ(proc.n_lepton_pairs(), 1);
+  DOCTEST_CHECK_EQ(proc.n_lepton_antilepton_pairs(), 1);
+  DOCTEST_CHECK_EQ(proc.n_lepton_neutrino_pairs(), 0);
   DOCTEST_CHECK_EQ(proc.max_n_perm(), 1);
   DOCTEST_CHECK_EQ(proc.max_n_perm_qcd(), 1);
   DOCTEST_CHECK_EQ(proc.max_n_active_helicities(), 16);
@@ -34,6 +36,8 @@ DOCTEST_TEST_CASE("generate from process file (one additional jet)")
   DOCTEST_CHECK_EQ(proc.uid(), "z1j");
   DOCTEST_CHECK_EQ(proc.n_ptcl(), 5);
   DOCTEST_CHECK_EQ(proc.n_lepton_pairs(), 1);
+  DOCTEST_CHECK_EQ(proc.n_lepton_antilepton_pairs(), 1);
+  DOCTEST_CHECK_EQ(proc.n_lepton_neutrino_pairs(), 0);
   DOCTEST_CHECK_EQ(proc.max_n_perm(), 2);
   DOCTEST_CHECK_EQ(proc.max_n_perm_qcd(), 1);
   DOCTEST_CHECK_EQ(proc.max_n_active_helicities(), 32);

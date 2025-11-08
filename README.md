@@ -17,10 +17,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 Pepper
 (**P**ortable **E**ngine for the **P**roduction of **P**arton-level **E**vent **R**ecords)
-is an efficent parton-level event generator
-to simulate high-energy physics at colliders such as the LHC.
-It is scalable from a laptop
-to a Leadership Class HPC Facility.
+is an efficient parton-level event generator to simulate high-energy physics
+at colliders such as the Large Hadron Collider (LHC).
+It is scalable from a laptop to large High Performance Computing (HPC) clusters.
 
 This README covers basic installation instructions,
 as well as information about Pepper's copyright and third-party components.
@@ -35,7 +34,7 @@ Please have a look at our [contributor's guide](CONTRIBUTING.md).
 
 # Installation
 
-As of version 1.0.0, Pepper releases come in two variants:
+From version 1.0.0 to version 1.5.0, Pepper has been released in two variants:
 1. A variant written in C++ and optionally enabled Nvidia CUDA,
    which supports running on CPU and Nvidia GPU hardware.
    Note that this variant might be removed in later releases.
@@ -51,10 +50,13 @@ As of version 1.0.0, Pepper releases come in two variants:
    the steps below are written for the non-Kokkos variant.
    Please contact us if you need help.
 
+From version 1.6.0 onward, the first variant has been retired,
+and only the second, Kokkos-based, variant is further developed.
+
 Both variants support parallel execution using MPI
 (Message Passing Interface).
 
-Configuring the project requires `CMake` v3.17.0,
+Configuring the project requires `CMake` v3.19.0,
 `git` and a compiler supporting C++17.
 
 To configure:
@@ -117,7 +119,7 @@ while `HEPMC3_ROOT` is incorrect and will have no effect.
 Detailed compilation instructions can be found in the manual:
 * [Getting started (main Kokkos version)](docs/manual/tutorials/getting_started-kokkos.md)
   [HTML version](https://spice-mc.gitlab.io/pepper/tutorials/getting_started-kokkos.html)
-* [Getting started (native version)](docs/manual/tutorials/getting_started-native.md)
+* [Getting started (old native version)](docs/manual/tutorials/getting_started-native.md)
   [HTML version](https://spice-mc.gitlab.io/pepper/tutorials/getting_started-native.html)
 
 # Copyright
@@ -131,10 +133,10 @@ version.
 
 This program is distributed in the hope that it will be useful, but WITHOUT ANY
 WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
-PARTICULAR PURPOSE.  See the GNU General Public License for more details.
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License along with
-this program.  If not, see [GNU licenses](https://www.gnu.org/licenses/).
+this program. If not, see [GNU licenses](https://www.gnu.org/licenses/).
 
 # Third party components
 

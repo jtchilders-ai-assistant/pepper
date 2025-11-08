@@ -48,18 +48,23 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
   std::array<std::ifstream, 2> ifstreams;
   if (Mpi::is_main_rank())
   {
+    VERBOSE("Will read or generate color factors ...");
     for (int i {0}; i < 2; i++) {
+
+      VERBOSE(" -> Try reading color factors for ", flav_proc.qcd_only_uid(), " ...");
 
       // try to read the respective colour file ...
       ifstreams[i].open(paths[i]);
       if (ifstreams[i].is_open())
         // ... if it exists we are done and continue with the next
+        VERBOSE(" -> Successfully read ", paths[i]);
         continue;
 
       if (i == 0 && s.dummy_colour_factors_allowed) {
         // There is no (full) colour factor file, but we are allowed to fall
         // back on using dummy factors.
         status = 1;
+        VERBOSE(" -> Not found. Falling back to using dummy color factors");
         break;
       }
 
@@ -67,9 +72,8 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
       // thus we will need to generate the file in the following.
 
       static const std::array<std::string, 2> label {"colour", "leading colour"};
-      VERBOSE("");
-      STATUS("Generate " + label[i] + " matrix file for " + flav_proc.uid() +
-             " using FORM ...");
+      VERBOSE(" -> Not found. Generating " + label[i] + " matrix file for " +
+              flav_proc.uid() + " using FORM ...");
 
       // remember where we are, then change to our temporary directory
       const auto cwd {fs::current_path()};
@@ -84,7 +88,7 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
       // run FORM; using "-F" ensures that all output is piped to a log file
       const int stat {std::system(("form -F " + basenames[i] + ".frm").c_str())};
       if (WIFEXITED(stat) && WEXITSTATUS(stat) != 0) {
-        ERROR("The call to FORM exited with status \"", WEXITSTATUS(stat), "\".");
+        ERROR("A call to FORM exited with status \"", WEXITSTATUS(stat), "\".");
         status = 2;
         break;
       }
@@ -105,7 +109,7 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
       ifstreams[i].open(paths[i]);
       assert(ifstreams[i].is_open());
 
-      VERBOSE("Done");
+      VERBOSE(" -> Successfully generated ", paths[i]);
     }
   }
 

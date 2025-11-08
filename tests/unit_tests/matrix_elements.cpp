@@ -47,6 +47,12 @@ Settings me_settings()
   s.sm_params.active_particles[Z] = true;
   s.sm_params.ew_scheme = Electroweak_scheme::none;
   s.sm_params.alpha_em = 1.0 / 128.802223295;
+  s.sm_params.masses[TOP_QUARK] = 173.21;
+  s.sm_params.masses[Z] = 91.1876;
+  s.sm_params.masses[W] = 80.379;
+  s.sm_params.decay_widths[TOP_QUARK] = 0.0;
+  s.sm_params.decay_widths[Z] = 2.4952;
+  s.sm_params.decay_widths[W] = 2.085;
   return s;
 }
 
@@ -231,6 +237,8 @@ void check_points(
                             proc_results_pair.first);
     }
   }
+  // Reset
+  sm_properties::getInstance().configure(me_settings());
 }
 
 DOCTEST_TEST_CASE("Single massless QCD-only events")
@@ -394,9 +402,12 @@ DOCTEST_TEST_CASE("Single massive QCD-only events")
   print_footer();
 }
 
-DOCTEST_TEST_CASE("Single massless single lepton-pair events (photon only)")
+DOCTEST_TEST_CASE(
+    "Single massless lepton-antilepton pair production events (photon only)")
 {
-  print_header("2->n processes incl. a single lepton pair attached via photon");
+  print_header(
+      "2->n processes including a single lepton-antilepton pair "
+      "attached via a photon only");
 
   Settings _s {me_settings()};
   _s.sm_params.active_particles[Z] = false;
@@ -444,9 +455,10 @@ DOCTEST_TEST_CASE("Single massless single lepton-pair events (photon only)")
   print_footer();
 }
 
-DOCTEST_TEST_CASE("Single massless single lepton-pair events")
+DOCTEST_TEST_CASE("Single massless lepton-antilepton pair production events")
 {
-  print_header("2->n processes incl. a single lepton pair attached via photon/Z");
+  print_header("2->n processes including a single lepton-antilepton pair "
+               "attached via photon/Z");
 
   const std::vector<std::vector<Vec4>> _phase_space_points_n4 {
       phase_space_points_n4[1]};
@@ -493,7 +505,7 @@ DOCTEST_TEST_CASE("Single massless single lepton-pair events")
 #if LHAPDF_FOUND
 DOCTEST_TEST_CASE("Single massless QCD-only events (H_T scale)")
 {
-  print_header("Massless 2->n QCD processes (H_T scale)");
+  print_header("2->n QCD processes (H_T scale)");
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n4 {
       {"d db -> u ub", {0.669624114668463832}},
@@ -506,3 +518,121 @@ DOCTEST_TEST_CASE("Single massless QCD-only events (H_T scale)")
   print_footer();
 }
 #endif
+
+#if LHAPDF_FOUND
+DOCTEST_TEST_CASE(
+    "Single massless lepton-antineutrino pair production events (H_T scale)")
+{
+  print_header(
+      "2->n processes including a single lepton-antineutrino pair (H_T scale)");
+
+  Settings s {me_settings()};
+  s.scale2_spec = "H_Tp^2/2";
+  s.fixed_alpha_s = -1;
+  s.sm_params.alpha_em = 1.0 / 128.802027533910376;
+  s.sm_params.masses[Z] = 91.199997;
+  s.sm_params.masses[W] = 80.385;
+  s.sm_params.decay_widths[Z] = 2.4952;
+  s.sm_params.decay_widths[W] = 2.085;
+
+  const std::map<std::string, std::vector<double>> me2_results_comix_n4 {
+      {"d ub -> e- nueb", {18.38421365620512}},
+      {"u db -> e+ nue", {0.1608957951721152}},
+  };
+  check_points(phase_space_points_n4_w_ht_scale, me2_results_comix_n4, s);
+
+  const std::map<std::string, std::vector<double>> me2_results_comix_n5 {
+      {"d ub -> e- nueb g", {1.149325699291427e-05, 1.717780036476193e-05}},
+      {"u db -> e+ nue g", {4.475570468361449e-06, 9.784384942006194e-07}},
+  };
+  check_points(phase_space_points_n5_w_ht_scale, me2_results_comix_n5, s);
+
+  const std::map<std::string, std::vector<double>> me2_results_comix_n6 {
+      {"d ub -> e- nueb s sb", {1.297603336700104e-09, 1.207920149662294e-09}},
+      {"u db -> e+ nue s sb", {1.276828332278472e-09, 1.187814055522799e-09}},
+      {"d ub -> e- nueb g g ", {3.103209558993107e-09, 6.093305465004167e-09}},
+      {"u db -> e+ nue  g g ", {3.070940064232264e-09, 4.718588006668044e-09}},
+      {"d ub -> e- nueb d db", {1.176123174832229e-08, 2.070809623611393e-09}},
+      {"u db -> e+ nue  u ub", {1.048529872331289e-08, 1.94746173052797e-09}},
+      {"d ub -> e- nueb u ub", {4.009458657405599e-09, 4.347862285338987e-09}},
+      {"u db -> e+ nue  d db", {3.910670481601706e-09, 5.095264999046716e-09}},
+  };
+  check_points(phase_space_points_n6_w_ht_scale, me2_results_comix_n6, s);
+
+  // We use a higher center-of-mass energy for the higher-multiplicity processes,
+  // to have enough energy to satisfy the standard phase-space cuts.
+  s.e_cms = 1000;
+
+  const std::map<std::string, std::vector<double>> me2_results_comix_n7 {
+      {"u db -> e+ nue  g s sb ", {5.11354835352526389e-11, 1.259412697789013e-10}},
+      {"d ub -> e- nueb g s sb ", {2.45201449785044e-11, 1.015775728959267e-10}},
+      {"d ub -> e- nueb g g g  ", {5.432775753895411e-10, 8.048834515847526e-10}},
+      {"u db -> e+ nue  g g g  ", {1.216478522681331e-09, 1.118140817529554e-09}},
+      {"d ub -> e- nueb g u ub ", {5.891704513940007e-11, 4.076848271876483e-10}},
+      {"d ub -> e- nueb g d db ", {6.602211929779556e-11, 2.746073684567182e-10}},
+      {"u db -> e+ nue  g u ub ", {1.818346918752246e-10, 3.721144540947613e-10}},
+      {"u db -> e+ nue  g d db ", {6.15910735813613e-11, 4.165180441737011e-10}},
+  };
+  check_points(phase_space_points_n7_w_ht_scale, me2_results_comix_n7, s);
+
+  const std::map<std::string, std::vector<double>> me2_results_comix_n8 {
+      // Repeat previous 2->5 processes, adding an additional gluon in the final state
+      {"u db -> e+ nue  g g s sb ", {1.053873154298855e-13, 5.980586089337448e-13}},
+      {"d ub -> e- nueb g g s sb ", {1.041590311569038e-13, 1.164256109456959e-12}},
+      {"d ub -> e- nueb g g g g  ", {3.913068932563893e-13, 1.416928731235581e-12}},
+      {"u db -> e+ nue  g g g g  ", {4.456618462001014e-13, 5.187582053098492e-13}},
+      {"d ub -> e- nueb g g u ub ", {2.288277963353991e-13, 1.805977908011681e-12}},
+      {"d ub -> e- nueb g g d db ", {1.076771637599222e-13, 3.873995479750977e-12}},
+      {"u db -> e+ nue  g g u ub ", {1.089605275808174e-13, 3.694441603315068e-12}},
+      {"u db -> e+ nue  g g d db ", {1.980609364075059e-13, 8.659771650591825e-13}},
+
+      // above processes with g g -> d db
+      {"d ub -> e- nueb d s db sb", {3.200472072791287e-16, 2.149997471161975e-16}},
+      {"u db -> e+ nue d s db sb ", {1.224079352937564e-13, 1.455328057406445e-16}},
+      {"d ub -> e- nueb d u db ub", {9.052697850939403e-14, 3.164917507524865e-16}},
+      {"d ub -> e- nueb d d db db", {1.091250691361378e-15, 1.710281338111107e-16}},
+      {"u db -> e+ nue d u db ub ", {6.282198631471581e-13, 2.562686919016197e-16}},
+      {"u db -> e+ nue d d db db ", {1.300283237553931e-13, 1.12913424668685e-16}},
+
+      // above processes with g g -> u ub
+      {"d ub -> e- nueb u s ub sb", {2.175201068063596e-13, 2.577060635286655e-16}},
+      {"u db -> e+ nue u s ub sb ", {2.80116019295254e-16, 2.545236134077802e-16}},
+      {"d ub -> e- nueb u u ub ub", {1.639520695660316e-13, 1.998821947775507e-16}},
+      {"u db -> e+ nue u u ub ub ", {1.064296738235899e-15, 2.247703570005246e-16}},
+
+      // above processes with g g -> s sb
+      {"d ub -> e- nueb s s sb sb", {1.18677786461225e-16, 9.668440913536747e-17}},
+      {"u db -> e+ nue s s sb sb ", {1.115154188042747e-16, 7.838646716798291e-17}},
+  };
+  check_points(phase_space_points_n8_w_ht_scale, me2_results_comix_n8, s);
+
+  print_footer();
+}
+#endif
+
+DOCTEST_TEST_CASE("Single massless lepton-antineutrino pair production events")
+{
+  // This test demonstrates how to repeat a unit test as implemented
+  // in the pathfinder prototype, BlockGen. This works demonstrably
+  // when comparing against BlockGen's master branch
+  // @ `df3d483a3dc961972835285137ac9b6fd312bc25`.
+
+  print_header("2->n W production processes");
+
+  Settings s {me_settings()};
+  s.scale2_spec = "m_Z^2";
+  s.fixed_alpha_s = 0.118;
+  s.sm_params.alpha_em = 0.00776384113890384378;
+  s.sm_params.masses[Z] = 91.1876;;
+  s.sm_params.masses[W] = 80.385;
+  s.sm_params.decay_widths[Z] = 2.4952;
+  s.sm_params.decay_widths[W] = 2.085;
+  s.helicity_settings.summing_options = Helicity_summing_option::simple;
+
+  const std::map<std::string, std::vector<double>> me2_results_comix_n8 {
+      {"u db -> e+ nue  g g s sb ", {1.59709914468341e-23}},
+  };
+  check_points(phase_space_points_n8_blockgen, me2_results_comix_n8, s);
+
+  print_footer();
+}

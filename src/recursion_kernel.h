@@ -204,14 +204,15 @@ KOKKOS_INLINE_FUNCTION void evaluate_ggg_vertex_kernel(const event_data& evt, in
   evt.internal_ptcl(block, i3, _GLUON);
 }
 
-template<typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_fzf_vertex_kernel(const event_data& evt, int i, int i1,
-                                       int i2, int i3, Ptcl_num p, C coupling)
+template <typename event_data>
+KOKKOS_INLINE_FUNCTION void
+evaluate_fvf_vertex_kernel(const event_data& evt, int i, int i1, int i2, int i3,
+                           Ptcl_num p, C coupling)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
   const Helicity h {evt.internal_helicity(block, i1)};
 
-  // Obtain fermion spinor s and Z-boson 4-vector j
+  // Obtain fermion spinor `s` and vector-boson 4-vector `j`
   const C s0 {evt.internal_c0(i, i1)};
   const C s1 {evt.internal_c1(i, i1)};
   CVec4 j {evt.internal_c(i, i2)};
@@ -341,9 +342,10 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_qgq_vertex_kernel(const event_data&
   evt.internal_ptcl(block, i3, p);
 }
 
-template<typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_ffz_vertex_kernel(const event_data& evt, int i, int i1,
-                                       int i2, int i3, C coupling)
+template <typename event_data>
+KOKKOS_INLINE_FUNCTION void evaluate_ffv_vertex_kernel(const event_data& evt,
+                                                       int i, int i1, int i2,
+                                                       int i3, C coupling)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
   const Helicity h1 {evt.internal_helicity(block, i1)};
@@ -708,7 +710,26 @@ KOKKOS_INLINE_FUNCTION void evaluate_fzf_vertex(const event_data& evt, int i,
     coupling = C(0, 1) * (p_charge * smprops.stripped_g_left_1() +
                           weak_isospin * smprops.stripped_g_left_2());
   }
-  evaluate_fzf_vertex_kernel(evt, i, i1, i2, i3, p, coupling);
+  evaluate_fvf_vertex_kernel(evt, i, i1, i2, i3, p, coupling);
+}
+
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void evaluate_fwf_vertex(const event_data& evt, int i,
+                                              int i1, int i2, int i3,
+                                              Ptcl_num p,
+                                              const sm_properties& smprops)
+{
+  const int block {i / HELICITY_BLOCK_SIZE};
+  const Helicity hel {evt.internal_helicity(block, i1)};
+  if ((p > 0) ^ (hel == Helicity::minus)) {
+    // right-handed current
+    return;
+  }
+  // left-handed current
+  const C coupling {C(0, 1) * smprops.stripped_g_wff()};
+
+  evaluate_fvf_vertex_kernel(evt, i, i1, i2, i3, p, coupling);
+  evt.internal_ptcl(block, i3, su2_partner(p));
 }
 
 template<typename event_data>
@@ -721,7 +742,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_fvf_vertex(const event_data& evt, int i, in
   // an artifact of colour ordering.
   C coupling {0.0, 1.0};
   bool should_swap {false};
-    if (p2 == GLUON) {
+  if (p2 == GLUON) {
     if (p1 > 0)
       coupling *= -1.0;
   }
@@ -730,7 +751,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_fvf_vertex(const event_data& evt, int i, in
     if (p2 < 0)
       coupling *= -1.0;
   }
-  else if (is_neutral_gauge_boson(p1)) {
+  else if (is_neutral_ew_gauge_boson(p1) || is_charged_ew_gauge_boson(p1)) {
     should_swap = true;
   }
   if (should_swap) {
@@ -740,7 +761,8 @@ KOKKOS_INLINE_FUNCTION void evaluate_fvf_vertex(const event_data& evt, int i, in
   }
   if (p2 == PHOTON_AND_Z) {
     // TODO: Extend to massive fermions. This is trivial for the photon vertex,
-    // but we are missing an implementation for the Z vertex.
+    // but we are missing an implementation for the Z-boson vertex.
+    // The same is true for the W-boson vertex.
 
     // First treat the Z, as usual.
     evaluate_fzf_vertex(evt, i, i1, i2, i3, p1, smprops);
@@ -755,6 +777,9 @@ KOKKOS_INLINE_FUNCTION void evaluate_fvf_vertex(const event_data& evt, int i, in
   }
   else if (p2 == Z) {
     evaluate_fzf_vertex(evt, i, i1, i2, i3, p1, smprops);
+  }
+  else if (std::abs(p2) == W) {
+    evaluate_fwf_vertex(evt, i, i1, i2, i3, p1, smprops);
   }
   else {
     if (p2 == PHOTON) {
@@ -800,7 +825,26 @@ KOKKOS_INLINE_FUNCTION void evaluate_ffz_vertex(const event_data& evt, int i,
                       weak_isospin * smprops.stripped_g_left_2());
   }
 
-  evaluate_ffz_vertex_kernel(evt, i, i1, i2, i3, coupling);
+  evaluate_ffv_vertex_kernel(evt, i, i1, i2, i3, coupling);
+}
+
+template <typename event_data>
+KOKKOS_INLINE_FUNCTION void evaluate_ffw_vertex(const event_data& evt, int i,
+                                                int i1, int i2, int i3,
+                                                const sm_properties& smprops)
+{ 
+  const int block {i / HELICITY_BLOCK_SIZE};
+  const Helicity h1 {evt.internal_helicity(block, i1)};
+  const Helicity h2 {evt.internal_helicity(block, i2)};
+  if (h1 == h2 || h1 == Helicity::plus) {
+    constexpr Ptcl_num d_NO_PTCL {NO_PTCL};
+    evt.internal_ptcl(block, i3, d_NO_PTCL);
+    return;
+  }
+
+  const double charge {1};
+  C coupling {-1.0 * charge * smprops.stripped_g_wff()};
+  evaluate_ffv_vertex_kernel(evt, i, i1, i2, i3, coupling);
 }
 
 template<typename event_data>
@@ -808,26 +852,38 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_ffv_vertex(const event_data& evt,
                                                        int i, int i1, int i2,
                                                        int i3, Ptcl_num p3)
 {
-  constexpr auto _NO_PTCL = NO_PTCL;
+  constexpr Ptcl_num d_NO_PTCL {NO_PTCL};
   const int block {i / HELICITY_BLOCK_SIZE};
   const Helicity h1 {evt.internal_helicity(block, i1)};
   const Helicity h2 {evt.internal_helicity(block, i2)};
   if (h1 == h2) {
-    evt.internal_ptcl(block, i3, _NO_PTCL);
+    evt.internal_ptcl(block, i3, d_NO_PTCL);
     return;
   }
   evaluate_massless_ffv_vertex_kernel(evt, i, i1, i2, i3, p3);
 }
 
-template<typename event_data>
+template <typename event_data>
 KOKKOS_INLINE_FUNCTION void
 evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
-                    Ptcl_num p, Ptcl_num active_neutral_gauge_boson,
+                    Ptcl_num p1, Ptcl_num p2,
+                    Ptcl_num active_neutral_gauge_boson,
                     const sm_properties& smprops)
 {
-  Ptcl_num p3 {is_quark(p) ? GLUON : active_neutral_gauge_boson};
-  constexpr auto _PHOTON_AND_Z = PHOTON_AND_Z;
-  if (p3 == _PHOTON_AND_Z) {
+  constexpr Ptcl_num d_NO_PTCL {NO_PTCL};
+  constexpr Ptcl_num d_PHOTON_AND_Z {PHOTON_AND_Z};
+  constexpr Ptcl_num d_Z {Z};
+  constexpr Ptcl_num d_W {W};
+
+  Ptcl_num p3 {d_NO_PTCL};
+  if (is_quark(p1))
+    p3 = GLUON;
+  else if (is_neutrino(p1) || is_neutrino(p2))
+    p3 = W;
+  else
+    p3 = active_neutral_gauge_boson;
+
+  if (p3 == d_PHOTON_AND_Z) {
     // We use the standard i3 current to evaluate the Z vertex; the Z propagator
     // will be added as usual after calculating all vertices.
     const int block {i / HELICITY_BLOCK_SIZE};
@@ -835,7 +891,7 @@ evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
     const Helicity h2 {evt.internal_helicity(block, i2)};
     if (h1 != h2) {
       evaluate_ffz_vertex(evt, i, i1, i2, i3, smprops);
-      evt.internal_ptcl(block, i3, _PHOTON_AND_Z);
+      evt.internal_ptcl(block, i3, d_PHOTON_AND_Z);
 
       // We use the auxiliary i3prime current to evaluate the photon vertex; as
       // this auxiliary storage is outside the normal recursion, we have to add
@@ -846,11 +902,10 @@ evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
       evaluate_massless_ffv_vertex(evt, i, i1, i2, i3prime, PHOTON);
       evaluate_massless_boson_propagator_kernel(evt, i, i3, i3prime);
     } else {
-      constexpr auto _NO_PTCL = NO_PTCL;
-      evt.internal_ptcl(block, i3, _NO_PTCL);
+      evt.internal_ptcl(block, i3, d_NO_PTCL);
     }
   }
-  else if (p3 == Z) {
+  else if (p3 == d_Z) {
     evaluate_ffz_vertex(evt, i, i1, i2, i3, smprops);
 
     // We break the logic here and set the particle type here instead of in the
@@ -859,13 +914,18 @@ evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
     // particle to PHOTON_AND_Z. For more details cf:
     //   https://gitlab.com/spice-mc/pepper/-/issues/24
     // or the corresponding MR.
-    constexpr auto _Z = Z;
     const int block {i / HELICITY_BLOCK_SIZE};
-    evt.internal_ptcl(block, i3, _Z);
+    evt.internal_ptcl(block, i3, d_Z);
 
   }
+  else if (p3 == d_W) {
+    evaluate_ffw_vertex(evt, i, i1, i2, i3, smprops);
+    const int block {i / HELICITY_BLOCK_SIZE};
+    const double charge {smprops.charge(p1) + smprops.charge(p2)};
+    evt.internal_ptcl(block, i3, (charge > 0.0) ? d_W : -d_W);
+  }
   else {
-    const double m {smprops.mass(p)};
+    const double m {smprops.mass(p1)};
     if (m == 0.0) {
       evaluate_massless_ffv_vertex(evt, i, i1, i2, i3, p3);
     }
@@ -888,12 +948,16 @@ KOKKOS_INLINE_FUNCTION void evaluate_3_vertex(const event_data& evt, int i, int 
     evaluate_ggg_vertex_kernel(evt, i, i1, i2, i3);
   }
   else if ((p1 == GLUON && is_quark(p2)) || (p2 == GLUON && is_quark(p1)) ||
-           (is_neutral_gauge_boson(p1) && is_fermion(p2)) ||
-           (is_neutral_gauge_boson(p2) && is_fermion(p1))) {
+           (is_neutral_ew_gauge_boson(p1) && is_fermion(p2)) ||
+           (is_neutral_ew_gauge_boson(p2) && is_fermion(p1)) ||
+           (((std::abs(p2) == W && is_fermion(p1)) ||
+             (std::abs(p1) == W && is_fermion(p2))) &&
+            ((smprops.charge(p1) < 0) ^ (smprops.charge(p2) < 0)))) {
     evaluate_fvf_vertex(evt, i, i1, i2, i3, p1, p2, smprops);
   }
-  else if (p1 > 0 && p1 == -p2) {
-    evaluate_ffv_vertex(evt, i, i1, i2, i3, p1, active_neutral_gauge_boson, smprops);
+  else if ((p1 > 0 && p1 == -p2) || (is_lepton(p1) && su2_partner(p1) == antiparticle(p2))) {
+    evaluate_ffv_vertex(evt, i, i1, i2, i3, p1, p2, active_neutral_gauge_boson,
+                        smprops);
   }
 }
 

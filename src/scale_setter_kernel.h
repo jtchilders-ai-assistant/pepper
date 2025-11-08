@@ -29,14 +29,14 @@ KOKKOS_INLINE_FUNCTION void htp2_scale_setter_kernel(const event_data& evt, int 
   if (evt.w(i) == 0.0)
     return;
   double h_tp {0.0};
-  Vec4 z_mom {0.0, 0.0, 0.0, 0.0};
+  Vec4 v_mom {0.0, 0.0, 0.0, 0.0};
   for (int p {2}; p < evt.n_ptcl; p++) {
     if (is_lepton(evt.ptcl(p)))
-      z_mom += evt.p(i, p);
+      v_mom += evt.p(i, p);
     else
       h_tp += evt.p(i, p).p_perp();
   }
-  h_tp += z_mom.m_perp();
+  h_tp += v_mom.m_perp();
   evt.mu2(i) = h_tp * h_tp;
 }
 DEFINE_CUDA_KERNEL_NARGS_0(htp2_scale_setter_kernel)
@@ -48,14 +48,14 @@ void htp2_2_scale_setter_kernel(const event_data& evt, int i)
   if (evt.w(i) == 0.0)
     return;
   double h_tp {0.0};
-  Vec4 z_mom {0.0, 0.0, 0.0, 0.0};
+  Vec4 v_mom {0.0, 0.0, 0.0, 0.0};
   for (int p {2}; p < evt.n_ptcl; p++) {
     if (is_lepton(evt.ptcl(p)))
-      z_mom += evt.p(i, p);
+      v_mom += evt.p(i, p);
     else
       h_tp += evt.p(i, p).p_perp();
   }
-  h_tp += z_mom.m_perp();
+  h_tp += v_mom.m_perp();
   evt.mu2(i) = h_tp * h_tp / 2.0;
 }
 DEFINE_CUDA_KERNEL_NARGS_0(htp2_2_scale_setter_kernel)

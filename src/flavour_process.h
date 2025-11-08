@@ -12,6 +12,7 @@
 #ifndef PEPPER_FLAVOUR_PROCESS_H
 #define PEPPER_FLAVOUR_PROCESS_H
 
+#include "flavour_process_spec.h"
 #include "monte_carlo.h"
 #include "sm.h"
 
@@ -21,7 +22,6 @@
 
 struct Helicity_settings;
 struct Settings;
-class Flavour_process_spec;
 
 class Flavour_process {
 
@@ -29,16 +29,30 @@ public:
   Flavour_process(const Flavour_process_spec&);
   void add_flavour_channel(const Flavour_process_spec&);
   Ptcl_num operator[](int i) const { return particles[i]; }
-  Ptcl_num particle_all_outgoing(int i) const;
-  int n_ptcl() const { return n; };
-  int n_qcd() const { return _n_gluons + 2 * _n_quark_pairs; };
-  int n_gluons() const { return _n_gluons; };
-  int n_photons() const { return _n_photons; };
-  int n_quark_pairs() const { return _n_quark_pairs; };
-  int n_lepton_pairs() const { return _n_lepton_pairs; };
-  std::map<Ptcl_num, int> quark_pair_counts() const;
-  std::string qcd_only_uid() const;
-  std::string uid() const;
+  Ptcl_num particle_all_outgoing(int i) const
+  {
+    return main_spec.particle_all_outgoing(i);
+  }
+  int n_ptcl() const { return main_spec.n(); }
+  int n_qcd() const { return main_spec.n_qcd(); }
+  int n_gluons() const { return main_spec.n_gluons(); }
+  int n_photons() const { return main_spec.n_photons(); }
+  int n_quark_pairs() const { return main_spec.n_quark_pairs(); }
+  int n_lepton_pairs() const { return main_spec.n_lepton_pairs(); }
+  int n_lepton_antilepton_pairs() const
+  {
+    return main_spec.n_lepton_antilepton_pairs();
+  }
+  int n_lepton_neutrino_pairs() const
+  {
+    return main_spec.n_lepton_neutrino_pairs();
+  }
+  std::map<Ptcl_num, int> quark_pair_counts() const
+  {
+    return main_spec.quark_pair_counts();
+  }
+  std::string qcd_only_uid() const { return main_spec.qcd_only_uid(); }
+  std::string uid() const { return main_spec.uid(); }
   std::string particle_name(int i) const
   {
     return string_from_particle(particles[i]);
@@ -50,15 +64,18 @@ public:
   int n_channels() const { return _n_channels; };
   Ptcl_num unmapped_ptcl(int channel, int p) const
   {
-    return particles[channel * n + p];
+    return particles[(channel * main_spec.n()) + p];
   }
 
   friend std::ostream& operator<<(std::ostream& o, const Flavour_process& p)
   {
-    return o << p.uid();
+    return o << p.main_spec.uid();
   }
 
-  std::string spec() const { return particles_to_process_spec_n(particles, n); }
+  std::string spec() const
+  {
+    return particles_to_process_spec_n(particles, main_spec.n());
+  }
 
   void add_helicity_training_data(int i, double weight)
   {
@@ -85,16 +102,20 @@ public:
   void set_selection_weights_from_variances();
 
 private:
-  int n {0};
-  int _n_gluons {0};
-  int _n_photons {0};
-  int _n_quark_pairs {0};
-  int _n_lepton_pairs {0};
-  int _n_channels {0};
-  // _n_channels x n elements, where m is the number of flavour process
-  // channels, and each successive series of n elements denotes the particles
-  // of one mapped process
+
+  /// The main process specification used as the representative
+  /// of all flavor channels.
+  Flavour_process_spec main_spec;
+
+  /// Particles of all flavor channels (including the main channel).
+  /// The vector contains (_n_channels x n) elements,
+  /// and each successive series of n elements denotes the particles
+  /// of one mapped process.
   std::vector<Ptcl_num> particles;
+
+  /// The number of flavor channels
+  int _n_channels {0};
+
   std::vector<MC_result> per_helicity_results;
   std::vector<double> _hel_selection_weights;
 };

@@ -6,6 +6,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "flavour_process.h"
 #include "melia_dyck_words.h"
 #include "sm.h"
 #include <algorithm>
@@ -28,8 +29,10 @@ void generate_stars_bars_arrangements(int n_stars, int n_bars,
                                       Stars_and_bars_vec&,
                                       Stars_and_bars start = {});
 
-Melia_dyck_words::Melia_dyck_words(const Flavour_process& _proc) : proc {_proc}
+Melia_dyck_words::Melia_dyck_words(const Flavour_process& _proc)
+    : proc {_proc.spec()}, unmodified_proc {_proc.spec()}
 {
+  proc.rotate_w_to_z_exchange();
   fill_base_to_proc_perm();
   generate_words();
   generate_base();
@@ -129,7 +132,7 @@ void Melia_dyck_words::fill_base_to_proc_perm()
 {
   // Determine base to process permutation.
   std::map<Ptcl_num, int> quark_pair_counts = proc.quark_pair_counts();
-  const int n {proc.n_ptcl()};
+  const int n {proc.n()};
   for (int i {0}; i < n; ++i) {
     if (proc[i] == GLUON) {
       // Gluons are at the beginning of the base Dyck word, right behind the
@@ -199,14 +202,15 @@ void Melia_dyck_words::generate_flavoured_base()
   _flavoured_base.clear();
   const int n {proc.n_qcd()};
   for (int i {0}; i < n; ++i) {
-    _flavoured_base.push_back(proc.particle_all_outgoing(base_to_proc_perm[i]));
+    _flavoured_base.push_back(
+        unmodified_proc.particle_all_outgoing(base_to_proc_perm[i]));
   }
 }
 
 void Melia_dyck_words::fill_proc_to_base_perm()
 {
   _proc_to_base_perm.clear();
-  const int n {proc.n_ptcl()};
+  const int n {proc.n()};
   _proc_to_base_perm.resize(n, -1);
   for (int i {0}; i < n; ++i) {
     auto it =
