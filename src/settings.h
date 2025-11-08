@@ -37,7 +37,9 @@ class Argument_parser;
 struct Standard_model_settings {
 
   // EW couplings, and mixing angles
-  Electroweak_scheme ew_scheme {Electroweak_scheme::none};
+  Electroweak_scheme ew_scheme {Electroweak_scheme::gmu};
+  Gmu_cms_alpha_qed_convention gmu_cms_alpha_qed_convention {
+      Gmu_cms_alpha_qed_convention::abs};
   double alpha_em {1.0 / 128.802223295};
   double sin2_theta_w {0.23155};
   double GF {1.16639e-5};
@@ -52,6 +54,7 @@ struct Standard_model_settings {
   template <class Archive> void serialize(Archive& ar)
   {
     ar(ew_scheme,
+       gmu_cms_alpha_qed_convention,
        alpha_em,
        sin2_theta_w,
        GF,
@@ -184,7 +187,7 @@ struct Settings {
 
   // Model settings
   Standard_model_settings sm_params;
-  
+
   // PDF settings
   bool pdf_disabled {false};
   std::string pdfset {"NNPDF30_nlo_as_0118"};
