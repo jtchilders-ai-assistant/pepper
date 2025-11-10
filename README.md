@@ -33,58 +33,88 @@ Please have a look at our [contributor's guide](CONTRIBUTING.md).
 
 # Installation
 
-From version 1.0.0 to version 1.5.0, Pepper has been released in two variants:
-1. A variant written in C++ and optionally enabled Nvidia CUDA,
-   which supports running on CPU and Nvidia GPU hardware.
-   Note that this variant might be removed in later releases.
-2. A variant written in C++ and using the Kokkos portability
-   framework, which has been
-   validated by us for running on CPU (single- or multi-threaded),
-   Nvidia, Intel and AMD GPU,
-   see [arXiv:2311.06198](https://arxiv.org/abs/2311.06198).
-   For a full list of hardware supported by Kokkos,
-   see [the Kokkos README](https://github.com/kokkos/kokkos).  
-   **NOTE:** The installation procedure for the Kokkos variant
-   is not yet documented,
-   the steps below are written for the non-Kokkos variant.
-   Please contact us if you need help.
+Pepper is mainly written in C++ and uses the Kokkos portability
+framework. We have
+validated that Pepper compiles and runs
+on x86 and ARM64 CPU (single- or multi-threaded),
+as well as Nvidia, Intel, and AMD GPU accelerator hardware,
+see [arXiv:2311.06198](https://arxiv.org/abs/2311.06198).
+For a full list of hardware supported by Kokkos,
+see [the Kokkos README](https://github.com/kokkos/kokkos).
+Parallel execution using MPI (Message Passing Interface)
+is also fully supported.
 
-From version 1.6.0 onward, the first variant has been retired,
-and only the second, Kokkos-based, variant is further developed.
+Configuring the project requires `CMake` v3.19.0 or later,
+`git`, and a compiler supporting C++17.
 
-Both variants support parallel execution using MPI
-(Message Passing Interface).
+There is no package manager support yet
+(but if needed, we can provide Spack recipes).
+Hence, Pepper must be compiled from source.
 
-Configuring the project requires `CMake` v3.19.0,
-`git` and a compiler supporting C++17.
+You can download a compressed copy of the source code from the
+[Pepper releases page](https://gitlab.com/spice-mc/pepper/-/releases),
+and then unpack the downloaded file.
+You can do both steps in a single terminal command:
+```
+curl -L https://gitlab.com/spice-mc/pepper/-/archive/x.y.z/pepper-x.y.z.tar.gz | tar -xzf -
+```
+Here, `x.y.z` must be replaced with the version to download,
+e.g., `1.7.0`.
+You can then change into the unpacked source code directory:
+`cd pepper-x.y.z`.
 
-To configure:
+Alternatively, you check out the latest commit using:
 ```
-cmake -S . -B build
+git clone https://gitlab.com/spice-mc/pepper.git`
 ```
-To build:
+Add the option `--branch x.y.z` to check out
+a specific release `x.y.z`.
+You can then change into the cloned source code directory:
+`cd pepper`.
+
+Being inside the source code directory,
+you first need to configure the build system:
 ```
-cmake --build build
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 ```
-To test:
+You can then build Pepper:
 ```
-ctest --test-dir build
+cmake --build build --parallel 3
 ```
-To install:
+Optionally, you can now run our tests to validate your build:
+```
+ctest --test-dir build --parallel 3
+```
+Finally, you can install Pepper:
 ```
 cmake --build build --target install -DCMAKE_INSTALL_PREFIX=/path/to/install
 ```
-To run:
+Here, replace `/path/to/install` with the desired installation directory.
+You are now ready to do a test run of Pepper:
 ```
-pepper [<path/to/pepper.ini>]
+mkdir test-run
+cd test-run
+/path/to/install/pepper --process "d db -> e+ e-" --collision-energy 91.2 --n-events 1000 --output-disabled
 ```
+This will first run some optimization steps
+(which is only necessary when running a setup for the first time).
+Then, it will generate 1000 `d db -> e+ e-` parton-level events
+with a center-of-mass energy of 91.2 GeV, close to the Z-boson pole.
+The generated events are discarded (via `--output-disabled`),
+but the total cross section of the process will be displayed.
+
+# Required dependency: Kokkos
+
+[Kokkos](https://kokkos.org/about/overview/)
+is the only non-optional dependency.
+However, if Pepper does not find an already installed version of Kokkos,
+it will automatically download and build its own copy of the library.
 
 # Optional dependencies
 
 During configuration,
 Pepper tries to find the following external packages:
 
-- `CUDA`
 - `HepMC3`
 - `HDF5`
 - `MPI`
@@ -98,11 +128,11 @@ e.g. if it is not in a standard location:
 ```
 cmake -D<PACKAGE>_ROOT=/path/to/package/prefix
 ```
-Packages that install `pkg-config` package definition files
+Packages that install `pkg-config` package definition files such as `LHAPDF`
 will additionally be found when the `PKG_CONFIG_PATH` environment variable
 includes the directory containing the `<package_name>.pc` file.
 
-You can prevent Pepper from trying to find these packages:
+You can prevent Pepper from trying to find these packages and link against them:
 ```
 cmake -D<PACKAGE>_DISABLED=TRUE
 ```
@@ -116,9 +146,17 @@ while `HEPMC3_ROOT` is incorrect and will have no effect.
 # Detailed compilation instructions
 
 Detailed compilation instructions can be found in the manual:
-* [Getting started (main Kokkos version)](docs/manual/tutorials/getting_started-kokkos.md)
+
+* [Getting started](docs/manual/tutorials/getting_started-kokkos.md)
   [HTML version](https://spice-mc.gitlab.io/pepper/tutorials/getting_started-kokkos.html)
-* [Getting started (old native version)](docs/manual/tutorials/getting_started-native.md)
+
+Until and including version 1.5.0, Pepper was released in two variants:
+The main Kokkos-based variant, and the now discontinued "native" variant,
+which used the native CUDA API and thus only allowed to use
+hardware acceleration with Nvidia GPUs.
+The installation instructions are still available in the manual:
+
+* [Getting started (old native variant)](docs/manual/tutorials/getting_started-native.md)
   [HTML version](https://spice-mc.gitlab.io/pepper/tutorials/getting_started-native.html)
 
 # Copyright
