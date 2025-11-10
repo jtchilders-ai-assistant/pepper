@@ -4,7 +4,6 @@ Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 SPDX-FileCopyrightText: © 2023 Enrico Bothmann <enrico.bothmann@cern.ch>
 SPDX-FileCopyrightText: © 2023 Max Knobbe
-SPDX-FileCopyrightText: © 2023 Stefan Hoeche <shoeche@gmail.com>
 SPDX-FileCopyrightText: © 2023 Stefan Höche
 SPDX-FileCopyrightText: © 2023 Taylor Childers
 
