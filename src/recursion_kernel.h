@@ -812,6 +812,10 @@ KOKKOS_INLINE_FUNCTION void evaluate_ffz_vertex(const event_data& evt, int i,
     return;
   }
 
+  // For the set of currently supported processes,
+  // the ff -> Z vertex is currently only evaluated for lepton-antilepton pairs,
+  // therefore we can make the assumption here
+  // that the charge and the weak isospin are constants.
   const double charge {1};
   C coupling;
   if (h1 == Helicity::plus) {
