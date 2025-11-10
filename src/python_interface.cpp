@@ -252,6 +252,14 @@ int Pyper::flavor_process_group_index()
   return pimpl->gen->process_group().current();
 }
 
+std::string Pyper::flavor_process_group_name()
+{
+  if (pimpl == nullptr) {
+    throw std::runtime_error("Pyper instance has been finalized.");
+  }
+  return pimpl->gen->process_group().current_uid();
+}
+
 void Pyper::optimize()
 {
   if (pimpl == nullptr) {

@@ -40,6 +40,7 @@ public:
 
   uintptr_t get_random_numbers_ptr();
   int flavor_process_group_index();
+  std::string flavor_process_group_name();
   struct Impl;
 
 private:

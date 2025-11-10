@@ -57,6 +57,7 @@ PYBIND11_MODULE(_core, m) {
         .def("rn_size", &Pyper::rn_size)
         .def("get_random_numbers_ptr", &Pyper::get_random_numbers_ptr)
         .def("flavor_process_group_index", &Pyper::flavor_process_group_index)
+        .def("flavor_process_group_name", &Pyper::flavor_process_group_name)
         .def("optimize", &Pyper::optimize)
         .def("finalize", &Pyper::finalize);
 }
