@@ -39,6 +39,7 @@ public:
   void finalize();
 
   uintptr_t get_random_numbers_ptr();
+  int flavor_process_group_index();
   struct Impl;
 
 private:

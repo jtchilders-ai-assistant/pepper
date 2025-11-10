@@ -244,6 +244,14 @@ uintptr_t Pyper::get_random_numbers_ptr()
   return reinterpret_cast<uintptr_t>(pimpl->gen->event_data().device._r.data());
 }
 
+int Pyper::flavor_process_group_index()
+{
+  if (pimpl == nullptr) {
+    throw std::runtime_error("Pyper instance has been finalized.");
+  }
+  return pimpl->gen->process_group().current();
+}
+
 void Pyper::optimize()
 {
   if (pimpl == nullptr) {
