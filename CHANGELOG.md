@@ -23,7 +23,7 @@ as suggested in [Common Changelog](https://common-changelog.org).
 There are no unreleased changes yet.
 
 
-## 1.7.0 (2025-11-10)
+## [1.7.0] - 2025-11-10
 
 ### Added
 
@@ -96,7 +96,7 @@ There are no unreleased changes yet.
 - Remove obsolete device-to-host copy operation of ME2 values ([spice-mc/pepper@f5f9590e113994977c968da7d70ef67d8e1d3b36](https://gitlab.com/spice-mc/pepper/-/commit/f5f9590e113994977c968da7d70ef67d8e1d3b36))
 
 
-## 1.6.3 (2025-09-16)
+## [1.6.3] - 2025-09-16
 
 ### Added
 
@@ -115,7 +115,7 @@ There are no unreleased changes yet.
 - Update QED coupling value to latest Sherpa v3 value to allow for more straightforward exact comparisons between the two tools’ calculations ([spice-mc/pepper@93156fdc049239b15457f70c6814415ceb090e1a](https://gitlab.com/spice-mc/pepper/-/commit/93156fdc049239b15457f70c6814415ceb090e1a), [spice-mc/pepper!227](https://gitlab.com/spice-mc/pepper/-/merge_requests/227))
 
 
-## 1.6.2 (2025-09-10)
+## [1.6.2] - 2025-09-10
 
 ### Added
 
@@ -130,7 +130,7 @@ There are no unreleased changes yet.
 - Fix lowercase phase-space biaser selection ([spice-mc/pepper@89ff806f5da71266df1a08409c99335cf79a9050](https://gitlab.com/spice-mc/pepper/-/commit/89ff806f5da71266df1a08409c99335cf79a9050), [spice-mc/pepper!224](https://gitlab.com/spice-mc/pepper/-/merge_requests/224))
 
 
-## 1.6.1 (2025-08-24)
+## [1.6.1] - 2025-08-24
 
 ### Added
 
@@ -801,7 +801,10 @@ LHC events, with the last building block being the proper symmetrisation
 of the initial state.
 
 
-[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.6.1...main
+[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.7.0...main
+[1.7.0]: https://gitlab.com/spice-mc/pepper/-/compare/1.6.3...1.7.0
+[1.6.3]: https://gitlab.com/spice-mc/pepper/-/compare/1.6.2...1.6.3
+[1.6.2]: https://gitlab.com/spice-mc/pepper/-/compare/1.6.1...1.6.2
 [1.6.1]: https://gitlab.com/spice-mc/pepper/-/compare/1.6.0...1.6.1
 [1.6.0]: https://gitlab.com/spice-mc/pepper/-/compare/1.5.0-kokkos...1.6.0
 [1.5.0-kokkos]: https://gitlab.com/spice-mc/pepper/-/compare/1.4.0-kokkos...1.5.0-kokkos
