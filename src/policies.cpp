@@ -31,6 +31,8 @@ std::string to_string(Process_treatment t)
     return "Sampling";
   case Process_treatment::summed:
     return "Summing";
+  case Process_treatment::fixed:
+    return "Constant";
   }
   assert(false);
   return "Unknown";

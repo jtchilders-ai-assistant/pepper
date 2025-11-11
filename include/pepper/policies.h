@@ -25,7 +25,7 @@ enum class Random_number_sets : std::uint32_t {
 enum class Helicity_treatment : std::uint8_t { sampled, summed, fixed };
 std::string to_string(Helicity_treatment);
 
-enum class Process_treatment : std::uint8_t { sampled, summed };
+enum class Process_treatment : std::uint8_t { sampled, summed, fixed };
 std::string to_string(Process_treatment);
 
 } // namespace Pepper

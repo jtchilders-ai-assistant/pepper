@@ -653,6 +653,11 @@ bool Process::advance(Event_handle& evt, Rng& rng)
     needs_reset = true;
     break;
   }
+  case Process_treatment::fixed: {
+    _current = _fixed_index;
+    needs_reset = true;
+    break;
+  }
   }
 
   if (_current != _last) {

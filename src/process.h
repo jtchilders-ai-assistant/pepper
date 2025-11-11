@@ -148,6 +148,11 @@ public:
   {
     return _treatment = t;
   }
+  void set_fixed_flavor_group_index(int i)
+  {
+    _treatment = Pepper::Process_treatment::fixed;
+    _fixed_index = i;
+  }
 
   int current() const { return _current; }
   Flavour_process& current_flavour_process() { return procs[_current]; }
@@ -216,9 +221,10 @@ private:
   int n {0};
   int n_max_quark_pairs {std::numeric_limits<int>::max()};
 
-  // process selection
+  // Flavor process group selection
   int _current {-1};
   int _last {-1};
+  int _fixed_index {-1};
   bool needs_reset {false};
   Pepper::Process_treatment _treatment {Pepper::Process_treatment::sampled};
   std::vector<double> selection_weights;
