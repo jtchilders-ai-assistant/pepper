@@ -25,6 +25,7 @@
 constexpr int cache_precision {12};
 
 using Pepper::Helicity_treatment;
+using Pepper::Process_treatment;
 
 namespace fs = std::filesystem;
 
@@ -129,7 +130,7 @@ done:;
   }
 
   if (_n_procs < 2)
-    _summing_enabled = true;
+    _treatment = Process_treatment::summed;
   selection_weights.resize(_n_procs, 1.0 / double(_n_procs));
 
   // set up helicity masking
@@ -630,14 +631,16 @@ bool Process::advance(Event_handle& evt, Rng& rng)
 {
   if (needs_reset)
     return false;
-  if (_summing_enabled) {
+  switch (_treatment) {
+  case Process_treatment::summed: {
     if (_current == _n_procs - 1) {
       needs_reset = true;
       return false;
     }
     _current++;
+    break;
   }
-  else {
+  case Process_treatment::sampled: {
     if (_current >= 0) {
       needs_reset = true;
       return false;
@@ -653,6 +656,8 @@ bool Process::advance(Event_handle& evt, Rng& rng)
         }
       }
     }
+    break;
+  }
   }
 
   if (_current != _last) {

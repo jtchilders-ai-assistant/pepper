@@ -12,6 +12,7 @@
 #ifndef PEPPER_PROCESS_GROUP_H
 #define PEPPER_PROCESS_GROUP_H
 
+#include "pepper/policies.h"
 #include "colour_summer.h"
 #include "flavour_process.h"
 #include "helicity_configurations.h"
@@ -119,7 +120,7 @@ public:
   double sampling_factor() const
   {
     double fac {1.0};
-    if (!_summing_enabled) {
+    if (_treatment == Pepper::Process_treatment::sampled) {
       fac *= 1.0 / selection_weights[_current];
     }
     return fac;
@@ -127,7 +128,7 @@ public:
   double sampling_factor(int i) const
   {
     double fac {1.0};
-    if (!_summing_enabled) {
+    if (_treatment == Pepper::Process_treatment::sampled) {
       fac *= 1.0 / selection_weights[i];
     }
     return fac;
@@ -142,8 +143,11 @@ public:
   void reset();
   bool advance(Event_handle&, Rng&);
 
-  bool summing_enabled() const { return _summing_enabled; }
-  void set_summing_enabled(bool flag) { _summing_enabled = flag; }
+  Pepper::Process_treatment treatment() const { return _treatment; }
+  Pepper::Process_treatment set_treatment(Pepper::Process_treatment t)
+  {
+    return _treatment = t;
+  }
 
   int current() const { return _current; }
   Flavour_process& current_flavour_process() { return procs[_current]; }
@@ -216,7 +220,7 @@ private:
   int _current {-1};
   int _last {-1};
   bool needs_reset {false};
-  bool _summing_enabled {false};
+  Pepper::Process_treatment _treatment {Pepper::Process_treatment::sampled};
   std::vector<double> selection_weights;
 
   // flavour process groups (in each of the following vectors,

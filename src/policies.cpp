@@ -10,9 +10,9 @@
 
 using namespace Pepper;
 
-std::string to_string(Helicity_treatment h)
+std::string to_string(Helicity_treatment t)
 {
-  switch (h) {
+  switch (t) {
   case Helicity_treatment::sampled:
     return "Sampling";
   case Helicity_treatment::summed:
@@ -24,3 +24,14 @@ std::string to_string(Helicity_treatment h)
   return "Unknown";
 }
 
+std::string to_string(Process_treatment t)
+{
+  switch (t) {
+  case Process_treatment::sampled:
+    return "Sampling";
+  case Process_treatment::summed:
+    return "Summing";
+  }
+  assert(false);
+  return "Unknown";
+}

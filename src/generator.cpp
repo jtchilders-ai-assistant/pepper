@@ -25,6 +25,7 @@
 #include <iomanip>
 
 using Pepper::Helicity_treatment;
+using Pepper::Process_treatment;
 
 Generator::Generator(Settings& s)
     : mc_targets {s.mc_targets},
@@ -158,8 +159,8 @@ void Generator::find_active_helicity_configurations()
   Event_handle _evt {proc, hel_settings, 1,
                    proc.ps_generator().n_random_numbers()};
 
-  const bool was_process_summing_enabled {proc.summing_enabled()};
-  proc.set_summing_enabled(true);
+  const Pepper::Process_treatment proc_treatment {proc.treatment()};
+  proc.set_treatment(Process_treatment::summed);
 
   for (int b {0}; b < 1; ++b) {
 
@@ -232,7 +233,7 @@ void Generator::find_active_helicity_configurations()
   proc.stop_active_helicity_optimisation();
 
   // reset everything
-  proc.set_summing_enabled(was_process_summing_enabled);
+  proc.set_treatment(proc_treatment);
   proc.full_reset();
 
   VERBOSE("Done");
