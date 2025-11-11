@@ -10,7 +10,6 @@
 #ifndef PEPPER_PROCESS_H
 #define PEPPER_PROCESS_H
 
-#include <pepper/helicity_treatment.h>
 #include <pepper/policies.h>
 #include <pepper/vec4.h>
 

@@ -5,7 +5,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "pepper/helicity_treatment.h"
+#include "pepper/policies.h"
 #include <cassert>
 
 using namespace Pepper;

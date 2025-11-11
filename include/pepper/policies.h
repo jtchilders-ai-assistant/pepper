@@ -11,6 +11,7 @@
 #define PEPPER_POLICIES_H
 
 #include <cstdint>
+#include <string>
 
 namespace Pepper {
 
@@ -20,6 +21,9 @@ enum class Random_number_sets : std::uint32_t {
   leading_colour_configuration_selection = 1 << 2,
   helicity_configuration_selection = 1 << 3,
 };
+
+enum class Helicity_treatment : std::uint8_t { sampled, summed, fixed };
+std::string to_string(Helicity_treatment);
 
 } // namespace Pepper
 
