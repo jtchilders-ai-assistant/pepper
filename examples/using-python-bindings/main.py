@@ -62,9 +62,6 @@ def main(pepper_args):
         )
 
         cross_section += torch.mean(output_tensor)
-        very_verbose_print(
-            f"output summary:(0:{output_tensor[0].item()}, 1:{output_tensor[1].item()}, "\
-                f"3:{output_tensor[3].item()}, -1:{output_tensor[-1].item()})")
         very_verbose_print("output mean:", torch.mean(output_tensor).item())
 
         del rns
