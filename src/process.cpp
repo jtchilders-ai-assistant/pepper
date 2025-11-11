@@ -641,21 +641,16 @@ bool Process::advance(Event_handle& evt, Rng& rng)
     break;
   }
   case Process_treatment::sampled: {
-    if (_current >= 0) {
-      needs_reset = true;
-      return false;
-    }
-    else {
-      const double r {rng.d()};
-      double selector {0.0};
-      for (int i {0}; i < _n_procs; ++i) {
-        selector += selection_weights[i];
-        if (selector > r) {
-          _current = i;
-          break;
-        }
+    const double r {rng.d()};
+    double selector {0.0};
+    for (int i {0}; i < _n_procs; ++i) {
+      selector += selection_weights[i];
+      if (selector > r) {
+        _current = i;
+        break;
       }
     }
+    needs_reset = true;
     break;
   }
   }
