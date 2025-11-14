@@ -98,6 +98,7 @@ include(CMake/EnablePybind11.cmake)
 
 # enable features and non-optional external dependencies
 include(CMake/DetermineGitVersion.cmake)
+include(CMake/ConfigureCPack.cmake)
 include(CMake/EnableKokkos.cmake)
 include(CMake/EnableArgParse.cmake)
 include(CMake/EnableMIni.cmake)
