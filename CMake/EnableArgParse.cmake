@@ -12,13 +12,20 @@ option(ARGPARSE_BUILD_TESTS "Build tests" Off)
 option(ARGPARSE_BUILD_SAMPLES "Build samples" Off)
 mark_as_advanced(ARGPARSE_INSTALL ARGPARSE_BUILD_TESTS ARGPARSE_BUILD_SAMPLES)
 
+if(POLICY CMP0135)
+  cmake_policy(PUSH)
+  cmake_policy(SET CMP0135 NEW)
+endif()
 FetchContent_Declare(
   argparse
-  GIT_REPOSITORY https://github.com/p-ranav/argparse.git
-  GIT_TAG v3.1
+  URL https://github.com/p-ranav/argparse/archive/refs/tags/v3.2.tar.gz
+  URL_HASH MD5=9a536026d9d565d362e57c7dd7224a4c
   SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/argparse"
   )
 FetchContent_MakeAvailable(argparse)
+if(POLICY CMP0135)
+  cmake_policy(POP)
+endif()
 if (NOT BUILD_SHARED_LIBS)
   install(TARGETS argparse EXPORT PepperTargets)
 endif()
