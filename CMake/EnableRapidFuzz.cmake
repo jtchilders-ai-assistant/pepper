@@ -11,6 +11,7 @@ FetchContent_Declare(
   rapidfuzz
   GIT_REPOSITORY https://github.com/rapidfuzz/rapidfuzz-cpp.git
   GIT_TAG v3.3.3
+  SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/rapidfuzz"
   )
 FetchContent_MakeAvailable(rapidfuzz)
 if (NOT BUILD_SHARED_LIBS)

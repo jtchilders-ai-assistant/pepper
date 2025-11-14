@@ -22,6 +22,7 @@ if (NOT PEPPER_HepMC3_DISABLED)
       zstr
       GIT_REPOSITORY https://github.com/mateidavid/zstr.git
       GIT_TAG v1.0.7
+      SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/zstr"
       )
     FetchContent_MakeAvailable(zstr)
     if (NOT BUILD_SHARED_LIBS)

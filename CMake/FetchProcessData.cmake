@@ -18,14 +18,14 @@ if (PEPPER_DATA_FETCHING_ENABLED)
     process_data
     URL        https://zenodo.org/records/17543344/files/pepper_data.tar.gz?download=1
     URL_HASH   MD5=3b9953b4095fb69279eb2ebb4d54b083
-    SOURCE_DIR data
+    SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/process_data"
     )
   FetchContent_MakeAvailable(process_data)
   if(POLICY CMP0135)
     cmake_policy(POP)
   endif()
   message(CHECK_PASS "done")
-  set(PEPPER_BUILD_DATADIR "${CMAKE_CURRENT_BINARY_DIR}/data/")
+  set(PEPPER_BUILD_DATADIR "${CMAKE_SOURCE_DIR}/external/process_data/")
   install(
     DIRECTORY "${PEPPER_BUILD_DATADIR}"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/pepper_data"

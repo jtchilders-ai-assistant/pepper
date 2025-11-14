@@ -30,6 +30,7 @@ if (NOT PEPPER_HDF5_DISABLED)
       highfive
       GIT_REPOSITORY https://github.com/highfive-devs/highfive
       GIT_TAG v2.10.1
+      SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/highfive"
       # apply patch to fix a CMake deprecation warning for the old minimum
       # version requirement used by HighFive v2.10.1; we simply replace it
       # with our own more recent version requirement
