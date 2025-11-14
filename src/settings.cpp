@@ -24,9 +24,9 @@ namespace fs = std::filesystem;
 
 Settings::Settings()
 {
-  data_path = fs::path {PEPPER_INSTALL_DATADIR} / "pepper_data";
+  data_path = fs::path {PEPPER_INSTALL_DATADIR} / "data";
 #ifdef PEPPER_BUILD_DATADIR
-  if (!fs::exists(fs::path {PEPPER_INSTALL_DATADIR} / "pepper_data")) {
+  if (!fs::exists(fs::path {PEPPER_INSTALL_DATADIR} / "data")) {
     data_path = fs::path {PEPPER_BUILD_DATADIR};
   }
 #endif

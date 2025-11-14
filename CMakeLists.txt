@@ -70,6 +70,8 @@ endif()
 
 # provide install directory variables as defined by the GNU Coding Standards
 include(GNUInstallDirs)
+set(PEPPER_INSTALL_DATADIR "${CMAKE_INSTALL_DATADIR}/pepper")
+set(PEPPER_INSTALL_FULL_DATADIR "${CMAKE_INSTALL_FULL_DATADIR}/pepper")
 
 if (CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
   # we do not build this as an external dependency
@@ -144,7 +146,7 @@ configure_file (
   )
 install(
   FILES "${PROJECT_BINARY_DIR}/CITATION.cff"
-  DESTINATION "${CMAKE_INSTALL_DATADIR}"
+  DESTINATION "${PEPPER_INSTALL_DATADIR}/"
   )
 
 # configure public API
