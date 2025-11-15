@@ -7,11 +7,6 @@
 
 list(APPEND CMAKE_MESSAGE_CONTEXT "argparse")
 
-option(ARGPARSE_INSTALL "Include an install target" Off)
-option(ARGPARSE_BUILD_TESTS "Build tests" Off)
-option(ARGPARSE_BUILD_SAMPLES "Build samples" Off)
-mark_as_advanced(ARGPARSE_INSTALL ARGPARSE_BUILD_TESTS ARGPARSE_BUILD_SAMPLES)
-
 if(POLICY CMP0135)
   cmake_policy(PUSH)
   cmake_policy(SET CMP0135 NEW)
