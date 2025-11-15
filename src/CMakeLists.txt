@@ -232,7 +232,7 @@ endif()
 if (HDF5_FOUND)
   add_library(lheh5_labels STATIC ../include/pepper/lheh5/labels.h lheh5_labels.cpp)
   target_link_libraries(pepperlib PRIVATE lheh5_labels)
-  target_link_libraries(pepperlib PUBLIC HighFive)
+  target_link_libraries(pepperlib PUBLIC HighFive::HighFive)
 endif()
 
 if (MPI_FOUND)
