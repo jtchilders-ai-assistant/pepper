@@ -16,7 +16,7 @@ ENV CUDA_BUILD_FLAGS="-DKokkos_ENABLE_CUDA_LAMBDA=On -DKokkos_ENABLE_CUDA_CONSTE
 RUN dnf update -y
 RUN dnf makecache --refresh \
 	    && dnf install -y epel-release \
-	    && dnf install -y gcc g++ git cmake openmpi-devel python3-lhapdf \
+	    && dnf install -y gcc g++ git cmake openmpi-devel patch python3-lhapdf \
 	    && dnf install -y lhapdf-devel hdf5-openmpi \
 	    && dnf install -y --enablerepo=devel python3-h5py-openmpi
 
