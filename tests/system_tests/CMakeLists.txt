@@ -81,10 +81,10 @@ if (HDF5_FOUND)
   )
 endif()
 
-if (PEPPER_BUILD_DATADIR)
+if (PEPPER_BUILD_PROCDATADIR)
   set_tests_properties(${PEPPER_SYSTEM_TESTS}
     PROPERTIES LABELS system_test
-    ENVIRONMENT PEPPER_DATA_PATH=${PEPPER_BUILD_DATADIR})
+    ENVIRONMENT PEPPER_DATA_PATH=${PEPPER_BUILD_PROCDATADIR})
 endif()
 
 # define custom system-tests target

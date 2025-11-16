@@ -25,9 +25,9 @@ if (PEPPER_DATA_FETCHING_ENABLED)
     cmake_policy(POP)
   endif()
   message(CHECK_PASS "done")
-  set(PEPPER_BUILD_DATADIR "${CMAKE_SOURCE_DIR}/external/process_data/")
+  set(PEPPER_BUILD_PROCDATADIR "${CMAKE_SOURCE_DIR}/external/process_data/")
   install(
-    DIRECTORY "${PEPPER_BUILD_DATADIR}"
+    DIRECTORY "${PEPPER_BUILD_PROCDATADIR}"
     DESTINATION "${PEPPER_INSTALL_DATADIR}/data"
     MESSAGE_NEVER
     )
@@ -35,7 +35,7 @@ if (PEPPER_DATA_FETCHING_ENABLED)
 else()
 
   message(STATUS "This build will not make sure process data is available (disabled by user).")
-  unset(PEPPER_BUILD_DATADIR)
+  unset(PEPPER_BUILD_PROCDATADIR)
 
 endif()
 
