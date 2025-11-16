@@ -210,12 +210,19 @@ target_link_libraries(pepperlib PRIVATE rapidfuzz::rapidfuzz)
 
 if (HepMC3_FOUND)
   target_link_libraries(pepperlib PRIVATE ${HEPMC3_LIBRARIES})
-  target_link_libraries(pepperlib PUBLIC zstr::zstr)
+  # `zstr` is a header-only library. By adding it only
+  # to the build interface, we can avoid to expose it to consumers of pepperlib,
+  # and thus do not need to install it. A consequence is that we need
+  # to explicitly link to `zlib` to make sure that consumers link against it.
+  target_link_libraries(pepperlib PRIVATE
+    $<BUILD_INTERFACE:zstr::zstr> ZLIB::ZLIB)
 endif()
 
 target_compile_features(pepperlib PUBLIC ${PEPPER_COMMON_TARGET_COMPILE_FEATURES})
 set_target_properties(pepperlib PROPERTIES ${PEPPER_COMMON_TARGET_PROPERTIES})
 
+# Cereal is a header-only library. By adding it only to the build interface,
+# we can avoid to expose it to consumers of pepperlib.
 target_include_directories(pepperlib PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/cereal>)
 
