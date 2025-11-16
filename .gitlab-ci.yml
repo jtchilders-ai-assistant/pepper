@@ -154,7 +154,7 @@ build-coverage:
   before_script:
     - >
       dnf install -y
-      gcc g++ git ccache cmake openmpi-devel lhapdf-devel lcov
+      gcc g++ git ccache cmake openmpi-devel patch lhapdf-devel lcov
     - export KOKKOS_FLAGS="-DKokkos_ENABLE_OPENMP=ON -DKokkos_ARCH_NATIVE=ON"
     - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
     - !reference [.build, before_script]
