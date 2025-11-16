@@ -58,9 +58,6 @@ if (NOT PEPPER_HDF5_DISABLED)
     if(POLICY CMP0135)
       cmake_policy(POP)
     endif()
-    if (NOT BUILD_SHARED_LIBS)
-      install(TARGETS HighFive EXPORT PepperTargets)
-    endif()
 
   else()
 

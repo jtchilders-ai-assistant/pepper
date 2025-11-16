@@ -232,7 +232,12 @@ endif()
 if (HDF5_FOUND)
   add_library(lheh5_labels STATIC ../include/pepper/lheh5/labels.h lheh5_labels.cpp)
   target_link_libraries(pepperlib PRIVATE lheh5_labels)
-  target_link_libraries(pepperlib PUBLIC HighFive::HighFive)
+  # HighFive is a header-only library. By adding it only
+  # to the build interface, we can avoid to expose it to consumers of pepperlib,
+  # and thus do not need to install it. A consequence is that we need
+  # to explicitly link to HDF5 to make sure that consumers link against it.
+  target_link_libraries(pepperlib PRIVATE
+    $<BUILD_INTERFACE:HighFive::HighFive> HDF5::HDF5)
 endif()
 
 if (MPI_FOUND)
