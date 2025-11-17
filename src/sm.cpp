@@ -444,6 +444,10 @@ Ptcl_num particle_from_string(const std::string& s)
     p = ELECTRON;
     scan_position = 1;
     break;
+  case 'v':
+    p = ELECTRON_NEUTRINO;
+    scan_position = 1;
+    break;
   case 'n':
     p = ELECTRON_NEUTRINO;
     scan_position = 2;
@@ -534,13 +538,13 @@ std::string string_from_particle(Ptcl_num i)
     s = "e";
     break;
   case ELECTRON_NEUTRINO:
-    s = "nue";
+    s = "ve";
     break;
   case MUON_NEUTRINO:
-    s = "numu";
+    s = "vmu";
     break;
   case TAU_NEUTRINO:
-    s = "nutau";
+    s = "vtau";
     break;
   case MUON:
     s = "mu";
