@@ -26,6 +26,9 @@ list(APPEND CMAKE_MESSAGE_CONTEXT "pepper")
 
 include(CMake/ConfigureBuildType.cmake)
 
+# generic options that might be shared with external dependencies
+option(BUILD_SHARED_LIBS               "Build using shared libraries"     FALSE)
+
 # options to disable optional external packages
 option(PEPPER_HepMC3_DISABLED          "Disables HepMC3 support."         FALSE)
 option(PEPPER_HDF5_DISABLED            "Disables HDF5 support."           FALSE)
