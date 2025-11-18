@@ -489,10 +489,11 @@ Ptcl_num particle_from_string(const std::string& s)
     switch (s[scan_position]) {
     case '*':
     case 'b':
-      if (p == W) {
+      if (p == W)
         p = -W;
-        break;
-      }
+      else
+        p = antiparticle(p);
+      break;
     case '+':
       if (p != W)
         p = antiparticle(p);
