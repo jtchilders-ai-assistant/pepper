@@ -14,7 +14,10 @@ foreach(tag h5edit h5show)
   add_executable(${script} ${sources})
 
   # Link libraries
-  target_link_libraries(${script} pepperlib)
+  target_link_libraries(${script} pepperlib HighFive::HighFive)
+  if (HepMC3_FOUND)
+    target_link_libraries(${script} ${HEPMC3_LIBRARIES} zstr::zstr)
+  endif()
 
   # Install to the binary install path
   install(TARGETS ${script} DESTINATION bin)

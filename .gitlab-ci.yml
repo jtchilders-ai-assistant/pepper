@@ -132,6 +132,7 @@ pages:
     - key: build-cache-$BUILD_NAME
       paths:
         - build-cache-$BUILD_NAME
+        - external
 
 # Build Pepper's base configuration, without any external dependencies.
 build-base:
@@ -154,7 +155,7 @@ build-coverage:
   before_script:
     - >
       dnf install -y
-      gcc g++ git ccache cmake openmpi-devel lhapdf-devel lcov
+      gcc g++ git ccache cmake openmpi-devel patch lhapdf-devel lcov
     - export KOKKOS_FLAGS="-DKokkos_ENABLE_OPENMP=ON -DKokkos_ARCH_NATIVE=ON"
     - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
     - !reference [.build, before_script]
@@ -242,16 +243,25 @@ build-pyper:
   stage: test
   script:
     - Pepper_ROOT="$PWD/install"
+    # Link Pepper's data directory to where it is during a build,
+    # because tests expect to find it there. We could also mark it
+    # as an artifact in the build job, but using a link uses less storage.
+    - mkdir -p external && cd external
+    - ln -s "$Pepper_ROOT/share/pepper/data" process_data-1.2.1
+    - cd -
+    # With everything in place, we can run the tests
     - ctest --test-dir build --output-on-failure
+    # Run the |ME|^2 examples
     - ./examples/using-serial-cpu-only-cpp-bindings/build/me2
     - ./examples/using-serial-cpu-only-cpp-bindings/build/me2_with_fixed_polarisation_vector
     - ./examples/using-serial-cpu-only-cpp-bindings/build/minimal_me2_with_fixed_polarisation_vector
     - ./examples/using-serial-cpu-only-cpp-bindings/build/me2_from_random_numbers --pepper-helicity-summing
     - ./examples/using-serial-cpu-only-cpp-bindings/build/me2_from_random_numbers --pepper-helicity-sampling
+    # Run the external random numbers example, checking with h5diff
+    # that the input random numbers are the same as the output random numbers.
     - cd ./examples/external-random-numbers-and-weights
     - $PYTHON generate_input_datasets.py
     - $Pepper_ROOT/bin/pepper
-    # Check that the input random numbers are the same as the output random numbers
     - h5diff -p 1e-12 -v random_numbers.hdf5 pepper_events.hdf5 /randomNumbers
   artifacts:
     paths:

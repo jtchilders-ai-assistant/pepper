@@ -261,13 +261,13 @@ cd pepper
 
 PEPPER_ROOT="$HOME/.opt/pepper"
 
-cmake -S . -B build/Release \
+cmake -S . -B build \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX="$PEPPER_ROOT" \
         -DCMAKE_DISABLE_FIND_PACKAGE_Kokkos=TRUE \
         $KOKKOS_OPTIONS
 
-cmake --build build/ -j --target install
+cmake --build build -j --target install
 
 PATH="$PEPPER_ROOT/bin:$PATH"
 ```

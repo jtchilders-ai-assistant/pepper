@@ -11,7 +11,8 @@
 include(CMakeFindDependencyMacro)
 
 if ("@PEPPER_KOKKOS_EMBEDDED@")
-  find_dependency(Kokkos NO_DEFAULT_PATH PATHS "@CMAKE_INSTALL_PREFIX@")
+  find_dependency(Kokkos NO_DEFAULT_PATH PATHS
+    "@PEPPER_KOKKOS_INSTALL_PREFIX@")
 else()
   find_dependency(Kokkos)
   include("${CMAKE_CURRENT_LIST_DIR}/Utilities/FixMacPortsKokkos.cmake")

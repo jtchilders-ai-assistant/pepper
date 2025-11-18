@@ -16,14 +16,6 @@
 
 #include <string>
 
-#if HDF5_FOUND
-#include "src/compiler_warning_macros.h"
-PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
-#include <highfive/H5File.hpp>
-#include <highfive/H5PropertyList.hpp>
-PEPPER_SUPPRESS_WARNINGS_POP
-#endif
-
 class Event_handle;
 class Process;
 

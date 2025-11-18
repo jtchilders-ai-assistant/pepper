@@ -15,7 +15,7 @@ ENV MPI_HOME=/usr/lib64/openmpi
 RUN dnf update -y
 RUN dnf makecache --refresh \
 	    && dnf install -y epel-release \
-	    && dnf install -y gcc g++ git cmake openmpi-devel \
+	    && dnf install -y gcc g++ git cmake openmpi-devel patch \
 	    && dnf install -y --enablerepo=crb python3-openmpi \
 	    && dnf install -y lhapdf-devel hdf5-openmpi python3-h5py-openmpi
 

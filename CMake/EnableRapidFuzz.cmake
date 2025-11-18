@@ -7,12 +7,20 @@
 
 list(APPEND CMAKE_MESSAGE_CONTEXT "rapidfuzz")
 
+if(POLICY CMP0135)
+  cmake_policy(PUSH)
+  cmake_policy(SET CMP0135 NEW)
+endif()
 FetchContent_Declare(
   rapidfuzz
-  GIT_REPOSITORY https://github.com/rapidfuzz/rapidfuzz-cpp.git
-  GIT_TAG v3.3.3
+  URL https://github.com/rapidfuzz/rapidfuzz-cpp/archive/refs/tags/v3.3.3.tar.gz
+  URL_HASH MD5=28924db699e9e24ad7995d0c98a65a39
+  SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/rapidfuzz-3.3.3"
   )
 FetchContent_MakeAvailable(rapidfuzz)
+if(POLICY CMP0135)
+  cmake_policy(POP)
+endif()
 if (NOT BUILD_SHARED_LIBS)
   install(TARGETS rapidfuzz EXPORT PepperTargets)
 endif()

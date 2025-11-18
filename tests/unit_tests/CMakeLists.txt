@@ -66,10 +66,10 @@ if (LHAPDF_FOUND)
 endif()
 
 add_test(NAME pepper_test COMMAND pepper_test)
-if (PEPPER_BUILD_DATADIR)
+if (PEPPER_BUILD_PROCDATADIR)
   set_tests_properties(pepper_test
     PROPERTIES LABELS unit_test
-    ENVIRONMENT PEPPER_DATA_PATH=${PEPPER_BUILD_DATADIR})
+    ENVIRONMENT PEPPER_DATA_PATH=${PEPPER_BUILD_PROCDATADIR})
 endif()
 
 # define custom unit-tests target

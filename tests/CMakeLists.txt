@@ -23,7 +23,7 @@ if(PEPPER_ENABLE_COVERAGE)
         get_filename_component(INSTALL_DIR_NAME ${CMAKE_INSTALL_PREFIX} NAME)
         set(COVERAGE_EXCL '${BUILD_DIR_NAME}/*' '${INSTALL_DIR_NAME}/*'
           '*/tests/*' '*/bitmask/*' '*/tree/*' '*/boost/*' '*/cereal/*'
-	  '*/empirical/*' '*/kokkos-install/*' '*/_deps/*')
+	  '*/empirical/*' '*/kokkos-install/*' '*/_deps/*' '*/external/*')
         set(LCOV_FLAGS --quiet)
         if(CMAKE_SYSTEM_NAME MATCHES Darwin)
           set(LCOV_FLAGS ${LCOV_FLAGS} --ignore-errors inconsistent,inconsistent,usage,gcov,gcov)

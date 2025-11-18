@@ -26,6 +26,9 @@ list(APPEND CMAKE_MESSAGE_CONTEXT "pepper")
 
 include(CMake/ConfigureBuildType.cmake)
 
+# generic options that might be shared with external dependencies
+option(BUILD_SHARED_LIBS               "Build using shared libraries"     FALSE)
+
 # options to disable optional external packages
 option(PEPPER_HepMC3_DISABLED          "Disables HepMC3 support."         FALSE)
 option(PEPPER_HDF5_DISABLED            "Disables HDF5 support."           FALSE)
@@ -48,8 +51,11 @@ option(PEPPER_CPPCHECK_ENABLED         "Enables cppcheck support."        FALSE)
 
 # other options
 option(PEPPER_DATA_FETCHING_ENABLED
-       "Enables fetching and installing process data."
-       TRUE)
+  "Enables fetching and installing process data."
+  TRUE)
+option(PEPPER_STANDALONE_SOURCE_PACKAGE_ENABLED
+  "Configures the \"package_source\" target to create a standalone package."
+  FALSE)
 
 # provide a way to fetch external dependencies
 include(FetchContent)
@@ -70,6 +76,8 @@ endif()
 
 # provide install directory variables as defined by the GNU Coding Standards
 include(GNUInstallDirs)
+set(PEPPER_INSTALL_DATADIR "${CMAKE_INSTALL_DATADIR}/pepper")
+set(PEPPER_INSTALL_FULL_DATADIR "${CMAKE_INSTALL_FULL_DATADIR}/pepper")
 
 if (CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
   # we do not build this as an external dependency
@@ -82,9 +90,12 @@ if (CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
 
 endif()
 
-# Add RPATHs for external libraries in installed targets,
+# the RPATH to be used when installing, but only if it's not a system directory,
 # cf. https://gitlab.kitware.com/cmake/community/-/wikis/doc/cmake/RPATH-handling
-set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
+list(FIND CMAKE_PLATFORM_IMPLICIT_LINK_DIRECTORIES "${CMAKE_INSTALL_FULL_LIBDIR}" isSystemDir)
+if("${isSystemDir}" STREQUAL "-1")
+  set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_FULL_LIBDIR}")
+endif()
 
 set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/CMake/Modules")
 
@@ -96,6 +107,7 @@ include(CMake/EnablePybind11.cmake)
 
 # enable features and non-optional external dependencies
 include(CMake/DetermineGitVersion.cmake)
+include(CMake/ConfigureCPack.cmake)
 include(CMake/EnableKokkos.cmake)
 include(CMake/EnableArgParse.cmake)
 include(CMake/EnableMIni.cmake)
@@ -144,7 +156,7 @@ configure_file (
   )
 install(
   FILES "${PROJECT_BINARY_DIR}/CITATION.cff"
-  DESTINATION "${CMAKE_INSTALL_DATADIR}"
+  DESTINATION "${PEPPER_INSTALL_DATADIR}/"
   )
 
 # configure public API
@@ -162,13 +174,6 @@ endif()
 if(pybind11_FOUND)
   add_subdirectory(pyper)
 endif()
-
-# the RPATH to be used when installing, but only if it's not a system directory,
-# cf. https://gitlab.kitware.com/cmake/community/-/wikis/doc/cmake/RPATH-handling
-list(FIND CMAKE_PLATFORM_IMPLICIT_LINK_DIRECTORIES "${CMAKE_INSTALL_LIBDIR}" isSystemDir)
-if("${isSystemDir}" STREQUAL "-1")
-  set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_LIBDIR}")
-endif("${isSystemDir}" STREQUAL "-1")
 
 if((CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME) AND BUILD_TESTING)
   add_subdirectory(tests)

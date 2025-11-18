@@ -7,12 +7,24 @@
 
 list(APPEND CMAKE_MESSAGE_CONTEXT "mini")
 
+if(POLICY CMP0135)
+  cmake_policy(PUSH)
+  cmake_policy(SET CMP0135 NEW)
+endif()
 FetchContent_Declare(
   mini
-  GIT_REPOSITORY https://github.com/pulzed/mINI.git
-  GIT_TAG 0.9.14
+  URL https://github.com/metayeti/mINI/archive/refs/tags/0.9.18.tar.gz
+  URL_HASH MD5=137fff7286f0710557dd6d3f08eb7e47
+  SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/mini-0.9.18"
+  # apply patch to fix a CMake deprecation warning for the old minimum
+  # version requirement used by MIni v0.9.18; we simply replace it
+  # with our own more recent version requirement
+  PATCH_COMMAND patch -p1 < "${CMAKE_CURRENT_SOURCE_DIR}/CMake/MIni-cmake-deprecation.patch"
   )
 FetchContent_MakeAvailable(mini)
+if(POLICY CMP0135)
+  cmake_policy(POP)
+endif()
 include_directories(BEFORE SYSTEM "${mini_SOURCE_DIR}/src")
 
 list(POP_BACK CMAKE_MESSAGE_CONTEXT)

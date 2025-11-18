@@ -17,7 +17,6 @@
 #include "src/compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include <highfive/H5File.hpp>
-#include <highfive/H5FileDriver.hpp>
 #include <highfive/H5DataSet.hpp>
 PEPPER_SUPPRESS_WARNINGS_POP
 

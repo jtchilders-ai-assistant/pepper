@@ -26,18 +26,15 @@ if (NOT PEPPER_HDF5_DISABLED)
     set(HIGHFIVE_USE_BOOST Off)
 
     # make HighFive available
+    if(POLICY CMP0135)
+      cmake_policy(PUSH)
+      cmake_policy(SET CMP0135 NEW)
+    endif()
     FetchContent_Declare(
       highfive
-      GIT_REPOSITORY https://github.com/highfive-devs/highfive
-      GIT_TAG v2.10.1
-      # apply patch to fix a CMake deprecation warning for the old minimum
-      # version requirement used by HighFive v2.10.1; we simply replace it
-      # with our own more recent version requirement
-      PATCH_COMMAND git apply "${CMAKE_CURRENT_SOURCE_DIR}/CMake/HDF5-cmake-deprecation.patch"
-      # use UPDATE_DISCONNECTED to prevent the patch from being applied (and
-      # then fail) again under certain conditions, see
-      # https://stackoverflow.com/questions/73718516/modifying-or-injecting-headers-after-fetching-a-git-repo-using-fetchcontent
-      UPDATE_DISCONNECTED On
+      URL https://github.com/highfive-devs/highfive/archive/refs/tags/v3.2.0.tar.gz
+      URL_HASH MD5=ebcf6589b3a768696505c5a981f69f58
+      SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/highfive-3.2.0"
       )
     # WORKAROUND: Use the following instead of FetchContent_MakeAvailable,
     # because EXCLUDE_FROM_ALL needs to be added via an explicit call to
@@ -58,8 +55,8 @@ if (NOT PEPPER_HDF5_DISABLED)
       endif()
       add_subdirectory(${highfive_SOURCE_DIR} ${highfive_BINARY_DIR} EXCLUDE_FROM_ALL)
     endif()
-    if (NOT BUILD_SHARED_LIBS)
-      install(TARGETS HighFive libheaders libdeps EXPORT PepperTargets)
+    if(POLICY CMP0135)
+      cmake_policy(POP)
     endif()
 
   else()

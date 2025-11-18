@@ -16,19 +16,17 @@ project(UsingPepperAsALibrary
 find_package(Pepper REQUIRED)
 
 add_executable(me2 main_me2.cpp reference_results.h utilities.h)
-target_link_libraries(me2 Pepper::pepperlib Kokkos::kokkos)
+target_link_libraries(me2 Pepper::pepperlib)
 
 add_executable(me2_with_fixed_polarisation_vector
   main_me2_with_fixed_polarisation_vector.cpp reference_results.h utilities.h)
-target_link_libraries(me2_with_fixed_polarisation_vector
-  Pepper::pepperlib Kokkos::kokkos)
+target_link_libraries(me2_with_fixed_polarisation_vector Pepper::pepperlib)
 
 add_executable(minimal_me2_with_fixed_polarisation_vector
   minimal_main_me2_with_fixed_polarisation_vector.cpp utilities.h)
 target_link_libraries(minimal_me2_with_fixed_polarisation_vector
-  Pepper::pepperlib Kokkos::kokkos)
+  Pepper::pepperlib)
 
 add_executable(me2_from_random_numbers
   main_me2_from_random_numbers.cpp utilities.h)
-target_link_libraries(me2_from_random_numbers
-  Pepper::pepperlib Kokkos::kokkos)
+target_link_libraries(me2_from_random_numbers Pepper::pepperlib)
