@@ -22,16 +22,14 @@ large high-fidelity samples are required for these processes,
 and their production takes up most of the event generation computing resources.
 Currently, Pepper can generate events for the following processes:
 
-| Process                     | Base specifier | Max. additional jets       | $\alpha_{\text{ew}}$ order | $\alpha_\text{s}$ order |
-| --------------------------- | -------------- | -------------------------- | -------------------------- | ----------------------- |
-| Drell–Yan production        | ppee           | 5[^z6j] (= ppeejjjjj)      | 2                          | 0$\ldots$5              |
-| Top–antitop pair production | pptt           | 4 (= ppttjjjj)             | 0                          | 2$\ldots$6              |
-| Dijet production            | ppjj           | 4 (= ppjjjjjj)             | 0                          | 2$\ldots$6              |
+| Process                        | Base specifier | Max. additional jets       | $\alpha_{\text{ew}}$ order | $\alpha_\text{s}$ order |
+| ------------------------------ | -------------- | -------------------------- | -------------------------- | ----------------------- |
+| Dijet production               | ppjj           | 4 (= ppjjjjjj)             | 0                          | 2$\ldots$6              |
+| W-boson production             | ppev           | 6 (= ppevjjjjjj)           | 2                          | 0$\ldots$6              |
+| Z-boson production (Drell–Yan) | ppee           | 5[^z6j] (= ppeejjjjj)      | 2                          | 0$\ldots$5              |
+| Top–antitop pair production    | pptt           | 4 (= ppttjjjj)             | 0                          | 2$\ldots$6              |
 
 On request, we can consider to add support for additional processes.
-In particular W boson production is a process that we can easily add on-demand.
-In fact, the individual partonic channels that make up W boson production
-are already supported, see [](#guide-processes-partonic-channels).
 
 The "Base specifier" gives the corresponding value one can use to select
 the process using the `[main]` section

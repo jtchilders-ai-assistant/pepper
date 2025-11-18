@@ -17,11 +17,13 @@
 #include "paths.h"
 #include "pdf_and_alpha_s.h"
 #include "process.h"
+#include "system.h"
 #include "utilities.h"
-#include "zstr.hpp"
 
+#include "zstr.hpp"
 #include "HepMC3/GenParticle.h"
 #include "HepMC3/GenVertex.h"
+
 #include <random>
 
 enum class Hepmc3_particle_status {
@@ -55,6 +57,7 @@ Hepmc3_writer::Hepmc3_writer(std::ostream& _stream, const Settings& s)
     : leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
       e_cms {s.e_cms},
       ew_alpha {sm_properties::getInstance().halpha_em()},
+      should_update_print_counter {shared_stdout_and_stderr_output()},
       stream {&_stream}
 {
   INFO("Events will be written in the HepMC3 Asciiv3 format to stdout");
@@ -246,7 +249,9 @@ void Hepmc3_writer::write_n(const Event_handle& evt, int n,
 
     ascii_writer->write_event(gen_evt);
 
+    if (should_update_print_counter)
+      Msg::print_counter++;
+
     n_written++;
   }
 }
-

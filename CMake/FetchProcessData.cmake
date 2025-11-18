@@ -16,8 +16,8 @@ if (PEPPER_DATA_FETCHING_ENABLED)
   endif()
   FetchContent_Declare(
     process_data
-    URL        https://zenodo.org/records/17543344/files/pepper_data.tar.gz?download=1
-    URL_HASH   MD5=3b9953b4095fb69279eb2ebb4d54b083
+    URL https://zenodo.org/records/17640305/files/pepper_data.tar.gz?download=1
+    URL_HASH MD5=b6b6b8bd801d2fb73c51f1b68035f495
     SOURCE_DIR data
     )
   FetchContent_MakeAvailable(process_data)
