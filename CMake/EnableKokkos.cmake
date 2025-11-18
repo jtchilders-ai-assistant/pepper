@@ -55,7 +55,7 @@ else()
         Kokkos
         URL https://github.com/kokkos/kokkos/releases/download/4.5.01/kokkos-4.5.01.tar.gz
         URL_HASH SHA256=52d003ffbbe05f30c89966e4009c017efb1662b02b2b73190670d3418719564c
-        SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/Kokkos"
+        SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/Kokkos-4.5.01"
         # Patch to remove hard-coded include installation directory
         PATCH_COMMAND patch -p1 < "${CMAKE_CURRENT_SOURCE_DIR}/CMake/Kokkos-include-install-dir.patch"
     )

@@ -15,7 +15,7 @@ FetchContent_Declare(
   mini
   URL https://github.com/metayeti/mINI/archive/refs/tags/0.9.18.tar.gz
   URL_HASH MD5=137fff7286f0710557dd6d3f08eb7e47
-  SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/mini"
+  SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/mini-0.9.18"
   # apply patch to fix a CMake deprecation warning for the old minimum
   # version requirement used by MIni v0.9.18; we simply replace it
   # with our own more recent version requirement

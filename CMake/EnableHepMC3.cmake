@@ -27,7 +27,7 @@ if (NOT PEPPER_HepMC3_DISABLED)
       zstr
       URL https://github.com/mateidavid/zstr/archive/refs/tags/v1.1.0.tar.gz
       URL_HASH SHA256=b77ef8b961233a100a34da588962a95a2f3b00c9b2dc0ea67100b36ec72128af
-      SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/zstr"
+      SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/zstr-1.1.0"
       )
     FetchContent_MakeAvailable(zstr)
     if(POLICY CMP0135)

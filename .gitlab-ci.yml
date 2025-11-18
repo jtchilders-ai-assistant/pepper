@@ -132,6 +132,7 @@ pages:
     - key: build-cache-$BUILD_NAME
       paths:
         - build-cache-$BUILD_NAME
+        - external
 
 # Build Pepper's base configuration, without any external dependencies.
 build-base:
@@ -246,7 +247,7 @@ build-pyper:
     # because tests expect to find it there. We could also mark it
     # as an artifact in the build job, but using a link uses less storage.
     - mkdir -p external && cd external
-    - ln -s "$Pepper_ROOT/share/pepper/data" process_data
+    - ln -s "$Pepper_ROOT/share/pepper/data" process_data-1.2.1
     - cd -
     # With everything in place, we can run the tests
     - ctest --test-dir build --output-on-failure

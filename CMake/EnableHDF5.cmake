@@ -34,7 +34,7 @@ if (NOT PEPPER_HDF5_DISABLED)
       highfive
       URL https://github.com/highfive-devs/highfive/archive/refs/tags/v3.2.0.tar.gz
       URL_HASH MD5=ebcf6589b3a768696505c5a981f69f58
-      SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/highfive"
+      SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/highfive-3.2.0"
       )
     # WORKAROUND: Use the following instead of FetchContent_MakeAvailable,
     # because EXCLUDE_FROM_ALL needs to be added via an explicit call to
