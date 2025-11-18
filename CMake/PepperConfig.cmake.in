@@ -10,9 +10,6 @@
 
 include(CMakeFindDependencyMacro)
 
-# TODO: Review dependencies; are they all needed? Are they still needed when
-# BUILD_SHARED_LIBS=ON?
-
 if ("@PEPPER_KOKKOS_EMBEDDED@")
   find_dependency(Kokkos NO_DEFAULT_PATH PATHS
     "@PEPPER_KOKKOS_INSTALL_PREFIX@")
