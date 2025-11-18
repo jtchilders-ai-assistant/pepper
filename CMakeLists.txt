@@ -51,8 +51,11 @@ option(PEPPER_CPPCHECK_ENABLED         "Enables cppcheck support."        FALSE)
 
 # other options
 option(PEPPER_DATA_FETCHING_ENABLED
-       "Enables fetching and installing process data."
-       TRUE)
+  "Enables fetching and installing process data."
+  TRUE)
+option(PEPPER_STANDALONE_SOURCE_PACKAGE_ENABLED
+  "Configures the \"package_source\" target to create a standalone package."
+  FALSE)
 
 # provide a way to fetch external dependencies
 include(FetchContent)

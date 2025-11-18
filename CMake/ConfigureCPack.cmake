@@ -22,7 +22,6 @@ set(CPACK_SOURCE_IGNORE_FILES
     /\\.mailmap
     /\\.projections.json
     /\\.reuse/
-    /external/
     /build.*/
     /install.*/
     /justfile
@@ -31,4 +30,10 @@ set(CPACK_SOURCE_IGNORE_FILES
     /Session.vim
     /\\.DS_Store
 )
+if (PEPPER_STANDALONE_SOURCE_PACKAGE_ENABLED)
+  set(CPACK_SOURCE_PACKAGE_FILE_NAME
+    "${CPACK_SOURCE_PACKAGE_FILE_NAME}-standalone")
+else()
+  list(APPEND CPACK_SOURCE_IGNORE_FILES "/external/")
+endif()
 include(CPack)
