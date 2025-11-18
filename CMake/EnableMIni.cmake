@@ -20,10 +20,6 @@ FetchContent_Declare(
   # version requirement used by MIni v0.9.18; we simply replace it
   # with our own more recent version requirement
   PATCH_COMMAND patch -p1 < "${CMAKE_CURRENT_SOURCE_DIR}/CMake/MIni-cmake-deprecation.patch"
-  # use UPDATE_DISCONNECTED to prevent the patch from being applied (and
-  # then fail) again under certain conditions, see
-  # https://stackoverflow.com/questions/73718516/modifying-or-injecting-headers-after-fetching-a-git-repo-using-fetchcontent
-  UPDATE_DISCONNECTED On
   )
 FetchContent_MakeAvailable(mini)
 if(POLICY CMP0135)
