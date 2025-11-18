@@ -55,10 +55,11 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
 
       // try to read the respective colour file ...
       ifstreams[i].open(paths[i]);
-      if (ifstreams[i].is_open())
+      if (ifstreams[i].is_open()) {
         // ... if it exists we are done and continue with the next
         VERBOSE(" -> Successfully read ", paths[i]);
         continue;
+      }
 
       if (i == 0 && s.dummy_colour_factors_allowed) {
         // There is no (full) colour factor file, but we are allowed to fall

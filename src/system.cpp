@@ -8,6 +8,7 @@
 #include "system.h"
 
 #include <fcntl.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 std::string get_environment_variable(const std::string& key,
@@ -70,6 +71,19 @@ bool should_enable_terminal_colours(FILE* f)
            (get_environment_variable("NO_COLOR", "") == "1") ||
            (get_environment_variable("TERM", "") == "dumb") ||
            (get_environment_variable("PEPPER_NO_COLOR", "") == "1"));
+}
+
+bool shared_stdout_and_stderr_output()
+{
+  struct stat stat1 {}, stat2 {};
+
+  if (fstat(fileno(stdout), &stat1) != 0)
+    return false;
+  if (fstat(fileno(stderr), &stat2) != 0)
+    return false;
+
+  // Compare device and inode
+  return (stat1.st_dev == stat2.st_dev) && (stat1.st_ino == stat2.st_ino);
 }
 
 bool should_catch_all_exceptions()

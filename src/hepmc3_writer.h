@@ -69,6 +69,7 @@ private:
   double ew_alpha;
   size_t n_written {0};
   bool initialised {false};
+  bool should_update_print_counter {false};
 
   std::string filepath;
   std::ostream* stream {nullptr};
