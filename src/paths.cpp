@@ -90,11 +90,22 @@ std::string path_with_rank_info(const std::string& filepath)
 // See https://stackoverflow.com/questions/3379956/how-to-create-a-temporary-directory-in-c
 std::string create_temporary_directory(unsigned long long max_tries)
 {
-  const auto tmp_dir = std::filesystem::temp_directory_path();
+  std::error_code ec;
+  auto tmp_dir = std::filesystem::temp_directory_path(ec);
+  if (ec || !std::filesystem::exists(tmp_dir) || !std::filesystem::is_directory(tmp_dir)) {
+    tmp_dir = "./pepper_temporary_data";
+  }
+
+  // ensure fallback base exists
+  std::filesystem::create_directories(tmp_dir, ec);
+  if (ec) {
+    throw std::filesystem::filesystem_error("create_directories", tmp_dir, ec);
+  }
+
   unsigned long long i = 0;
   std::random_device dev;
   std::mt19937 prng(dev());
-  std::uniform_int_distribution<uint64_t> rand(0);
+  std::uniform_int_distribution<uint64_t> rand(0, std::numeric_limits<uint64_t>::max());
   std::filesystem::path path;
   while (true) {
     std::stringstream ss;
