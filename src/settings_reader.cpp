@@ -88,6 +88,33 @@ bool stob(const std::string& s)
   return true;
 }
 
+int parse_int_with_suffix(const std::string& s) {
+    size_t idx = 0;
+    double value = std::stod(s, &idx);
+
+    // regular int, or scientific notation return now
+    if (idx == s.size())
+        return static_cast<int>(value);
+
+    // One-character final suffix
+    char suf = s[idx];
+    switch (suf) {
+        case 'k': case 'K':
+            value *= 1e3;
+            break;
+        case 'M': case 'm':
+            value *= 1e6;
+            break;
+        case 'B':
+            value *= 1e9;
+            break;
+        default:
+  	  throw std::invalid_argument("Unknown numeric suffix");
+    }
+    return static_cast<int>(value);
+}
+
+
 using namespace Pepper;
 
 void Settings_reader::read(Settings& s, int argc, char** argv, const std::string& argprefix)
@@ -685,7 +712,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
             s.phase_space.optimisation.n_nonzero_min_growth_factor =
                 std::stod(value);
           else if (s_key.equals("n_nonzero_min"))
-            s.phase_space.optimisation.n_nonzero_min = std::stoi(value);
+            s.phase_space.optimisation.n_nonzero_min = parse_int_with_suffix(value);
           else
             throw_unknown_setting_exception(
                 section, key, s_key.checked_main_keys());
@@ -699,7 +726,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
             s.phase_space.integration.n_nonzero_min_growth_factor =
                 std::stod(value);
           else if (s_key.equals("n_nonzero_min"))
-            s.phase_space.integration.n_nonzero_min = std::stoi(value);
+            s.phase_space.integration.n_nonzero_min = parse_int_with_suffix(value);
           else
             throw_unknown_setting_exception(
                 section, key, s_key.checked_main_keys());
