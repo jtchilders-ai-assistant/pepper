@@ -18,13 +18,6 @@ if (NOT PEPPER_HDF5_DISABLED)
 
     message(STATUS "This build will use HDF5 support.")
 
-    # turn off everything we can before fetching HighFive
-    set(HIGHFIVE_UNIT_TESTS Off CACHE STRING "Enable unit tests (requires Catch2 to be present)")
-    mark_as_advanced(HIGHFIVE_UNIT_TESTS)
-    set(HIGHFIVE_EXAMPLES Off)
-    set(HIGHFIVE_BUILD_DOCS Off)
-    set(HIGHFIVE_USE_BOOST Off)
-
     # make HighFive available
     if(POLICY CMP0135)
       cmake_policy(PUSH)
