@@ -142,8 +142,8 @@ Hdf5_writer::~Hdf5_writer()
                     write_events_duration);
 
   // Explicitly delete the HDF5 file, such that we can measure the duration of
-  // this operation This can be significant, depending on the number of events
-  // in RAM and the file system.
+  // this operation. This can be significant, depending on the number of events
+  // in RAM and the filesystem.
   timer.reset();
   file.reset();
   timer.register_elapsed({Task::Hdf5_close});
@@ -482,14 +482,14 @@ void Hdf5_writer::write_remaining_n_zero_events()
   if (n_zero_events == 0)
     return;
 
-  // adjust the n_trials entry of the last non-zero event to account for the
-  // remaining n_zero_events
-  std::vector<double> last_evt_n_zero_events;
+  // Adjust the n_trials entry of the last non-zero event to account
+  // for the remaining n_zero_events.
+  double last_evt_n_zero_events {-1.0};
   auto evt_data_set {file->getDataSet("events")};
   Selection last_evt_n_zero_events_sel =
       evt_data_set.select({n_written_across_all_ranks - 1, 3}, {1, 1});
   last_evt_n_zero_events_sel.read(last_evt_n_zero_events, transfer_props);
-  last_evt_n_zero_events[0] += static_cast<double>(n_zero_events);
+  last_evt_n_zero_events += static_cast<double>(n_zero_events);
   last_evt_n_zero_events_sel.write(last_evt_n_zero_events, transfer_props);
 
   n_zero_events = 0;
