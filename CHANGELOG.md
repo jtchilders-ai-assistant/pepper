@@ -23,6 +23,62 @@ as suggested in [Common Changelog](https://common-changelog.org).
 There are no unreleased changes yet.
 
 
+## [1.8.0] - 2025-11-23
+
+### Added
+
+- Add support for full hadronic W+jets production
+  ([!246](https://gitlab.com/spice-mc/pepper/-/merge_requests/246))
+
+- Add CPack support for source packages creation
+  ([535b646d](https://gitlab.com/spice-mc/pepper/-/commit/535b646dd30d4fd9332ac10e65748ed787ba4d51))
+
+- Add `PEPPER_STANDALONE_SOURCE_PACKAGE_ENABLED`, which can be used
+  to modify the `package-source` target to include all external dependencies
+  for use on hosts without internet connection
+  ([c0bc6875](https://gitlab.com/spice-mc/pepper/-/commit/c0bc6875ce46457908073bef1aac8ad1607dc3f7),
+  [!245](https://gitlab.com/spice-mc/pepper/-/merge_requests/245))
+
+- Allow to use k, M, and B after `n_nonzero_min` to multiply preceding number
+  by a thousand, million, or billion, respectively
+  ([!248](https://gitlab.com/spice-mc/pepper/-/merge_requests/248))
+
+- Add explicit `BUILD_SHARED_LIBS` option and support for shared library builds
+  ([c6db12af](https://gitlab.com/spice-mc/pepper/-/commit/c6db12af609e4b4d80f0c9b805998302ef8d02f8),
+  [4bb92375](https://gitlab.com/spice-mc/pepper/-/commit/4bb923759c0f43e2c1c6d1347b954480baaabf2d))
+
+### Fixed
+
+- Fallback to local temporary directory if the system one is not writable
+  ([!247](https://gitlab.com/spice-mc/pepper/-/merge_requests/247))
+
+- Fix inconsistent build paths in manual
+  ([df02fc0f](https://gitlab.com/spice-mc/pepper/-/commit/df02fc0f9674184f0da2ba839af929810981a8e8))
+
+- Ensure event generation progress updates don't overwrite events
+  written to the terminal
+  ([1f6c4868](https://gitlab.com/spice-mc/pepper/-/commit/1f6c486880c3abede8c1a4b579d1d31171a15f6d))
+
+- Fix crash when color factors are not available
+  ([e21d41f3](https://gitlab.com/spice-mc/pepper/-/commit/e21d41f32b8f4f392ea4a0c45483e9161927dabd))
+
+- Install embedded Kokkos to a private location
+  ([d80f9a7b](https://gitlab.com/spice-mc/pepper/-/commit/d80f9a7b32d1b4557734df941ae078de1a4a9ac5))
+
+- Update installation instructions in the README
+  ([!243](https://gitlab.com/spice-mc/pepper/-/merge_requests/243))
+
+- Download tarballs instead of cloning git repositories
+  for external dependencies during the configure step.
+  This reduces the required data transfer and storage significantly
+  ([!245](https://gitlab.com/spice-mc/pepper/-/merge_requests/245))
+
+### Changed
+
+- Use proper installation paths of data and citation files
+  ([380c16bb](https://gitlab.com/spice-mc/pepper/-/commit/380c16bb0dddcfda463a518a8fcdd0b8246dfdf4))
+
+
 ## [1.7.0] - 2025-11-10
 
 ### Added
@@ -876,7 +932,8 @@ LHC events, with the last building block being the proper symmetrisation
 of the initial state.
 
 
-[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.7.0...main
+[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.8.0...main
+[1.8.0]: https://gitlab.com/spice-mc/pepper/-/compare/1.7.0...1.8.0
 [1.7.0]: https://gitlab.com/spice-mc/pepper/-/compare/1.6.3...1.7.0
 [1.6.3]: https://gitlab.com/spice-mc/pepper/-/compare/1.6.2...1.6.3
 [1.6.2]: https://gitlab.com/spice-mc/pepper/-/compare/1.6.1...1.6.2
