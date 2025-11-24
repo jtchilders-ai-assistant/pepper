@@ -15,9 +15,9 @@ set(KOKKOS_LHAPDF_FOUND FALSE)
 
 if (NOT PEPPER_LHAPDF_DISABLED)
 
-  # FindLHAPDF will only use LHAPDF_ROOT_DIR, but for consistency we prefer the
-  # LHAPDF_ROOT variable
-  if (EXISTS LHAPDF_ROOT AND NOT EXISTS LHAPDF_ROOT_DIR)
+  # `FindLHAPDF.cmake` will only use `LHAPDF_ROOT_DIR`, but for consistency
+  # we prefer the `LHAPDF_ROOT` variable.
+  if (DEFINED LHAPDF_ROOT)
     set (LHAPDF_ROOT_DIR "${LHAPDF_ROOT}")
   endif()
   find_package(LHAPDF 6.5)
