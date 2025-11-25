@@ -26,6 +26,7 @@
 #include <random>
 #include <stdexcept>
 #include <type_traits>
+#include <unistd.h>
 #include <vector>
 
 using namespace std;
