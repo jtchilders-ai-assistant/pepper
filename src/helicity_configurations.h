@@ -12,7 +12,7 @@
 #ifndef PEPPER_HELICITY_CONFIGURATIONS_H
 #define PEPPER_HELICITY_CONFIGURATIONS_H
 
-#include "pepper/helicity_treatment.h"
+#include "pepper/policies.h"
 #include "compiler_warning_macros.h"
 #include "cvec4.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH

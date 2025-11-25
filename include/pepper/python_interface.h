@@ -31,6 +31,7 @@ public:
   int n_phase_space() const { return _n_phase_space; }
   int rn_size() const { return _rn_size; }
   int n_batches() const { return _n_batches; }
+  int n_flavor_process_groups() const { return _n_flavor_process_groups; }
 
   // Methods
   void process_batch(uintptr_t input_data_ptr, std::size_t input_data_size,
@@ -39,6 +40,9 @@ public:
   void finalize();
 
   uintptr_t get_random_numbers_ptr();
+  void set_flavor_process_group_index(int);
+  int flavor_process_group_index();
+  std::string flavor_process_group_name();
   struct Impl;
 
 private:
@@ -49,6 +53,7 @@ private:
   std::size_t _n_phase_space = 0;
   std::size_t _rn_size = 0;
   std::size_t _n_batches = 0;
+  std::size_t _n_flavor_process_groups = 0;
 };
 
 } // namespace Pepper

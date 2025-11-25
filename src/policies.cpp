@@ -5,14 +5,14 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "pepper/helicity_treatment.h"
+#include "pepper/policies.h"
 #include <cassert>
 
 using namespace Pepper;
 
-std::string to_string(Helicity_treatment h)
+std::string to_string(Helicity_treatment t)
 {
-  switch (h) {
+  switch (t) {
   case Helicity_treatment::sampled:
     return "Sampling";
   case Helicity_treatment::summed:
@@ -24,3 +24,16 @@ std::string to_string(Helicity_treatment h)
   return "Unknown";
 }
 
+std::string to_string(Process_treatment t)
+{
+  switch (t) {
+  case Process_treatment::sampled:
+    return "Sampling";
+  case Process_treatment::summed:
+    return "Summing";
+  case Process_treatment::fixed:
+    return "Constant";
+  }
+  assert(false);
+  return "Unknown";
+}

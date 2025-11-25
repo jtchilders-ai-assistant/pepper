@@ -203,6 +203,7 @@ Pyper::Pyper(int& argc, char** argv)
   _n_phase_space = _evt.device.n_phase_space_random_numbers;
   _rn_per_batch = _n_phase_space * _batch_size + _helicity_blocks;
   _rn_size = _evt.device._r.size();
+  _n_flavor_process_groups = pimpl->gen->process_group().n_procs();
 }
 
 Pyper::~Pyper() = default;
@@ -242,6 +243,30 @@ uintptr_t Pyper::get_random_numbers_ptr()
   }
   _rn_size = pimpl->gen->event_data().device._r.size();
   return reinterpret_cast<uintptr_t>(pimpl->gen->event_data().device._r.data());
+}
+
+void Pyper::set_flavor_process_group_index(int i)
+{
+  if (pimpl == nullptr) {
+    throw std::runtime_error("Pyper instance has been finalized.");
+  }
+  pimpl->gen->process_group().set_fixed_flavor_group_index(i);
+}
+
+int Pyper::flavor_process_group_index()
+{
+  if (pimpl == nullptr) {
+    throw std::runtime_error("Pyper instance has been finalized.");
+  }
+  return pimpl->gen->process_group().current();
+}
+
+std::string Pyper::flavor_process_group_name()
+{
+  if (pimpl == nullptr) {
+    throw std::runtime_error("Pyper instance has been finalized.");
+  }
+  return pimpl->gen->process_group().current_uid();
 }
 
 void Pyper::optimize()

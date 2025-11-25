@@ -7,7 +7,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 install(FILES
-  helicity_treatment.h
   pepper.h
   policies.h
   process.h

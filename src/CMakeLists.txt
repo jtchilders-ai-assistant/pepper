@@ -124,6 +124,7 @@ set(PEPPER_LIB_SOURCES
   phase_space.h
   phase_space_optimiser.cpp
   phase_space_optimiser.h
+  policies.cpp
   print.cpp
   print.h
   process_integrator.cpp

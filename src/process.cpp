@@ -25,6 +25,7 @@
 constexpr int cache_precision {12};
 
 using Pepper::Helicity_treatment;
+using Pepper::Process_treatment;
 
 namespace fs = std::filesystem;
 
@@ -129,7 +130,7 @@ done:;
   }
 
   if (_n_procs < 2)
-    _summing_enabled = true;
+    _treatment = Process_treatment::summed;
   selection_weights.resize(_n_procs, 1.0 / double(_n_procs));
 
   // set up helicity masking
@@ -629,29 +630,33 @@ bool Process::advance(Event_handle& evt, Rng& rng)
 {
   if (needs_reset)
     return false;
-  if (_summing_enabled) {
+  switch (_treatment) {
+  case Process_treatment::summed: {
     if (_current == _n_procs - 1) {
       needs_reset = true;
       return false;
     }
     _current++;
+    break;
   }
-  else {
-    if (_current >= 0) {
-      needs_reset = true;
-      return false;
-    }
-    else {
-      const double r {rng.d()};
-      double selector {0.0};
-      for (int i {0}; i < _n_procs; ++i) {
-        selector += selection_weights[i];
-        if (selector > r) {
-          _current = i;
-          break;
-        }
+  case Process_treatment::sampled: {
+    const double r {rng.d()};
+    double selector {0.0};
+    for (int i {0}; i < _n_procs; ++i) {
+      selector += selection_weights[i];
+      if (selector > r) {
+        _current = i;
+        break;
       }
     }
+    needs_reset = true;
+    break;
+  }
+  case Process_treatment::fixed: {
+    _current = _fixed_index;
+    needs_reset = true;
+    break;
+  }
   }
 
   if (_current != _last) {
