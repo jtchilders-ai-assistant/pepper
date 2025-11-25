@@ -376,7 +376,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
       print_help_and_exit_with_error(parser);
     }
     if (auto fn = parser.present("--device-id")) {
-      ini_structure["main"]["device_id_spec"] = *fn;
+      ini_structure["main"]["device_id"] = *fn;
     }
     if (auto fn = parser.present("--seed")) {
       ini_structure["main"]["seed"] = *fn;
