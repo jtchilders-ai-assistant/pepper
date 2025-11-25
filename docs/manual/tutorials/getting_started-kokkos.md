@@ -9,7 +9,7 @@ SPDX-FileCopyrightText: © 2025 Carla Lopez
 SPDX-License-Identifier: GPL-3.0-or-later
 -->
 
-# Getting started (main Kokkos version)
+# Getting started
 
 These instructions cover installing Pepper and its dependencies.
 While Kokkos is required, other packages such as LHAPDF are optional.
