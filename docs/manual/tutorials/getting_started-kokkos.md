@@ -9,7 +9,7 @@ SPDX-FileCopyrightText: © 2025 Carla Lopez
 SPDX-License-Identifier: GPL-3.0-or-later
 -->
 
-# Getting started (main Kokkos version)
+# Getting started
 
 These instructions cover installing Pepper and its dependencies.
 While Kokkos is required, other packages such as LHAPDF are optional.
@@ -151,36 +151,53 @@ export HDF5_ROOT
 Pepper uses the LHAPDF library to evaluate parton density functions (PDF).
 
 For best performance when running on GPU,
-you should install LHAPDF using its `kokkos_version` branch,
-which will enable Pepper to evaluate PDF directly on the GPU.
-Despite the name of the branch,
-interfaces are provided for both Kokkos and native CUDA compilations.
+you should install the
+[`kokkos_version` branch](https://gitlab.com/hepcedar/lhapdf/-/tree/kokkos_version)
+of LHAPDF.
+This allows Pepper to evaluate PDF directly on the GPU.
 
 To achieve best performance when using MPI,
-LHAPDF needs to have been configured with `--enable-mpi`.
+LHAPDF needs to be configured with `--enable-mpi`.
 Then LHAPDF will load PDF sets only once for all ranks,
 not on each rank individually.
 
+While the python interface of LHAPDF is very useful in general,
+it is not used by Pepper.
+Hence, you can configure LHAPDF with `--disable-python`.
+This removes the dependencies on `python` and `cython`,
+which can simplify the installation experience.
+At this point, the only dependencies should be
+`git` (for cloning the branch, see the example below),
+`autoconf`,
+`automake`,
+`libtool`,
+and optionally a package that provides MPI bindings,
+such as `openmpi-devel`.
+
 The following snippet provides an example of installing LHAPDF yourself,
-assuming that MPI is available
-(if not, remove the `--enable-mpi` argument):
+assuming that MPI support is desired
+(if not, remove the `--enable-mpi` argument from the `./configure` line):
 ```bash
+# Clone the kokkos_version branch of LHAPDF
 git clone -b kokkos_version https://gitlab.com/hepcedar/lhapdf.git
 cd lhapdf
 
+# Specify installation path (modify as needed)
 LHAPDF_ROOT="$HOME/.opt/lhapdf-kokkos_version"
 
+# Install LHAPDF
 autoreconf -i
-./configure --prefix="$LHAPDF_ROOT" --enable-mpi
+./configure --prefix="$LHAPDF_ROOT" --enable-mpi --disable-python
 make -j install
 
+# Ensure that the installed `lhapdf-config` can be found
 PATH="$LHAPDF_ROOT/bin:$PATH"
 
-# exporting this variable allows Pepper's configuration to find LHAPDF
+# Export this variable to allow Pepper's configuration to find LHAPDF
 export PKG_CONFIG_PATH="$(lhapdf-config --libdir)/pkgconfig:$PKG_CONFIG_PATH"
 
-# install the PDF set used by your setup; in this case we install the default
-# one used by Pepper
+# Install the PDF sets used by your setups;
+# here we install only the default `NNPDF30_nlo_as_0118` set used by Pepper.
 curl -L "http://lhapdfsets.web.cern.ch/lhapdfsets/current/NNPDF30_nlo_as_0118.tar.gz" \
                      | tar xz -C $(lhapdf-config --datadir)
 ```

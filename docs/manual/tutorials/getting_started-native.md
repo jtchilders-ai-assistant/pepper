@@ -7,7 +7,15 @@ SPDX-FileCopyrightText: © 2023 Enrico Bothmann <enrico.bothmann@cern.ch>
 SPDX-License-Identifier: GPL-3.0-or-later
 -->
 
-# Getting started (native version)
+# Getting started (retired native version)
+
+```{note}
+These instructions are specific to the “native” version,
+which was actively developed until including the 1.6.0 release,
+and has been retired since then.
+For instructions for the actively developed Kokkos-based version,
+see [Getting started](getting_started-kokkos.md).
+```
 
 These instructions cover installing Pepper and its dependencies
 for native serial running on a CPU
