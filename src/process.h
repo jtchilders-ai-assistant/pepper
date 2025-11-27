@@ -175,6 +175,10 @@ public:
   {
     return !survey_data.partial_results.empty();
   }
+  bool has_partial_max_weights() const
+  {
+    return !survey_data.partial_max_weights.empty();
+  }
   void start_active_helicity_optimisation();
   void stop_active_helicity_optimisation();
   void start_optimisation();

@@ -82,6 +82,7 @@ struct Pyper::Impl {
     batch_gen_data.batch_size = settings.batch_size;
 
     gen->set_mc_targets(batch_gen_data.targets);
+    optimize();
     gen->initialise_io_for_batch_generation();
   }
 

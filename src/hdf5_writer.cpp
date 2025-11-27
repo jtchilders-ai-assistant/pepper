@@ -222,6 +222,9 @@ void Hdf5_writer::write_header(const Process& proc,
     xs.error = std::sqrt(xs.error);
   }
   else {
+    WARN("Per-process cross section was set to NaN in the HDF5 output, "
+         "because the data is not available, "
+         "possibly due to a skipped optimization.");
     xs.value = xs.error = NAN;
   }
   proc_data[0][3] = xs.value;
@@ -230,11 +233,19 @@ void Hdf5_writer::write_header(const Process& proc,
     proc_data[0][5] = 1.0;
   }
   else {
-    double w_max {0.0};
-    for (int i {0}; i < n_procs; i++) {
-      w_max += proc.survey_data.partial_max_weights[i];
+    if (proc.has_partial_max_weights()) {
+      double w_max {0.0};
+      for (int i {0}; i < n_procs; i++) {
+        w_max += proc.survey_data.partial_max_weights[i];
+      }
+      proc_data[0][5] = w_max;
     }
-    proc_data[0][5] = w_max;
+    else {
+      throw std::runtime_error(
+          "Per-process weight maxima are not available "
+          "to fill the corresponding fields in the LHEH5 procInfo data set, "
+          "although unweighting is enabled.");
+    }
   }
   if (random_numbers_output_enabled)
     proc_data[0][6] = n_random_numbers;

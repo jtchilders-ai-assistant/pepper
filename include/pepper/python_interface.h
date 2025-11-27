@@ -35,13 +35,13 @@ public:
   // Methods
   void process_batch(uintptr_t input_data_ptr, std::size_t input_data_size,
                      uintptr_t output_data_ptr, std::size_t output_data_size);
-  void optimize();
   void finalize();
 
   uintptr_t get_random_numbers_ptr();
   struct Impl;
 
 private:
+  void optimize();
   std::unique_ptr<Impl> pimpl;
   std::size_t _rn_per_batch = 0;
   std::size_t _batch_size = 0;

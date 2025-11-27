@@ -25,7 +25,6 @@ def main(pepper_args):
     for Pepper, which processes random numbers and computes a cross-section.
     """
     pyi = Pyper(pepper_args)
-    pyi.optimize()  # Optimize and generate cache
 
     start = time.time()
     verbose_print('batch size:                     ', pyi.batch_size())
