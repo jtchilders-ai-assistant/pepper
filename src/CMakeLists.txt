@@ -209,6 +209,11 @@ add_library(pepperlib ${PEPPER_LIB_SOURCES})
 target_link_libraries(pepperlib PRIVATE argparse)
 target_link_libraries(pepperlib PRIVATE rapidfuzz::rapidfuzz)
 
+if (pybind11_FOUND)
+  target_link_libraries(pepperlib PRIVATE
+    pybind11::pybind11 pybind11::python_link_helper)
+endif()
+
 if (HepMC3_FOUND)
   target_link_libraries(pepperlib PRIVATE ${HEPMC3_LIBRARIES})
   # `zstr` is a header-only library. By adding it only

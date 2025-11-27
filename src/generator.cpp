@@ -24,6 +24,10 @@
 #include <fstream>
 #include <iomanip>
 
+#if pybind11_FOUND
+#include <pybind11/pytypes.h>
+#endif
+
 using Pepper::Helicity_treatment;
 using Pepper::Process_treatment;
 
@@ -1074,6 +1078,11 @@ void Generator::ensure_mc_targets_compatibility()
 void Generator::evaluate_points(Event_handle& _evt)
 {
   Kokkos::Profiling::pushRegion(__func__);
+
+#if pybind11_FOUND
+  if (PyErr_CheckSignals() != 0)
+    throw pybind11::error_already_set();
+#endif
 
   Kokkos::Profiling::pushRegion("fill_scales");
   scale_setter->fill_scales(_evt);
