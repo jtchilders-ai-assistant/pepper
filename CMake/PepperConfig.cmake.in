@@ -10,6 +10,13 @@
 
 include(CMakeFindDependencyMacro)
 
+if ("@Python3_FOUND@")
+  find_dependency(Python3 COMPONENTS Interpreter Development)
+  if ("@pybind11_FOUND@")
+    find_dependency(pybind11 CONFIG)
+  endif()
+endif()
+
 if ("@PEPPER_KOKKOS_EMBEDDED@")
   find_dependency(Kokkos NO_DEFAULT_PATH PATHS
     "@PEPPER_KOKKOS_INSTALL_PREFIX@")
