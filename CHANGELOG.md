@@ -23,6 +23,23 @@ as suggested in [Common Changelog](https://common-changelog.org).
 There are no unreleased changes yet.
 
 
+## [1.8.2] 2025-11-28
+
+### Fixed
+
+- Remove `optimize()` from python bindings to fix a crash when writing to HDF5,
+  but not first reading in cached results from a previous run
+  ([!256](https://gitlab.com/spice-mc/pepper/-/merge_requests/256))
+
+
+## [1.8.1] - 2025-11-26
+
+### Fixed
+
+- Fix error and early exit when using `--device-id`
+  ([!253](https://gitlab.com/spice-mc/pepper/-/merge_requests/253))
+
+
 ## [1.8.0] - 2025-11-23
 
 ### Added
@@ -932,7 +949,9 @@ LHC events, with the last building block being the proper symmetrisation
 of the initial state.
 
 
-[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.8.0...main
+[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.8.1...main
+[1.8.2]: https://gitlab.com/spice-mc/pepper/-/compare/1.8.1...1.8.2
+[1.8.1]: https://gitlab.com/spice-mc/pepper/-/compare/1.8.0...1.8.1
 [1.8.0]: https://gitlab.com/spice-mc/pepper/-/compare/1.7.0...1.8.0
 [1.7.0]: https://gitlab.com/spice-mc/pepper/-/compare/1.6.3...1.7.0
 [1.6.3]: https://gitlab.com/spice-mc/pepper/-/compare/1.6.2...1.6.3
