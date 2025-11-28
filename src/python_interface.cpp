@@ -11,6 +11,8 @@
 
 #include "pepper/python_interface.h"
 
+#if pybind11_FOUND
+
 #include "citations.h"
 #include "generator.h"
 #include "kokkos.h"
@@ -291,3 +293,5 @@ void Pyper::optimize()
 
 void Pyper::finalize() { pimpl.reset(); }
 } // namespace Pepper
+
+#endif

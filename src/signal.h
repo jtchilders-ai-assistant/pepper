@@ -32,13 +32,13 @@ namespace py = pybind11;
  *  to the Python layer.
  *
  */
+#if pybind11_FOUND
 class Signal_checker {
 public:
   explicit Signal_checker(size_t interval = 100) : check_interval {interval} {}
   // Call this in your inner loop
   void check()
   {
-#if pybind11_FOUND
     if (++counter % check_interval == 0) {
       if (Py_IsInitialized() == 1) {
         // Ensure Global Interpreter Lock (GIL) is acquired to check signals
@@ -49,12 +49,19 @@ public:
         }
       }
     }
-#endif
   }
 
 private:
   size_t check_interval;
   size_t counter {0};
 };
+#else
+class Signal_checker {
+public:
+  // Dummy implementation if python bindings are disabled
+  explicit Signal_checker(size_t) {}
+  void check() {}
+};
+#endif
 
 #endif
