@@ -209,6 +209,10 @@ add_library(pepperlib ${PEPPER_LIB_SOURCES})
 target_link_libraries(pepperlib PRIVATE argparse)
 target_link_libraries(pepperlib PRIVATE rapidfuzz::rapidfuzz)
 
+if (pybind11_FOUND)
+  target_link_libraries(pepperlib PRIVATE pybind11::pybind11 Python3::Python)
+endif()
+
 if (HepMC3_FOUND)
   target_link_libraries(pepperlib PRIVATE ${HEPMC3_LIBRARIES})
   # `zstr` is a header-only library. By adding it only
@@ -220,7 +224,10 @@ if (HepMC3_FOUND)
 endif()
 
 target_compile_features(pepperlib PUBLIC ${PEPPER_COMMON_TARGET_COMPILE_FEATURES})
-set_target_properties(pepperlib PROPERTIES ${PEPPER_COMMON_TARGET_PROPERTIES})
+set_target_properties(pepperlib PROPERTIES
+  OUTPUT_NAME pepper
+  ${PEPPER_COMMON_TARGET_PROPERTIES}
+)
 
 # Cereal is a header-only library. By adding it only to the build interface,
 # we can avoid to expose it to consumers of pepperlib.

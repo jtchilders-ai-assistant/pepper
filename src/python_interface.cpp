@@ -11,6 +11,8 @@
 
 #include "pepper/python_interface.h"
 
+#if pybind11_FOUND
+
 #include "citations.h"
 #include "generator.h"
 #include "kokkos.h"
@@ -22,6 +24,9 @@
 #include "settings.h"
 #include "settings_reader.h"
 #include "timing.h"
+
+#include <pybind11/pybind11.h>
+namespace py = pybind11;
 
 namespace Pepper {
 
@@ -122,6 +127,10 @@ struct Pyper::Impl {
   void process_batch(double* rans_ptr, std::size_t rns_data_size,
                      double* output_ptr, std::size_t output_data_size)
   {
+    // We are entering a potentially long calculation,
+    // let's release the Global Interpreter Lock temporarily.
+    py::gil_scoped_release release;
+
     Timer timer;
     ViewType input_view(rans_ptr, rns_data_size);
     ViewType output_view(output_ptr, output_data_size);
@@ -163,6 +172,10 @@ struct Pyper::Impl {
 
   void optimize()
   {
+    // We are entering a potentially long calculation,
+    // let's release the Global Interpreter Lock temporarily.
+    py::gil_scoped_release release;
+
     Timer timer;
     timer.reset();
     gen->find_active_helicity_configurations();
@@ -280,3 +293,5 @@ void Pyper::optimize()
 
 void Pyper::finalize() { pimpl.reset(); }
 } // namespace Pepper
+
+#endif

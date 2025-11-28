@@ -13,6 +13,10 @@
 #ifndef PEPPER_PYPER_H
 #define PEPPER_PYPER_H
 
+#include "pepper/config.h"
+
+#if pybind11_FOUND
+
 #include <cstdint>
 #include <memory>
 
@@ -57,5 +61,7 @@ private:
 };
 
 } // namespace Pepper
+
+#endif
 
 #endif

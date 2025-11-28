@@ -10,8 +10,6 @@
 #include "pepper/lheh5/reader.h"
 #include "pepper/lheh5/writer.h"
 
-#include "src/system.h"
-
 #if HepMC3_FOUND
 #include "HepMC3/HepMC3.h"
 #include "HepMC3/GenEvent.h"
@@ -28,11 +26,10 @@
 #include <random>
 #include <stdexcept>
 #include <type_traits>
+#include <unistd.h>
 #include <vector>
 
 using namespace std;
-
-static bool colours_enabled = should_enable_terminal_colours(stdout);
 
 // Print usage/help message
 void print_help(const string& progname) {
@@ -81,6 +78,22 @@ bool allApproxEqual(const vector<T>& v1, const vector<T>& v2, double tol) {
   }
   return true;
 }
+
+string get_environment_variable(const string& key, const string& def)
+{
+  char* val = getenv(key.c_str());
+  return (val == NULL) ? def : string(val);
+}
+
+bool should_enable_terminal_colours(FILE* f)
+{
+  return !((isatty(fileno(f)) == 0) ||
+           (get_environment_variable("NO_COLOR", "") == "1") ||
+           (get_environment_variable("TERM", "") == "dumb") ||
+           (get_environment_variable("PEPPER_NO_COLOR", "") == "1"));
+}
+
+static bool colours_enabled = should_enable_terminal_colours(stdout);
 
 // Parse --color=auto|always|never argument
 inline bool parse_color_arg(const std::string& s, bool& mode) {

@@ -19,6 +19,7 @@
 #include "process_integrator.h"
 #include "run_statistics.h"
 #include "settings.h"
+#include "signal.h"
 #include "shuffle_z_direction.h"
 #include "timing.h"
 #include <fstream>
@@ -372,6 +373,8 @@ void Generator::optimise_event_generation()
       ps_settings.optimisation.n_nonzero_min_growth_factor};
   Common_mean_estimator mean_estimator;
   mean_estimator.reserve(ps_settings.optimisation.n_iter);
+  Signal_checker signal_checker {
+      static_cast<size_t>(std::min(1, 100 / batch_size))};
 
   std::ofstream summary_ofstream;
   if (diagnostics & Diagnostic::optimisation) {
@@ -383,6 +386,8 @@ void Generator::optimise_event_generation()
   for (int n_iter {0}; n_iter < ps_settings.optimisation.n_iter ||
                        !proc.training_has_saturated();
        n_iter++) {
+
+    signal_checker.check();
 
     proc.start_iteration();
 
@@ -501,12 +506,18 @@ void Generator::setup_and_optimise_event_unweighting()
     n_iter_start = -1;
   }
 
+  // Set up objects that observe the optimization and/or check for conditions.
   Progress::Optimisation_observer progress_observer {
       ps_settings.integration.n_iter,
       ps_settings.integration.n_nonzero_min_growth_factor};
+  Signal_checker signal_checker {
+      static_cast<size_t>(std::min(1, 100 / batch_size))};
+
   for (int n_iter {n_iter_start};
        n_iter < ps_settings.integration.n_iter || !integrator.has_saturated();
        n_iter++) {
+
+    signal_checker.check();
 
     proc.start_iteration();
 

@@ -10,45 +10,56 @@
 
 include(CMakeFindDependencyMacro)
 
-if ("@PEPPER_KOKKOS_EMBEDDED@")
-  find_dependency(Kokkos NO_DEFAULT_PATH PATHS
-    "@PEPPER_KOKKOS_INSTALL_PREFIX@")
-else()
-  find_dependency(Kokkos)
-  include("${CMAKE_CURRENT_LIST_DIR}/Utilities/FixMacPortsKokkos.cmake")
-endif()
+if (NOT "@BUILD_SHARED_LIBS@")
 
-if ("@HepMC3_FOUND@")
-  find_dependency(HepMC3 3.02.04)
-  find_dependency(ZLIB 1.2.3)
-endif()
+  if ("@Python3_FOUND@")
+    find_dependency(Python3 COMPONENTS Interpreter Development)
+    if ("@pybind11_FOUND@")
+      find_dependency(pybind11 CONFIG)
+    endif()
+  endif()
 
-if ("@HDF5_FOUND@")
-  find_dependency(HDF5)
-endif()
+  if ("@PEPPER_KOKKOS_EMBEDDED@")
+    find_dependency(Kokkos NO_DEFAULT_PATH PATHS
+      "@PEPPER_KOKKOS_INSTALL_PREFIX@")
+  else()
+    find_dependency(Kokkos)
+    include("${CMAKE_CURRENT_LIST_DIR}/Utilities/FixMacPortsKokkos.cmake")
+  endif()
 
-if ("@MPI_FOUND@")
-  find_dependency(MPI COMPONENTS CXX)
+  if ("@HepMC3_FOUND@")
+    find_dependency(HepMC3 3.02.04)
+    find_dependency(ZLIB 1.2.3)
+  endif()
 
-  if(NOT TARGET MPI::MPI_CXX)
-    add_library(MPI::MPI_CXX IMPORTED INTERFACE)
+  if ("@HDF5_FOUND@")
+    find_dependency(HDF5)
+  endif()
 
-    set_property(TARGET MPI::MPI_CXX
-                 PROPERTY INTERFACE_COMPILE_OPTIONS ${MPI_CXX_COMPILE_FLAGS})
-    set_property(TARGET MPI::MPI_CXX
-                 PROPERTY INTERFACE_INCLUDE_DIRECTORIES "${MPI_CXX_INCLUDE_PATH}")
-    set_property(TARGET MPI::MPI_CXX
-                 PROPERTY INTERFACE_LINK_LIBRARIES ${MPI_CXX_LINK_FLAGS} ${MPI_CXX_LIBRARIES})
-  endif() 
-endif()
+  if ("@MPI_FOUND@")
+    find_dependency(MPI COMPONENTS CXX)
 
-if ("@Chili_FOUND@")
-  find_dependency(Chili)
-endif()
+    if(NOT TARGET MPI::MPI_CXX)
+      add_library(MPI::MPI_CXX IMPORTED INTERFACE)
 
-if ("@LHAPDF_FOUND@")
-  set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/Modules")
-  find_dependency(LHAPDF 6.5)
+      set_property(TARGET MPI::MPI_CXX
+                   PROPERTY INTERFACE_COMPILE_OPTIONS ${MPI_CXX_COMPILE_FLAGS})
+      set_property(TARGET MPI::MPI_CXX
+                   PROPERTY INTERFACE_INCLUDE_DIRECTORIES "${MPI_CXX_INCLUDE_PATH}")
+      set_property(TARGET MPI::MPI_CXX
+                   PROPERTY INTERFACE_LINK_LIBRARIES ${MPI_CXX_LINK_FLAGS} ${MPI_CXX_LIBRARIES})
+    endif() 
+  endif()
+
+  if ("@Chili_FOUND@")
+    find_dependency(Chili)
+  endif()
+
+  if ("@LHAPDF_FOUND@")
+    set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/Modules")
+    find_dependency(LHAPDF 6.5)
+  endif()
+
 endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/PepperTargets.cmake")
