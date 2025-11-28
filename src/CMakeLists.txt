@@ -210,8 +210,7 @@ target_link_libraries(pepperlib PRIVATE argparse)
 target_link_libraries(pepperlib PRIVATE rapidfuzz::rapidfuzz)
 
 if (pybind11_FOUND)
-  target_link_libraries(pepperlib PRIVATE
-    pybind11::pybind11 pybind11::python_link_helper)
+  target_link_libraries(pepperlib PRIVATE pybind11::pybind11 Python3::Python)
 endif()
 
 if (HepMC3_FOUND)
