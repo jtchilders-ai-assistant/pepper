@@ -1212,6 +1212,7 @@ double Generator::prefactor() const
 void Generator::reset_diagnostics() const
 {
   recursion_duration = 0.0;
+  me2_update_duration = 0.0;
   phase_space_duration = 0.0;
   evaluate_points_duration = 0.0;
   fill_p_and_do_first_ps_w_update_duration = 0.0;
