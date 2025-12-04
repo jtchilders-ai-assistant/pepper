@@ -132,7 +132,7 @@ struct Cuts_settings {
   double pT_min {20.0};
   double y_max {std::numeric_limits<double>::infinity()};
   double dR_min {0.4};
-  double e_cms {14000};
+  double e_cms {13600};
   // Invariant mass of lepton-antilepton or lepton-antineutrino pairs
   double ll_m2_min {1.0};
   double ll_m2_max {std::numeric_limits<double>::infinity()};
