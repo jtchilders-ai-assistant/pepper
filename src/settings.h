@@ -129,13 +129,13 @@ struct Phase_space_settings {
 };
 
 struct Cuts_settings {
-  double pT_min {30.0};
-  double y_max {5.0};
+  double pT_min {20.0};
+  double y_max {std::numeric_limits<double>::infinity()};
   double dR_min {0.4};
   double e_cms {14000};
   // Invariant mass of lepton-antilepton or lepton-antineutrino pairs
-  double ll_m2_min {square(1.0)};
-  double ll_m2_max {square(std::numeric_limits<double>::infinity())};
+  double ll_m2_min {1.0};
+  double ll_m2_max {std::numeric_limits<double>::infinity()};
   // If you add a member variable, consider to also add it to serialize().
   template <class Archive> void serialize(Archive& ar)
   {
