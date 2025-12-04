@@ -521,6 +521,41 @@ DOCTEST_TEST_CASE("Single massless QCD-only events (H_T scale)")
 
 #if LHAPDF_FOUND
 DOCTEST_TEST_CASE(
+    "Single massless neutrino-antineutrino pair production events (H_T scale)")
+{
+  print_header(
+      "2->n processes including a single neutrino-antineutrino pair (H_T scale)");
+
+  Settings s {me_settings()};
+  s.scale2_spec = "m_Z^2";
+  s.fixed_alpha_s = -1;
+  s.sm_params.alpha_em = 1.0 / 128.802027533910376;
+  s.sm_params.masses[Z] = 91.199997;
+  s.sm_params.masses[W] = 80.385;
+  s.sm_params.decay_widths[Z] = 2.4952;
+  s.sm_params.decay_widths[W] = 2.085;
+
+  const std::map<std::string, std::vector<double>> me2_results_comix_n4 {
+      {"d db -> nue nueb", {3.581604093221998}},
+  };
+  check_points(phase_space_points_n4_ht_scale, me2_results_comix_n4, s);
+
+  const std::map<std::string, std::vector<double>> me2_results_comix_n5 {
+      {"d db -> nue nueb g", {0.0496385072844143516, 0.00569878495915823562}},
+  };
+  check_points(phase_space_points_n5_z_ht_scale, me2_results_comix_n5, s);
+
+  const std::map<std::string, std::vector<double>> me2_results_comix_n8 {
+      {"d db -> nue nueb d d db db", {1.91555463791407042e-14}},
+  };
+  check_points(phase_space_points_n8_z_ht_scale, me2_results_comix_n8, s);
+
+  print_footer();
+}
+#endif
+
+#if LHAPDF_FOUND
+DOCTEST_TEST_CASE(
     "Single massless lepton-antineutrino pair production events (H_T scale)")
 {
   print_header(

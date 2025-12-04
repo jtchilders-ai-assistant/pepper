@@ -801,6 +801,8 @@ KOKKOS_INLINE_FUNCTION void evaluate_fvf_vertex(const event_data& evt, int i, in
 template <typename event_data>
 KOKKOS_INLINE_FUNCTION void evaluate_ffz_vertex(const event_data& evt, int i,
                                                 int i1, int i2, int i3,
+                                                double charge,
+                                                double weak_isospin,
                                                 const sm_properties& smprops)
 { 
   constexpr auto _NO_PTCL = NO_PTCL;
@@ -812,21 +814,15 @@ KOKKOS_INLINE_FUNCTION void evaluate_ffz_vertex(const event_data& evt, int i,
     return;
   }
 
-  // For the set of currently supported processes,
-  // the ff -> Z vertex is currently only evaluated for lepton-antilepton pairs,
-  // therefore we can make the assumption here
-  // that the charge and the weak isospin are constants.
-  const double charge {1};
   C coupling;
   if (h1 == Helicity::plus) {
     // right-handed current
-    coupling = -1.0 * charge * smprops.stripped_g_right();
+    coupling = 1.0 * charge * smprops.stripped_g_right();
   }
   else {
     // left-handed current
-    const double weak_isospin {0.5};
-    coupling = 1.0 * (charge * smprops.stripped_g_left_1() +
-                      weak_isospin * smprops.stripped_g_left_2());
+    coupling = -1.0 * (charge * smprops.stripped_g_left_1() +
+                       weak_isospin * smprops.stripped_g_left_2());
   }
 
   evaluate_ffv_vertex_kernel(evt, i, i1, i2, i3, coupling);
@@ -882,6 +878,9 @@ evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
   Ptcl_num p3 {d_NO_PTCL};
   if (is_quark(p1))
     p3 = GLUON;
+  else if (is_neutrino(p1) && is_neutrino(p2)) {
+    p3 = Z;
+  }
   else if (is_neutrino(p1) || is_neutrino(p2))
     p3 = W;
   else
@@ -894,7 +893,7 @@ evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
     const Helicity h1 {evt.internal_helicity(block, i1)};
     const Helicity h2 {evt.internal_helicity(block, i2)};
     if (h1 != h2) {
-      evaluate_ffz_vertex(evt, i, i1, i2, i3, smprops);
+      evaluate_ffz_vertex(evt, i, i1, i2, i3, -1.0, -0.5, smprops);
       evt.internal_ptcl(block, i3, d_PHOTON_AND_Z);
 
       // We use the auxiliary i3prime current to evaluate the photon vertex; as
@@ -910,7 +909,12 @@ evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
     }
   }
   else if (p3 == d_Z) {
-    evaluate_ffz_vertex(evt, i, i1, i2, i3, smprops);
+    if (is_neutrino(p1)) {
+      evaluate_ffz_vertex(evt, i, i1, i2, i3, 0.0, 0.5, smprops);
+    }
+    else {
+      evaluate_ffz_vertex(evt, i, i1, i2, i3, -1.0, -0.5, smprops);
+    }
 
     // We break the logic here and set the particle type here instead of in the
     // lowest level vertex. The reason is a race condition when the lowest level

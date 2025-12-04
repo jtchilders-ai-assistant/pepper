@@ -144,15 +144,18 @@ void Flavour_process_spec::calculate_particle_type_numbers() const
     }
   }
 
-  _n_lepton_neutrino_pairs = n_neutrinos;
-
   assert(n_quarks % 2 == 0);
   _n_quark_pairs = n_quarks / 2;
-
-  assert((n_charged_leptons - n_neutrinos) % 2 == 0);
-  _n_lepton_antilepton_pairs = (n_charged_leptons - n_neutrinos) / 2;
-
   _n_qcd = _n_gluons + (2 * _n_quark_pairs);
+
+  // For now, we assume that there is only a single lepton pair at most.
+  assert((n_charged_leptons - n_neutrinos) % 2 == 0);
+  _n_lepton_antilepton_pairs = 0;
+  _n_lepton_neutrino_pairs = 0;
+  if (n_neutrinos == 2 || n_charged_leptons == 2)
+    _n_lepton_antilepton_pairs = 1;
+  else if (n_neutrinos == 1 && n_charged_leptons == 1)
+    _n_lepton_neutrino_pairs = 1;
 }
 
 std::string Flavour_process_spec::qcd_only_uid() const
