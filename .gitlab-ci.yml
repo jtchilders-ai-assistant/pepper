@@ -127,6 +127,7 @@ pages:
       - install
       - examples/using-serial-cpu-only-cpp-bindings/build
       - examples/external-random-numbers-and-weights
+      - external/process_data-*
     expire_in: 1 week
   cache:
     - key: build-cache-$BUILD_NAME
