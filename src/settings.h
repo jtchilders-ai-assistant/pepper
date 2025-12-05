@@ -13,9 +13,9 @@
 #ifndef PEPPER_SETTINGS_H
 #define PEPPER_SETTINGS_H
 
-#include "cuts.h"
 #include "diagnostics.h"
 #include "helicity_configurations.h"
+#include "math.h"
 #include "monte_carlo.h"
 #include "print.h"
 
@@ -128,6 +128,21 @@ struct Phase_space_settings {
   }
 };
 
+struct Cuts_settings {
+  double pT_min {20.0};
+  double y_max {std::numeric_limits<double>::infinity()};
+  double dR_min {0.4};
+  double e_cms {13600};
+  // Invariant mass of lepton-antilepton or lepton-antineutrino pairs
+  double ll_m2_min {1.0};
+  double ll_m2_max {std::numeric_limits<double>::infinity()};
+  // If you add a member variable, consider to also add it to serialize().
+  template <class Archive> void serialize(Archive& ar)
+  {
+    ar(pT_min, y_max, dR_min, e_cms, ll_m2_min, ll_m2_max);
+  }
+};
+
 /** \brief Main settings struct.
  *
  *  This struct handles all settings that can be changed by the user.
@@ -194,7 +209,7 @@ struct Settings {
   int pdfmember {0};
 
   // selector settings
-  detail::Cuts_data cuts;
+  Cuts_settings cuts;
 
   // other settings
   std::filesystem::path data_path;
