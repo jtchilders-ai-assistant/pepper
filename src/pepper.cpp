@@ -215,6 +215,7 @@ void Pepper::initialize(Initialization_settings& init_settings)
   s.cuts.y_max = init_settings.pimpl->y_max;
   s.cuts.ll_m2_min = 0.0;
   s.cuts.ll_m2_max = std::numeric_limits<double>::infinity();
+  s.cuts.ll_pT_min = 0.0;
   s.fixed_alpha_s = 0.118;
 
   // read command line arguments (with "pepper" as a prefix, e.g.

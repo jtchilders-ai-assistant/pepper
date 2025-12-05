@@ -84,7 +84,7 @@ void cuts_kernel(const evt_type& evt,const int& i,
     }
   }
 
-  // if necessary, check invariant mass of ew-gauge boson
+  // Check for an electroweak gauge boson resonance
   int p1 {-1};
   int p2 {-1};
   for (int p {2}; p < n_ptcl; p++) {
@@ -95,13 +95,17 @@ void cuts_kernel(const evt_type& evt,const int& i,
     else
       p2 = p;
   }
-
   if (p1 != -1 && p2 != -1) {
-    const double ll_m2 {square(evt.e(i, p1) + evt.e(i, p2)) -
-                 square(evt.px(i, p1) + evt.px(i, p2)) -
-                 square(evt.py(i, p1) + evt.py(i, p2)) -
-                 square(evt.pz(i, p1) + evt.pz(i, p2))};
+    // Check invariant mass of the boson
+    Vec4 p_mom {evt.e(i, p1) + evt.e(i, p2), evt.px(i, p1) + evt.px(i, p2),
+                evt.py(i, p1) + evt.py(i, p2), evt.pz(i, p1) + evt.pz(i, p2)};
+    const double ll_m2 {p_mom.abs2()};
     if (ll_m2 < cuts.ll_m2_min || cuts.ll_m2_max < ll_m2) {
+      evt.w(i) = 0.0;
+      return;
+    }
+    // Check transverse momentum of the boson
+    if (p_mom.p_perp() < cuts.ll_pT_min) {
       evt.w(i) = 0.0;
       return;
     }

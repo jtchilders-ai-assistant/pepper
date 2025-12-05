@@ -136,10 +136,11 @@ struct Cuts_settings {
   // Invariant mass of lepton-antilepton or lepton-antineutrino pairs
   double ll_m2_min {1.0};
   double ll_m2_max {std::numeric_limits<double>::infinity()};
+  double ll_pT_min {0.0};
   // If you add a member variable, consider to also add it to serialize().
   template <class Archive> void serialize(Archive& ar)
   {
-    ar(pT_min, y_max, dR_min, e_cms, ll_m2_min, ll_m2_max);
+    ar(pT_min, y_max, dR_min, e_cms, ll_m2_min, ll_m2_max, ll_pT_min);
   }
 };
 
