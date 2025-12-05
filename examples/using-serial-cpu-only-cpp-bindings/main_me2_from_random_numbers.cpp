@@ -16,7 +16,11 @@ int main(int argc, char* argv[])
 {
   // initialize Pepper and register its finalization
   Pepper::Initialization_settings init_settings {argc, argv};
-  init_settings.set_me2_only(true); // this is for the comparison below
+  // We compare against a |ME|^2 reference value below.
+  init_settings.set_me2_only(true);
+  // Chili's mapping from random numbers to physical momenta
+  // depends on the transverse momentum jet cuts.
+  init_settings.set_pt_min(30.0);
   Pepper::initialize(init_settings);
   std::atexit(Pepper::finalize);
 
