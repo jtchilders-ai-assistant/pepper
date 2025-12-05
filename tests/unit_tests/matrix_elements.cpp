@@ -43,6 +43,7 @@ Settings me_settings()
   s.phase_space.use_cached_results_if_possible = false;
   s.cuts.ll_m2_min = 0.0;
   s.cuts.ll_m2_max = std::numeric_limits<double>::infinity();
+  s.cuts.ll_pT_min = 0.0;
   s.fixed_alpha_s = 0.118;
   s.sm_params.active_particles[Z] = true;
   s.sm_params.ew_scheme = Electroweak_scheme::none;

@@ -26,13 +26,15 @@ struct Cuts_data {
   double y_max {5.0};
   double dR_min {0.4};
   double e_cms {14000};
-  // Invariant mass of lepton-antilepton or lepton-antineutrino pairs
+  // Invariant mass and transverse momentum of lepton-antilepton
+  // or lepton-antineutrino pairs
   double ll_m2_min {square(1.0)};
   double ll_m2_max {square(std::numeric_limits<double>::infinity())};
+  double ll_pT_min {0.0};
   // If you add a member variable, consider to also add it to serialize().
   template <class Archive> void serialize(Archive& ar)
   {
-    ar(pT_min, y_max, dR_min, e_cms, ll_m2_min, ll_m2_max);
+    ar(pT_min, y_max, dR_min, e_cms, ll_m2_min, ll_m2_max, ll_pT_min);
   }
 };
 } // namespace detail

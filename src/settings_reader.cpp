@@ -653,6 +653,8 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
             s.cuts.ll_m2_min = square(std::stod(value));
           else if (s_key.equals("ll.m_max"))
             s.cuts.ll_m2_max = square(std::stod(value));
+          else if (s_key.equals("ll.pt_min"))
+            s.cuts.ll_pT_min = square(std::stod(value));
           else
             throw_unknown_setting_exception(
                 section, key, s_key.checked_main_keys());
