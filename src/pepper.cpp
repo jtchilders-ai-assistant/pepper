@@ -41,6 +41,9 @@ struct Pepper::Initialization_settings::Impl {
   bool mpi_initialization_enabled {true};
   bool kokkos_initialization_enabled {true};
   bool me2_only {false};
+  double pt_min {20.0};
+  double e_cms {13600.0};
+  double y_max {6.0};
 };
 
 struct Pepper::Process::Impl {
@@ -168,6 +171,21 @@ void Pepper::Initialization_settings::set_me2_only(bool enabled)
   pimpl->me2_only = enabled;
 }
 
+void Pepper::Initialization_settings::set_pt_min(double pt)
+{
+  pimpl->pt_min = pt;
+}
+
+void Pepper::Initialization_settings::set_e_cms(double e_cms)
+{
+  pimpl->e_cms = e_cms;
+}
+
+void Pepper::Initialization_settings::set_y_max(double y)
+{
+  pimpl->y_max = y;
+}
+
 void Pepper::initialize(int& argc, char** argv)
 {
   Initialization_settings init_settings {argc, argv};
@@ -192,6 +210,9 @@ void Pepper::initialize(Initialization_settings& init_settings)
   s.me2_only = init_settings.pimpl->me2_only;
   s.event_output_disabled = true;
   s.phase_space.use_cached_results_if_possible = false;
+  s.cuts.pT_min = init_settings.pimpl->pt_min;
+  s.cuts.e_cms = init_settings.pimpl->e_cms;
+  s.cuts.y_max = init_settings.pimpl->y_max;
   s.cuts.ll_m2_min = 0.0;
   s.cuts.ll_m2_max = std::numeric_limits<double>::infinity();
   s.cuts.ll_pT_min = 0.0;

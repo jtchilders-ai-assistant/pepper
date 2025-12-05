@@ -16,11 +16,12 @@
 #include "kernel_macros.h"
 #include "timing.h"
 
-Cuts::Cuts(detail::Cuts_data _data):
-    d_data(Kokkos::ViewAllocateWithoutInitializing("cuts_data")),
-    h_data(Kokkos::create_mirror_view(d_data)) {
-  h_data() = _data;
-  Kokkos::deep_copy(d_data,h_data);
+Cuts::Cuts(const Cuts_settings& data)
+    : d_data {Kokkos::ViewAllocateWithoutInitializing("cuts_data")},
+      h_data {Kokkos::create_mirror_view(d_data)}
+{
+  h_data() = data;
+  Kokkos::deep_copy(d_data, h_data);
 }
 
 Cuts::~Cuts()

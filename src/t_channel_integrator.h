@@ -29,10 +29,6 @@ class Event_handle;
 class Flavour_process;
 class Phase_space_manipulator;
 
-namespace detail {
-  struct Cuts_data;
-}
-
 namespace fs = std::filesystem;
 
 class T_channel : public Phase_space_generator {
@@ -73,8 +69,8 @@ private:
   Ptcl_num resonance;
   mutable std::unique_ptr<Pepper::Phase_space_optimiser> optimiser;
   bool should_bias_phase_space {false};
-  Kokkos::View<detail::Cuts_data> d_data;
-  Kokkos::View<detail::Cuts_data,Kokkos::HostSpace> h_data;
+  Kokkos::View<Cuts_settings> d_data;
+  Kokkos::View<Cuts_settings, Kokkos::HostSpace> h_data;
   Kokkos::View<double*> d_etmin;
   std::unique_ptr<Phase_space_manipulator> biaser;
   std::vector<double> etmin;

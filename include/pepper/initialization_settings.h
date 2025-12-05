@@ -39,6 +39,9 @@ public:
   void disable_kokkos_initialization();
 
   void set_me2_only(bool);
+  void set_pt_min(double);
+  void set_e_cms(double);
+  void set_y_max(double);
 
 private:
   int& argc();
