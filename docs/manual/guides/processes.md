@@ -22,12 +22,13 @@ large high-fidelity samples are required for these processes,
 and their production takes up most of the event generation computing resources.
 Currently, Pepper can generate events for the following processes:
 
-| Process                        | Base specifier | Max. additional jets       | $\alpha_{\text{ew}}$ order | $\alpha_\text{s}$ order |
-| ------------------------------ | -------------- | -------------------------- | -------------------------- | ----------------------- |
-| Dijet production               | ppjj           | 4 (= ppjjjjjj)             | 0                          | 2$\ldots$6              |
-| W-boson production             | ppev           | 6 (= ppevjjjjjj)           | 2                          | 0$\ldots$6              |
-| Z-boson production (Drell–Yan) | ppee           | 5[^z6j] (= ppeejjjjj)      | 2                          | 0$\ldots$5              |
-| Top–antitop pair production    | pptt           | 4 (= ppttjjjj)             | 0                          | 2$\ldots$6              |
+| Process                        | Initial and final states                                                                    | Base specifier | Max. additional jets $n$   | $\alpha_{\text{ew}}$ order | $\alpha_\text{s}$ order |
+| ------------------------------ | ------------------------------------------------------------------------------------------- | -------------- | -------------------------- | -------------------------- | ----------------------- |
+| Dijet production               | $\text{pp} \to (2 + n)\,\text{jets}$                                                        | ppjj           | 4 (= ppjjjjjj)             | 0                          | 2$\ldots$6              |
+| W-boson production             | $\text{pp} \to (\text{e}^-\bar{\nu}_\text{e}$ or $\text{e}^+\nu_\text{e}) + n\,\text{jets}$ | ppev           | 6 (= ppevjjjjjj)           | 2                          | 0$\ldots$6              |
+| Charged-lepton pair production | $\text{pp} \to \text{e}^+ \text{e}^- + n\,\text{jets}$                                      | ppee           | 5[^z6j] (= ppeejjjjj)      | 2                          | 0$\ldots$5              |
+| Neutrino pair production       | $\text{pp} \to \nu_\text{e} \, \bar{\nu}_\text{e} + n\,\text{jets}$                         | ppvv           | 5[^z6j] (= ppvvjjjjj)      | 2                          | 0$\ldots$5              |
+| Top-quark pair production      | $\text{pp} \to \mathrm{t}\bar{\mathrm{t}} + n\,\text{jets}$                                 | pptt           | 4 (= ppttjjjj)             | 0                          | 2$\ldots$6              |
 
 On request, we can consider to add support for additional processes.
 
