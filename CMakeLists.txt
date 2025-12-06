@@ -28,6 +28,12 @@ include(CMake/ConfigureBuildType.cmake)
 
 # generic options that might be shared with external dependencies
 option(BUILD_SHARED_LIBS               "Build using shared libraries"     FALSE)
+if (BUILD_SHARED_LIBS)
+  # Always enable PIC when building shared libraries:
+  # - On Linux, it is required, otherwise the build will fail.
+  # - On macOS, it is not required, but it also does not hurt.
+  set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+endif()
 
 # options to disable optional external packages
 option(PEPPER_HepMC3_DISABLED          "Disables HepMC3 support."         FALSE)
@@ -90,8 +96,10 @@ if (CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
 
 endif()
 
-# the RPATH to be used when installing, but only if it's not a system directory,
+# Automatically set `RPATH` to be used when installing,
+# but only if it's not a system directory,
 # cf. https://gitlab.kitware.com/cmake/community/-/wikis/doc/cmake/RPATH-handling
+set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 list(FIND CMAKE_PLATFORM_IMPLICIT_LINK_DIRECTORIES "${CMAKE_INSTALL_FULL_LIBDIR}" isSystemDir)
 if("${isSystemDir}" STREQUAL "-1")
   set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_FULL_LIBDIR}")
