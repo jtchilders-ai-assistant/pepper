@@ -59,7 +59,7 @@ You can do both steps in a single terminal command:
 curl -L https://gitlab.com/spice-mc/pepper/-/archive/x.y.z/pepper-x.y.z.tar.gz | tar -xzf -
 ```
 Here, `x.y.z` must be replaced with the version to download,
-e.g., `1.8.3`.
+e.g., `1.9.0`.
 You can then change into the unpacked source code directory:
 `cd pepper-x.y.z`.
 
