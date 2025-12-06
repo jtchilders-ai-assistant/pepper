@@ -28,6 +28,12 @@ include(CMake/ConfigureBuildType.cmake)
 
 # generic options that might be shared with external dependencies
 option(BUILD_SHARED_LIBS               "Build using shared libraries"     FALSE)
+if (BUILD_SHARED_LIBS)
+  # Always enable PIC when building shared libraries:
+  # - On Linux, it is required, otherwise the build will fail.
+  # - On macOS, it is not required, but it also does not hurt.
+  set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+endif()
 
 # options to disable optional external packages
 option(PEPPER_HepMC3_DISABLED          "Disables HepMC3 support."         FALSE)
