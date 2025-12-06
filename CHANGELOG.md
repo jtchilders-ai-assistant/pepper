@@ -23,6 +23,20 @@ as suggested in [Common Changelog](https://common-changelog.org).
 There are no unreleased changes yet.
 
 
+## [1.8.3] - 2025-12-06
+
+### Fixed
+
+- Fix shared library builds on Linux
+  ([476c151e](https://gitlab.com/spice-mc/pepper/-/commit/476c151e5b54c5898117061e8bac435ae1a14333))
+
+- Fix `RPATH` handling on Linux
+  ([!261](https://gitlab.com/spice-mc/pepper/-/merge_requests/261))
+
+- Update process data to add missing color factors
+  ([!260](https://gitlab.com/spice-mc/pepper/-/merge_requests/260))
+
+
 ## [1.8.2] 2025-11-28
 
 ### Fixed
@@ -949,7 +963,8 @@ LHC events, with the last building block being the proper symmetrisation
 of the initial state.
 
 
-[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.8.1...main
+[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.8.3...main
+[1.8.3]: https://gitlab.com/spice-mc/pepper/-/compare/1.8.2...1.8.3
 [1.8.2]: https://gitlab.com/spice-mc/pepper/-/compare/1.8.1...1.8.2
 [1.8.1]: https://gitlab.com/spice-mc/pepper/-/compare/1.8.0...1.8.1
 [1.8.0]: https://gitlab.com/spice-mc/pepper/-/compare/1.7.0...1.8.0
