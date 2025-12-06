@@ -23,6 +23,61 @@ as suggested in [Common Changelog](https://common-changelog.org).
 There are no unreleased changes yet.
 
 
+## [1.9.0] - 2025-12-06
+
+### Added
+
+- Add support for neutrino pair production via Z -> vv
+  ([b82445d1](https://gitlab.com/spice-mc/pepper/-/commit/b82445d1c33eabcc88a6575759722c2681b130d4),
+  [!257](https://gitlab.com/spice-mc/pepper/-/merge_requests/257))
+
+- Add lepton-pair transverse momentum cut setting
+  ([580b3e81](https://gitlab.com/spice-mc/pepper/-/commit/580b3e81959935322fe5b48fc5cd62fe70cd233b),
+  [!259](https://gitlab.com/spice-mc/pepper/-/merge_requests/259))
+
+- Add Pyper API to get and set the flavor group process
+  ([!244](https://gitlab.com/spice-mc/pepper/-/merge_requests/244))
+
+- Add phase-space cut setters to the C++ API
+  ([9fc1029c](https://gitlab.com/spice-mc/pepper/-/commit/9fc1029c538fc28b2e70a88a775b6bbd5d3209c7),
+  [!258](https://gitlab.com/spice-mc/pepper/-/merge_requests/258))
+
+- Extend and update processes guide in the manual
+  ([1ec274be](https://gitlab.com/spice-mc/pepper/-/commit/1ec274be2e6e3cc1121e757395ded429f0d4a736))
+
+### Fixed
+
+- Handle CTRL-C when running within Pyper
+  ([06efd290](https://gitlab.com/spice-mc/pepper/-/commit/06efd290f1b972e73461318e812ec2b1a80e768b),
+  ([bdb917b5](https://gitlab.com/spice-mc/pepper/-/commit/bdb917b57dfb1c4186a2c68259521e014d699dde))
+
+- Update getting-started guides, improve LHAPDF installation instructions
+  ([3b4a4e5b](https://gitlab.com/spice-mc/pepper/-/commit/3b4a4e5be303265f218b58614fb617b1340dea11),
+  ([97203e18](https://gitlab.com/spice-mc/pepper/-/commit/97203e18f6b2d7a806e457a96292c85fa71ed969),
+  [!251](https://gitlab.com/spice-mc/pepper/-/merge_requests/251))
+
+- Add missing reset of the ME2 Update timer
+  ([acc30381](https://gitlab.com/spice-mc/pepper/-/commit/acc3038136213b58aae3690fb4431a3d3fffe677))
+
+- Remove verbose output in the Pyper example which can cause a crash
+  ([1948c6e7](https://gitlab.com/spice-mc/pepper/-/commit/1948c6e74f7ca4e3904fb5e0385b3ef0389b7c1a))
+
+### Changed
+
+- Change default collision energy from 14 TeV to 13.6 TeV
+  ([69dd9e1c](https://gitlab.com/spice-mc/pepper/-/commit/69dd9e1cafa39715d3d0165896c112790ffce2b8))
+
+- Change default cuts `pT_min` from 30 GeV to 20 GeV, and `y_max` from 5.0 to infinity
+  ([a1ce23b9](https://gitlab.com/spice-mc/pepper/-/commit/a1ce23b99544c8485a9d83a8ec126a6a8fba9465),
+  [!258](https://gitlab.com/spice-mc/pepper/-/merge_requests/258))
+
+- Improve CMake configuration summary table
+  ([400f0b13](https://gitlab.com/spice-mc/pepper/-/commit/400f0b13e27eb62fb95f22c9eb2081f9e2b4938a))
+
+- Rename library output name from `pepperlib` to `pepper`
+  ([0b45423e](https://gitlab.com/spice-mc/pepper/-/commit/0b45423ea2e3bd96cc0ffef25e46bf74e4aba5f4))
+
+
 ## [1.8.3] - 2025-12-06
 
 ### Fixed
@@ -963,7 +1018,8 @@ LHC events, with the last building block being the proper symmetrisation
 of the initial state.
 
 
-[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.8.3...main
+[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.9.0...main
+[1.9.0]: https://gitlab.com/spice-mc/pepper/-/compare/1.8.3...1.9.0
 [1.8.3]: https://gitlab.com/spice-mc/pepper/-/compare/1.8.2...1.8.3
 [1.8.2]: https://gitlab.com/spice-mc/pepper/-/compare/1.8.1...1.8.2
 [1.8.1]: https://gitlab.com/spice-mc/pepper/-/compare/1.8.0...1.8.1
