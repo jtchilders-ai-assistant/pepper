@@ -16,6 +16,7 @@ ignore=(
     "^GUIDELINES"
     "^tests/coverage\.json"
     "^tests/system_tests/events\.hdf5"
+    "^CITATION\.cff\.in"
     ".patch$"
     "^\.projections\.json"
     "^tests/unit_tests/doctest.h"

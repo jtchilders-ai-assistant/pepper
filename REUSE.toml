@@ -59,6 +59,7 @@ SPDX-License-Identifier = "GPL-2.0-or-later"
 path = [
     "tests/coverage.json",
     "tests/system_tests/events.hdf5",
+    "CITATION.cff.in",
     "**/*.patch",
     ".projections.json",
     ".mailmap",
