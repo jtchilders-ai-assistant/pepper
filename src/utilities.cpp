@@ -7,7 +7,11 @@
 
 #include "utilities.h"
 #include <algorithm>
+
+#include "src/compiler_warning_macros.h"
+PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include <rapidfuzz/fuzz.hpp>
+PEPPER_SUPPRESS_WARNINGS_POP
 
 using namespace std;
 
