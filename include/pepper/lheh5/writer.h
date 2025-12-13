@@ -38,7 +38,7 @@ namespace LHEH5 {
            const bool hasrandoms, const bool compress)
        : m_hasnlo(hasnlo), m_hasrandoms(hasrandoms),
          m_compress(compress), m_clevel(MAX_COMPRESSION{}),
-         m_cachelen(0), m_pmax(0), m_plen(0), m_ctplen(0),
+         m_pmax(0), m_plen(0), m_ctplen(0),
          m_p4len(0), m_rlen(0), m_offset(0) {
       p_file = std::make_unique<HighFive::File>(outfile,
                                 HighFive::File::OpenOrCreate | HighFive::File::Truncate);
@@ -89,14 +89,14 @@ namespace LHEH5 {
 
     /// @brief Initialise file
     void initialize(const size_t max_particles, const size_t nevts) {
-      m_cachelen = nevts;
+      size_t cachelen = std::min(1000000ul,nevts);
       m_pmax = max_particles;
       std::vector<std::string> enames = LHEH5::lhef_event_keys();
       // append the weight stream names
       for (const std::string& w : LHEH5::lhef_weight_keys()) { enames.push_back(w); }
       size_t ewlen = enames.size();
       // Set up properties
-      size_t chunksize = std::min(m_cachelen,100ul);
+      size_t chunksize = std::min(cachelen,100ul);
       HighFive::DataSetCreateProps props;
       if (m_compress) {
         props.add(HighFive::Chunking({chunksize, ewlen}));
@@ -107,10 +107,10 @@ namespace LHEH5 {
         p_props.add(HighFive::Chunking({chunksize*m_pmax, ewlen}));
         p_props.add(HighFive::Deflate(m_clevel));
       }
-      // Set up Dataets
+      // Set up Datasets
       m_dss["events"] = p_file->createDataSet<double>("events",
-                                HighFive::DataSpace({m_cachelen,ewlen}), props);
-      m_ecache.reserve(m_cachelen);
+                                HighFive::DataSpace({nevts,ewlen}), props);
+      m_ecache.reserve(cachelen);
       for (size_t i=0; i<m_ecache.size(); ++i) { m_ecache[i].reserve(ewlen); }
       int fmt = 100*LHEH5::format_version[0] +
                  10*LHEH5::format_version[1] +
@@ -120,8 +120,8 @@ namespace LHEH5 {
       const std::vector<std::string>& pnames = LHEH5::lhef_particle_keys();
       m_plen = pnames.size();
       m_dss["particles"] = p_file->createDataSet<double>("particles",
-                                   HighFive::DataSpace({m_cachelen*m_pmax,m_plen}), p_props);
-      m_pcache.reserve(m_cachelen*m_pmax);
+                                   HighFive::DataSpace({nevts*m_pmax,m_plen}), p_props);
+      m_pcache.reserve(cachelen*m_pmax);
       for (size_t i=0; i<m_pcache.size(); ++i) { m_pcache[i].reserve(m_plen); }
       m_dss["particles"].createAttribute<std::string>("properties",
                          HighFive::DataSpace::From(pnames)).write(pnames);
@@ -129,16 +129,16 @@ namespace LHEH5 {
         const std::vector<std::string>& ctpnames = LHEH5::lhef_ctparticle_keys();
         m_ctplen = ctpnames.size();
         m_dss["ctevents"] = p_file->createDataSet<double>("ctevents",
-                                    HighFive::DataSpace({m_cachelen,m_ctplen}), props);
-        m_ctecache.reserve(m_cachelen);
+                                    HighFive::DataSpace({nevts,m_ctplen}), props);
+        m_ctecache.reserve(cachelen);
         for (size_t i=0; i<m_ctecache.size(); ++i) { m_ctecache[i].reserve(m_ctplen); }
         m_dss["ctevents"].createAttribute<std::string>("ctevents",
                           HighFive::DataSpace::From(ctpnames)).write(ctpnames);
         const std::vector<std::string> p4names = { "px", "py", "pz", "e" };
         m_p4len = p4names.size();
         m_dss["ctparticles"]=p_file->createDataSet<double>("ctparticles",
-                                     HighFive::DataSpace({m_cachelen*m_pmax,m_p4len}), p_props);
-        m_ctpcache.reserve(m_cachelen*m_pmax);
+                                     HighFive::DataSpace({nevts*m_pmax,m_p4len}), p_props);
+        m_ctpcache.reserve(cachelen*m_pmax);
         for (size_t i=0; i<m_ctpcache.size(); ++i) { m_ctpcache[i].reserve(m_p4len); }
         m_dss["ctparticles"].createAttribute<std::string>("properties",
                              HighFive::DataSpace::From(p4names)).write(p4names);
@@ -150,7 +150,7 @@ namespace LHEH5 {
           r_props.add(HighFive::Deflate(m_clevel));
         }
         m_dss["randomNumbers"] = p_file->createDataSet<double>("randomNumbers",
-                                         HighFive::DataSpace({m_cachelen,m_rlen}), r_props);
+                                         HighFive::DataSpace({nevts,m_rlen}), r_props);
       }
     }
 
@@ -242,7 +242,7 @@ namespace LHEH5 {
 
     const bool m_compress;
 
-    size_t m_clevel, m_cachelen, m_pmax, m_plen, m_ctplen, m_p4len, m_rlen, m_offset;
+    size_t m_clevel, m_pmax, m_plen, m_ctplen, m_p4len, m_rlen, m_offset;
   };
 
 }// end of namespace LHEH5
