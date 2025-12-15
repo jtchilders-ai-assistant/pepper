@@ -23,6 +23,31 @@ as suggested in [Common Changelog](https://common-changelog.org).
 There are no unreleased changes yet.
 
 
+## [1.9.1] - 2025-12-15
+
+### Fixed
+
+- Print error and exit when failing to read caches
+  ([0eea9f70](https://gitlab.com/spice-mc/pepper/-/commit/0eea9f70f5605cc2c6f88d046f5bf657b6416978),
+  [#86](https://gitlab.com/spice-mc/pepper/-/issues/86))
+
+- Use colored ERROR label for exceptions
+  ([b510d9cc](https://gitlab.com/spice-mc/pepper/-/commit/b510d9cc99350771266c15ccffbbe8724c088f00))
+
+### Changed
+
+- Bump embedded Kokkos version 4.5.01 -> 4.7.02
+  ([af6a2357](https://gitlab.com/spice-mc/pepper/-/commit/af6a23575d900f4a7df3dffdd7789efdface8903),
+  [#87](https://gitlab.com/spice-mc/pepper/-/issues/87))
+  
+
+### Performance
+
+- Introduce upper limit to cache size in LHEH5 writer
+  ([a3293fca](https://gitlab.com/spice-mc/pepper/-/commit/a3293fcac1fb3d2ec2d217ef103bd38f304f0347),
+  [!262](https://gitlab.com/spice-mc/pepper/-/merge_requests/262))
+
+
 ## [1.9.0] - 2025-12-06
 
 ### Added
@@ -1018,7 +1043,8 @@ LHC events, with the last building block being the proper symmetrisation
 of the initial state.
 
 
-[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.9.0...main
+[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.9.1...main
+[1.9.1]: https://gitlab.com/spice-mc/pepper/-/compare/1.9.0...1.9.1
 [1.9.0]: https://gitlab.com/spice-mc/pepper/-/compare/1.8.3...1.9.0
 [1.8.3]: https://gitlab.com/spice-mc/pepper/-/compare/1.8.2...1.8.3
 [1.8.2]: https://gitlab.com/spice-mc/pepper/-/compare/1.8.1...1.8.2

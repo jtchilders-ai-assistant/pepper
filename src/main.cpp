@@ -40,7 +40,7 @@ int main(int argc, char* argv[])
     return run_pepper(argc, argv);
   }
   catch (const std::exception& e) {
-    std::cerr << "ERROR: " << e.what() << '\n';
+    ERROR(e.what());
     Mpi::exit_with_error();
   }
 }

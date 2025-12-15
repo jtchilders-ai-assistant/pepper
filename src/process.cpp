@@ -226,31 +226,40 @@ done:;
     fs::path evtgen_path {Paths::process_cache + "/event_generation"};
     if (fs::exists(evtgen_path)) {
       VERBOSE("Will use cached event generation optimisation results ...");
-      std::ifstream file {evtgen_path.string()};
+      try {
+        std::ifstream file {evtgen_path.string()};
+        file.exceptions(std::ifstream::failbit);
 
-      survey_data.read_optimisation_data(file, _n_procs);
+        survey_data.read_optimisation_data(file, _n_procs);
 
-      // print results
-      VERBOSE("-> expected overall efficiency: ",
-              survey_data.expected_efficiency * 100, " %");
-      for (int i {0}; i < _n_procs; ++i) {
-        VERBOSE("-> ", procs[i].uid(),
-                ": w_mean = ", survey_data.partial_mean_abs_weights[i]);
+        // print results
+        VERBOSE("-> expected overall efficiency: ",
+                survey_data.expected_efficiency * 100, " %");
+        for (int i {0}; i < _n_procs; ++i) {
+          VERBOSE("-> ", procs[i].uid(),
+                  ": w_mean = ", survey_data.partial_mean_abs_weights[i]);
+        }
+
+        set_selection_weights_from_stream(file);
+
+        for (int i {0}; i < _n_procs; ++i) {
+          int n_hel_enabled {0};
+          file >> n_hel_enabled;
+          double sum {0.0};
+          for (int j {0}; j < n_hel_enabled; ++j) {
+            file >> procs[i].helicity_selection_weight(j);
+            sum += procs[i].helicity_selection_weight(j);
+          }
+          for (int j {0}; j < n_hel_enabled; ++j) {
+            procs[i].helicity_selection_weight(j) /= sum;
+          }
+        }
       }
-
-      set_selection_weights_from_stream(file);
-
-      for (int i {0}; i < _n_procs; ++i) {
-        int n_hel_enabled {0};
-        file >> n_hel_enabled;
-        double sum {0.0};
-        for (int j {0}; j < n_hel_enabled; ++j) {
-          file >> procs[i].helicity_selection_weight(j);
-          sum += procs[i].helicity_selection_weight(j);
-        }
-        for (int j {0}; j < n_hel_enabled; ++j) {
-          procs[i].helicity_selection_weight(j) /= sum;
-        }
+      catch (const std::ios_base::failure& fail) {
+        DEBUG("Caught exception: ", fail.what(), "\"");
+        throw std::runtime_error {"Failed to read in cached event generation "
+                                  "optimization data from \"" +
+                                  evtgen_path.string() + "\""};
       }
 
       // Let the phase-space generator read in its cache (if any)
@@ -266,25 +275,34 @@ done:;
       fs::path unweighting_path {Paths::process_cache + "/event_unweighting"};
       if (fs::exists(unweighting_path)) {
         VERBOSE("Will use cached event unweighting optimisation results ...");
-        std::ifstream file {unweighting_path.string()};
+        try {
+          std::ifstream file {unweighting_path.string()};
+          file.exceptions(std::ifstream::failbit);
 
-        survey_data.read_integration_data(file, _n_procs);
+          survey_data.read_integration_data(file, _n_procs);
 
-        // print results
-        VERBOSE("-> expected overall efficiency = ",
-                survey_data.expected_efficiency * 100, " %");
-        for (int i {0}; i < _n_procs; ++i) {
-          VERBOSE("-> ", procs[i].uid(),
-                  ": w_max = ", survey_data.partial_max_weights[i]);
+          // print results
+          VERBOSE("-> expected overall efficiency = ",
+                  survey_data.expected_efficiency * 100, " %");
+          for (int i {0}; i < _n_procs; ++i) {
+            VERBOSE("-> ", procs[i].uid(),
+                    ": w_max = ", survey_data.partial_max_weights[i]);
+          }
+
+          set_selection_weights_from_stream(file);
+
+          for (int i {0}; i < _n_procs; ++i) {
+            unweighters[i].w_max = survey_data.partial_max_weights[i] * sampling_factor(i);
+          }
+
+          should_optimise_event_unweighting = false;
         }
-
-        set_selection_weights_from_stream(file);
-
-        for (int i {0}; i < _n_procs; ++i) {
-          unweighters[i].w_max = survey_data.partial_max_weights[i] * sampling_factor(i);
+        catch (const std::ios_base::failure& fail) {
+          DEBUG("Caught exception: \"", fail.what(), "\"");
+          throw std::runtime_error {
+              "Failed to read in cached unweighting setup data from \"" +
+              unweighting_path.string() + "\""};
         }
-
-        should_optimise_event_unweighting = false;
       }
     }
 
