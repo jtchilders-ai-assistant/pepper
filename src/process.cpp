@@ -147,18 +147,27 @@ done:;
     fs::path helmask_path {Paths::process_cache + "/helicity_mask"};
     if (fs::exists(helmask_path)) {
       VERBOSE("Will use cached helicity masks ...");
-      std::ifstream file {helmask_path.string()};
-      for (int p {0}; p < _n_procs; ++p) {
-        for (int i {0}; i < n_helicities; ++i) {
-          bool enabled {false};
-          file >> enabled;
-          helicities_masks[p].set_enabled(i, enabled);
+      try {
+        std::ifstream file {helmask_path.string()};
+        file.exceptions(std::ifstream::failbit);
+        for (int p {0}; p < _n_procs; ++p) {
+          for (int i {0}; i < n_helicities; ++i) {
+            bool enabled {false};
+            file >> enabled;
+            helicities_masks[p].set_enabled(i, enabled);
+          }
+          VERBOSE(" -> ", procs[p].uid(),
+                  ": #active helicities = ", helicities_masks[p].n_enabled());
         }
-        VERBOSE(" -> ", procs[p].uid(),
-                ": #active helicities = ", helicities_masks[p].n_enabled());
+        initialise_helicity_selection_weights();
+        should_optimise_active_helicities = false;
       }
-      initialise_helicity_selection_weights();
-      should_optimise_active_helicities = false;
+      catch (const std::ios_base::failure& fail) {
+        DEBUG("Caught exception: ", fail.what(), "\"");
+        throw std::runtime_error {
+            "Failed to read in cached helicity masks from \"" +
+            helmask_path.string() + "\""};
+      }
     }
   }
   if (should_optimise_active_helicities) {
