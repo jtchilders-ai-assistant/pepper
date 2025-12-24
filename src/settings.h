@@ -172,7 +172,7 @@ struct Settings {
   int seed_offset {0};
   std::string scale2_spec {"m_Z^2"};
   double fixed_alpha_s {-1.0}; /// "-1.0" -> dynamically set using LHAPDF
-  double e_cms {14000};
+  double e_cms {13600};
   double max_eps {0.001};
   // If you add a member variable, consider to also add it to serialize().
 

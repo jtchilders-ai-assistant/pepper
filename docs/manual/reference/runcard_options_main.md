@@ -57,7 +57,7 @@ Available options are:
   (Or rather, the offset from the internally used default random seed.)
   - Default: `0`
 - `collision_energy`: The centre-of-mass collision energy in GeV units.
-  - Default: `14000`
+  - Default: `13600`
 - `helicity_summing`: Set to `true` to use helicity summing instead of sampling
   - Default: `false`
 - `helicity_integrator`: Set to `false` to disable improved helicity sampling.

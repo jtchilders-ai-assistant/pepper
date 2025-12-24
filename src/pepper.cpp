@@ -203,6 +203,7 @@ void Pepper::initialize(Initialization_settings& init_settings)
   Settings& s {base_settings};
 
   s.process_specs = {"g g -> g g"};
+  s.e_cms = init_settings.pimpl->e_cms;
   s.msg_verbosity = Msg::Verbosity::warn;
   s.helicity_settings.treatment = Helicity_treatment::summed;
   s.batch_size = 1;
