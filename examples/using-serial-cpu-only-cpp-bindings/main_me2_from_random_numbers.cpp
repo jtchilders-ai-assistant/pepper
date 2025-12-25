@@ -18,6 +18,7 @@ int main(int argc, char* argv[])
   Pepper::Initialization_settings init_settings {argc, argv};
   // We compare against a |ME|^2 reference value below.
   init_settings.set_me2_only(true);
+  init_settings.set_e_cms(14000);
   // Chili's mapping from random numbers to physical momenta
   // depends on the transverse momentum jet cuts.
   init_settings.set_pt_min(30.0);

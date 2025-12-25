@@ -6,4 +6,6 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-install(FILES defaults.ini pp_jj.ini DESTINATION share/pepper/examples)
+install(
+  FILES defaults.ini pp_jj.ini pp_eej.ini
+  DESTINATION share/pepper/examples)

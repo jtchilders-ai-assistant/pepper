@@ -23,6 +23,27 @@ as suggested in [Common Changelog](https://common-changelog.org).
 There are no unreleased changes yet.
 
 
+## [1.9.2] - 2025-12-25
+
+### Added
+
+- Add `pp_eej.ini` example
+  ([59541587](https://gitlab.com/spice-mc/pepper/-/commit/59541587009890bb02703d0e5500ad1d00fe9bff))
+
+### Fixed
+
+- Update "Running for the first time" tutorial
+  ([9e3cab1d](https://gitlab.com/spice-mc/pepper/-/commit/9e3cab1d3ec36be0ca689d6225d66b993638b3d4),
+  [#66](https://gitlab.com/spice-mc/pepper/-/issues/66))
+
+- Fix default for collision energy 14 -> 13.6 TeV
+  ([51e28961](https://gitlab.com/spice-mc/pepper/-/commit/51e28961dce67594de8e17732eb5be3ba5c36bda))
+
+- Print error and exit if failing to read helicity mask cache file
+  ([2291f398](https://gitlab.com/spice-mc/pepper/-/commit/2291f3988bdab7e46bcb3d7a899560c7a0c60b02),
+  [#91](https://gitlab.com/spice-mc/pepper/-/issues/91))
+
+
 ## [1.9.1] - 2025-12-15
 
 ### Fixed
@@ -1043,7 +1064,8 @@ LHC events, with the last building block being the proper symmetrisation
 of the initial state.
 
 
-[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.9.1...main
+[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.9.2...main
+[1.9.2]: https://gitlab.com/spice-mc/pepper/-/compare/1.9.1...1.9.2
 [1.9.1]: https://gitlab.com/spice-mc/pepper/-/compare/1.9.0...1.9.1
 [1.9.0]: https://gitlab.com/spice-mc/pepper/-/compare/1.8.3...1.9.0
 [1.8.3]: https://gitlab.com/spice-mc/pepper/-/compare/1.8.2...1.8.3
