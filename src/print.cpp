@@ -154,7 +154,9 @@ void Msg::print_right_facing_bee()
 std::ostream& operator<<(std::ostream& os, std::chrono::microseconds ms)
 {
   using namespace std::chrono;
+#if __cplusplus < 202002L
   using days = duration<int, std::ratio<86400>>;
+#endif
   auto d = duration_cast<days>(ms);
   ms -= d;
   auto h = duration_cast<hours>(ms);
