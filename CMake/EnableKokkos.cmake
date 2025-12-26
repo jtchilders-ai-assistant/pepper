@@ -53,9 +53,9 @@ else()
     endif()
     FetchContent_Declare(
         Kokkos
-        URL https://github.com/kokkos/kokkos/releases/download/4.7.02/kokkos-4.7.02.tar.gz
-        URL_HASH SHA256=a81826ac0a167933d13506bc2a986fb5517038df9abb780fe9bb2c1d4e80803b
-        SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/Kokkos-4.7.02"
+        URL https://github.com/kokkos/kokkos/releases/download/5.0.0/kokkos-5.0.0.tar.gz
+        URL_HASH SHA256=c45f3e19c3eb71fc8b7210cb04cac658015fc1839e7cc0571f7406588ff9bcef
+        SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/Kokkos-5.0.0"
         # Patch to remove hard-coded include installation directory
         PATCH_COMMAND patch -p1 < "${CMAKE_CURRENT_SOURCE_DIR}/CMake/Kokkos-include-install-dir.patch"
     )
