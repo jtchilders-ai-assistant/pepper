@@ -15,23 +15,21 @@
 #include "event_handle.h"
 #include "print.h"
 #include "settings.h"
-#include "timing.h"
 
-// LHAPDF
-#if LHAPDF_FOUND
+#if KOKKKOS_LHAPDF_FOUND
 #include "compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
-#include "LHAPDF/LHAPDF.h"
-#include "LHAPDF/GridPDF.h"
-#if KOKKKOS_LHAPDF_FOUND
 #include <thrust/device_vector.h>
 #include <thrust/zip_function.h>
-#endif
 PEPPER_SUPPRESS_WARNINGS_POP
 #endif
 
 class Process;
 class KKPDF;
+
+namespace LHAPDF {
+class PDF;
+}
 
 void validate_and_sync_particle_properties_with_pdf_info(const Settings&);
 
@@ -44,15 +42,8 @@ public:
   void update_couplings(Event_handle&, Process&) const;
   void update_pdf(Event_handle&, Process&) const;
   void update_me2(Event_handle&, Process&) const;
+  int lhapdf_id() const;
 
-  int lhapdf_id() const
-  {
-#if LHAPDF_FOUND
-    if (gridpdf && !dummy_pdf_enabled)
-      return gridpdf->lhapdfID();
-#endif
-    return -1;
-  }
   void reset_diagnostics() const {
     fill_pdf_duration = 0.0;
     update_couplings_duration = 0.0;
@@ -85,12 +76,11 @@ private:
   bool should_count_number_of_negative_pdf_products {false};
   mutable int n_negative {0};
 
+#if LHAPDF_FOUND
+  std::unique_ptr<LHAPDF::PDF> gridpdf;
+#endif
 #if KOKKOS_LHAPDF_FOUND
-  // TODO: KKPDF should be in LHAPDF namespace
-  KKPDF *kk_pdf;
-  std::unique_ptr<LHAPDF::PDF> gridpdf;
-#elif LHAPDF_FOUND
-  std::unique_ptr<LHAPDF::PDF> gridpdf;
+  std::unique_ptr<KKPDF> kk_pdf;
 #endif
 
 #if KOKKOS_LHAPDF_FOUND

@@ -21,6 +21,13 @@
 #include "utilities.h"
 #include "run_statistics.h"
 
+#if LHAPDF_FOUND
+#include "compiler_warning_macros.h"
+PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
+#include "LHAPDF/LHAPDF.h"
+PEPPER_SUPPRESS_WARNINGS_POP
+#endif
+
 #if KOKKOS_LHAPDF_FOUND
 #include "compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
@@ -86,7 +93,7 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s)
     std::exit(1);
   }
   LHAPDF::setVerbosity(0);
-  kk_pdf = new KKPDF(s.pdfset, s.pdfmember);
+  kk_pdf.reset(new KKPDF {s.pdfset, s.pdfmember});
   gridpdf.reset(LHAPDF::mkPDF(s.pdfset, s.pdfmember));
   Kokkos::resize(Kokkos::WithoutInitializing, xfx_products, s.batch_size);
   Kokkos::resize(Kokkos::WithoutInitializing, abs_xfx_products, s.batch_size);
@@ -208,6 +215,15 @@ void Pdf_and_alpha_s::update_me2(Event_handle& evt, Process& proc) const
 
   fill_pdf_duration += timer.elapsed();
   Kokkos::Profiling::popRegion();
+}
+
+int Pdf_and_alpha_s::lhapdf_id() const
+{
+#if LHAPDF_FOUND
+  if (gridpdf && !dummy_pdf_enabled)
+    return gridpdf->lhapdfID();
+#endif
+  return -1;
 }
 
 void Pdf_and_alpha_s::set_fixed_mu2(double mu2)
