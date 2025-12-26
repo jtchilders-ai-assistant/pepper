@@ -18,6 +18,22 @@ KOKKOS_INLINE_FUNCTION int ri(double r, int min, int max)
   return (int)((diff + 1.0) * r) + min;
 }
 
+// Helper function to construct a random pool in various Kokkos versions
+// See https://github.com/kokkos/kokkos/issues/8497#issuecomment-3357185800
+template <typename ExecSpace = Kokkos::DefaultExecutionSpace>
+auto create_random_pool(const std::uint64_t seed, const int num_states)
+{
+  using Pool = Kokkos::Random_XorShift64_Pool<ExecSpace>;
+
+  if constexpr (std::is_constructible_v<Pool, std::uint64_t, std::uint64_t>) {
+    return Pool(seed, num_states);
+  }
+  else {
+    Pool pool {};
+    pool.init(seed, num_states);
+    return pool;
+  }
+}
 
 void Rng::fill(Event_handle& evt)
 {
@@ -51,10 +67,11 @@ Rng::~Rng()
 void Rng::reset() { 
   gen.seed(seed_offset);
 #if !FORCE_HOST_RNG
-  random_pool = Kokkos::Random_XorShift64_Pool<>(seed_offset);
   if (ensure_deterministic_generation) {
     Kokkos::Experimental::UniqueToken<> token;
-    random_pool.init(seed_offset, token.size());
+    random_pool = create_random_pool<>(seed_offset, token.size());
+  } else {
+    random_pool = Kokkos::Random_XorShift64_Pool<>(seed_offset);
   }
 #endif
 }
