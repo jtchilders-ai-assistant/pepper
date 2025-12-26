@@ -88,9 +88,9 @@ private:
 #if KOKKOS_LHAPDF_FOUND
   // TODO: KKPDF should be in LHAPDF namespace
   KKPDF *kk_pdf;
-  std::unique_ptr<LHAPDF::GridPDF> gridpdf;
+  std::unique_ptr<LHAPDF::PDF> gridpdf;
 #elif LHAPDF_FOUND
-  std::unique_ptr<LHAPDF::GridPDF> gridpdf;
+  std::unique_ptr<LHAPDF::PDF> gridpdf;
 #endif
 
 #if KOKKOS_LHAPDF_FOUND

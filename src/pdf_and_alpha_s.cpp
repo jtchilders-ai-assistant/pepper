@@ -87,7 +87,7 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s)
   }
   LHAPDF::setVerbosity(0);
   kk_pdf = new KKPDF(s.pdfset, s.pdfmember);
-  gridpdf  = std::make_unique<LHAPDF::GridPDF>(s.pdfset, s.pdfmember);
+  gridpdf.reset(LHAPDF::mkPDF(s.pdfset, s.pdfmember));
   Kokkos::resize(Kokkos::WithoutInitializing, xfx_products, s.batch_size);
   Kokkos::resize(Kokkos::WithoutInitializing, abs_xfx_products, s.batch_size);
 #else
@@ -99,7 +99,7 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s)
   else {
     // since LHAPDF output can not be redirected to cerr, we can not allow it
     LHAPDF::setVerbosity(0);
-    gridpdf = std::make_unique<LHAPDF::GridPDF>(s.pdfset, s.pdfmember);
+    gridpdf.reset(LHAPDF::mkPDF(s.pdfset, s.pdfmember));
   }
 #endif
 #else
