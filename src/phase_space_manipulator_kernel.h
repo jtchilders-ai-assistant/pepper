@@ -34,37 +34,37 @@ DEFINE_CUDA_KERNEL_NARGS_0(vpt_phase_space_bias)
 
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION
-void max_htp_vpt_phase_space_bias(event_data& evt, int i)
+void max_ht_vpt_phase_space_bias(event_data& evt, int i)
 {
   if(evt.w(i) == 0.0) {
     evt.ps_bias(i) = 0.;
     return;
   }
-  double h_tp {0.0};
+  double h_t {0.0};
   Vec4 v_mom {0.0, 0.0, 0.0, 0.0};
   const int n_ptcl {evt.n_ptcl};
   for (int p {2}; p < n_ptcl; p++) {
     if (is_lepton(evt.ptcl(p)))
       v_mom += evt.p(i, p);
     else
-      h_tp += evt.p(i, p).p_perp();
+      h_t += evt.p(i, p).p_perp();
   }
-  const double htp2 = h_tp * h_tp;
+  const double h_t2 {h_t * h_t};
   const double vpt2 = v_mom.m_perp2();
-  const double bias = (htp2 > vpt2) ? htp2 : vpt2;
+  const double bias {(h_t2 > vpt2) ? h_t2 : vpt2};
   evt.ps_bias(i) = bias / 400;
 }
-DEFINE_CUDA_KERNEL_NARGS_0(max_htp_vpt_phase_space_bias)
+DEFINE_CUDA_KERNEL_NARGS_0(max_ht_vpt_phase_space_bias)
 
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION
-void max_htp_ttpt_phase_space_bias(event_data& evt, int i)
+void max_ht_ttpt_phase_space_bias(event_data& evt, int i)
 {
   if(evt.w(i) == 0.0) {
     evt.ps_bias(i) = 0.;
     return;
   }
-  double h_tp {0.0};
+  double h_t {0.0};
   double tt_pt {0.0};
   const int n_ptcl {evt.n_ptcl};
   for (int p {2}; p < n_ptcl; p++) {
@@ -72,14 +72,14 @@ void max_htp_ttpt_phase_space_bias(event_data& evt, int i)
       tt_pt += evt.p(i, p).p_perp();
     }
     else {
-      h_tp += evt.p(i, p).p_perp();
+      h_t += evt.p(i, p).p_perp();
     }
   }
-  const double htp2 = h_tp * h_tp;
+  const double h_t2 {h_t * h_t};
   const double tt_mean_pt2 = tt_pt * tt_pt / 4.0;
-  const double bias = (htp2 > tt_mean_pt2) ? htp2 : tt_mean_pt2;
+  const double bias {(h_t2 > tt_mean_pt2) ? h_t2 : tt_mean_pt2};
   evt.ps_bias(i) = bias * bias / 900;
 }
-DEFINE_CUDA_KERNEL_NARGS_0(max_htp_ttpt_phase_space_bias)
+DEFINE_CUDA_KERNEL_NARGS_0(max_ht_ttpt_phase_space_bias)
 
 #endif

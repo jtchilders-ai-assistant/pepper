@@ -31,12 +31,12 @@ public:
   void fill_biasing_factor(Event_handle&) const override;
 };
 
-class Max_htp_vpt_phase_space_biaser : public Phase_space_manipulator {
+class Max_ht_vpt_phase_space_biaser : public Phase_space_manipulator {
 public:
   void fill_biasing_factor(Event_handle&) const override;
 };
 
-class Max_htp_ttpt_phase_space_biaser : public Phase_space_manipulator {
+class Max_ht_ttpt_phase_space_biaser : public Phase_space_manipulator {
 public:
   void fill_biasing_factor(Event_handle&) const override;
 };
