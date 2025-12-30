@@ -12,9 +12,14 @@ SPDX-License-Identifier: GPL-3.0-or-later
 # Getting started
 
 These instructions cover installing Pepper and its dependencies.
-While Kokkos is required, other packages such as LHAPDF are optional.
+While Kokkos is a required dependency,
+other dependencies such as LHAPDF are optional.
 
-These instructions assume your environment has a reasonable compiler installed, e.g. g++ v11 or later, and a recent version of CMake, e.g. v3.19 or later.
+The installation requires CMake v3.22 or later,
+and a recent compiler.
+We currently support Kokkos 4.x and 5.0,
+and try to match their respective
+[minimum compiler requirements](https://kokkos.org/kokkos-core-wiki/get-started/requirements.html).
 
 There is an example [Build Script](https://gitlab.com/spice-mc/pepper/-/blob/main/scripts/build_pepper.sh?ref_type=heads) with configurable parameters on the top that will go through the process of building Kokkos, dependencies, and Pepper. You can run it using `bash build_pepper.sh <install-path>`.
 
