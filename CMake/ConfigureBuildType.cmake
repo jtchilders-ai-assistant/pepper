@@ -39,6 +39,10 @@ set(ALLOWED_BUILD_TYPES
   "Trace"             # Custom: RelWithDebInfo without frame pointer omission
 )
 
+# Report the target system and architecture
+message(STATUS "The build target is ${CMAKE_SYSTEM_NAME}"
+  " v${CMAKE_SYSTEM_VERSION} (${CMAKE_SYSTEM_PROCESSOR})")
+
 # Set a default build type if none was specified
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   message(STATUS "Setting build type to 'RelWithDebInfo' as none was specified.")
