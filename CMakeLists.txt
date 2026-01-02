@@ -24,7 +24,10 @@ set(PEPPER_REPOSITORY "https://gitlab.com/spice-mc/pepper")
 
 list(APPEND CMAKE_MESSAGE_CONTEXT "pepper")
 
+list(APPEND CMAKE_MESSAGE_CONTEXT "build")
+include(CMake/PrintSystemInformation.cmake)
 include(CMake/ConfigureBuildType.cmake)
+list(POP_BACK CMAKE_MESSAGE_CONTEXT)
 
 # generic options that might be shared with external dependencies
 option(BUILD_SHARED_LIBS               "Build using shared libraries"     FALSE)
