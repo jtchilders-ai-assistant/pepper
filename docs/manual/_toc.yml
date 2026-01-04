@@ -37,6 +37,7 @@ parts:
           - file: reference/runcard_options_events
           - file: reference/runcard_options_pdf
           - file: reference/runcard_options_phase_space
+      - file: reference/ci_tested_systems
       - file: reference/api
       - file: reference/bibliography
   - caption: About Pepper

@@ -20,6 +20,7 @@ and a recent compiler.
 We currently support Kokkos 4.x and 5.0,
 and try to match their respective
 [minimum compiler requirements](https://kokkos.org/kokkos-core-wiki/get-started/requirements.html).
+Also see our [list of systems we test regularly in the CI](../reference/ci_tested_systems.md).
 
 There is an example [Build Script](https://gitlab.com/spice-mc/pepper/-/blob/main/scripts/build_pepper.sh?ref_type=heads) with configurable parameters on the top that will go through the process of building Kokkos, dependencies, and Pepper. You can run it using `bash build_pepper.sh <install-path>`.
 
