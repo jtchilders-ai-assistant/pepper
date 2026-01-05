@@ -110,6 +110,14 @@ function(pepper_print_summary_table)
   message(STATUS "└${separator}┘")
 endfunction()
 
+# Now, with the generic table printing logic in place,
+# we prepare some of the data rows.
+
+# Use the concrete PIC property of the pepperlib target to report whether PIC
+# is on or off. We can not use `CMAKE_POSITION_INDEPENDENT_CODE`,
+# because its default value is an empty string.
+get_property(PEPPERLIB_PIC TARGET pepperlib PROPERTY POSITION_INDEPENDENT_CODE)
+
 if (TARGET manual)
   set(MANUAL_ENABLED TRUE)
 endif ()
@@ -118,21 +126,25 @@ if (TARGET manpages)
   set(MANPAGES_ENABLED TRUE)
 endif ()
 
+# For LHAPDF, we add an optional extra row to report on its Kokkos support.
 set(PEPPER_LHAPDF_ROWS " LHAPDF, ${LHAPDF_FOUND}")
 if(LHAPDF_FOUND)
   list(APPEND PEPPER_LHAPDF_ROWS "  Kokkos support, ${KOKKOS_LHAPDF_FOUND}")
 endif()
 
+# For LHEH5, we add an optional extra row to report
+# on the parallelization support of the HDF5 library.
 set(PEPPER_LHEH5_ROWS " LHEH5 (HDF5) output, ${HDF5_FOUND}")
 if(HDF5_FOUND)
   list(APPEND PEPPER_LHEH5_ROWS "  HDF5 parallelisation, ${HDF5_IS_PARALLEL}")
 endif()
 
+# Now use the prepared printing logic and prepared data to print the table.
 pepper_print_summary_table(
   "Build information:"
   " Build type, ${CMAKE_BUILD_TYPE}"
   " Libraries, ${BUILD_SHARED_LIBS}, Shared, Static"
-  " PIC, ${CMAKE_POSITION_INDEPENDENT_CODE}"
+  " PIC, ${PEPPERLIB_PIC}"
   " "
   "General features:"
   " MPI parallelisation, ${MPI_FOUND}"
