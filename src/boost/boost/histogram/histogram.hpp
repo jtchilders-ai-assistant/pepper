@@ -201,10 +201,14 @@ public:
     constexpr bool weight_valid =
         arg_traits::wpos::value == -1 || acc_traits::weight_support;
     static_assert(weight_valid, "error: accumulator does not support weights");
+#ifdef PEPPER_DISABLE_BOOST_HISTOGRAM_ARGUMENT_CHECKS
+    constexpr bool sample_valid = true;
+#else
     detail::sample_args_passed_vs_expected<typename arg_traits::sargs,
                                            typename acc_traits::args>();
     constexpr bool sample_valid =
         std::is_convertible<typename arg_traits::sargs, typename acc_traits::args>::value;
+#endif
     std::lock_guard<typename mutex_base::type> guard{mutex_base::get()};
     return detail::fill(mp11::mp_bool<(weight_valid && sample_valid)>{}, arg_traits{},
                         offset_, storage_, axes_, args);
