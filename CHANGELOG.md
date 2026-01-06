@@ -23,6 +23,53 @@ as suggested in [Common Changelog](https://common-changelog.org).
 There are no unreleased changes yet.
 
 
+## [1.10.0] - 2026-01-06
+
+### Added
+
+- Add list of CI tested systems to manual
+  ([7c84513c](https://gitlab.com/spice-mc/pepper/-/commit/7c84513ce2fb1f545635985b8a4925aa4d3b9260))
+
+- Report the build target system and architecture
+  ([c79c982f](https://gitlab.com/spice-mc/pepper/-/commit/c79c982f9a9b64b56db9390c34ce6cb7e6e34127))
+
+- Add compatibility with Kokkos 5.0.0 or later,
+  expanding the list of available backends (and removing a few very old ones)
+  ([9709094e](https://gitlab.com/spice-mc/pepper/-/commit/9709094eea15a31cbcd3f70c704dc1cbdec20127),
+  [!265](https://gitlab.com/spice-mc/pepper/-/merge_requests/265))
+
+### Fixed
+
+- Fix PIC entry in the configuration summary table
+  ([13d03cea](https://gitlab.com/spice-mc/pepper/-/commit/13d03ceae62cfa886c940df1e2a273c82aeea4b8))
+
+- Update CMake and compiler requirements in manual
+  ([e2494162](https://gitlab.com/spice-mc/pepper/-/commit/e2494162105034d33424b579c501d76a55d1d51b))
+
+- Fix `enhance_function` option names `Htp2` -> `Ht2`
+  (the old wrong form still works and a warning is printed
+  to alert the user that actually `Ht2` is calculated)
+  ([45702e16](https://gitlab.com/spice-mc/pepper/-/commit/45702e16121f8550705aab9e59c3d4ec56ef4a27),
+  [!266](https://gitlab.com/spice-mc/pepper/-/merge_requests/266))
+
+- Fix ABI issues by using proper LHAPDF API
+  ([5e1db0ba](https://gitlab.com/spice-mc/pepper/-/commit/5e1db0ba9861017ada9a7e2d3e849e38fb649ada),
+  [!265](https://gitlab.com/spice-mc/pepper/-/merge_requests/265))
+
+### Changed
+
+- Add sections to the build summary table
+  ([a3f581a8](https://gitlab.com/spice-mc/pepper/-/commit/a3f581a8eef266ea935ef1d3ecd6421bf731f6e7))
+
+- Bump CMake minimum version 3.19 -> 3.22
+  (to simplify compatibiliy with Kokkos 5.0)
+  ([d6f8b07f](https://gitlab.com/spice-mc/pepper/-/commit/d6f8b07f6887d646e5906370a3d007f4e9bcc1c1),
+  [!265](https://gitlab.com/spice-mc/pepper/-/merge_requests/265))
+
+- Remove citation header from the citation file
+  ([c305d07a](https://gitlab.com/spice-mc/pepper/-/commit/c305d07a986d5ef01f68eeecf5ba4c0c196ea533))
+
+
 ## [1.9.2] - 2025-12-25
 
 ### Added
@@ -1064,7 +1111,8 @@ LHC events, with the last building block being the proper symmetrisation
 of the initial state.
 
 
-[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.9.2...main
+[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.10.0...main
+[1.10.0]: https://gitlab.com/spice-mc/pepper/-/compare/1.9.2...1.10.0
 [1.9.2]: https://gitlab.com/spice-mc/pepper/-/compare/1.9.1...1.9.2
 [1.9.1]: https://gitlab.com/spice-mc/pepper/-/compare/1.9.0...1.9.1
 [1.9.0]: https://gitlab.com/spice-mc/pepper/-/compare/1.8.3...1.9.0
