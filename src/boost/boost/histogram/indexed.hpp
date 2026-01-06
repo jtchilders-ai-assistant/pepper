@@ -218,7 +218,7 @@ public:
 
     operator value_type() const noexcept { return get(); }
 
-  public:
+  private:
     accessor(iterator& i) noexcept : iter_(i) {}
 
     accessor(const accessor&) = default; // only callable by indexed_range::iterator
@@ -334,8 +334,8 @@ public:
       constexpr axis::index_type start = opt::test(axis::option::underflow) ? -1 : 0;
       const auto stop = size + (opt::test(axis::option::overflow) ? 1 : 0);
 
-      ca->begin = std::max(start, detail::get<0>(*r_begin));
-      ca->end = std::min(stop, detail::get<1>(*r_begin));
+      ca->begin = (std::max)(start, detail::get<0>(*r_begin));
+      ca->end = (std::min)(stop, detail::get<1>(*r_begin));
       assert(ca->begin <= ca->end);
       ca->idx = ca->begin;
 

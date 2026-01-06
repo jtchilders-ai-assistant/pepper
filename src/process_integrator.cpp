@@ -36,7 +36,7 @@ void Process_integrator::stop()
   // synchronise histograms from all workers
   const int n_procs {proc.n_procs()};
   for (int i {0}; i < n_procs; ++i) {
-    for (auto x : indexed(weight_histograms[i], boost::histogram::coverage::all)) {
+    for (auto&& x : indexed(weight_histograms[i], boost::histogram::coverage::all)) {
       double n_entries {*x};
       Mpi::sum_d(n_entries);
       if (Mpi::is_main_rank())
@@ -96,7 +96,7 @@ void Process_integrator::stop()
       f << "#w_max=" << proc.survey_data.partial_max_weights[i] << '\n';
       f << "#generator=Pepper\n";
       f << "Weight (left bin edge),Number of events\n";
-      for (auto x :
+      for (auto&& x :
            indexed(weight_histograms[i], boost::histogram::coverage::all)) {
         f << x.bin(0) << ',' << *x << '\n';
       }

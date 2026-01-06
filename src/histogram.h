@@ -10,8 +10,11 @@
 #ifndef PEPPER_HISTOGRAM_H
 #define PEPPER_HISTOGRAM_H
 
+#ifdef __CUDACC__
+#define PEPPER_DISABLE_BOOST_HISTOGRAM_ARGUMENT_CHECKS 1
+#endif
+
 #include <boost/histogram.hpp>
-#include <boost/histogram/make_histogram.hpp>
 
 // adapted from
 // https://www.boost.org/doc/libs/master/libs/histogram/doc/html/histogram/getting_started.html#histogram.getting_started.making_classes_that_hold_histogr
