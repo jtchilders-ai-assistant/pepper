@@ -1,3 +1,10 @@
+# This file is part of the portable parton-level event generator Pepper.
+# Please respect the MCnet academic usage guidelines, see GUIDELINES.
+#
+# SPDX-FileCopyrightText: © 2026 Enrico Bothmann <enrico.bothmann@cern.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Operating system information
 cmake_host_system_information(RESULT OS_NAME QUERY OS_NAME)
 cmake_host_system_information(RESULT OS_RELEASE QUERY OS_RELEASE)
