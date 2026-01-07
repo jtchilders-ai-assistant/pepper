@@ -8,11 +8,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 function(pepper_check_boolean var_value result_var)
-  # CMake treats these as boolean values (case-insensitive):
+  # Treat the following values as boolean values (case-insensitive):
   # - TRUE: `1, ON, YES, TRUE, Y`
+  # - FALSE: `<undefined>, <empty>`
   # - FALSE: `0, OFF, NO, FALSE, N, IGNORE, NOTFOUND, *-NOTFOUND`
   string(TOUPPER "${var_value}" upper_value)
-  if(upper_value MATCHES "^(1|ON|YES|TRUE|Y|0|OFF|NO|FALSE|N|IGNORE|NOTFOUND)$")
+  if("${upper_value}" STREQUAL "")
+    set(${result_var} TRUE PARENT_SCOPE)
+  elseif(upper_value MATCHES "^(1|ON|YES|TRUE|Y|0|OFF|NO|FALSE|N|IGNORE|NOTFOUND)$")
     set(${result_var} TRUE PARENT_SCOPE)
   elseif(upper_value MATCHES ".*-NOTFOUND$")
     set(${result_var} TRUE PARENT_SCOPE)
