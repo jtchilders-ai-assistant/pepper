@@ -88,32 +88,62 @@ bool stob(const std::string& s)
   return true;
 }
 
-int parse_int_with_suffix(const std::string& s) {
-    size_t idx = 0;
-    double value = std::stod(s, &idx);
+int parse_int_with_suffix(const std::string& s)
+{
+  size_t idx = 0;
+  double value = std::stod(s, &idx);
 
-    // regular int, or scientific notation return now
-    if (idx == s.size())
-        return static_cast<int>(value);
+  auto check_and_cast = [](double val) -> int {
+    if (val > std::numeric_limits<int>::max() ||
+        val < std::numeric_limits<int>::min()) {
+      throw std::out_of_range("Value out of integer range");
+    }
+    return static_cast<int>(val);
+  };
 
-    // One-character final suffix
+  // There is no suffix, return immediately.
+  if (idx == s.size()) {
+    return check_and_cast(value);
+  }
+
+  // There is a one-character suffix which we might interpret as a multiplier.
+  if (idx + 1 == s.size()) {
     char suf = s[idx];
     switch (suf) {
-        case 'k': case 'K':
-            value *= 1e3;
-            break;
-        case 'M': case 'm':
-            value *= 1e6;
-            break;
-        case 'B':
-            value *= 1e9;
-            break;
-        default:
-  	  throw std::invalid_argument("Unknown numeric suffix");
+    case 'k':
+    case 'K':
+      value *= 1e3;
+      break;
+      // Even though "m" would be "milli" according to the SI standard,
+      // we interpret it here as "M"/"mega",
+      // because this is the more user-friendly choice in this context.
+      // After all, when specifying an integer,
+      // using "milli" does not make a lot of sense.
+    case 'm':
+    case 'M':
+      value *= 1e6;
+      break;
+    case 'g':
+    case 'G':
+    case 'b':
+    case 'B':
+      value *= 1e9;
+      break;
+    case 't':
+    case 'T':
+      value *= 1e12;
+      break;
+    default:
+      throw std::invalid_argument("Unknown numeric suffix character \"" +
+                                  s.substr(idx) + "\"");
     }
-    return static_cast<int>(value);
-}
+    return check_and_cast(value);
+  }
 
+  // There is a multi-character suffix.
+  throw std::invalid_argument("Unknown numeric suffix \""
+                              + s.substr(idx) + "\"");
+}
 
 using namespace Pepper;
 
@@ -479,13 +509,13 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
                       std::back_inserter(s.process_specs));
           }
           else if (s_key.equals("n_max_quark_pairs"))
-            s.n_max_quark_pairs = std::stoi(value);
+            s.n_max_quark_pairs = parse_int_with_suffix(value);
           else if (s_key.equals("batch_size"))
-            s.batch_size = std::stoi(value);
+            s.batch_size = parse_int_with_suffix(value);
           else if (s_key.equals("n_batches"))
-            s.mc_targets.n_min_batches = std::stoi(value);
+            s.mc_targets.n_min_batches = parse_int_with_suffix(value);
           else if (s_key.equals("n_events"))
-            s.mc_targets.n_min_nonzero = std::stoi(value);
+            s.mc_targets.n_min_nonzero = parse_int_with_suffix(value);
           else if (s_key.equals("rel_stddev")) {
             bool ignore_stddev {false};
             if (!stob(value)) {
@@ -506,7 +536,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
           else if (s_key.equals("device_id", {"device"}))
             s.device_id_spec = value;
           else if (s_key.equals("seed"))
-            s.seed_offset = std::stoi(value);
+            s.seed_offset = parse_int_with_suffix(value);
           else if (s_key.equals("collision_energy")) {
             s.e_cms = std::stod(value);
             if (s.e_cms <= 0.0) {
@@ -550,7 +580,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
 
         else if (section_key.equals("main.gpu")) {
           if (key == "batch_size")
-            s.gpu_batch_size = std::stoi(value);
+            s.gpu_batch_size = parse_int_with_suffix(value);
           else
             throw_unknown_setting_exception(
                 section, key, {"batch_size"});
@@ -558,7 +588,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
 
         else if (section_key.equals("main.cpu")) {
           if (key == "batch_size")
-            s.cpu_batch_size = std::stoi(value);
+            s.cpu_batch_size = parse_int_with_suffix(value);
           else
             throw_unknown_setting_exception(
                 section, key, {"batch_size"});
@@ -632,7 +662,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
               s.pdfset = value;
           }
           else if (s_key.equals("member"))
-            s.pdfmember = std::stoi(value);
+            s.pdfmember = parse_int_with_suffix(value);
           else
             throw_unknown_setting_exception(
                 section, key, s_key.checked_main_keys());
@@ -684,7 +714,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
         else if (section_key.equals("phase_space.chili")) {
           Settings_key s_key {key};
           if (s_key.equals("n_s_channels"))
-            s.phase_space.chili.n_s_channels = std::stoi(value);
+            s.phase_space.chili.n_s_channels = parse_int_with_suffix(value);
           else if (s_key.equals("beta"))
             s.phase_space.chili.beta = std::stod(value);
           else
@@ -695,9 +725,9 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
         else if (section_key.equals("phase_space.vegas")) {
           Settings_key s_key {key};
           if (s_key.equals("n_bins_start"))
-            s.phase_space.vegas.n_bins_start = std::stoi(value);
+            s.phase_space.vegas.n_bins_start = parse_int_with_suffix(value);
           else if (s_key.equals("n_bins_max"))
-            s.phase_space.vegas.n_bins_max = std::stoi(value);
+            s.phase_space.vegas.n_bins_max = parse_int_with_suffix(value);
           else if (s_key.equals("alpha"))
             s.phase_space.vegas.alpha = std::stod(value);
           else
@@ -709,7 +739,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
                                     {"phase_space.optimisation"})) {
           Settings_key s_key {key};
           if (s_key.equals("n_iter"))
-            s.phase_space.optimisation.n_iter = std::stoi(value);
+            s.phase_space.optimisation.n_iter = parse_int_with_suffix(value);
           else if (s_key.equals("n_nonzero_min_growth_factor"))
             s.phase_space.optimisation.n_nonzero_min_growth_factor =
                 std::stod(value);
@@ -723,7 +753,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
         else if (section_key.equals("phase_space.integration")) {
           Settings_key s_key {key};
           if (s_key.equals("n_iter"))
-            s.phase_space.integration.n_iter = std::stoi(value);
+            s.phase_space.integration.n_iter = parse_int_with_suffix(value);
           else if (s_key.equals("n_nonzero_min_growth_factor"))
             s.phase_space.integration.n_nonzero_min_growth_factor =
                 std::stod(value);
