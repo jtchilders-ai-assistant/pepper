@@ -711,17 +711,6 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
                 section, key, s_key.checked_main_keys());
         }
 
-        else if (section_key.equals("phase_space.chili")) {
-          Settings_key s_key {key};
-          if (s_key.equals("n_s_channels"))
-            s.phase_space.chili.n_s_channels = parse_int_with_suffix(value);
-          else if (s_key.equals("beta"))
-            s.phase_space.chili.beta = std::stod(value);
-          else
-            throw_unknown_setting_exception(
-                section, key, s_key.checked_main_keys());
-        }
-
         else if (section_key.equals("phase_space.vegas")) {
           Settings_key s_key {key};
           if (s_key.equals("n_bins_start"))

@@ -197,13 +197,6 @@ if (HDF5_FOUND)
   )
 endif()
 
-if (Chili_FOUND)
-  set(PEPPER_LIB_SOURCES ${PEPPER_LIB_SOURCES}
-    chili_interface.cpp
-    chili_interface.h
-  )
-endif()
-
 add_library(pepperlib ${PEPPER_LIB_SOURCES})
 
 target_link_libraries(pepperlib PRIVATE argparse)
@@ -258,11 +251,6 @@ endif()
 if (MPI_FOUND)
   target_link_libraries(pepper MPI::MPI_CXX)
   target_link_libraries(pepperlib PRIVATE MPI::MPI_CXX)
-endif()
-
-if (Chili_FOUND)
-  target_link_libraries(pepper Chili::Chili)
-  target_link_libraries(pepperlib PRIVATE Chili::Chili)
 endif()
 
 if (LHAPDF_FOUND)

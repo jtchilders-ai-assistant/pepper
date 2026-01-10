@@ -49,18 +49,6 @@ if (LHAPDF_FOUND)
     /bin/bash ${DRIVER}
     ddbar_eeg 22.6554 0.0166994 "")
   list(APPEND PEPPER_SYSTEM_TESTS ddbar_ee ddbar_eeg)
-  if (Chili_FOUND)
-    set(CHILI_ARGS "--settings phase_space.integrator=chili")
-    add_test(
-      ddbar_ee_chili
-      /bin/bash ${DRIVER}
-      ddbar_ee 605.143 0.205978 "${CHILI_ARGS}")
-    add_test(
-      ddbar_eeg_chili
-      /bin/bash ${DRIVER}
-      ddbar_eeg 22.6554 0.0166994 "${CHILI_ARGS}")
-    list(APPEND PEPPER_SYSTEM_TESTS ddbar_ee_chili ddbar_eeg_chili)
-  endif()
 endif()
 
 if (HDF5_FOUND)

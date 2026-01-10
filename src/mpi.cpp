@@ -16,13 +16,6 @@
 #include <cstdint>
 #include <ostream>
 
-#if CHILI_ENABLE_MPI
-#include "compiler_warning_macros.h"
-PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
-#include "Chili/Tools/MPI.hh"
-PEPPER_SUPPRESS_WARNINGS_POP
-#endif
-
 // select MPI type for sending size_t data
 #if SIZE_MAX == UCHAR_MAX
   #define PEPPER_MPI_SIZE_T MPI_UNSIGNED_CHAR
@@ -41,27 +34,14 @@ PEPPER_SUPPRESS_WARNINGS_POP
 void finalise()
 {
 #if MPI_FOUND
-#if CHILI_ENABLE_MPI
-  // finalise via the external Chili library (implicitly via its MPI handler's
-  // dtor)
-#else
   MPI_Finalize();
-#endif
 #endif
 }
 
 void Mpi::initialise_and_register_finalise()
 {
 #if MPI_FOUND
-#if CHILI_ENABLE_MPI
-  // init via the external Chili library (such that it can do its registration
-  // of MPI types)
-  auto& mpi = chili::MPIHandler::Instance();
-  mpi.Init(0, NULL);
-#else
-  // init direcly
   MPI_Init(0, NULL);
-#endif
   std::atexit(finalise);
 #endif
 }

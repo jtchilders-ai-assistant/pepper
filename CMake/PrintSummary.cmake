@@ -157,7 +157,6 @@ pepper_print_summary_table(
   " "
   "Physics features:"
   "${PEPPER_LHAPDF_ROWS}"
-  " External Chili, ${Chili_FOUND}"
   " "
   "Event output:"
   " HepMC3/LHEF output, ${HepMC3_FOUND}"
