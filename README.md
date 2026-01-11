@@ -118,7 +118,6 @@ Pepper tries to find the following external packages:
 - `HepMC3`
 - `HDF5`
 - `MPI`
-- `Chili` (as an external package; the internal basic implementation of the Chili phase space integrator is always available)
 - `LHAPDF`
 - `pybind11`
 
