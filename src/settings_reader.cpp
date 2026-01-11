@@ -713,10 +713,8 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
 
         else if (section_key.equals("phase_space.vegas")) {
           Settings_key s_key {key};
-          if (s_key.equals("n_bins_start"))
-            s.phase_space.vegas.n_bins_start = parse_int_with_suffix(value);
-          else if (s_key.equals("n_bins_max"))
-            s.phase_space.vegas.n_bins_max = parse_int_with_suffix(value);
+          if (s_key.equals("n_bins"))
+            s.phase_space.vegas.n_bins = parse_int_with_suffix(value);
           else if (s_key.equals("alpha"))
             s.phase_space.vegas.alpha = std::stod(value);
           else

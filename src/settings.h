@@ -66,13 +66,12 @@ struct Standard_model_settings {
 
 struct Phase_space_settings {
   struct Vegas_settings {
-    int n_bins_start {100};
-    int n_bins_max {100};
+    int n_bins {100};
     double alpha {0.8};
     // If you add a member variable, consider to also add it to serialize().
     template <class Archive> void serialize(Archive& ar)
     {
-      ar(n_bins_start, n_bins_max, alpha);
+      ar(n_bins, alpha);
     }
   };
 
