@@ -19,7 +19,6 @@
 #cmakedefine01 HDF5_FOUND
 #cmakedefine01 HepMC3_FOUND
 #cmakedefine01 MPI_FOUND
-#cmakedefine01 Chili_FOUND
 #cmakedefine01 LHAPDF_FOUND
 #cmakedefine01 pybind11_FOUND
 #cmakedefine01 KOKKOS_LHAPDF_FOUND

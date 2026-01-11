@@ -18,7 +18,7 @@
 #include <cmath>
 
 Vegas::Vegas(int dim, const Phase_space_settings::Vegas_settings& s)
-    : m_nd {s.n_bins_start},
+    : m_nd {s.n_bins},
       m_dim {dim},
       m_alpha {s.alpha},
       d_p_xi(Kokkos::ViewAllocateWithoutInitializing("p_xi"),m_dim,m_nd),
@@ -30,15 +30,6 @@ Vegas::Vegas(int dim, const Phase_space_settings::Vegas_settings& s)
 {
   if (m_nd == 1)
     return;
-  if (s.n_bins_start != s.n_bins_max) {
-    WARN_ONCE(
-        "The settings phase_space.vegas.n_bins_start (= ", s.n_bins_start,
-        ") and phase_space.vegas.n_bins_max (= ", s.n_bins_max,
-        ") are not set equal. However, the VEGAS implementation of the "
-        "internal \"Basic Chili\" phase-space generator "
-        "does not support a variable number of bins. The value of "
-        "phase_space.vegas.n_bins_max will be ignored.");
-  }
   Kokkos::deep_copy(h_p_xi,1.);
   Kokkos::deep_copy(h_d,0.);
   Kokkos::deep_copy(h_hit,0.);

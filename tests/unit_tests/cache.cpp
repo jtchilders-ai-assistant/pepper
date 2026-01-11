@@ -81,18 +81,6 @@ DOCTEST_TEST_CASE("cache test (Rambo)")
   run_cache_test(s);
 }
 
-#if Chili_FOUND
-// make sure that the event generation result are the same, regardless of
-// whether there are cached results available or not (using Chili)
-DOCTEST_TEST_CASE("cache test (External Chili)")
-{
-  Settings s {settings};
-  s.phase_space.generator = "Chili";
-  s.phase_space.optimisation.n_iter = 3;
-  run_cache_test(s);
-}
-#endif
-
 // make sure that the event generation result are the same, regardless of
 // whether there are cached results available or not (using Basic Chili)
 DOCTEST_TEST_CASE("cache test (Basic Chili)")

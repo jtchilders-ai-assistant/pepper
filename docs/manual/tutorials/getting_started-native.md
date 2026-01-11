@@ -138,14 +138,6 @@ make -j install
 export PATH="$FORM_ROOT/bin:$PATH"
 ```
 
-### Chili
-
-Pepper has internal phase-space generators such as basic Chili and Rambo.
-Alternatively, the standalone Chili library can be used
-as an external generator.
-Let us know if you need installation instructions
-for using the standalone Chili with Pepper.
-
 ## Building Pepper
 
 Finally, with the above dependencies in place,

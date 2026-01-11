@@ -19,10 +19,6 @@
 #include "utilities.h"
 #include <stdexcept>
 
-#if Chili_FOUND
-#include "chili_interface.h"
-#endif
-
 #if HDF5_FOUND
 #include "hdf5_phase_space_reader.h"
 #endif
@@ -38,25 +34,9 @@ create_phase_space_generator(const Settings& s, const Flavour_process& proc)
                     "disable biasing.");
     return std::make_unique<Rambo>(proc, s.e_cms);
   }
-  if (case_insensitive_equal(s.phase_space.generator, "Chili")) {
-#if !Chili_FOUND
-    throw std::invalid_argument {
-        "Can not use the external Chili library as a phase-space generator, "
-        "because it has not been found at configuration."};
-#else
-    CHECK_WARN_ONCE(s.phase_space.bias == "None",
-                    "The external Chili library does not support phase-space "
-                    "biasing. Will disable biasing.");
-    CHECK_WARN_ONCE(Kokkos::device_id() == -1,
-                    "The external Chili library does not support GPU "
-                    "processing. Event generation might be "
-                    "slow. Consider using the internal \"Basic Chili\" "
-                    "phase-space generator instead.");
-    return std::make_unique<Chili>(proc, s);
-#endif
-  }
   if (case_insensitive_equal(s.phase_space.generator, "Basic Chili") ||
-      case_insensitive_equal(s.phase_space.generator, "Chili(basic)")
+      case_insensitive_equal(s.phase_space.generator, "Chili(basic)") ||
+      case_insensitive_equal(s.phase_space.generator, "Chili")
   ) {
     return std::make_unique<T_channel>(proc, s);
   }
