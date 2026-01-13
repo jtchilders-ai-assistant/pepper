@@ -114,16 +114,6 @@ constexpr inline Ptcl_num W                 {24};
 constexpr inline Ptcl_num LAST_PTCL {W};
 
 
-// Query vertices
-std::vector<Ptcl_num> possible_mothers(Ptcl_num j, Ptcl_num k) noexcept;
-struct Particle_combiner {
-  std::vector<Ptcl_num> operator()(Ptcl_num j, Ptcl_num k) const
-  {
-    return possible_mothers(j, k);
-  }
-};
-
-
 struct sm_properties {
   using array_type = Kokkos::DefaultExecutionSpace::array_layout;
   using device_space = Kokkos::DefaultExecutionSpace::memory_space;

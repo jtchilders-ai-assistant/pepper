@@ -331,34 +331,6 @@ C sm_properties::hg_right() const { return H_EW_COUPLINGS[4]; }
 C sm_properties::hg_left_1() const { return H_EW_COUPLINGS[5]; }
 C sm_properties::hg_left_2() const { return H_EW_COUPLINGS[6]; }
 
-std::vector<Ptcl_num> possible_mothers(Ptcl_num j, Ptcl_num k) noexcept
-{
-  if ((j == GLUON && is_ew_gauge_boson(k)) ||
-      (is_ew_gauge_boson(j) && k == GLUON))
-    return {};
-  if (j == GLUON && k == GLUON)
-    return {GLUON};
-  if ((j == ELECTRON && k == -ELECTRON) || (j == -ELECTRON && k == ELECTRON))
-    return {PHOTON, Z};
-  if ((j == ELECTRON && k == -ELECTRON_NEUTRINO)
-      || (j == -ELECTRON_NEUTRINO && k == ELECTRON))
-    return {-W};
-  if ((j == -ELECTRON && k == ELECTRON_NEUTRINO)
-      || (j == ELECTRON_NEUTRINO && k == -ELECTRON))
-    return {W};
-  if (j == -k)
-    return {GLUON};
-  if (j != k) {
-    if (j == GLUON || j == Z) {
-      return {k};
-    }
-    if (k == GLUON || k == Z) {
-      return {j};
-    }
-  }
-  return {};
-}
-
 bool is_antiparticle(Ptcl_num p) noexcept
 {
   if (p == W)
