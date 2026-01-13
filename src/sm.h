@@ -39,8 +39,13 @@ Gmu_cms_alpha_qed_convention
 to_gmu_cms_alpha_qed_convention(const std::string&);
 std::string to_string(Gmu_cms_alpha_qed_convention);
 
-inline double alpha_to_g(double alpha) { return std::sqrt(4.0 * PEPPER_PI * alpha); }
-
+// Calculate a coupling constant g (e, g_s, ...)
+// given alpha (finestructure constant, alpha_s, ...)
+// in natural units.
+inline double alpha_to_g(double alpha)
+{
+  return std::sqrt(4.0 * PEPPER_PI * alpha);
+}
 
 // For now, we will use the Sherpa 2.x defaults, for easy comparisons.
 // Later, we might want to pull the latest PDG numbers.
@@ -172,9 +177,9 @@ struct sm_properties {
   double hg_em() const;
   C hsin2_theta_w() const;
   C hcos2_theta_w() const;
-  C hg_right() const;
-  C hg_left_1() const;
-  C hg_left_2() const;
+  C hg_zff_right() const;
+  C hg_zff_left_1() const;
+  C hg_zff_left_2() const;
 
   KOKKOS_INLINE_FUNCTION bool active_particle(Ptcl_num p) const
   {
@@ -203,15 +208,27 @@ struct sm_properties {
   KOKKOS_INLINE_FUNCTION double g_em() const {return EW_COUPLINGS[1].real();}
   KOKKOS_INLINE_FUNCTION C sin2_theta_w() const {return EW_COUPLINGS[2];}
   KOKKOS_INLINE_FUNCTION C cos2_theta_w() const {return EW_COUPLINGS[3];}
-  KOKKOS_INLINE_FUNCTION C g_right() const {return EW_COUPLINGS[4];}
-  KOKKOS_INLINE_FUNCTION C g_left_1() const {return EW_COUPLINGS[5];}
-  KOKKOS_INLINE_FUNCTION C g_left_2() const {return EW_COUPLINGS[6];}
+  KOKKOS_INLINE_FUNCTION C g_zff_right() const {return EW_COUPLINGS[4];}
+  KOKKOS_INLINE_FUNCTION C g_zff_left_1() const {return EW_COUPLINGS[5];}
+  KOKKOS_INLINE_FUNCTION C g_zff_left_2() const {return EW_COUPLINGS[6];}
   KOKKOS_INLINE_FUNCTION C g_wff() const {return EW_COUPLINGS[7];}
 
-  KOKKOS_INLINE_FUNCTION C stripped_g_right() const { return EW_COUPLINGS[8]; }
-  KOKKOS_INLINE_FUNCTION C stripped_g_left_1() const { return EW_COUPLINGS[9]; }
-  KOKKOS_INLINE_FUNCTION C stripped_g_left_2() const { return EW_COUPLINGS[10]; }
-  KOKKOS_INLINE_FUNCTION C stripped_g_wff() const { return EW_COUPLINGS[11]; }
+  KOKKOS_INLINE_FUNCTION C stripped_g_zff_right() const
+  {
+    return EW_COUPLINGS[8];
+  }
+  KOKKOS_INLINE_FUNCTION C stripped_g_zff_left_1() const
+  {
+    return EW_COUPLINGS[9];
+  }
+  KOKKOS_INLINE_FUNCTION C stripped_g_zff_left_2() const
+  {
+    return EW_COUPLINGS[10];
+  }
+  KOKKOS_INLINE_FUNCTION C stripped_g_wff() const
+  {
+    return EW_COUPLINGS[11];
+  }
 
   inline void set_active(Ptcl_num p, bool a)
   {
@@ -265,19 +282,19 @@ struct sm_properties {
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
-  inline void set_g_right(const C val)
+  inline void set_g_zff_right(const C val)
   {
     H_EW_COUPLINGS[4] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
-  inline void set_g_left_1(const C val)
+  inline void set_g_zff_left_1(const C val)
   {
     H_EW_COUPLINGS[5] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
-  inline void set_g_left_2(const C val)
+  inline void set_g_zff_left_2(const C val)
   {
     H_EW_COUPLINGS[6] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
@@ -289,19 +306,19 @@ struct sm_properties {
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
-  inline void set_stripped_g_right(const C val)
+  inline void set_stripped_g_zff_right(const C val)
   {
     H_EW_COUPLINGS[8] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
-  inline void set_stripped_g_left_1(const C val)
+  inline void set_stripped_g_zff_left_1(const C val)
   {
     H_EW_COUPLINGS[9] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
-  inline void set_stripped_g_left_2(const C val)
+  inline void set_stripped_g_zff_left_2(const C val)
   {
     H_EW_COUPLINGS[10] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
