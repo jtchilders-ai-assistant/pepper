@@ -18,14 +18,14 @@
 
 // All of the below is set up to eventually use two macros in client code.
 // First, we want to define compute kernels that can run on the host or the
-// device like this:
+// device, e.g. using templates:
 //
-//    inline void KOKKOS_INLINE_FUNCTION
-//    some_kernel(KERNEL_EVT_DATA_T& evt, int i, Arg1_Type arg1, ..., ArgN_Type argN)
+//    template <typename event_type, typename ...Args>
+//    KOKKOS_INLINE_FUNCTION void
+//    some_kernel(const event_type& evt, int i, Args... args)
 //    {
 //      // Do something with evt
 //    }
-//    DEFINE_KERNEL_NARGS_N(some_kernel, Arg1_Type arg1, ..., ArgN_Type argN)
 //
 //  Second, we want to use this kernel like this:
 //
@@ -34,24 +34,16 @@
 //  The above is for running a kernel looping/paralellising over events.
 //  There is also the possibility to do that over helicity blocks instead:
 //
-//    inline void KOKKOS_INLINE_FUNCTION
-//    some_kernel(KERNEL_EVT_DATA_T& evt, int block, Arg1_Type arg1, ..., ArgN_Type argN)
+//    template <typename event_type, typename ...Args>
+//    KOKKOS_INLINE_FUNCTION void
+//    some_kernel(const event_type& evt, int block, Args... args)
 //    {
 //      // Do something with block
 //    }
-//    DEFINE_KERNEL_NARGS_N(some_kernel, Arg1_Type arg1, ..., ArgN_Type argN)
 //
 //  Then one can use that kernel like this:
 //
 //    RUN_HELICITY_BLOCK_KERNEL(some_kernel, evt, arg1, ...);
-
-// First, we need a mechanism to take in a kernel name and generate a derived
-// CUDA kernel function name from it, e.g. my_great_kernel ->
-// d_my_great_kernel.
-
-// Kernels are used either in host or device code, so we need the right type
-// name accordingly.
-#define KERNEL_EVT_DATA_T Event_handle
 
 // Convert the kernel name to a string.
 #define STR(s) #s
@@ -89,8 +81,6 @@ PEPPER_MSVC_SUPPRESS_WARNING_WITH_PUSH(4206)
           KERNEL(_evt, block, ##__VA_ARGS__);                                  \
         });                                                                    \
   }
-
-// Finally, we want to auto-generate a CUDA wrapper for a given kernel.
 
 PEPPER_SUPPRESS_WARNINGS_POP
 
