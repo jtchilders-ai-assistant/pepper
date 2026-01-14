@@ -26,6 +26,5 @@ update_helicity_weights_kernel(const event_type& evt, int i)
   const double sel_wgt {evt.hel_selection_weights(hel)};
   evt.me2(i) /= sel_wgt * evt.n_active_helicities();
 }
-DEFINE_CUDA_KERNEL_NARGS_0(update_helicity_weights_kernel);
 
 #endif

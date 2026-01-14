@@ -38,7 +38,6 @@ map_random_numbers_kernel(const event_data& evt, const int& i,
     }
   }
 }
-DEFINE_CUDA_KERNEL_NARGS_3(map_random_numbers, const pxi_type&, p_xi, const int&, m_nd, const int&, m_dim)
 
 template <typename event_data, typename pxi_type>
 KOKKOS_INLINE_FUNCTION void
@@ -64,9 +63,6 @@ fill_weights_kernel(const event_data& evt, const int& i, const pxi_type& p_xi,
     }
   }
 }
-DEFINE_CUDA_KERNEL_NARGS_4(fill_weights_kernel, const pxi_type&, p_xi,
-                           const int&, m_nd, const int&, m_dim, const double&,
-                           m_nc)
 
 template <typename event_data, typename pxi_type, typename pd_type,
           typename phit_type>
@@ -93,6 +89,5 @@ add_training_data_kernel(const event_data& evt, const int& i,
     Kokkos::atomic_add(&p_hit(j,k),1);
   }
 }
-DEFINE_CUDA_KERNEL_NARGS_6(fill_grids_kernel, double*, p_xi, double*, p_d, double*, p_di, double*, p_hit, int, m_nd, int, m_dim);
 
 #endif

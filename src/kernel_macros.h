@@ -48,8 +48,6 @@
 // First, we need a mechanism to take in a kernel name and generate a derived
 // CUDA kernel function name from it, e.g. my_great_kernel ->
 // d_my_great_kernel.
-#define GLUE(a, b) a##b
-#define PREPEND_D(KERNEL) GLUE(d_, KERNEL)
 
 // Kernels are used either in host or device code, so we need the right type
 // name accordingly.
@@ -93,24 +91,6 @@ PEPPER_MSVC_SUPPRESS_WARNING_WITH_PUSH(4206)
   }
 
 // Finally, we want to auto-generate a CUDA wrapper for a given kernel.
-#define DEFINE_CUDA_KERNEL_NARGS_0(KERNEL)
-#define DEFINE_CUDA_KERNEL_NARGS_1(KERNEL, ARG1_T, ARG1)
-#define DEFINE_CUDA_KERNEL_NARGS_2(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2)
-#define DEFINE_CUDA_KERNEL_NARGS_3(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2, ARG3_T, \
-                                   ARG3)
-#define DEFINE_CUDA_KERNEL_NARGS_4(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2, ARG3_T, \
-                                   ARG3, ARG4_T, ARG4)
-#define DEFINE_CUDA_KERNEL_NARGS_5(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2, ARG3_T, \
-                                   ARG3, ARG4_T, ARG4, ARG5_T, ARG5)
-#define DEFINE_CUDA_KERNEL_NARGS_6(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2, ARG3_T, \
-                                   ARG3, ARG4_T, ARG4, ARG5_T, ARG5, ARG6_T,   \
-                                   ARG_6)
-#define DEFINE_CUDA_KERNEL_NARGS_7(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2, ARG3_T, \
-                                   ARG3, ARG4_T, ARG4, ARG5_T, ARG5, ARG6_T,   \
-                                   ARG_6, ARG7_T, ARG_7)
-#define DEFINE_CUDA_KERNEL_NARGS_8(KERNEL, ARG1_T, ARG1, ARG2_T, ARG2, ARG3_T, \
-                                   ARG3, ARG4_T, ARG4, ARG5_T, ARG5, ARG6_T,   \
-                                   ARG_6, ARG7_T, ARG_7, ARG8_T, ARG_8)
 
 PEPPER_SUPPRESS_WARNINGS_POP
 

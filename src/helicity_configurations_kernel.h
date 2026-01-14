@@ -41,7 +41,6 @@ set_random_helicities_kernel(event_type& evt, int b)
   evt.hel_conf_idx(b) = evt.active_hels(active_hel_conf_idx);
   evt.active_hel_conf_idx(b) = active_hel_conf_idx;
 }
-DEFINE_CUDA_KERNEL_NARGS_0(set_random_helicities_kernel);
 
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION void
@@ -73,10 +72,5 @@ construct_external_state_kernel(const event_data& evt, int i, int p,
     }
   }
 }
-DEFINE_CUDA_KERNEL_NARGS_4(construct_external_state_kernel,
-                           int, p,
-                           Ptcl_num, ptcl,
-                           Helicity, helicity,
-                           const sm_properties&, smprop);
 
 #endif

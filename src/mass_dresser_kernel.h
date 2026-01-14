@@ -71,9 +71,6 @@ mass_dresser_transform_momenta_kernel(const event_type& evt, int i,
     evt.pz(i, p) *= chi;
   }
 }
-DEFINE_CUDA_KERNEL_NARGS_2(mass_dresser_transform_momenta_kernel,
-                           const detail::Mass_dresser_data&, data,
-                           const sm_properties&, smprop)
 
 template <typename event_type, typename data_type>
 KOKKOS_INLINE_FUNCTION void
@@ -109,7 +106,5 @@ mass_dresser_update_ps_w_kernel(const event_type& evt, int i,
   //    evt.w(i) *= exp(log(ksum / data.e_cms) * (2 * (evt.n_ptcl - 2) - 3)
   //                    + log(kprod / k2sum * data.e_cms));
 }
-DEFINE_CUDA_KERNEL_NARGS_1(mass_dresser_update_ps_w_kernel,
-                           const detail::Mass_dresser_data&, data)
 
 #endif
