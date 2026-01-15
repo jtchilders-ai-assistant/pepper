@@ -111,6 +111,5 @@ void cuts_kernel(const evt_type& evt,const int& i,
     }
   }
 }
-DEFINE_CUDA_KERNEL_NARGS_1(cuts_kernel, const detail::Cuts_data&, cuts)
 
 #endif

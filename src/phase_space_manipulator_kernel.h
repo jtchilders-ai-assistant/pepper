@@ -30,7 +30,6 @@ void vpt_phase_space_bias(event_data& evt, int i)
       v_mom += evt.p(i, p);
   evt.ps_bias(i) = v_mom.m_perp2() / 400;
 }
-DEFINE_CUDA_KERNEL_NARGS_0(vpt_phase_space_bias)
 
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION
@@ -54,7 +53,6 @@ void max_ht_vpt_phase_space_bias(event_data& evt, int i)
   const double bias {(h_t2 > vpt2) ? h_t2 : vpt2};
   evt.ps_bias(i) = bias / 400;
 }
-DEFINE_CUDA_KERNEL_NARGS_0(max_ht_vpt_phase_space_bias)
 
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION
@@ -80,6 +78,5 @@ void max_ht_ttpt_phase_space_bias(event_data& evt, int i)
   const double bias {(h_t2 > tt_mean_pt2) ? h_t2 : tt_mean_pt2};
   evt.ps_bias(i) = bias * bias / 900;
 }
-DEFINE_CUDA_KERNEL_NARGS_0(max_ht_ttpt_phase_space_bias)
 
 #endif
