@@ -16,7 +16,7 @@
 
 #include "compiler_warning_macros.h"
 
-// All of the below is set up to eventually use two macros in client code.
+// We intend to use two macros in client code.
 // First, we want to define compute kernels that can run on the host or the
 // device, e.g. using templates:
 //
