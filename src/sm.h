@@ -127,6 +127,8 @@ struct sm_properties {
   Kokkos::View<double*,array_type,device_space> MASSES;
   Kokkos::View<double*,array_type,device_space> WIDTHS;
   Kokkos::View<double*,array_type,device_space> CHARGES;
+  // The QCD coupling is not kept here, but is handled by `Pdf_and_alpha_s`.
+  // Hence, we only need to keep the EW couplings here.
   Kokkos::View<C*,array_type,device_space> EW_COUPLINGS;
   Kokkos::View<bool*,array_type,host_space> H_ACTIVE_PARTICLES;
   Kokkos::View<double*,array_type,host_space> H_MASSES;
