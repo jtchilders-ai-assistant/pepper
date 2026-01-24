@@ -80,10 +80,6 @@ Available options are:
     - `H_Tp^2/2` (same, but devided by two)
     - `H_T^2/2` (the squared sum of the transverse jet momenta, divided by two)
     - `H_TM^2/2` (the squared sum of the transverse jet masses, divided by two)
-- `fixed_alpha_s`: Set to a positive number, e.g. `0.118`,
-  to use a fixed strong coupling with that value.
-  If this is not set, a running strong coupling will be determined using the LHAPDF6 library.
-  - Default: not set
 
 ## Specialised batch size options
 
