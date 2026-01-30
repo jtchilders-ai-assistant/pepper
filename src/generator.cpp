@@ -367,10 +367,11 @@ void Generator::optimise_event_generation()
   double n_nonzero_min {ps_settings.optimisation.n_nonzero_min};
   n_nonzero_min = rescaled_n_nonzero_min(n_nonzero_min);
 
-  // set up objects that observe and statistically analyse the iteration
+  // Set up objects that observe and statistically analyze the iterations.
   Progress::Optimisation_observer progress_observer {
       ps_settings.optimisation.n_iter,
       ps_settings.optimisation.n_nonzero_min_growth_factor};
+  progress_observer.set_formatter(optimization_results_formatter);
   Common_mean_estimator mean_estimator;
   mean_estimator.reserve(ps_settings.optimisation.n_iter);
   Signal_checker signal_checker {
@@ -506,10 +507,11 @@ void Generator::setup_and_optimise_event_unweighting()
     n_iter_start = -1;
   }
 
-  // Set up objects that observe the optimization and/or check for conditions.
+  // Set up objects that observe the iterations and check for conditions.
   Progress::Optimisation_observer progress_observer {
       ps_settings.integration.n_iter,
       ps_settings.integration.n_nonzero_min_growth_factor};
+  progress_observer.set_formatter(optimization_results_formatter);
   Signal_checker signal_checker {
       static_cast<size_t>(std::min(1, 100 / batch_size))};
 
