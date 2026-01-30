@@ -679,7 +679,8 @@ MC_result Generator::generate_batches()
   }
 
   VERBOSE();
-  STATUS("Generate events until ", mc_targets, " ...");
+  STATUS("Generate events ...");
+  INFO("Target: ", mc_targets);
 
   initialise_io_for_batch_generation();
 
