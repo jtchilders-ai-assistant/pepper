@@ -111,6 +111,7 @@ private:
   std::vector<std::array<double, 12>> evt_cache;
   std::vector<std::array<double, 13>> ptcl_cache;
   std::vector<std::vector<double>> random_numbers_cache;
+  std::vector<std::vector<double>> weights_cache;
 
   mutable double write_events_duration {0.0};
 };
