@@ -107,10 +107,11 @@ void Event_reader::initialise()
   }
 
   HighFive::DataSet proc_dataset {file->getDataSet("procInfo")};
-  std::vector<double> proc_data;
-  proc_dataset.read<std::vector<double>>(proc_data, transfer_props);
-  n_ptcl = static_cast<int>(proc_data[1]);
-  n_random_numbers_per_event = static_cast<int>(proc_data[2]);
+  std::vector<std::vector<double>> proc_data;
+  proc_dataset.read<std::vector<std::vector<double>>>(proc_data,
+                                                      transfer_props);
+  n_ptcl = static_cast<int>(proc_data[0][1]);
+  n_random_numbers_per_event = static_cast<int>(proc_data[0][6]);
 
   if (file->exist("randomNumbers")) {
     HighFive::DataSet r_data {file->getDataSet("randomNumbers")};
