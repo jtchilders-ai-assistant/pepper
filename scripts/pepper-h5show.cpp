@@ -147,9 +147,9 @@ int main(int argc, char** argv) {
 
     if (nevts) {
       /// Extract and print process type
-      vector<vector<double>> evts;
-      events.select({0,2},{2,1}).read(evts,dprops);
-      size_t nps(evts[1].front()-evts[0].front());
+      vector<vector<double>> procInfo;
+      file.getDataSet("procInfo").read(procInfo, dprops);
+      size_t nps(static_cast<size_t>(procInfo[0][1]));
       if (!unixFriendly)  cout << "\t" << "Process type: 2 -> " << (nps-2) << endl;
       /// Extract and print beam properties
       vector<double> init;
