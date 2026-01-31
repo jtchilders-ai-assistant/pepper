@@ -146,11 +146,11 @@ public:
 
 class Singleline_formatter {
 public:
-  void print_info(const MC_result& result, int n_steps_done,
-                  Estimator& estimator)
+  void print_info(const MC_result& result, int n_steps_done, int n_steps_total,
+                  Time_unit elapsed, Time_unit left)
   {
     // display current MC result
-    step_aligner.print(n_steps_done, estimator.n_steps_total);
+    step_aligner.print(n_steps_done, n_steps_total);
     print(Msg::green);
     xs_aligner.print(result.mean());
     print(" pb   +- ");
@@ -159,7 +159,6 @@ public:
     print(", ", std::fixed, std::setprecision(3), std::setw(7),
           result.stddev() / result.mean() * 100.0, " %,");
     print(" ");
-    const auto [elapsed, left] = estimator.elapsed_and_left(n_steps_done);
     elapsed_left_aligner.println(elapsed, left);
   }
 
@@ -171,9 +170,12 @@ private:
 
 class Multiline_formatter {
 public:
-  void print_info(const MC_result& result, int n_steps_done,
-                  Estimator& estimator)
+  void print_info(const MC_result& result, int n_steps_done, int n_steps_total,
+                  Time_unit elapsed, Time_unit left)
   {
+    // Currently, we do not print steps for multi-line output.
+    (void)n_steps_done;
+    (void)n_steps_total;
     // Remove last output (if we did not print something different,
     // e.g. a warning, since that last output).
     bool overwrite_last_print {last_print_id == Msg::print_counter};
@@ -188,10 +190,15 @@ public:
       print("\r");
     }
     // display current MC result
-    print(result);
+    println(result);
+    print(elapsed, " elapsed");
+    if (left == Unknown_duration) {
+      print(", unknown remaining");
+    }
+    else if (left != Time_unit {0}) {
+      print(", ", left, " remaining");
+    }
     println();
-    const auto [elapsed, left] = estimator.elapsed_and_left(n_steps_done);
-    println(elapsed, " elapsed, ", left, " remaining");
     last_print_id = Msg::print_counter;
   }
 
@@ -222,7 +229,9 @@ public:
     if ((n_steps_done % print_interval) != 0)
       return;
     assert(formatter);
-    formatter->print_info(result, n_steps_done, estimator);
+    const auto [elapsed, left] = estimator.elapsed_and_left(n_steps_done);
+    formatter->print_info(result, n_steps_done, estimator.n_steps_total,
+                          elapsed, left);
     // increase print interval
     if (increases_print_interval && n_steps_done == 10 * print_interval)
       print_interval *= 10;
@@ -233,8 +242,8 @@ public:
     if (Msg::verbosity < Msg::Verbosity::info)
       return;
     assert(formatter);
-    formatter->print_info(batch_gen_data.result, batch_gen_data.batch,
-                          estimator);
+    formatter->print_info(batch_gen_data.result, batch_gen_data.batch, -1,
+                          estimator.elapsed(), Time_unit {0});
   }
 
   Time_unit elapsed() const { return estimator.elapsed(); }
