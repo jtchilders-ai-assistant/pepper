@@ -849,6 +849,7 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
         }
         if (event_writer->prints_random_number_information()) {
           evt.pull_random_numbers_from_device();
+          evt.pull_jacobian_psi_from_device();
         }
         Kokkos::Profiling::popRegion();
       }
