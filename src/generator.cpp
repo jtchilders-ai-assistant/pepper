@@ -752,12 +752,12 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
     fill_random_numbers(evt);
   }
 
-  // give the event reader a chance to overwrite random numbers (note that
+  // Give the event reader a chance to overwrite random numbers (note that
   // currently we always fill all random numbers first and then the event
-  // reader can overwrite whatever it feels like; it would be more efficient
+  // reader can overwrite whatever it feels like. It would be more efficient
   // to only fill random numbers that are not read in, but that would also
   // complicate the implementation for a use case that's not performance
-  // critical so far)
+  // critical so far).
   event_reader.read_random_numbers_if_available(evt);
 
   int n_passed {0}, n_nonzero {0};
