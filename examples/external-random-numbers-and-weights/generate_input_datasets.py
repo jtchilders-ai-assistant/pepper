@@ -47,7 +47,7 @@ def main():
         #   in the "procInfo" dataset have been renamed to "numRandomNumbers"
         #   and "npLO", correspondingly.
         #
-        version_data = [2, 0, 0]
+        version_data = [2, 2, 0]
         f.create_dataset("version", data = version_data, dtype='int')
 
         # process data
