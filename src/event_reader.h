@@ -62,7 +62,6 @@ private:
   std::vector<std::vector<double>> random_numbers, phase_space_weights;
   int n_random_numbers_per_event {0};
   int n_ptcl {0};
-  std::vector<int> version {{2, 2, 0}};
 #endif
 };
 
