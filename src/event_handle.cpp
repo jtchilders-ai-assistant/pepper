@@ -103,6 +103,7 @@ void Event_handle::pull_nonzero_events_from_device() {
   View1D_Double d_buffer_mu2(Kokkos::ViewAllocateWithoutInitializing("buffer_mu2"), num_nonzero);
   View1D_Double d_buffer_w(Kokkos::ViewAllocateWithoutInitializing("buffer_w"), num_nonzero);
   View1D_Double d_buffer_ps_w(Kokkos::ViewAllocateWithoutInitializing("buffer_psw"), num_nonzero);
+  View1D_Double d_buffer_jacobian_psi(Kokkos::ViewAllocateWithoutInitializing("buffer_jacpsi"), num_nonzero);
   View1D_Double d_buffer_alpha_s(Kokkos::ViewAllocateWithoutInitializing("buffer_alpha_s"), num_nonzero);
   View1D_Double d_buffer_ps_bias(Kokkos::ViewAllocateWithoutInitializing("buffer_ps_bias"), num_nonzero);
   View1D_Int d_buffer_active_lc_conf_idx(Kokkos::ViewAllocateWithoutInitializing("buffer_active_lc_conf_idx"), num_nonzero);
@@ -127,6 +128,7 @@ void Event_handle::pull_nonzero_events_from_device() {
       if(idx<d_buffer_w.extent(0)) { // just a sanity check
         d_buffer_w(idx) = devdata.w(i);
 	d_buffer_ps_w(idx) = devdata.ps_w(i);
+	d_buffer_jacobian_psi(idx) = devdata.jacobian_psi(i);
         d_buffer_me2(idx) = devdata.me2(i);
         d_buffer_mu2(idx) = devdata.mu2(i);
         d_buffer_alpha_s(idx) = devdata.alpha_s(i);
@@ -155,6 +157,7 @@ void Event_handle::pull_nonzero_events_from_device() {
   copy_buffer_1d<double>(d_buffer_mu2,h.mu2,num_nonzero);
   copy_buffer_1d<double>(d_buffer_w,h.w,num_nonzero);
   copy_buffer_1d<double>(d_buffer_ps_w,h.ps_w,num_nonzero);
+  copy_buffer_1d<double>(d_buffer_jacobian_psi,h.jacobian_psi,num_nonzero);
   copy_buffer_1d<double>(d_buffer_alpha_s,h.alpha_s,num_nonzero);
   copy_buffer_1d<double>(d_buffer_ps_bias,h.ps_bias,num_nonzero);
   copy_buffer_1d<int>(d_buffer_active_lc_conf_idx,h.active_lc_conf_idx,num_nonzero);

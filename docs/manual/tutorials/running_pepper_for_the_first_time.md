@@ -44,7 +44,7 @@ and copy one of Pepper's example runcards as a starting point:
 ```bash
 mkdir my_first_pepper_run
 cd my_first_pepper_run
-cp <prefix>/share/pepper/examples/pp_jj.ini pepper.ini
+cp <prefix>/share/pepper/examples/pp_eej.ini pepper.ini
 ```
 This is a runcard to simulate dijet production at the LHC.
 If you have a look inside the file,
@@ -84,9 +84,9 @@ pepper -N 0
 ```
 The output should be similar to the following:
 ```{code-block}
-:emphasize-lines: 1,3,7,11,24,25,39,49,50
+:emphasize-lines: 1,3,7,11,24,25,32,38,39
 Pepper 🌶️
-1.9.1 (74016725)
+1.10.0 (c80817b0)
 Determine paths ...
 Runcard: "pepper.ini"
 Data: "/Users/eno/.local/share/pepper"
@@ -110,29 +110,18 @@ Derived parameters: W mass and decay width
  -> W width = 2.18792
 Run helicity configuration optimisation ...
 Optimise event sampling ...
-Step 1/15: 451.127 +- 4.11171 pb (0.911431 %)
-480094 of 480100 events are non-zero (99.9988 %)
-438ms elapsed, about 6s left
-Step 2/15: 453.1 +- 2.33637 pb (0.515642 %)
-960193 of 960200 events are non-zero (99.9993 %)
-874ms elapsed, about 5s left
-Step 3/15: 455.196 +- 1.68761 pb (0.370743 %)
-1440193 of 1440200 events are non-zero (99.9995 %)
-1s elapsed, about 5s left
+ 1/15:   4.338e+2 pb   +-   3.956e+0 pb,   0.912 %, <1s elapsed,  6s remaining
+ 2/15:   4.357e+2 pb   +-   2.247e+0 pb,   0.516 %, <1s elapsed,  5s remaining
+ 3/15:   4.376e+2 pb   +-   1.622e+0 pb,   0.371 %,  1s elapsed,  5s remaining
 ...
-Step 15/15: 456.861 +- 0.504278 pb (0.110379 %)
-7200883 of 7200900 events are non-zero (99.9998 %)
-6s elapsed
+15/15:   4.393e+2 pb   +-   0.484e+0 pb,   0.110 %,  6s elapsed
+ -> Expected overall phase-space efficiency: 100.000 %
 Optimise event unweighting ...
-Step 1/3: 456.084 +- 0.665642 pb (0.145947 %)
-2400096 of 2400100 events are non-zero (99.9998 %)
-2s elapsed, about 4s left
-Step 2/3: 455.91 +- 0.472274 pb (0.103589 %)
-4800192 of 4800200 events are non-zero (99.9998 %)
-4s elapsed, about 2s left
-Step 3/3: 455.827 +- 0.385702 pb (0.0846157 %)
-7200287 of 7200300 events are non-zero (99.9998 %)
-6s elapsed
+  1/3:   4.386e+2 pb   +-   0.638e+0 pb,   0.145 %,  2s elapsed,  4s remaining
+  2/3:   4.384e+2 pb   +-   0.452e+0 pb,   0.103 %,  4s elapsed,  2s remaining
+  3/3:   4.383e+2 pb   +-   0.369e+0 pb,   0.084 %,  6s elapsed
+ -> Expected overall unweighting efficiency: 2.882 %
+ -> Expected overall combined phase-space and unweighting efficiency: 2.882 %
 Skipping event generation: no events requested
 Finalise run ...
 Please cite the references listed in "pepper_citations.tex".
@@ -154,7 +143,7 @@ The first one determines which non-zero helicity configurations exist.
 The second one optimises the event sampling.
 And the third and last one optimises the event unweighting.
 The event sampling and unweighting optimisations go through a number of steps.
-For each one, the current cross section result is printed.
+For each one, the current cross section result and the remaining time are printed.
 
 ```{admonition} Event sampling cross sections
 In the first few event sampling optimisations steps,
@@ -171,20 +160,21 @@ can be considered reliable.
 Let's generate some events next.
 Run
 ```bash
-pepper -N 1000 -Q
+pepper -N 1k -Q
 ```
 to generate at least 1000 unweighted events[^atleastevents]:
 ```{code-block}
-:emphasize-lines: 1,4,10
+:emphasize-lines: 1,4,11
 Pepper 🌶️
-1.9.1 (74016725)
+1.10.0 (c80817b0)
 ...
-Generate events until no. of non-zero events >= 1000 (approximately) ...
-465.381 +- 16.1496 pb (3.47018 %)
-1001 of 35500 events are non-zero (2.81972 %)
-36ms elapsed
- -> Time per weighted event: 1.02417e-06s (3.51504e+09 events per hour)
- -> Time per unweighted event: 3.63217e-05s (9.91144e+07 events per hour)
+Generate events ...
+Target: no. of non-zero events >= 1000 (approximately)
+449.398 +- 15.5479 pb (3.45972 %)
+1003 of 35400 events are non-zero (2.83333 %)
+35ms elapsed, 0s remaining
+ -> Time per weighted event: 9.98333e-07s (3.60601e+09 events per hour)
+ -> Time per unweighted event: 3.52353e-05s (1.0217e+08 events per hour)
 Finalise run ...
 Please cite the references listed in "pepper_citations.tex".
 ```

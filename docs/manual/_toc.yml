@@ -28,6 +28,7 @@ parts:
       - file: guides/writing_events
       - file: guides/reading_events
       - file: guides/python_bindings
+      - file: guides/ml_applications
   - caption: Reference
     chapters:
       - file: reference/cmd_line_interface

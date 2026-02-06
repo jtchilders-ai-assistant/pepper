@@ -126,6 +126,10 @@ public:
   {
     Kokkos::deep_copy(h.ps_w, device.ps_w);
   };
+  void pull_jacobian_psi_from_device() const
+  {
+    Kokkos::deep_copy(h.jacobian_psi, device.jacobian_psi);
+  };
   void pull_x12_from_device() const
   {
     Kokkos::deep_copy(h.x1, device.x1);
@@ -336,6 +340,7 @@ void configure_weight_and_me2_storage(T& data)
 {
   resize_and_init_1d(data.w,data.batch_size,1.0);
   resize_and_init_1d(data.ps_w,data.batch_size,1.0);
+  resize_and_init_1d(data.jacobian_psi,data.batch_size,1.0);
   resize_and_init_1d(data.me2,data.batch_size,-1.0);
   resize_and_init_1d(data.alpha_s,data.batch_size,-1.0);
 }

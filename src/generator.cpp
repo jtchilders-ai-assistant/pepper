@@ -367,10 +367,11 @@ void Generator::optimise_event_generation()
   double n_nonzero_min {ps_settings.optimisation.n_nonzero_min};
   n_nonzero_min = rescaled_n_nonzero_min(n_nonzero_min);
 
-  // set up objects that observe and statistically analyse the iteration
+  // Set up objects that observe and statistically analyze the iterations.
   Progress::Optimisation_observer progress_observer {
       ps_settings.optimisation.n_iter,
       ps_settings.optimisation.n_nonzero_min_growth_factor};
+  progress_observer.set_formatter(optimization_results_formatter);
   Common_mean_estimator mean_estimator;
   mean_estimator.reserve(ps_settings.optimisation.n_iter);
   Signal_checker signal_checker {
@@ -506,10 +507,11 @@ void Generator::setup_and_optimise_event_unweighting()
     n_iter_start = -1;
   }
 
-  // Set up objects that observe the optimization and/or check for conditions.
+  // Set up objects that observe the iterations and check for conditions.
   Progress::Optimisation_observer progress_observer {
       ps_settings.integration.n_iter,
       ps_settings.integration.n_nonzero_min_growth_factor};
+  progress_observer.set_formatter(optimization_results_formatter);
   Signal_checker signal_checker {
       static_cast<size_t>(std::min(1, 100 / batch_size))};
 
@@ -677,7 +679,8 @@ MC_result Generator::generate_batches()
   }
 
   VERBOSE();
-  STATUS("Generate events until ", mc_targets, " ...");
+  STATUS("Generate events ...");
+  INFO("Target: ", mc_targets);
 
   initialise_io_for_batch_generation();
 
@@ -749,12 +752,12 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
     fill_random_numbers(evt);
   }
 
-  // give the event reader a chance to overwrite random numbers (note that
+  // Give the event reader a chance to overwrite random numbers (note that
   // currently we always fill all random numbers first and then the event
-  // reader can overwrite whatever it feels like; it would be more efficient
+  // reader can overwrite whatever it feels like. It would be more efficient
   // to only fill random numbers that are not read in, but that would also
   // complicate the implementation for a use case that's not performance
-  // critical so far)
+  // critical so far).
   event_reader.read_random_numbers_if_available(evt);
 
   int n_passed {0}, n_nonzero {0};
@@ -846,6 +849,7 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
         }
         if (event_writer->prints_random_number_information()) {
           evt.pull_random_numbers_from_device();
+          evt.pull_jacobian_psi_from_device();
         }
         Kokkos::Profiling::popRegion();
       }

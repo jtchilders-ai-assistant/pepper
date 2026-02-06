@@ -449,6 +449,18 @@ void Process::stop_optimisation()
     procs[i].helicity_mc_results().clear();
   }
 
+  VERBOSE("Expected unweighting efficiencies per process:");
+  for (int i {0}; i < _n_procs; ++i) {
+    const double partial_phase_space_efficiency {
+        static_cast<double>(survey_data.partial_iter_results[i].n_nonzero) /
+        static_cast<double>(survey_data.partial_iter_results[i].n_trials)};
+    VERBOSE(" -> ", procs[i].uid(), ": expected phase-space efficiency = ",
+            partial_phase_space_efficiency * 100, " %");
+  }
+
+  INFO(" -> Expected overall phase-space efficiency: ",
+       100 * survey_data.phase_space_efficiency, " %");
+
   if (should_write_cached_results && Mpi::is_main_rank()) {
     fs::path evtgen_path {Paths::process_cache + "/event_generation"};
     std::ofstream file {evtgen_path.string()};
@@ -499,6 +511,11 @@ void Process::stop_integration()
   }
   survey_data.expected_efficiency =
       survey_data.phase_space_efficiency * overall_efficiency;
+
+  INFO(" -> Expected overall unweighting efficiency: ",
+       overall_efficiency * 100, " %");
+  INFO(" -> Expected overall combined phase-space and unweighting efficiency: ",
+       survey_data.expected_efficiency * 100, " %");
 
   if (should_write_cached_results && Mpi::is_main_rank()) {
     fs::path unweighting_path {Paths::process_cache + "/event_unweighting"};

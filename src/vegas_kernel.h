@@ -44,7 +44,7 @@ KOKKOS_INLINE_FUNCTION void
 fill_weights_kernel(const event_data& evt, const int& i, const pxi_type& p_xi,
                     const int& m_nd, const int& m_dim, const double& m_nc)
 {
-  evt.ps_w(i) *= m_nc;
+  double jacobian {m_nc};
   for (int j=0;j<m_dim;++j) {
     size_t l(0), r(m_nd-1), c((l+r)/2);
     double a(p_xi(j,c));
@@ -57,11 +57,13 @@ fill_weights_kernel(const event_data& evt, const int& i, const pxi_type& p_xi,
     if (evt.r(i,j)<p_xi(j,l)) r=l;
     int k(r);
     if (k==0) {
-      evt.ps_w(i) *= p_xi(j, k);
+      jacobian *= p_xi(j, k);
     } else {
-      evt.ps_w(i) *= p_xi(j, k) - p_xi(j, k - 1);
+      jacobian *= p_xi(j, k) - p_xi(j, k - 1);
     }
   }
+  evt.jacobian_psi(i) = jacobian;
+  evt.ps_w(i) *= jacobian;
 }
 
 template <typename event_data, typename pxi_type, typename pd_type,

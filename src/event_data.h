@@ -31,6 +31,11 @@ public:
       n_active_helicities("n_active_helicities"),
       w(Kokkos::ViewAllocateWithoutInitializing("w"),0),
       ps_w(Kokkos::ViewAllocateWithoutInitializing("ps_w"),0),
+      // The phase-space mapping is given by p = phi(psi(x)).
+      // Here, x is the flat prior in the unit hypercube,
+      // psi maps the unit hypercube to itself (e.g. VEGAS),
+      // and phi maps the unit hypercube to a set of four-momenta (e.g. Chili).
+      jacobian_psi(Kokkos::ViewAllocateWithoutInitializing("jacobian_psi"),0),
       n_overweight("n_overweight"),
       max_overweight(Kokkos::ViewAllocateWithoutInitializing("max_overweight")),
       _r(Kokkos::ViewAllocateWithoutInitializing("r"),0),
@@ -89,6 +94,7 @@ public:
       
       w(Kokkos::create_mirror_view(lhs.w)),
       ps_w(Kokkos::create_mirror_view(lhs.ps_w)),
+      jacobian_psi(Kokkos::create_mirror_view(lhs.jacobian_psi)),
       n_overweight(Kokkos::create_mirror_view(lhs.n_overweight)),
       max_overweight(Kokkos::create_mirror_view(lhs.max_overweight)),
       _r(Kokkos::create_mirror_view(lhs._r)),
@@ -143,6 +149,7 @@ public:
       n_me(lhs.n_me),
       w(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.w)),
       ps_w(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.ps_w)),
+      jacobian_psi(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.jacobian_psi)),
       n_overweight("n_overweight"),
       max_overweight(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.max_overweight)),
       _r(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs._r)),
@@ -199,6 +206,7 @@ public:
   // Weights
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> w;
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> ps_w;
+  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> jacobian_psi;
   Kokkos::View<int,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> n_overweight;
   Kokkos::View<double,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> max_overweight;
 
