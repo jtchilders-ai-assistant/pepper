@@ -11,8 +11,8 @@ Replacing the generator with a model has the risk to give unreliable physics res
 and therefore requires a quantitative understanding of the model’s uncertainties.
 For speeding up parts of the event generation, however,
 methods have been developed that are guaranteed
-to only improve (or reduce) the performance of the simulation,
-while leaving the physics results untouched.
+to only improve (or reduce) the Monte Carlo efficiency,
+but not introduce any bias.
 
 The two mainly studied ideas to improve the performance of event generators
 through ML models are 1) surrogate ML models for matrix elements,
