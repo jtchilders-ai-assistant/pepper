@@ -23,6 +23,23 @@ as suggested in [Common Changelog](https://common-changelog.org).
 There are no unreleased changes yet.
 
 
+## [1.10.1] - 2026-01-27
+
+### Fixed
+
+- Fix `CMAKE_INSTALL_PREFIX` usage in README.md
+  ([61e0a955](https://gitlab.com/spice-mc/pepper/-/commit/61e0a955394b0b2610b3c711fa8eed3014590dce),
+  [!274](https://gitlab.com/spice-mc/pepper/-/merge_requests/274))
+
+- Make integer input parsing more consistent
+  ([1a301ff2](https://gitlab.com/spice-mc/pepper/-/commit/1a301ff2b97696c13872365341aeb0c40cafca2a),
+  [!269](https://gitlab.com/spice-mc/pepper/-/merge_requests/269))
+
+- Fix display issue in CMake configuration summary
+  ([11e0599b](https://gitlab.com/spice-mc/pepper/-/commit/11e0599b8b130efa9d72a40b63c09e6decf913d4),
+  [!268](https://gitlab.com/spice-mc/pepper/-/merge_requests/268))
+
+
 ## [1.10.0] - 2026-01-06
 
 ### Added
@@ -1111,7 +1128,8 @@ LHC events, with the last building block being the proper symmetrisation
 of the initial state.
 
 
-[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.10.0...main
+[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.10.1...main
+[1.10.1]: https://gitlab.com/spice-mc/pepper/-/compare/1.10.0...1.10.1
 [1.10.0]: https://gitlab.com/spice-mc/pepper/-/compare/1.9.2...1.10.0
 [1.9.2]: https://gitlab.com/spice-mc/pepper/-/compare/1.9.1...1.9.2
 [1.9.1]: https://gitlab.com/spice-mc/pepper/-/compare/1.9.0...1.9.1
