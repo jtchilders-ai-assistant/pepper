@@ -229,7 +229,7 @@ Kokkos::View<double*> sm_properties::make_masses()
   Kokkos::View<double*> masses(
       Kokkos::ViewAllocateWithoutInitializing("masses"), LAST_PTCL + 1);
   Kokkos::View<double*, Kokkos::HostSpace> h_masses("h_masses", LAST_PTCL + 1);
-  h_masses[TOP_QUARK] = 173.21;
+  h_masses[TOP_QUARK] = 172.5;
   h_masses[Z] = 91.1876;
   h_masses[W] = 80.379;
   Kokkos::deep_copy(masses, h_masses);
