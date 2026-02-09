@@ -124,6 +124,34 @@ constexpr inline Ptcl_num W                 {24};
 constexpr inline Ptcl_num LAST_PTCL {W};
 
 
+// EW couplings are stored in an array.
+// Here, we define the indizes for accessing them.
+enum class Ew_cpl_num : std::uint8_t {
+  alpha_em = 0,
+  g_em,
+  sin2_theta_w,
+  cos2_theta_w,
+  g_zff_right,
+  g_zff_left_1,
+  g_zff_left_2,
+  g_wff,
+  stripped_g_zff_right,
+  stripped_g_zff_left_1,
+  stripped_g_zff_left_2,
+  stripped_g_wff,
+  // NOTE: Remember to update LAST_EW_CPL below after adding a new coupling.
+};
+
+// Mark last EW coupling index, such that it can be used to size arrays/vectors.
+constexpr inline std::uint8_t LAST_EW_CPL {
+    static_cast<std::uint8_t>(Ew_cpl_num::stripped_g_wff)};
+
+// Translate to integral underlying type for easier use in array accesses.
+constexpr auto to_index(Ew_cpl_num e)
+{
+  return static_cast<std::underlying_type_t<Ew_cpl_num>>(e);
+}
+
 struct sm_properties {
   using array_type = Kokkos::DefaultExecutionSpace::array_layout;
   using device_space = Kokkos::DefaultExecutionSpace::memory_space;
@@ -211,30 +239,53 @@ struct sm_properties {
       return CHARGES[p];
   }
 
-  KOKKOS_INLINE_FUNCTION double alpha_em() const {return EW_COUPLINGS[0].real();}
-  KOKKOS_INLINE_FUNCTION double g_em() const {return EW_COUPLINGS[1].real();}
-  KOKKOS_INLINE_FUNCTION C sin2_theta_w() const {return EW_COUPLINGS[2];}
-  KOKKOS_INLINE_FUNCTION C cos2_theta_w() const {return EW_COUPLINGS[3];}
-  KOKKOS_INLINE_FUNCTION C g_zff_right() const {return EW_COUPLINGS[4];}
-  KOKKOS_INLINE_FUNCTION C g_zff_left_1() const {return EW_COUPLINGS[5];}
-  KOKKOS_INLINE_FUNCTION C g_zff_left_2() const {return EW_COUPLINGS[6];}
-  KOKKOS_INLINE_FUNCTION C g_wff() const {return EW_COUPLINGS[7];}
-
+  KOKKOS_INLINE_FUNCTION double alpha_em() const
+  {
+    return EW_COUPLINGS[to_index(Ew_cpl_num::alpha_em)].real();
+  }
+  KOKKOS_INLINE_FUNCTION double g_em() const
+  {
+    return EW_COUPLINGS[to_index(Ew_cpl_num::g_em)].real();
+  }
+  KOKKOS_INLINE_FUNCTION C sin2_theta_w() const
+  {
+    return EW_COUPLINGS[to_index(Ew_cpl_num::sin2_theta_w)];
+  }
+  KOKKOS_INLINE_FUNCTION C cos2_theta_w() const
+  {
+    return EW_COUPLINGS[to_index(Ew_cpl_num::cos2_theta_w)];
+  }
+  KOKKOS_INLINE_FUNCTION C g_zff_right() const
+  {
+    return EW_COUPLINGS[to_index(Ew_cpl_num::g_zff_right)];
+  }
+  KOKKOS_INLINE_FUNCTION C g_zff_left_1() const
+  {
+    return EW_COUPLINGS[to_index(Ew_cpl_num::g_zff_left_1)];
+  }
+  KOKKOS_INLINE_FUNCTION C g_zff_left_2() const
+  {
+    return EW_COUPLINGS[to_index(Ew_cpl_num::g_zff_left_2)];
+  }
+  KOKKOS_INLINE_FUNCTION C g_wff() const
+  {
+    return EW_COUPLINGS[to_index(Ew_cpl_num::g_wff)];
+  }
   KOKKOS_INLINE_FUNCTION C stripped_g_zff_right() const
   {
-    return EW_COUPLINGS[8];
+    return EW_COUPLINGS[to_index(Ew_cpl_num::stripped_g_zff_right)];
   }
   KOKKOS_INLINE_FUNCTION C stripped_g_zff_left_1() const
   {
-    return EW_COUPLINGS[9];
+    return EW_COUPLINGS[to_index(Ew_cpl_num::stripped_g_zff_left_1)];
   }
   KOKKOS_INLINE_FUNCTION C stripped_g_zff_left_2() const
   {
-    return EW_COUPLINGS[10];
+    return EW_COUPLINGS[to_index(Ew_cpl_num::stripped_g_zff_left_2)];
   }
   KOKKOS_INLINE_FUNCTION C stripped_g_wff() const
   {
-    return EW_COUPLINGS[11];
+    return EW_COUPLINGS[to_index(Ew_cpl_num::stripped_g_wff)];
   }
 
   inline void set_active(Ptcl_num p, bool a)
@@ -267,73 +318,73 @@ struct sm_properties {
 
   inline void set_alpha_em(const double val)
   {
-    H_EW_COUPLINGS[0] = val;
+    H_EW_COUPLINGS[to_index(Ew_cpl_num::alpha_em)] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
  inline void set_g_em(const double val)
   {
-    H_EW_COUPLINGS[1] = val;
+    H_EW_COUPLINGS[to_index(Ew_cpl_num::g_em)] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
   inline void set_sin2_theta_w(const C val)
   {
-    H_EW_COUPLINGS[2] = val;
+    H_EW_COUPLINGS[to_index(Ew_cpl_num::sin2_theta_w)] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
   inline void set_cos2_theta_w(const C val)
   {
-    H_EW_COUPLINGS[3] = val;
+    H_EW_COUPLINGS[to_index(Ew_cpl_num::cos2_theta_w)] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
   inline void set_g_zff_right(const C val)
   {
-    H_EW_COUPLINGS[4] = val;
+    H_EW_COUPLINGS[to_index(Ew_cpl_num::g_zff_right)] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
   inline void set_g_zff_left_1(const C val)
   {
-    H_EW_COUPLINGS[5] = val;
+    H_EW_COUPLINGS[to_index(Ew_cpl_num::g_zff_left_1)] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
   inline void set_g_zff_left_2(const C val)
   {
-    H_EW_COUPLINGS[6] = val;
+    H_EW_COUPLINGS[to_index(Ew_cpl_num::g_zff_left_2)] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
   inline void set_g_wff(const C val)
   {
-    H_EW_COUPLINGS[7] = val;
+    H_EW_COUPLINGS[to_index(Ew_cpl_num::g_wff)] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
   inline void set_stripped_g_zff_right(const C val)
   {
-    H_EW_COUPLINGS[8] = val;
+    H_EW_COUPLINGS[to_index(Ew_cpl_num::stripped_g_zff_right)] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
   inline void set_stripped_g_zff_left_1(const C val)
   {
-    H_EW_COUPLINGS[9] = val;
+    H_EW_COUPLINGS[to_index(Ew_cpl_num::stripped_g_zff_left_1)] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
   inline void set_stripped_g_zff_left_2(const C val)
   {
-    H_EW_COUPLINGS[10] = val;
+    H_EW_COUPLINGS[to_index(Ew_cpl_num::stripped_g_zff_left_2)] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
   inline void set_stripped_g_wff(const C val)
   {
-    H_EW_COUPLINGS[11] = val;
+    H_EW_COUPLINGS[to_index(Ew_cpl_num::stripped_g_wff)] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 

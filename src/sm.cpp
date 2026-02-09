@@ -274,8 +274,9 @@ Kokkos::View<double*> sm_properties::make_charges()
 Kokkos::View<C*> sm_properties::make_ew_couplings()
 {
   Kokkos::View<C*> couplings(
-      Kokkos::ViewAllocateWithoutInitializing("couplings"), LAST_PTCL + 1);
-  Kokkos::View<C*, Kokkos::HostSpace> h_couplings("h_couplings", LAST_PTCL + 1);
+      Kokkos::ViewAllocateWithoutInitializing("couplings"), LAST_EW_CPL + 1);
+  Kokkos::View<C*, Kokkos::HostSpace> h_couplings("h_couplings",
+                                                  LAST_EW_CPL + 1);
 
   const double alpha_em {1.0 / 128.802223295};
   const double g_em {sqrt(4.0 * PEPPER_PI * alpha_em)};
@@ -293,21 +294,21 @@ Kokkos::View<C*> sm_properties::make_ew_couplings()
   // Charged EW vertices
   const double g_wff {PEPPER_SQRT1_2 / sqrt(sin2_theta_w) * g_em};
 
-  h_couplings[0] = alpha_em;
-  h_couplings[1] = g_em;
-  h_couplings[2] = sin2_theta_w;
-  h_couplings[3] = cos2_theta_w;
-  h_couplings[4] = g_zff_right;
-  h_couplings[5] = g_zff_left_1;
-  h_couplings[6] = g_zff_left_2;
-  h_couplings[7] = g_wff;
+  h_couplings[to_index(Ew_cpl_num::alpha_em)] = alpha_em;
+  h_couplings[to_index(Ew_cpl_num::g_em)] = g_em;
+  h_couplings[to_index(Ew_cpl_num::sin2_theta_w)] = sin2_theta_w;
+  h_couplings[to_index(Ew_cpl_num::cos2_theta_w)] = cos2_theta_w;
+  h_couplings[to_index(Ew_cpl_num::g_zff_right)] = g_zff_right;
+  h_couplings[to_index(Ew_cpl_num::g_zff_left_1)] = g_zff_left_1;
+  h_couplings[to_index(Ew_cpl_num::g_zff_left_2)] = g_zff_left_2;
+  h_couplings[to_index(Ew_cpl_num::g_wff)] = g_wff;
 
-  h_couplings[8] = g_zff_right / g_em;
-  h_couplings[9] = g_zff_left_1 / g_em;
-  h_couplings[10] = g_zff_left_2 / g_em;
-  h_couplings[11] = g_wff / g_em;
+  h_couplings[to_index(Ew_cpl_num::stripped_g_zff_right)] = g_zff_right / g_em;
+  h_couplings[to_index(Ew_cpl_num::stripped_g_zff_left_1)] = g_zff_left_1 / g_em;
+  h_couplings[to_index(Ew_cpl_num::stripped_g_zff_left_2)] = g_zff_left_2 / g_em;
+  h_couplings[to_index(Ew_cpl_num::stripped_g_wff)] = g_wff / g_em;
 
-  Kokkos::deep_copy(couplings,h_couplings);
+  Kokkos::deep_copy(couplings, h_couplings);
   return couplings;
 }
 
@@ -325,13 +326,34 @@ double sm_properties::hcharge(Ptcl_num p) const
     return H_CHARGES[p];
 }
 
-double sm_properties::halpha_em() const { return H_EW_COUPLINGS[0].real(); }
-double sm_properties::hg_em() const { return H_EW_COUPLINGS[1].real(); }
-C sm_properties::hsin2_theta_w() const { return H_EW_COUPLINGS[2]; }
-C sm_properties::hcos2_theta_w() const { return H_EW_COUPLINGS[3]; }
-C sm_properties::hg_zff_right() const { return H_EW_COUPLINGS[4]; }
-C sm_properties::hg_zff_left_1() const { return H_EW_COUPLINGS[5]; }
-C sm_properties::hg_zff_left_2() const { return H_EW_COUPLINGS[6]; }
+double sm_properties::halpha_em() const
+{
+  return H_EW_COUPLINGS[to_index(Ew_cpl_num::alpha_em)].real();
+}
+double sm_properties::hg_em() const
+{
+  return H_EW_COUPLINGS[to_index(Ew_cpl_num::g_em)].real();
+}
+C sm_properties::hsin2_theta_w() const
+{
+  return H_EW_COUPLINGS[to_index(Ew_cpl_num::sin2_theta_w)];
+}
+C sm_properties::hcos2_theta_w() const
+{
+  return H_EW_COUPLINGS[to_index(Ew_cpl_num::cos2_theta_w)];
+}
+C sm_properties::hg_zff_right() const
+{
+  return H_EW_COUPLINGS[to_index(Ew_cpl_num::g_zff_right)];
+}
+C sm_properties::hg_zff_left_1() const
+{
+  return H_EW_COUPLINGS[to_index(Ew_cpl_num::g_zff_left_1)];
+}
+C sm_properties::hg_zff_left_2() const
+{
+  return H_EW_COUPLINGS[to_index(Ew_cpl_num::g_zff_left_2)];
+}
 
 bool is_antiparticle(Ptcl_num p) noexcept
 {
