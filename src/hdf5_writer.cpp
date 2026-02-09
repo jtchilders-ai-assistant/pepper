@@ -89,8 +89,10 @@ void Hdf5_writer::initialise(const Process& proc,
   evt_cache.reserve(100);
   if (ptcl_output_enabled)
     ptcl_cache.reserve(100);
-  if (random_numbers_output_enabled)
+  if (random_numbers_output_enabled) {
     random_numbers_cache.reserve(100);
+    weights_cache.reserve(100);
+  }
 #endif
   write_header(proc, pdf_and_alphas);
   initialised = true;
@@ -122,7 +124,10 @@ void Hdf5_writer::set_expected_n_nonzero_per_batch(double n_nonzero)
   batch_cache_size = int(std::max(1.0, 100 / n_nonzero));
   evt_cache.reserve(200);
   if (ptcl_output_enabled)            ptcl_cache.reserve(200);
-  if (random_numbers_output_enabled)  random_numbers_cache.reserve(200);
+  if (random_numbers_output_enabled) {
+    random_numbers_cache.reserve(200);
+    weights_cache.reserve(200);
+  }
 #else
   (void)n_nonzero;
 #endif
@@ -320,6 +325,14 @@ void Hdf5_writer::write_header(const Process& proc,
     auto r_data_space {DataSpace(r_data_dimensions_min, r_data_dimensions_max)};
     file->createDataSet<double>("randomNumbers", r_data_space, r_props);
 
+    // weights dataset: phase-space weights data
+    DataSetCreateProps w_props {};
+    w_props.add(Chunking({100, 1}));
+    std::vector<size_t> w_data_dimensions_min {0, 1};
+    std::vector<size_t> w_data_dimensions_max {DataSpace::UNLIMITED, 1};
+    auto w_data_space {DataSpace(w_data_dimensions_min, w_data_dimensions_max)};
+    file->createDataSet<double>("weights", w_data_space, w_props);
+
     // randomNumbersInfo dataset:
     // metadata for interpretation, one row per flavour process
     std::vector<std::vector<int>> rng_data;
@@ -454,8 +467,10 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
         }
       }
 
-      // fill random numbers
+      // fill random numbers and the corresponding Jacobian
       if (random_numbers_output_enabled) {
+
+        // Random numbers
         random_numbers_cache.push_back(
             std::vector<double>(n_random_numbers, 0.0));
 	int n_phase_space_random_numbers {n_random_numbers};
@@ -467,6 +482,9 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
           const int block {i / HELICITY_BLOCK_SIZE};
           random_numbers_cache.back().back() = evt.h.r_hel(block);
         }
+
+        // Jacobian for the unit hypercube automorphism psi
+        weights_cache.push_back({evt.h.jacobian_psi(i)});
       }
 
       if (event_cache_size > 0 && evt_cache.size() == event_cache_size)
@@ -558,12 +576,20 @@ void Hdf5_writer::write_cache()
   }
 
   if (random_numbers_output_enabled) {
+
+    // Random numbers
     auto r_data_set {file->getDataSet("randomNumbers")};
     r_data_set.resize({n_written_across_all_ranks + n_total,
                        static_cast<size_t>(n_random_numbers)});
     r_data_set
       .select({absolute_evt_idx, 0}, {n, static_cast<size_t>(n_random_numbers)})
       .write(random_numbers_cache, transfer_props);
+
+    // Jacobian for the unit hypercube automorphism psi
+    auto w_data_set {file->getDataSet("weights")};
+    w_data_set.resize({n_written_across_all_ranks + n_total, 1});
+    w_data_set.select({absolute_evt_idx, 0}, {n, 1})
+        .write(weights_cache, transfer_props);
   }
 
   n_written_across_all_ranks += n_total;
@@ -574,5 +600,6 @@ void Hdf5_writer::clear_cache()
   evt_cache.clear();
   ptcl_cache.clear();
   random_numbers_cache.clear();
+  weights_cache.clear();
   n_cached_batches = 0;
 }

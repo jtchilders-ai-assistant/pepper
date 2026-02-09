@@ -21,7 +21,6 @@ KOKKOS_INLINE_FUNCTION void fixed_scale_setter_kernel(const event_data& evt, int
 {
   evt.mu2(i) = mu2;
 }
-DEFINE_CUDA_KERNEL_NARGS_1(fixed_scale_setter_kernel, double, mu2)
 
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION void htp2_scale_setter_kernel(const event_data& evt, int i)
@@ -39,7 +38,6 @@ KOKKOS_INLINE_FUNCTION void htp2_scale_setter_kernel(const event_data& evt, int 
   h_tp += v_mom.m_perp();
   evt.mu2(i) = h_tp * h_tp;
 }
-DEFINE_CUDA_KERNEL_NARGS_0(htp2_scale_setter_kernel)
 
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION
@@ -58,7 +56,6 @@ void htp2_2_scale_setter_kernel(const event_data& evt, int i)
   h_tp += v_mom.m_perp();
   evt.mu2(i) = h_tp * h_tp / 2.0;
 }
-DEFINE_CUDA_KERNEL_NARGS_0(htp2_2_scale_setter_kernel)
 
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION
@@ -73,7 +70,6 @@ void ht2_2_scale_setter_kernel(const event_data& evt, int i)
   }
   evt.mu2(i) = h_tp * h_tp / 2.0;
 }
-DEFINE_CUDA_KERNEL_NARGS_0(ht2_2_scale_setter_kernel)
 
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION
@@ -88,6 +84,5 @@ void htm2_2_scale_setter_kernel(const event_data& evt, int i)
   }
   evt.mu2(i) = h_tm * h_tm / 2.0;
 }
-DEFINE_CUDA_KERNEL_NARGS_0(htm2_2_scale_setter_kernel)
 
 #endif

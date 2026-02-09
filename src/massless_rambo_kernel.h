@@ -76,8 +76,6 @@ massless_rambo_fill_p_and_do_first_ps_w_update_kernel(const event_data& evt,
     evt.pz(i, p) = gamma_factor * (pz - beta * e);
   }
 }
-DEFINE_CUDA_KERNEL_NARGS_1(
-    massless_rambo_fill_p_and_do_first_ps_w_update_kernel, double, e_cms)
 
 template <typename event_data>
 KOKKOS_INLINE_FUNCTION void
@@ -97,7 +95,5 @@ massless_rambo_do_second_ps_w_update_kernel(const event_data& evt, int i,
       pow(PEPPER_PI_2, n - 3) * pow(w, 2 * (n - 2) - 4) / gamma_product * dlips;
   evt.ps_w(i) *= Vn;
 }
-DEFINE_CUDA_KERNEL_NARGS_1(massless_rambo_do_second_ps_w_update_kernel, double,
-                           e_cms)
 
 #endif

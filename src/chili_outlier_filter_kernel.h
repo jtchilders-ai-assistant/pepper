@@ -61,8 +61,5 @@ chili_outlier_filter_kernel(const evt_type& evt, const int& i,
     return;
   }
 }
-DEFINE_CUDA_KERNEL_NARGS_3(nan_replacement_kernel, double, e_cms,
-                           detail::Nan_replacer_data&, data,
-                           bool, diagnostics_enabled)
 
 #endif

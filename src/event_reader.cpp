@@ -13,6 +13,9 @@
 #include "mpi.h"
 #include "print.h"
 #include "process.h"
+
+#include "pepper/lheh5/labels.h"
+
 #include <string>
 
 #if HDF5_FOUND
@@ -29,9 +32,9 @@ using namespace HighFive;
 
 using Pepper::Helicity_treatment;
 
-// small helper function for formatting the warning about mismatch event input
-// format version
-std::string to_version_string(const std::vector<int>& version_components)
+// Small helper function for formatting the warning
+// about a mismatch with the event input format version.
+std::string to_version_string(const std::array<int, 3>& version_components)
 {
   std::string result;
   for (int component : version_components)
@@ -97,20 +100,22 @@ void Event_reader::initialise()
   // to fill_p_and_do_first_ps_w_update accordingly).
 
   HighFive::DataSet version_dataset {file->getDataSet("version")};
-  std::vector<int> version_data;
-  version_dataset.read<std::vector<int>>(version_data, transfer_props);
-  if (version_data != version) {
-    WARN("The current event input format version (", to_version_string(version),
-         ") does not match the version specified in the \"version\""
-         " dataset in the event input file \"",
+  std::array<int, 3> version_data {};
+  version_dataset.read<std::array<int, 3>>(version_data, transfer_props);
+  if (version_data != LHEH5::format_version) {
+    WARN("The current event input format version (",
+         to_version_string(LHEH5::format_version),
+         ") does not match the version specified in the \"version\" dataset "
+         "in the event input file \"",
          _path, "\" (", to_version_string(version_data), ").");
   }
 
   HighFive::DataSet proc_dataset {file->getDataSet("procInfo")};
-  std::vector<double> proc_data;
-  proc_dataset.read<std::vector<double>>(proc_data, transfer_props);
-  n_ptcl = static_cast<int>(proc_data[1]);
-  n_random_numbers_per_event = static_cast<int>(proc_data[2]);
+  std::vector<std::vector<double>> proc_data;
+  proc_dataset.read<std::vector<std::vector<double>>>(proc_data,
+                                                      transfer_props);
+  n_ptcl = static_cast<int>(proc_data[0][1]);
+  n_random_numbers_per_event = static_cast<int>(proc_data[0][6]);
 
   if (file->exist("randomNumbers")) {
     HighFive::DataSet r_data {file->getDataSet("randomNumbers")};

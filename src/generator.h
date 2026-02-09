@@ -141,6 +141,12 @@ private:
   std::unique_ptr<Event_writer> event_writer;
   std::unique_ptr<Scale_setter> scale_setter;
 
+  // We share a progress formatter in both optimization phases to enable
+  // consistent formatting across the phases, hence we use a shared pointer.
+  std::shared_ptr<Progress::Singleline_formatter>
+      optimization_results_formatter {
+          std::make_shared<Progress::Singleline_formatter>()};
+
   Pdf_and_alpha_s pdf_and_alpha_s;
   Phase_space_settings ps_settings;
   mutable double write_events_duration {0.0};

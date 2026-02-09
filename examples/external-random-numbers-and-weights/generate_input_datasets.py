@@ -8,7 +8,7 @@
 
 # small example to generate random number file that can be read in by Pepper
 import h5py
-from numpy import random, ones
+from numpy import random, ones, nan
 
 def main():
     filename = "random_numbers.hdf5"
@@ -33,28 +33,17 @@ def main():
     random.seed(0)
 
     with h5py.File(filename, "w") as f:
-        # Note that the following version data does not correspond
-        # to the versioning used by LHEH5 event files written out by Pepper;
-        # because it does not claim to be complete event file.
-        # Instead, it's a phase-space points file, which is different
-        # and has a different structure even though
-        # there is some overlap in the structure of the stored datasets.
-        #
-        # Here is a short Changelog for the output file versions:
-        # - v2.0.0: The "rans" dataset has been renamed to "randomNumbers",
-        #   as this is the name used by Pepper when writing random numbers.
-        #   For the same reason, the "nrans" and "nptcl" keys
-        #   in the "procInfo" dataset have been renamed to "numRandomNumbers"
-        #   and "npLO", correspondingly.
-        #
-        version_data = [2, 0, 0]
+        version_data = [2, 2, 0]
         f.create_dataset("version", data = version_data, dtype='int')
 
         # process data
-        proc_data_keys = ["procId", "npLO", "numRandomNumbers"]
-        # NOTE: We use 0 as procId, because Pepper's random number reading only
-        # supports a single subprocess. Process groups are not yet supported.
-        proc_data = [0, n_ptcl, n_rans]
+        proc_data_keys = ["procId", "npLO", "npNLO", "xSection", "error",
+                          "unitWeight", "numRandomNumbers"]
+        # We only use 1 for `procId`,
+        # because Pepper's random number reading only supports
+        # a single subprocess anyway.
+        # Process groups are not yet supported.
+        proc_data = [[1, n_ptcl, -1, nan, nan, 1.0, n_rans]]
         dataset = f.create_dataset("procInfo", data = proc_data, dtype="f")
         dataset.attrs["properties"] = proc_data_keys
 

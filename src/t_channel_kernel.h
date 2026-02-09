@@ -292,9 +292,5 @@ KOKKOS_INLINE_FUNCTION void t_channel_fill_p_and_do_first_ps_w_update_kernel(
   evt.ps_w(ii) *= weight;
 }
 
-DEFINE_CUDA_KERNEL_NARGS_6(t_channel_fill_p_and_do_first_ps_w_update_kernel,
-                           double, e_cms, const double*, etmin, const double*,
-                           ms, const detail::Cuts_data&, cuts, Ptcl_num,
-                           resonance, const sm_properties&, smprops)
 
 #endif

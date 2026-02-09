@@ -59,7 +59,7 @@ You can do both steps in a single terminal command:
 curl -L https://gitlab.com/spice-mc/pepper/-/archive/x.y.z/pepper-x.y.z.tar.gz | tar -xzf -
 ```
 Here, `x.y.z` must be replaced with the version to download,
-e.g., `1.10.0`.
+e.g., `1.10.1`.
 You can then change into the unpacked source code directory:
 `cd pepper-x.y.z`.
 
@@ -75,8 +75,11 @@ You can then change into the cloned source code directory:
 Being inside the source code directory,
 you first need to configure the build system:
 ```
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake -S . -B build \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX=/path/to/install
 ```
+Here, replace `/path/to/install` with the desired installation directory.
 You can then build Pepper:
 ```
 cmake --build build --parallel 3
@@ -87,10 +90,9 @@ ctest --test-dir build --parallel 3
 ```
 Finally, you can install Pepper:
 ```
-cmake --build build --target install -DCMAKE_INSTALL_PREFIX=/path/to/install
+cmake --build build --target install
 ```
-Here, replace `/path/to/install` with the desired installation directory.
-You are now ready to do a test run of Pepper:
+You are now ready to do a test run:
 ```
 mkdir test-run
 cd test-run

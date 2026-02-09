@@ -55,8 +55,6 @@ KOKKOS_INLINE_FUNCTION void update_me2_kernel(const event_data& evt, int i,
     }
   }
 }
-DEFINE_CUDA_KERNEL_NARGS_4(update_me2_kernel, int, n_perm, const Kokkos::View<double*>&, c,
-                           bool, cached_summing, double, prefactor)
 
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION void select_leading_colour_configuration_kernel(
@@ -99,8 +97,5 @@ KOKKOS_INLINE_FUNCTION void select_leading_colour_configuration_kernel(
   
   evt.active_lc_conf_idx(i) = active_perm;
 }
-DEFINE_CUDA_KERNEL_NARGS_3(select_leading_colour_configuration_kernel, int,
-                           n_perm, const Kokkos::View<double*>&, leading_colour_factors_mask,
-                           bool, cached_summing)
 
 #endif

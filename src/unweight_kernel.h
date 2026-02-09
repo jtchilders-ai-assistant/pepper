@@ -34,6 +34,5 @@ KOKKOS_INLINE_FUNCTION void unweight_kernel(const event_data& evt, int i,
     evt.w(i) = 0.0;
   }
 }
-DEFINE_CUDA_KERNEL_NARGS_1(unweight_kernel, double, w_max);
 
 #endif
