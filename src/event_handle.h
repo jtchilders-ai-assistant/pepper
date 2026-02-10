@@ -34,8 +34,9 @@ enum class Event_data_component {
   none = 0,
   leading_colour_configuration = 1<<0,
   random_numbers = 1<<1,
+  jacobian_psi = 1<<2,
 };
-BITMASK_DEFINE_MAX_ELEMENT(Event_data_component, random_numbers);
+BITMASK_DEFINE_MAX_ELEMENT(Event_data_component, jacobian_psi);
 using Event_data_components = bitmask::bitmask<Event_data_component>;
 
 namespace detail{
@@ -302,15 +303,15 @@ public:
   Event_data<Kokkos::DefaultExecutionSpace::memory_space> device;
   Event_data<Kokkos::HostSpace> h;
   
+private:
+  mutable double filter_nonzero_events_duration {0.0};
+  mutable double pull_nonzero_events_duration {0.0};
+
   // The data we need for the downstream processing of nonzero events. At the
   // moment, this is only needed to steer what data is copied when calling
   // pull_nonzero_events_from_device. Note that momenta, weights and squared
   // matrix elements are always considered to be required.
   Event_data_components required_nonzero_event_data_components;
-
-private:
-  mutable double filter_nonzero_events_duration {0.0};
-  mutable double pull_nonzero_events_duration {0.0};
 };
 
 namespace detail {

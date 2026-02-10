@@ -83,6 +83,8 @@ void Generator::initialise_event_output(const Settings& s)
 #endif
     evt.add_required_nonzero_event_data_components(
         Event_data_component::random_numbers);
+    evt.add_required_nonzero_event_data_components(
+        Event_data_component::jacobian_psi);
   }
   mc_targets.should_finish_with_nonzero_batch =
       !(event_writer->prints_zero_events() ||
