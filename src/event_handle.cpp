@@ -8,29 +8,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "event_handle.h"
-#include "floating_point_comparisons.h"
 #include "helicity_configurations.h"
 #include "print.h"
 #include "process.h"
 #include "timing.h"
 
-#include <array>
 #include <iomanip>
 
 using Pepper::Helicity_treatment;
-
-// Event_handle::Event_handle(const Event_handle& evt)
-// {
-//   h = evt.h;
-//   copy_device_data(evt);
-// }
-
-// Event_handle& Event_handle::operator=(const Event_handle& evt)
-// {
-//   h = evt.h;
-//   copy_device_data(evt);
-//   return *this;
-// }
 
 Event_handle::Event_handle(const Process& proc_group,
                        const Helicity_settings& hel_settings,
