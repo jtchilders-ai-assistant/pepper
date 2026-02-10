@@ -82,6 +82,37 @@ Event_handle::~Event_handle()
       pull_nonzero_events_duration);
 }
 
+void Event_handle::pull_events_from_device()
+{
+  Kokkos::Profiling::pushRegion(__func__);
+
+  pull_weights_from_device();
+  pull_phase_space_weights_from_device();
+  pull_me2_from_device();
+  pull_momenta_from_device();
+  pull_scales_from_device();
+  pull_alpha_s_from_device();
+  pull_flavour_channels();
+  pull_biases_from_device();
+
+  if (required_nonzero_event_data_components &
+      Event_data_component::leading_colour_configuration) {
+    pull_active_lc_conf_from_device();
+  }
+
+  if (required_nonzero_event_data_components &
+      Event_data_component::random_numbers) {
+    pull_random_numbers_from_device();
+  }
+
+  if (required_nonzero_event_data_components &
+      Event_data_component::jacobian_psi) {
+    pull_jacobian_psi_from_device();
+  }
+
+  Kokkos::Profiling::popRegion();
+}
+
 void Event_handle::pull_nonzero_events_from_device(int n_nonzero)
 {
   assert (n_nonzero >= 0);

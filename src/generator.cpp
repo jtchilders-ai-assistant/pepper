@@ -837,23 +837,7 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
       // the write.
       int n {batch_size};
       if (event_writer->prints_zero_events()) {
-        Kokkos::Profiling::pushRegion("pulls_from_device");
-        evt.pull_weights_from_device();
-	evt.pull_phase_space_weights_from_device();
-        evt.pull_me2_from_device();
-        evt.pull_momenta_from_device();
-        evt.pull_scales_from_device();
-        evt.pull_alpha_s_from_device();
-        evt.pull_flavour_channels();
-        evt.pull_biases_from_device();
-        if (event_writer->prints_leading_colour_information()) {
-          evt.pull_active_lc_conf_from_device();
-        }
-        if (event_writer->prints_random_number_information()) {
-          evt.pull_random_numbers_from_device();
-          evt.pull_jacobian_psi_from_device();
-        }
-        Kokkos::Profiling::popRegion();
+        evt.pull_events_from_device();
       }
       else {
         evt.pull_nonzero_events_from_device(n_nonzero);

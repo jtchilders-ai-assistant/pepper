@@ -100,6 +100,7 @@ public:
     required_nonzero_event_data_components |= c;
   }
 
+  void pull_events_from_device();
   void pull_nonzero_events_from_device(int n_nonzero);
 
   template<typename T, typename buffer_type,typename host_type>
