@@ -684,13 +684,13 @@ KOKKOS_INLINE_FUNCTION void evaluate_fzf_vertex(const event_data& evt, int i,
   C coupling;
   if ((p > 0) ^ (hel == Helicity::minus)) {
     // right-handed current
-    coupling = -C(0,1) * p_charge * smprops.stripped_g_right();
+    coupling = -C(0, 1) * p_charge * smprops.stripped_g_zff_right();
   }
   else {
     // left-handed current
     const double weak_isospin {p_charge < 0 ? -0.5 : 0.5};
-    coupling = C(0, 1) * (p_charge * smprops.stripped_g_left_1() +
-                          weak_isospin * smprops.stripped_g_left_2());
+    coupling = C(0, 1) * (p_charge * smprops.stripped_g_zff_left_1() +
+                          weak_isospin * smprops.stripped_g_zff_left_2());
   }
   evaluate_fvf_vertex_kernel(evt, i, i1, i2, i3, p, coupling);
 }
@@ -799,12 +799,12 @@ KOKKOS_INLINE_FUNCTION void evaluate_ffz_vertex(const event_data& evt, int i,
   C coupling;
   if (h1 == Helicity::plus) {
     // right-handed current
-    coupling = 1.0 * charge * smprops.stripped_g_right();
+    coupling = 1.0 * charge * smprops.stripped_g_zff_right();
   }
   else {
     // left-handed current
-    coupling = -1.0 * (charge * smprops.stripped_g_left_1() +
-                       weak_isospin * smprops.stripped_g_left_2());
+    coupling = -1.0 * (charge * smprops.stripped_g_zff_left_1() +
+                       weak_isospin * smprops.stripped_g_zff_left_2());
   }
 
   evaluate_ffv_vertex_kernel(evt, i, i1, i2, i3, coupling);

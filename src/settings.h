@@ -158,7 +158,6 @@ struct Settings {
   int device_id {-1};
   int seed_offset {0};
   std::string scale2_spec {"m_Z^2"};
-  double fixed_alpha_s {-1.0}; /// "-1.0" -> dynamically set using LHAPDF
   double e_cms {13600};
   double max_eps {0.001};
   // If you add a member variable, consider to also add it to serialize().
@@ -190,6 +189,7 @@ struct Settings {
 
   // Model settings
   Standard_model_settings sm_params;
+  double fixed_alpha_s {-1.0}; /// "-1.0" -> dynamically set using LHAPDF
 
   // PDF settings
   bool pdf_disabled {false};
@@ -220,7 +220,6 @@ struct Settings {
        device_id,
        seed_offset,
        scale2_spec,
-       fixed_alpha_s,
        e_cms,
        max_eps,
        // dev settings
@@ -245,6 +244,7 @@ struct Settings {
        phase_space,
        // Standard Model settings
        sm_params,
+       fixed_alpha_s,
        // PDF settings
        pdf_disabled,
        pdfset,

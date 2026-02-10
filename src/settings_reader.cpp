@@ -567,9 +567,6 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
           else if (s_key.equals("mu2")) {
             s.scale2_spec = value;
           }
-          else if (s_key.equals("fixed_alpha_s")) {
-            s.fixed_alpha_s = std::stod(value);
-          }
           else if (s_key.equals("max_overweight_xs_contribution")) {
             s.max_eps = std::stod(value);
           }
@@ -647,6 +644,8 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
               s.sm_params.sin2_theta_w = std::stod(value);
             else if (s_key.equals("gf"))
               s.sm_params.GF = std::stod(value);
+            else if (s_key.equals("fixed_alpha_s"))
+              s.fixed_alpha_s = std::stod(value);
             else
               throw_unknown_setting_exception(
                   section, key, s_key.checked_main_keys());

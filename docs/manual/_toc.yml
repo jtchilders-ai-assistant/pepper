@@ -34,8 +34,10 @@ parts:
       - file: reference/cmd_line_interface
       - file: reference/runcard_options
         sections:
+          # The `main` section comes first, the others follow alphabetically.
           - file: reference/runcard_options_main
           - file: reference/runcard_options_events
+          - file: reference/runcard_options_model
           - file: reference/runcard_options_pdf
           - file: reference/runcard_options_phase_space
       - file: reference/ci_tested_systems

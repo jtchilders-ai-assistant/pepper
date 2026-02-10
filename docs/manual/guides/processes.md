@@ -41,7 +41,8 @@ or by the `-p|--process` command line option
 Additional `j` characters can be appended to add additional final-state jets.
 The current maximum number of jets are given in the table above.
 This restriction is purely technical.
-Please contact us if you need to generate events with higher jet multiplicities,
+Please [contact us](../about/contact.md)
+if you need to generate events with even higher jet multiplicities,
 and we will try to add the required process data files.
 
 ```{note}

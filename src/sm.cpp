@@ -104,7 +104,7 @@ void sm_properties::configure(const Settings& s)
     set_width(ptcl, width);
 
   // The following quantities are determined below depending on the EW scheme.
-  double alpha_QED {s.sm_params.alpha_em};
+  double alpha_em {s.sm_params.alpha_em};
   C sin2_theta_w {s.sm_params.sin2_theta_w};
   C cos2_theta_w {1.0 - sin2_theta_w};
   double w_mass {hmass(W)};
@@ -143,15 +143,14 @@ void sm_properties::configure(const Settings& s)
       // The following choice for the QED coupling
       // corresponds to Eq. (5.59) arXiv:1804.10017,
       // and to the Sherpa 3 default choice (GMU_CMS_AQED_CONVENTION = 0).
-      alpha_QED = (PEPPER_SQRT2 * s.sm_params.GF / PEPPER_PI *
-                   Kokkos::abs(muW2 * sin2_theta_w));
+      alpha_em = (PEPPER_SQRT2 * s.sm_params.GF / PEPPER_PI *
+                  Kokkos::abs(muW2 * sin2_theta_w));
       break;
     case Gmu_cms_alpha_qed_convention::sherpa2:
       // The following choice for the QED coupling corresponds
       // to the Sherpa 2 choice of simply using the real input masses.
-      alpha_QED = PEPPER_SQRT2 * s.sm_params.GF * PEPPER_1_PI * hmass(W) *
-                  hmass(W) *
-                  (1 - (hmass(W) / hmass(Z)) * (hmass(W) / hmass(Z)));
+      alpha_em = PEPPER_SQRT2 * s.sm_params.GF * PEPPER_1_PI * hmass(W) *
+                 hmass(W) * (1 - (hmass(W) / hmass(Z)) * (hmass(W) / hmass(Z)));
       break;
     default:
       assert(false);
@@ -187,29 +186,31 @@ void sm_properties::configure(const Settings& s)
   }
   }
 
-  INFO(" -> alpha_QED = ", alpha_QED);
+  INFO(" -> alpha_QED = ", alpha_em);
   INFO(" -> sin2_theta_W = ", sin2_theta_w);
   INFO(" -> cos2_theta_W = ", cos2_theta_w);
 
   // Calculate derived quantities
-  const double _g = alpha_to_g(alpha_QED);
-  const C _g_right = 1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
-  const C _g_left_1 = -1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * _g;
-  const C _g_left_2 = 1.0 / (sqrt(cos2_theta_w) * sqrt(sin2_theta_w)) * _g;
-  const C _g_wff = PEPPER_SQRT1_2 / sqrt(sin2_theta_w) * _g;
+  const double g_em {alpha_to_g(alpha_em)}; // g_em = EM coupling = e
+  const C g_zff_right {1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * g_em};
+  const C g_zff_left_1 {-1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * g_em};
+  const C g_zff_left_2 {1.0 / (sqrt(cos2_theta_w) * sqrt(sin2_theta_w)) * g_em};
+  const C g_wff {PEPPER_SQRT1_2 / sqrt(sin2_theta_w) * g_em};
 
-  set_alpha_em(alpha_QED);
-  set_sin2_theta_w(sin2_theta_w);
-  set_cos2_theta_w(cos2_theta_w);
-  set_g_em(_g);
-  set_g_right(_g_right);
-  set_g_left_1(_g_left_1);
-  set_g_left_2(_g_left_2);
-  set_g_wff(_g_wff);
-  set_stripped_g_right(_g_right / _g);
-  set_stripped_g_left_1(_g_left_1 / _g);
-  set_stripped_g_left_2(_g_left_2 / _g);
-  set_stripped_g_wff(_g_wff / _g);
+  H_EW_COUPLINGS[to_index(Ew_cpl_num::alpha_em)] = alpha_em;
+  H_EW_COUPLINGS[to_index(Ew_cpl_num::g_em)] = g_em;
+  H_EW_COUPLINGS[to_index(Ew_cpl_num::sin2_theta_w)] = sin2_theta_w;
+  H_EW_COUPLINGS[to_index(Ew_cpl_num::cos2_theta_w)] = cos2_theta_w;
+  H_EW_COUPLINGS[to_index(Ew_cpl_num::g_zff_right)] = g_zff_right;
+  H_EW_COUPLINGS[to_index(Ew_cpl_num::g_zff_left_1)] = g_zff_left_1;
+  H_EW_COUPLINGS[to_index(Ew_cpl_num::g_zff_left_2)] = g_zff_left_2;
+  H_EW_COUPLINGS[to_index(Ew_cpl_num::g_wff)] = g_wff;
+  H_EW_COUPLINGS[to_index(Ew_cpl_num::stripped_g_zff_right)] = g_zff_right / g_em;
+  H_EW_COUPLINGS[to_index(Ew_cpl_num::stripped_g_zff_left_1)] = g_zff_left_1 / g_em;
+  H_EW_COUPLINGS[to_index(Ew_cpl_num::stripped_g_zff_left_2)] = g_zff_left_2 / g_em;
+  H_EW_COUPLINGS[to_index(Ew_cpl_num::stripped_g_wff)] = g_wff / g_em;
+  Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
+
   set_mass(W, w_mass);
   set_width(W, w_width);
 }
@@ -230,7 +231,7 @@ Kokkos::View<double*> sm_properties::make_masses()
   Kokkos::View<double*> masses(
       Kokkos::ViewAllocateWithoutInitializing("masses"), LAST_PTCL + 1);
   Kokkos::View<double*, Kokkos::HostSpace> h_masses("h_masses", LAST_PTCL + 1);
-  h_masses[TOP_QUARK] = 173.21;
+  h_masses[TOP_QUARK] = 172.5;
   h_masses[Z] = 91.1876;
   h_masses[W] = 80.379;
   Kokkos::deep_copy(masses, h_masses);
@@ -275,37 +276,7 @@ Kokkos::View<double*> sm_properties::make_charges()
 Kokkos::View<C*> sm_properties::make_ew_couplings()
 {
   Kokkos::View<C*> couplings(
-      Kokkos::ViewAllocateWithoutInitializing("couplings"), LAST_PTCL + 1);
-  Kokkos::View<C*, Kokkos::HostSpace> h_couplings("h_couplings", LAST_PTCL + 1);
-
-  const double alpha_em {1.0 / 128.802223295};
-  const double g_em {sqrt(4.0 * PEPPER_PI * alpha_em)};
-  const double sin2_theta_w {0.23155};
-  const double cos2_theta_w {1.0 - 0.23155};
-
-  // Neutral EW vertices
-  const double g_right {1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * g_em};
-  const double g_left_1 {-1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * g_em};
-  const double g_left_2 {1.0 / (sqrt(cos2_theta_w) * sqrt(sin2_theta_w)) * g_em};
-
-  // Charged EW vertices
-  const double g_wff {PEPPER_SQRT1_2 / sqrt(sin2_theta_w) * g_em};
-
-  h_couplings[0] = alpha_em;
-  h_couplings[1] = g_em;
-  h_couplings[2] = sin2_theta_w;
-  h_couplings[3] = cos2_theta_w;
-  h_couplings[4] = g_right;
-  h_couplings[5] = g_left_1;
-  h_couplings[6] = g_left_2;
-  h_couplings[7] = g_wff;
-
-  h_couplings[8] = g_right / g_em;
-  h_couplings[9] = g_left_1 / g_em;
-  h_couplings[10] = g_left_2 / g_em;
-  h_couplings[11] = g_wff / g_em;
-
-  Kokkos::deep_copy(couplings,h_couplings);
+      Kokkos::ViewAllocateWithoutInitializing("couplings"), LAST_EW_CPL + 1);
   return couplings;
 }
 
@@ -323,40 +294,33 @@ double sm_properties::hcharge(Ptcl_num p) const
     return H_CHARGES[p];
 }
 
-double sm_properties::halpha_em() const { return H_EW_COUPLINGS[0].real(); }
-double sm_properties::hg_em() const { return H_EW_COUPLINGS[1].real(); }
-C sm_properties::hsin2_theta_w() const { return H_EW_COUPLINGS[2]; }
-C sm_properties::hcos2_theta_w() const { return H_EW_COUPLINGS[3]; }
-C sm_properties::hg_right() const { return H_EW_COUPLINGS[4]; }
-C sm_properties::hg_left_1() const { return H_EW_COUPLINGS[5]; }
-C sm_properties::hg_left_2() const { return H_EW_COUPLINGS[6]; }
-
-std::vector<Ptcl_num> possible_mothers(Ptcl_num j, Ptcl_num k) noexcept
+double sm_properties::halpha_em() const
 {
-  if ((j == GLUON && is_ew_gauge_boson(k)) ||
-      (is_ew_gauge_boson(j) && k == GLUON))
-    return {};
-  if (j == GLUON && k == GLUON)
-    return {GLUON};
-  if ((j == ELECTRON && k == -ELECTRON) || (j == -ELECTRON && k == ELECTRON))
-    return {PHOTON, Z};
-  if ((j == ELECTRON && k == -ELECTRON_NEUTRINO)
-      || (j == -ELECTRON_NEUTRINO && k == ELECTRON))
-    return {-W};
-  if ((j == -ELECTRON && k == ELECTRON_NEUTRINO)
-      || (j == ELECTRON_NEUTRINO && k == -ELECTRON))
-    return {W};
-  if (j == -k)
-    return {GLUON};
-  if (j != k) {
-    if (j == GLUON || j == Z) {
-      return {k};
-    }
-    if (k == GLUON || k == Z) {
-      return {j};
-    }
-  }
-  return {};
+  return H_EW_COUPLINGS[to_index(Ew_cpl_num::alpha_em)].real();
+}
+double sm_properties::hg_em() const
+{
+  return H_EW_COUPLINGS[to_index(Ew_cpl_num::g_em)].real();
+}
+C sm_properties::hsin2_theta_w() const
+{
+  return H_EW_COUPLINGS[to_index(Ew_cpl_num::sin2_theta_w)];
+}
+C sm_properties::hcos2_theta_w() const
+{
+  return H_EW_COUPLINGS[to_index(Ew_cpl_num::cos2_theta_w)];
+}
+C sm_properties::hg_zff_right() const
+{
+  return H_EW_COUPLINGS[to_index(Ew_cpl_num::g_zff_right)];
+}
+C sm_properties::hg_zff_left_1() const
+{
+  return H_EW_COUPLINGS[to_index(Ew_cpl_num::g_zff_left_1)];
+}
+C sm_properties::hg_zff_left_2() const
+{
+  return H_EW_COUPLINGS[to_index(Ew_cpl_num::g_zff_left_2)];
 }
 
 bool is_antiparticle(Ptcl_num p) noexcept

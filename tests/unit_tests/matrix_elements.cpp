@@ -44,7 +44,6 @@ Settings me_settings()
   s.cuts.ll_m2_min = 0.0;
   s.cuts.ll_m2_max = std::numeric_limits<double>::infinity();
   s.cuts.ll_pT_min = 0.0;
-  s.fixed_alpha_s = 0.118;
   s.sm_params.active_particles[Z] = true;
   s.sm_params.ew_scheme = Electroweak_scheme::none;
   s.sm_params.alpha_em = 1.0 / 128.802223295;
@@ -54,6 +53,7 @@ Settings me_settings()
   s.sm_params.decay_widths[TOP_QUARK] = 0.0;
   s.sm_params.decay_widths[Z] = 2.4952;
   s.sm_params.decay_widths[W] = 2.085;
+  s.fixed_alpha_s = 0.118;
   return s;
 }
 
@@ -529,12 +529,12 @@ DOCTEST_TEST_CASE(
 
   Settings s {me_settings()};
   s.scale2_spec = "m_Z^2";
-  s.fixed_alpha_s = -1;
   s.sm_params.alpha_em = 1.0 / 128.802027533910376;
   s.sm_params.masses[Z] = 91.199997;
   s.sm_params.masses[W] = 80.385;
   s.sm_params.decay_widths[Z] = 2.4952;
   s.sm_params.decay_widths[W] = 2.085;
+  s.fixed_alpha_s = -1;
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n4 {
       {"d db -> nue nueb", {3.581604093221998}},
@@ -564,12 +564,12 @@ DOCTEST_TEST_CASE(
 
   Settings s {me_settings()};
   s.scale2_spec = "H_Tp^2/2";
-  s.fixed_alpha_s = -1;
   s.sm_params.alpha_em = 1.0 / 128.802027533910376;
   s.sm_params.masses[Z] = 91.199997;
   s.sm_params.masses[W] = 80.385;
   s.sm_params.decay_widths[Z] = 2.4952;
   s.sm_params.decay_widths[W] = 2.085;
+  s.fixed_alpha_s = -1;
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n4 {
       {"d ub -> e- nueb", {18.38421365620512}},
@@ -657,12 +657,12 @@ DOCTEST_TEST_CASE("Single massless lepton-antineutrino pair production events")
 
   Settings s {me_settings()};
   s.scale2_spec = "m_Z^2";
-  s.fixed_alpha_s = 0.118;
   s.sm_params.alpha_em = 0.00776384113890384378;
   s.sm_params.masses[Z] = 91.1876;;
   s.sm_params.masses[W] = 80.385;
   s.sm_params.decay_widths[Z] = 2.4952;
   s.sm_params.decay_widths[W] = 2.085;
+  s.fixed_alpha_s = 0.118;
   s.helicity_settings.summing_options = Helicity_summing_option::simple;
 
   const std::map<std::string, std::vector<double>> me2_results_comix_n8 {

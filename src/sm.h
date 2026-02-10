@@ -39,32 +39,42 @@ Gmu_cms_alpha_qed_convention
 to_gmu_cms_alpha_qed_convention(const std::string&);
 std::string to_string(Gmu_cms_alpha_qed_convention);
 
-inline double alpha_to_g(double alpha) { return std::sqrt(4.0 * PEPPER_PI * alpha); }
+// Calculate a coupling constant g (e, g_s, ...)
+// given alpha (finestructure constant, alpha_s, ...)
+// in natural units.
+inline double alpha_to_g(double alpha)
+{
+  return std::sqrt(4.0 * PEPPER_PI * alpha);
+}
 
-
-// For now, we will use the Sherpa 2.x defaults, for easy comparisons.
+// For now, we will use the Sherpa 3.0.x defaults, for easy comparisons.
 // Later, we might want to pull the latest PDG numbers.
 /*
- List of Particle Data
-  IDName     kfc  MASS[<kfc>]   WIDTH[<kfc>]  STABLE[<kfc>] MASSIVE[<kfc>]  ACTIVE[<kfc>]  YUKAWA[<kfc>]
-       d       1         0.01              0              1              0              1              0
-       u       2        0.005              0              1              0              1              0
-       s       3          0.2              0              1              0              1              0
-       c       4         1.42              0              1              0              1              0
-       b       5          4.8              0              1              0              1              0
-       t       6       173.21              2              0              1              1         173.21
-      e-      11     0.000511              0              1              0              1              0
-      ve      12            0              0              1              0              1              0
-     mu-      13        0.105              0              1              0              1              0
-     vmu      14            0              0              1              0              1              0
-    tau-      15        1.777    2.26735e-12              0              0              1              0
-    vtau      16            0              0              1              0              1              0
-       G      21            0              0              1              0              1              0
-       P      22            0              0              1              0              1              0
-       Z      23      91.1876         2.4952              0              1              1        91.1876
-      W+      24       80.385          2.085              0              1              1         80.385
-      h0      25          125        0.00407              0              1              1            125
- */
+  ```
+  Particle data:
+  ┌────────────────────────────────────────────────────────────────────────────┐
+  │      Name  Kf-code          Mass         Width   Stable  Massive    Yukawa │
+  ├────────────────────────────────────────────────────────────────────────────┤
+  │         d        1          0.01             0        1        0         0 │
+  │         u        2         0.005             0        1        0         0 │
+  │         s        3           0.2             0        1        0         0 │
+  │         c        4          1.42             0        1        0         0 │
+  │         b        5          4.92             0        1        0         0 │
+  │         t        6         172.5          1.32        0        1     172.5 │
+  │        e-       11      0.000511             0        1        0         0 │
+  │        ve       12             0             0        1        0         0 │
+  │       mu-       13         0.105             0        1        0         0 │
+  │       vmu       14             0             0        1        0         0 │
+  │      tau-       15         1.777   2.26735e-12        0        0         0 │
+  │      vtau       16             0             0        1        0         0 │
+  │         G       21             0             0        1        0         0 │
+  │         P       22             0             0        1        0         0 │
+  │         Z       23       91.1876        2.4952        0        1   91.1876 │
+  │        W+       24        80.379         2.085        0        1    80.379 │
+  │        h0       25        125.09        0.0041        0        1    125.09 │
+  └────────────────────────────────────────────────────────────────────────────┘
+  ```
+*/
 
 // Particle numbers are assigned according to the Monte-Carlo numbering scheme,
 // doi:10.1007/BF02683426
@@ -114,15 +124,33 @@ constexpr inline Ptcl_num W                 {24};
 constexpr inline Ptcl_num LAST_PTCL {W};
 
 
-// Query vertices
-std::vector<Ptcl_num> possible_mothers(Ptcl_num j, Ptcl_num k) noexcept;
-struct Particle_combiner {
-  std::vector<Ptcl_num> operator()(Ptcl_num j, Ptcl_num k) const
-  {
-    return possible_mothers(j, k);
-  }
+// EW couplings are stored in an array.
+// Here, we define the indizes for accessing them.
+enum class Ew_cpl_num : std::uint8_t {
+  alpha_em = 0,
+  g_em,
+  sin2_theta_w,
+  cos2_theta_w,
+  g_zff_right,
+  g_zff_left_1,
+  g_zff_left_2,
+  g_wff,
+  stripped_g_zff_right,
+  stripped_g_zff_left_1,
+  stripped_g_zff_left_2,
+  stripped_g_wff,
+  // NOTE: Remember to update LAST_EW_CPL below after adding a new coupling.
 };
 
+// Mark last EW coupling index, such that it can be used to size arrays/vectors.
+constexpr inline std::uint8_t LAST_EW_CPL {
+    static_cast<std::uint8_t>(Ew_cpl_num::stripped_g_wff)};
+
+// Translate to integral underlying type for easier use in array accesses.
+constexpr auto to_index(Ew_cpl_num e)
+{
+  return static_cast<std::underlying_type_t<Ew_cpl_num>>(e);
+}
 
 struct sm_properties {
   using array_type = Kokkos::DefaultExecutionSpace::array_layout;
@@ -132,6 +160,8 @@ struct sm_properties {
   Kokkos::View<double*,array_type,device_space> MASSES;
   Kokkos::View<double*,array_type,device_space> WIDTHS;
   Kokkos::View<double*,array_type,device_space> CHARGES;
+  // The QCD coupling is not kept here, but is handled by `Pdf_and_alpha_s`.
+  // Hence, we only need to keep the EW couplings here.
   Kokkos::View<C*,array_type,device_space> EW_COUPLINGS;
   Kokkos::View<bool*,array_type,host_space> H_ACTIVE_PARTICLES;
   Kokkos::View<double*,array_type,host_space> H_MASSES;
@@ -182,9 +212,9 @@ struct sm_properties {
   double hg_em() const;
   C hsin2_theta_w() const;
   C hcos2_theta_w() const;
-  C hg_right() const;
-  C hg_left_1() const;
-  C hg_left_2() const;
+  C hg_zff_right() const;
+  C hg_zff_left_1() const;
+  C hg_zff_left_2() const;
 
   KOKKOS_INLINE_FUNCTION bool active_particle(Ptcl_num p) const
   {
@@ -209,19 +239,54 @@ struct sm_properties {
       return CHARGES[p];
   }
 
-  KOKKOS_INLINE_FUNCTION double alpha_em() const {return EW_COUPLINGS[0].real();}
-  KOKKOS_INLINE_FUNCTION double g_em() const {return EW_COUPLINGS[1].real();}
-  KOKKOS_INLINE_FUNCTION C sin2_theta_w() const {return EW_COUPLINGS[2];}
-  KOKKOS_INLINE_FUNCTION C cos2_theta_w() const {return EW_COUPLINGS[3];}
-  KOKKOS_INLINE_FUNCTION C g_right() const {return EW_COUPLINGS[4];}
-  KOKKOS_INLINE_FUNCTION C g_left_1() const {return EW_COUPLINGS[5];}
-  KOKKOS_INLINE_FUNCTION C g_left_2() const {return EW_COUPLINGS[6];}
-  KOKKOS_INLINE_FUNCTION C g_wff() const {return EW_COUPLINGS[7];}
-
-  KOKKOS_INLINE_FUNCTION C stripped_g_right() const { return EW_COUPLINGS[8]; }
-  KOKKOS_INLINE_FUNCTION C stripped_g_left_1() const { return EW_COUPLINGS[9]; }
-  KOKKOS_INLINE_FUNCTION C stripped_g_left_2() const { return EW_COUPLINGS[10]; }
-  KOKKOS_INLINE_FUNCTION C stripped_g_wff() const { return EW_COUPLINGS[11]; }
+  KOKKOS_INLINE_FUNCTION double alpha_em() const
+  {
+    return EW_COUPLINGS[to_index(Ew_cpl_num::alpha_em)].real();
+  }
+  KOKKOS_INLINE_FUNCTION double g_em() const
+  {
+    return EW_COUPLINGS[to_index(Ew_cpl_num::g_em)].real();
+  }
+  KOKKOS_INLINE_FUNCTION C sin2_theta_w() const
+  {
+    return EW_COUPLINGS[to_index(Ew_cpl_num::sin2_theta_w)];
+  }
+  KOKKOS_INLINE_FUNCTION C cos2_theta_w() const
+  {
+    return EW_COUPLINGS[to_index(Ew_cpl_num::cos2_theta_w)];
+  }
+  KOKKOS_INLINE_FUNCTION C g_zff_right() const
+  {
+    return EW_COUPLINGS[to_index(Ew_cpl_num::g_zff_right)];
+  }
+  KOKKOS_INLINE_FUNCTION C g_zff_left_1() const
+  {
+    return EW_COUPLINGS[to_index(Ew_cpl_num::g_zff_left_1)];
+  }
+  KOKKOS_INLINE_FUNCTION C g_zff_left_2() const
+  {
+    return EW_COUPLINGS[to_index(Ew_cpl_num::g_zff_left_2)];
+  }
+  KOKKOS_INLINE_FUNCTION C g_wff() const
+  {
+    return EW_COUPLINGS[to_index(Ew_cpl_num::g_wff)];
+  }
+  KOKKOS_INLINE_FUNCTION C stripped_g_zff_right() const
+  {
+    return EW_COUPLINGS[to_index(Ew_cpl_num::stripped_g_zff_right)];
+  }
+  KOKKOS_INLINE_FUNCTION C stripped_g_zff_left_1() const
+  {
+    return EW_COUPLINGS[to_index(Ew_cpl_num::stripped_g_zff_left_1)];
+  }
+  KOKKOS_INLINE_FUNCTION C stripped_g_zff_left_2() const
+  {
+    return EW_COUPLINGS[to_index(Ew_cpl_num::stripped_g_zff_left_2)];
+  }
+  KOKKOS_INLINE_FUNCTION C stripped_g_wff() const
+  {
+    return EW_COUPLINGS[to_index(Ew_cpl_num::stripped_g_wff)];
+  }
 
   inline void set_active(Ptcl_num p, bool a)
   {
@@ -253,73 +318,73 @@ struct sm_properties {
 
   inline void set_alpha_em(const double val)
   {
-    H_EW_COUPLINGS[0] = val;
+    H_EW_COUPLINGS[to_index(Ew_cpl_num::alpha_em)] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
  inline void set_g_em(const double val)
   {
-    H_EW_COUPLINGS[1] = val;
+    H_EW_COUPLINGS[to_index(Ew_cpl_num::g_em)] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
   inline void set_sin2_theta_w(const C val)
   {
-    H_EW_COUPLINGS[2] = val;
+    H_EW_COUPLINGS[to_index(Ew_cpl_num::sin2_theta_w)] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
   inline void set_cos2_theta_w(const C val)
   {
-    H_EW_COUPLINGS[3] = val;
+    H_EW_COUPLINGS[to_index(Ew_cpl_num::cos2_theta_w)] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
-  inline void set_g_right(const C val)
+  inline void set_g_zff_right(const C val)
   {
-    H_EW_COUPLINGS[4] = val;
+    H_EW_COUPLINGS[to_index(Ew_cpl_num::g_zff_right)] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
-  inline void set_g_left_1(const C val)
+  inline void set_g_zff_left_1(const C val)
   {
-    H_EW_COUPLINGS[5] = val;
+    H_EW_COUPLINGS[to_index(Ew_cpl_num::g_zff_left_1)] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
-  inline void set_g_left_2(const C val)
+  inline void set_g_zff_left_2(const C val)
   {
-    H_EW_COUPLINGS[6] = val;
+    H_EW_COUPLINGS[to_index(Ew_cpl_num::g_zff_left_2)] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
   inline void set_g_wff(const C val)
   {
-    H_EW_COUPLINGS[7] = val;
+    H_EW_COUPLINGS[to_index(Ew_cpl_num::g_wff)] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
-  inline void set_stripped_g_right(const C val)
+  inline void set_stripped_g_zff_right(const C val)
   {
-    H_EW_COUPLINGS[8] = val;
+    H_EW_COUPLINGS[to_index(Ew_cpl_num::stripped_g_zff_right)] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
-  inline void set_stripped_g_left_1(const C val)
+  inline void set_stripped_g_zff_left_1(const C val)
   {
-    H_EW_COUPLINGS[9] = val;
+    H_EW_COUPLINGS[to_index(Ew_cpl_num::stripped_g_zff_left_1)] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
-  inline void set_stripped_g_left_2(const C val)
+  inline void set_stripped_g_zff_left_2(const C val)
   {
-    H_EW_COUPLINGS[10] = val;
+    H_EW_COUPLINGS[to_index(Ew_cpl_num::stripped_g_zff_left_2)] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
   inline void set_stripped_g_wff(const C val)
   {
-    H_EW_COUPLINGS[11] = val;
+    H_EW_COUPLINGS[to_index(Ew_cpl_num::stripped_g_wff)] = val;
     Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
   }
 
