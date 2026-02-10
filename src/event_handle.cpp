@@ -82,13 +82,14 @@ Event_handle::~Event_handle()
       pull_nonzero_events_duration);
 }
 
-void Event_handle::pull_nonzero_events_from_device()
+void Event_handle::pull_nonzero_events_from_device(int n_nonzero)
 {
+  assert (n_nonzero >= 0);
+
   Kokkos::Profiling::pushRegion(__func__);
   Timer timer;
 
-  // Count number of non-zero events.
-  size_t num_nonzero {n_nonzero()};
+  size_t num_nonzero {static_cast<size_t>(n_nonzero)};
 
   // Alias for default execution space layout
   using ExecSpaceLayout = Kokkos::DefaultExecutionSpace::array_layout;

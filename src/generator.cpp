@@ -856,7 +856,7 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
         Kokkos::Profiling::popRegion();
       }
       else {
-        evt.pull_nonzero_events_from_device();
+        evt.pull_nonzero_events_from_device(n_nonzero);
         n = n_nonzero;
       }
 
