@@ -31,6 +31,32 @@ class Event_handle;
 // inclusively.
 KOKKOS_FUNCTION int ri(double r, int min, int max);
 
+// Given a multi-dimensional view and its first index,
+// fill random numbers at all inner indices.
+template <typename ViewType>
+KOKKOS_INLINE_FUNCTION void
+fill_inner_elements(ViewType view, int i0, size_t inner_size, auto& rand_gen)
+{
+  for (size_t idx = 0; idx < inner_size; ++idx) {
+    size_t temp_idx = idx;
+
+    if constexpr (ViewType::rank == 1) {
+      view(i0) = rand_gen.drand();
+    }
+    else if constexpr (ViewType::rank == 2) {
+      size_t i1 = temp_idx;
+      view(i0, i1) = rand_gen.drand();
+    }
+    else if constexpr (ViewType::rank == 3) {
+      size_t i2 = temp_idx % view.extent(2);
+      temp_idx /= view.extent(2);
+      size_t i1 = temp_idx;
+      view(i0, i1, i2) = rand_gen.drand();
+    }
+    // Implement higher ranks here if needed.
+  }
+}
+
 struct Rng {
 public:
   Rng(const Settings&);
@@ -50,7 +76,8 @@ public:
   template <typename T> void fill_d(T& v)
   {
     Timer timer;
-    const size_t n = v.extent(0);
+    const size_t n {v.extent(0)};
+    const size_t inner_size {v.size() / n};
 #if !FORCE_HOST_RNG
     const auto& rp = random_pool;
     if (ensure_deterministic_generation) {
@@ -61,14 +88,7 @@ public:
             int id = token.acquire();
             // acquire the state of the random number generator engine
             auto generator = rp.get_state(id);
-            if constexpr (T::rank == 1) {
-              v(i) = generator.drand();
-            }
-            else if constexpr (T::rank == 2) {
-              for (size_t j {0}; j < v.extent(1); ++j)
-                v(i, j) = generator.drand();
-            }
-            // Add more ranks as needed.
+            fill_inner_elements(v, i, inner_size, generator);
             // do not forget to release the state of the engine
             rp.free_state(generator);
             // also release the token ID
@@ -83,14 +103,7 @@ public:
           __func__, n, KOKKOS_LAMBDA(const int& i) {
             // acquire the state of the random number generator engine
             auto generator = rp.get_state();
-            if constexpr (T::rank == 1) {
-              v(i) = generator.drand();
-            }
-            else if constexpr (T::rank == 2) {
-              for (size_t j {0}; j < v.extent(1); ++j)
-                v(i, j) = generator.drand();
-            }
-            // Add more ranks as needed.
+            fill_inner_elements(v, i, inner_size, generator);
             // do not forget to release the state of the engine
             rp.free_state(generator);
           });
