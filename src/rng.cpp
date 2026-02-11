@@ -39,8 +39,10 @@ void Rng::fill(Event_handle& evt)
 {
 #if !FORCE_HOST_RNG
   fill_d(evt.device._r);
+  fill_d(evt.device._r_helicity_sampling);
 #else
   fill_d(evt.host._r);
+  fill_d(evt.host._r_helicity_sampling);
   evt.push_random_numbers_to_device();
 #endif
 }

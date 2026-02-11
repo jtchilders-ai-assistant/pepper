@@ -61,7 +61,14 @@ public:
             int id = token.acquire();
             // acquire the state of the random number generator engine
             auto generator = rp.get_state(id);
-            v[i] = generator.drand();
+            if constexpr (T::rank == 1) {
+              v(i) = generator.drand();
+            }
+            else if constexpr (T::rank == 2) {
+              for (size_t j {0}; j < v.extent(1); ++j)
+                v(i, j) = generator.drand();
+            }
+            // Add more ranks as needed.
             // do not forget to release the state of the engine
             rp.free_state(generator);
             // also release the token ID
@@ -76,7 +83,14 @@ public:
           __func__, n, KOKKOS_LAMBDA(const int& i) {
             // acquire the state of the random number generator engine
             auto generator = rp.get_state();
-            v[i] = generator.drand();
+            if constexpr (T::rank == 1) {
+              v(i) = generator.drand();
+            }
+            else if constexpr (T::rank == 2) {
+              for (size_t j {0}; j < v.extent(1); ++j)
+                v(i, j) = generator.drand();
+            }
+            // Add more ranks as needed.
             // do not forget to release the state of the engine
             rp.free_state(generator);
           });
@@ -84,7 +98,14 @@ public:
     Kokkos::fence("Rng::fill_d");
 #else
     for (size_t i {0}; i < n; ++i) {
-      v[i] = d();
+      if constexpr (T::rank == 1) {
+        v(i) = d();
+      }
+      else if constexpr (T::rank == 2) {
+        for (size_t j {0}; j < v.extent(1); ++j)
+          v(i, j) = d();
+      }
+      // Add more ranks as needed.
     }
 #endif
     fill_d_duration += timer.elapsed();

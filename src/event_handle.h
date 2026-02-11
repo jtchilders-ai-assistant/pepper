@@ -110,45 +110,59 @@ public:
 
   void pull_flav_proc_random_numbers_from_device() const
   {
-    auto range = std::make_pair(
-        (h.n_phase_space_random_numbers + 1) * h.batch_size,
-        (h.n_phase_space_random_numbers + 2) * h.batch_size);
-    Kokkos::deep_copy(subview(h._r, range), subview(device._r, range));
+    auto range = std::make_pair(h.n_phase_space_random_numbers + 1,
+                                h.n_phase_space_random_numbers + 2);
+    deep_copy(subview(h._r, Kokkos::ALL, range),
+              subview(device._r, Kokkos::ALL, range));
+  };
+
+  void pull_helicity_sampling_random_numbers_from_device() const
+  {
+    deep_copy(h._r_helicity_sampling, device._r_helicity_sampling);
   };
 
   void pull_random_numbers_from_device() const
   {
-    Kokkos::deep_copy(h._r, device._r);
+    deep_copy(h._r, device._r);
+    deep_copy(h._r_helicity_sampling, device._r_helicity_sampling);
   };
+
   void pull_weights_from_device() const
   {
     Kokkos::deep_copy(h.w, device.w);
   };
+
   void pull_phase_space_weights_from_device() const
   {
     Kokkos::deep_copy(h.ps_w, device.ps_w);
   };
+
   void pull_jacobian_psi_from_device() const
   {
     Kokkos::deep_copy(h.jacobian_psi, device.jacobian_psi);
   };
+
   void pull_x12_from_device() const
   {
     Kokkos::deep_copy(h.x1, device.x1);
     Kokkos::deep_copy(h.x2, device.x2);
   }
+
   void pull_scales_from_device() const
   {
     Kokkos::deep_copy(h.mu2, device.mu2);
   }
+
   void pull_biases_from_device() const
   {
     Kokkos::deep_copy(h.ps_bias, device.ps_bias);
   }
+
   void pull_alpha_s_from_device() const
   {
     Kokkos::deep_copy(h.alpha_s, device.alpha_s);
   }
+
   void pull_momenta_from_device() const
   {
     Kokkos::deep_copy(h.e, device.e);
@@ -156,6 +170,7 @@ public:
     Kokkos::deep_copy(h.py, device.py);
     Kokkos::deep_copy(h.pz, device.pz);
   }
+
   void pull_internal_momenta_from_device() const
   {
     Kokkos::deep_copy(h.e, device.e);
@@ -163,6 +178,7 @@ public:
     Kokkos::deep_copy(h.py, device.py);
     Kokkos::deep_copy(h.pz, device.pz);
   }
+
   void pull_current_from_device(int c) const
   {
     auto dc0 = Kokkos::subview(
@@ -194,6 +210,7 @@ public:
         std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
     Kokkos::deep_copy(hc3, dc3);
   }
+
   void pull_currents_from_device() const
   {
     Kokkos::deep_copy(h._c0, device._c0);
@@ -201,45 +218,62 @@ public:
     Kokkos::deep_copy(h._c2, device._c2);
     Kokkos::deep_copy(h._c3, device._c3);
   }
+
   void pull_me2_from_device() const { Kokkos::deep_copy(h.me2, device.me2); }
+
   void pull_internal_particles_from_device() const
   {
     Kokkos::deep_copy(h.ptcl, device.ptcl);
   }
+
   void pull_helicities_from_device() const
   {
     Kokkos::deep_copy(h.hels, device.hels);
   }
+
   void pull_active_helicity_configuration_indexes_from_device() const
   {
     Kokkos::deep_copy(h.active_hel_conf_idx, device.active_hel_conf_idx);
   }
+
   void pull_flavour_channels() const
   {
     Kokkos::deep_copy(h.flav_channels, device.flav_channels);
   }
+
   void pull_active_lc_conf_from_device() const
   {
     Kokkos::deep_copy(h.active_lc_conf_idx, device.active_lc_conf_idx);
   }
-  void push_random_numbers_to_device() {Kokkos::deep_copy(device._r,h._r);};
+
+  void push_random_numbers_to_device()
+  {
+    deep_copy(device._r, h._r);
+    deep_copy(device._r_helicity_sampling, h._r_helicity_sampling);
+  };
+
   void push_weights_to_device() {Kokkos::deep_copy(device.w,h.w);};
+
   void push_phase_space_weights_to_device() {
     Kokkos::deep_copy(device.ps_w,h.ps_w);
   };
+
   void push_x12_to_device(){
     Kokkos::deep_copy(device.x1,h.x1);
     Kokkos::deep_copy(device.x2,h.x2);
   };
+
   void push_alpha_s_to_device(){
     Kokkos::deep_copy(device.alpha_s,h.alpha_s);
   }
+
   void push_momenta_to_device(){
     Kokkos::deep_copy(device.e,h.e);
     Kokkos::deep_copy(device.px,h.px);
     Kokkos::deep_copy(device.py,h.py);
     Kokkos::deep_copy(device.pz,h.pz);
   };
+
   void push_current_to_device(int c) {
     auto dc0 = Kokkos::subview(
         device._c0, Kokkos::ALL,
@@ -270,31 +304,39 @@ public:
         std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
     Kokkos::deep_copy(dc3, hc3);
   }
+
   void push_currents_to_device() {
     Kokkos::deep_copy(device._c0,h._c0);
     Kokkos::deep_copy(device._c1,h._c1);
     Kokkos::deep_copy(device._c2,h._c2);
     Kokkos::deep_copy(device._c3,h._c3);
   };
+
   void push_particles_to_device() {
     Kokkos::deep_copy(device.ptcl,h.ptcl);
   };
+
   void push_me2_to_device() {
     Kokkos::deep_copy(device.me2,h.me2);
   };
+
   void push_internal_particles_to_device() {
     Kokkos::deep_copy(device.ptcl,h.ptcl);
   };
+
   void push_helicities_to_device() {
     Kokkos::deep_copy(device.hels,h.hels);
   };
+
   void push_helicity_configurations_to_device() {
     Kokkos::deep_copy(device.hel_conf_idx,h.hel_conf_idx);
   };
+
   void push_active_helicities_to_device() {
     Kokkos::deep_copy(device.active_hels,h.active_hels);
     Kokkos::deep_copy(device.n_active_helicities,h.n_active_helicities);
   };
+
   void push_helicity_selection_weights_to_device() {
     Kokkos::deep_copy(device.hel_selection_weights,h.hel_selection_weights);
   };
@@ -433,19 +475,21 @@ template <typename T>
 void configure_storage(T& data, const Pepper::Helicity_treatment hel_treatment)
 {
   // Random numbers for sampling momenta
-  int n_random_numbers {data.batch_size * data.n_phase_space_random_numbers};
+  int n_random_numbers {data.n_phase_space_random_numbers};
   // Random numbers for unweighting
   // TODO: Make this dependent on the unweighting_disabled setting.
-  n_random_numbers += data.batch_size;
+  n_random_numbers++;
   // Random numbers for flavour process channel selection
-  n_random_numbers += data.batch_size;
+  n_random_numbers++;
   // Random numbers for leading colour configuration selection
   // TODO: Make this dependent on whether we actually select this
-  n_random_numbers += data.batch_size;
+  n_random_numbers++;
+  Kokkos::resize(data._r, data.batch_size, n_random_numbers);
+  Kokkos::deep_copy(data._r, -1.0);
+
   // Optionally add one random number for helicity sampling
   if (hel_treatment == Pepper::Helicity_treatment::sampled)
-    n_random_numbers += data.n_helicity_blocks;
-  resize_and_init_1d(data._r, n_random_numbers, -1.0);
+    resize_and_init_1d(data._r_helicity_sampling, data.n_helicity_blocks, -1.0);
 
   configure_momentum_storage(data);
   configure_x12_storage(data);

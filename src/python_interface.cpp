@@ -144,21 +144,17 @@ struct Pyper::Impl {
     evt_data.w = output_view;
 
     gen->fill_random_numbers(gen->event_data());
-    Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy_mom(
-        0, phase_space_rand_numbers * batch_size);
     Kokkos::parallel_for(
-        "ReplaceMomentaValues", policy_mom, KOKKOS_LAMBDA(const int idx) {
-          evt_data.set_r_idx(idx, input_view(idx));
+        "ReplacePhaseSpaceRandomNumbers", phase_space_rand_numbers,
+        KOKKOS_LAMBDA(const int idx) {
+          for (int j {0}; j < phase_space_rand_numbers; ++j)
+            evt_data._r(idx, j) = input_view((batch_size * j) + idx);
         });
-
-    Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy_hel(
-        0, evt_data.n_helicity_blocks);
     Kokkos::parallel_for(
-        "ReplaceHelicityValues", policy_hel, KOKKOS_LAMBDA(const int iblock) {
-          // based on set_r_hel
-          int src_idx = phase_space_rand_numbers * batch_size + iblock;
-          int dst_idx = (phase_space_rand_numbers + 3) * batch_size + iblock;
-          evt_data.set_r_idx(dst_idx, input_view(src_idx));
+        "ReplaceHelicitySelectionRandomNumbers", evt_data.n_helicity_blocks,
+        KOKKOS_LAMBDA(const int iblock) {
+          const int src_idx {(phase_space_rand_numbers * batch_size) + iblock};
+          evt_data._r_helicity_sampling(iblock) = input_view(src_idx);
         });
     Kokkos::fence();
 

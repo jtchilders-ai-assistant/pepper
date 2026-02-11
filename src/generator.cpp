@@ -63,13 +63,6 @@ void Generator::initialise_event_output(const Settings& s)
     evt.add_required_nonzero_event_data_components(
         Event_data_component::leading_colour_configuration);
   if (event_writer->prints_random_number_information()) {
-    if (Kokkos::device_id() != -1) {
-      if (!s.unweighting_disabled) {
-        ERROR("Random number output is not yet supported for unweighted "
-              "event generation on CUDA devices.");
-        std::exit(1);
-      }
-    }
 #if HELICITY_BLOCK_SIZE > 1
     if (s.helicity_settings.treatment == Helicity_treatment::sampled &&
         s.batch_size > 1) {
@@ -999,7 +992,7 @@ double Generator::me2(const std::vector<Pepper::Random_number_sets>& sets,
     switch (set) {
     case Pepper::Random_number_sets::phase_space:
       for (int i {0}; i < evt.h.n_phase_space_random_numbers; ++i)
-        evt.h.r(0, i) = r[offset + i];
+        evt.h._r(0, i) = r[offset + i];
       offset += evt.h.n_phase_space_random_numbers;
       break;
     case Pepper::Random_number_sets::flavour_process_selection:
@@ -1009,7 +1002,7 @@ double Generator::me2(const std::vector<Pepper::Random_number_sets>& sets,
       evt.h.r_lc_perm(0) = r[offset++];
       break;
     case Pepper::Random_number_sets::helicity_configuration_selection:
-      evt.h.r_hel(0) = r[offset++];
+      evt.h._r_helicity_sampling(0) = r[offset++];
       break;
     }
   }

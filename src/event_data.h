@@ -38,7 +38,8 @@ public:
       jacobian_psi(Kokkos::ViewAllocateWithoutInitializing("jacobian_psi"),0),
       n_overweight("n_overweight"),
       max_overweight(Kokkos::ViewAllocateWithoutInitializing("max_overweight")),
-      _r(Kokkos::ViewAllocateWithoutInitializing("r"),0),
+      _r(Kokkos::ViewAllocateWithoutInitializing("r"),0,0),
+      _r_helicity_sampling(Kokkos::ViewAllocateWithoutInitializing("r_helicity_sampling"),0),
 
       e(Kokkos::ViewAllocateWithoutInitializing("e"),0,0),
       px(Kokkos::ViewAllocateWithoutInitializing("px"),0,0),
@@ -98,6 +99,7 @@ public:
       n_overweight(Kokkos::create_mirror_view(lhs.n_overweight)),
       max_overweight(Kokkos::create_mirror_view(lhs.max_overweight)),
       _r(Kokkos::create_mirror_view(lhs._r)),
+      _r_helicity_sampling(Kokkos::create_mirror_view(lhs._r_helicity_sampling)),
 
       e(Kokkos::create_mirror_view(lhs.e)),
       px(Kokkos::create_mirror_view(lhs.px)),
@@ -153,6 +155,7 @@ public:
       n_overweight("n_overweight"),
       max_overweight(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.max_overweight)),
       _r(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs._r)),
+      _r_helicity_sampling(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs._r_helicity_sampling)),
 
       e(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.e)),
       px(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.px)),
@@ -211,7 +214,8 @@ public:
   Kokkos::View<double,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> max_overweight;
 
   // Random numbers
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> _r;
+  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> _r;
+  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> _r_helicity_sampling;
 
   // Momenta
   Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> e;
@@ -262,71 +266,43 @@ public:
   // Active leading colour configurations
   Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> active_lc_conf_idx;
 
-  KOKKOS_INLINE_FUNCTION double r(const int& evt, const int& i) const
-  {
-    return _r[i * batch_size + evt];
-  }
-  KOKKOS_INLINE_FUNCTION double& r(const int& evt, const int& i)
-  {
-    return _r[(i * batch_size) + evt];
-  }
-  KOKKOS_INLINE_FUNCTION void set_r(const int& evt, const int& i,
-                                    const double& v) const
-  {
-    _r[i * batch_size + evt] = v;
-  }
-  KOKKOS_INLINE_FUNCTION void set_r_idx(const int& idx, const double &v) const
-  {
-    _r[idx] = v;
-  }
   // Convenience methods to pick the appropriate random number for each purpose.
   KOKKOS_INLINE_FUNCTION double r_phase_space(int evt, int i) const
   {
-    return r(evt, i);
+    return _r(evt, i);
   }
   KOKKOS_INLINE_FUNCTION double& r_phase_space(int evt, int i)
   {
-    return r(evt, i);
+    return _r(evt, i);
   }
   KOKKOS_INLINE_FUNCTION double r_rambo(const int& evt, const int& p,
                                         const int& c) const
   {
-    return r(evt, (p - 2) * 4 + c);
+    return _r(evt, ((p - 2) * 4) + c);
   }
   KOKKOS_INLINE_FUNCTION double r_unweighting(const int& evt) const
   {
-    return r(evt, n_phase_space_random_numbers);
+    return _r(evt, n_phase_space_random_numbers);
   }
   KOKKOS_INLINE_FUNCTION double& r_unweighting(const int& evt)
   {
-    return r(evt, n_phase_space_random_numbers);
+    return _r(evt, n_phase_space_random_numbers);
   }
   KOKKOS_INLINE_FUNCTION double r_flav_proc(const int& evt) const
   {
-    return r(evt, n_phase_space_random_numbers + 1);
+    return _r(evt, n_phase_space_random_numbers + 1);
   }
   KOKKOS_INLINE_FUNCTION double& r_flav_proc(const int& evt)
   {
-    return r(evt, n_phase_space_random_numbers + 1);
+    return _r(evt, n_phase_space_random_numbers + 1);
   }
   KOKKOS_INLINE_FUNCTION double r_lc_perm(const int& evt) const
   {
-    return r(evt, n_phase_space_random_numbers + 2);
+    return _r(evt, n_phase_space_random_numbers + 2);
   }
   KOKKOS_INLINE_FUNCTION double& r_lc_perm(const int& evt)
   {
-    return r(evt, n_phase_space_random_numbers + 2);
-  }
-  KOKKOS_INLINE_FUNCTION double r_hel(const int& block) const
-  {
-    return r(block, n_phase_space_random_numbers + 3);
-  }
-  KOKKOS_INLINE_FUNCTION double& r_hel(const int& block)
-  {
-    return r(block, n_phase_space_random_numbers + 3);
-  }
-  KOKKOS_INLINE_FUNCTION void set_r_hel(int block, double v) {
-    set_r(block, n_phase_space_random_numbers + 3, v);
+    return _r(evt, n_phase_space_random_numbers + 2);
   }
 
   KOKKOS_INLINE_FUNCTION Vec4 p(const int& evt, const int& _ptcl) const

@@ -92,12 +92,23 @@ void Debug_writer::write_n(const Event_handle& evt, int n,
 
     // helicity sampling
     if (hel_treatment == Helicity_treatment::sampled) {
-      if (i % HELICITY_BLOCK_SIZE == 0) {
-        const int block {i / HELICITY_BLOCK_SIZE};
-        out << "Helicity block " << block << '\n';
+      if (zero_weight_event_output_enabled) {
+        if (i % HELICITY_BLOCK_SIZE == 0) {
+          const int block {i / HELICITY_BLOCK_SIZE};
+          out << "Helicity block " << block << '\n';
+          if (prints_random_numbers)
+            out << "Random number (helicity sampling) "
+                << evt.h._r_helicity_sampling(block) << '\n';
+        }
+      }
+      else {
+        // If zero events have been filtered,
+        // then the random numbers for the helicity sampling
+        // are not organized by helicity blocks anymore,
+        // but have been copied for each event.
         if (prints_random_numbers)
-          out << "Random number (helicity sampling) " << evt.h.r_hel(block)
-              << '\n';
+          out << "Random number (helicity sampling) "
+              << evt.h._r_helicity_sampling(i) << '\n';
       }
     }
 

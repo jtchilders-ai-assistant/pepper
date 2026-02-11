@@ -130,7 +130,8 @@ void Event_handle::pull_nonzero_events_from_device(int n_nonzero)
 
   // Create device-side buffers for optional event data components.
   View1D_Int d_buffer_active_lc_conf_idx;
-  View1D_Double d_buffer_r;
+  View2D_Double d_buffer_r;
+  View1D_Double d_buffer_r_hel;
   View1D_Double d_buffer_jacobian_psi;
   if (required_nonzero_event_data_components &
       Event_data_component::leading_colour_configuration) {
@@ -140,7 +141,11 @@ void Event_handle::pull_nonzero_events_from_device(int n_nonzero)
   }
   if (required_nonzero_event_data_components &
       Event_data_component::random_numbers) {
-    // TODO: Allocate random number storage
+    d_buffer_r =
+        View2D_Double {Kokkos::ViewAllocateWithoutInitializing("buffer_r"),
+                       num_nonzero, h._r.extent(1)};
+    d_buffer_r_hel = View1D_Double {
+        Kokkos::ViewAllocateWithoutInitializing("buffer_r_hel"), num_nonzero};
   }
   if (required_nonzero_event_data_components &
       Event_data_component::jacobian_psi) {
@@ -183,7 +188,11 @@ void Event_handle::pull_nonzero_events_from_device(int n_nonzero)
             }
             if (_required_nonzero_event_data_components &
                 Event_data_component::random_numbers) {
-              // TODO: Deal with random numbers
+              for (unsigned int j = 0; j < d_buffer_r.extent(1); ++j) {
+                d_buffer_r(idx, j) = devdata._r(i, j);
+              }
+              const int block {i / HELICITY_BLOCK_SIZE};
+              d_buffer_r_hel(idx) = devdata._r_helicity_sampling(block);
             }
             if (_required_nonzero_event_data_components &
                 Event_data_component::jacobian_psi) {
@@ -220,7 +229,8 @@ void Event_handle::pull_nonzero_events_from_device(int n_nonzero)
   }
   if (required_nonzero_event_data_components &
       Event_data_component::random_numbers) {
-    // TODO: Copy filtered random numbers
+    copy_buffer_2d<double>(d_buffer_r, h._r, num_nonzero);
+    copy_buffer_1d<double>(d_buffer_r_hel, h._r_helicity_sampling, num_nonzero);
   }
   if (required_nonzero_event_data_components &
       Event_data_component::jacobian_psi) {
@@ -429,7 +439,7 @@ void Event_handle::debug_r(const int& evt) const
     DEBUG("p #", i, " = ", h.r_phase_space(evt, i));
   }
   for (int i {0}; i < h.n_helicity_blocks; ++i) {
-    DEBUG("h #", i, " = ", h.r_hel(i));
+    DEBUG("h #", i, " = ", h._r_helicity_sampling(i));
   }
 }
 
@@ -510,7 +520,8 @@ std::ostream& operator<<(std::ostream& os, const Event_handle& evt)
   os << "  n_external_helicity_states: " << evt.h.n_external_helicity_states << '\n';
   os << "  n_me: " << evt.h.n_me << '\n';
   os << "  weights: " << evt.h.w[0] << '\n';
-  os << "  random numbers: " << evt.h._r(0) << '\n';
+  os << "  random numbers: " << evt.h._r(0, 0) << ", ..., "
+                             << evt.h._r_helicity_sampling(0) << '\n';
   os << "   e: " << evt.h.e(0,2) << '\n';
   os << "   px: " << evt.h.px(0,2) << '\n';
   os << "   py: " << evt.h.py(0,2) << '\n';
