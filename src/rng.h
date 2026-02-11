@@ -33,21 +33,22 @@ KOKKOS_FUNCTION int ri(double r, int min, int max);
 
 // Given a multi-dimensional view and its first index,
 // fill random numbers at all inner indices.
-template <typename ViewType>
-KOKKOS_INLINE_FUNCTION void
-fill_inner_elements(ViewType view, int i0, size_t inner_size, auto& rand_gen)
+template <typename View_type, typename Generator_type>
+KOKKOS_INLINE_FUNCTION void fill_inner_elements(View_type view, int i0,
+                                                size_t inner_size,
+                                                Generator_type& rand_gen)
 {
   for (size_t idx = 0; idx < inner_size; ++idx) {
     size_t temp_idx = idx;
 
-    if constexpr (ViewType::rank == 1) {
+    if constexpr (View_type::rank == 1) {
       view(i0) = rand_gen.drand();
     }
-    else if constexpr (ViewType::rank == 2) {
+    else if constexpr (View_type::rank == 2) {
       size_t i1 = temp_idx;
       view(i0, i1) = rand_gen.drand();
     }
-    else if constexpr (ViewType::rank == 3) {
+    else if constexpr (View_type::rank == 3) {
       size_t i2 = temp_idx % view.extent(2);
       temp_idx /= view.extent(2);
       size_t i1 = temp_idx;
