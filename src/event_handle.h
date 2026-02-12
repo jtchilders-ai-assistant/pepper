@@ -112,8 +112,8 @@ public:
   {
     auto range = std::make_pair(h.n_phase_space_random_numbers + 1,
                                 h.n_phase_space_random_numbers + 2);
-    deep_copy(subview(h._r, Kokkos::ALL, range),
-              subview(device._r, Kokkos::ALL, range));
+    deep_copy(subview(h.r, Kokkos::ALL, range),
+              subview(device.r, Kokkos::ALL, range));
   };
 
   void pull_helicity_sampling_random_numbers_from_device() const
@@ -121,13 +121,13 @@ public:
     if (h.helicity_treatment != Pepper::Helicity_treatment::sampled)
       return;
     auto range = std::make_pair(0, h.n_helicity_blocks);
-    deep_copy(subview(h._r_helicity_sampling, range),
-              subview(device._r_helicity_sampling, range));
+    deep_copy(subview(h.r_helicity_sampling, range),
+              subview(device.r_helicity_sampling, range));
   };
 
   void pull_random_numbers_from_device() const
   {
-    deep_copy(h._r, device._r);
+    deep_copy(h.r, device.r);
     pull_helicity_sampling_random_numbers_from_device();
   };
 
@@ -255,13 +255,13 @@ public:
     if (h.helicity_treatment != Pepper::Helicity_treatment::sampled)
       return;
     auto range = std::make_pair(0, h.n_helicity_blocks);
-    deep_copy(subview(device._r_helicity_sampling, range),
-              subview(h._r_helicity_sampling, range));
+    deep_copy(subview(device.r_helicity_sampling, range),
+              subview(h.r_helicity_sampling, range));
   };
 
   void push_random_numbers_to_device()
   {
-    deep_copy(device._r, h._r);
+    deep_copy(device.r, h.r);
     push_helicity_sampling_random_numbers_to_device();
   };
 
@@ -495,12 +495,12 @@ void configure_storage(T& data)
   // Random numbers for leading colour configuration selection
   // TODO: Make this dependent on whether we actually select this
   n_random_numbers++;
-  Kokkos::resize(data._r, data.batch_size, n_random_numbers);
-  Kokkos::deep_copy(data._r, -1.0);
+  Kokkos::resize(data.r, data.batch_size, n_random_numbers);
+  Kokkos::deep_copy(data.r, -1.0);
 
   // Optionally add one random number for helicity sampling
   if (data.helicity_treatment == Pepper::Helicity_treatment::sampled)
-    resize_and_init_1d(data._r_helicity_sampling, data.n_helicity_blocks, -1.0);
+    resize_and_init_1d(data.r_helicity_sampling, data.n_helicity_blocks, -1.0);
 
   configure_momentum_storage(data);
   configure_x12_storage(data);

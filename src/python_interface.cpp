@@ -148,14 +148,14 @@ struct Pyper::Impl {
         "ReplacePhaseSpaceRandomNumbers", phase_space_rand_numbers,
         KOKKOS_LAMBDA(const int idx) {
           for (int j {0}; j < phase_space_rand_numbers; ++j)
-            evt_data._r(idx, j) = input_view((batch_size * j) + idx);
+            evt_data.r(idx, j) = input_view((batch_size * j) + idx);
         });
     if (gen->event_data().h.helicity_treatment == Pepper::Helicity_treatment::sampled) {
       Kokkos::parallel_for(
           "ReplaceHelicitySelectionRandomNumbers", evt_data.n_helicity_blocks,
           KOKKOS_LAMBDA(const int iblock) {
             const int src_idx {(phase_space_rand_numbers * batch_size) + iblock};
-            evt_data._r_helicity_sampling(iblock) = input_view(src_idx);
+            evt_data.r_helicity_sampling(iblock) = input_view(src_idx);
           });
     }
     Kokkos::fence();
@@ -214,7 +214,7 @@ Pyper::Pyper(int& argc, char** argv)
   _helicity_blocks = _evt.device.n_helicity_blocks;
   _n_phase_space = _evt.device.n_phase_space_random_numbers;
   _rn_per_batch = _n_phase_space * _batch_size + _helicity_blocks;
-  _rn_size = _evt.device._r.size();
+  _rn_size = _evt.device.r.size();
   _n_flavor_process_groups = pimpl->gen->process_group().n_procs();
 }
 
@@ -253,8 +253,8 @@ uintptr_t Pyper::get_random_numbers_ptr()
   if (pimpl == nullptr) {
     throw std::runtime_error("Pyper instance has been finalized.");
   }
-  _rn_size = pimpl->gen->event_data().device._r.size();
-  return reinterpret_cast<uintptr_t>(pimpl->gen->event_data().device._r.data());
+  _rn_size = pimpl->gen->event_data().device.r.size();
+  return reinterpret_cast<uintptr_t>(pimpl->gen->event_data().device.r.data());
 }
 
 void Pyper::set_flavor_process_group_index(int i)

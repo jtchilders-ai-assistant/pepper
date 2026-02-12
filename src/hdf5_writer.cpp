@@ -477,19 +477,19 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
         if (hel_treatment == Helicity_treatment::sampled)
           n_phase_space_random_numbers--;
         for (int j {0}; j < n_phase_space_random_numbers; ++j)
-          random_numbers_cache.back()[j] = evt.h._r(i, j);
+          random_numbers_cache.back()[j] = evt.h.r(i, j);
         if (hel_treatment == Helicity_treatment::sampled) {
           if (zero_weight_event_output_enabled) {
             const int block {i / HELICITY_BLOCK_SIZE};
             random_numbers_cache.back().back() =
-                evt.h._r_helicity_sampling(block);
+                evt.h.r_helicity_sampling(block);
           }
           else {
             // If zero events have been filtered,
             // then the random numbers for the helicity sampling
             // are not organized by helicity blocks anymore,
             // but have been copied for each event.
-            random_numbers_cache.back().back() = evt.h._r_helicity_sampling(i);
+            random_numbers_cache.back().back() = evt.h.r_helicity_sampling(i);
           }
         }
 

@@ -25,16 +25,16 @@ map_random_numbers_kernel(const event_data& evt, const int& i,
 {
   for (int j=0;j<m_dim;++j) {
 
-    const double xx {evt._r(i, j) * m_nd};
+    const double xx {evt.r(i, j) * m_nd};
     int ia = (int)xx;
     if (ia>=m_nd) ia=m_nd-1;
     if (ia==0) {
-      evt._r(i, j) = xx * p_xi(j, 0);
+      evt.r(i, j) = xx * p_xi(j, 0);
     }
     else {
       double r_new = p_xi(j,ia-1);
       r_new += (xx-ia)*(p_xi(j,ia)-p_xi(j,ia-1));
-      evt._r(i, j) = r_new;
+      evt.r(i, j) = r_new;
     }
   }
 }
@@ -49,13 +49,13 @@ fill_weights_kernel(const event_data& evt, const int& i, const pxi_type& p_xi,
     size_t l(0), r(m_nd-1), c((l+r)/2);
     double a(p_xi(j,c));
     while (r-l>1) {
-      if (evt._r(i, j) < a)
+      if (evt.r(i, j) < a)
         r = c;
       else l=c;
       c=(l+r)/2;
       a=p_xi(j,c);
     }
-    if (evt._r(i, j) < p_xi(j, l))
+    if (evt.r(i, j) < p_xi(j, l))
       r = l;
     int k(r);
     if (k==0) {
@@ -82,14 +82,14 @@ add_training_data_kernel(const event_data& evt, const int& i,
     size_t l(0), r(m_nd-1), c((l+r)/2);
     double a(p_xi(j,c));
     while (r-l>1) {
-      if (evt._r(i, j) < a)
+      if (evt.r(i, j) < a)
         r = c;
       else
         l = c;
       c=(l+r)/2;
       a=p_xi(j,c);
     }
-    if (evt._r(i, j) < p_xi(j, l))
+    if (evt.r(i, j) < p_xi(j, l))
       r = l;
     int k(r);
     Kokkos::atomic_add(&p_d(j,k),v2);

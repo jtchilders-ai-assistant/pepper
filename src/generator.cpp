@@ -992,7 +992,7 @@ double Generator::me2(const std::vector<Pepper::Random_number_sets>& sets,
     switch (set) {
     case Pepper::Random_number_sets::phase_space:
       for (int i {0}; i < evt.h.n_phase_space_random_numbers; ++i)
-        evt.h._r(0, i) = r[offset + i];
+        evt.h.r(0, i) = r[offset + i];
       offset += evt.h.n_phase_space_random_numbers;
       break;
     case Pepper::Random_number_sets::flavour_process_selection:
@@ -1003,7 +1003,7 @@ double Generator::me2(const std::vector<Pepper::Random_number_sets>& sets,
       break;
     case Pepper::Random_number_sets::helicity_configuration_selection:
       if (evt.h.helicity_treatment == Helicity_treatment::sampled)
-        evt.h._r_helicity_sampling(0) = r[offset++];
+        evt.h.r_helicity_sampling(0) = r[offset++];
       break;
     }
   }

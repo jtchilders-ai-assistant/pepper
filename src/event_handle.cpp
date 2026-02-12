@@ -144,7 +144,7 @@ void Event_handle::pull_nonzero_events_from_device(int n_nonzero)
       Event_data_component::random_numbers) {
     d_buffer_r =
         View2D_Double {Kokkos::ViewAllocateWithoutInitializing("buffer_r"),
-                       num_nonzero, h._r.extent(1)};
+                       num_nonzero, h.r.extent(1)};
     if (h.helicity_treatment == Helicity_treatment::sampled) {
       d_buffer_r_hel = View1D_Double {
           Kokkos::ViewAllocateWithoutInitializing("buffer_r_hel"), num_nonzero};
@@ -192,12 +192,12 @@ void Event_handle::pull_nonzero_events_from_device(int n_nonzero)
             if (_required_nonzero_event_data_components &
                 Event_data_component::random_numbers) {
               for (unsigned int j = 0; j < d_buffer_r.extent(1); ++j) {
-                d_buffer_r(idx, j) = devdata._r(i, j);
+                d_buffer_r(idx, j) = devdata.r(i, j);
               }
               if (devdata.helicity_treatment ==
                   Pepper::Helicity_treatment::sampled) {
                 const int block {i / HELICITY_BLOCK_SIZE};
-                d_buffer_r_hel(idx) = devdata._r_helicity_sampling(block);
+                d_buffer_r_hel(idx) = devdata.r_helicity_sampling(block);
               }
             }
             if (_required_nonzero_event_data_components &
@@ -235,16 +235,16 @@ void Event_handle::pull_nonzero_events_from_device(int n_nonzero)
   }
   if (required_nonzero_event_data_components &
       Event_data_component::random_numbers) {
-    copy_buffer_2d<double>(d_buffer_r, h._r, num_nonzero);
+    copy_buffer_2d<double>(d_buffer_r, h.r, num_nonzero);
     if (h.helicity_treatment == Pepper::Helicity_treatment::sampled) {
-      if (h._r_helicity_sampling.size() < num_nonzero) {
+      if (h.r_helicity_sampling.size() < num_nonzero) {
         // While num_nonzero <= batch_size, it is very much possible that
         // num_nonzero > n_helicity_blocks. Hence, we need to increase
         // the host view, if necessary, to hold all random numbers.
-        Kokkos::resize(Kokkos::WithoutInitializing, h._r_helicity_sampling,
+        Kokkos::resize(Kokkos::WithoutInitializing, h.r_helicity_sampling,
                        num_nonzero);
       }
-      copy_buffer_1d<double>(d_buffer_r_hel, h._r_helicity_sampling,
+      copy_buffer_1d<double>(d_buffer_r_hel, h.r_helicity_sampling,
                              num_nonzero);
     }
   }
@@ -456,7 +456,7 @@ void Event_handle::debug_r(const int& evt) const
   }
   if (h.helicity_treatment == Pepper::Helicity_treatment::sampled) {
     for (int i {0}; i < h.n_helicity_blocks; ++i) {
-      DEBUG("h #", i, " = ", h._r_helicity_sampling(i));
+      DEBUG("h #", i, " = ", h.r_helicity_sampling(i));
     }
   }
 }
@@ -538,7 +538,7 @@ std::ostream& operator<<(std::ostream& os, const Event_handle& evt)
   os << "  n_external_helicity_states: " << evt.h.n_external_helicity_states << '\n';
   os << "  n_me: " << evt.h.n_me << '\n';
   os << "  weights: " << evt.h.w[0] << '\n';
-  os << "  random numbers: " << evt.h._r(0, 0) << ", ...\n";
+  os << "  random numbers: " << evt.h.r(0, 0) << ", ...\n";
   os << "   e: " << evt.h.e(0,2) << '\n';
   os << "   px: " << evt.h.px(0,2) << '\n';
   os << "   py: " << evt.h.py(0,2) << '\n';

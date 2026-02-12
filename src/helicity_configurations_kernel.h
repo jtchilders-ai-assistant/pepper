@@ -31,7 +31,7 @@ set_random_helicities_kernel(event_type& evt, int b)
   double sum = 0;
   for (int i {0}; i < evt.n_active_helicities(); ++i) {
     sum += evt.hel_selection_weights(i);
-    if (evt._r_helicity_sampling(b) < sum) {
+    if (evt.r_helicity_sampling(b) < sum) {
       active_hel_conf_idx = i;
       break;
     }

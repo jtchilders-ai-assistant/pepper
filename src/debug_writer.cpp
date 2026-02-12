@@ -97,7 +97,7 @@ void Debug_writer::write_n(const Event_handle& evt, int n,
           out << "Helicity block " << block << '\n';
           if (prints_random_numbers)
             out << "Random number (helicity sampling) "
-                << evt.h._r_helicity_sampling(block) << '\n';
+                << evt.h.r_helicity_sampling(block) << '\n';
         }
       }
       else {
@@ -107,7 +107,7 @@ void Debug_writer::write_n(const Event_handle& evt, int n,
         // but have been copied for each event.
         if (prints_random_numbers)
           out << "Random number (helicity sampling) "
-              << evt.h._r_helicity_sampling(i) << '\n';
+              << evt.h.r_helicity_sampling(i) << '\n';
       }
     }
 

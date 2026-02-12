@@ -38,17 +38,17 @@ auto create_random_pool(const std::uint64_t seed, const int num_states)
 void Rng::fill(Event_handle& evt)
 {
 #if !FORCE_HOST_RNG
-  fill_d(evt.device._r);
+  fill_d(evt.device.r);
 #else
-  fill_d(evt.host._r);
+  fill_d(evt.host.r);
 #endif
 
   if (evt.h.helicity_treatment == Pepper::Helicity_treatment::sampled) {
     const auto range = std::make_pair(0, evt.h.n_helicity_blocks);
 #if !FORCE_HOST_RNG
-    fill_d(Kokkos::subview(evt.device._r_helicity_sampling, range));
+    fill_d(Kokkos::subview(evt.device.r_helicity_sampling, range));
 #else
-    fill_d(Kokkos::subview(evt.host._r_helicity_sampling, range));
+    fill_d(Kokkos::subview(evt.host.r_helicity_sampling, range));
 #endif
   }
 
