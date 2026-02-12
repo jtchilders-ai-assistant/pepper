@@ -20,7 +20,6 @@ using namespace Paths;
 
 Debug_writer::Debug_writer(const std::string& filepath, const Settings& s)
     : out {path_with_rank_info(filepath)},
-      hel_treatment {s.helicity_settings.treatment},
       zero_weight_event_output_enabled {s.zero_weight_event_output_enabled},
       leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled}
 {
@@ -91,20 +90,31 @@ void Debug_writer::write_n(const Event_handle& evt, int n,
     }
 
     // helicity sampling
-    if (hel_treatment == Helicity_treatment::sampled) {
-      if (i % HELICITY_BLOCK_SIZE == 0) {
-        const int block {i / HELICITY_BLOCK_SIZE};
-        out << "Helicity block " << block << '\n';
+    if (evt.h.helicity_treatment == Helicity_treatment::sampled) {
+      if (zero_weight_event_output_enabled) {
+        if (i % HELICITY_BLOCK_SIZE == 0) {
+          const int block {i / HELICITY_BLOCK_SIZE};
+          out << "Helicity block " << block << '\n';
+          if (prints_random_numbers)
+            out << "Random number (helicity sampling) "
+                << evt.h.r_hel(block) << '\n';
+        }
+      }
+      else {
+        // If zero events have been filtered,
+        // then the random numbers for the helicity sampling
+        // are not organized by helicity blocks anymore,
+        // but have been copied for each event.
         if (prints_random_numbers)
-          out << "Random number (helicity sampling) " << evt.h.r_hel(block)
-              << '\n';
+          out << "Random number (helicity sampling) "
+              << evt.h.r_hel(i) << '\n';
       }
     }
 
     if (prints_currents) {
       out << "External currents:\n";
       for (int p {0}; p < evt.h.n_external_helicity_states; ++p) {
-        if (hel_treatment == Helicity_treatment::sampled) {
+        if (evt.h.helicity_treatment == Helicity_treatment::sampled) {
           out << p << ' ' << evt.h.c(i, p) << '\n';
         }
         else {

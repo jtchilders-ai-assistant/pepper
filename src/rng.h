@@ -31,6 +31,33 @@ class Event_handle;
 // inclusively.
 KOKKOS_FUNCTION int ri(double r, int min, int max);
 
+// Given a multi-dimensional view and its first index,
+// fill random numbers at all inner indices.
+template <typename View_type, typename Generator_type>
+KOKKOS_INLINE_FUNCTION void fill_inner_elements(View_type view, int i0,
+                                                size_t inner_size,
+                                                Generator_type& rand_gen)
+{
+  for (size_t idx = 0; idx < inner_size; ++idx) {
+    size_t temp_idx = idx;
+
+    if constexpr (View_type::rank == 1) {
+      view(i0) = rand_gen.drand();
+    }
+    else if constexpr (View_type::rank == 2) {
+      size_t i1 = temp_idx;
+      view(i0, i1) = rand_gen.drand();
+    }
+    else if constexpr (View_type::rank == 3) {
+      size_t i2 = temp_idx % view.extent(2);
+      temp_idx /= view.extent(2);
+      size_t i1 = temp_idx;
+      view(i0, i1, i2) = rand_gen.drand();
+    }
+    // Implement higher ranks here if needed.
+  }
+}
+
 struct Rng {
 public:
   Rng(const Settings&);
@@ -47,10 +74,11 @@ public:
   void reset_diagnostics() const { fill_d_duration = 0.0; }
 
   // helper function for fill()
-  template <typename T> void fill_d(T& v)
+  template <typename T> void fill_d(T v)
   {
     Timer timer;
-    const size_t n = v.extent(0);
+    const size_t n {v.extent(0)};
+    const size_t inner_size {v.size() / n};
 #if !FORCE_HOST_RNG
     const auto& rp = random_pool;
     if (ensure_deterministic_generation) {
@@ -61,7 +89,7 @@ public:
             int id = token.acquire();
             // acquire the state of the random number generator engine
             auto generator = rp.get_state(id);
-            v[i] = generator.drand();
+            fill_inner_elements(v, i, inner_size, generator);
             // do not forget to release the state of the engine
             rp.free_state(generator);
             // also release the token ID
@@ -76,7 +104,7 @@ public:
           __func__, n, KOKKOS_LAMBDA(const int& i) {
             // acquire the state of the random number generator engine
             auto generator = rp.get_state();
-            v[i] = generator.drand();
+            fill_inner_elements(v, i, inner_size, generator);
             // do not forget to release the state of the engine
             rp.free_state(generator);
           });
@@ -84,7 +112,14 @@ public:
     Kokkos::fence("Rng::fill_d");
 #else
     for (size_t i {0}; i < n; ++i) {
-      v[i] = d();
+      if constexpr (T::rank == 1) {
+        v(i) = d();
+      }
+      else if constexpr (T::rank == 2) {
+        for (size_t j {0}; j < v.extent(1); ++j)
+          v(i, j) = d();
+      }
+      // Add more ranks as needed.
     }
 #endif
     fill_d_duration += timer.elapsed();

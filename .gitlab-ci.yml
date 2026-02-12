@@ -151,7 +151,7 @@ build-base:
 build-coverage:
   extends: .build
   image:
-    name: registry.gitlab.com/spice-mc/pepper:1-4-0-kokkos
+    name: registry.gitlab.com/spice-mc/pepper:1-10-1
     entrypoint: [""]
   before_script:
     - >

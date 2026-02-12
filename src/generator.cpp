@@ -63,13 +63,6 @@ void Generator::initialise_event_output(const Settings& s)
     evt.add_required_nonzero_event_data_components(
         Event_data_component::leading_colour_configuration);
   if (event_writer->prints_random_number_information()) {
-    if (Kokkos::device_id() != -1) {
-      if (!s.unweighting_disabled) {
-        ERROR("Random number output is not yet supported for unweighted "
-              "event generation on CUDA devices.");
-        std::exit(1);
-      }
-    }
 #if HELICITY_BLOCK_SIZE > 1
     if (s.helicity_settings.treatment == Helicity_treatment::sampled &&
         s.batch_size > 1) {
@@ -83,6 +76,8 @@ void Generator::initialise_event_output(const Settings& s)
 #endif
     evt.add_required_nonzero_event_data_components(
         Event_data_component::random_numbers);
+    evt.add_required_nonzero_event_data_components(
+        Event_data_component::jacobian_psi);
   }
   mc_targets.should_finish_with_nonzero_batch =
       !(event_writer->prints_zero_events() ||
@@ -835,26 +830,10 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
       // the write.
       int n {batch_size};
       if (event_writer->prints_zero_events()) {
-        Kokkos::Profiling::pushRegion("pulls_from_device");
-        evt.pull_weights_from_device();
-	evt.pull_phase_space_weights_from_device();
-        evt.pull_me2_from_device();
-        evt.pull_momenta_from_device();
-        evt.pull_scales_from_device();
-        evt.pull_alpha_s_from_device();
-        evt.pull_flavour_channels();
-        evt.pull_biases_from_device();
-        if (event_writer->prints_leading_colour_information()) {
-          evt.pull_active_lc_conf_from_device();
-        }
-        if (event_writer->prints_random_number_information()) {
-          evt.pull_random_numbers_from_device();
-          evt.pull_jacobian_psi_from_device();
-        }
-        Kokkos::Profiling::popRegion();
+        evt.pull_events_from_device();
       }
       else {
-        evt.pull_nonzero_events_from_device();
+        evt.pull_nonzero_events_from_device(n_nonzero);
         n = n_nonzero;
       }
 
@@ -1023,7 +1002,8 @@ double Generator::me2(const std::vector<Pepper::Random_number_sets>& sets,
       evt.h.r_lc_perm(0) = r[offset++];
       break;
     case Pepper::Random_number_sets::helicity_configuration_selection:
-      evt.h.r_hel(0) = r[offset++];
+      if (evt.h.helicity_treatment == Helicity_treatment::sampled)
+        evt.h.r_hel(0) = r[offset++];
       break;
     }
   }

@@ -8,29 +8,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "event_handle.h"
-#include "floating_point_comparisons.h"
 #include "helicity_configurations.h"
 #include "print.h"
 #include "process.h"
 #include "timing.h"
 
-#include <array>
 #include <iomanip>
 
 using Pepper::Helicity_treatment;
-
-// Event_handle::Event_handle(const Event_handle& evt)
-// {
-//   h = evt.h;
-//   copy_device_data(evt);
-// }
-
-// Event_handle& Event_handle::operator=(const Event_handle& evt)
-// {
-//   h = evt.h;
-//   copy_device_data(evt);
-//   return *this;
-// }
 
 Event_handle::Event_handle(const Process& proc_group,
                        const Helicity_settings& hel_settings,
@@ -40,7 +25,8 @@ Event_handle::Event_handle(const Process& proc_group,
   h.batch_size = _batch_size;
   h.n_phase_space_random_numbers = n_phase_space_random_numbers;
   h.n_active_helicities() = proc_group.max_n_active_helicities();
-  if (hel_settings.treatment == Helicity_treatment::sampled) {
+  h.helicity_treatment = hel_settings.treatment;
+  if (h.helicity_treatment == Helicity_treatment::sampled) {
     h.n_helicity_blocks = (_batch_size - 1) / HELICITY_BLOCK_SIZE + 1;
   }
   else {
@@ -53,14 +39,14 @@ Event_handle::Event_handle(const Process& proc_group,
       h, proc_group.n_lepton_antilepton_pairs());
   h.n_external_states = h.n_ptcl;
 
-  detail::configure_helicity_state_counts(h, hel_settings.treatment);
+  detail::configure_helicity_state_counts(h);
 
   detail::configure_matrix_element_counts(h, hel_settings);
 
   // takes care of RNG, X12, Momenta, Currents, ME-real/imag
-  detail::configure_storage(h, hel_settings.treatment);
+  detail::configure_storage(h);
 
-  detail::configure_particle_and_helicity_storage(h, hel_settings.treatment);
+  detail::configure_particle_and_helicity_storage(h);
   detail::configure_weight_and_me2_storage(h);
   detail::configure_scale_storage(h);
   detail::configure_coupling_storage(h);
@@ -82,12 +68,45 @@ Event_handle::~Event_handle()
       pull_nonzero_events_duration);
 }
 
-void Event_handle::pull_nonzero_events_from_device() {
+void Event_handle::pull_events_from_device()
+{
+  Kokkos::Profiling::pushRegion(__func__);
+
+  pull_weights_from_device();
+  pull_phase_space_weights_from_device();
+  pull_me2_from_device();
+  pull_momenta_from_device();
+  pull_scales_from_device();
+  pull_alpha_s_from_device();
+  pull_flavour_channels();
+  pull_biases_from_device();
+
+  if (required_nonzero_event_data_components &
+      Event_data_component::leading_colour_configuration) {
+    pull_active_lc_conf_from_device();
+  }
+
+  if (required_nonzero_event_data_components &
+      Event_data_component::random_numbers) {
+    pull_random_numbers_from_device();
+  }
+
+  if (required_nonzero_event_data_components &
+      Event_data_component::jacobian_psi) {
+    pull_jacobian_psi_from_device();
+  }
+
+  Kokkos::Profiling::popRegion();
+}
+
+void Event_handle::pull_nonzero_events_from_device(int n_nonzero)
+{
+  assert (n_nonzero >= 0);
+
   Kokkos::Profiling::pushRegion(__func__);
   Timer timer;
 
-  // 1. count number of non-zero MEs
-  int num_nonzero = n_nonzero();
+  size_t num_nonzero {static_cast<size_t>(n_nonzero)};
 
   // Alias for default execution space layout
   using ExecSpaceLayout = Kokkos::DefaultExecutionSpace::array_layout;
@@ -97,75 +116,142 @@ void Event_handle::pull_nonzero_events_from_device() {
   using View1D_Int    = Kokkos::View<int*, ExecSpaceLayout>;
   using View2D_Double = Kokkos::View<double**, ExecSpaceLayout>;
 
-  // 2. Create device-side 1D buffers sized to the number of non-zero matrix elements (MEs)
+  // Create device-side buffers sized to the number of non-zero events.
   View1D_Double d_buffer_me2(Kokkos::ViewAllocateWithoutInitializing("buffer_me2"), num_nonzero);
   View1D_Double d_buffer_mu2(Kokkos::ViewAllocateWithoutInitializing("buffer_mu2"), num_nonzero);
   View1D_Double d_buffer_w(Kokkos::ViewAllocateWithoutInitializing("buffer_w"), num_nonzero);
   View1D_Double d_buffer_ps_w(Kokkos::ViewAllocateWithoutInitializing("buffer_psw"), num_nonzero);
-  View1D_Double d_buffer_jacobian_psi(Kokkos::ViewAllocateWithoutInitializing("buffer_jacpsi"), num_nonzero);
   View1D_Double d_buffer_alpha_s(Kokkos::ViewAllocateWithoutInitializing("buffer_alpha_s"), num_nonzero);
   View1D_Double d_buffer_ps_bias(Kokkos::ViewAllocateWithoutInitializing("buffer_ps_bias"), num_nonzero);
-  View1D_Int d_buffer_active_lc_conf_idx(Kokkos::ViewAllocateWithoutInitializing("buffer_active_lc_conf_idx"), num_nonzero);
   View1D_Int d_buffer_flav_channels(Kokkos::ViewAllocateWithoutInitializing("buffer_flav_channels"), num_nonzero);
-
-  // 2D buffers for particle four-momentum components
   View2D_Double d_buffer_e(Kokkos::ViewAllocateWithoutInitializing("buffer_e"), num_nonzero, h.e.extent(1));
   View2D_Double d_buffer_px(Kokkos::ViewAllocateWithoutInitializing("buffer_px"), num_nonzero, h.px.extent(1));
   View2D_Double d_buffer_py(Kokkos::ViewAllocateWithoutInitializing("buffer_py"), num_nonzero, h.py.extent(1));
   View2D_Double d_buffer_pz(Kokkos::ViewAllocateWithoutInitializing("buffer_pz"), num_nonzero, h.pz.extent(1));  
 
-  // 3. loop over all events, only copy non-zero into device buffer
-  // counter for inside parallel reduce
-  Kokkos::View<int> counter("counter");
-  int num_elements = 0;
-  const auto& devdata = device;
-  // shared counter that returns sum
-  Kokkos::parallel_reduce("copy_nonzero_events_on_device",devdata.w.extent(0), KOKKOS_LAMBDA(const int& i, int& sum) {
-    if (devdata.w(i) != 0.0) {
-      // non-zero index is same for all threads
-      unsigned int idx = Kokkos::atomic_fetch_add(&counter(),1);
-      if(idx<d_buffer_w.extent(0)) { // just a sanity check
-        d_buffer_w(idx) = devdata.w(i);
-	d_buffer_ps_w(idx) = devdata.ps_w(i);
-	d_buffer_jacobian_psi(idx) = devdata.jacobian_psi(i);
-        d_buffer_me2(idx) = devdata.me2(i);
-        d_buffer_mu2(idx) = devdata.mu2(i);
-        d_buffer_alpha_s(idx) = devdata.alpha_s(i);
-	d_buffer_ps_bias(idx) = devdata.ps_bias(i);
-        d_buffer_active_lc_conf_idx(idx) = devdata.active_lc_conf_idx(i);
-        d_buffer_flav_channels(idx) = devdata.flav_channels(i);
-        for(unsigned int j=0;j<d_buffer_e.extent(1);++j){
-          d_buffer_e(idx,j)  = devdata.e(i,j);
-          d_buffer_px(idx,j) = devdata.px(i,j);
-          d_buffer_py(idx,j) = devdata.py(i,j);
-          d_buffer_pz(idx,j) = devdata.pz(i,j);
-        }
-
-      }
-      sum++;
+  // Create device-side buffers for optional event data components.
+  View1D_Int d_buffer_active_lc_conf_idx;
+  View2D_Double d_buffer_r;
+  View1D_Double d_buffer_r_hel;
+  View1D_Double d_buffer_jacobian_psi;
+  if (required_nonzero_event_data_components &
+      Event_data_component::leading_colour_configuration) {
+    d_buffer_active_lc_conf_idx = View1D_Int {
+        Kokkos::ViewAllocateWithoutInitializing("buffer_active_lc_conf_idx"),
+        num_nonzero};
+  }
+  if (required_nonzero_event_data_components &
+      Event_data_component::random_numbers) {
+    d_buffer_r =
+        View2D_Double {Kokkos::ViewAllocateWithoutInitializing("buffer_r"),
+                       num_nonzero, h.r.extent(1)};
+    if (h.helicity_treatment == Helicity_treatment::sampled) {
+      d_buffer_r_hel = View1D_Double {
+          Kokkos::ViewAllocateWithoutInitializing("buffer_r_hel"), num_nonzero};
     }
-  }, num_elements);
+  }
+  if (required_nonzero_event_data_components &
+      Event_data_component::jacobian_psi) {
+    d_buffer_jacobian_psi = View1D_Double {
+        Kokkos::ViewAllocateWithoutInitializing("buffer_jacpsi"),
+        num_nonzero};
+  }
+
+  // Counters
+  Kokkos::View<int> counter {"counter"};
+  size_t num_elements {0};
+
+  // Loop over all events, only copy non-zero ones into device buffers
+  const auto& devdata = device;
+  const auto& _required_nonzero_event_data_components =
+      required_nonzero_event_data_components;
+  Kokkos::parallel_reduce(
+      "copy_nonzero_events_on_device", devdata.w.extent(0),
+      KOKKOS_LAMBDA(const int& i, size_t& sum) {
+        if (devdata.w(i) != 0.0) {
+          // non-zero index is same for all threads
+          unsigned int idx = Kokkos::atomic_fetch_add(&counter(), 1);
+          if(idx<d_buffer_w.extent(0)) { // just a sanity check
+            d_buffer_w(idx) = devdata.w(i);
+            d_buffer_ps_w(idx) = devdata.ps_w(i);
+            d_buffer_me2(idx) = devdata.me2(i);
+            d_buffer_mu2(idx) = devdata.mu2(i);
+            d_buffer_alpha_s(idx) = devdata.alpha_s(i);
+            d_buffer_ps_bias(idx) = devdata.ps_bias(i);
+            d_buffer_flav_channels(idx) = devdata.flav_channels(i);
+            for (unsigned int j = 0; j < d_buffer_e.extent(1); ++j) {
+              d_buffer_e(idx, j) = devdata.e(i, j);
+              d_buffer_px(idx, j) = devdata.px(i, j);
+              d_buffer_py(idx, j) = devdata.py(i, j);
+              d_buffer_pz(idx, j) = devdata.pz(i, j);
+            }
+            if (_required_nonzero_event_data_components &
+                Event_data_component::leading_colour_configuration) {
+              d_buffer_active_lc_conf_idx(idx) = devdata.active_lc_conf_idx(i);
+            }
+            if (_required_nonzero_event_data_components &
+                Event_data_component::random_numbers) {
+              for (unsigned int j = 0; j < d_buffer_r.extent(1); ++j) {
+                d_buffer_r(idx, j) = devdata.r(i, j);
+              }
+              if (devdata.helicity_treatment ==
+                  Pepper::Helicity_treatment::sampled) {
+                const int block {i / HELICITY_BLOCK_SIZE};
+                d_buffer_r_hel(idx) = devdata.r_hel(block);
+              }
+            }
+            if (_required_nonzero_event_data_components &
+                Event_data_component::jacobian_psi) {
+              d_buffer_jacobian_psi(idx) = devdata.jacobian_psi(i);
+            }
+          }
+          sum++;
+        }
+      },
+      num_elements);
+
+  assert(num_elements == num_nonzero);
 
   filter_nonzero_events_duration += timer.elapsed();
   timer.reset();
 
-  // 4. create a subview of the host-side objects and copy the device-side buffers into them
-  // const auto h_me2 = Kokkos::subview(h.me2,Kokkos::make_pair(0,num_nonzero));
-  // Kokkos::deep_copy(h_me2,d_buffer_me2);
+  // Copy the device-side buffers into the host data.
   copy_buffer_1d<double>(d_buffer_me2,h.me2,num_nonzero);
   copy_buffer_1d<double>(d_buffer_mu2,h.mu2,num_nonzero);
   copy_buffer_1d<double>(d_buffer_w,h.w,num_nonzero);
   copy_buffer_1d<double>(d_buffer_ps_w,h.ps_w,num_nonzero);
-  copy_buffer_1d<double>(d_buffer_jacobian_psi,h.jacobian_psi,num_nonzero);
   copy_buffer_1d<double>(d_buffer_alpha_s,h.alpha_s,num_nonzero);
   copy_buffer_1d<double>(d_buffer_ps_bias,h.ps_bias,num_nonzero);
-  copy_buffer_1d<int>(d_buffer_active_lc_conf_idx,h.active_lc_conf_idx,num_nonzero);
   copy_buffer_1d<int>(d_buffer_flav_channels,h.flav_channels,num_nonzero);
-
   copy_buffer_2d<double>(d_buffer_e, h.e, num_nonzero);
   copy_buffer_2d<double>(d_buffer_px,h.px,num_nonzero);
   copy_buffer_2d<double>(d_buffer_py,h.py,num_nonzero);
   copy_buffer_2d<double>(d_buffer_pz,h.pz,num_nonzero);
+
+  if (required_nonzero_event_data_components &
+      Event_data_component::leading_colour_configuration) {
+    copy_buffer_1d<int>(d_buffer_active_lc_conf_idx, h.active_lc_conf_idx,
+                        num_nonzero);
+  }
+  if (required_nonzero_event_data_components &
+      Event_data_component::random_numbers) {
+    copy_buffer_2d<double>(d_buffer_r, h.r, num_nonzero);
+    if (h.helicity_treatment == Pepper::Helicity_treatment::sampled) {
+      if (h.r_hel.size() < num_nonzero) {
+        // While num_nonzero <= batch_size, it is very much possible that
+        // num_nonzero > n_helicity_blocks. Hence, we need to increase
+        // the host view, if necessary, to hold all random numbers.
+        Kokkos::resize(Kokkos::WithoutInitializing, h.r_hel,
+                       num_nonzero);
+      }
+      copy_buffer_1d<double>(d_buffer_r_hel, h.r_hel,
+                             num_nonzero);
+    }
+  }
+  if (required_nonzero_event_data_components &
+      Event_data_component::jacobian_psi) {
+    copy_buffer_1d<double>(d_buffer_jacobian_psi, h.jacobian_psi, num_nonzero);
+  }
 
   pull_nonzero_events_duration += timer.elapsed();
 
@@ -368,8 +454,10 @@ void Event_handle::debug_r(const int& evt) const
   for (int i {0}; i < h.n_phase_space_random_numbers; ++i) {
     DEBUG("p #", i, " = ", h.r_phase_space(evt, i));
   }
-  for (int i {0}; i < h.n_helicity_blocks; ++i) {
-    DEBUG("h #", i, " = ", h.r_hel(i));
+  if (h.helicity_treatment == Pepper::Helicity_treatment::sampled) {
+    for (int i {0}; i < h.n_helicity_blocks; ++i) {
+      DEBUG("h #", i, " = ", h.r_hel(i));
+    }
   }
 }
 
@@ -450,7 +538,7 @@ std::ostream& operator<<(std::ostream& os, const Event_handle& evt)
   os << "  n_external_helicity_states: " << evt.h.n_external_helicity_states << '\n';
   os << "  n_me: " << evt.h.n_me << '\n';
   os << "  weights: " << evt.h.w[0] << '\n';
-  os << "  random numbers: " << evt.h._r(0) << '\n';
+  os << "  random numbers: " << evt.h.r(0, 0) << ", ...\n";
   os << "   e: " << evt.h.e(0,2) << '\n';
   os << "   px: " << evt.h.px(0,2) << '\n';
   os << "   py: " << evt.h.py(0,2) << '\n';

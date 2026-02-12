@@ -234,7 +234,7 @@ KOKKOS_INLINE_FUNCTION void t_channel_fill_p_and_do_first_ps_w_update_kernel(
 
   double yv(ymin+(evt.r_phase_space(ii,irn++)) *(ymax-ymin));
   weight*=ymax-ymin;
-  evt.set_r(ii,irn-1,(yv-ymin)/(ymax-ymin));
+  evt.r(ii, irn - 1) = (yv - ymin) / (ymax - ymin);
   double sinhy(Kokkos::sinh(yv)), coshy(Kokkos::sqrt(1 + sinhy * sinhy));
 
   Vec4 p_nin = {Qt * coshy, -psum[1], -psum[2], Qt * sinhy};

@@ -34,8 +34,9 @@ enum class Event_data_component {
   none = 0,
   leading_colour_configuration = 1<<0,
   random_numbers = 1<<1,
+  jacobian_psi = 1<<2,
 };
-BITMASK_DEFINE_MAX_ELEMENT(Event_data_component, random_numbers);
+BITMASK_DEFINE_MAX_ELEMENT(Event_data_component, jacobian_psi);
 using Event_data_components = bitmask::bitmask<Event_data_component>;
 
 namespace detail{
@@ -99,7 +100,8 @@ public:
     required_nonzero_event_data_components |= c;
   }
 
-  void pull_nonzero_events_from_device();
+  void pull_events_from_device();
+  void pull_nonzero_events_from_device(int n_nonzero);
 
   template<typename T, typename buffer_type,typename host_type>
   void copy_buffer_2d(const buffer_type& dev_buffer,const host_type& host_obj,const int& num_nonzero) const;
@@ -108,45 +110,63 @@ public:
 
   void pull_flav_proc_random_numbers_from_device() const
   {
-    auto range = std::make_pair(
-        (h.n_phase_space_random_numbers + 1) * h.batch_size,
-        (h.n_phase_space_random_numbers + 2) * h.batch_size);
-    Kokkos::deep_copy(subview(h._r, range), subview(device._r, range));
+    auto range = std::make_pair(h.n_phase_space_random_numbers + 1,
+                                h.n_phase_space_random_numbers + 2);
+    deep_copy(subview(h.r, Kokkos::ALL, range),
+              subview(device.r, Kokkos::ALL, range));
+  };
+
+  void pull_helicity_sampling_random_numbers_from_device() const
+  {
+    if (h.helicity_treatment != Pepper::Helicity_treatment::sampled)
+      return;
+    auto range = std::make_pair(0, h.n_helicity_blocks);
+    deep_copy(subview(h.r_hel, range),
+              subview(device.r_hel, range));
   };
 
   void pull_random_numbers_from_device() const
   {
-    Kokkos::deep_copy(h._r, device._r);
+    deep_copy(h.r, device.r);
+    pull_helicity_sampling_random_numbers_from_device();
   };
+
   void pull_weights_from_device() const
   {
     Kokkos::deep_copy(h.w, device.w);
   };
+
   void pull_phase_space_weights_from_device() const
   {
     Kokkos::deep_copy(h.ps_w, device.ps_w);
   };
+
   void pull_jacobian_psi_from_device() const
   {
     Kokkos::deep_copy(h.jacobian_psi, device.jacobian_psi);
   };
+
   void pull_x12_from_device() const
   {
     Kokkos::deep_copy(h.x1, device.x1);
     Kokkos::deep_copy(h.x2, device.x2);
   }
+
   void pull_scales_from_device() const
   {
     Kokkos::deep_copy(h.mu2, device.mu2);
   }
+
   void pull_biases_from_device() const
   {
     Kokkos::deep_copy(h.ps_bias, device.ps_bias);
   }
+
   void pull_alpha_s_from_device() const
   {
     Kokkos::deep_copy(h.alpha_s, device.alpha_s);
   }
+
   void pull_momenta_from_device() const
   {
     Kokkos::deep_copy(h.e, device.e);
@@ -154,6 +174,7 @@ public:
     Kokkos::deep_copy(h.py, device.py);
     Kokkos::deep_copy(h.pz, device.pz);
   }
+
   void pull_internal_momenta_from_device() const
   {
     Kokkos::deep_copy(h.e, device.e);
@@ -161,6 +182,7 @@ public:
     Kokkos::deep_copy(h.py, device.py);
     Kokkos::deep_copy(h.pz, device.pz);
   }
+
   void pull_current_from_device(int c) const
   {
     auto dc0 = Kokkos::subview(
@@ -192,6 +214,7 @@ public:
         std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
     Kokkos::deep_copy(hc3, dc3);
   }
+
   void pull_currents_from_device() const
   {
     Kokkos::deep_copy(h._c0, device._c0);
@@ -199,45 +222,71 @@ public:
     Kokkos::deep_copy(h._c2, device._c2);
     Kokkos::deep_copy(h._c3, device._c3);
   }
+
   void pull_me2_from_device() const { Kokkos::deep_copy(h.me2, device.me2); }
+
   void pull_internal_particles_from_device() const
   {
     Kokkos::deep_copy(h.ptcl, device.ptcl);
   }
+
   void pull_helicities_from_device() const
   {
     Kokkos::deep_copy(h.hels, device.hels);
   }
+
   void pull_active_helicity_configuration_indexes_from_device() const
   {
     Kokkos::deep_copy(h.active_hel_conf_idx, device.active_hel_conf_idx);
   }
+
   void pull_flavour_channels() const
   {
     Kokkos::deep_copy(h.flav_channels, device.flav_channels);
   }
+
   void pull_active_lc_conf_from_device() const
   {
     Kokkos::deep_copy(h.active_lc_conf_idx, device.active_lc_conf_idx);
   }
-  void push_random_numbers_to_device() {Kokkos::deep_copy(device._r,h._r);};
+
+  void push_helicity_sampling_random_numbers_to_device() const
+  {
+    if (h.helicity_treatment != Pepper::Helicity_treatment::sampled)
+      return;
+    auto range = std::make_pair(0, h.n_helicity_blocks);
+    deep_copy(subview(device.r_hel, range),
+              subview(h.r_hel, range));
+  };
+
+  void push_random_numbers_to_device()
+  {
+    deep_copy(device.r, h.r);
+    push_helicity_sampling_random_numbers_to_device();
+  };
+
   void push_weights_to_device() {Kokkos::deep_copy(device.w,h.w);};
+
   void push_phase_space_weights_to_device() {
     Kokkos::deep_copy(device.ps_w,h.ps_w);
   };
+
   void push_x12_to_device(){
     Kokkos::deep_copy(device.x1,h.x1);
     Kokkos::deep_copy(device.x2,h.x2);
   };
+
   void push_alpha_s_to_device(){
     Kokkos::deep_copy(device.alpha_s,h.alpha_s);
   }
+
   void push_momenta_to_device(){
     Kokkos::deep_copy(device.e,h.e);
     Kokkos::deep_copy(device.px,h.px);
     Kokkos::deep_copy(device.py,h.py);
     Kokkos::deep_copy(device.pz,h.pz);
   };
+
   void push_current_to_device(int c) {
     auto dc0 = Kokkos::subview(
         device._c0, Kokkos::ALL,
@@ -268,31 +317,39 @@ public:
         std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
     Kokkos::deep_copy(dc3, hc3);
   }
+
   void push_currents_to_device() {
     Kokkos::deep_copy(device._c0,h._c0);
     Kokkos::deep_copy(device._c1,h._c1);
     Kokkos::deep_copy(device._c2,h._c2);
     Kokkos::deep_copy(device._c3,h._c3);
   };
+
   void push_particles_to_device() {
     Kokkos::deep_copy(device.ptcl,h.ptcl);
   };
+
   void push_me2_to_device() {
     Kokkos::deep_copy(device.me2,h.me2);
   };
+
   void push_internal_particles_to_device() {
     Kokkos::deep_copy(device.ptcl,h.ptcl);
   };
+
   void push_helicities_to_device() {
     Kokkos::deep_copy(device.hels,h.hels);
   };
+
   void push_helicity_configurations_to_device() {
     Kokkos::deep_copy(device.hel_conf_idx,h.hel_conf_idx);
   };
+
   void push_active_helicities_to_device() {
     Kokkos::deep_copy(device.active_hels,h.active_hels);
     Kokkos::deep_copy(device.n_active_helicities,h.n_active_helicities);
   };
+
   void push_helicity_selection_weights_to_device() {
     Kokkos::deep_copy(device.hel_selection_weights,h.hel_selection_weights);
   };
@@ -302,15 +359,15 @@ public:
   Event_data<Kokkos::DefaultExecutionSpace::memory_space> device;
   Event_data<Kokkos::HostSpace> h;
   
+private:
+  mutable double filter_nonzero_events_duration {0.0};
+  mutable double pull_nonzero_events_duration {0.0};
+
   // The data we need for the downstream processing of nonzero events. At the
   // moment, this is only needed to steer what data is copied when calling
   // pull_nonzero_events_from_device. Note that momenta, weights and squared
   // matrix elements are always considered to be required.
   Event_data_components required_nonzero_event_data_components;
-
-private:
-  mutable double filter_nonzero_events_duration {0.0};
-  mutable double pull_nonzero_events_duration {0.0};
 };
 
 namespace detail {
@@ -321,9 +378,7 @@ void resize_and_init_1d(view_type& view,const int& size,const double init){
   Kokkos::deep_copy(view,init);
 }
 
-template <typename T>
-void configure_helicity_state_counts(
-    T& data, const Pepper::Helicity_treatment hel_treatment)
+template <typename T> void configure_helicity_state_counts(T& data)
 {
   // For helicity sampling, we need to hold the corresponding external
   // states only.  For helicity summing, we want to precalculate and hold
@@ -331,7 +386,7 @@ void configure_helicity_state_counts(
   // Strictly speaking, we do not need one of 2*n_ptcl states when using
   // parity-symmetric summing, but its calculation time is negligible.
   data.n_external_helicity_states = data.n_ptcl;
-  if (hel_treatment == Pepper::Helicity_treatment::summed)
+  if (data.helicity_treatment == Pepper::Helicity_treatment::summed)
     data.n_external_helicity_states *= 2;
 }
 
@@ -428,22 +483,24 @@ template <typename T> void configure_me_storage(T& data)
 }
 
 template <typename T>
-void configure_storage(T& data, const Pepper::Helicity_treatment hel_treatment)
+void configure_storage(T& data)
 {
   // Random numbers for sampling momenta
-  int n_random_numbers {data.batch_size * data.n_phase_space_random_numbers};
+  int n_random_numbers {data.n_phase_space_random_numbers};
   // Random numbers for unweighting
   // TODO: Make this dependent on the unweighting_disabled setting.
-  n_random_numbers += data.batch_size;
+  n_random_numbers++;
   // Random numbers for flavour process channel selection
-  n_random_numbers += data.batch_size;
+  n_random_numbers++;
   // Random numbers for leading colour configuration selection
   // TODO: Make this dependent on whether we actually select this
-  n_random_numbers += data.batch_size;
+  n_random_numbers++;
+  Kokkos::resize(data.r, data.batch_size, n_random_numbers);
+  Kokkos::deep_copy(data.r, -1.0);
+
   // Optionally add one random number for helicity sampling
-  if (hel_treatment == Pepper::Helicity_treatment::sampled)
-    n_random_numbers += data.n_helicity_blocks;
-  resize_and_init_1d(data._r, n_random_numbers, -1.0);
+  if (data.helicity_treatment == Pepper::Helicity_treatment::sampled)
+    resize_and_init_1d(data.r_hel, data.n_helicity_blocks, -1.0);
 
   configure_momentum_storage(data);
   configure_x12_storage(data);
@@ -459,10 +516,9 @@ void configure_storage(T& data, const Pepper::Helicity_treatment hel_treatment)
 }
 
 template <typename T>
-void configure_particle_and_helicity_storage(
-    T& data, const Pepper::Helicity_treatment hel_treatment)
+void configure_particle_and_helicity_storage(T& data)
 {
-  if (hel_treatment == Pepper::Helicity_treatment::sampled) {
+  if (data.helicity_treatment == Pepper::Helicity_treatment::sampled) {
     // note that in the current context, n_active_helicities is set to the
     // maximum number of active helicities, see
     // Event_handle::initialise_host_data(), hence we reserve enough storage to

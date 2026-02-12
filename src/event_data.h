@@ -15,6 +15,7 @@
 #define PEPPER_HOST_EVENT_DATA_H
 
 #include "pepper/config.h"
+#include "pepper/policies.h"
 
 #include "helicity.h"
 #include "math.h"
@@ -38,7 +39,8 @@ public:
       jacobian_psi(Kokkos::ViewAllocateWithoutInitializing("jacobian_psi"),0),
       n_overweight("n_overweight"),
       max_overweight(Kokkos::ViewAllocateWithoutInitializing("max_overweight")),
-      _r(Kokkos::ViewAllocateWithoutInitializing("r"),0),
+      r(Kokkos::ViewAllocateWithoutInitializing("r"),0,0),
+      r_hel(Kokkos::ViewAllocateWithoutInitializing("r_hel"),0),
 
       e(Kokkos::ViewAllocateWithoutInitializing("e"),0,0),
       px(Kokkos::ViewAllocateWithoutInitializing("px"),0,0),
@@ -83,6 +85,7 @@ public:
   Event_data(const Event_data<T>& lhs):
       batch_size(lhs.batch_size),
       n_phase_space_random_numbers(lhs.n_phase_space_random_numbers),
+      helicity_treatment(lhs.helicity_treatment),
       n_helicity_blocks(lhs.n_helicity_blocks),
       n_active_helicities(Kokkos::create_mirror_view(lhs.n_active_helicities)),
       n_ptcl(lhs.n_ptcl),
@@ -97,7 +100,8 @@ public:
       jacobian_psi(Kokkos::create_mirror_view(lhs.jacobian_psi)),
       n_overweight(Kokkos::create_mirror_view(lhs.n_overweight)),
       max_overweight(Kokkos::create_mirror_view(lhs.max_overweight)),
-      _r(Kokkos::create_mirror_view(lhs._r)),
+      r(Kokkos::create_mirror_view(lhs.r)),
+      r_hel(Kokkos::create_mirror_view(lhs.r_hel)),
 
       e(Kokkos::create_mirror_view(lhs.e)),
       px(Kokkos::create_mirror_view(lhs.px)),
@@ -139,6 +143,7 @@ public:
   Event_data(const Event_data<T>& lhs):
       batch_size(lhs.batch_size),
       n_phase_space_random_numbers(lhs.n_phase_space_random_numbers),
+      helicity_treatment(lhs.helicity_treatment),
       n_helicity_blocks(lhs.n_helicity_blocks),
       n_active_helicities(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.n_active_helicities)),
       n_ptcl(lhs.n_ptcl),
@@ -152,7 +157,8 @@ public:
       jacobian_psi(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.jacobian_psi)),
       n_overweight("n_overweight"),
       max_overweight(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.max_overweight)),
-      _r(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs._r)),
+      r(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.r)),
+      r_hel(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.r_hel)),
 
       e(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.e)),
       px(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.px)),
@@ -192,6 +198,7 @@ public:
 
   int batch_size;
   int n_phase_space_random_numbers;
+  Pepper::Helicity_treatment helicity_treatment;
   int n_helicity_blocks;
   Kokkos::View<int,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> n_active_helicities;
   int n_ptcl;
@@ -211,7 +218,8 @@ public:
   Kokkos::View<double,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> max_overweight;
 
   // Random numbers
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> _r;
+  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> r;
+  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> r_hel;
 
   // Momenta
   Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> e;
@@ -262,23 +270,6 @@ public:
   // Active leading colour configurations
   Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> active_lc_conf_idx;
 
-  KOKKOS_INLINE_FUNCTION double r(const int& evt, const int& i) const
-  {
-    return _r[i * batch_size + evt];
-  }
-  KOKKOS_INLINE_FUNCTION double& r(const int& evt, const int& i)
-  {
-    return _r[(i * batch_size) + evt];
-  }
-  KOKKOS_INLINE_FUNCTION void set_r(const int& evt, const int& i,
-                                    const double& v) const
-  {
-    _r[i * batch_size + evt] = v;
-  }
-  KOKKOS_INLINE_FUNCTION void set_r_idx(const int& idx, const double &v) const
-  {
-    _r[idx] = v;
-  }
   // Convenience methods to pick the appropriate random number for each purpose.
   KOKKOS_INLINE_FUNCTION double r_phase_space(int evt, int i) const
   {
@@ -291,7 +282,7 @@ public:
   KOKKOS_INLINE_FUNCTION double r_rambo(const int& evt, const int& p,
                                         const int& c) const
   {
-    return r(evt, (p - 2) * 4 + c);
+    return r(evt, ((p - 2) * 4) + c);
   }
   KOKKOS_INLINE_FUNCTION double r_unweighting(const int& evt) const
   {
@@ -316,17 +307,6 @@ public:
   KOKKOS_INLINE_FUNCTION double& r_lc_perm(const int& evt)
   {
     return r(evt, n_phase_space_random_numbers + 2);
-  }
-  KOKKOS_INLINE_FUNCTION double r_hel(const int& block) const
-  {
-    return r(block, n_phase_space_random_numbers + 3);
-  }
-  KOKKOS_INLINE_FUNCTION double& r_hel(const int& block)
-  {
-    return r(block, n_phase_space_random_numbers + 3);
-  }
-  KOKKOS_INLINE_FUNCTION void set_r_hel(int block, double v) {
-    set_r(block, n_phase_space_random_numbers + 3, v);
   }
 
   KOKKOS_INLINE_FUNCTION Vec4 p(const int& evt, const int& _ptcl) const

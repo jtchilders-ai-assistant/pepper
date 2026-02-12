@@ -144,22 +144,20 @@ struct Pyper::Impl {
     evt_data.w = output_view;
 
     gen->fill_random_numbers(gen->event_data());
-    Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy_mom(
-        0, phase_space_rand_numbers * batch_size);
     Kokkos::parallel_for(
-        "ReplaceMomentaValues", policy_mom, KOKKOS_LAMBDA(const int idx) {
-          evt_data.set_r_idx(idx, input_view(idx));
+        "ReplacePhaseSpaceRandomNumbers", batch_size,
+        KOKKOS_LAMBDA(const int idx) {
+          for (int j {0}; j < phase_space_rand_numbers; ++j)
+            evt_data.r(idx, j) = input_view((batch_size * j) + idx);
         });
-
-    Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy_hel(
-        0, evt_data.n_helicity_blocks);
-    Kokkos::parallel_for(
-        "ReplaceHelicityValues", policy_hel, KOKKOS_LAMBDA(const int iblock) {
-          // based on set_r_hel
-          int src_idx = phase_space_rand_numbers * batch_size + iblock;
-          int dst_idx = (phase_space_rand_numbers + 3) * batch_size + iblock;
-          evt_data.set_r_idx(dst_idx, input_view(src_idx));
-        });
+    if (gen->event_data().h.helicity_treatment == Pepper::Helicity_treatment::sampled) {
+      Kokkos::parallel_for(
+          "ReplaceHelicitySelectionRandomNumbers", evt_data.n_helicity_blocks,
+          KOKKOS_LAMBDA(const int iblock) {
+            const int src_idx {(phase_space_rand_numbers * batch_size) + iblock};
+            evt_data.r_hel(iblock) = input_view(src_idx);
+          });
+    }
     Kokkos::fence();
 
     rng_time += timer.elapsed();
@@ -216,7 +214,7 @@ Pyper::Pyper(int& argc, char** argv)
   _helicity_blocks = _evt.device.n_helicity_blocks;
   _n_phase_space = _evt.device.n_phase_space_random_numbers;
   _rn_per_batch = _n_phase_space * _batch_size + _helicity_blocks;
-  _rn_size = _evt.device._r.size();
+  _rn_size = _evt.device.r.size();
   _n_flavor_process_groups = pimpl->gen->process_group().n_procs();
 }
 
@@ -255,8 +253,8 @@ uintptr_t Pyper::get_random_numbers_ptr()
   if (pimpl == nullptr) {
     throw std::runtime_error("Pyper instance has been finalized.");
   }
-  _rn_size = pimpl->gen->event_data().device._r.size();
-  return reinterpret_cast<uintptr_t>(pimpl->gen->event_data().device._r.data());
+  _rn_size = pimpl->gen->event_data().device.r.size();
+  return reinterpret_cast<uintptr_t>(pimpl->gen->event_data().device.r.data());
 }
 
 void Pyper::set_flavor_process_group_index(int i)

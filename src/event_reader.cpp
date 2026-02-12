@@ -257,9 +257,12 @@ bool Event_reader::read_random_numbers_if_available(Event_handle& evt) const
   for (int i {0}; i < batch_size; ++i) {
     const auto eidx {_offset + i};
     for (int ii {0}; ii < n_random_numbers_per_event - 1; ++ii)
-      evt.h.set_r(i, ii, random_numbers[eidx][ii]);
-    const int block {i / HELICITY_BLOCK_SIZE};
-    evt.h.set_r_hel(block, random_numbers[eidx][n_random_numbers_per_event - 1]);
+      evt.h.r(i, ii) = random_numbers[eidx][ii];
+    if (evt.h.helicity_treatment == Helicity_treatment::sampled) {
+      const int block {i / HELICITY_BLOCK_SIZE};
+      evt.h.r_hel(block) =
+          random_numbers[eidx][n_random_numbers_per_event - 1];
+    }
   }
   evt.push_random_numbers_to_device();
   return true;
