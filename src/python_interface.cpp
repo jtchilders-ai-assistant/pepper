@@ -145,7 +145,7 @@ struct Pyper::Impl {
 
     gen->fill_random_numbers(gen->event_data());
     Kokkos::parallel_for(
-        "ReplacePhaseSpaceRandomNumbers", phase_space_rand_numbers,
+        "ReplacePhaseSpaceRandomNumbers", batch_size,
         KOKKOS_LAMBDA(const int idx) {
           for (int j {0}; j < phase_space_rand_numbers; ++j)
             evt_data.r(idx, j) = input_view((batch_size * j) + idx);
