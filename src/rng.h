@@ -74,7 +74,7 @@ public:
   void reset_diagnostics() const { fill_d_duration = 0.0; }
 
   // helper function for fill()
-  template <typename T> void fill_d(T& v)
+  template <typename T> void fill_d(T v)
   {
     Timer timer;
     const size_t n {v.extent(0)};

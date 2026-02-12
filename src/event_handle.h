@@ -118,13 +118,17 @@ public:
 
   void pull_helicity_sampling_random_numbers_from_device() const
   {
-    deep_copy(h._r_helicity_sampling, device._r_helicity_sampling);
+    if (h.helicity_treatment != Pepper::Helicity_treatment::sampled)
+      return;
+    auto range = std::make_pair(0, h.n_helicity_blocks);
+    deep_copy(subview(h._r_helicity_sampling, range),
+              subview(device._r_helicity_sampling, range));
   };
 
   void pull_random_numbers_from_device() const
   {
     deep_copy(h._r, device._r);
-    deep_copy(h._r_helicity_sampling, device._r_helicity_sampling);
+    pull_helicity_sampling_random_numbers_from_device();
   };
 
   void pull_weights_from_device() const
@@ -246,10 +250,19 @@ public:
     Kokkos::deep_copy(h.active_lc_conf_idx, device.active_lc_conf_idx);
   }
 
+  void push_helicity_sampling_random_numbers_to_device() const
+  {
+    if (h.helicity_treatment != Pepper::Helicity_treatment::sampled)
+      return;
+    auto range = std::make_pair(0, h.n_helicity_blocks);
+    deep_copy(subview(device._r_helicity_sampling, range),
+              subview(h._r_helicity_sampling, range));
+  };
+
   void push_random_numbers_to_device()
   {
     deep_copy(device._r, h._r);
-    deep_copy(device._r_helicity_sampling, h._r_helicity_sampling);
+    push_helicity_sampling_random_numbers_to_device();
   };
 
   void push_weights_to_device() {Kokkos::deep_copy(device.w,h.w);};
@@ -365,9 +378,7 @@ void resize_and_init_1d(view_type& view,const int& size,const double init){
   Kokkos::deep_copy(view,init);
 }
 
-template <typename T>
-void configure_helicity_state_counts(
-    T& data, const Pepper::Helicity_treatment hel_treatment)
+template <typename T> void configure_helicity_state_counts(T& data)
 {
   // For helicity sampling, we need to hold the corresponding external
   // states only.  For helicity summing, we want to precalculate and hold
@@ -375,7 +386,7 @@ void configure_helicity_state_counts(
   // Strictly speaking, we do not need one of 2*n_ptcl states when using
   // parity-symmetric summing, but its calculation time is negligible.
   data.n_external_helicity_states = data.n_ptcl;
-  if (hel_treatment == Pepper::Helicity_treatment::summed)
+  if (data.helicity_treatment == Pepper::Helicity_treatment::summed)
     data.n_external_helicity_states *= 2;
 }
 
@@ -472,7 +483,7 @@ template <typename T> void configure_me_storage(T& data)
 }
 
 template <typename T>
-void configure_storage(T& data, const Pepper::Helicity_treatment hel_treatment)
+void configure_storage(T& data)
 {
   // Random numbers for sampling momenta
   int n_random_numbers {data.n_phase_space_random_numbers};
@@ -488,7 +499,7 @@ void configure_storage(T& data, const Pepper::Helicity_treatment hel_treatment)
   Kokkos::deep_copy(data._r, -1.0);
 
   // Optionally add one random number for helicity sampling
-  if (hel_treatment == Pepper::Helicity_treatment::sampled)
+  if (data.helicity_treatment == Pepper::Helicity_treatment::sampled)
     resize_and_init_1d(data._r_helicity_sampling, data.n_helicity_blocks, -1.0);
 
   configure_momentum_storage(data);
@@ -505,10 +516,9 @@ void configure_storage(T& data, const Pepper::Helicity_treatment hel_treatment)
 }
 
 template <typename T>
-void configure_particle_and_helicity_storage(
-    T& data, const Pepper::Helicity_treatment hel_treatment)
+void configure_particle_and_helicity_storage(T& data)
 {
-  if (hel_treatment == Pepper::Helicity_treatment::sampled) {
+  if (data.helicity_treatment == Pepper::Helicity_treatment::sampled) {
     // note that in the current context, n_active_helicities is set to the
     // maximum number of active helicities, see
     // Event_handle::initialise_host_data(), hence we reserve enough storage to

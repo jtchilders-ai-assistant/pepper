@@ -15,6 +15,7 @@
 #define PEPPER_HOST_EVENT_DATA_H
 
 #include "pepper/config.h"
+#include "pepper/policies.h"
 
 #include "helicity.h"
 #include "math.h"
@@ -84,6 +85,7 @@ public:
   Event_data(const Event_data<T>& lhs):
       batch_size(lhs.batch_size),
       n_phase_space_random_numbers(lhs.n_phase_space_random_numbers),
+      helicity_treatment(lhs.helicity_treatment),
       n_helicity_blocks(lhs.n_helicity_blocks),
       n_active_helicities(Kokkos::create_mirror_view(lhs.n_active_helicities)),
       n_ptcl(lhs.n_ptcl),
@@ -141,6 +143,7 @@ public:
   Event_data(const Event_data<T>& lhs):
       batch_size(lhs.batch_size),
       n_phase_space_random_numbers(lhs.n_phase_space_random_numbers),
+      helicity_treatment(lhs.helicity_treatment),
       n_helicity_blocks(lhs.n_helicity_blocks),
       n_active_helicities(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.n_active_helicities)),
       n_ptcl(lhs.n_ptcl),
@@ -195,6 +198,7 @@ public:
 
   int batch_size;
   int n_phase_space_random_numbers;
+  Pepper::Helicity_treatment helicity_treatment;
   int n_helicity_blocks;
   Kokkos::View<int,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> n_active_helicities;
   int n_ptcl;

@@ -49,7 +49,6 @@ public:
 private:
   long n_nonzero_written {0};
   std::ofstream out;
-  Helicity_treatment hel_treatment;
   bool zero_weight_event_output_enabled {false};
   bool leading_colour_flow_output_enabled;
   std::vector<int> colours;

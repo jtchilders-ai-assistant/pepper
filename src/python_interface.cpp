@@ -150,12 +150,14 @@ struct Pyper::Impl {
           for (int j {0}; j < phase_space_rand_numbers; ++j)
             evt_data._r(idx, j) = input_view((batch_size * j) + idx);
         });
-    Kokkos::parallel_for(
-        "ReplaceHelicitySelectionRandomNumbers", evt_data.n_helicity_blocks,
-        KOKKOS_LAMBDA(const int iblock) {
-          const int src_idx {(phase_space_rand_numbers * batch_size) + iblock};
-          evt_data._r_helicity_sampling(iblock) = input_view(src_idx);
-        });
+    if (gen->event_data().h.helicity_treatment == Pepper::Helicity_treatment::sampled) {
+      Kokkos::parallel_for(
+          "ReplaceHelicitySelectionRandomNumbers", evt_data.n_helicity_blocks,
+          KOKKOS_LAMBDA(const int iblock) {
+            const int src_idx {(phase_space_rand_numbers * batch_size) + iblock};
+            evt_data._r_helicity_sampling(iblock) = input_view(src_idx);
+          });
+    }
     Kokkos::fence();
 
     rng_time += timer.elapsed();
