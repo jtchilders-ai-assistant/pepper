@@ -260,7 +260,7 @@ bool Event_reader::read_random_numbers_if_available(Event_handle& evt) const
       evt.h.r(i, ii) = random_numbers[eidx][ii];
     if (evt.h.helicity_treatment == Helicity_treatment::sampled) {
       const int block {i / HELICITY_BLOCK_SIZE};
-      evt.h.r_helicity_sampling(block) =
+      evt.h.r_hel(block) =
           random_numbers[eidx][n_random_numbers_per_event - 1];
     }
   }

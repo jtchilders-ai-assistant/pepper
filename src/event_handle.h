@@ -121,8 +121,8 @@ public:
     if (h.helicity_treatment != Pepper::Helicity_treatment::sampled)
       return;
     auto range = std::make_pair(0, h.n_helicity_blocks);
-    deep_copy(subview(h.r_helicity_sampling, range),
-              subview(device.r_helicity_sampling, range));
+    deep_copy(subview(h.r_hel, range),
+              subview(device.r_hel, range));
   };
 
   void pull_random_numbers_from_device() const
@@ -255,8 +255,8 @@ public:
     if (h.helicity_treatment != Pepper::Helicity_treatment::sampled)
       return;
     auto range = std::make_pair(0, h.n_helicity_blocks);
-    deep_copy(subview(device.r_helicity_sampling, range),
-              subview(h.r_helicity_sampling, range));
+    deep_copy(subview(device.r_hel, range),
+              subview(h.r_hel, range));
   };
 
   void push_random_numbers_to_device()
@@ -500,7 +500,7 @@ void configure_storage(T& data)
 
   // Optionally add one random number for helicity sampling
   if (data.helicity_treatment == Pepper::Helicity_treatment::sampled)
-    resize_and_init_1d(data.r_helicity_sampling, data.n_helicity_blocks, -1.0);
+    resize_and_init_1d(data.r_hel, data.n_helicity_blocks, -1.0);
 
   configure_momentum_storage(data);
   configure_x12_storage(data);

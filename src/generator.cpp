@@ -1003,7 +1003,7 @@ double Generator::me2(const std::vector<Pepper::Random_number_sets>& sets,
       break;
     case Pepper::Random_number_sets::helicity_configuration_selection:
       if (evt.h.helicity_treatment == Helicity_treatment::sampled)
-        evt.h.r_helicity_sampling(0) = r[offset++];
+        evt.h.r_hel(0) = r[offset++];
       break;
     }
   }

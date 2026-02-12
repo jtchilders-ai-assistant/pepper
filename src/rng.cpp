@@ -46,9 +46,9 @@ void Rng::fill(Event_handle& evt)
   if (evt.h.helicity_treatment == Pepper::Helicity_treatment::sampled) {
     const auto range = std::make_pair(0, evt.h.n_helicity_blocks);
 #if !FORCE_HOST_RNG
-    fill_d(Kokkos::subview(evt.device.r_helicity_sampling, range));
+    fill_d(Kokkos::subview(evt.device.r_hel, range));
 #else
-    fill_d(Kokkos::subview(evt.host.r_helicity_sampling, range));
+    fill_d(Kokkos::subview(evt.host.r_hel, range));
 #endif
   }
 

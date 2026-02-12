@@ -155,7 +155,7 @@ struct Pyper::Impl {
           "ReplaceHelicitySelectionRandomNumbers", evt_data.n_helicity_blocks,
           KOKKOS_LAMBDA(const int iblock) {
             const int src_idx {(phase_space_rand_numbers * batch_size) + iblock};
-            evt_data.r_helicity_sampling(iblock) = input_view(src_idx);
+            evt_data.r_hel(iblock) = input_view(src_idx);
           });
     }
     Kokkos::fence();

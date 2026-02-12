@@ -40,7 +40,7 @@ public:
       n_overweight("n_overweight"),
       max_overweight(Kokkos::ViewAllocateWithoutInitializing("max_overweight")),
       r(Kokkos::ViewAllocateWithoutInitializing("r"),0,0),
-      r_helicity_sampling(Kokkos::ViewAllocateWithoutInitializing("r_helicity_sampling"),0),
+      r_hel(Kokkos::ViewAllocateWithoutInitializing("r_hel"),0),
 
       e(Kokkos::ViewAllocateWithoutInitializing("e"),0,0),
       px(Kokkos::ViewAllocateWithoutInitializing("px"),0,0),
@@ -101,7 +101,7 @@ public:
       n_overweight(Kokkos::create_mirror_view(lhs.n_overweight)),
       max_overweight(Kokkos::create_mirror_view(lhs.max_overweight)),
       r(Kokkos::create_mirror_view(lhs.r)),
-      r_helicity_sampling(Kokkos::create_mirror_view(lhs.r_helicity_sampling)),
+      r_hel(Kokkos::create_mirror_view(lhs.r_hel)),
 
       e(Kokkos::create_mirror_view(lhs.e)),
       px(Kokkos::create_mirror_view(lhs.px)),
@@ -158,7 +158,7 @@ public:
       n_overweight("n_overweight"),
       max_overweight(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.max_overweight)),
       r(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.r)),
-      r_helicity_sampling(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.r_helicity_sampling)),
+      r_hel(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.r_hel)),
 
       e(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.e)),
       px(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.px)),
@@ -219,7 +219,7 @@ public:
 
   // Random numbers
   Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> r;
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> r_helicity_sampling;
+  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> r_hel;
 
   // Momenta
   Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> e;
