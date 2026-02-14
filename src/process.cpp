@@ -36,6 +36,27 @@ Process::Process(Settings& s)
       dummy_averaging_factors_enabled {s.dummy_averaging_factors_enabled},
       dummy_symmetry_factors_enabled {s.dummy_symmetry_factors_enabled}
 {
+  // intialise processes
+  initialise_and_validate_processes_from_settings(s);
+
+  // create cache dir
+  Paths::create_process_paths(s, *this);
+
+  // init colour_summers
+  for (int i{0}; i < _n_procs; ++i)
+    colour_summers.emplace_back(procs[i], perms[i].n_qcd(), s);
+
+  // initialise helicity handling
+  initialise_and_validate_helicity_handling(s);
+
+  // initialise phase_space generators
+  initialise_and_validate_phase_space_generators(s);
+
+  // write out
+  write_process_information_to_cache();
+}
+
+void Process::initialise_and_validate_processes_from_settings(Settings &s) {
   if (s.process_specs.empty()) {
     ERROR("At least one process must be specified.");
     std::exit(1);
@@ -86,12 +107,7 @@ Process::Process(Settings& s)
   n = procs.front().n_ptcl();
   _n_procs = procs.size();
 
-  Paths::create_process_paths(s, *this);
-
-  for (int i{0}; i < _n_procs; ++i)
-    colour_summers.emplace_back(procs[i], perms[i].n_qcd(), s);
-
-  // validate (and potentially adjust) settings for the constructed process
+    // validate (and potentially adjust) settings for the constructed process
   const auto& smprops = sm_properties::getInstance();
   if (s.helicity_settings.parity_symmetric_summing()) {
     if (procs[0].n_lepton_neutrino_pairs() > 0 ||
@@ -132,7 +148,9 @@ done:;
   if (_n_procs < 2)
     _treatment = Process_treatment::summed;
   selection_weights.resize(_n_procs, 1.0 / double(_n_procs));
+}
 
+void Process::initialise_and_validate_helicity_handling(Settings &s) {
   // set up helicity masking
   const int n_helicities {
       Helicity_configurations {s.helicity_settings, n}.n_helicities()};
@@ -208,7 +226,9 @@ done:;
       }
     }
   }
+}
 
+void Process::initialise_and_validate_phase_space_generators(Settings &s) {
   // the phase-space generator might not support/allow optimisation, adapt
   // settings accordingly
   if (!ps_generator().allows_optimisation()) {
@@ -314,9 +334,30 @@ done:;
         }
       }
     }
-
   }
 }
+
+void Process::write_process_information_to_cache() {
+  // write out all processes and all corresponding flavour processes
+  if (!should_write_cached_results || !Mpi::is_main_rank())
+    return;
+
+  fs::path procinfo_path {Paths::process_cache + "/process_mappings"};
+  std::ofstream file {procinfo_path.string()};
+
+  for(int i{0}; i<n_procs(); i++) {
+    file << i <<", " << procs[i].uid() << std::endl;
+    for(int j(0); j<procs[i].n_channels(); j++) {
+      file << i << ", " << j << " "
+	   << procs[i][0 + j*n_ptcl()] << " "
+	   << procs[i][1 + j*n_ptcl()] << " -> ";
+      for (int jj(2); jj<n_ptcl(); ++jj)
+	file << procs[i][jj + j*n_ptcl()] << " ";
+      file << std::endl;
+    }
+  }
+}
+
 
 void Process::add_processes_from_file_spec(const Settings& s, std::string spec)
 {
@@ -663,7 +704,7 @@ void Process::update_enabled_helicities(Event_handle& evt) const
 void Process::update_helicity_selection_weights(Event_handle& evt) const
 {
   for (int i {0}; i < n_active_helicities(); ++i) {
-    evt.h.hel_selection_weights(i) = 
+    evt.h.hel_selection_weights(i) =
         procs[_current].helicity_selection_weight(i);
   }
   evt.push_helicity_selection_weights_to_device();

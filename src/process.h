@@ -32,6 +32,11 @@ class Process {
 public:
   Process(Settings&);
 
+  // Initialisation helper functions
+  void initialise_and_validate_processes_from_settings(Settings&);
+  void initialise_and_validate_helicity_handling(Settings&);
+  void initialise_and_validate_phase_space_generators(Settings&);
+
   void update_enabled_helicities(Event_handle&) const;
   void update_helicity_selection_weights(Event_handle&) const;
   void update_particles(Event_handle&) const;
@@ -48,6 +53,7 @@ public:
   // writeout
   void write_event_unweighting_info_to_file();
   void write_event_generation_info_to_file();
+  void write_process_information_to_cache();
 
   void initialise_helicity_selection_weights();
   void optimise_helicity_selection_weights();
