@@ -32,11 +32,6 @@ class Process {
 public:
   Process(Settings&);
 
-  // Initialisation helper functions
-  void initialise_and_validate_processes_from_settings(Settings&);
-  void initialise_and_validate_helicity_handling(Settings&);
-  void initialise_and_validate_phase_space_generators(Settings&);
-
   void update_enabled_helicities(Event_handle&) const;
   void update_helicity_selection_weights(Event_handle&) const;
   void update_particles(Event_handle&) const;
@@ -224,7 +219,12 @@ public:
   double max_eps {0.001};
 
 private:
-  // helpers to add processes using a file or parton process specification
+  // Initialisation helpers
+  void initialise_and_validate_processes_from_settings(Settings&);
+  void initialise_and_validate_helicity_handling(Settings&);
+  void initialise_and_validate_phase_space_generators(Settings&);
+
+  // Helpers to add processes using a file or parton process specification
   void add_processes_from_file_spec(const Settings&, std::string);
   void add_flavour_process(const Settings&, const Flavour_process_spec&);
   bool is_process_with_particles_valid(const Flavour_process_spec&) const;
