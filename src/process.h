@@ -45,11 +45,6 @@ public:
   void set_selection_weights_from_stream(std::istream&);
   void write_selection_weights_to_stream(std::ostream&);
 
-  // writeout
-  void write_event_unweighting_info_to_file();
-  void write_event_generation_info_to_file();
-  void write_process_information_to_cache();
-
   void initialise_helicity_selection_weights();
   void optimise_helicity_selection_weights();
 
@@ -228,6 +223,11 @@ private:
   void add_processes_from_file_spec(const Settings&, std::string);
   void add_flavour_process(const Settings&, const Flavour_process_spec&);
   bool is_process_with_particles_valid(const Flavour_process_spec&) const;
+
+  // Helpers for writing to the cache
+  void write_event_unweighting_info_to_file();
+  void write_event_generation_info_to_file();
+  void write_process_information_to_cache();
 
   // process information
   std::string _uid;
