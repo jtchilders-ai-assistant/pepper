@@ -36,6 +36,28 @@ Process::Process(Settings& s)
       dummy_averaging_factors_enabled {s.dummy_averaging_factors_enabled},
       dummy_symmetry_factors_enabled {s.dummy_symmetry_factors_enabled}
 {
+  // Intialise processes
+  initialise_and_validate_processes_from_settings(s);
+
+  // Create cache dir
+  Paths::create_process_paths(s, *this);
+
+  // Initialise color summers
+  for (int i{0}; i < _n_procs; ++i)
+    colour_summers.emplace_back(procs[i], perms[i].n_qcd(), s);
+
+  // Initialise helicity handling
+  initialise_and_validate_helicity_handling(s);
+
+  // Initialise phase-space generators
+  initialise_and_validate_phase_space_generators(s);
+
+  // Write out
+  write_process_information_to_cache();
+}
+
+void Process::initialise_and_validate_processes_from_settings(Settings& s)
+{
   if (s.process_specs.empty()) {
     ERROR("At least one process must be specified.");
     std::exit(1);
@@ -86,12 +108,7 @@ Process::Process(Settings& s)
   n = procs.front().n_ptcl();
   _n_procs = procs.size();
 
-  Paths::create_process_paths(s, *this);
-
-  for (int i{0}; i < _n_procs; ++i)
-    colour_summers.emplace_back(procs[i], perms[i].n_qcd(), s);
-
-  // validate (and potentially adjust) settings for the constructed process
+  // Validate (and potentially adjust) settings for the constructed process
   const auto& smprops = sm_properties::getInstance();
   if (s.helicity_settings.parity_symmetric_summing()) {
     if (procs[0].n_lepton_neutrino_pairs() > 0 ||
@@ -132,7 +149,10 @@ done:;
   if (_n_procs < 2)
     _treatment = Process_treatment::summed;
   selection_weights.resize(_n_procs, 1.0 / double(_n_procs));
+}
 
+void Process::initialise_and_validate_helicity_handling(Settings& s)
+{
   // set up helicity masking
   const int n_helicities {
       Helicity_configurations {s.helicity_settings, n}.n_helicities()};
@@ -208,7 +228,10 @@ done:;
       }
     }
   }
+}
 
+void Process::initialise_and_validate_phase_space_generators(Settings& s)
+{
   // the phase-space generator might not support/allow optimisation, adapt
   // settings accordingly
   if (!ps_generator().allows_optimisation()) {
@@ -314,7 +337,28 @@ done:;
         }
       }
     }
+  }
+}
 
+void Process::write_process_information_to_cache()
+{
+  // Write out all processes and all corresponding flavour processes
+  if (!should_write_cached_results || !Mpi::is_main_rank())
+    return;
+
+  fs::path proc_info_path {Paths::process_cache + "/process_mappings"};
+  std::ofstream file {proc_info_path};
+
+  for (int i {0}; i < n_procs(); i++) {
+    file << i << ", " << procs[i].uid() << std::endl;
+    for (int j {0}; j < procs[i].n_channels(); j++) {
+      file << i << ", " << j << " "
+	   << procs[i][0 + j * n_ptcl()] << " "
+	   << procs[i][1 + j * n_ptcl()] << " -> ";
+      for (int k {2}; k < n_ptcl(); ++k)
+        file << procs[i][k + j * n_ptcl()] << " ";
+      file << '\n';
+    }
   }
 }
 
@@ -461,28 +505,7 @@ void Process::stop_optimisation()
   INFO(" -> Expected overall phase-space efficiency: ",
        100 * survey_data.phase_space_efficiency, " %");
 
-  if (should_write_cached_results && Mpi::is_main_rank()) {
-    fs::path evtgen_path {Paths::process_cache + "/event_generation"};
-    std::ofstream file {evtgen_path.string()};
-    file.precision(cache_precision);
-
-    survey_data.write_optimisation_data(file);
-
-    write_selection_weights_to_stream(file);
-
-    for (int i {0}; i < _n_procs; ++i) {
-      const int n_hel_enabled {helicities_masks[i].n_enabled()};
-      file << n_hel_enabled << '\n';
-      for (int j {0}; j < n_hel_enabled; ++j) {
-        file << procs[i].helicity_selection_weight(j) << '\n';
-      }
-    }
-
-    // Let the phase-space generator write to its cache (if any)
-    for (int i {0}; i < _n_procs; ++i) {
-      ps_generator(i).write_to_cache(procs[i].uid());
-    }
-  }
+  write_event_generation_info_to_file();
 }
 
 void Process::start_integration()
@@ -493,6 +516,8 @@ void Process::start_integration()
 
 void Process::stop_integration()
 {
+  integrating = false;
+  should_optimise_event_unweighting = false;
   survey_data.stop_integration();
   set_selection_weights_from_weight_maxima();
 
@@ -517,22 +542,55 @@ void Process::stop_integration()
   INFO(" -> Expected overall combined phase-space and unweighting efficiency: ",
        survey_data.expected_efficiency * 100, " %");
 
-  if (should_write_cached_results && Mpi::is_main_rank()) {
-    fs::path unweighting_path {Paths::process_cache + "/event_unweighting"};
-    std::ofstream file {unweighting_path.string()};
-    file.precision(cache_precision);
+  write_event_unweighting_info_to_file();
+}
 
-    survey_data.write_integration_data(file);
+void Process::write_event_unweighting_info_to_file()
+{
+  if (!should_write_cached_results || !Mpi::is_main_rank())
+    return;
 
-    // write partial max weights
-    for (int i {0}; i < _n_procs; ++i)
-      file << unweighters[i].w_max / sampling_factor(i) << '\n';
+  fs::path unweighting_path {Paths::process_cache + "/event_unweighting"};
+  std::ofstream file {unweighting_path.string()};
+  file.precision(cache_precision);
 
-    write_selection_weights_to_stream(file);
+  // write expected efficiency and Monte Carlo results
+  survey_data.write_integration_data(file);
+
+  // write partial max weights
+  for (int i {0}; i < _n_procs; ++i)
+    file << unweighters[i].w_max / sampling_factor(i) << '\n';
+
+  // write process selection weights
+  write_selection_weights_to_stream(file);
+}
+
+void Process::write_event_generation_info_to_file()
+{
+  if (!should_write_cached_results || !Mpi::is_main_rank())
+    return;
+
+  fs::path evtgen_path {Paths::process_cache + "/event_generation"};
+  std::ofstream file {evtgen_path.string()};
+  file.precision(cache_precision);
+
+  // survey Monte Carlo results
+  survey_data.write_optimisation_data(file);
+
+  // process selection weights
+  write_selection_weights_to_stream(file);
+
+  // helicity selection weights
+  for (int i {0}; i < _n_procs; ++i) {
+    const int n_hel_enabled {helicities_masks[i].n_enabled()};
+    file << n_hel_enabled << '\n';
+    for (int j {0}; j < n_hel_enabled; ++j)
+      file << procs[i].helicity_selection_weight(j) << '\n';
   }
 
-  integrating = false;
-  should_optimise_event_unweighting = false;
+  // phase-space generation integration results
+  for (int i {0}; i < _n_procs; ++i)
+    ps_generator(i).write_to_cache(procs[i].uid());
 }
 
 void Process::start_iteration()
@@ -651,7 +709,7 @@ void Process::update_enabled_helicities(Event_handle& evt) const
 void Process::update_helicity_selection_weights(Event_handle& evt) const
 {
   for (int i {0}; i < n_active_helicities(); ++i) {
-    evt.h.hel_selection_weights(i) = 
+    evt.h.hel_selection_weights(i) =
         procs[_current].helicity_selection_weight(i);
   }
   evt.push_helicity_selection_weights_to_device();
@@ -777,6 +835,8 @@ void Process::set_selection_weights_from_weight_maxima()
     selection_weights[i] = partial_max_weights[i] / sum;
 
   // TODO: Rename this function to reflect that it also updates the unweighting.
+  // Note, that in our default case, sampling_factor = 1 / selection_weight,
+  // and hence unweighters[i].w_max = sum.
   for (int i {0}; i < _n_procs; ++i) {
     unweighters[i].w_max = partial_max_weights[i] * sampling_factor(i);
   }

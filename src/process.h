@@ -214,10 +214,20 @@ public:
   double max_eps {0.001};
 
 private:
-  // helpers to add processes using a file or parton process specification
+  // Initialisation helpers
+  void initialise_and_validate_processes_from_settings(Settings&);
+  void initialise_and_validate_helicity_handling(Settings&);
+  void initialise_and_validate_phase_space_generators(Settings&);
+
+  // Helpers to add processes using a file or parton process specification
   void add_processes_from_file_spec(const Settings&, std::string);
   void add_flavour_process(const Settings&, const Flavour_process_spec&);
   bool is_process_with_particles_valid(const Flavour_process_spec&) const;
+
+  // Helpers for writing to the cache
+  void write_event_unweighting_info_to_file();
+  void write_event_generation_info_to_file();
+  void write_process_information_to_cache();
 
   // process information
   std::string _uid;
