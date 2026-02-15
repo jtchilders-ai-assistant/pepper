@@ -302,7 +302,7 @@ def main():
     args = parse_args()
 
     dirs = [d.resolve() for d in args.dirs]
-    output_dir = dirs[0].parent / args.output
+    output_dir = Path(args.output)
 
     validate_inputs(dirs, output_dir, args.force)
     create_output_dir(output_dir)
