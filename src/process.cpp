@@ -516,6 +516,8 @@ void Process::start_integration()
 
 void Process::stop_integration()
 {
+  integrating = false;
+  should_optimise_event_unweighting = false;
   survey_data.stop_integration();
   set_selection_weights_from_weight_maxima();
 
@@ -541,8 +543,6 @@ void Process::stop_integration()
        survey_data.expected_efficiency * 100, " %");
 
   write_event_unweighting_info_to_file();
-  integrating = false;
-  should_optimise_event_unweighting = false;
 }
 
 void Process::write_event_unweighting_info_to_file()
