@@ -436,16 +436,19 @@ void Generator::optimise_event_generation()
 
     mean_estimator.add_observation(proc.survey_data.unbiased_iter_result);
 
-    progress_observer.print_info(proc.survey_data.unbiased_result, n_iter + 1);
-    print_integration_info(progress_observer.elapsed_s());
-    if (summary_ofstream.is_open()) {
-      summary_ofstream << n_iter + 1 << ", "
-                       << proc.survey_data.unbiased_iter_result.mean() << ", "
-                       << proc.survey_data.unbiased_iter_result.stddev() << ", "
-                       << mean_estimator.mean() << ", "
-                       << mean_estimator.stddev() << ", "
-                       << mean_estimator.chi2() / mean_estimator.dof() << ", "
-                       << mean_estimator.qvalue() << '\n';
+    if (Mpi::is_main_rank()) {
+      progress_observer.print_info(proc.survey_data.unbiased_result,
+                                   n_iter + 1);
+      print_integration_info(progress_observer.elapsed_s());
+      if (summary_ofstream.is_open()) {
+        summary_ofstream << n_iter + 1 << ", "
+                         << proc.survey_data.unbiased_iter_result.mean() << ", "
+                         << proc.survey_data.unbiased_iter_result.stddev()
+                         << ", " << mean_estimator.mean() << ", "
+                         << mean_estimator.stddev() << ", "
+                         << mean_estimator.chi2() / mean_estimator.dof() << ", "
+                         << mean_estimator.qvalue() << '\n';
+      }
     }
 
     n_nonzero_min *= ps_settings.optimisation.n_nonzero_min_growth_factor;
@@ -554,14 +557,18 @@ void Generator::setup_and_optimise_event_unweighting()
     proc.stop_iteration();
 
     if (n_iter >= 0) {
-      progress_observer.print_info(proc.survey_data.unbiased_result,
-                                   n_iter + 1);
-      print_integration_info(progress_observer.elapsed_s());
+      if (Mpi::is_main_rank()) {
+        progress_observer.print_info(proc.survey_data.unbiased_result,
+                                     n_iter + 1);
+        print_integration_info(progress_observer.elapsed_s());
+      }
       n_nonzero_min *= ps_settings.integration.n_nonzero_min_growth_factor;
     }
     else {
-      INFO("Warm-up step: ", proc.survey_data.unbiased_result);
-      print_integration_info(progress_observer.elapsed_s());
+      if (Mpi::is_main_rank()) {
+        INFO("Warm-up step: ", proc.survey_data.unbiased_result);
+        print_integration_info(progress_observer.elapsed_s());
+      }
       if (n_iter + 1 == 0) {
         // this has been the last warm-up iteration,
         // calculate mean absolute weights
@@ -689,7 +696,7 @@ MC_result Generator::generate_batches()
     Kokkos::Profiling::pushRegion(std::string("batch_") +
                                   std::to_string(batch_gen_data.batch));
 
-    if (batch_gen_data.batch > 0) {
+    if (Mpi::is_main_rank() && batch_gen_data.batch > 0) {
       progress_observer.print_info(batch_gen_data.result, batch_gen_data.batch,
                                    batch_gen_data.estimate_n_batches());
       if (batch_gen_data.did_continue_due_to_zero_batch)
