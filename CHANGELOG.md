@@ -23,6 +23,15 @@ as suggested in [Common Changelog](https://common-changelog.org).
 There are no unreleased changes yet.
 
 
+## [1.10.2] - 2026-02-21
+
+### Fixed
+
+- Fix h5show when "particles" dataset is absent
+  ([3245cd6d](https://gitlab.com/spice-mc/pepper/-/commit/3245cd6d4abcf5fdff4e709dee7b1c00fe3707a4),
+  [!275](https://gitlab.com/spice-mc/pepper/-/merge_requests/275))
+
+
 ## [1.10.1] - 2026-01-27
 
 ### Fixed
@@ -1128,7 +1137,8 @@ LHC events, with the last building block being the proper symmetrisation
 of the initial state.
 
 
-[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.10.1...main
+[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.10.2...main
+[1.10.2]: https://gitlab.com/spice-mc/pepper/-/compare/1.10.1...1.10.2
 [1.10.1]: https://gitlab.com/spice-mc/pepper/-/compare/1.10.0...1.10.1
 [1.10.0]: https://gitlab.com/spice-mc/pepper/-/compare/1.9.2...1.10.0
 [1.9.2]: https://gitlab.com/spice-mc/pepper/-/compare/1.9.1...1.9.2
