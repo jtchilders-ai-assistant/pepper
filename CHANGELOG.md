@@ -22,6 +22,71 @@ as suggested in [Common Changelog](https://common-changelog.org).
 There are no unreleased changes yet.
 
 
+## [1.11.0] - 2026-02-21
+
+### Added
+
+- Write process information to the cache
+  ([103da459](https://gitlab.com/spice-mc/pepper/-/commit/103da459b415a3b0914e790f580199eeea19606f),
+  [!278](https://gitlab.com/spice-mc/pepper/-/merge_requests/278))
+
+- Add cache merging script
+  ([7178f7b8](https://gitlab.com/spice-mc/pepper/-/commit/7178f7b811e9271ed6197dc7e5f889bb1891207d),
+  [!278](https://gitlab.com/spice-mc/pepper/-/merge_requests/278))
+
+- Enable random number output for non-zero event output
+  ([05eff372](https://gitlab.com/spice-mc/pepper/-/commit/05eff3724a4f002865ab5590770ee994fa7c9d3d),
+  [!277](https://gitlab.com/spice-mc/pepper/-/merge_requests/277))
+
+- Add VEGAS Jacobian output to the HDF5 writer
+  ([21ede63e](https://gitlab.com/spice-mc/pepper/-/commit/21ede63edfd7d6c46341436bb579729d9afcccc2),
+  [!275](https://gitlab.com/spice-mc/pepper/-/merge_requests/275))
+
+### Fixed
+
+- Bump example's LHEH5 version 2.0.0 -> 2.2.0
+  ([d7d7c4ad](https://gitlab.com/spice-mc/pepper/-/commit/d7d7c4add25da9e85b2ab92ba1e00075b57f425f),
+  [!275](https://gitlab.com/spice-mc/pepper/-/merge_requests/275))
+
+- Bump event reader LHEH5 version 2.0.0 -> 2.2.0
+  ([fc30743c](https://gitlab.com/spice-mc/pepper/-/commit/fc30743cd9743aa3bce5ddd6f1727e19b730eb01),
+  [!275](https://gitlab.com/spice-mc/pepper/-/merge_requests/275))
+
+- Fix crash in event reader's `procInfo` dataset processing
+  ([c743c0e6](https://gitlab.com/spice-mc/pepper/-/commit/c743c0e62131bc4dc1df50c52b87789a7951ee48),
+  [!275](https://gitlab.com/spice-mc/pepper/-/merge_requests/275))
+
+### Changed
+
+- **Breaking:** Change top mass default to Sherpa v3.0.x default
+  ([5eb86192](https://gitlab.com/spice-mc/pepper/-/commit/5eb86192e72696fcbb6c93766fd23708c3c958fe),
+  [!271](https://gitlab.com/spice-mc/pepper/-/merge_requests/271))
+
+- **Breaking:** Adopt LHEH5 standard for phase-space files
+  ([14618924](https://gitlab.com/spice-mc/pepper/-/commit/14618924b219194c5b9273a8c5c20a1a2450a14d),
+  [!275](https://gitlab.com/spice-mc/pepper/-/merge_requests/275))
+
+- **Breaking:** Move `fixed_alpha_s` `[main]` -> `[model]`
+  ([3a0430a8](https://gitlab.com/spice-mc/pepper/-/commit/3a0430a878655d471c5f7051cad5144adf1b6c1d),
+  [!271](https://gitlab.com/spice-mc/pepper/-/merge_requests/271))
+
+- **Breaking:** Replace `[vegas].n_bins_start` and `n_bins_max` -> `n_bins`
+  ([845baae7](https://gitlab.com/spice-mc/pepper/-/commit/845baae7ecdfbf64202ca0ccd211196e785f4ebf),
+  [!270](https://gitlab.com/spice-mc/pepper/-/merge_requests/270))
+
+### Removed
+
+- **Breaking:** Remove external Chili library support
+  ([eefd66d7](https://gitlab.com/spice-mc/pepper/-/commit/eefd66d7c513847b6fe4704da3b334a8b0e15f19),
+  [!270](https://gitlab.com/spice-mc/pepper/-/merge_requests/270))
+
+### Performance
+
+- Only copy required nonzero event data components
+  ([bbde5a95](https://gitlab.com/spice-mc/pepper/-/commit/bbde5a952795452b3f616d1720be062555d366dc),
+  [!277](https://gitlab.com/spice-mc/pepper/-/merge_requests/277))
+
+
 ## [1.10.2] - 2026-02-21
 
 ### Fixed
@@ -1136,7 +1201,8 @@ LHC events, with the last building block being the proper symmetrisation
 of the initial state.
 
 
-[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.10.2...main
+[Unreleased]: https://gitlab.com/spice-mc/pepper/-/compare/1.11.0...main
+[1.11.0]: https://gitlab.com/spice-mc/pepper/-/compare/1.10.2...1.11.0
 [1.10.2]: https://gitlab.com/spice-mc/pepper/-/compare/1.10.1...1.10.2
 [1.10.1]: https://gitlab.com/spice-mc/pepper/-/compare/1.10.0...1.10.1
 [1.10.0]: https://gitlab.com/spice-mc/pepper/-/compare/1.9.2...1.10.0
