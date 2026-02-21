@@ -12,7 +12,7 @@
 
 cmake_minimum_required(VERSION 3.22)
 project(Pepper
-  VERSION 1.10.2
+  VERSION 1.11.0
   DESCRIPTION "efficiently generate simulated parton-level events"
   HOMEPAGE_URL "https://spice-mc.gitlab.io/pepper"
   )
