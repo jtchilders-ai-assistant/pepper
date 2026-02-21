@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+
+# This file is part of the portable parton-level event generator Pepper.
+#
+# SPDX-FileCopyrightText: © 2026 Enrico Bothmann <enrico.bothmann@cern.ch>
+# SPDX-FileCopyrightText: © 2026 Max Knobbe
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Combine multiple pepper_cache result directories into a new one."""
 
 import argparse

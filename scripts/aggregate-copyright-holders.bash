@@ -1,5 +1,4 @@
 # This file is part of the portable parton-level event generator Pepper.
-# Please respect the MCnet academic usage guidelines, see GUIDELINES.
 #
 # SPDX-FileCopyrightText: © 2025 Enrico Bothmann <enrico.bothmann@cern.ch>
 #
@@ -13,7 +12,6 @@ ignore=(
     "^src/empirical/"
     "^src/tree/"
     "^LICENSES/"
-    "^GUIDELINES"
     "^tests/coverage\.json"
     "^tests/system_tests/events\.hdf5"
     "^CITATION\.cff\.in"
@@ -42,7 +40,7 @@ git ls-files | grep -vE "($ignore_pattern)" | while read -r file; do
     if [[ $file == *.h.in ]] ; then
         command+=(--style c)
     fi
-    if [[ $file == *.patch || $file == GUIDELINES || $file == *.ronn ]] ; then
+    if [[ $file == *.patch || $file == *.ronn ]] ; then
         command+=(--fallback-dot-license)
     fi
     # iterate over authors

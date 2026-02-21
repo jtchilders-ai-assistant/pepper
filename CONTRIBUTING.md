@@ -1,6 +1,5 @@
 <!--
 This file is part of the portable parton-level event generator Pepper.
-Please respect the MCnet academic usage guidelines, see GUIDELINES.
 
 SPDX-FileCopyrightText: © 2025 Enrico Bothmann <enrico.bothmann@cern.ch>
 
@@ -18,10 +17,6 @@ All types of contributions are encouraged and valued. See the [Table of Contents
 > - Star the project
 > - Refer this project in your project's readme
 > - Tell your friends/colleagues
-
-Note that along with this document,
-also the [MCnet Guidelines](GUIDELINES)
-are relevant for both contributors and users of Pepper.
 
 <!-- omit in toc -->
 ## Table of Contents

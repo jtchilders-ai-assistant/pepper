@@ -1,3 +1,11 @@
+<!--
+This file is part of the portable parton-level event generator Pepper.
+
+SPDX-FileCopyrightText: © 2026 Enrico Bothmann <enrico.bothmann@cern.ch>
+
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
 A small example for reading in externally provided random numbers
 and their associated weights, which could represent the Jacobian
 for non-uniform random numbers.

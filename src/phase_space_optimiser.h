@@ -1,6 +1,5 @@
 /*
  * This file is part of the portable parton-level event generator Pepper.
- * Please respect the MCnet academic usage guidelines, see GUIDELINES.
  *
  * SPDX-FileCopyrightText: © 2024 Joshua Isaacson
  * SPDX-FileCopyrightText: © 2025 Carla Lopez

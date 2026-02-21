@@ -1,5 +1,4 @@
 # This file is part of the portable parton-level event generator Pepper.
-# Please respect the MCnet academic usage guidelines, see GUIDELINES.
 #
 # SPDX-FileCopyrightText: © 2025 Enrico Bothmann <enrico.bothmann@cern.ch>
 #
@@ -48,11 +47,6 @@ SPDX-License-Identifier = "GPL-3.0-only"
 path = "src/empirical/ContiguousStream.hpp"
 SPDX-FileCopyrightText = "(C) Michigan State University"
 SPDX-License-Identifier = "MIT"
-
-[[annotations]]
-path = "GUIDELINES"
-SPDX-FileCopyrightText = "(c) Nils Lavesson and David Grellscheid"
-SPDX-License-Identifier = "GPL-2.0-or-later"
 
 # Computer-generated and "trivial" files.
 [[annotations]]
