@@ -5,6 +5,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 ignore=(
+    # This script needs to be updated manually,
+    # because otherwise it would update itself.
+    # Note that bash reads scripts lazily (in chunks)
+    # rather than loading the whole file into memory upfront,
+    # such that a mid-execution modification leads likely
+    # to a syntax error (which has happened).
+    "^scripts/aggregate-copyright-holders.bash$"
     ".*\.license$"
     "^src/bitmask/"
     "^src/boost/"
@@ -12,6 +19,7 @@ ignore=(
     "^src/empirical/"
     "^src/tree/"
     "^LICENSES/"
+    "^GUIDELINES"
     "^tests/coverage\.json"
     "^tests/system_tests/events\.hdf5"
     "^CITATION\.cff\.in"
@@ -40,7 +48,7 @@ git ls-files | grep -vE "($ignore_pattern)" | while read -r file; do
     if [[ $file == *.h.in ]] ; then
         command+=(--style c)
     fi
-    if [[ $file == *.patch || $file == *.ronn ]] ; then
+    if [[ $file == *.patch || $file == GUIDELINES || $file == *.ronn ]] ; then
         command+=(--fallback-dot-license)
     fi
     # iterate over authors
