@@ -157,6 +157,9 @@ set(PEPPER_LIB_SOURCES
   sm.h
   system.cpp
   system.h
+  signal.cpp
+  signal.h
+  signal_checker.h
   t_channel_integrator.cpp
   t_channel_integrator.h
   t_channel_kernel.h

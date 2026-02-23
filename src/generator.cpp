@@ -19,8 +19,8 @@
 #include "process_integrator.h"
 #include "run_statistics.h"
 #include "settings.h"
-#include "signal.h"
 #include "shuffle_z_direction.h"
+#include "signal_checker.h"
 #include "timing.h"
 #include <fstream>
 #include <iomanip>
@@ -383,12 +383,14 @@ void Generator::optimise_event_generation()
                        !proc.training_has_saturated();
        n_iter++) {
 
-    signal_checker.check();
-
     proc.start_iteration();
 
     while (proc.survey_data.iter_result.n_nonzero <
            static_cast<long>(std::ceil(n_nonzero_min))) {
+
+      if (signal_checker.check())
+        goto optimization_interrupted;
+
       fill_random_numbers(evt);
 
       for (proc.reset(); proc.advance(evt, rng);) {
@@ -458,9 +460,12 @@ void Generator::optimise_event_generation()
 
   } // end iter loop
 
+optimization_interrupted:
   // finalise
   proc.set_selection_weights_from_variances();
   proc.stop_optimisation();
+
+  signal_checker.throw_if_interrupted();
 
   // reset everything
   proc.full_reset();
@@ -517,12 +522,14 @@ void Generator::setup_and_optimise_event_unweighting()
        n_iter < ps_settings.integration.n_iter || !integrator.has_saturated();
        n_iter++) {
 
-    signal_checker.check();
-
-    proc.start_iteration();
+    integrator.start_iteration();
 
     while (proc.survey_data.iter_result.n_nonzero <
            static_cast<long>(std::ceil(n_nonzero_min))) {
+
+      if (signal_checker.check())
+        goto integration_interrupted;
+
       fill_random_numbers(evt);
 
       for (proc.reset(); proc.advance(evt, rng);) {
@@ -554,7 +561,7 @@ void Generator::setup_and_optimise_event_unweighting()
       }
     }
 
-    proc.stop_iteration();
+    integrator.stop_iteration();
 
     if (n_iter >= 0) {
       if (Mpi::is_main_rank()) {
@@ -582,7 +589,10 @@ void Generator::setup_and_optimise_event_unweighting()
 
   } // end iter loop
 
+integration_interrupted:
   integrator.stop();
+
+  signal_checker.throw_if_interrupted();
 
   VERBOSE("Done");
   Kokkos::Profiling::popRegion();
@@ -686,13 +696,17 @@ MC_result Generator::generate_batches()
 
   initialise_io_for_batch_generation();
 
+  Signal_checker signal_checker {
+      static_cast<size_t>(std::min(1, 100 / evt.h.batch_size))};
+
   rng.reset();
   proc.ps_generator().reset_rng();
 
   Kokkos::Profiling::pushRegion(std::string(__func__) + "::batch-loop");
   Progress::Event_generation_observer progress_observer {0, 1.0};
   MC_batch_generation_data batch_gen_data {evt.h.batch_size, mc_targets};
-  for (; !batch_gen_data.done(); batch_gen_data.next()) {
+  for (; !signal_checker.check() && !batch_gen_data.done();
+       batch_gen_data.next()) {
     Kokkos::Profiling::pushRegion(std::string("batch_") +
                                   std::to_string(batch_gen_data.batch));
 
@@ -726,6 +740,8 @@ MC_result Generator::generate_batches()
 
   proc.report_run_statistics();
   report_run_statistics(batch_gen_data, progress_observer);
+
+  signal_checker.throw_if_interrupted();
 
   VERBOSE("Done");
 

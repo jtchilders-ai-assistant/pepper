@@ -46,4 +46,5 @@ struct Process_survey_data {
   void update_partial_iter_weights(int i, double w, double ps_bias = 1.0);
   void update_partial_max_weights(int i, double w, double ps_bias = 1.0);
   void update_partial_mean_abs_weights();
+  void update_phase_space_efficiency();
 };

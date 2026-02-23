@@ -489,6 +489,9 @@ void Process::stop_optimisation()
     ps_generator(i).stop_optimisation();
   }
 
+  if (survey_data.result.n_trials == 0)
+    return;
+
   for (int i {0}; i < _n_procs; ++i) {
     procs[i].helicity_mc_results().clear();
   }
@@ -519,6 +522,10 @@ void Process::stop_integration()
   integrating = false;
   should_optimise_event_unweighting = false;
   survey_data.stop_integration();
+
+  if (survey_data.result.n_trials == 0)
+    return;
+
   set_selection_weights_from_weight_maxima();
 
   // Print verbose info about weight maxima and expected unweighting
@@ -602,6 +609,7 @@ void Process::stop_iteration()
 {
   survey_data.stop_iteration();
   if (optimising) {
+    survey_data.update_phase_space_efficiency();
     for (int i {0}; i < _n_procs; ++i) {
       ps_generator(i).optimise();
     }
