@@ -41,7 +41,7 @@ int main(int argc, char* argv[])
   }
   catch (const std::exception& e) {
     ERROR(e.what());
-    Mpi::exit_with_error();
+    return 1;
   }
 }
 
