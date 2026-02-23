@@ -43,7 +43,6 @@ public:
 
   void add_training_data(Event_handle&) override;
   void optimise() override;
-  void stop_optimisation() override;
   void bias_phase_space(Event_handle&) override;
 
   bool is_host_only() const override { return false; }
