@@ -67,7 +67,10 @@ def main(pepper_args):
         del output_tensor
 
     pyi.finalize()
-    verbose_print("Cross section:", (cross_section/pyi.n_batches()).item())
+    if pyi.n_batches() == 0:
+        verbose_print("Cross section:", 0)
+    else:
+        verbose_print("Cross section:", (cross_section/pyi.n_batches()).item())
 
     # Calculate the relative ratio of Python time and add it to the file.
     try:
