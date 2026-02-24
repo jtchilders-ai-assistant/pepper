@@ -18,6 +18,7 @@
 #include "run_statistics.h"
 #include "settings.h"
 #include "settings_reader.h"
+#include "signal.h"
 #include "sm.h"
 #include "system.h"
 #include "timing.h"
@@ -29,6 +30,15 @@ void run_generator(Settings&);
 
 int main(int argc, char* argv[])
 {
+  // Set up our own SIGINT handler (because we prefer
+  // to write out intermediary optimization results,
+  // and to properly close event output files).
+  struct sigaction sa {};
+  sa.sa_handler = signal_handler;
+  sigemptyset(&sa.sa_mask);
+  sa.sa_flags = SA_RESTART;
+  sigaction(SIGINT, &sa, nullptr);
+
   // Run unchecked if we should not attempt to catch all exceptions.
   if (!should_catch_all_exceptions())
     return run_pepper(argc, argv);
@@ -39,9 +49,15 @@ int main(int argc, char* argv[])
   try {
     return run_pepper(argc, argv);
   }
+  catch (const Interrupted& e) {
+    INFO(e.what());
+    // There is a Unix convention where the exit code for a signal termination
+    // is 128 + signal_number, and SIGINT is signal 2, so 128 + 2 = 130.
+    return 130;
+  }
   catch (const std::exception& e) {
     ERROR(e.what());
-    Mpi::exit_with_error();
+    return 1;
   }
 }
 

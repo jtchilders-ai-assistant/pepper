@@ -77,12 +77,6 @@ void Process_survey_data::start_optimisation(int n)
 void Process_survey_data::stop_optimisation()
 {
   update_partial_mean_abs_weights();
-  phase_space_efficiency = static_cast<double>(iter_result.n_nonzero) /
-                          static_cast<double>(iter_result.n_trials);
-  // since optimisation precedes integration (which might not even be enabled),
-  // the expected efficiency is for now equal to the phase-space efficiency;
-  // this might later be updated, when there is additional information
-  expected_efficiency = phase_space_efficiency;
 }
 
 void Process_survey_data::start_integration(int n)
@@ -205,4 +199,14 @@ void Process_survey_data::update_partial_mean_abs_weights()
         partial_abs_results[i].sum /
         static_cast<double>(partial_abs_results[i].n_nonzero);
   }
+}
+
+void Process_survey_data::update_phase_space_efficiency()
+{
+  phase_space_efficiency = static_cast<double>(iter_result.n_nonzero) /
+                          static_cast<double>(iter_result.n_trials);
+  // since optimisation precedes integration (which might not even be enabled),
+  // the expected efficiency is for now equal to the phase-space efficiency;
+  // this might later be updated, when there is additional information
+  expected_efficiency = phase_space_efficiency;
 }

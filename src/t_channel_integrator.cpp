@@ -107,11 +107,6 @@ void T_channel::do_second_ps_w_update(Event_handle& evt) const
   Kokkos::Profiling::popRegion();
 }
 
-void T_channel::stop_optimisation()
-{
-  should_optimise = false;
-}
-
 void T_channel::bias_phase_space(Event_handle& evt)
 {
   if(should_bias_phase_space)

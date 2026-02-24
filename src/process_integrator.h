@@ -19,6 +19,8 @@ public:
   Process_integrator(Process&, Diagnostics);
   void start();
   void stop();
+  void start_iteration();
+  void stop_iteration();
   void add_weight(double w, double ps_bias);
 
   // Users can call this to decide if the integration should be stopped.
@@ -26,7 +28,7 @@ public:
   bool has_saturated() const;
 
 private:
-  std::vector<Weight_histogram> weight_histograms;
+  std::vector<Weight_histogram> weight_histograms, iter_weight_histograms;
   Process& proc;
   bool should_print_weight_histograms;
 };
