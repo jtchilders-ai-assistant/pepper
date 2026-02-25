@@ -69,9 +69,10 @@ if (HDF5_FOUND)
   )
 endif()
 
+set_tests_properties(${PEPPER_SYSTEM_TESTS} PROPERTIES LABELS system_test)
+
 if (PEPPER_BUILD_PROCDATADIR)
-  set_tests_properties(${PEPPER_SYSTEM_TESTS}
-    PROPERTIES LABELS system_test
+  set_tests_properties(${PEPPER_SYSTEM_TESTS} PROPERTIES
     ENVIRONMENT PEPPER_DATA_PATH=${PEPPER_BUILD_PROCDATADIR})
 endif()
 
