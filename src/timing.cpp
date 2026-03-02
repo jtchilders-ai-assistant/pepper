@@ -13,6 +13,7 @@
 
 #include "core/tree.h"
 
+#include <algorithm>
 #include <cassert>
 #include <iomanip>
 
@@ -21,7 +22,7 @@ using namespace Timing;
 namespace Timing {
 namespace detail {
 
-using Duration_tree = core::tree<std::pair<Task, double>>;
+using Duration_tree = core::Tree<std::pair<Task, double>>;
 Duration_tree durations;
 bool initialised {false};
 
@@ -112,10 +113,10 @@ std::string to_string(Task t)
 
 // Helper function to determine the maximum width needed to print a column
 // of all duration labels
-int max_label_column_width(Duration_tree::const_iterator& tree)
+int max_label_column_width(Duration_tree::Const_iterator& tree)
 {
   int w {0};
-  for (Duration_tree::const_iterator i = tree.begin(); i != tree.end(); ++i) {
+  for (Duration_tree::Const_iterator i = tree.begin(); i != tree.end(); ++i) {
     w = std::max(w, static_cast<int>(to_string(i->first).size() + i.level()));
     w = std::max(w, max_label_column_width(i));
   }
@@ -124,10 +125,10 @@ int max_label_column_width(Duration_tree::const_iterator& tree)
 
 // Helper function to print all durations in (human-readable) CSV format
 void print_duration(std::ostream& out, int label_column_width, double total,
-                    Duration_tree::const_iterator& tree)
+                    Duration_tree::Const_iterator& tree)
 {
    // a tree iterator can check itself for its end
-   for (Duration_tree::const_iterator i = tree.begin();
+   for (Duration_tree::Const_iterator i = tree.begin();
         i != tree.end(); ++i)
    {
     std::string label;
@@ -181,7 +182,7 @@ void Timing::register_duration(const std::vector<Task>& labels, double duration)
 {
   if (!initialised)
     return;
-  Duration_tree::iterator parent {durations.begin()};
+  Duration_tree::Iterator parent {durations.begin()};
   for (const auto& label : labels) {
     // find child with this label
     auto child_it = std::find_if(parent.begin(), parent.end(),
@@ -208,7 +209,7 @@ void Timing::print_durations(std::ostream& out)
     return;
   // determine maximum label column width
   int label_column_width {max_label_column_width(
-      static_cast<Duration_tree::const_iterator>(detail::durations))};
+      static_cast<Duration_tree::Const_iterator>(detail::durations))};
 
   // print header
   out << std::left << std::setw(label_column_width) << "Task,"
@@ -223,7 +224,7 @@ void Timing::print_durations(std::ostream& out)
 
   // now print all durations, iterating through the tree
   print_duration(out, label_column_width, total,
-                 static_cast<Duration_tree::const_iterator>(detail::durations));
+                 static_cast<Duration_tree::Const_iterator>(detail::durations));
 }
 
 #endif
