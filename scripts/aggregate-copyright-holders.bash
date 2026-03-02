@@ -18,7 +18,7 @@ ignore=(
     "^src/boost/"
     "^src/cereal/"
     "^src/empirical/"
-    "^src/tree/"
+    "^src/core/"
     "^LICENSES/"
     "^GUIDELINES"
     "^tests/coverage\.json"
