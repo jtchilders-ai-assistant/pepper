@@ -49,17 +49,13 @@ path = "src/empirical/ContiguousStream.hpp"
 SPDX-FileCopyrightText = "(C) Michigan State University"
 SPDX-License-Identifier = "MIT"
 
-[[annotations]]
-path = "GUIDELINES"
-SPDX-FileCopyrightText = "(c) Nils Lavesson and David Grellscheid"
-SPDX-License-Identifier = "GPL-2.0-or-later"
-
 # Computer-generated and "trivial" files.
 [[annotations]]
 path = [
     "tests/coverage.json",
     "tests/system_tests/events.hdf5",
     "CITATION.cff.in",
+    "GUIDELINES",
     "**/*.patch",
     ".projections.json",
     ".mailmap",
