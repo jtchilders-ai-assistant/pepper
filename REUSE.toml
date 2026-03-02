@@ -40,9 +40,9 @@ SPDX-FileCopyrightText = "(c) 2016-2017 Andrey Upadyshev (oliora@gmail.com)"
 SPDX-License-Identifier = "BSL-1.0"
 
 [[annotations]]
-path = "src/tree/tree.h"
-SPDX-FileCopyrightText = "(C) 2001-2020 Kasper Peeters <kasper@phi-sci.com>"
-SPDX-License-Identifier = "GPL-3.0-only"
+path = "src/core/tree.h"
+SPDX-FileCopyrightText = "(c) 1999-2005 Justin Gottschlich <justin@nodeka.com>"
+SPDX-License-Identifier = "LGPL-2.1-or-later"
 
 [[annotations]]
 path = "src/empirical/ContiguousStream.hpp"

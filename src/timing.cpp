@@ -11,8 +11,9 @@
 
 #if PEPPER_TIMING_ENABLED
 
-#include "print.h"
-#include "tree/tree.h"
+#include "core/tree.h"
+
+#include <cassert>
 #include <iomanip>
 
 using namespace Timing;
@@ -20,9 +21,16 @@ using namespace Timing;
 namespace Timing {
 namespace detail {
 
-using Duration_tree = tree<std::pair<Task, double>>;
+using Duration_tree = core::tree<std::pair<Task, double>>;
 Duration_tree durations;
 bool initialised {false};
+
+// Helper function to sort durations in the tree
+bool descending_by_duration(const std::pair<Task, double>& left,
+                            const std::pair<Task, double>& right)
+{
+  return left.second >= right.second;
+}
 
 std::string to_string(Task t)
 {
@@ -102,6 +110,53 @@ std::string to_string(Task t)
   return "Unknown";
 }
 
+// Helper function to determine the maximum width needed to print a column
+// of all duration labels
+int max_label_column_width(Duration_tree::const_iterator& tree)
+{
+  int w {0};
+  for (Duration_tree::const_iterator i = tree.begin(); i != tree.end(); ++i) {
+    w = std::max(w, static_cast<int>(to_string(i->first).size() + i.level()));
+    w = std::max(w, max_label_column_width(i));
+  }
+  return w;
+}
+
+// Helper function to print all durations in (human-readable) CSV format
+void print_duration(std::ostream& out, int label_column_width, double total,
+                    Duration_tree::const_iterator& tree)
+{
+   // a tree iterator can check itself for its end
+   for (Duration_tree::const_iterator i = tree.begin();
+        i != tree.end(); ++i)
+   {
+    std::string label;
+    // add label indentation denoting the nesting level
+    for (size_t j {1}; j < i.level(); ++j)
+      label += " ";
+    // add separator and print
+    label += to_string(i->first) + ",";
+    out << std::left << std::setw(label_column_width) << label << " ";
+    // print duration
+    out << std::setprecision(3) << std::scientific
+        << i->second << std::setw(4) << "," << " ";
+    // print relative duration as a percentage of the total
+    out << std::fixed << std::setprecision(2) << std::setw(18) << std::internal
+        << i->second / total * 100 << ", ";
+    // print this task's and parent task's IDs
+    out << std::setw(7) << std::right << static_cast<int>(i->first) << ", ";
+    if (i == detail::durations.begin()) {
+      out << std::setw(9) << std::right << static_cast<int>(i->first) << '\n';
+    }
+    else {
+      out << std::setw(9) << std::right
+          << static_cast<int>(i.out()->first) << '\n';
+    }
+
+    print_duration(out, label_column_width, total, i);
+   }
+}
+
 }; // namespace detail
 }; // namespace Timing
 
@@ -110,7 +165,7 @@ using namespace Timing::detail;
 void Timing::initialise()
 {
   // insert root node
-  durations.insert(durations.begin(), std::make_pair(Task::Pepper, 0.0));
+  durations.insert(std::make_pair(Task::Pepper, 0.0));
   initialised = true;
 }
 
@@ -135,14 +190,16 @@ void Timing::register_duration(const std::vector<Task>& labels, double duration)
                                  });
     // the (new) child is the parent for the next iteration
     if (child_it == parent.end()) {
-      parent = durations.append_child(parent, std::make_pair(label, 0.0));
+      parent =
+          parent.insert(std::make_pair(label, 0.0), descending_by_duration);
     }
     else {
       parent = child_it;
     }
   }
-  // insert duration in leaf node
+  // Update duration in leaf node and reinsert it to make sure its sorted right.
   parent->second = duration;
+  parent.out().reinsert(parent, descending_by_duration);
 }
 
 void Timing::print_durations(std::ostream& out)
@@ -150,15 +207,8 @@ void Timing::print_durations(std::ostream& out)
   if (!initialised)
     return;
   // determine maximum label column width
-  int label_column_width {0};
-  for (auto it = detail::durations.begin(); it != detail::durations.end();
-       it++) {
-    int width {static_cast<int>(to_string(it->first).size() +
-                                detail::Duration_tree::depth(it))};
-    label_column_width = std::max(label_column_width, width);
-  }
-  // add one for the seperator (",")
-  label_column_width += 1;
+  int label_column_width {max_label_column_width(
+      static_cast<Duration_tree::const_iterator>(detail::durations))};
 
   // print header
   out << std::left << std::setw(label_column_width) << "Task,"
@@ -171,39 +221,9 @@ void Timing::print_durations(std::ostream& out)
   // determine total duration
   const auto total = it->second;
 
-  // sort entire tree by duration
-  detail::durations.sort(
-      it.begin(), it.end(),
-      [](const auto& left, const auto& right) {
-        return left.second >= right.second;
-      },
-      true);
-
   // now print all durations, iterating through the tree
-  for (; it != detail::durations.end(); it++) {
-    std::string label;
-    // add label indentation denoting the nesting level
-    for (int i {0}; i < detail::Duration_tree::depth(it); ++i)
-      label += " ";
-    // add separator and print
-    label += to_string(it->first) + ",";
-    out << std::left << std::setw(label_column_width) << label << " ";
-    // print duration
-    out << std::setprecision(3) << std::scientific
-        << it->second << std::setw(4) << "," << " ";
-    // print relative duration as a percentage of the total
-    out << std::fixed << std::setprecision(2) << std::setw(18) << std::internal
-        << it->second / total * 100 << ", ";
-    // print this task's and parent task's IDs
-    out << std::setw(7) << std::right << static_cast<int>(it->first) << ", ";
-    if (it == detail::durations.begin()) {
-      out << std::setw(9) << std::right << static_cast<int>(it->first) << '\n';
-    }
-    else {
-      out << std::setw(9) << std::right
-          << static_cast<int>(detail::Duration_tree::parent(it)->first) << '\n';
-    }
-  }
+  print_duration(out, label_column_width, total,
+                 static_cast<Duration_tree::const_iterator>(detail::durations));
 }
 
 #endif
