@@ -165,7 +165,7 @@ set(PEPPER_LIB_SOURCES
   t_channel_kernel.h
   timing.cpp
   timing.h
-  tree/tree.h
+  core/tree.h
   unweight_kernel.h
   unweighter.cpp
   unweighter.h

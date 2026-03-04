@@ -189,7 +189,7 @@ the contributors to those projects.
 - [zstr - A C++ ZLib wrapper](https://github.com/mateidavid/zstr)
 - [Bitmask](https://github.com/oliora/bitmask)
 - [Boost Histogram](https://www.boost.org/doc/libs/1_83_0/libs/histogram/doc/html/index.html)
-- [tree.hh - STL-like templated tree class](https://github.com/kpeeters/tree.hh/)
+- [core::tree - STL-like templated tree container class](https://archive.gamedev.net/archive/reference/programming/features/coretree1/default.html)
 - [doctest.h - the lightest feature-rich C++ single-header testing framework for unit tests and TDD](https://github.com/doctest)
 - [cereal - A C++11 library for serialization](https://github.com/USCiLab/cereal)
 - The `ContiguousStream` class of the
