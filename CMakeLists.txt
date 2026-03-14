@@ -11,7 +11,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-cmake_minimum_required(VERSION 3.22)
+cmake_minimum_required(VERSION 3.23)
 project(Pepper
   VERSION 1.11.0
   DESCRIPTION "efficiently generate simulated parton-level events"

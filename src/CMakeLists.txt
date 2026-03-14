@@ -38,11 +38,6 @@ if (PEPPER_CLANG_TIDY_ENABLED)
 endif()
 
 set(PEPPER_LIB_SOURCES
-  ../include/pepper/pepper.h
-  ../include/pepper/python_interface.h
-  ../include/pepper/policies.h
-  ../include/pepper/process.h
-  ../include/pepper/vec4.h
   pepper.cpp
   python_interface.cpp
   argument_parser.cpp
@@ -179,6 +174,15 @@ set(PEPPER_LIB_SOURCES
   weyl.h
 )
 
+set(PEPPER_LIB_PUBLIC_HEADERS
+  ${PROJECT_SOURCE_DIR}/include/pepper/pepper.h
+  ${PROJECT_SOURCE_DIR}/include/pepper/python_interface.h
+  ${PROJECT_SOURCE_DIR}/include/pepper/policies.h
+  ${PROJECT_SOURCE_DIR}/include/pepper/process.h
+  ${PROJECT_SOURCE_DIR}/include/pepper/vec4.h
+  ${PROJECT_SOURCE_DIR}/include/pepper/initialization_settings.h
+)
+
 if (HepMC3_FOUND)
   set(PEPPER_LIB_SOURCES ${PEPPER_LIB_SOURCES}
     hepmc3_writer.h
@@ -194,13 +198,27 @@ if (HDF5_FOUND)
     hdf5_writer.h
     hdf5_phase_space_reader.cpp
     hdf5_phase_space_reader.h
-    ../include/pepper/lheh5/utils.h
-    ../include/pepper/lheh5/reader.h
-    ../include/pepper/lheh5/writer.h
+  )
+  set(PEPPER_LIB_PUBLIC_HEADERS ${PEPPER_LIB_PUBLIC_HEADERS}
+    ${PROJECT_SOURCE_DIR}/include/pepper/lheh5/labels.h
+    ${PROJECT_SOURCE_DIR}/include/pepper/lheh5/utils.h
+    ${PROJECT_SOURCE_DIR}/include/pepper/lheh5/reader.h
+    ${PROJECT_SOURCE_DIR}/include/pepper/lheh5/writer.h
   )
 endif()
 
-add_library(pepperlib ${PEPPER_LIB_SOURCES})
+add_library(pepperlib)
+
+target_sources(pepperlib
+  PRIVATE
+    ${PEPPER_LIB_SOURCES}
+  PUBLIC
+    FILE_SET HEADERS
+    BASE_DIRS
+      "${PROJECT_SOURCE_DIR}/include"
+    FILES
+      ${PEPPER_LIB_PUBLIC_HEADERS}
+)
 
 target_link_libraries(pepperlib PRIVATE argparse)
 target_link_libraries(pepperlib PRIVATE rapidfuzz::rapidfuzz)
@@ -267,7 +285,8 @@ set_target_properties(pepper PROPERTIES ${PEPPER_COMMON_TARGET_PROPERTIES})
 install(TARGETS pepper DESTINATION bin)
 install(TARGETS pepperlib EXPORT PepperTargets
   LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-  INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+  INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+  FILE_SET HEADERS)
 
 if (HDF5_FOUND)
   install(TARGETS lheh5_labels EXPORT PepperTargets

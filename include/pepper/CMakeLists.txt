@@ -6,23 +6,6 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-install(FILES
-  pepper.h
-  policies.h
-  process.h
-  vec4.h
-  initialization_settings.h
-  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/pepper)
-
-if (HDF5_FOUND)
-  install(FILES
-    lheh5/labels.h
-    lheh5/utils.h
-    lheh5/reader.h
-    lheh5/writer.h
-    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/pepper/lheh5)
-endif()
-
 configure_file (
   "${PROJECT_SOURCE_DIR}/config.h.in"
   "${PROJECT_BINARY_DIR}/include/pepper/config.h"
