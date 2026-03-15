@@ -7,7 +7,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # define pepper binary and runcards paths
-pepper=@PROJECT_BINARY_DIR@/src/pepper
+pepper=@PROJECT_BINARY_DIR@/pepper
 runcard=@PROJECT_SOURCE_DIR@/tests/system_tests/$1/pepper.ini
 args=$4
 

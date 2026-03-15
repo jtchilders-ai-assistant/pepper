@@ -11,7 +11,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-cmake_minimum_required(VERSION 3.22)
+cmake_minimum_required(VERSION 3.23)
 project(Pepper
   VERSION 1.11.0
   DESCRIPTION "efficiently generate simulated parton-level events"
@@ -131,6 +131,9 @@ include(CMake/EnableCppCheck.cmake)
 include(CMake/EnableCppTidy.cmake)
 include(CMake/EnableLHAPDF.cmake)
 
+# Do compiler feature checks
+include(CMake/CheckWorkingStdInfinity.cmake)
+
 include_directories(.)
 include_directories(BEFORE SYSTEM src/boost)
 
@@ -168,9 +171,71 @@ install(
   DESTINATION "${PEPPER_INSTALL_DATADIR}/"
   )
 
+# Add targets
+add_executable(pepper)
+add_library(pepperlib)
+if (HDF5_FOUND)
+  add_library(lheh5_labels)
+endif()
+target_compile_features(pepper PRIVATE cxx_std_17)
+target_compile_features(pepperlib PUBLIC cxx_std_17)
+if (HDF5_FOUND)
+  target_compile_features(lheh5_labels PUBLIC cxx_std_17)
+endif()
+set(PEPPER_COMMON_TARGET_PROPERTIES CXX_EXTENSIONS OFF)
+if (PEPPER_CLANG_TIDY_ENABLED)
+  set(PEPPER_COMMON_TARGET_PROPERTIES ${PEPPER_COMMON_TARGET_PROPERTIES}
+    CXX_CLANG_TIDY "${CLANG_TIDY_COMMAND}")
+endif()
+set_target_properties(pepperlib PROPERTIES
+  OUTPUT_NAME pepper
+  ${PEPPER_COMMON_TARGET_PROPERTIES})
+set_target_properties(pepper PROPERTIES ${PEPPER_COMMON_TARGET_PROPERTIES})
+if (HDF5_FOUND)
+  set_target_properties(lheh5_labels PROPERTIES ${PEPPER_COMMON_TARGET_PROPERTIES})
+endif()
+
+# Link dependencies
+target_link_libraries(pepperlib PRIVATE argparse)
+target_link_libraries(pepperlib PRIVATE rapidfuzz::rapidfuzz)
+if (pybind11_FOUND)
+  target_link_libraries(pepperlib PRIVATE pybind11::pybind11 Python3::Python)
+endif()
+if (HepMC3_FOUND)
+  target_link_libraries(pepperlib PRIVATE ${HEPMC3_LIBRARIES})
+  # `zstr` is a header-only library. By adding it only
+  # to the build interface, we can avoid to expose it to consumers of pepperlib,
+  # and thus do not need to install it. A consequence is that we need
+  # to explicitly link to `zlib` to make sure that consumers link against it.
+  target_link_libraries(pepperlib PRIVATE
+    $<BUILD_INTERFACE:zstr::zstr> ZLIB::ZLIB)
+endif()
+target_link_libraries(pepperlib PRIVATE Kokkos::kokkos)
+if (HDF5_FOUND)
+  target_link_libraries(pepperlib PRIVATE lheh5_labels)
+  # HighFive is a header-only library. By adding it only
+  # to the build interface, we can avoid to expose it to consumers of pepperlib,
+  # and thus do not need to install it. A consequence is that we need
+  # to explicitly link to HDF5 to make sure that consumers link against it.
+  target_link_libraries(pepperlib PRIVATE
+    $<BUILD_INTERFACE:HighFive::HighFive> HDF5::HDF5)
+endif()
+if (MPI_FOUND)
+  target_link_libraries(pepper MPI::MPI_CXX)
+  target_link_libraries(pepperlib PRIVATE MPI::MPI_CXX)
+endif()
+if (LHAPDF_FOUND)
+  target_link_libraries(pepper LHAPDF::lhapdf)
+  target_link_libraries(pepperlib PRIVATE LHAPDF::lhapdf)
+endif()
+target_link_libraries(pepper Kokkos::kokkos)
+if (Filesystem_FOUND)
+  target_link_libraries(pepper std::filesystem)
+endif()
+target_link_libraries(pepper pepperlib)
+
 # configure public API
 add_subdirectory(include/pepper)
-include_directories(include)
 include_directories("${PROJECT_BINARY_DIR}/include")
 
 add_subdirectory(src)
@@ -186,6 +251,19 @@ endif()
 
 if((CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME) AND BUILD_TESTING)
   add_subdirectory(tests)
+endif()
+
+# Install targets
+install(TARGETS pepper DESTINATION bin)
+install(TARGETS pepperlib EXPORT PepperTargets
+  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+  FILE_SET HEADERS)
+if (HDF5_FOUND)
+  install(TARGETS lheh5_labels EXPORT PepperTargets
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+    FILE_SET HEADERS)
 endif()
 
 # Export Pepper targets, such that they can be made available to third-party

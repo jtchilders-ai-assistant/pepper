@@ -10,39 +10,9 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-include(CheckCXXSourceRuns)
-
-check_cxx_source_runs([[
-  #include <cmath>
-  #include <limits>
-  int main() {
-    if (!std::numeric_limits<double>::has_infinity)
-      return 1;
-    double inf = std::numeric_limits<double>::infinity();
-    return std::isinf(inf) ? 0 : 1;
-  }
-]] HAVE_WORKING_STD_INFINITY)
-
-set(PEPPER_COMMON_TARGET_COMPILE_FEATURES
-  cxx_std_17
-)
-
-set(PEPPER_COMMON_TARGET_PROPERTIES
-  CXX_EXTENSIONS OFF
-)
-
-if (PEPPER_CLANG_TIDY_ENABLED)
-  set(PEPPER_COMMON_TARGET_PROPERTIES ${PEPPER_COMMON_TARGET_PROPERTIES}
-    CXX_CLANG_TIDY "${CLANG_TIDY_COMMAND}"
-  )
-endif()
+target_sources(pepper PRIVATE main.cpp)
 
 set(PEPPER_LIB_SOURCES
-  ../include/pepper/pepper.h
-  ../include/pepper/python_interface.h
-  ../include/pepper/policies.h
-  ../include/pepper/process.h
-  ../include/pepper/vec4.h
   pepper.cpp
   python_interface.cpp
   argument_parser.cpp
@@ -194,83 +164,16 @@ if (HDF5_FOUND)
     hdf5_writer.h
     hdf5_phase_space_reader.cpp
     hdf5_phase_space_reader.h
-    ../include/pepper/lheh5/utils.h
-    ../include/pepper/lheh5/reader.h
-    ../include/pepper/lheh5/writer.h
   )
 endif()
 
-add_library(pepperlib ${PEPPER_LIB_SOURCES})
-
-target_link_libraries(pepperlib PRIVATE argparse)
-target_link_libraries(pepperlib PRIVATE rapidfuzz::rapidfuzz)
-
-if (pybind11_FOUND)
-  target_link_libraries(pepperlib PRIVATE pybind11::pybind11 Python3::Python)
-endif()
-
-if (HepMC3_FOUND)
-  target_link_libraries(pepperlib PRIVATE ${HEPMC3_LIBRARIES})
-  # `zstr` is a header-only library. By adding it only
-  # to the build interface, we can avoid to expose it to consumers of pepperlib,
-  # and thus do not need to install it. A consequence is that we need
-  # to explicitly link to `zlib` to make sure that consumers link against it.
-  target_link_libraries(pepperlib PRIVATE
-    $<BUILD_INTERFACE:zstr::zstr> ZLIB::ZLIB)
-endif()
-
-target_compile_features(pepperlib PUBLIC ${PEPPER_COMMON_TARGET_COMPILE_FEATURES})
-set_target_properties(pepperlib PROPERTIES
-  OUTPUT_NAME pepper
-  ${PEPPER_COMMON_TARGET_PROPERTIES}
-)
+target_sources(pepperlib PRIVATE ${PEPPER_LIB_SOURCES})
 
 # Cereal is a header-only library. By adding it only to the build interface,
 # we can avoid to expose it to consumers of pepperlib.
 target_include_directories(pepperlib PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/cereal>)
 
-add_executable(pepper main.cpp)
-
-target_link_libraries(pepper pepperlib)
-target_link_libraries(pepper Kokkos::kokkos)
-target_link_libraries(pepperlib PRIVATE Kokkos::kokkos)
-
-if (Filesystem_FOUND)
-  target_link_libraries(pepper std::filesystem)
-endif()
-
 if (HDF5_FOUND)
-  add_library(lheh5_labels STATIC ../include/pepper/lheh5/labels.h lheh5_labels.cpp)
-  target_link_libraries(pepperlib PRIVATE lheh5_labels)
-  # HighFive is a header-only library. By adding it only
-  # to the build interface, we can avoid to expose it to consumers of pepperlib,
-  # and thus do not need to install it. A consequence is that we need
-  # to explicitly link to HDF5 to make sure that consumers link against it.
-  target_link_libraries(pepperlib PRIVATE
-    $<BUILD_INTERFACE:HighFive::HighFive> HDF5::HDF5)
-endif()
-
-if (MPI_FOUND)
-  target_link_libraries(pepper MPI::MPI_CXX)
-  target_link_libraries(pepperlib PRIVATE MPI::MPI_CXX)
-endif()
-
-if (LHAPDF_FOUND)
-  target_link_libraries(pepper LHAPDF::lhapdf)
-  target_link_libraries(pepperlib PRIVATE LHAPDF::lhapdf)
-endif()
-
-target_compile_features(pepper PRIVATE ${PEPPER_COMMON_TARGET_COMPILE_FEATURES})
-set_target_properties(pepper PROPERTIES ${PEPPER_COMMON_TARGET_PROPERTIES})
-
-install(TARGETS pepper DESTINATION bin)
-install(TARGETS pepperlib EXPORT PepperTargets
-  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-  INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-
-if (HDF5_FOUND)
-  install(TARGETS lheh5_labels EXPORT PepperTargets
-    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-    INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+  target_sources(lheh5_labels PRIVATE lheh5_labels.cpp)
 endif()
