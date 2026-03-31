@@ -16,7 +16,9 @@ FetchContent_Declare(
   URL https://github.com/p-ranav/argparse/archive/refs/tags/v3.2.tar.gz
   URL_HASH MD5=9a536026d9d565d362e57c7dd7224a4c
   SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/argparse-3.2"
-  PATCH_COMMAND patch -p1 < "${CMAKE_CURRENT_SOURCE_DIR}/CMake/ArgParse-cpack-inclusion.patch"
+  PATCH_COMMAND
+    patch -p1 < "${CMAKE_CURRENT_SOURCE_DIR}/CMake/ArgParse-cpack-inclusion.patch"
+    && patch -p1 < "${CMAKE_CURRENT_SOURCE_DIR}/CMake/ArgParse-zero-args-when-using-choices.patch"
   )
 FetchContent_MakeAvailable(argparse)
 if(POLICY CMP0135)
