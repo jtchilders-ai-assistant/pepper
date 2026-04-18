@@ -298,6 +298,11 @@ For more details,
 see [Configuring Kokkos](../guides/kokkos.md).
 ```
 
+```{note}
+If you need to build Pepper on a system without internet access,
+see [Configuring Pepper without internet connectivity](../guides/offline_installation.md).
+```
+
 You should now be able to run Pepper, and e.g. display its help using
 
 ```bash

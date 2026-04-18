@@ -22,6 +22,7 @@ parts:
     chapters:
       - file: guides/processes
       - file: guides/kokkos
+      - file: guides/offline_installation
       - file: guides/using_cuda
       - file: guides/phasespace_optimisation
       - file: guides/reusing_cached_results
