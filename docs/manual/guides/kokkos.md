@@ -26,6 +26,9 @@ for an existing Kokkos installation.
 If Pepper does not find an existing Kokkos installation,
 it will automatically download, build, and install it for you,
 as an embedded dependency.
+On systems without internet access, this automatic download will fail;
+see [Configuring Pepper without internet connectivity](offline_installation.md)
+for how to handle this.
 
 You can set the CMake variable `CMAKE_DISABLE_FIND_PACKAGE_Kokkos` to `TRUE`,
 to force Pepper to use an embedded Kokkos,
