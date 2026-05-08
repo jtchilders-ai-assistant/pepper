@@ -106,7 +106,7 @@ for AMD MI250 usage.
 ``` bash
 KOKKOS_OPTIONS="-DKokkos_ENABLE_HIP=On \
                 -DKokkos_ARCH_AMD_GFX90A=On \
-                -DCMAKE_CXX_COMPILER=$(which hpcc)"
+                -DCMAKE_CXX_COMPILER=$(which hipcc)"
 ```
 
 ## Third party libraries
