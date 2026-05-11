@@ -19,8 +19,6 @@
 
 #include "HepMC3/LHEF.h"
 
-#include "zstr.hpp"
-
 #include <array>
 
 class Lhef_writer : public Event_writer {

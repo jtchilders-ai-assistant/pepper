@@ -19,7 +19,9 @@
 #include "process.h"
 #include "utilities.h"
 
+#include "zstr.hpp"
 #include "HepMC3/LHEFAttributes.h"
+
 #include <random>
 
 enum class Lhef_particle_status {
