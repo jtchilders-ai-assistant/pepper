@@ -36,6 +36,10 @@ namespace Pepper {
 struct Vec4;
 }
 
+namespace HighFive {
+class File;
+}
+
 struct MC_batch_generation_data;
 struct Settings;
 
@@ -105,6 +109,18 @@ public:
   void initialise_io_for_batch_generation();
   void finalise_io_for_batch_generation(MC_batch_generation_data);
 
+  /** \brief Fill an externally-owned HDF5 file with LHEH5 events.
+   *
+   *  Performs lazy optimisation (event generation and, unless disabled,
+   *  unweighting), then generates events into a transient Hdf5_writer that
+   *  targets @p file until @p n_events unweighted events have been written or
+   *  generation is otherwise interrupted. The RNG state is preserved across
+   *  successive calls, so each call produces a fresh batch of events.
+   *
+   *  @return the number of unweighted events actually written.
+   */
+  size_t fill_lheh5_buffer(HighFive::File& file, size_t n_events);
+
 private:
   // initialisation helpers
   void initialise_event_output(const Settings&);
@@ -127,6 +143,7 @@ private:
                              const Progress::Event_generation_observer&) const;
   void reset_diagnostics() const;
 
+  Settings* settings {nullptr};
   MC_targets mc_targets;
   Process proc;
   Event_reader event_reader;

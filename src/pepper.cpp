@@ -91,6 +91,10 @@ struct Pepper::Process::Impl {
     Helicity helicity {hel == '+' ? Helicity::plus : Helicity::minus};
     return gen->external_state(ptcl_idx, helicity);
   }
+  std::size_t fill_lheh5_buffer(HighFive::File& file, std::size_t n_events)
+  {
+    return gen->fill_lheh5_buffer(file, n_events);
+  }
   Settings settings;
   std::unique_ptr<Generator> gen;
 };
@@ -139,6 +143,12 @@ void Pepper::Process::precalculate_all_external_states(
 Pepper::CVec4 Pepper::Process::external_state(int ptcl_idx, char hel)
 {
   return pimpl->external_state(ptcl_idx, hel);
+}
+
+std::size_t Pepper::Process::fill_lheh5_buffer(HighFive::File& file,
+                                               std::size_t n_events)
+{
+  return pimpl->fill_lheh5_buffer(file, n_events);
 }
 
 Pepper::Initialization_settings::Initialization_settings(int& argc, char** argv)

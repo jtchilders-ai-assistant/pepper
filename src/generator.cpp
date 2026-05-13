@@ -22,6 +22,11 @@
 #include "shuffle_z_direction.h"
 #include "signal_checker.h"
 #include "timing.h"
+
+#if HDF5_FOUND
+#include "hdf5_writer.h"
+#include <highfive/H5File.hpp>
+#endif
 #include <fstream>
 #include <iomanip>
 
@@ -29,7 +34,8 @@ using Pepper::Helicity_treatment;
 using Pepper::Process_treatment;
 
 Generator::Generator(Settings& s)
-    : mc_targets {s.mc_targets},
+    : settings {&s},
+      mc_targets {s.mc_targets},
       proc {s},
       event_reader {s.event_input_path},
       rng {s},
@@ -669,6 +675,61 @@ void Generator::finalise_io_for_batch_generation(MC_batch_generation_data batch_
 {
   if (event_writer)
     event_writer->finalise(batch_gen_data.result);
+}
+
+size_t Generator::fill_lheh5_buffer(HighFive::File& file, size_t n_events)
+{
+#if HDF5_FOUND
+  Kokkos::Profiling::pushRegion(__func__);
+
+  // Lazy warmup. Each helper is idempotent: it bails out immediately if its
+  // optimisation phase has already run, so subsequent calls do no extra work.
+  optimise_event_generation();
+  if (!settings->unweighting_disabled)
+    setup_and_optimise_event_unweighting();
+
+  // Install a transient Hdf5_writer targeting the caller-owned file. Its
+  // destructor flushes any remaining cached events when we tear it down.
+  auto previous_writer = std::move(event_writer);
+  event_writer = std::make_unique<Hdf5_writer>(file, *settings);
+
+  // Override targets for this fill: ask for n_events unweighted events.
+  const MC_targets saved_targets = mc_targets;
+  MC_targets buffer_targets;
+  buffer_targets.n_min_nonzero = static_cast<long>(n_events);
+  mc_targets = buffer_targets;
+  ensure_mc_targets_compatibility();
+
+  event_writer->initialise(proc, pdf_and_alpha_s);
+
+  // Batch loop. Deliberately does NOT reset the RNG: consecutive calls must
+  // produce fresh events, not duplicate the previous buffer.
+  Signal_checker signal_checker {
+      static_cast<size_t>(std::max(1, 100 / evt.h.batch_size))};
+  MC_batch_generation_data batch_gen_data {evt.h.batch_size, mc_targets};
+  for (; !signal_checker.check() && !batch_gen_data.done();
+       batch_gen_data.next()) {
+    generate_batch(batch_gen_data);
+    if (batch_gen_data.event_input_depleted)
+      break;
+  }
+
+  event_writer->finalise(batch_gen_data.result);
+
+  // Destroy the transient writer to flush its cache, then restore state.
+  event_writer.reset();
+  event_writer = std::move(previous_writer);
+  mc_targets = saved_targets;
+
+  Kokkos::Profiling::popRegion();
+  return static_cast<size_t>(batch_gen_data.result.n_nonzero);
+#else
+  (void)file;
+  (void)n_events;
+  throw std::runtime_error(
+      "Pepper was built without HDF5 support, so fill_lheh5_buffer is "
+      "unavailable. Reconfigure with HDF5 enabled to use this API.");
+#endif
 }
 
 MC_result Generator::generate_batches()
