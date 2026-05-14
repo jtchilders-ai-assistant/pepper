@@ -90,8 +90,6 @@ public:
 
   CVec4 external_state(int ptcl_idx, char hel);
 
-  void set_fixed_current(int ptcl_idx, Pepper::CVec4);
-
   /** \brief Generate events into a caller-owned HDF5 file.
    *
    *  Fills @p file with up to @p n_events events in the LHEH5 format. The
