@@ -71,6 +71,8 @@ public:
   // NOLINTNEXTLINE(cppcoreguidelines-avoid-c-arrays)
   std::vector<std::string> parse_known_args(int argc, const char* const argv[])
   {
+    if (argc == 0)
+      return {};
     return parser.parse_known_args(argc, argv);
   }
 
