@@ -42,6 +42,8 @@ public:
   void set_pt_min(double);
   void set_e_cms(double);
   void set_y_max(double);
+  void set_ll_m2_min(double);
+  void set_ll_m2_max(double);
 
 private:
   int& argc();
