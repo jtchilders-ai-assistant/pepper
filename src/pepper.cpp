@@ -260,6 +260,16 @@ void Pepper::initialize(Initialization_settings& init_settings)
   if (Mpi::is_main_rank())
     Msg::print_banner();
 
+  if (Mpi::is_main_rank() && Msg::verbosity >= Msg::Verbosity::info) {
+    STATUS("Prepare parallel execution ...");
+    Mpi::print_configuration(std::cerr);
+    Pepper_kokkos::print_configuration(std::cerr);
+    if (Kokkos::device_id() != -1)
+      INFO("Kokkos device: #", Kokkos::device_id());
+    VERBOSE("Done");
+    VERBOSE("");
+  }
+
   if (Mpi::is_main_rank()) {
     Citations::register_citation("Pepper v" PROJECT_VERSION,
                                  PEPPER_INSPIRE_TEXKEY);
