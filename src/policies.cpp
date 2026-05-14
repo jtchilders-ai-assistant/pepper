@@ -37,3 +37,21 @@ std::string to_string(Process_treatment t)
   assert(false);
   return "Unknown";
 }
+
+std::string to_string(Verbosity v)
+{
+  switch (v) {
+  case Verbosity::error:
+    return "error";
+  case Verbosity::warn:
+    return "warn";
+  case Verbosity::info:
+    return "info";
+  case Verbosity::verbose:
+    return "verbose";
+  case Verbosity::debug:
+    return "debug";
+  }
+  assert(false);
+  return "Unknown";
+}

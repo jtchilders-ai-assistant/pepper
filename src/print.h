@@ -12,6 +12,7 @@
 #define PEPPER_PRINT_H
 
 #include "pepper/config.h"
+#include "pepper/policies.h"
 
 #include "mpi.h"
 #include <chrono>
@@ -24,13 +25,9 @@ struct Settings;
 
 namespace Msg {
 
-enum class Verbosity {
-  error,   // errors only
-  warn,    // additionally, warnings
-  info,    // additionally, some useful status updates and final run stats
-  verbose, // additionally, lots of only occasionally relevant information
-  debug    // additionally, information only relevant for debugging
-};
+// Reuse the public verbosity enum so the API and the internal messaging
+// machinery share a single definition (no translation, no risk of drift).
+using Verbosity = Pepper::Verbosity;
 Verbosity to_verbosity(const std::string&);
 std::string to_string(Verbosity);
 

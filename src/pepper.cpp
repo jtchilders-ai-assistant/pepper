@@ -46,6 +46,7 @@ struct Pepper::Initialization_settings::Impl {
   double y_max {6.0};
   double ll_m2_min {0.0};
   double ll_m2_max {std::numeric_limits<double>::infinity()};
+  Pepper::Verbosity verbosity {Pepper::Verbosity::warn};
 };
 
 struct Pepper::Process::Impl {
@@ -208,6 +209,11 @@ void Pepper::Initialization_settings::set_ll_m2_max(double m2)
   pimpl->ll_m2_max = m2;
 }
 
+void Pepper::Initialization_settings::set_verbosity(Pepper::Verbosity v)
+{
+  pimpl->verbosity = v;
+}
+
 void Pepper::initialize(int& argc, char** argv)
 {
   Initialization_settings init_settings {argc, argv};
@@ -226,7 +232,7 @@ void Pepper::initialize(Initialization_settings& init_settings)
 
   s.process_specs = {"g g -> g g"};
   s.e_cms = init_settings.pimpl->e_cms;
-  s.msg_verbosity = Msg::Verbosity::warn;
+  s.msg_verbosity = init_settings.pimpl->verbosity;
   s.helicity_settings.treatment = Helicity_treatment::summed;
   s.batch_size = 1;
   s.mc_targets.n_min_batches = 1;
