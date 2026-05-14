@@ -171,7 +171,8 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
   // 4. Update documentation (manpages, manual, ...)
 
   if (Mpi::is_main_rank()) {
-    const std::string program_name {fs::path(argv[0]).filename()};
+    const std::string program_name {argc == 0 ? "pepperlib"
+                                              : fs::path(argv[0]).filename()};
     Argument_parser parser(program_name, argprefix);
     parser.set_exit_handler([] { Mpi::exit_with_success(); });
 
