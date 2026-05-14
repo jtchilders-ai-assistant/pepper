@@ -22,6 +22,12 @@
 #include <cassert>
 #include <random>
 
+// Wrap all helpers (and the kernel itself) in a sibling namespace so that
+// short names like SqLam, SChannelMomenta, PeakedDist, etc., do not clash
+// with identically-named free functions in host applications such as Sherpa,
+// where the linker would otherwise be free to pick either definition.
+namespace Pepper_t_channel {
+
 KOKKOS_INLINE_FUNCTION
 double save_pow(double base, double power)
 {
@@ -292,5 +298,6 @@ KOKKOS_INLINE_FUNCTION void t_channel_fill_p_and_do_first_ps_w_update_kernel(
   evt.ps_w(ii) *= weight;
 }
 
+} // namespace Pepper_t_channel
 
 #endif

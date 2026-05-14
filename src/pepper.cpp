@@ -44,6 +44,9 @@ struct Pepper::Initialization_settings::Impl {
   double pt_min {20.0};
   double e_cms {13600.0};
   double y_max {6.0};
+  double ll_m2_min {0.0};
+  double ll_m2_max {std::numeric_limits<double>::infinity()};
+  Pepper::Verbosity verbosity {Pepper::Verbosity::warn};
 };
 
 struct Pepper::Process::Impl {
@@ -90,6 +93,10 @@ struct Pepper::Process::Impl {
   {
     Helicity helicity {hel == '+' ? Helicity::plus : Helicity::minus};
     return gen->external_state(ptcl_idx, helicity);
+  }
+  std::size_t fill_lheh5_buffer(HighFive::File& file, std::size_t n_events)
+  {
+    return gen->fill_lheh5_buffer(file, n_events);
   }
   Settings settings;
   std::unique_ptr<Generator> gen;
@@ -141,6 +148,12 @@ Pepper::CVec4 Pepper::Process::external_state(int ptcl_idx, char hel)
   return pimpl->external_state(ptcl_idx, hel);
 }
 
+std::size_t Pepper::Process::fill_lheh5_buffer(HighFive::File& file,
+                                               std::size_t n_events)
+{
+  return pimpl->fill_lheh5_buffer(file, n_events);
+}
+
 Pepper::Initialization_settings::Initialization_settings(int& argc, char** argv)
     : pimpl {std::make_unique<Impl>(argc, argv)}
 {
@@ -186,6 +199,21 @@ void Pepper::Initialization_settings::set_y_max(double y)
   pimpl->y_max = y;
 }
 
+void Pepper::Initialization_settings::set_ll_m2_min(double m2)
+{
+  pimpl->ll_m2_min = m2;
+}
+
+void Pepper::Initialization_settings::set_ll_m2_max(double m2)
+{
+  pimpl->ll_m2_max = m2;
+}
+
+void Pepper::Initialization_settings::set_verbosity(Pepper::Verbosity v)
+{
+  pimpl->verbosity = v;
+}
+
 void Pepper::initialize(int& argc, char** argv)
 {
   Initialization_settings init_settings {argc, argv};
@@ -204,7 +232,7 @@ void Pepper::initialize(Initialization_settings& init_settings)
 
   s.process_specs = {"g g -> g g"};
   s.e_cms = init_settings.pimpl->e_cms;
-  s.msg_verbosity = Msg::Verbosity::warn;
+  s.msg_verbosity = init_settings.pimpl->verbosity;
   s.helicity_settings.treatment = Helicity_treatment::summed;
   s.batch_size = 1;
   s.mc_targets.n_min_batches = 1;
@@ -214,8 +242,8 @@ void Pepper::initialize(Initialization_settings& init_settings)
   s.cuts.pT_min = init_settings.pimpl->pt_min;
   s.cuts.e_cms = init_settings.pimpl->e_cms;
   s.cuts.y_max = init_settings.pimpl->y_max;
-  s.cuts.ll_m2_min = 0.0;
-  s.cuts.ll_m2_max = std::numeric_limits<double>::infinity();
+  s.cuts.ll_m2_min = init_settings.pimpl->ll_m2_min;
+  s.cuts.ll_m2_max = init_settings.pimpl->ll_m2_max;
   s.cuts.ll_pT_min = 0.0;
   s.fixed_alpha_s = 0.118;
 
@@ -231,6 +259,16 @@ void Pepper::initialize(Initialization_settings& init_settings)
 
   if (Mpi::is_main_rank())
     Msg::print_banner();
+
+  if (Mpi::is_main_rank() && Msg::verbosity >= Msg::Verbosity::info) {
+    STATUS("Prepare parallel execution ...");
+    Mpi::print_configuration(std::cerr);
+    Pepper_kokkos::print_configuration(std::cerr);
+    if (Kokkos::device_id() != -1)
+      INFO("Kokkos device: #", Kokkos::device_id());
+    VERBOSE("Done");
+    VERBOSE("");
+  }
 
   if (Mpi::is_main_rank()) {
     Citations::register_citation("Pepper v" PROJECT_VERSION,

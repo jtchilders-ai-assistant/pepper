@@ -28,6 +28,15 @@ std::string to_string(Helicity_treatment);
 enum class Process_treatment : std::uint8_t { sampled, summed, fixed };
 std::string to_string(Process_treatment);
 
+enum class Verbosity : std::uint8_t {
+  error,   // errors only
+  warn,    // additionally, warnings
+  info,    // additionally, some useful status updates and final run stats
+  verbose, // additionally, lots of only occasionally relevant information
+  debug    // additionally, information only relevant for debugging
+};
+std::string to_string(Verbosity);
+
 } // namespace Pepper
 
 #endif

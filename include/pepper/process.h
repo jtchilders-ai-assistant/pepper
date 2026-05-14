@@ -17,6 +17,13 @@
 #include <string>
 #include <vector>
 
+// Forward declaration: the LHEH5 buffer-fill API exchanges a HighFive::File
+// reference with the caller without exposing HighFive headers through this
+// public interface.
+namespace HighFive {
+class File;
+}
+
 namespace Pepper {
 
 /** \brief Collider process class.
@@ -83,7 +90,21 @@ public:
 
   CVec4 external_state(int ptcl_idx, char hel);
 
-  void set_fixed_current(int ptcl_idx, Pepper::CVec4);
+  /** \brief Generate events into a caller-owned HDF5 file.
+   *
+   *  Fills @p file with up to @p n_events events in the LHEH5 format. The
+   *  caller retains ownership of @p file (typically an in-memory file opened
+   *  through HDF5's core virtual file driver) and must keep it alive for the
+   *  duration of the call. Successive calls produce fresh events: the
+   *  underlying RNG state is preserved between invocations.
+   *
+   *  Optimisation phases (event-generation and unweighting) are performed
+   *  lazily on first use. Requires Pepper to be built with HDF5 support;
+   *  otherwise throws std::runtime_error.
+   *
+   *  @return the number of unweighted events actually written.
+   */
+  std::size_t fill_lheh5_buffer(HighFive::File& file, std::size_t n_events);
 
 private:
   struct Impl;

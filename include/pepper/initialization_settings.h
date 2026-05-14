@@ -10,6 +10,8 @@
 #ifndef PEPPER_INITIALIZATION_SETTINGS_H
 #define PEPPER_INITIALIZATION_SETTINGS_H
 
+#include <pepper/policies.h>
+
 #include <experimental/propagate_const>
 #include <memory>
 
@@ -42,6 +44,9 @@ public:
   void set_pt_min(double);
   void set_e_cms(double);
   void set_y_max(double);
+  void set_ll_m2_min(double);
+  void set_ll_m2_max(double);
+  void set_verbosity(Verbosity);
 
 private:
   int& argc();

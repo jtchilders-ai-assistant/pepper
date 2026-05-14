@@ -55,13 +55,31 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s)
   HighFive::FileAccessProps props;
   props.add(MPIOFileAccess {MPI_COMM_WORLD, MPI_INFO_NULL});
   props.add(MPIOCollectiveMetadata {});
-  file = std::make_unique<File>(filename, File::Overwrite, props);
+  owned_file = std::make_unique<File>(filename, File::Overwrite, props);
   transfer_props.add(UseCollectiveIO {});
 #else
   INFO("Events will be written in LHEH5 format to \"", filename, "\"");
-  file = std::make_unique<File>(path_with_rank_info(filename), File::Overwrite);
+  owned_file =
+      std::make_unique<File>(path_with_rank_info(filename), File::Overwrite);
 #endif
+  file = owned_file.get();
   timer.register_elapsed({Timing::Task::Hdf5_open});
+}
+
+Hdf5_writer::Hdf5_writer(HighFive::File& external_file, const Settings& s)
+    : batch_size {s.batch_size},
+      unweighting_disabled {s.unweighting_disabled},
+      zero_weight_event_output_enabled {s.zero_weight_event_output_enabled},
+      ptcl_output_enabled {s.particles_output_enabled},
+      leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
+      random_numbers_output_enabled {s.random_numbers_output_enabled},
+      hel_treatment {s.helicity_settings.treatment},
+      e_cms {s.e_cms},
+      ew_alpha {sm_properties::getInstance().halpha_em()},
+      file {&external_file}
+{
+  // Caller owns the file (e.g. an in-memory HDF5 core-driver file used as a
+  // ring buffer), so no transfer_props for collective MPI I/O are added here.
 }
 
 void Hdf5_writer::initialise(const Process& proc,
@@ -148,10 +166,14 @@ Hdf5_writer::~Hdf5_writer()
 
   // Explicitly delete the HDF5 file, such that we can measure the duration of
   // this operation. This can be significant, depending on the number of events
-  // in RAM and the filesystem.
-  timer.reset();
-  file.reset();
-  timer.register_elapsed({Task::Hdf5_close});
+  // in RAM and the filesystem. (Only applicable when we own the file; if it
+  // was provided externally, closing is the caller's responsibility.)
+  if (owned_file) {
+    timer.reset();
+    owned_file.reset();
+    file = nullptr;
+    timer.register_elapsed({Task::Hdf5_close});
+  }
 }
 
 #if MPI_FOUND && H5_HAVE_PARALLEL

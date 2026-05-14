@@ -22,6 +22,8 @@ Cuts::Cuts(const Cuts_settings& data)
 {
   h_data() = data;
   Kokkos::deep_copy(d_data, h_data);
+  VERBOSE("Invariant-mass cut for lepton pairs: ", data.ll_m2_min, " ≤ m^2 ≤ ",
+          data.ll_m2_max);
 }
 
 Cuts::~Cuts()
