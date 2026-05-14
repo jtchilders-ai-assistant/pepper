@@ -22,6 +22,7 @@
 #include "utilities.h"
 
 using namespace Pepper;
+using namespace Pepper_t_channel;
 
 T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   : Phase_space_generator {s.e_cms},
