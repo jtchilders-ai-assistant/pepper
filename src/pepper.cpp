@@ -52,6 +52,14 @@ struct Pepper::Initialization_settings::Impl {
 struct Pepper::Process::Impl {
   Impl(const Settings& s) : settings {s}
   {
+    STATUS("Initialise process ...");
+    if (s.process_specs.size() == 1) {
+      INFO("Process: \"", s.process_specs[0], "\" at √s = ", s.e_cms, " GeV");
+    }
+    else {
+      INFO("Processes: ", s.process_specs);
+      INFO("Centre-of-mass energy: √s = ", s.e_cms, " GeV");
+    }
     validate_and_sync_particle_properties_with_pdf_info(settings);
     sm_properties::getInstance().configure(settings);
     gen = std::make_unique<Generator>(settings);
