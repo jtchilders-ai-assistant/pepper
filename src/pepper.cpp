@@ -46,6 +46,8 @@ struct Pepper::Initialization_settings::Impl {
   double y_max {6.0};
   double ll_m2_min {0.0};
   double ll_m2_max {std::numeric_limits<double>::infinity()};
+  std::string pdfset;
+  int pdfmember {0};
   Pepper::Verbosity verbosity {Pepper::Verbosity::warn};
 };
 
@@ -217,6 +219,13 @@ void Pepper::Initialization_settings::set_ll_m2_max(double m2)
   pimpl->ll_m2_max = m2;
 }
 
+void Pepper::Initialization_settings::set_pdf(const std::string& set,
+                                              int member)
+{
+  pimpl->pdfset = set;
+  pimpl->pdfmember = member;
+}
+
 void Pepper::Initialization_settings::set_verbosity(Pepper::Verbosity v)
 {
   pimpl->verbosity = v;
@@ -260,6 +269,10 @@ void Pepper::initialize(Initialization_settings& init_settings)
   s.cuts.ll_m2_max = init_settings.pimpl->ll_m2_max;
   s.cuts.ll_pT_min = 0.0;
   s.fixed_alpha_s = 0.118;
+  if (!init_settings.pimpl->pdfset.empty()) {
+    s.pdfset = init_settings.pimpl->pdfset;
+    s.pdfmember = init_settings.pimpl->pdfmember;
+  }
 
   // read command line arguments (with "pepper" as a prefix, e.g.
   // "--pepper-help") and an input file if present

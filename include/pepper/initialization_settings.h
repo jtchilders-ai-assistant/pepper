@@ -14,6 +14,7 @@
 
 #include <experimental/propagate_const>
 #include <memory>
+#include <string>
 
 namespace Pepper {
 
@@ -46,6 +47,8 @@ public:
   void set_y_max(double);
   void set_ll_m2_min(double);
   void set_ll_m2_max(double);
+  void set_pdf(const std::string& set, int member = 0);
+
   void set_verbosity(Verbosity);
 
 private:
