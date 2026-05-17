@@ -130,7 +130,7 @@ void sm_properties::configure(const Settings& s)
     INFO("EW scheme: G_mu with complex mass scheme");
     INFO("Input parameters: Fermi constant G_F, V boson masses, "
          "and decay widths");
-    INFO("Derived parameters: alpha_QED, Weinberg angle, and theta_W");
+    INFO("Derived parameters: alpha_QED, and Weinberg angle theta_W");
 
     const C muW2 {hmass(W) * hmass(W), -hwidth(W) * hmass(W)};
     const C muZ2 {hmass(Z) * hmass(Z), -hwidth(Z) * hmass(Z)};
