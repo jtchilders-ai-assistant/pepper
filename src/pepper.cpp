@@ -222,6 +222,12 @@ void Pepper::initialize(int& argc, char** argv)
 
 void Pepper::initialize(Initialization_settings& init_settings)
 {
+  // Tag every line we print so that a host application embedding Pepper
+  // (e.g. Sherpa) can distinguish our output from its own. Only set here,
+  // because the standalone pepper binary uses the argc/argv overload via
+  // its own main() path and should keep its output unprefixed.
+  Msg::label_prefix = "[Pepper] ";
+
   // TODO: Reduce duplication between this and main & test/main
   if (init_settings.pimpl->mpi_initialization_enabled)
     Mpi::initialise_and_register_finalise();

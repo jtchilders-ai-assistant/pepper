@@ -194,7 +194,7 @@ void Generator::find_active_helicity_configurations()
 
       for (int i {0}; i < n_helicities; ++i) {
         if (Mpi::is_main_rank() && Msg::verbosity >= Msg::Verbosity::debug) {
-          print(MARK_DEBUG, std::setw(3), i, " (");
+          print(Msg::label_prefix, MARK_DEBUG, std::setw(3), i, " (");
           for (int p {0}; p < evt.h.n_ptcl; ++p) {
             print(calculate_helicity(i, p));
           }
@@ -640,9 +640,9 @@ void Generator::print_integration_info(double elapsed_s) const
       if (res.mean() != 0.0)
         rel_unc = res.stddev() / res.mean();
       if (Msg::verbosity > Msg::Verbosity::info) {
-        std::cerr << " -> " << proc[idx].uid() << " " << Msg::green
-                  << res.mean() << " +- " << res.stddev() << " pb" << Msg::reset
-                  << " (" << rel_unc * 100.0 << " %"
+        std::cerr << Msg::label_prefix << " -> " << proc[idx].uid() << " "
+                  << Msg::green << res.mean() << " +- " << res.stddev() << " pb"
+                  << Msg::reset << " (" << rel_unc * 100.0 << " %"
                   << ")\n";
       }
       idx++;

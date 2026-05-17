@@ -39,7 +39,8 @@ public:
     max_width = std::max(
         max_width,
         (2 * static_cast<int>(std::max(done_s.size(), total_s.size()))) + 1);
-    std::cerr << std::setw(max_width) << done_s + "/" + total_s << ": ";
+    std::cerr << Msg::label_prefix << std::setw(max_width)
+              << done_s + "/" + total_s << ": ";
   }
 
 private:
