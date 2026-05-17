@@ -17,7 +17,10 @@
 #include "run_statistics.h"
 #include "settings.h"
 #include "settings_reader.h"
+#include "sm.h"
 #include "timing.h"
+
+#include <optional>
 
 Settings base_settings;
 Timer timer;
@@ -48,6 +51,14 @@ struct Pepper::Initialization_settings::Impl {
   double ll_m2_max {std::numeric_limits<double>::infinity()};
   std::string pdfset;
   int pdfmember {0};
+  // EW parameter overrides; left as std::nullopt when the host has
+  // not asked for an explicit value, so file-based settings can fill
+  // in the gap with their own defaults.
+  std::optional<Electroweak_scheme> ew_scheme;
+  std::optional<Gmu_cms_alpha_qed_convention> gmu_cms_alpha_qed_convention;
+  std::optional<double> alpha_em;
+  std::optional<double> sin2_theta_w;
+  std::optional<double> GF;
   Pepper::Verbosity verbosity {Pepper::Verbosity::warn};
 };
 
@@ -226,6 +237,33 @@ void Pepper::Initialization_settings::set_pdf(const std::string& set,
   pimpl->pdfmember = member;
 }
 
+void Pepper::Initialization_settings::set_ew_scheme(const std::string& scheme)
+{
+  pimpl->ew_scheme = to_electroweak_scheme(scheme);
+}
+
+void Pepper::Initialization_settings::set_gmu_cms_alpha_qed_convention(
+    const std::string& convention)
+{
+  pimpl->gmu_cms_alpha_qed_convention
+      = to_gmu_cms_alpha_qed_convention(convention);
+}
+
+void Pepper::Initialization_settings::set_alpha_em(double v)
+{
+  pimpl->alpha_em = v;
+}
+
+void Pepper::Initialization_settings::set_sin2_theta_w(double v)
+{
+  pimpl->sin2_theta_w = v;
+}
+
+void Pepper::Initialization_settings::set_GF(double v)
+{
+  pimpl->GF = v;
+}
+
 void Pepper::Initialization_settings::set_verbosity(Pepper::Verbosity v)
 {
   pimpl->verbosity = v;
@@ -273,6 +311,21 @@ void Pepper::initialize(Initialization_settings& init_settings)
     s.pdfset = init_settings.pimpl->pdfset;
     s.pdfmember = init_settings.pimpl->pdfmember;
   }
+
+  // EW scheme and parameter overrides from the host application;
+  // like PDF settings above, file-based settings may still override
+  // these via the Settings_reader.
+  if (init_settings.pimpl->ew_scheme)
+    s.sm_params.ew_scheme = *init_settings.pimpl->ew_scheme;
+  if (init_settings.pimpl->gmu_cms_alpha_qed_convention)
+    s.sm_params.gmu_cms_alpha_qed_convention =
+        *init_settings.pimpl->gmu_cms_alpha_qed_convention;
+  if (init_settings.pimpl->alpha_em)
+    s.sm_params.alpha_em = *init_settings.pimpl->alpha_em;
+  if (init_settings.pimpl->sin2_theta_w)
+    s.sm_params.sin2_theta_w = *init_settings.pimpl->sin2_theta_w;
+  if (init_settings.pimpl->GF)
+    s.sm_params.GF = *init_settings.pimpl->GF;
 
   // read command line arguments (with "pepper" as a prefix, e.g.
   // "--pepper-help") and an input file if present

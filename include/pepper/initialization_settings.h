@@ -49,6 +49,35 @@ public:
   void set_ll_m2_max(double);
   void set_pdf(const std::string& set, int member = 0);
 
+  /** \brief Select the electroweak input scheme.
+   *
+   *  Accepted values mirror the `sm.ew_scheme` setting in Pepper's run
+   *  card: `"none"`, `"G_mu"`, or `"alpha_QED-m_Z-sin_theta_W"`. Throws if the
+   *  string is unknown.
+   */
+  void set_ew_scheme(const std::string& scheme);
+
+  /** \brief Select the alpha_QED convention used in the G_mu CMS scheme.
+   *
+   *  Accepted values: `"abs"` (Sherpa 3 default) or `"sherpa2"`. Only
+   *  relevant when the EW scheme is `gmu`.
+   */
+  void set_gmu_cms_alpha_qed_convention(const std::string& convention);
+
+  /** \brief Set alpha_QED, used directly by the `alpha_mz_sinthetaw`
+   *  scheme and by `none`. In `gmu`, Pepper derives alpha_QED from G_F.
+   */
+  void set_alpha_em(double);
+
+  /** \brief Set sin^2(theta_W), used by the `alpha_mz_sinthetaw` and
+   *  `none` schemes. In `gmu`, sin^2(theta_W) is derived from the
+   *  W/Z masses and widths.
+   */
+  void set_sin2_theta_w(double);
+
+  /// Set the Fermi constant G_F (only used by the `gmu` scheme).
+  void set_GF(double);
+
   void set_verbosity(Verbosity);
 
 private:
