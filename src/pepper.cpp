@@ -20,6 +20,7 @@
 #include "sm.h"
 #include "timing.h"
 
+#include <map>
 #include <optional>
 
 Settings base_settings;
@@ -59,6 +60,11 @@ struct Pepper::Initialization_settings::Impl {
   std::optional<double> alpha_em;
   std::optional<double> sin2_theta_w;
   std::optional<double> GF;
+  // Per-particle mass/width overrides, keyed by MC-numbering PDG id;
+  // an empty map means the host did not request an override.
+  // In any case file-based settings keep their usual precedence.
+  std::map<Ptcl_num, double> masses;
+  std::map<Ptcl_num, double> widths;
   Pepper::Verbosity verbosity {Pepper::Verbosity::warn};
 };
 
@@ -264,6 +270,17 @@ void Pepper::Initialization_settings::set_GF(double v)
   pimpl->GF = v;
 }
 
+void Pepper::Initialization_settings::set_particle_mass(int pdg_id, double mass)
+{
+  pimpl->masses[static_cast<Ptcl_num>(pdg_id)] = mass;
+}
+
+void Pepper::Initialization_settings::set_particle_width(int pdg_id,
+                                                         double width)
+{
+  pimpl->widths[static_cast<Ptcl_num>(pdg_id)] = width;
+}
+
 void Pepper::Initialization_settings::set_verbosity(Pepper::Verbosity v)
 {
   pimpl->verbosity = v;
@@ -326,6 +343,14 @@ void Pepper::initialize(Initialization_settings& init_settings)
     s.sm_params.sin2_theta_w = *init_settings.pimpl->sin2_theta_w;
   if (init_settings.pimpl->GF)
     s.sm_params.GF = *init_settings.pimpl->GF;
+
+  // Particle mass/width overrides from the host application; like the
+  // EW knobs above, file-based settings may still override these via
+  // the Settings_reader.
+  for (const auto& [ptcl, m] : init_settings.pimpl->masses)
+    s.sm_params.masses[ptcl] = m;
+  for (const auto& [ptcl, w] : init_settings.pimpl->widths)
+    s.sm_params.decay_widths[ptcl] = w;
 
   // read command line arguments (with "pepper" as a prefix, e.g.
   // "--pepper-help") and an input file if present

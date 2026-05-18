@@ -78,6 +78,23 @@ public:
   /// Set the Fermi constant G_F (only used by the `gmu` scheme).
   void set_GF(double);
 
+  /** \brief Override the pole mass of a particle.
+   *
+   *  Takes a Monte-Carlo PDG identifier (e.g. 6 for the top quark, 23 for
+   *  the Z) and the new mass in GeV. The override is forwarded into
+   *  Pepper's Standard Model settings before other settings are read in,
+   *  so an explicit value in the Pepper run card still wins. Used by host
+   *  applications (e.g. Sherpa) to keep both sides on the same parameter
+   *  point.
+   */
+  void set_particle_mass(int pdg_id, double mass);
+
+  /** \brief Override the decay width of a particle.
+   *
+   *  Same conventions as `set_particle_mass`; the width is given in GeV.
+   */
+  void set_particle_width(int pdg_id, double width);
+
   void set_verbosity(Verbosity);
 
 private:
