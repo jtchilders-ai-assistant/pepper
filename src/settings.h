@@ -36,6 +36,11 @@ class Argument_parser;
 
 struct Standard_model_settings {
 
+  bool particle_data_empty() const
+  {
+    return active_particles.empty() && masses.empty() && decay_widths.empty();
+  }
+
   // EW couplings, and mixing angles
   Electroweak_scheme ew_scheme {Electroweak_scheme::gmu};
   Gmu_cms_alpha_qed_convention gmu_cms_alpha_qed_convention {
