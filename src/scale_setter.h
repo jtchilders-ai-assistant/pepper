@@ -74,4 +74,11 @@ public:
   void fill_scales(Event_handle&) const override;
 };
 
+/// Reproduces Sherpa's Default_Core_Scale for hh collisions.
+/// Higgs-specific scale modifications are not (yet) applied.
+class Sherpa_default_hh_scale_setter : public Scale_setter {
+public:
+  void fill_scales(Event_handle&) const override;
+};
+
 #endif

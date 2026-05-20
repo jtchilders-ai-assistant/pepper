@@ -39,6 +39,8 @@ create_scale_setter(Pepper::Scale_setter_kind kind)
     return std::make_unique<Ht2_2_scale_setter>();
   case Pepper::Scale_setter_kind::H_TM2_over_2:
     return std::make_unique<Htm2_2_scale_setter>();
+  case Pepper::Scale_setter_kind::Sherpa_default_hh:
+    return std::make_unique<Sherpa_default_hh_scale_setter>();
   }
   throw std::invalid_argument {"Unknown scale setter kind: " + to_string(kind)};
 }
@@ -84,4 +86,12 @@ void Ht2_2_scale_setter::fill_scales(Event_handle& evt) const
 void Htm2_2_scale_setter::fill_scales(Event_handle& evt) const
 {
   RUN_KERNEL(htm2_2_scale_setter_kernel, evt);
+}
+
+
+/// Sherpa default core scale setter (hh) implementation {{{
+
+void Sherpa_default_hh_scale_setter::fill_scales(Event_handle& evt) const
+{
+  RUN_KERNEL(sherpa_default_hh_scale_setter_kernel, evt);
 }

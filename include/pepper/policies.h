@@ -43,13 +43,14 @@ std::string to_string(Verbosity);
  *  run card via `main.mu2`, see `to_string` / `to_scale_setter_kind`.
  */
 enum class Scale_setter_kind : std::uint8_t {
-  m_Z2,         ///< μ² = m_Z²
-  m_W2,         ///< μ² = m_W²
-  m_t2,         ///< μ² = m_t²
-  H_Tp2,        ///< μ² = (m_T,ll + Σ_jets p_T,jet)²
-  H_Tp2_over_2, ///< μ² = (m_T,ll + Σ_jets p_T,jet)² / 2
-  H_T2_over_2,  ///< μ² = (Σ_jets p_T,jet)² / 2
-  H_TM2_over_2  ///< μ² = (Σ_ptcls m_T,ptcl)² / 2
+  m_Z2,             ///< μ² = m_Z²
+  m_W2,             ///< μ² = m_W²
+  m_t2,             ///< μ² = m_t²
+  H_Tp2,            ///< μ² = (m_T,ll + Σ_jets p_T,jet)²
+  H_Tp2_over_2,     ///< μ² = (m_T,ll + Σ_jets p_T,jet)² / 2
+  H_T2_over_2,      ///< μ² = (Σ_jets p_T,jet)² / 2
+  H_TM2_over_2,     ///< μ² = (Σ_ptcls m_T,ptcl)² / 2
+  Sherpa_default_hh ///< Sherpa's Default_Core_Scale for hh collisions
 };
 std::string to_string(Scale_setter_kind);
 Scale_setter_kind to_scale_setter_kind(const std::string&);
