@@ -95,6 +95,19 @@ public:
    */
   void set_particle_width(int pdg_id, double width);
 
+  /** \brief Select Pepper's μ² scale setter.
+   *
+   *  Accepted specs mirror Pepper's run-card `main.mu2` key:
+   *  `m_Z^2`, `m_W^2`, `m_t^2`, `H_Tp^2`, `H_Tp^2/2`, `H_T^2/2`,
+   *  `H_TM^2/2`, ... Throws if the spec is unknown. Used by host
+   *  applications (e.g. Sherpa) to align Pepper's scale with the host's
+   *  so unweighting stays efficient. Pepper's scale choice does not
+   *  change physics, if the host reweights events to its own scale
+   *  on the fly (like Sherpa does), but a large mismatch
+   *  would still reduce rejection-sampling performance.
+   */
+  void set_scale_setter(const std::string& spec);
+
   void set_verbosity(Verbosity);
 
 private:

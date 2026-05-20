@@ -65,6 +65,9 @@ struct Pepper::Initialization_settings::Impl {
   // In any case file-based settings keep their usual precedence.
   std::map<Ptcl_num, double> masses;
   std::map<Ptcl_num, double> widths;
+  // μ² scale-setter override; nullopt means the host did not request
+  // an override, so file-based settings keep their usual precedence.
+  std::optional<Scale_setter_kind> scale_setter;
   Pepper::Verbosity verbosity {Pepper::Verbosity::warn};
 };
 
@@ -281,6 +284,11 @@ void Pepper::Initialization_settings::set_particle_width(int pdg_id,
   pimpl->widths[static_cast<Ptcl_num>(pdg_id)] = width;
 }
 
+void Pepper::Initialization_settings::set_scale_setter(const std::string& spec)
+{
+  pimpl->scale_setter = to_scale_setter_kind(spec);
+}
+
 void Pepper::Initialization_settings::set_verbosity(Pepper::Verbosity v)
 {
   pimpl->verbosity = v;
@@ -351,6 +359,11 @@ void Pepper::initialize(Initialization_settings& init_settings)
     s.sm_params.masses[ptcl] = m;
   for (const auto& [ptcl, w] : init_settings.pimpl->widths)
     s.sm_params.decay_widths[ptcl] = w;
+
+  // Scale-setter override from the host application; same precedence
+  // model as the other overrides above (file-based may still win).
+  if (init_settings.pimpl->scale_setter)
+    s.scale2_kind = *init_settings.pimpl->scale_setter;
 
   // read command line arguments (with "pepper" as a prefix, e.g.
   // "--pepper-help") and an input file if present
