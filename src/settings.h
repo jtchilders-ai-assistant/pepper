@@ -162,7 +162,7 @@ struct Settings {
   std::string device_id_spec {"-1"};
   int device_id {-1};
   int seed_offset {0};
-  std::string scale2_spec {"m_Z^2"};
+  Pepper::Scale_setter_kind scale2_kind {Pepper::Scale_setter_kind::m_Z2};
   double e_cms {13600};
   double max_eps {0.001};
   // If you add a member variable, consider to also add it to serialize().
@@ -224,7 +224,7 @@ struct Settings {
        device_id_spec,
        device_id,
        seed_offset,
-       scale2_spec,
+       scale2_kind,
        e_cms,
        max_eps,
        // dev settings

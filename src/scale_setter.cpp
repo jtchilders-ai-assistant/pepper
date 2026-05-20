@@ -13,33 +13,34 @@
 #include "scale_setter_kernel.h"
 #include "sm.h"
 
+#include <stdexcept>
+
 
 /// Scale setter factory function {{{
 
-std::unique_ptr<Scale_setter> create_scale_setter(const std::string& spec)
+std::unique_ptr<Scale_setter>
+create_scale_setter(Pepper::Scale_setter_kind kind)
 {
-  if (spec == "m_Z^2") {
-    return std::make_unique<Fixed_scale_setter>(square(sm_properties::getInstance().hmass(Z)));
-  }
-  if (spec == "m_W^2") {
-    return std::make_unique<Fixed_scale_setter>(square(sm_properties::getInstance().hmass(W)));
-  }
-  if (spec == "m_t^2") {
-    return std::make_unique<Fixed_scale_setter>(square(sm_properties::getInstance().hmass(TOP_QUARK)));
-  }
-  if (spec == "H_Tp^2") {
+  switch (kind) {
+  case Pepper::Scale_setter_kind::m_Z2:
+    return std::make_unique<Fixed_scale_setter>(
+        square(sm_properties::getInstance().hmass(Z)));
+  case Pepper::Scale_setter_kind::m_W2:
+    return std::make_unique<Fixed_scale_setter>(
+        square(sm_properties::getInstance().hmass(W)));
+  case Pepper::Scale_setter_kind::m_t2:
+    return std::make_unique<Fixed_scale_setter>(
+        square(sm_properties::getInstance().hmass(TOP_QUARK)));
+  case Pepper::Scale_setter_kind::H_Tp2:
     return std::make_unique<Htp2_scale_setter>();
-  }
-  if (spec == "H_Tp^2/2") {
+  case Pepper::Scale_setter_kind::H_Tp2_over_2:
     return std::make_unique<Htp2_2_scale_setter>();
-  }
-  if (spec == "H_T^2/2") {
+  case Pepper::Scale_setter_kind::H_T2_over_2:
     return std::make_unique<Ht2_2_scale_setter>();
-  }
-  if (spec == "H_TM^2/2") {
+  case Pepper::Scale_setter_kind::H_TM2_over_2:
     return std::make_unique<Htm2_2_scale_setter>();
   }
-  throw std::invalid_argument {"Unknown scale setter: " + spec};
+  throw std::invalid_argument {"Unknown scale setter kind: " + to_string(kind)};
 }
 
 

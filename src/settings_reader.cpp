@@ -566,7 +566,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
             s.helicity_settings.treatment = Helicity_treatment::fixed;
           }
           else if (s_key.equals("mu2")) {
-            s.scale2_spec = value;
+            s.scale2_kind = to_scale_setter_kind(value);
           }
           else if (s_key.equals("max_overweight_xs_contribution")) {
             s.max_eps = std::stod(value);

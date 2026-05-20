@@ -37,6 +37,23 @@ enum class Verbosity : std::uint8_t {
 };
 std::string to_string(Verbosity);
 
+/** \brief The hard-coded μ² scale setters that Pepper can use.
+ *
+ *  Each value corresponds to a string spec that can be set in Pepper's
+ *  run card via `main.mu2`, see `to_string` / `to_scale_setter_kind`.
+ */
+enum class Scale_setter_kind : std::uint8_t {
+  m_Z2,         ///< μ² = m_Z²
+  m_W2,         ///< μ² = m_W²
+  m_t2,         ///< μ² = m_t²
+  H_Tp2,        ///< μ² = (m_T,ll + Σ_jets p_T,jet)²
+  H_Tp2_over_2, ///< μ² = (m_T,ll + Σ_jets p_T,jet)² / 2
+  H_T2_over_2,  ///< μ² = (Σ_jets p_T,jet)² / 2
+  H_TM2_over_2  ///< μ² = (Σ_ptcls m_T,ptcl)² / 2
+};
+std::string to_string(Scale_setter_kind);
+Scale_setter_kind to_scale_setter_kind(const std::string&);
+
 } // namespace Pepper
 
 #endif

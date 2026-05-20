@@ -12,8 +12,9 @@
 #ifndef PEPPER_SCALE_SETTER_H
 #define PEPPER_SCALE_SETTER_H
 
+#include "pepper/policies.h"
+
 #include <memory>
-#include <string>
 
 class Event_handle;
 
@@ -34,7 +35,8 @@ public:
   virtual double fixed_mu2() const { return -1.0; }
 };
 
-std::unique_ptr<Scale_setter> create_scale_setter(const std::string& spec);
+std::unique_ptr<Scale_setter>
+create_scale_setter(Pepper::Scale_setter_kind kind);
 
 /// Implement mu2 = const.
 class Fixed_scale_setter : public Scale_setter {
