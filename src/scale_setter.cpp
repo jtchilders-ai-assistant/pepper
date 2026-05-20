@@ -10,6 +10,7 @@
 #include "scale_setter.h"
 #include "event_handle.h"
 #include "math.h"
+#include "print.h"
 #include "scale_setter_kernel.h"
 #include "sm.h"
 
@@ -21,6 +22,7 @@
 std::unique_ptr<Scale_setter>
 create_scale_setter(Pepper::Scale_setter_kind kind)
 {
+  INFO("Scale setter: ", to_string(kind));
   switch (kind) {
   case Pepper::Scale_setter_kind::m_Z2:
     return std::make_unique<Fixed_scale_setter>(
