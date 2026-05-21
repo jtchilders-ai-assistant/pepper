@@ -338,7 +338,6 @@ void Pepper::initialize(Initialization_settings& init_settings)
   s.cuts.ll_m2_min = init_settings.pimpl->ll_m2_min;
   s.cuts.ll_m2_max = init_settings.pimpl->ll_m2_max;
   s.cuts.ll_pT_min = 0.0;
-  s.fixed_alpha_s = 0.118;
   if (!init_settings.pimpl->pdfset.empty()) {
     s.pdfset = init_settings.pimpl->pdfset;
     s.pdfmember = init_settings.pimpl->pdfmember;
