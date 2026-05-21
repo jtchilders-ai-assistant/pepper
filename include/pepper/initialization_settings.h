@@ -45,6 +45,7 @@ public:
   void set_pt_min(double);
   void set_e_cms(double);
   void set_y_max(double);
+  void set_dR_min(double);
   void set_ll_m2_min(double);
   void set_ll_m2_max(double);
   void set_pdf(const std::string& set, int member = 0);

@@ -48,6 +48,7 @@ struct Pepper::Initialization_settings::Impl {
   double pt_min {20.0};
   double e_cms {13600.0};
   double y_max {6.0};
+  double dR_min {0.4};
   double ll_m2_min {0.0};
   double ll_m2_max {std::numeric_limits<double>::infinity()};
   std::string pdfset;
@@ -229,6 +230,11 @@ void Pepper::Initialization_settings::set_y_max(double y)
   pimpl->y_max = y;
 }
 
+void Pepper::Initialization_settings::set_dR_min(double dR)
+{
+  pimpl->dR_min = dR;
+}
+
 void Pepper::Initialization_settings::set_ll_m2_min(double m2)
 {
   pimpl->ll_m2_min = m2;
@@ -328,6 +334,7 @@ void Pepper::initialize(Initialization_settings& init_settings)
   s.cuts.pT_min = init_settings.pimpl->pt_min;
   s.cuts.e_cms = init_settings.pimpl->e_cms;
   s.cuts.y_max = init_settings.pimpl->y_max;
+  s.cuts.dR_min = init_settings.pimpl->dR_min;
   s.cuts.ll_m2_min = init_settings.pimpl->ll_m2_min;
   s.cuts.ll_m2_max = init_settings.pimpl->ll_m2_max;
   s.cuts.ll_pT_min = 0.0;
