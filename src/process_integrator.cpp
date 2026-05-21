@@ -10,7 +10,6 @@
 #include "process_integrator.h"
 
 #include "mpi.h"
-#include "paths.h"
 #include "print.h"
 #include "process.h"
 
@@ -92,7 +91,7 @@ void Process_integrator::stop()
     if (Mpi::is_main_rank() && should_print_weight_histograms) {
       for (int i {0}; i < n_procs; ++i) {
         // output weight histogram in CSV format
-        std::ofstream f {Paths::process_diagnostics + "/weight_histogram_" +
+        std::ofstream f {proc.process_diagnostics() + "/weight_histogram_" +
                          proc[i].uid() + ".csv"};
         f << "#w_mean=" << proc.survey_data.partial_mean_abs_weights[i] << '\n';
         f << "#n_events=" << proc.survey_data.partial_abs_results[i].n_nonzero << '\n';

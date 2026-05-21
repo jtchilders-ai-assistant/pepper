@@ -22,7 +22,9 @@ struct Settings;
 class Colour_factors {
 
 public:
-  Colour_factors(const Flavour_process&, int n_perm, const Settings&);
+  Colour_factors(const Flavour_process&, int n_perm, const Settings&,
+                 const std::string& process_temp,
+                 const std::string& process_logs);
   const Kokkos::View<double*>& data() const;
   const Kokkos::View<int*>& leading_factors_mask_data() const;
 

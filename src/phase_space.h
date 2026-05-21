@@ -104,10 +104,14 @@ public:
   // The default implementation does nothing.
   virtual void reset_rng() {}
 
-  // Optionally write to/read from cache.
+  // Optionally write to/read from cache. The cache directory belongs to
+  // the owning Process and is passed in explicitly so that concurrent
+  // Process instances do not have to coordinate through global state.
   // The default implementations do nothing.
-  virtual void write_to_cache(const std::string& procname);
-  virtual void read_from_cache(const std::string& procname);
+  virtual void write_to_cache(const std::string& process_cache,
+                              const std::string& procname);
+  virtual void read_from_cache(const std::string& process_cache,
+                               const std::string& procname);
 
   // Optionally reset performance timers.
   virtual void reset_diagnostics() const {}

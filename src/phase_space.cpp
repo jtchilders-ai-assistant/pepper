@@ -81,12 +81,16 @@ void Phase_space_generator::set_fixed_momenta(const std::vector<Vec4>&)
   std::exit(1);
 }
 
-void Phase_space_generator::write_to_cache(const std::string& procname)
+void Phase_space_generator::write_to_cache(const std::string& process_cache,
+                                           const std::string& procname)
 {
+  (void)process_cache;
   (void)procname;
 }
 
-void Phase_space_generator::read_from_cache(const std::string& procname)
+void Phase_space_generator::read_from_cache(const std::string& process_cache,
+                                            const std::string& procname)
 {
+  (void)process_cache;
   (void)procname;
 }

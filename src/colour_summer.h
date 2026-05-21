@@ -13,13 +13,17 @@
 
 #include "colour_factors.h"
 
+#include <string>
+
 class Event_handle;
 class Flavour_process;
 struct Helicity_settings;
 
 class Colour_summer {
 public:
-  Colour_summer(const Flavour_process&, int _n_perm, const Settings&);
+  Colour_summer(const Flavour_process&, int _n_perm, const Settings&,
+                const std::string& process_temp,
+                const std::string& process_logs);
 
   void reset_me2(const Event_handle& evt) const;
   void update_me2(const Event_handle& evt, const Helicity_settings& hel_settings,

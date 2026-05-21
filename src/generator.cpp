@@ -14,7 +14,6 @@
 #include "generator.h"
 #include "math.h"
 #include "mpi.h"
-#include "paths.h"
 #include "print.h"
 #include "process_integrator.h"
 #include "run_statistics.h"
@@ -381,7 +380,7 @@ void Generator::optimise_event_generation()
   std::ofstream summary_ofstream;
   if (diagnostics & Diagnostic::optimisation) {
     // Write out additional iteration data
-    summary_ofstream.open(Paths::process_diagnostics + "/optimisation.csv");
+    summary_ofstream.open(proc.process_diagnostics() + "/optimisation.csv");
     summary_ofstream << "itn, xs, xs_err, wgt_avg, wgt_avg_err, chi2/dof, Q\n";
   }
 

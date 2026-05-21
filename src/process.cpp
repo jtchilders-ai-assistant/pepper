@@ -40,11 +40,12 @@ Process::Process(Settings& s)
   initialise_and_validate_processes_from_settings(s);
 
   // Create cache dir
-  Paths::create_process_paths(s, *this);
+  _paths = Paths::create_process_paths(s, *this);
 
   // Initialise color summers
   for (int i{0}; i < _n_procs; ++i)
-    colour_summers.emplace_back(procs[i], perms[i].n_qcd(), s);
+    colour_summers.emplace_back(procs[i], perms[i].n_qcd(), s,
+                                _paths.temp, _paths.logs);
 
   // Initialise helicity handling
   initialise_and_validate_helicity_handling(s);
@@ -164,7 +165,7 @@ void Process::initialise_and_validate_helicity_handling(Settings& s)
   }
   else if (s.phase_space.use_cached_results_if_possible) {
     // try to load helicity mask data from the cache
-    fs::path helmask_path {Paths::process_cache + "/helicity_mask"};
+    fs::path helmask_path {_paths.cache + "/helicity_mask"};
     if (fs::exists(helmask_path)) {
       VERBOSE("Will use cached helicity masks ...");
       try {
@@ -255,7 +256,7 @@ void Process::initialise_and_validate_phase_space_generators(Settings& s)
   if (s.phase_space.use_cached_results_if_possible) {
 
     // try to load event generation data from the cache
-    fs::path evtgen_path {Paths::process_cache + "/event_generation"};
+    fs::path evtgen_path {_paths.cache + "/event_generation"};
     if (fs::exists(evtgen_path)) {
       VERBOSE("Will use cached event generation optimisation results ...");
       try {
@@ -296,7 +297,7 @@ void Process::initialise_and_validate_phase_space_generators(Settings& s)
 
       // Let the phase-space generator read in its cache (if any)
       for (int i {0}; i < _n_procs; ++i) {
-        ps_generator(i).read_from_cache(procs[i].uid());
+        ps_generator(i).read_from_cache(_paths.cache, procs[i].uid());
       }
 
       should_optimise_event_generation = false;
@@ -304,7 +305,7 @@ void Process::initialise_and_validate_phase_space_generators(Settings& s)
 
     // try to load unweighting data from the cache, if needed
     if (!s.unweighting_disabled) {
-      fs::path unweighting_path {Paths::process_cache + "/event_unweighting"};
+      fs::path unweighting_path {_paths.cache + "/event_unweighting"};
       if (fs::exists(unweighting_path)) {
         VERBOSE("Will use cached event unweighting optimisation results ...");
         try {
@@ -346,7 +347,7 @@ void Process::write_process_information_to_cache()
   if (!should_write_cached_results || !Mpi::is_main_rank())
     return;
 
-  fs::path proc_info_path {Paths::process_cache + "/process_mappings"};
+  fs::path proc_info_path {_paths.cache + "/process_mappings"};
   std::ofstream file {proc_info_path};
 
   for (int i {0}; i < n_procs(); i++) {
@@ -449,7 +450,7 @@ void Process::start_active_helicity_optimisation()
 void Process::stop_active_helicity_optimisation()
 {
   if (should_write_cached_results && Mpi::is_main_rank()) {
-    fs::path helmask_path {Paths::process_cache + "/helicity_mask"};
+    fs::path helmask_path {_paths.cache + "/helicity_mask"};
     std::ofstream file {helmask_path.string()};
     for (int i {0}; i < _n_procs; ++i) {
       int n_helicites {static_cast<int>(helicities_masks[i].size())};
@@ -557,7 +558,7 @@ void Process::write_event_unweighting_info_to_file()
   if (!should_write_cached_results || !Mpi::is_main_rank())
     return;
 
-  fs::path unweighting_path {Paths::process_cache + "/event_unweighting"};
+  fs::path unweighting_path {_paths.cache + "/event_unweighting"};
   std::ofstream file {unweighting_path.string()};
   file.precision(cache_precision);
 
@@ -577,7 +578,7 @@ void Process::write_event_generation_info_to_file()
   if (!should_write_cached_results || !Mpi::is_main_rank())
     return;
 
-  fs::path evtgen_path {Paths::process_cache + "/event_generation"};
+  fs::path evtgen_path {_paths.cache + "/event_generation"};
   std::ofstream file {evtgen_path.string()};
   file.precision(cache_precision);
 
@@ -597,7 +598,7 @@ void Process::write_event_generation_info_to_file()
 
   // phase-space generation integration results
   for (int i {0}; i < _n_procs; ++i)
-    ps_generator(i).write_to_cache(procs[i].uid());
+    ps_generator(i).write_to_cache(_paths.cache, procs[i].uid());
 }
 
 void Process::start_iteration()
