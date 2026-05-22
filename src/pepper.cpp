@@ -88,6 +88,10 @@ struct Pepper::Process::Impl {
     gen = std::make_unique<Generator>(settings);
     gen->find_active_helicity_configurations();
   }
+  std::string id() const
+  {
+    return gen->process_group().uid();
+  }
   Helicity_treatment helicity_treatment()
   {
     return gen->helicity_treatment();
@@ -132,6 +136,11 @@ struct Pepper::Process::Impl {
   Settings settings;
   std::unique_ptr<Generator> gen;
 };
+
+std::string Pepper::Process::id() const
+{
+  return pimpl->id();
+}
 
 Pepper::Helicity_treatment Pepper::Process::helicity_treatment()
 {

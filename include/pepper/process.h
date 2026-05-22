@@ -49,6 +49,15 @@ public:
   Process& operator=(Process&&) noexcept;
   Process& operator=(const Process&) = delete;
 
+  /** \brief Return the internal process identifier.
+   *
+   *  This is the unique ID Pepper derives from the process specification
+   *  (e.g. used to key per-process cache directories). Useful for host
+   *  applications that need to correlate Pepper processes with their own
+   *  bookkeeping.
+   */
+  std::string id() const;
+
   /// return helicity treatment (i.e. whether we use sampling, summing, ...)
   Helicity_treatment helicity_treatment();
 
