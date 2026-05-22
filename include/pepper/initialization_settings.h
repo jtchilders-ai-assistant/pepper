@@ -109,6 +109,15 @@ public:
    */
   void set_scale_setter(const std::string& spec);
 
+  /** \brief Select the helicity treatment Pepper should use.
+   *
+   *  Mirrors the run-card `main.helicity_summing` key.
+   *  `Helicity_treatment::summed` sums all helicity configurations
+   *  in each matrix-element evaluation; `sampled` picks one Monte-Carlo
+   *  configuration per call. `fixed` is currently not supported.
+   */
+  void set_helicity_treatment(Helicity_treatment);
+
   void set_verbosity(Verbosity);
 
 private:

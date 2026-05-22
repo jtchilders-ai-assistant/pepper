@@ -53,22 +53,15 @@ struct Pepper::Initialization_settings::Impl {
   double ll_m2_max {std::numeric_limits<double>::infinity()};
   std::string pdfset;
   int pdfmember {0};
-  // EW parameter overrides; left as std::nullopt when the host has
-  // not asked for an explicit value, so file-based settings can fill
-  // in the gap with their own defaults.
   std::optional<Electroweak_scheme> ew_scheme;
   std::optional<Gmu_cms_alpha_qed_convention> gmu_cms_alpha_qed_convention;
   std::optional<double> alpha_em;
   std::optional<double> sin2_theta_w;
   std::optional<double> GF;
-  // Per-particle mass/width overrides, keyed by MC-numbering PDG id;
-  // an empty map means the host did not request an override.
-  // In any case file-based settings keep their usual precedence.
   std::map<Ptcl_num, double> masses;
   std::map<Ptcl_num, double> widths;
-  // μ² scale-setter override; nullopt means the host did not request
-  // an override, so file-based settings keep their usual precedence.
   std::optional<Scale_setter_kind> scale_setter;
+  std::optional<Helicity_treatment> helicity_treatment;
   Pepper::Verbosity verbosity {Pepper::Verbosity::warn};
 };
 
@@ -304,6 +297,12 @@ void Pepper::Initialization_settings::set_scale_setter(const std::string& spec)
   pimpl->scale_setter = to_scale_setter_kind(spec);
 }
 
+void Pepper::Initialization_settings::set_helicity_treatment(
+    Helicity_treatment t)
+{
+  pimpl->helicity_treatment = t;
+}
+
 void Pepper::Initialization_settings::set_verbosity(Pepper::Verbosity v)
 {
   pimpl->verbosity = v;
@@ -379,6 +378,11 @@ void Pepper::initialize(Initialization_settings& init_settings)
   // model as the other overrides above (file-based may still win).
   if (init_settings.pimpl->scale_setter)
     s.scale2_kind = *init_settings.pimpl->scale_setter;
+
+  // Helicity-treatment override from the host application; same
+  // precedence model as the other overrides above.
+  if (init_settings.pimpl->helicity_treatment)
+    s.helicity_settings.treatment = *init_settings.pimpl->helicity_treatment;
 
   // read command line arguments (with "pepper" as a prefix, e.g.
   // "--pepper-help") and an input file if present
