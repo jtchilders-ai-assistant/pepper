@@ -338,7 +338,6 @@ void Pepper::initialize(Initialization_settings& init_settings)
   s.mc_targets.n_min_batches = 1;
   s.me2_only = init_settings.pimpl->me2_only;
   s.event_output_disabled = true;
-  s.phase_space.use_cached_results_if_possible = false;
   s.cuts.pT_min = init_settings.pimpl->pt_min;
   s.cuts.e_cms = init_settings.pimpl->e_cms;
   s.cuts.y_max = init_settings.pimpl->y_max;
