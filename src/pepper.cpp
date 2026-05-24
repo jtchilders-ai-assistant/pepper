@@ -11,20 +11,31 @@
 #include "citations.h"
 #include "generator.h"
 #include "kokkos.h"
+#include "mpi.h"
 #include "paths.h"
 #include "pdf_and_alpha_s.h"
 #include "print.h"
-#include "run_statistics.h"
 #include "settings.h"
 #include "settings_reader.h"
 #include "sm.h"
 #include "timing.h"
 
+#include <algorithm>
+#include <atomic>
 #include <map>
 #include <optional>
 
 Settings base_settings;
 Timer timer;
+
+namespace {
+// Each Pepper::Process::Impl constructed through the public API is given a
+// unique index. Currently, this is only used to set a seed offset on top of the
+// (run-wide) Settings::seed_offset, so that multiple processes draw from
+// independent RNG streams. Stride by Mpi::n_ranks() so the per-rank offset that
+// Rng adds later cannot collide across processes.
+std::atomic<int> last_process_idx {0};
+} // namespace
 
 std::string Pepper::version()
 {
@@ -66,7 +77,7 @@ struct Pepper::Initialization_settings::Impl {
 };
 
 struct Pepper::Process::Impl {
-  Impl(const Settings& s) : settings {s}
+  Impl(const Settings& s) : settings {s}, idx {last_process_idx.fetch_add(1)}
   {
     STATUS("Initialise process ...");
     if (s.process_specs.size() == 1) {
@@ -76,6 +87,7 @@ struct Pepper::Process::Impl {
       INFO("Processes: ", s.process_specs);
       INFO("Centre-of-mass energy: √s = ", s.e_cms, " GeV");
     }
+    settings.seed_offset += idx * std::max(Mpi::n_ranks(), 1);
     validate_and_sync_particle_properties_with_pdf_info(settings);
     sm_properties::getInstance().configure(settings);
     gen = std::make_unique<Generator>(settings);
@@ -127,6 +139,7 @@ struct Pepper::Process::Impl {
     return gen->fill_lheh5_buffer(file, n_events);
   }
   Settings settings;
+  int idx {0};
   std::unique_ptr<Generator> gen;
 };
 
