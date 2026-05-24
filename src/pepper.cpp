@@ -88,6 +88,11 @@ struct Pepper::Process::Impl {
       INFO("Centre-of-mass energy: √s = ", s.e_cms, " GeV");
     }
     settings.seed_offset += idx * std::max(Mpi::n_ranks(), 1);
+    if (Mpi::n_ranks() > 1)
+      INFO("Seed offsets: ", s.seed_offset, "...",
+           settings.seed_offset + Mpi::n_ranks());
+    else
+      INFO("Seed offset: ", settings.seed_offset);
     validate_and_sync_particle_properties_with_pdf_info(settings);
     sm_properties::getInstance().configure(settings);
     gen = std::make_unique<Generator>(settings);

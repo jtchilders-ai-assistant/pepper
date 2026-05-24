@@ -140,6 +140,11 @@ void run_generator(Settings& s)
     INFO("Processes: ", s.process_specs);
     INFO("Centre-of-mass energy: √s = ", s.e_cms, " GeV");
   }
+  if (Mpi::n_ranks() > 1)
+    INFO("Seed offsets: ", s.seed_offset, "...",
+         s.seed_offset + Mpi::n_ranks());
+  else
+    INFO("Seed offset: ", s.seed_offset);
   Timer timer;
 
   validate_and_sync_particle_properties_with_pdf_info(s);
