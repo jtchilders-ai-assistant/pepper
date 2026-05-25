@@ -352,7 +352,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
 
     // load runcard settings
     if (ini_file)
-      ini_file->read(ini_structure);
+      ini_file->update(ini_structure);
 
     // write main options to ini structure
     if (auto fn = parser.present("--process")) {
