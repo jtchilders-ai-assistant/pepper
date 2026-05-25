@@ -626,8 +626,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
           if (key_parts.size() == 2) {
             const std::string& ptcl_key {key_parts.front()};
             const Ptcl_num ptcl {particle_from_string(ptcl_key)};
-            const std::string& property {key_parts.back()};
-            Settings_key s_key {property};
+            Settings_key s_key {key};
             if (s_key.equals(ptcl_key + ".active"))
               s.sm_params.active_particles[ptcl] = stob(value);
             else if (s_key.equals(ptcl_key + ".mass"))
