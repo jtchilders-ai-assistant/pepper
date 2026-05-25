@@ -842,7 +842,8 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
   s.mpi_sync();
 }
 
-void Settings_reader::write_resolved_settings()
+void Settings_reader::write_resolved_settings(const std::string& cache_dir,
+                                               const std::string& temp_dir)
 {
   // We use our copy of the runcard file stored in the cache,
   // where we should have read/write access,
@@ -858,13 +859,13 @@ void Settings_reader::write_resolved_settings()
   // If there is no input file, we use a dummy input file instead.
   bool is_using_dummy_ini_file {!ini_file};
   if (is_using_dummy_ini_file) {
-    original_path = Paths::process_temp + "/dummy.ini";
+    original_path = temp_dir + "/dummy.ini";
     ini_file = std::make_shared<mINI::INIFile>(original_path);
   }
   else {
     // If we operate on a non-dummy file, we want to preserve it
     // by making a temporary copy of the original file.
-    tmp_path = Paths::process_temp;
+    tmp_path = temp_dir;
     tmp_path /= original_path.filename();
     fs::copy(original_path, tmp_path, fs::copy_options::update_existing);
   }
@@ -877,13 +878,18 @@ void Settings_reader::write_resolved_settings()
   file.close();
 
   // Move the updated file to storage.
-  fs::path storage_path {fs::path {Paths::process_cache}};
+  fs::path storage_path {fs::path {cache_dir}};
   storage_path /= "resolved.ini";
   fs::copy(original_path, storage_path, fs::copy_options::update_existing);
 
   // If we operated on a dummy file, we delete the mINI instance pointing to it.
   if (is_using_dummy_ini_file)
     ini_file.reset();
+}
+
+void Settings_reader::write_resolved_settings()
+{
+  write_resolved_settings(Paths::process_cache, Paths::process_temp);
 }
 
 void Settings_reader::add_settings_from_args(const Argument_parser& parser)

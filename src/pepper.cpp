@@ -35,6 +35,12 @@ namespace {
 // independent RNG streams. Stride by Mpi::n_ranks() so the per-rank offset that
 // Rng adds later cannot collide across processes.
 std::atomic<int> last_process_idx {0};
+
+// The Settings_reader used by Pepper::initialize() outlives that call so
+// each Pepper::Process can ask it to write its resolved runcard into its
+// own (process-uid-keyed) cache directory. The standalone pepper binary
+// owns its own Settings_reader in main.cpp and does not touch this one.
+Settings_reader api_settings_reader;
 } // namespace
 
 std::string Pepper::version()
@@ -97,6 +103,15 @@ struct Pepper::Process::Impl {
     sm_properties::getInstance().configure(settings);
     gen = std::make_unique<Generator>(settings);
     gen->find_active_helicity_configurations();
+    // Persist the resolved runcard for this process. We have to do this
+    // here (not in Pepper::initialize) because the destination directory
+    // is keyed by the process uid and only exists after the Generator
+    // has run create_process_paths.
+    if (Mpi::is_main_rank()) {
+      const auto& proc = gen->process_group();
+      api_settings_reader.write_resolved_settings(proc.process_cache(),
+                                                  proc.process_temp());
+    }
   }
   std::string id() const
   {
@@ -402,10 +417,13 @@ void Pepper::initialize(Initialization_settings& init_settings)
     s.helicity_settings.treatment = *init_settings.pimpl->helicity_treatment;
 
   // read command line arguments (with "pepper" as a prefix, e.g.
-  // "--pepper-help") and an input file if present
-  Settings_reader reader;
-  reader.set_explicit_mc_target_required(false);
-  reader.read(s, init_settings.argc(), init_settings.argv(), "pepper");
+  // "--pepper-help") and an input file if present. The reader is a
+  // file-scope static so each Pepper::Process can write its resolved
+  // runcard into its own cache directory after construction.
+  api_settings_reader.clear();
+  api_settings_reader.set_explicit_mc_target_required(false);
+  api_settings_reader.read(s, init_settings.argc(), init_settings.argv(),
+                           "pepper");
   Msg::configure(s);
   Pepper_kokkos::initialise_and_register_finalise(s, init_settings.argc(),
                                                   init_settings.argv());
@@ -428,11 +446,10 @@ void Pepper::initialize(Initialization_settings& init_settings)
     Citations::register_citation("Pepper v" PROJECT_VERSION,
                                  PEPPER_INSPIRE_TEXKEY);
     std::ofstream citations_file {"pepper_citations.tex"};
-    // TODO: If we want to write a resolved settings file,
-    // or certain diagnostics, as we would normally do
-    // in Pepper's main() implementation, we would need to do this
-    // in Pepper::Process instead. Otherwise, we can not resolve
-    // the process-dependent subdirectories correctly.
+    // The resolved runcard is written per Pepper::Process, see
+    // Pepper::Process::Impl, because its destination depends on the
+    // process-uid-keyed cache directory. Per-process diagnostics (e.g.
+    // timers, occurrences) are not yet wired through the API at all.
   }
 }
 

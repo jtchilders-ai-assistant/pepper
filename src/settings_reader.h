@@ -32,7 +32,17 @@ public:
   void read(Settings&, int argc, char** argv, const std::string& argprefix = "");
 
   /// Write INI file with all resolved settings (i.e. with overrides from the
-  /// command line applied).
+  /// command line applied) into the given per-process directories. The file
+  /// ends up at `<cache_dir>/resolved.ini`; `<temp_dir>` is used as scratch
+  /// space for the temporary copy of the original runcard.
+  void write_resolved_settings(const std::string& cache_dir,
+                               const std::string& temp_dir);
+
+  /// Convenience overload that uses the namespace-scope `Paths::process_cache`
+  /// / `Paths::process_temp` snapshots. Only safe to call when there is a
+  /// single Process in flight (e.g. the standalone pepper binary); hosts that
+  /// drive multiple Processes (Sherpa multi-jet merging) MUST pass paths
+  /// explicitly via the overload above.
   void write_resolved_settings();
 
   /// Return if settings were read from standard input.
