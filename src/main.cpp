@@ -26,7 +26,7 @@
 #include <fstream>
 
 int run_pepper(int argc, char* argv[]);
-void run_generator(Settings&);
+void run_generator(Settings&, Settings_reader&);
 
 int main(int argc, char* argv[])
 {
@@ -100,7 +100,7 @@ int run_pepper(int argc, char* argv[])
     VERBOSE("");
   }
 
-  run_generator(s);
+  run_generator(s, settings_reader);
 
   Timing::finalise(timer.elapsed());
 
@@ -111,7 +111,6 @@ int run_pepper(int argc, char* argv[])
                                  PEPPER_INSPIRE_TEXKEY);
     std::ofstream citations_file {"pepper_citations.tex"};
     Citations::print_citations(citations_file);
-    settings_reader.write_resolved_settings();
     if (s.diagnostics & Diagnostic::timing) {
       std::ofstream timers_file {Paths::process_diagnostics + "/timers.csv"};
       Timing::print_durations(timers_file);
@@ -130,7 +129,7 @@ int run_pepper(int argc, char* argv[])
   return EXIT_SUCCESS;
 }
 
-void run_generator(Settings& s)
+void run_generator(Settings& s, Settings_reader& settings_reader)
 {
   STATUS("Initialise processes and event generation ...");
   if (s.process_specs.size() == 1) {
@@ -161,6 +160,19 @@ void run_generator(Settings& s)
 
   timer.reset();
   gen.find_active_helicity_configurations();
+
+  // Persist the resolved runcard as soon as process setup is complete.
+  // This lets users inspect the resolved settings
+  // even when the run is interrupted (e.g. by init_only
+  // or if the user decides to interrupt a longer run).
+  if (Mpi::is_main_rank())
+    settings_reader.write_resolved_settings();
+
+  if (s.init_only) {
+    INFO("`main.init_only` is set, skipping optimisation and event generation.");
+    return;
+  }
+
   gen.optimise_event_generation();
   timer.register_elapsed({Task::Optimisation});
   timer.reset();

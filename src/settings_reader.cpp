@@ -571,6 +571,9 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
           else if (s_key.equals("max_overweight_xs_contribution")) {
             s.max_eps = std::stod(value);
           }
+          else if (s_key.equals("init_only")) {
+            s.init_only = stob(value);
+          }
           else
             throw_unknown_setting_exception(
                 section, key, s_key.checked_main_keys());

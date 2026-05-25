@@ -165,6 +165,10 @@ struct Settings {
   Pepper::Scale_setter_kind scale2_kind {Pepper::Scale_setter_kind::m_Z2};
   double e_cms {13600};
   double max_eps {0.001};
+  // Stop after process setup (find_active_helicity_configurations + writing
+  // the resolved runcard). Lets the user inspect the resolved settings
+  // without waiting for the full run to complete.
+  bool init_only {false};
   // If you add a member variable, consider to also add it to serialize().
 
   // dev settings
@@ -227,6 +231,7 @@ struct Settings {
        scale2_kind,
        e_cms,
        max_eps,
+       init_only,
        // dev settings
        me2_only,
        dummy_averaging_factors_enabled,

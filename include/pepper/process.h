@@ -58,6 +58,16 @@ public:
    */
   std::string id() const;
 
+  /** \brief Return whether `main.init_only` was set for this process.
+   *
+   *  When set, the user asked Pepper to complete process setup (matrix
+   * elements, helicity configurations, resolved-runcard writeout), but to not
+   * perform any optimisation or event generation. Host applications should
+   * check this flag after constructing all desired Processes and bail out
+   * themselves before driving any event-producing calls.
+   */
+  bool init_only() const;
+
   /// return helicity treatment (i.e. whether we use sampling, summing, ...)
   Helicity_treatment helicity_treatment();
 

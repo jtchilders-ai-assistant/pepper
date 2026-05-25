@@ -117,6 +117,7 @@ struct Pepper::Process::Impl {
   {
     return gen->process_group().uid();
   }
+  bool init_only() const { return settings.init_only; }
   Helicity_treatment helicity_treatment()
   {
     return gen->helicity_treatment();
@@ -166,6 +167,11 @@ struct Pepper::Process::Impl {
 std::string Pepper::Process::id() const
 {
   return pimpl->id();
+}
+
+bool Pepper::Process::init_only() const
+{
+  return pimpl->init_only();
 }
 
 Pepper::Helicity_treatment Pepper::Process::helicity_treatment()
