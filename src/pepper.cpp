@@ -22,6 +22,8 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cmath>
+#include <limits>
 #include <map>
 #include <optional>
 
@@ -106,11 +108,13 @@ struct Pepper::Process::Impl {
     // Persist the resolved runcard for this process. We have to do this
     // here (not in Pepper::initialize) because the destination directory
     // is keyed by the process uid and only exists after the Generator
-    // has run create_process_paths.
+    // has run create_process_paths. The reader's `[main].process` entry
+    // is shared across all Processes the API user constructs, so we
+    // temporarily patch it to this Process's spec for the writeout.
     if (Mpi::is_main_rank()) {
       const auto& proc = gen->process_group();
-      api_settings_reader.write_resolved_settings(proc.process_cache(),
-                                                  proc.process_temp());
+      api_settings_reader.write_resolved_settings_with_process_override(
+          proc.process_cache(), proc.process_temp(), settings.process_specs);
     }
   }
   std::string id() const
@@ -428,6 +432,53 @@ void Pepper::initialize(Initialization_settings& init_settings)
   // runcard into its own cache directory after construction.
   api_settings_reader.clear();
   api_settings_reader.set_explicit_mc_target_required(false);
+
+  // Mirror the API-set values into the reader's INI structure before
+  // reading the runcard, so they end up in the resolved runcard while
+  // still being overridable by file or command-line settings (which
+  // `read()` applies on top of the structure below). The exhaustive
+  // listing here intentionally mirrors the API → base_settings block
+  // above; if a new setter is added there, add a corresponding entry
+  // here so it shows up in resolved.ini.
+  {
+    const auto& p = *init_settings.pimpl;
+    api_settings_reader.set("main", "collision_energy", p.e_cms);
+    api_settings_reader.set("main", "verbosity", to_string(p.verbosity));
+    if (p.helicity_treatment) {
+      const bool sum {*p.helicity_treatment == Helicity_treatment::summed};
+      api_settings_reader.set("main", "helicity_summing",
+                              sum ? "true" : "false");
+    }
+    if (p.scale_setter)
+      api_settings_reader.set("main", "mu2", to_string(*p.scale_setter));
+    api_settings_reader.set("cuts", "jets.pt_min", p.pt_min);
+    api_settings_reader.set("cuts", "jets.y_max", p.y_max);
+    api_settings_reader.set("cuts", "jets.dR_min", p.dR_min);
+    if (p.ll_m2_min > 0.0)
+      api_settings_reader.set("cuts", "ll.m_min", std::sqrt(p.ll_m2_min));
+    if (std::isfinite(p.ll_m2_max))
+      api_settings_reader.set("cuts", "ll.m_max", std::sqrt(p.ll_m2_max));
+    if (!p.pdfset.empty()) {
+      api_settings_reader.set("pdf", "set", p.pdfset);
+      api_settings_reader.set("pdf", "member", std::to_string(p.pdfmember));
+    }
+    if (p.ew_scheme)
+      api_settings_reader.set("model", "ew_scheme", to_string(*p.ew_scheme));
+    if (p.alpha_em)
+      api_settings_reader.set("model", "alpha_em", *p.alpha_em);
+    if (p.sin2_theta_w)
+      api_settings_reader.set("model", "sin2_theta_w", *p.sin2_theta_w);
+    if (p.GF)
+      api_settings_reader.set("model", "gf", *p.GF);
+    for (const auto& [ptcl, m] : p.masses)
+      api_settings_reader.set("model", string_from_particle(ptcl) + ".mass", m);
+    for (const auto& [ptcl, w] : p.widths)
+      api_settings_reader.set("model", string_from_particle(ptcl) + ".width",
+                              w);
+    if (p.me2_only)
+      api_settings_reader.set("dev", "me2_only", "true");
+  }
+
   api_settings_reader.read(s, init_settings.argc(), init_settings.argv(),
                            "pepper");
   Msg::configure(s);

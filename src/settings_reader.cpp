@@ -872,26 +872,62 @@ void Settings_reader::write_resolved_settings(const std::string& cache_dir,
     fs::copy(original_path, tmp_path, fs::copy_options::update_existing);
   }
 
-  // Write the resolved settings. Note that mINI does not seem
-  // to write a final newline, so we write it manually.
+  // Write the resolved settings.
   ini_file->write(ini_structure, true);
-  std::ofstream file {original_path, std::ios_base::app};
-  file << '\n';
-  file.close();
 
   // Move the updated file to storage.
+  // Note that mINI does not seem to write a final newline,
+  // so we write it manually.
   fs::path storage_path {fs::path {cache_dir}};
   storage_path /= "resolved.ini";
   fs::copy(original_path, storage_path, fs::copy_options::update_existing);
+  std::ofstream file {storage_path, std::ios_base::app};
+  file << '\n';
+  file.close();
 
-  // If we operated on a dummy file, we delete the mINI instance pointing to it.
   if (is_using_dummy_ini_file)
+    // If we operated on a dummy file, we delete the mINI instance pointing to it.
     ini_file.reset();
+  else
+    // If we operated on a non-dummy file, we restore the original file.
+    fs::copy(tmp_path, original_path, fs::copy_options::update_existing);
 }
 
 void Settings_reader::write_resolved_settings()
 {
   write_resolved_settings(Paths::process_cache, Paths::process_temp);
+}
+
+void Settings_reader::write_resolved_settings_with_process_override(
+    const std::string& cache_dir, const std::string& temp_dir,
+    const std::vector<std::string>& process_specs)
+{
+  const bool had_process {ini_structure["main"].has("process")};
+  const std::string previous {had_process ? ini_structure["main"]["process"]
+                                          : std::string {}};
+  if (process_specs.empty())
+    ini_structure["main"].remove("process");
+  else
+    ini_structure["main"]["process"] = join(process_specs, ",");
+  write_resolved_settings(cache_dir, temp_dir);
+  if (had_process)
+    ini_structure["main"]["process"] = previous;
+  else
+    ini_structure["main"].remove("process");
+}
+
+void Settings_reader::set(const std::string& section, const std::string& key,
+                          const std::string& value)
+{
+  ini_structure[section][key] = value;
+}
+
+void Settings_reader::set(const std::string& section, const std::string& key,
+                          double value)
+{
+  std::ostringstream oss;
+  oss << value;
+  ini_structure[section][key] = oss.str();
 }
 
 void Settings_reader::add_settings_from_args(const Argument_parser& parser)
