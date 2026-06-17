@@ -214,6 +214,12 @@ The following environment variables affect the execution of pepper(1):
   all exceptions, which can be helpful for debugging crashes.
   The default behavior is option "1" for release builds
   (i.e., with NDEBUG set), or option "0" for debug builds.
+* PEPPER_TMPDIR:
+  If set, pepper(1) uses this directory for temporary files,
+  instead of an auto-generated temporary directory.
+  The directory is created if it does not exist.
+  This is mainly useful for development purposes,
+  in case the temporary files need to be easy to find and inspect.
 
 ## EXAMPLES
 
