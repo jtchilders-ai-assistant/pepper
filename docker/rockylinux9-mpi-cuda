@@ -16,7 +16,7 @@ ENV CUDA_BUILD_FLAGS="-DKokkos_ENABLE_CUDA_LAMBDA=On -DKokkos_ENABLE_CUDA_CONSTE
 RUN dnf update -y --nobest
 RUN dnf makecache --refresh \
 	    && dnf install -y epel-release \
-	    && dnf install -y gcc g++ git cmake openmpi-devel patch python3-lhapdf \
+	    && dnf install -y gcc g++ git cmake openmpi-devel patch python3-lhapdf which \
 	    && dnf install -y lhapdf-devel hdf5-openmpi \
 	    && dnf install -y --enablerepo=devel python3-h5py-openmpi
 
@@ -28,7 +28,7 @@ RUN dnf makecache --refresh \
 ADD . ./
 
 # Build and install kokkos
-RUN git clone -b 4.1.00 --depth 1 https://github.com/kokkos/kokkos.git
+RUN git clone -b 4.7.01 --depth 1 https://github.com/kokkos/kokkos.git
 RUN cmake -S kokkos -B build-kokkos \
       -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_INSTALL_PREFIX="/opt/kokkos" \
