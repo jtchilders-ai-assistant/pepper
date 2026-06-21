@@ -1,0 +1,328 @@
+<!--
+This file is part of the portable parton-level event generator Pepper.
+Please respect the MCnet academic usage guidelines, see GUIDELINES.
+
+SPDX-FileCopyrightText: © 2026 Enrico Bothmann <enrico.bothmann@cern.ch>
+
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+
+# LHEH5 event file format
+
+Pepper writes parton-level events in the **LHEH5** format,
+an HDF5-based binary event file format designed for scalable I/O
+on high-performance computing systems.
+LHEH5 stores the same physical information as the XML-based
+Les Houches Event File (LHEF) standard {cite}`Alwall:2006yp`,
+but organises it into a set of flat HDF5 datasets
+rather than per-event XML blocks.
+The database-like layout of HDF5 is well-suited to
+collective parallel I/O via MPI-IO and to
+direct ingestion by machine-learning frameworks.
+
+The format was introduced in {cite}`Hoeche:2019rti`
+and extended to next-to-leading order (NLO) QCD precision
+and improved I/O performance in {cite}`Bothmann:2023ozs`.
+The variant written by Pepper includes additional datasets
+for random numbers and run statistics.
+
+```{note}
+The LHEH5 datasets, their column names, and the format version
+are all encoded as HDF5 dataset attributes called `properties`.
+Readers should use these attributes, not column indices,
+to locate specific quantities robustly.
+```
+
+## Format version
+
+The format version is stored in a dataset named `version`
+as a 1D array of three integers `[major, minor, patch]`.
+Strictly speaking, the versioning tracks changes and bugfixes
+in Pepper's implementation of the specification in {cite}`Bothmann:2023ozs`,
+and does not track changes in the specification itself.
+However, optional fields and added columns are introduced,
+which can be formalised in a future formal specification of the LHEH5 standard.
+Pepper currently writes version **2.2.0**.
+The changelog is:
+
+| Version | Change |
+|---------|--------|
+| 2.0.0 | Specification of {cite}`Bothmann:2023ozs` |
+| 2.0.1 | Event weights include the pb/GeV² conversion factor |
+| 2.0.2 | `particles` dataset is optional now; if absent, the event's `start` field is set to `-1`. Add optional `randomNumbers` dataset; `numRandomNumbers` appended to `procInfo` when present |
+| 2.1.0 | All dataset attribute containers renamed uniformly to `properties` |
+| 2.2.0 | Two auxiliary weight columns added to `events`: `EXTRA__MEWeight` and `EXTRA__PSWeight` |
+
+## Datasets overview
+
+The table below lists all datasets in a Pepper LHEH5 file.
+Datasets marked "(optional)" are only present when the corresponding
+feature is enabled.
+
+| Dataset | Shape | Type | Description |
+|---------|-------|------|-------------|
+| `version` | `(3,)` | int | Format version `[major, minor, patch]` |
+| `init` | `(10,)` | double | Global run properties |
+| `procInfo` | `(P, 6)` or `(P, 7)` | double | Per-process metadata; 7 columns if random numbers output is enabled |
+| `events` | `(N, 12)` | double | Per-event record (9 LHEF fields + 3 weight columns) |
+| `particles` | `(N × M, 13)` | double | Per-particle record, `M` slots per event |
+| `ctevents` | `(N, 9)` | double | Counterterm data for MC@NLO S-events (optional, NLO only) |
+| `ctparticles` | `(N × M, 4)` | double | Counterterm particle momenta (optional, NLO only) |
+| `randomNumbers` | `(N, R)` | double | Phase-space random numbers per event (optional, Pepper-specific) |
+| `randomNumbersInfo` | `(P, 3)` | int | Random-number metadata per process (optional, Pepper-specific) |
+| `weights` | `(N, 1)` | double | Phase-space map Jacobian per event (optional, Pepper-specific) |
+| `generatedResult` | `(2,)` | double | Total cross section and its uncertainty (Pepper-specific) |
+| `runStatistics` | `(3,)` | long | Summary counters for the run (Pepper-specific) |
+
+Here `P` is the number of subprocess entries, `N` is the number of events,
+`M` is the maximum number of particles per event, and `R` is the number
+of random numbers per event.
+
+---
+
+## `init`
+
+Global run properties, analogous to the `<init>` block in LHEF.
+A 1D array of 10 doubles; column names are stored in the `properties` attribute.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `beamA` | double | PDG ID of beam A (2212 for protons; -1 if undetermined) |
+| `beamB` | double | PDG ID of beam B |
+| `energyA` | double | Energy of beam A in GeV (= √s / 2 for symmetric colliders) |
+| `energyB` | double | Energy of beam B in GeV |
+| `PDFgroupA` | double | PDF group ID for beam A (currently always 0) |
+| `PDFgroupB` | double | PDF group ID for beam B (currently always 0) |
+| `PDFsetA` | double | LHAPDF ID for beam A (-1 if no PDF is used) |
+| `PDFsetB` | double | LHAPDF ID for beam B |
+| `weightingStrategy` | double | 1 = weighted events; 3 = unweighted events |
+| `numProcesses` | double | Number of rows in `procInfo` |
+
+---
+
+## `procInfo`
+
+Per-process metadata, analogous to the process block inside `<init>` in LHEF.
+A 2D array of shape `(P, 6)`, or `(P, 7)` when random numbers output is enabled;
+column names are stored in the `properties` attribute.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `procId` | double | Process identifier (1-indexed) |
+| `npLO` | double | Final-state particle multiplicity at LO |
+| `npNLO` | double | Final-state particle multiplicity at NLO; -1 for LO processes |
+| `xSection` | double | Partial cross section for this process in pb |
+| `error` | double | Statistical uncertainty on the partial cross section in pb |
+| `unitWeight` | double | Weight used as the unit weight for unweighted events; 1.0 for weighted events |
+| `numRandomNumbers` | double | Number of random numbers per event *(only present when `randomNumbers` is enabled)* |
+
+```{note}
+Pepper currently operates in a Sherpa-compatibility mode in which
+all subprocess contributions are summed into a **single** row in `procInfo`
+(with `procId = 1`) regardless of how many partonic subprocesses
+were evaluated internally.
+Event rows in `events` therefore carry `pid = 1` for all events.
+```
+
+---
+
+## `events`
+
+Per-event data.
+A 2D array of shape `(N, 12)`;
+column names are stored in the `properties` attribute.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `pid` | double | Process ID; references `procId` in `procInfo` |
+| `nparticles` | double | Number of particles in this event |
+| `start` | double | Row index of the first particle of this event in `particles`; -1 if `particles` is absent |
+| `trials` | double | Number of weighted events generated to produce this accepted event |
+| `scale` | double | Hard-process scale μ in GeV |
+| `fscale` | double | Factorization scale μ_F in GeV |
+| `rscale` | double | Renormalization scale μ_R in GeV |
+| `aqed` | double | Value of α_QED used in this event |
+| `aqcd` | double | Value of α_s(μ_R) used in this event |
+| `NOMINAL` | double | Event weight in pb |
+| `EXTRA__MEWeight` | double | Matrix-element component of the weight (squared ME × colour/symmetry/flux/PDF factors × pb conversion) |
+| `EXTRA__PSWeight` | double | Phase-space component of the weight (phase-space Jacobian) |
+
+The three weight columns satisfy `NOMINAL = EXTRA__MEWeight × EXTRA__PSWeight`.
+`NOMINAL` is always in pb.
+`EXTRA__MEWeight` and `EXTRA__PSWeight` are individually dimensionful in a process-dependent way
+(the Jacobian carries units of GeV^(2n_f − 4) for n_f final-state particles),
+so only their product has a fixed unit.
+
+The `trials` counter is crucial for cross-section normalisation,
+because the cross section is equal to the sum of event weights
+divided by the sum of trials.
+When zero-weight events are suppressed (the default),
+and events are generated in batches,
+the trials of rejected events are redistributed among the accepted events
+in the same batch.
+
+---
+
+## `particles`
+
+Per-particle data.
+A 2D array of shape `(N × M, 13)`,
+where `M` is the maximum number of particles per event.
+Each event occupies exactly `M` consecutive rows;
+unused trailing rows within an event are zero-padded.
+The starting row for event `i` is given by `events[i, start]`.
+Column names are stored in the `properties` attribute.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `id` | double | PDG particle ID |
+| `status` | double | Particle status: 1 for all particles stored by Pepper |
+| `mother1` | double | Row index (within the event) of the first mother particle |
+| `mother2` | double | Row index of the second mother particle |
+| `color1` | double | Leading-colour flow tag (0 if colour information is not written) |
+| `color2` | double | Anti-colour flow tag |
+| `px` | double | x-component of the 3-momentum in GeV |
+| `py` | double | y-component of the 3-momentum in GeV |
+| `pz` | double | z-component of the 3-momentum in GeV |
+| `e` | double | Energy in GeV |
+| `m` | double | Pole mass in GeV |
+| `lifetime` | double | Proper lifetime (always 0.0 in current Pepper output) |
+| `spin` | double | Twice the spin quantum number (e.g. 1 for quarks, 2 for gluons); not the helicity |
+
+### Momentum convention
+
+Momenta are given in their laboratory frame,
+with incoming initial-state momenta and outgoing final-state momenta.
+
+### Mother indices
+
+Indices in `mother1` and `mother2` are 1-based row indices within the particle
+block of the same event.
+Initial-state partons (the first two particles) have `mother1 = mother2 = 0`.
+All final-state particles have `mother1 = 1` and `mother2 = 2`.
+
+### Colour flow
+
+Colour flow information is written only when the
+`leading_colour_flow_output_enabled` setting is active.
+When disabled, `color1 = color2 = 0` for all particles.
+When enabled, the tags follow the momentum convention,
+i.e. the colour flow of the initial-state partons is given as incoming,
+while the colour flow of the final-state partons is given as outgoing.
+
+---
+
+## `ctevents` and `ctparticles` (NLO only)
+
+These datasets are present only for NLO QCD calculations
+using the MC@NLO matching scheme {cite}`Bothmann:2023ozs`.
+
+### `ctevents`
+
+Per-event counterterm data for S-events.
+A 2D array of shape `(N, 9)`.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `ijt` | double | Combined index (ij, t) of the Born-level QCD dipole used to define the real-emission phase space |
+| `kt` | double | Index k_T for the spectator in the dipole |
+| `i` | double | Emitter index at real-emission level |
+| `j` | double | Emitted parton index at real-emission level |
+| `k` | double | Spectator index at real-emission level |
+| `z1` | double | First MC integration variable for the KP contribution |
+| `z2` | double | Second MC integration variable for the KP contribution |
+| `bbpsw` | double | Born-level phase-space weight dΦ_B |
+| `tlpsw` | double | Single-emission phase-space weight dΦ_{+1,ijk} |
+
+### `ctparticles`
+
+Counterterm particle momenta.
+A 2D array of shape `(N × M, 4)`.
+Each row stores the four-momentum
+of one particle in the combined phase-space point (Φ_B, Φ_{+1,ijk}).
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `px` | double | x-component of the 3-momentum in GeV |
+| `py` | double | y-component of the 3-momentum in GeV |
+| `pz` | double | z-component of the 3-momentum in GeV |
+| `e` | double | Energy in GeV |
+
+---
+
+## `randomNumbers` (optional, Pepper-specific)
+
+Phase-space random numbers used to generate each event,
+stored as a 2D array of shape `(N, R)`,
+where `R` equals `numRandomNumbers` in `procInfo`.
+All values are uniform on [0, 1).
+
+If helicity sampling is enabled, the last entry is the
+random number used to select the helicity configuration.
+
+This dataset is written only when `random_numbers_output_enabled = true`
+in the `[events]` section of the runcard.
+
+---
+
+## `randomNumbersInfo` (optional, Pepper-specific)
+
+Metadata describing the random-number layout for each process.
+A 2D array of shape `(P, 3)`;
+column names are stored in the `properties` attribute.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `proc_id` | int | Process identifier (matches `procId` in `procInfo`) |
+| `n_random_numbers` | int | Number of random numbers per event for this process |
+| `n_nonzero_helicities` | int | Number of non-zero helicity configurations for this process |
+
+This dataset is written only when `random_numbers_output_enabled = true`
+in the `[events]` section of the runcard.
+
+---
+
+## `weights` (optional, Pepper-specific)
+
+The Jacobian of the adaptive phase-space map ψ,
+stored as a 2D array of shape `(N, 1)`.
+This is the weight that transforms the uniformly distributed
+random numbers in `randomNumbers` back to the undeformed
+unit-hypercube measure.
+
+This dataset is only present when `randomNumbers` is also written.
+It is used by machine-learning applications
+that operate directly on the raw random numbers.
+
+---
+
+## `generatedResult` (Pepper-specific)
+
+Total integrated cross section for the run.
+A 1D array of 2 doubles;
+column names are stored in the `properties` attribute.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `xSection` | double | Total cross section in pb |
+| `error` | double | Statistical uncertainty (standard deviation) in pb |
+
+The total cross section can be reconstructed from the event file as
+`xSection = ∑_i NOMINAL_i / trials_total`,
+where `trials_total = ∑_i trials_i` sums over all stored events.
+The `generatedResult` dataset contains this same quantity as computed
+by Pepper at the end of the run.
+
+---
+
+## `runStatistics` (Pepper-specific)
+
+Summary counters accumulated over the entire run.
+A 1D array of 3 longs;
+column names are stored in the `properties` attribute.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `trials` | long | Total number of phase-space points evaluated |
+| `nonzeroAfterCuts` | long | Number of phase-space points with non-zero weight after applying cuts |
+| `nonzero` | long | Number of phase-space points with non-zero weight after cuts and unweighting |
