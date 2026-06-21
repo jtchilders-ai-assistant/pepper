@@ -43,6 +43,7 @@ parts:
           - file: reference/runcard_options_phase_space
       - file: reference/ci_tested_systems
       - file: reference/api
+      - file: reference/lheh5_format
       - file: reference/bibliography
   - caption: About Pepper
     chapters:

@@ -18,30 +18,7 @@
 namespace LHEH5 {
 
   /// Version for the output file format
-  ///
-  /// Short Changelog:
-  ///
-  /// - 2.2.0: Add two new auxiliary event weights, "EXTRA__MEWeight"
-  ///   and "EXTRA__PSWeight", making it possible to disentangle
-  ///   the ME and PS weight components.
-  ///
-  /// - 2.1.0: Make attribute container keys consistent.
-  ///   They all are called "properties". Previously the attribute container
-  ///   for the dataset "events" was also called "events".
-  ///
-  /// - 2.0.2: Add an optional "randomNumbers" dataset. If it is present,
-  ///   an additional column "numRandomNumbers" is appended
-  ///   to the "procInfo" dataset. Also, the "particles" is now optional.
-  ///   If it is not present, the "start" field of an event is set to "-1".
-  ///
-  /// - 2.0.1: Increment the version number, because we write out event weights
-  ///   that include the pb/GeV^2 conversion factor,
-  ///   while the 2.0.0 specification does not.
-  ///
-  /// - 2.0.0: Implement specification of
-  ///   Phys.Rev.D 109 (2024) 014013 [arXiv:2309.13154].
-  ///
-  constexpr std::array<int, 3> format_version{2, 2, 0};
+  constexpr std::array<int, 3> format_version{2, 3, 0};
 
   /// HDF5 dataset keys for the file metadata
   const std::vector<std::string>& hdf5_file_keys();

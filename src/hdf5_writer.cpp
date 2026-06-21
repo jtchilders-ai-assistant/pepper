@@ -236,7 +236,7 @@ void Hdf5_writer::write_header(const Process& proc,
   std::vector<std::vector<double>> proc_data(
       1, std::vector<double>(proc_data_keys.size(), 0.0));
   proc_data[0][0] = 1;
-  proc_data[0][1] = proc.n_ptcl();
+  proc_data[0][1] = proc.n_ptcl() - 2;
   // We do not support NLO processes yet.
   proc_data[0][2] = -1;
   Value_with_error xs;
@@ -282,7 +282,7 @@ void Hdf5_writer::write_header(const Process& proc,
       n_procs, std::vector<double>(proc_data_keys.size(), 0.0));
   for (int i {0}; i < n_procs; i++) {
     proc_data[i][0] = i + 1;
-    proc_data[i][1] = proc.n_ptcl();
+    proc_data[i][1] = proc.n_ptcl() - 2;
     // We do not support NLO processes yet.
     proc_data[i][2] = -1;
     if (proc.has_partial_results()) {
