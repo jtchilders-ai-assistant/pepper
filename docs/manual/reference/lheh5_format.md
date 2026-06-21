@@ -48,10 +48,11 @@ The changelog is:
 | Version | Change |
 |---------|--------|
 | 2.0.0 | Specification of {cite}`Bothmann:2023ozs` |
-| 2.0.1 | Event weights include the pb/GeV² conversion factor |
-| 2.0.2 | `particles` dataset is optional now; if absent, the event's `start` field is set to `-1`. Add optional `randomNumbers` dataset; `numRandomNumbers` appended to `procInfo` when present |
-| 2.1.0 | All dataset attribute containers renamed uniformly to `properties` |
-| 2.2.0 | Two auxiliary weight columns added to `events`: `EXTRA__MEWeight` and `EXTRA__PSWeight` |
+| 2.0.1 | Include pb/GeV² conversion factor in event weights |
+| 2.0.2 | Make `particles` dataset optional; if absent, the event's `start` field is set to `-1`. Add optional `randomNumbers` dataset; `numRandomNumbers` appended to `procInfo` when present |
+| 2.1.0 | Fix dataset attribute containers names uniformly to `properties` |
+| 2.2.0 | Add two auxiliary weight columns to `events`: `EXTRA__MEWeight` and `EXTRA__PSWeight` |
+| 2.3.0 | Fix `npLO` output to not include the initial-state particles in the counting |
 
 ## Datasets overview
 

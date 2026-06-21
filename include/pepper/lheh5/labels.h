@@ -18,7 +18,7 @@
 namespace LHEH5 {
 
   /// Version for the output file format
-  constexpr std::array<int, 3> format_version{2, 2, 0};
+  constexpr std::array<int, 3> format_version{2, 3, 0};
 
   /// HDF5 dataset keys for the file metadata
   const std::vector<std::string>& hdf5_file_keys();
