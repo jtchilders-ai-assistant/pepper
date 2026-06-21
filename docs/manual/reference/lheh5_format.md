@@ -42,8 +42,7 @@ in Pepper's implementation of the specification in {cite}`Bothmann:2023ozs`,
 and does not track changes in the specification itself.
 However, optional fields and added columns are introduced,
 which can be formalised in a future formal specification of the LHEH5 standard.
-Pepper currently writes version **2.2.0**.
-The changelog is:
+Pepper writes according to the most recent version in the changelog:
 
 | Version | Change |
 |---------|--------|
