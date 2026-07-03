@@ -71,7 +71,7 @@ void log_max_ht_vpt_phase_space_bias(event_data& evt, int i)
     else
       h_t += evt.p(i, p).p_perp();
   }
-  // Sherpa enhance observable: log10(max(H_T', m_T,V)), clamped to [1, 3.3].
+  // Sherpa enhance observable: log10(max(H_T, m_{T,V})), clamped to [1, 3.3].
   // In contrast to `max_ht_vpt`, the transverse scales enter linearly inside a
   // logarithm. This keeps the biasing factor bounded and avoids the heavy
   // weight tail that the quadratic form produces for V+jets at large scales,
