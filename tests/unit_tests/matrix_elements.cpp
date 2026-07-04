@@ -694,7 +694,7 @@ DOCTEST_TEST_CASE("Single massless lepton-antineutrino pair production events")
 DOCTEST_TEST_CASE(
     "Di-boson (ZZ -> e+ e- mu+ mu-, Z-only) production events")
 {
-  print_header("2->4 di-boson (ZZ, Z-only) production processes");
+  print_header("2->n di-boson (ZZ, Z-only) production processes");
 
   Settings s {zz_settings()};
   // Z-only: disable the photon so the neutral current is Z exclusively.
@@ -748,7 +748,7 @@ DOCTEST_TEST_CASE(
 DOCTEST_TEST_CASE(
     "Di-boson (gamma gamma -> e+ e- mu+ mu-, photon-only) production events")
 {
-  print_header("2->4 di-boson (photon-only) production processes");
+  print_header("2->n di-boson (photon-only) production processes");
 
   Settings s {zz_settings()};
   // Photon-only: disable the Z so both neutral currents are photons.
@@ -802,7 +802,7 @@ DOCTEST_TEST_CASE(
 DOCTEST_TEST_CASE(
     "Di-boson (ZZ -> e+ e- mu+ mu-, full gamma/Z) production events")
 {
-  print_header("2->4 di-boson (full gamma/Z) production processes");
+  print_header("2->n di-boson (full gamma/Z) production processes");
 
   Settings s {zz_settings()};
   // Full neutral current: gamma and Z both active (default) -> the coherently
