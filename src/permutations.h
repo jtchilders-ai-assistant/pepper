@@ -53,7 +53,17 @@ public:
 
   const Kokkos::View<int*>& h_or_d() const { return d_permutations; };
 
+  // Compact auxiliary-photon-current slot for each internal current index (or -1
+  // if that index is never a neutral boson). Used by the combined gamma/Z
+  // computation so that the auxiliary photon "twin" currents only occupy
+  // n_aux slots (one per neutral-boson-capable current) instead of one per
+  // current. See event_data::auxiliary_photon_current_idx.
+  int n_aux() const { return n_aux_; }
+  const std::vector<int>& aux_slot_map() const { return aux_slot_map_host; }
+
 private:
+  // Fill aux_slot_map_host / n_aux_ from the permutations and flavours.
+  void compute_aux_slot_map(const Flavour_process&);
   void append_full_permutations_for_melia_permuation(
       const Flavour_process&, const std::vector<int>& melia_perm);
   // Di-boson (multi lepton pair) variant, e.g. e+ e- mu+ mu-.
@@ -69,9 +79,11 @@ private:
   int n_perm {0};
   int n_qcdperm {0};
   int _perm_size {0};
+  int n_aux_ {0};
   std::vector<int> qed_permutation_counts;
   std::vector<int> permutations;
   std::vector<double> signs;
+  std::vector<int> aux_slot_map_host;
 
   Kokkos::View<int*> d_permutations;
 };

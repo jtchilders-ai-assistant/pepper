@@ -36,14 +36,16 @@ Event_handle::Event_handle(const Process& proc_group,
   h.n_ptcl = proc_group.n_ptcl();
   h.n_perm = proc_group.max_n_perm_qcd();
 
-  // The combined (coherently summed) gamma/Z current uses per-current auxiliary
-  // photon storage; reserve it exactly when both neutral bosons are active,
-  // matching the mode selected in BG_recursion::configure_neutral_gauge_boson.
+  // The combined (coherently summed) gamma/Z current uses auxiliary photon
+  // storage; reserve it exactly when both neutral bosons are active, matching
+  // the mode selected in BG_recursion::configure_neutral_gauge_boson. Only the
+  // neutral-boson-capable currents get an auxiliary slot (n_aux of them).
   const auto& smprops = sm_properties::getInstance();
   const bool needs_aux_photon_currents {smprops.hactive_particle(Z) &&
                                         smprops.hactive_particle(PHOTON)};
   detail::configure_internal_state_count(
-      h, proc_group.n_lepton_antilepton_pairs(), needs_aux_photon_currents);
+      h, proc_group.n_lepton_antilepton_pairs(), needs_aux_photon_currents,
+      proc_group.n_aux());
   h.n_external_states = h.n_ptcl;
 
   detail::configure_helicity_state_counts(h);
@@ -60,6 +62,15 @@ Event_handle::Event_handle(const Process& proc_group,
   detail::configure_xfx12_storage(h);
   detail::configure_flavour_channel_storage(h);
   detail::configure_active_lc_configuration_storage(h);
+
+  // Upload the (host-computed) auxiliary-photon slot map. It is indexed by
+  // internal current index and shared across permutations, so it is small and
+  // batch-independent.
+  const std::vector<int>& aux_map {proc_group.aux_slot_map()};
+  Kokkos::resize(h.aux_slot_map, aux_map.size());
+  Kokkos::View<const int*, Kokkos::HostSpace> aux_map_view(aux_map.data(),
+                                                           aux_map.size());
+  Kokkos::deep_copy(h.aux_slot_map, aux_map_view);
 
   device = h;
 }

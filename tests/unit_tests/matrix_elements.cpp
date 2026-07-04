@@ -702,7 +702,7 @@ DOCTEST_TEST_CASE(
 
   // Reference values: Sherpa (Comix, alphamZsW; COLOR_SCHEME 1 + ALPHAS(MZ)=0.118
   // for the QCD ladder). Later points sit near the Z poles
-  // (examples/sherpa-zz-xcheck/physical_ps.py). Refs by gen_refs.py.
+  // (examples/sherpa-zz-xcheck, xcheck.zz_point). Refs by gen_refs.py.
   check_points(phase_space_points_n6,
                {
                    {"d db -> e- mu- e+ mu+",
@@ -756,7 +756,7 @@ DOCTEST_TEST_CASE(
 
   // Reference values: Sherpa (Comix, alphamZsW; COLOR_SCHEME 1 + ALPHAS(MZ)=0.118
   // for the QCD ladder). Later points sit near the Z poles
-  // (examples/sherpa-zz-xcheck/physical_ps.py). Refs by gen_refs.py.
+  // (examples/sherpa-zz-xcheck, xcheck.zz_point). Refs by gen_refs.py.
   check_points(phase_space_points_n6,
                {
                    {"d db -> e- mu- e+ mu+",
@@ -810,7 +810,7 @@ DOCTEST_TEST_CASE(
 
   // Reference values: Sherpa (Comix, alphamZsW; COLOR_SCHEME 1 + ALPHAS(MZ)=0.118
   // for the QCD ladder). Later points sit near the Z poles
-  // (examples/sherpa-zz-xcheck/physical_ps.py). Refs by gen_refs.py.
+  // (examples/sherpa-zz-xcheck, xcheck.zz_point). Refs by gen_refs.py.
   check_points(phase_space_points_n6,
                {
                    {"d db -> e- mu- e+ mu+",

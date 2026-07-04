@@ -103,6 +103,60 @@ Permutations::Permutations(const Flavour_process& proc):
   Kokkos::resize(d_permutations,permutations.size());
   Kokkos::View<int*,Kokkos::HostSpace> h_p(&permutations[0],permutations.size());
   Kokkos::deep_copy(d_permutations,h_p);
+
+  compute_aux_slot_map(proc);
+}
+
+void Permutations::compute_aux_slot_map(const Flavour_process& proc)
+{
+  // A neutral (gamma/Z) boson current is always made of charged leptons only
+  // (quark pairs form a gluon, and a gluon breaks the colour singlet), so its
+  // internal current spans a sub-block that consists entirely of charged
+  // leptons and is charge-balanced. We give each such current index a compact
+  // auxiliary-photon slot, shared across permutations (the mapping is injective
+  // in the current index, so no two live currents ever share a slot). This
+  // condition is a safe superset of the actual PHOTON_AND_Z currents and is
+  // position-based, so it also covers same-flavour final states (e.g. eeee).
+  const int n_ptcl {_perm_size};
+  const int n_real {(n_ptcl * (n_ptcl - 1)) / 2};
+  const int n_perms {static_cast<int>(permutations.size()) / n_ptcl};
+
+  // index(k, l, n) of the internal current spanning positions k..l (cf.
+  // recursion.h); here l = k + m.
+  auto current_index = [n_ptcl](int k, int m) {
+    return n_ptcl * m + k - (m + 1) * m / 2;
+  };
+  auto is_charged_lepton = [](Ptcl_num f) {
+    return f == 11 || f == -11 || f == 13 || f == -13 || f == 15 || f == -15;
+  };
+
+  std::vector<bool> boson_capable(n_real, false);
+  for (int p {0}; p < n_perms; ++p) {
+    for (int m {1}; m < n_ptcl; ++m) {
+      for (int k {0}; k < n_ptcl - m - 1; ++k) {
+        // Internal positions k..k+m map to permutation entries (k+1)..(k+m+1).
+        bool all_leptons {true};
+        int charge_sum {0};
+        for (int pos {k}; pos <= k + m; ++pos) {
+          const Ptcl_num f {
+              proc.particle_all_outgoing(permutations[p * n_ptcl + pos + 1])};
+          if (!is_charged_lepton(f)) {
+            all_leptons = false;
+            break;
+          }
+          charge_sum += is_antiparticle(f) ? 1 : -1;
+        }
+        if (all_leptons && charge_sum == 0)
+          boson_capable[current_index(k, m)] = true;
+      }
+    }
+  }
+
+  aux_slot_map_host.assign(n_real, -1);
+  n_aux_ = 0;
+  for (int c {0}; c < n_real; ++c)
+    if (boson_capable[c])
+      aux_slot_map_host[c] = n_aux_++;
 }
 
 void Permutations::append_full_permutations_for_melia_permuation(
