@@ -11,5 +11,5 @@ install(
   DESTINATION share/pepper/examples)
 
 install(
-  FILES ppzz/ppeemumu.ini ppzz/make_csvs.sh
+  FILES ppzz/ppeemumu.ini
   DESTINATION share/pepper/examples/ppzz)
