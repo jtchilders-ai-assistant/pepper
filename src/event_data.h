@@ -208,7 +208,15 @@ public:
   int n_external_helicity_states;
   int n_me;
 
-  KOKKOS_INLINE_FUNCTION int auxiliary_photon_current_idx() const { return n_internal_states - 1; }
+  // Auxiliary photon current for the combined gamma/Z computation. The photon
+  // "twin" of the Z current stored at internal current index `current` lives at
+  // the same offset within a parallel region appended after the real currents,
+  // i.e. n_real_currents + current. Keying by the current index (rather than by
+  // lepton flavour or pair) means the mapping is unambiguous even when several
+  // neutral-boson currents are alive simultaneously (di-boson) and works for
+  // same-flavour final states. See configure_internal_state_count.
+  KOKKOS_INLINE_FUNCTION int n_real_currents() const { return (n_ptcl * (n_ptcl - 1)) / 2; }
+  KOKKOS_INLINE_FUNCTION int auxiliary_photon_current_idx(int current) const { return n_real_currents() + current; }
 
   // Weights
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> w;

@@ -148,12 +148,18 @@ void Flavour_process_spec::calculate_particle_type_numbers() const
   _n_quark_pairs = n_quarks / 2;
   _n_qcd = _n_gluons + (2 * _n_quark_pairs);
 
-  // For now, we assume that there is only a single lepton pair at most.
   assert((n_charged_leptons - n_neutrinos) % 2 == 0);
   _n_lepton_antilepton_pairs = 0;
   _n_lepton_neutrino_pairs = 0;
-  if (n_neutrinos == 2 || n_charged_leptons == 2)
-    _n_lepton_antilepton_pairs = 1;
+  // Pure charged-lepton (e.g. e+ e- mu+ mu-) or pure neutrino final states form
+  // opposite-sign / neutrino-antineutrino pairs coupling to a neutral gauge
+  // boson; a single mixed charged-lepton + neutrino forms a W (lepton-neutrino)
+  // pair. NOTE: the general multi-pair case beyond a single pair is currently
+  // only wired up for the hardcoded di-boson (ZZ -> e+ e- mu+ mu-) channel.
+  if (n_neutrinos == 0)
+    _n_lepton_antilepton_pairs = n_charged_leptons / 2;
+  else if (n_charged_leptons == 0)
+    _n_lepton_antilepton_pairs = n_neutrinos / 2;
   else if (n_neutrinos == 1 && n_charged_leptons == 1)
     _n_lepton_neutrino_pairs = 1;
 }

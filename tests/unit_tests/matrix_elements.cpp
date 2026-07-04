@@ -57,6 +57,24 @@ Settings me_settings()
   return s;
 }
 
+// Common settings for the di-boson / neutral-current gamma/Z cross-checks: the
+// Sherpa "alphamZsW" (alpha(mZ)-mZ-sin(theta_W)) scheme with a complex Z mass,
+// matched to the references generated with Sherpa (Comix). The neutral-boson
+// content (Z-only / photon-only / full gamma/Z) is selected by the caller via
+// active_particles[Z] / active_particles[PHOTON].
+Settings zz_settings()
+{
+  Settings s {me_settings()};
+  s.sm_params.ew_scheme = Electroweak_scheme::alpha_mz_sinthetaw;
+  s.sm_params.alpha_em = 1.0 / 128.802076289;
+  s.sm_params.sin2_theta_w = 0.23113;
+  s.sm_params.masses[Z] = 91.1876;
+  s.sm_params.decay_widths[Z] = 2.4952;
+  s.scale2_spec = "m_Z^2";
+  s.helicity_settings.summing_options = Helicity_summing_option::simple;
+  return s;
+}
+
 DOCTEST_TEST_CASE("gggg event")
 {
   // Setup a generator for a single g g -> g g event.
@@ -671,4 +689,232 @@ DOCTEST_TEST_CASE("Single massless lepton-antineutrino pair production events")
   check_points(phase_space_points_n8_blockgen, me2_results_comix_n8, s);
 
   print_footer();
+}
+
+DOCTEST_TEST_CASE(
+    "Di-boson (ZZ -> e+ e- mu+ mu-, Z-only) production events")
+{
+  print_header("2->4 di-boson (ZZ, Z-only) production processes");
+
+  Settings s {zz_settings()};
+  // Z-only: disable the photon so the neutral current is Z exclusively.
+  s.sm_params.active_particles[PHOTON] = false;
+
+  // Reference values: Sherpa (Comix, alphamZsW; COLOR_SCHEME 1 + ALPHAS(MZ)=0.118
+  // for the QCD ladder). Later points sit near the Z poles
+  // (examples/sherpa-zz-xcheck/physical_ps.py). Refs by gen_refs.py.
+  check_points(phase_space_points_n6,
+               {
+                   {"d db -> e- mu- e+ mu+",
+                    {3.091558625980895e-19, 1.444810307902404e-19, 4.217333284202327e-08, 4.851247134595563e-08}},
+               },
+               s);
+  check_points(phase_space_points_n7,
+               {
+                   {"d db -> e- mu- e+ mu+ g",
+                    {8.515854375282893e-25, 3.236511310790031e-25, 9.348976191505309e-13, 1.590129653392535e-13}},
+               },
+               s);
+  check_points(phase_space_points_n8,
+               {
+                   {"d db -> e- mu- e+ mu+ g g",
+                    {1.171798321687788e-29, 1.545630925999895e-18, 3.260663183081562e-17}},
+                   {"d db -> e- mu- e+ mu+ u ub",
+                    {3.543397624692849e-30, 4.543667172839067e-19, 7.030722265688052e-19}},
+                   {"d db -> e- mu- e+ mu+ d db",
+                    {5.677968951650742e-30, 1.863280614810185e-18, 1.052409274130602e-18}},
+               },
+               s);
+  check_points(phase_space_points_n9,
+               {
+                   {"d db -> e- mu- e+ mu+ g g g",
+                    {6.441292493194227e-33, 3.392631774973757e-23, 5.742209453050796e-24}},
+                   {"d db -> e- mu- e+ mu+ g u ub",
+                    {3.778408477108335e-34, 1.494516089607914e-24, 9.474418537183423e-25}},
+               },
+               s);
+  check_points(phase_space_points_n10,
+               {
+                   {"d db -> e- mu- e+ mu+ g g g g",
+                    {1.843652839426265e-38, 4.031998960304879e-29}},
+                   {"d db -> e- mu- e+ mu+ g g u ub",
+                    {1.946796658683576e-39, 7.442351194417978e-30}},
+               },
+               s);
+
+  print_footer();
+}
+
+DOCTEST_TEST_CASE(
+    "Di-boson (gamma gamma -> e+ e- mu+ mu-, photon-only) production events")
+{
+  print_header("2->4 di-boson (photon-only) production processes");
+
+  Settings s {zz_settings()};
+  // Photon-only: disable the Z so both neutral currents are photons.
+  s.sm_params.active_particles[Z] = false;
+
+  // Reference values: Sherpa (Comix, alphamZsW; COLOR_SCHEME 1 + ALPHAS(MZ)=0.118
+  // for the QCD ladder). Later points sit near the Z poles
+  // (examples/sherpa-zz-xcheck/physical_ps.py). Refs by gen_refs.py.
+  check_points(phase_space_points_n6,
+               {
+                   {"d db -> e- mu- e+ mu+",
+                    {3.058060962267756e-20, 1.902367526429614e-20, 4.882730454585690e-14, 7.988801105434058e-14}},
+               },
+               s);
+  check_points(phase_space_points_n7,
+               {
+                   {"d db -> e- mu- e+ mu+ g",
+                    {1.195187017926330e-25, 2.822162327318969e-26, 1.768898642266515e-19, 2.204029268437510e-19}},
+               },
+               s);
+  check_points(phase_space_points_n8,
+               {
+                   {"d db -> e- mu- e+ mu+ g g",
+                    {2.132932227535895e-30, 5.978003006125724e-25, 8.124526453506780e-24}},
+                   {"d db -> e- mu- e+ mu+ u ub",
+                    {4.320878212093028e-30, 1.187313685007248e-24, 2.956935264697519e-25}},
+                   {"d db -> e- mu- e+ mu+ d db",
+                    {1.185090557960814e-30, 3.236801386638430e-25, 2.526377384730194e-25}},
+               },
+               s);
+  check_points(phase_space_points_n9,
+               {
+                   {"d db -> e- mu- e+ mu+ g g g",
+                    {3.232867808414190e-33, 1.994261558432558e-29, 2.567350934090230e-29}},
+                   {"d db -> e- mu- e+ mu+ g u ub",
+                    {1.667694012374644e-34, 6.404168187152420e-31, 1.513319289586505e-29}},
+               },
+               s);
+  check_points(phase_space_points_n10,
+               {
+                   {"d db -> e- mu- e+ mu+ g g g g",
+                    {3.136332315910879e-39, 8.432368450608286e-35}},
+                   {"d db -> e- mu- e+ mu+ g g u ub",
+                    {2.964008531631327e-40, 2.569408620545449e-35}},
+               },
+               s);
+
+  print_footer();
+}
+
+DOCTEST_TEST_CASE(
+    "Di-boson (ZZ -> e+ e- mu+ mu-, full gamma/Z) production events")
+{
+  print_header("2->4 di-boson (full gamma/Z) production processes");
+
+  Settings s {zz_settings()};
+  // Full neutral current: gamma and Z both active (default) -> the coherently
+  // summed gamma/Z with per-current auxiliary photon storage.
+
+  // Reference values: Sherpa (Comix, alphamZsW; COLOR_SCHEME 1 + ALPHAS(MZ)=0.118
+  // for the QCD ladder). Later points sit near the Z poles
+  // (examples/sherpa-zz-xcheck/physical_ps.py). Refs by gen_refs.py.
+  check_points(phase_space_points_n6,
+               {
+                   {"d db -> e- mu- e+ mu+",
+                    {1.343167533836391e-18, 1.229835979989345e-19, 4.420605043067584e-08, 5.339598610601120e-08}},
+               },
+               s);
+  check_points(phase_space_points_n7,
+               {
+                   {"d db -> e- mu- e+ mu+ g",
+                    {3.268786660132826e-24, 1.034778353443248e-24, 9.282640178055775e-13, 1.627650028992829e-13}},
+               },
+               s);
+  check_points(phase_space_points_n8,
+               {
+                   {"d db -> e- mu- e+ mu+ g g",
+                    {3.934792393807593e-29, 1.530862248933316e-18, 3.280866352846759e-17}},
+                   {"d db -> e- mu- e+ mu+ u ub",
+                    {1.852850502996181e-29, 4.606602117411472e-19, 7.087312306290711e-19}},
+                   {"d db -> e- mu- e+ mu+ d db",
+                    {1.792095814374729e-29, 1.833112065853221e-18, 1.058026237605332e-18}},
+               },
+               s);
+  check_points(phase_space_points_n9,
+               {
+                   {"d db -> e- mu- e+ mu+ g g g",
+                    {7.009414759148068e-33, 3.421349160365493e-23, 6.259250932332345e-24}},
+                   {"d db -> e- mu- e+ mu+ g u ub",
+                    {3.829666425965041e-34, 1.498582874616944e-24, 1.078135028749984e-24}},
+               },
+               s);
+  check_points(phase_space_points_n10,
+               {
+                   {"d db -> e- mu- e+ mu+ g g g g",
+                    {2.173257181828166e-38, 3.890064948003642e-29}},
+                   {"d db -> e- mu- e+ mu+ g g u ub",
+                    {2.520216034917799e-39, 7.033072774391168e-30}},
+               },
+               s);
+
+  print_footer();
+}
+
+DOCTEST_TEST_CASE(
+    "Single lepton pair (photon-only) production events")
+{
+  print_header("2->n single lepton pair (photon-only) processes");
+
+  // Single charged-lepton pair with the Z disabled, so the pair is attached via
+  // the photon only. Uses the same alphamZsW scheme as the di-boson tests (so
+  // the couplings match the Sherpa references); this differs from the default
+  // single-pair test above, which uses the combined gamma/Z current.
+  Settings s {zz_settings()};
+  s.sm_params.active_particles[Z] = false;
+
+  // Reference values computed with Sherpa (Comix, alphamZsW, Z disabled ->
+  // photon-only).
+  const std::vector<std::vector<Vec4>> _phase_space_points_n4 {
+      phase_space_points_n4[1]};
+  const std::map<std::string, std::vector<double>> me2_results_n4 {
+      {"d db -> e- e+", {4.631044612125544e-04}},
+  };
+  check_points(_phase_space_points_n4, me2_results_n4, s);
+
+  const std::map<std::string, std::vector<double>> me2_results_n5 {
+      {"d db -> e- e+ g", {1.385631916534570e-09, 1.758971986742445e-09}},
+  };
+  check_points(phase_space_points_n5, me2_results_n5, s);
+
+  const std::map<std::string, std::vector<double>> me2_results_n6 {
+      {"d db -> e- e+ g g", {3.160121123602431e-13}},
+      {"d db -> e- e+ u ub", {4.655818665092368e-15}},
+  };
+  check_points(phase_space_points_n6, me2_results_n6, s);
+
+  print_footer();
+}
+
+DOCTEST_TEST_CASE(
+    "Gluon-initiated four-lepton production has no tree diagrams (must vanish)")
+{
+  // Physics cross-check: for a gluon-initiated final state with only leptons
+  // (and gluons), there is no quark line for the neutral bosons to attach to, so
+  // there are ZERO tree diagrams and |M|^2 must be exactly zero. This exercises
+  // the "no contribution" corner of the di-boson machinery: whatever the phase
+  // space point and neutral-current mode, the result must be 0 (not a tiny
+  // spurious number). Contrast with the d db-initiated processes above, which
+  // are non-zero.
+  Settings s {zz_settings()};
+  const std::vector<std::pair<std::string, std::vector<Vec4>>> cases {
+      {"g g -> e- mu- e+ mu+", phase_space_points_n6[0]},
+      {"g g -> e- mu- e+ mu+ g g", phase_space_points_n8[0]},
+  };
+  for (const auto& [proc, momenta] : cases) {
+    for (const bool photon_on : {true, false}) {
+      s.sm_params.active_particles[Z] = true;
+      s.sm_params.active_particles[PHOTON] = photon_on;
+      sm_properties::getInstance().configure(s);
+      Settings sc {s};
+      sc.process_specs = split(proc, ',');
+      Generator gen {sc};
+      gen.process_group().set_fixed_momenta(momenta);
+      const MC_result result = gen.generate_batches();
+      DOCTEST_CHECK_MESSAGE(result.mean() == 0.0, proc);
+    }
+  }
+  sm_properties::getInstance().configure(me_settings());
 }

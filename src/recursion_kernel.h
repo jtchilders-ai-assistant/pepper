@@ -753,7 +753,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_fvf_vertex(const event_data& evt, int i, in
     // stored the ffv * propagator current of the photon in evaluate_ffv_vertex.
     // Note that the same i3 is used as for the Z, i.e. the result is added to
     // the same outgoing index.
-    const int i2prime {evt.auxiliary_photon_current_idx()};
+    const int i2prime {evt.auxiliary_photon_current_idx(i2)};
     coupling *= smprops.charge(std::abs(p1));
     evaluate_massless_qgq_vertex_kernel(evt, i, i1, i2prime, i3, p1, coupling);
   }
@@ -878,14 +878,17 @@ evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
       evaluate_ffz_vertex(evt, i, i1, i2, i3, -1.0, -0.5, smprops);
       evt.internal_ptcl(block, i3, d_PHOTON_AND_Z);
 
-      // We use the auxiliary i3prime current to evaluate the photon vertex; as
-      // this auxiliary storage is outside the normal recursion, we have to add
-      // the propagator manually, we do it here immediately after the vertex
-      // evaluation; the auxiliary i3prime current will be added to the Z current
-      // (stored in i3) when the recursion reaches the corresponding fvf vertex.
-      const int i3prime {evt.auxiliary_photon_current_idx()};
+      // Evaluate the photon vertex into the auxiliary current i3prime. The photon
+      // propagator is NOT applied here: like the Z current in i3, this auxiliary
+      // current can receive contributions from several vertices when the neutral
+      // boson is formed from built-up fermion currents (i.e. at m > 1). All
+      // contributions must accumulate before the single 1/p^2 propagator is
+      // applied; applying it per contribution would (wrongly) propagate earlier
+      // contributions multiple times. The massless photon propagator is therefore
+      // applied once, alongside the Z propagator, in evaluate_propagator; the
+      // auxiliary current is added to the Z current (in i3) at the fvf vertex.
+      const int i3prime {evt.auxiliary_photon_current_idx(i3)};
       evaluate_massless_ffv_vertex(evt, i, i1, i2, i3prime, PHOTON);
-      evaluate_massless_boson_propagator_kernel(evt, i, i3, i3prime);
     } else {
       evt.internal_ptcl(block, i3, d_NO_PTCL);
     }
@@ -973,11 +976,14 @@ KOKKOS_INLINE_FUNCTION void evaluate_propagator(const event_data& evt, int i,
 {
   const int block {i / HELICITY_BLOCK_SIZE};
   Ptcl_num p {evt.internal_ptcl(block, i1)};
-  if (p == PHOTON_AND_Z)
-    // For the photon/Z case, the photon ffv * propagator term is already
-    // evaluated together in evaluate_ffv_vertex and written to an auxiliary
-    // current. Hence, we only need to care about the Z part here.
+  if (p == PHOTON_AND_Z) {
+    // For the photon/Z case the photon lives in the auxiliary current. Its
+    // (massless) propagator is applied here, once, after all contributions to
+    // the current have accumulated. The Z part in i1 is handled below.
+    evaluate_massless_boson_propagator_kernel(
+        evt, i, i1, evt.auxiliary_photon_current_idx(i1));
     p = Z;
+  }
   const double m {smprops.mass(p)};
   if (m == 0.0) {
     if (is_boson(p)) {

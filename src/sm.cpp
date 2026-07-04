@@ -83,14 +83,25 @@ void sm_properties::configure(const Settings& s)
 {
   // configure model parameters based on settings input
 
-  // enable/disable particles
+  // enable/disable particles. Reset the toggleable neutral bosons to their
+  // default (active) first so that configure() is deterministic given the
+  // settings and does not depend on any previously configured state (e.g. a
+  // photon disabled by an earlier configure() call must not leak into a later
+  // one that does not mention it).
+  set_active(Z, true);
+  set_active(PHOTON, true);
   for (const auto& [ptcl, active] : s.sm_params.active_particles) {
-    // at the moment we can only disable the Z
-    // in the future, we might want to extend the logic
+    // At the moment we can only disable the neutral electroweak gauge bosons
+    // (Z and photon), which selects the neutral-current content: disabling the
+    // photon gives Z-only, disabling the Z gives photon-only, and keeping both
+    // active gives the combined (coherently summed) gamma/Z current.
     if (ptcl == Z)
       set_active(Z, active);
+    else if (ptcl == PHOTON)
+      set_active(PHOTON, active);
     else
-      throw std::invalid_argument {"Only the Z boson can be disabled"};
+      throw std::invalid_argument {
+          "Only the Z and photon can be enabled/disabled"};
   }
 
   // Set particle masses and widths

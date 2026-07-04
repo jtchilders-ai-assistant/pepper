@@ -24,11 +24,35 @@
 
 using Pepper::Helicity_treatment;
 
-BG_recursion::BG_recursion()
-    : active_neutral_gauge_boson {
-          sm_properties::getInstance().hactive_particle(Z) ? PHOTON_AND_Z
-                                                           : PHOTON}
+namespace {
+// Select the neutral gauge boson (or combined pseudo-particle) that combines
+// lepton-antilepton pairs, based on which neutral bosons are active:
+//   Z and photon -> PHOTON_AND_Z (coherently summed gamma/Z, uses per-current
+//                                 auxiliary photon storage)
+//   Z only       -> Z
+//   photon only  -> PHOTON
+// The per-current auxiliary photon storage (see event_data) makes the combined
+// mode work for any number of simultaneous lepton pairs (di-boson and beyond),
+// so no special-casing on the pair count is needed.
+Ptcl_num select_neutral_gauge_boson()
 {
+  const auto& smprops = sm_properties::getInstance();
+  const bool z_active {smprops.hactive_particle(Z)};
+  const bool photon_active {smprops.hactive_particle(PHOTON)};
+  if (z_active && photon_active)
+    return PHOTON_AND_Z;
+  return z_active ? Z : PHOTON;
+}
+} // namespace
+
+BG_recursion::BG_recursion()
+    : active_neutral_gauge_boson {select_neutral_gauge_boson()}
+{
+}
+
+void BG_recursion::configure_neutral_gauge_boson([[maybe_unused]] int n_lepton_pairs)
+{
+  active_neutral_gauge_boson = select_neutral_gauge_boson();
 }
 
 BG_recursion::~BG_recursion()

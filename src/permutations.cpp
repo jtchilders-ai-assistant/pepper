@@ -121,8 +121,13 @@ void Permutations::append_full_permutations_for_melia_permuation(
     return;
   }
 
-  // NOTE: For now, we assume here that there is only one lepton pair.
-  assert(proc.n_lepton_pairs() == 1);
+  // Multi-pair (di-boson) case, e.g. e+ e- mu+ mu-. Handled separately below so
+  // that the well-tested single-pair path (including W lepton-neutrino pairs)
+  // stays byte-for-byte unchanged.
+  if (proc.n_lepton_pairs() > 1) {
+    append_full_permutations_for_melia_permuation_multi_pair(proc, melia_perm);
+    return;
+  }
 
   // First determine where to insert the lepton pair.
   std::vector<size_t> insertion_points;
@@ -168,6 +173,105 @@ void Permutations::append_full_permutations_for_melia_permuation(
 
   n_perm += insertion_points.size();
   qed_permutation_counts.push_back(insertion_points.size());
+}
+
+namespace {
+
+// Valid positions at which a (colour-singlet) lepton pair may be inserted into
+// a colour-ordered list. A pair may be placed at a QCD boundary (running quark
+// counter even), and either before or after an already-inserted lepton-pair
+// block, but never *inside* such a block (its two leptons must stay adjacent so
+// they can form a single neutral-boson current). Returns positions in [2, size].
+std::vector<size_t>
+lepton_insertion_points(const Flavour_process& proc, const std::vector<int>& list)
+{
+  std::vector<size_t> points;
+  int quark_counter {0};
+  size_t i {2};
+  while (i < list.size()) {
+    const Ptcl_num p {proc[list[i]]};
+    if (is_lepton(p)) {
+      // Start of an adjacent (l, lbar) block; allow insertion before it, then
+      // skip the whole block. Leptons do not change the quark parity.
+      if (quark_counter % 2 == 0)
+        points.push_back(i);
+      i += 2;
+      continue;
+    }
+    if (p == GLUON) {
+      if (quark_counter % 2 == 0)
+        points.push_back(i);
+    }
+    else {
+      if (quark_counter % 2 == 0)
+        points.push_back(i);
+      quark_counter++;
+    }
+    ++i;
+  }
+  points.push_back(list.size());
+  return points;
+}
+
+} // namespace
+
+void Permutations::append_full_permutations_for_melia_permuation_multi_pair(
+    const Flavour_process& proc, const std::vector<int>& melia_perm)
+{
+  // Collect the lepton pairs as {l, lbar}, grouped by flavour so that each
+  // neutral-boson current combines the right two leptons.
+  std::vector<std::pair<int, int>> pairs;
+  std::vector<bool> used(proc.n_ptcl(), false);
+  for (int idx {0}; idx < proc.n_ptcl(); ++idx) {
+    const Ptcl_num p {proc.particle_all_outgoing(idx)};
+    if (!is_lepton(p) || is_antiparticle(p) || used[idx])
+      continue;
+    int anti {-1};
+    for (int j {0}; j < proc.n_ptcl(); ++j) {
+      const Ptcl_num q {proc.particle_all_outgoing(j)};
+      if (!used[j] && is_lepton(q) && is_antiparticle(q) &&
+          std::abs(q) == std::abs(p)) {
+        anti = j;
+        break;
+      }
+    }
+    assert(anti >= 0);
+    used[idx] = true;
+    used[anti] = true;
+    pairs.emplace_back(idx, anti);
+  }
+  assert(static_cast<int>(pairs.size()) == proc.n_lepton_pairs());
+
+  // Insert the pairs one at a time. After each insertion the valid boundaries
+  // are recomputed on the grown list, so pairs at the same QCD boundary are
+  // enumerated in all relative orders (without ever splitting a block).
+  std::vector<std::vector<int>> perms {melia_perm};
+  for (const auto& pr : pairs) {
+    std::vector<std::vector<int>> next;
+    for (const auto& base : perms) {
+      for (const size_t pt : lepton_insertion_points(proc, base)) {
+        std::vector<int> np;
+        np.reserve(base.size() + 2);
+        for (size_t i {0}; i <= base.size(); ++i) {
+          if (i == pt) {
+            np.push_back(pr.first);
+            np.push_back(pr.second);
+          }
+          if (i < base.size())
+            np.push_back(base[i]);
+        }
+        next.push_back(std::move(np));
+      }
+    }
+    perms = std::move(next);
+  }
+
+  for (const auto& p : perms)
+    for (const int idx : p)
+      permutations.push_back(idx);
+
+  n_perm += perms.size();
+  qed_permutation_counts.push_back(perms.size());
 }
 
 std::vector<int> Permutations::mapped_qcd_permutation_for_flavour_process(

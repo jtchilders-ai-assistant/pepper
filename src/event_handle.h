@@ -543,14 +543,21 @@ void configure_particle_and_helicity_storage(T& data)
 }
 
 template <typename T>
-void configure_internal_state_count(T& data, int n_lepton_pairs)
+void configure_internal_state_count(T& data,
+                                    [[maybe_unused]] int n_lepton_pairs,
+                                    bool needs_aux_photon_currents)
 {
-  assert(n_lepton_pairs > -1 && n_lepton_pairs < 2);
-  data.n_internal_states = (data.n_ptcl * (data.n_ptcl - 1)) / 2;
-  // add one additional current for the simultaneous computation
-  // of Z/photon currents
-  if (n_lepton_pairs == 1)
-    data.n_internal_states++;
+  assert(n_lepton_pairs > -1);
+  const int n_real {(data.n_ptcl * (data.n_ptcl - 1)) / 2};
+  data.n_internal_states = n_real;
+  // For the simultaneous (coherently summed) computation of gamma/Z currents we
+  // append one auxiliary photon current per real current, so that the photon
+  // twin of the Z current at index `current` lives at n_real + current. This
+  // per-current keying supports any number of simultaneous neutral-boson
+  // currents (di-boson and beyond); it is only needed when both the Z and the
+  // photon are active. See event_data::auxiliary_photon_current_idx.
+  if (needs_aux_photon_currents)
+    data.n_internal_states += n_real;
 }
 
 template <typename T>

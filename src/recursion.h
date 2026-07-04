@@ -26,6 +26,13 @@ class BG_recursion {
 public:
   BG_recursion();
   ~BG_recursion();
+  // Select which neutral gauge boson combines lepton-antilepton pairs, based on
+  // which neutral bosons are active: the combined Z/photon pseudo-particle when
+  // both are active, otherwise Z-only or photon-only. Thanks to per-current
+  // auxiliary photon storage the combined mode works for any number of pairs
+  // (di-boson, e.g. ZZ -> e+ e- mu+ mu-, and beyond). The pair count is no
+  // longer needed to make the choice but is kept for interface clarity.
+  void configure_neutral_gauge_boson(int n_lepton_pairs);
   void prepare(Event_handle&, const Helicity_configurations&,
                const Permutations&,const int& perm_idx) const;
   // Reset all currents to zero and mark them for re-calculation.

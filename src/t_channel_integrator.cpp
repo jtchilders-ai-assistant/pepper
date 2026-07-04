@@ -18,6 +18,7 @@
 #include "print.h"
 #include "timing.h"
 #include "t_channel_kernel.h"
+#include "eemumu_channel_kernel.h"
 #include "vegas.h"
 #include "utilities.h"
 
@@ -67,6 +68,34 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   else if (proc.n_lepton_antilepton_pairs() == 1)
     resonance = Z;
 
+  // Hardcoded di-boson (ZZ -> e+ e- mu+ mu-) channel. The matrix-element side
+  // does not yet support two lepton pairs, so we detect the case directly here
+  // (rather than via Flavour_process::n_lepton_antilepton_pairs, which still
+  // assumes at most one pair). The four charged leptons are assumed to occupy
+  // outgoing slots 2,3,4,5, with Z1 -> (2,3) and Z2 -> (4,5).
+  int n_charged_leptons {0};
+  for (int i {2}; i < n_ptcl; ++i)
+    if (is_charged_lepton(proc[i]))
+      ++n_charged_leptons;
+  if (n_charged_leptons == 4) {
+    // The sampler hardcodes the pairing Z1 -> (2,3), Z2 -> (4,5) for
+    // performance (no per-event pair finding). Verify once, here, that the two
+    // opposite-sign same-flavour pairs are actually adjacent at those slots,
+    // and bail out with a clear message otherwise instead of silently
+    // mis-pairing (e.g. `-> e- mu- e+ mu+` would pair (e-,mu-) as a "Z").
+    const auto is_os_sf_pair = [&](int a, int b) {
+      return is_charged_lepton(proc[a]) && proc[a] == -proc[b];
+    };
+    if (!(is_os_sf_pair(2, 3) && is_os_sf_pair(4, 5)))
+      throw std::invalid_argument {
+          "The di-boson (ZZ -> 4 lepton) phase-space channel requires the two "
+          "opposite-sign same-flavour lepton pairs to be adjacent at outgoing "
+          "positions (2,3) and (4,5), e.g. `-> e+ e- mu+ mu-`. Please reorder "
+          "the final state accordingly."};
+    resonance = Z;
+    resonance2 = Z;
+  }
+
   Kokkos::resize(d_etmin,etmin.size());
   Kokkos::View<double*,Kokkos::HostSpace> h_etmin(&etmin[0],etmin.size());
   Kokkos::deep_copy(d_etmin,h_etmin);
@@ -86,8 +115,15 @@ void T_channel::fill_p_and_do_first_ps_w_update(Event_handle& evt) const
   const auto& _d_data = d_data;
   const auto& smprops = sm_properties::getInstance();
   const auto& _resonance = resonance;
-  RUN_KERNEL(t_channel_fill_p_and_do_first_ps_w_update_kernel, evt, _e_cms,
-             _d_etmin, _d_ms, _d_data, _resonance, smprops);
+  const auto& _resonance2 = resonance2;
+  if (resonance2 != NO_PTCL) {
+    RUN_KERNEL(Pepper_eemumu_channel::eemumu_fill_p_and_do_first_ps_w_update_kernel,
+               evt, _e_cms, _d_etmin, _d_ms, _d_data, _resonance, _resonance2,
+               smprops);
+  } else {
+    RUN_KERNEL(t_channel_fill_p_and_do_first_ps_w_update_kernel, evt, _e_cms,
+               _d_etmin, _d_ms, _d_data, _resonance, smprops);
+  }
 }
 
 void T_channel::add_training_data(Event_handle& evt)
