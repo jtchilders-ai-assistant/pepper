@@ -66,8 +66,7 @@ public:
 private:
   int n_ptcl;
   Ptcl_num resonance;
-  // Second resonance for the hardcoded di-boson (ZZ -> e+ e- mu+ mu-) channel;
-  // NO_PTCL for all ordinary single-/no-resonance processes.
+  // Second resonance for the hardcoded di-boson channel; NO_PTCL otherwise
   Ptcl_num resonance2 {NO_PTCL};
   mutable std::unique_ptr<Pepper::Phase_space_optimiser> optimiser;
   bool should_bias_phase_space {false};

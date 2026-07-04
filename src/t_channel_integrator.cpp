@@ -68,21 +68,15 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   else if (proc.n_lepton_antilepton_pairs() == 1)
     resonance = Z;
 
-  // Hardcoded di-boson (ZZ -> e+ e- mu+ mu-) channel. The matrix-element side
-  // does not yet support two lepton pairs, so we detect the case directly here
-  // (rather than via Flavour_process::n_lepton_antilepton_pairs, which still
-  // assumes at most one pair). The four charged leptons are assumed to occupy
-  // outgoing slots 2,3,4,5, with Z1 -> (2,3) and Z2 -> (4,5).
+  // Hardcoded di-boson (ZZ -> e+ e- mu+ mu-) channel, detected directly here as
+  // n_lepton_antilepton_pairs still assumes at most one pair
   int n_charged_leptons {0};
   for (int i {2}; i < n_ptcl; ++i)
     if (is_charged_lepton(proc[i]))
       ++n_charged_leptons;
   if (n_charged_leptons == 4) {
-    // The sampler hardcodes the pairing Z1 -> (2,3), Z2 -> (4,5) for
-    // performance (no per-event pair finding). Verify once, here, that the two
-    // opposite-sign same-flavour pairs are actually adjacent at those slots,
-    // and bail out with a clear message otherwise instead of silently
-    // mis-pairing (e.g. `-> e- mu- e+ mu+` would pair (e-,mu-) as a "Z").
+    // The sampler hardcodes the pairing Z1 -> (2,3), Z2 -> (4,5), so check once
+    // that both are opposite-sign same-flavour pairs instead of mis-pairing
     const auto is_os_sf_pair = [&](int a, int b) {
       return is_charged_lepton(proc[a]) && proc[a] == -proc[b];
     };
