@@ -12,10 +12,7 @@
 
 // Di-boson (ZZ -> e+ e- mu+ mu-) phase-space channel.
 //
-// This is a stand-alone copy of `t_channel_kernel.h` that samples TWO
-// resonances instead of one. It is deliberately kept as a separate file (and
-// namespace) rather than adding branches to the well-tested single-resonance
-// t-channel kernel. The jet loop and the recoil-system construction are
+// The jet loop and the recoil-system construction are
 // identical to the t-channel; the only difference is the mass sampling and the
 // final decay:
 //
@@ -36,10 +33,6 @@
 #include <cassert>
 #include <random>
 
-// Wrap all helpers (and the kernel itself) in a sibling namespace so that
-// short names like SqLam, SChannelMomenta, PeakedDist, etc., do not clash
-// with identically-named free functions in host applications such as Sherpa,
-// where the linker would otherwise be free to pick either definition.
 namespace Pepper_eemumu_channel {
 
 KOKKOS_INLINE_FUNCTION

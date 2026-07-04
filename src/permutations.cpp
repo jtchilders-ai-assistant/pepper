@@ -109,10 +109,7 @@ Permutations::Permutations(const Flavour_process& proc):
 
 void Permutations::compute_aux_slot_map(const Flavour_process& proc)
 {
-  // A neutral (gamma/Z) boson current is always made of charged leptons only
-  // (quark pairs form a gluon, and a gluon breaks the colour singlet), so its
-  // internal current spans a sub-block that consists entirely of charged
-  // leptons and is charge-balanced. We give each such current index a compact
+  // We give each EW current index a compact
   // auxiliary-photon slot, shared across permutations (the mapping is injective
   // in the current index, so no two live currents ever share a slot). This
   // condition is a safe superset of the actual PHOTON_AND_Z currents and is
@@ -176,8 +173,7 @@ void Permutations::append_full_permutations_for_melia_permuation(
   }
 
   // Multi-pair (di-boson) case, e.g. e+ e- mu+ mu-. Handled separately below so
-  // that the well-tested single-pair path (including W lepton-neutrino pairs)
-  // stays byte-for-byte unchanged.
+  // that the well-tested single-pair path stays unchanged.
   if (proc.n_lepton_pairs() > 1) {
     append_full_permutations_for_melia_permuation_multi_pair(proc, melia_perm);
     return;
