@@ -221,7 +221,7 @@ KOKKOS_INLINE_FUNCTION void t_channel_fill_p_and_do_first_ps_w_update_kernel(
   double m2(ms[nin]);
   if (resonance != NO_PTCL) {
     assert(smprops.width(resonance) > 0.0);
-    const double _s {(rtS - psum.abs2()) * (rtS - psum.abs2())};
+    const double _s {(rtS - psum.signed_abs()) * (rtS - psum.signed_abs())};
     const double smin {cuts().ll_m2_min};
     m2 = MassivePropMomenta(smprops.mass(resonance), smprops.width(resonance),
                             smin, _s, evt.r_phase_space(ii, irn++));
