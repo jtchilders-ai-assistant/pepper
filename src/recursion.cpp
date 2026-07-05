@@ -161,7 +161,10 @@ void BG_recursion::update_matrix_elements(
 
   const int final_idx {perm.get_final(perm_idx)};
   const Ptcl_num pb {evt.h.ptcl(final_idx)};
-  const double perm_sign {perm.sign(qcd_perm_idx)};
+  // signs are stored per full permutation (they include the identical-lepton
+  // antisymmetrisation sign, which varies between QED insertions of one QCD
+  // permutation), so index by the full permutation index, not the QCD one.
+  const double perm_sign {perm.sign(perm_idx)};
   const auto& smprops = sm_properties::getInstance();
   if (hel_conf.settings().cached_summing()) {
     RUN_KERNEL(update_matrix_element_with_cached_summing_kernel, evt,

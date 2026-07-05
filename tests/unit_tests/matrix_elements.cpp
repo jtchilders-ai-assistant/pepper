@@ -853,6 +853,110 @@ DOCTEST_TEST_CASE(
   print_footer();
 }
 
+// Same-flavour four-lepton final state (ZZ -> e+ e- e+ e-). Unlike the
+// distinct-flavour e+ e- mu+ mu- case, the two e- (and two e+) are identical, so
+// the amplitude must include the exchange (crossed) pairing with its relative
+// fermion sign (see Permutations::append_full_permutations_for_melia_permuation_
+// multi_pair). These points therefore exercise that antisymmetrisation.
+//
+// Reference values: Sherpa (Comix, alphamZsW; COLOR_SCHEME 1 + ALPHAS(MZ)=0.118
+// for the QCD ladder), generated with examples/sherpa-zz-xcheck/gen_refs.py (the
+// eeee rows were added to its process list). Pepper reproduces them to ~1e-11.
+DOCTEST_TEST_CASE("Di-boson (ZZ -> e+ e- e+ e-, Z-only) production events")
+{
+  print_header("2->n same-flavour four-lepton (ZZ, Z-only) processes");
+
+  Settings s {zz_settings()};
+  s.sm_params.active_particles[PHOTON] = false;
+
+  check_points(phase_space_points_n6,
+               {{"d db -> e- e- e+ e+",
+                 {2.347157691185e-19, 6.579306651906e-20, 1.054334120946e-08,
+                  1.212812428615e-08}}},
+               s);
+  check_points(phase_space_points_n7,
+               {{"d db -> e- e- e+ e+ g",
+                 {8.979083292575e-25, 7.447714881513e-26, 2.337244778525e-13,
+                  3.975323533540e-14}}},
+               s);
+  check_points(phase_space_points_n8,
+               {
+                   {"d db -> e- e- e+ e+ g g",
+                    {1.237525282029e-29, 3.864077939675e-19, 8.151657341007e-18}},
+                   {"d db -> e- e- e+ e+ u ub",
+                    {1.547097363519e-30, 1.135917096229e-19, 1.757680427613e-19}},
+                   {"d db -> e- e- e+ e+ d db",
+                    {2.638048119288e-30, 4.658204084441e-19, 2.631023218548e-19}},
+               },
+               s);
+
+  print_footer();
+}
+
+DOCTEST_TEST_CASE(
+    "Di-boson (gamma gamma -> e+ e- e+ e-, photon-only) production events")
+{
+  print_header("2->n same-flavour four-lepton (photon-only) processes");
+
+  Settings s {zz_settings()};
+  s.sm_params.active_particles[Z] = false;
+
+  check_points(phase_space_points_n6,
+               {{"d db -> e- e- e+ e+",
+                 {2.314661481649e-19, 8.156927586045e-21, 1.220768786764e-14,
+                  1.996951639305e-14}}},
+               s);
+  check_points(phase_space_points_n7,
+               {{"d db -> e- e- e+ e+ g",
+                 {1.113846469664e-24, 6.166144579431e-27, 4.419224833876e-20,
+                  5.495926961612e-20}}},
+               s);
+  check_points(phase_space_points_n8,
+               {
+                   {"d db -> e- e- e+ e+ g g",
+                    {1.544522345584e-29, 1.495395656929e-25, 2.031170765083e-24}},
+                   {"d db -> e- e- e+ e+ u ub",
+                    {3.196453167586e-30, 2.971160382947e-25, 7.392199357891e-26}},
+                   {"d db -> e- e- e+ e+ d db",
+                    {6.099178644937e-30, 8.090622995648e-26, 6.315887794759e-26}},
+               },
+               s);
+
+  print_footer();
+}
+
+DOCTEST_TEST_CASE(
+    "Di-boson (ZZ -> e+ e- e+ e-, full gamma/Z) production events")
+{
+  print_header("2->n same-flavour four-lepton (full gamma/Z) processes");
+
+  Settings s {zz_settings()};
+  // Full neutral current: gamma and Z both active (default).
+
+  check_points(phase_space_points_n6,
+               {{"d db -> e- e- e+ e+",
+                 {1.357446367980e-18, 7.745292849746e-20, 1.105152736903e-08,
+                  1.334900538325e-08}}},
+               s);
+  check_points(phase_space_points_n7,
+               {{"d db -> e- e- e+ e+ g",
+                 {6.838762028454e-24, 9.807549017007e-26, 2.320659942198e-13,
+                  4.069139528950e-14}}},
+               s);
+  check_points(phase_space_points_n8,
+               {
+                   {"d db -> e- e- e+ e+ g g",
+                    {7.708372957775e-29, 3.827156705640e-19, 8.202164822573e-18}},
+                   {"d db -> e- e- e+ e+ u ub",
+                    {3.178984658883e-30, 1.151649752361e-19, 1.771827814958e-19}},
+                   {"d db -> e- e- e+ e+ d db",
+                    {2.321116134304e-29, 4.582787633207e-19, 2.645065567648e-19}},
+               },
+               s);
+
+  print_footer();
+}
+
 DOCTEST_TEST_CASE(
     "Single lepton pair (photon-only) production events")
 {

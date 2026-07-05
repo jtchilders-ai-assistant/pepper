@@ -865,7 +865,7 @@ evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
   }
   else if (is_neutrino(p1) || is_neutrino(p2))
     p3 = W;
-  else
+  else if (p1 == -p2)
     p3 = active_neutral_gauge_boson;
 
   if (p3 == d_PHOTON_AND_Z) {

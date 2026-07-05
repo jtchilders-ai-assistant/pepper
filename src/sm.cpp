@@ -532,6 +532,8 @@ std::string string_from_particle(Ptcl_num i)
     return "Z";
   case W:
     return "W";
+  case PHOTON:
+    return "a";
   default:
     std::cout << "Error parsing particle integer '" << i << "'\n";
     std::exit(1);

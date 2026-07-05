@@ -44,6 +44,9 @@ Permutations::Permutations(const Flavour_process& proc):
   permutations.reserve(n_qcdperm * dyck_words()[0].size());
   signs.reserve(n_qcdperm);
 
+  // Actual number of (QCD) permutations
+  int qcd_perm_count {0};
+
   // Iterate dyck words, as a first step to find all permutations required by
   // the Melia basis.
   for (const auto& dyck_array : dyck_words()) {
@@ -64,15 +67,12 @@ Permutations::Permutations(const Flavour_process& proc):
           concat_perms(dyck_words.proc_to_base_perm(),
                        base_to_current_dyck_perm, quark_pair_and_gluon_perm);
 
-      // Now, given the Melia QCD permutation, append the permutations of all
-      // particles corresponding to it, including non-coloured particles.
-      append_full_permutations_for_melia_permuation(proc, melia_perm);
-
-      // Calculate sign for the permutation, relative to the ordering of the
-      // base Dyck word. Note that it's sufficient to take into account the
-      // Melia QCD permutation, because for now we assume that only a single
-      // lepton pair is added on top of the QCD content of the process.
-      // Hence there can be no additional sign from the QED sector.
+      // Calculate the QCD-sector sign for this Melia permutation, relative to the
+      // ordering of the base Dyck word (spinor swaps only). Any additional sign
+      // from the QED sector -- the antisymmetrisation between identical leptons,
+      // e.g. in ZZ -> e+ e- e+ e- -- is folded in per QED insertion by the
+      // append routines below, so `signs` now holds one entry per full
+      // permutation rather than one per Melia (QCD) permutation.
       std::vector<int> combined(melia_perm_size, -1);
       for (int i(0); i < melia_perm_size; ++i) {
         combined[quark_pair_and_gluon_perm[base_to_current_dyck_perm[i]]] = i;
@@ -95,10 +95,15 @@ Permutations::Permutations(const Flavour_process& proc):
         else
           nswaps += rswaps;
       }
-      signs.push_back((1 - 2 * (nswaps % 2)));
+      const int qcd_sign {1 - 2 * (nswaps % 2)};
+
+      // Now, given the Melia QCD permutation, append the permutations of all
+      // particles corresponding to it, including non-coloured particles.
+      append_full_permutations_for_melia_permuation(proc, melia_perm, qcd_sign);
+      ++qcd_perm_count;
     } while (dyck_permutator.advance());
   } // end permutation loop
-  n_qcdperm = signs.size();
+  n_qcdperm = qcd_perm_count;
 
   Kokkos::resize(d_permutations,permutations.size());
   Kokkos::View<int*,Kokkos::HostSpace> h_p(&permutations[0],permutations.size());
@@ -123,9 +128,6 @@ void Permutations::compute_aux_slot_map(const Flavour_process& proc)
   auto current_index = [n_ptcl](int k, int m) {
     return n_ptcl * m + k - (m + 1) * m / 2;
   };
-  auto is_charged_lepton = [](Ptcl_num f) {
-    return f == 11 || f == -11 || f == 13 || f == -13 || f == 15 || f == -15;
-  };
 
   std::vector<bool> boson_capable(n_real, false);
   for (int p {0}; p < n_perms; ++p) {
@@ -136,7 +138,7 @@ void Permutations::compute_aux_slot_map(const Flavour_process& proc)
         int charge_sum {0};
         for (int pos {k}; pos <= k + m; ++pos) {
           const Ptcl_num f {
-              proc.particle_all_outgoing(permutations[p * n_ptcl + pos + 1])};
+	    proc.particle_all_outgoing(permutations[p * n_ptcl + pos + 1])};
           if (!is_charged_lepton(f)) {
             all_leptons = false;
             break;
@@ -157,7 +159,7 @@ void Permutations::compute_aux_slot_map(const Flavour_process& proc)
 }
 
 void Permutations::append_full_permutations_for_melia_permuation(
-    const Flavour_process& proc, const std::vector<int>& melia_perm)
+    const Flavour_process& proc, const std::vector<int>& melia_perm, int qcd_sign)
 {
   // External photons are not supported yet.
   assert(proc.n_photons() == 0);
@@ -167,6 +169,7 @@ void Permutations::append_full_permutations_for_melia_permuation(
     for (size_t i {0}; i < melia_perm.size(); ++i) {
       permutations.push_back(melia_perm[i]);
     }
+    signs.push_back(qcd_sign);
     n_perm++;
     qed_permutation_counts.push_back(1);
     return;
@@ -175,7 +178,8 @@ void Permutations::append_full_permutations_for_melia_permuation(
   // Multi-pair (di-boson) case, e.g. e+ e- mu+ mu-. Handled separately below so
   // that the well-tested single-pair path stays unchanged.
   if (proc.n_lepton_pairs() > 1) {
-    append_full_permutations_for_melia_permuation_multi_pair(proc, melia_perm);
+    append_full_permutations_for_melia_permuation_multi_pair(proc, melia_perm,
+                                                             qcd_sign);
     return;
   }
 
@@ -219,6 +223,7 @@ void Permutations::append_full_permutations_for_melia_permuation(
         permutations.push_back(idx);
       }
     }
+    signs.push_back(qcd_sign);
   }
 
   n_perm += insertion_points.size();
@@ -226,6 +231,26 @@ void Permutations::append_full_permutations_for_melia_permuation(
 }
 
 namespace {
+
+// Sign of a permutation given as the images perm[0..n-1] of 0..n-1
+int permutation_parity(const std::vector<int>& perm)
+{
+  std::vector<char> seen(perm.size(), 0);
+  int transpositions {0};
+  for (size_t i {0}; i < perm.size(); ++i) {
+    if (seen[i])
+      continue;
+    size_t j {i};
+    int len {0};
+    while (!seen[j]) {
+      seen[j] = 1;
+      j = static_cast<size_t>(perm[j]);
+      ++len;
+    }
+    transpositions += len - 1;
+  }
+  return (transpositions % 2 == 0) ? 1 : -1;
+}
 
 // Valid positions at which a (colour-singlet) lepton pair may be inserted into
 // a colour-ordered list. A pair may be placed at a QCD boundary (running quark
@@ -266,62 +291,88 @@ lepton_insertion_points(const Flavour_process& proc, const std::vector<int>& lis
 } // namespace
 
 void Permutations::append_full_permutations_for_melia_permuation_multi_pair(
-    const Flavour_process& proc, const std::vector<int>& melia_perm)
+    const Flavour_process& proc, const std::vector<int>& melia_perm, int qcd_sign)
 {
-  // Collect the lepton pairs as {l, lbar}, grouped by flavour so that each
-  // neutral-boson current combines the right two leptons.
-  std::vector<std::pair<int, int>> pairs;
-  std::vector<bool> used(proc.n_ptcl(), false);
+  // Group the charged leptons by generation (|flavour|) into particles and
+  // antiparticles (all-outgoing convention).
+  std::map<int, std::vector<int>> parts, antis;
   for (int idx {0}; idx < proc.n_ptcl(); ++idx) {
     const Ptcl_num p {proc.particle_all_outgoing(idx)};
-    if (!is_lepton(p) || is_antiparticle(p) || used[idx])
+    if (!is_charged_lepton(p))
       continue;
-    int anti {-1};
-    for (int j {0}; j < proc.n_ptcl(); ++j) {
-      const Ptcl_num q {proc.particle_all_outgoing(j)};
-      if (!used[j] && is_lepton(q) && is_antiparticle(q) &&
-          std::abs(q) == std::abs(p)) {
-        anti = j;
-        break;
-      }
-    }
-    assert(anti >= 0);
-    used[idx] = true;
-    used[anti] = true;
-    pairs.emplace_back(idx, anti);
+    (is_antiparticle(p) ? antis : parts)[std::abs(p)].push_back(idx);
   }
-  assert(static_cast<int>(pairs.size()) == proc.n_lepton_pairs());
 
-  // Insert the pairs one at a time. After each insertion the valid boundaries
-  // are recomputed on the grown list, so pairs at the same QCD boundary are
-  // enumerated in all relative orders (without ever splitting a block).
-  std::vector<std::vector<int>> perms {melia_perm};
-  for (const auto& pr : pairs) {
-    std::vector<std::vector<int>> next;
-    for (const auto& base : perms) {
-      for (const size_t pt : lepton_insertion_points(proc, base)) {
-        std::vector<int> np;
-        np.reserve(base.size() + 2);
-        for (size_t i {0}; i <= base.size(); ++i) {
-          if (i == pt) {
-            np.push_back(pr.first);
-            np.push_back(pr.second);
+  // Enumerate all distinct pairings of the leptons: for each generation there
+  // are n! ways to assign its n antiparticles to its n particles. We fix the
+  // particle order and permute the antiparticles, so the relative sign of a
+  // pairing is the parity of that antiparticle permutation. Pairings of
+  // different generations multiply. For distinct-flavour final states (e.g.
+  // e+ e- mu+ mu-) every generation has a single pair, so there is exactly one
+  // pairing with sign +1 and the behaviour reduces to the direct one; for
+  // identical leptons (e.g. e+ e- e+ e-) this generates the exchange (crossed)
+  // pairings with their antisymmetrisation sign.
+  struct Pairing {
+    std::vector<std::pair<int, int>> pairs;
+    int sign;
+  };
+  std::vector<Pairing> pairings {{{}, +1}};
+  for (auto& [gen, ps] : parts) {
+    std::vector<int> as {antis.at(gen)};
+    std::sort(as.begin(), as.end()); // reference order for the parity
+    assert(ps.size() == as.size());
+    std::vector<int> sigma(as.size());
+    std::iota(sigma.begin(), sigma.end(), 0);
+    std::vector<Pairing> next;
+    do {
+      const int sgn {permutation_parity(sigma)};
+      for (Pairing pg : pairings) { // copy each partial pairing
+        pg.sign *= sgn;
+        for (size_t k {0}; k < ps.size(); ++k)
+          pg.pairs.emplace_back(ps[k], as[sigma[k]]);
+        next.push_back(std::move(pg));
+      }
+    } while (std::next_permutation(sigma.begin(), sigma.end()));
+    pairings = std::move(next);
+  }
+
+  // For each pairing, insert its (l, lbar) blocks one at a time (recomputing the
+  // valid boundaries on the grown list, so pairs at the same QCD boundary are
+  // enumerated in all relative orders without ever splitting a block), and
+  // record one sign per generated ordering: qcd_sign times the pairing sign.
+  int n_orderings {0};
+  for (const auto& pairing : pairings) {
+    std::vector<std::vector<int>> perms {melia_perm};
+    for (const auto& pr : pairing.pairs) {
+      std::vector<std::vector<int>> next;
+      for (const auto& base : perms) {
+        for (const size_t pt : lepton_insertion_points(proc, base)) {
+          std::vector<int> np;
+          np.reserve(base.size() + 2);
+          for (size_t i {0}; i <= base.size(); ++i) {
+            if (i == pt) {
+              np.push_back(pr.first);
+              np.push_back(pr.second);
+            }
+            if (i < base.size())
+              np.push_back(base[i]);
           }
-          if (i < base.size())
-            np.push_back(base[i]);
+          next.push_back(std::move(np));
         }
-        next.push_back(std::move(np));
       }
+      perms = std::move(next);
     }
-    perms = std::move(next);
+
+    for (const auto& p : perms) {
+      for (const int idx : p)
+        permutations.push_back(idx);
+      signs.push_back(qcd_sign * pairing.sign);
+      ++n_orderings;
+    }
   }
 
-  for (const auto& p : perms)
-    for (const int idx : p)
-      permutations.push_back(idx);
-
-  n_perm += perms.size();
-  qed_permutation_counts.push_back(perms.size());
+  n_perm += n_orderings;
+  qed_permutation_counts.push_back(n_orderings);
 }
 
 std::vector<int> Permutations::mapped_qcd_permutation_for_flavour_process(

@@ -64,11 +64,14 @@ public:
 private:
   // Fill aux_slot_map_host / n_aux_ from the permutations and flavours.
   void compute_aux_slot_map(const Flavour_process&);
+  // qcd_sign is the QCD-sector (spinor-swap) sign of this Melia permutation; the
+  // routines multiply in any identical-lepton antisymmetrisation sign and push
+  // one entry to `signs` per generated ordering.
   void append_full_permutations_for_melia_permuation(
-      const Flavour_process&, const std::vector<int>& melia_perm);
+      const Flavour_process&, const std::vector<int>& melia_perm, int qcd_sign);
   // Di-boson (multi lepton pair) variant, e.g. e+ e- mu+ mu-.
   void append_full_permutations_for_melia_permuation_multi_pair(
-      const Flavour_process&, const std::vector<int>& melia_perm);
+      const Flavour_process&, const std::vector<int>& melia_perm, int qcd_sign);
   int get_index_for_qcd_permutation_group(int qcd_perm_idx) const
   {
     // find first permutation index of the permutations
