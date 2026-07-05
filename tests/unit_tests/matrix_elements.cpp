@@ -889,6 +889,22 @@ DOCTEST_TEST_CASE("Di-boson (ZZ -> e+ e- e+ e-, Z-only) production events")
                     {2.638048119288e-30, 4.658204084441e-19, 2.631023218548e-19}},
                },
                s);
+  check_points(phase_space_points_n9,
+               {
+                   {"d db -> e- e- e+ e+ g g g",
+                    {2.161022462015e-33, 8.481578665321e-24, 1.435614053251e-24}},
+                   {"d db -> e- e- e+ e+ g u ub",
+                    {1.262895115207e-34, 3.736291855852e-25, 2.368667584391e-25}},
+               },
+               s);
+  check_points(phase_space_points_n10,
+               {
+                   {"d db -> e- e- e+ e+ g g g g",
+                    {8.164035731311e-39, 1.008000787017e-29}},
+                   {"d db -> e- e- e+ e+ g g u ub",
+                    {8.664454030814e-40, 1.860585210077e-30}},
+               },
+               s);
 
   print_footer();
 }
@@ -921,6 +937,22 @@ DOCTEST_TEST_CASE(
                     {6.099178644937e-30, 8.090622995648e-26, 6.315887794759e-26}},
                },
                s);
+  check_points(phase_space_points_n9,
+               {
+                   {"d db -> e- e- e+ e+ g g g",
+                    {3.550416284929e-33, 4.998041331915e-30, 6.497685891620e-30}},
+                   {"d db -> e- e- e+ e+ g u ub",
+                    {2.140845133578e-34, 1.605309510669e-31, 3.782572880862e-30}},
+               },
+               s);
+  check_points(phase_space_points_n10,
+               {
+                   {"d db -> e- e- e+ e+ g g g g",
+                    {9.615821172174e-39, 2.108533534330e-35}},
+                   {"d db -> e- e- e+ e+ g g u ub",
+                    {1.060120409214e-39, 6.431015511041e-36}},
+               },
+               s);
 
   print_footer();
 }
@@ -951,6 +983,22 @@ DOCTEST_TEST_CASE(
                     {3.178984658883e-30, 1.151649752361e-19, 1.771827814958e-19}},
                    {"d db -> e- e- e+ e+ d db",
                     {2.321116134304e-29, 4.582787633207e-19, 2.645065567648e-19}},
+               },
+               s);
+  check_points(phase_space_points_n9,
+               {
+                   {"d db -> e- e- e+ e+ g g g",
+                    {4.320770497811e-33, 8.553389759924e-24, 1.564953003262e-24}},
+                   {"d db -> e- e- e+ e+ g u ub",
+                    {2.478763723301e-34, 3.746463878704e-25, 2.695482276554e-25}},
+               },
+               s);
+  check_points(phase_space_points_n10,
+               {
+                   {"d db -> e- e- e+ e+ g g g g",
+                    {4.277804173696e-38, 9.725150130132e-30}},
+                   {"d db -> e- e- e+ e+ g g u ub",
+                    {4.640549980895e-39, 1.758270921146e-30}},
                },
                s);
 
@@ -988,6 +1036,24 @@ DOCTEST_TEST_CASE(
       {"d db -> e- e+ u ub", {4.655818665092368e-15}},
   };
   check_points(phase_space_points_n6, me2_results_n6, s);
+
+  const std::map<std::string, std::vector<double>> me2_results_n7 {
+      {"d db -> e- e+ g g g",
+       {3.994465261086e-19, 5.025709349280e-22, 1.410495316243e-20,
+        9.415963163624e-20}},
+      {"d db -> e- e+ g u ub",
+       {2.280433898073e-21, 1.967171248420e-22, 2.183378140286e-21,
+        1.699580487982e-20}},
+  };
+  check_points(phase_space_points_n7, me2_results_n7, s);
+
+  const std::map<std::string, std::vector<double>> me2_results_n8 {
+      {"d db -> e- e+ g g g g",
+       {6.231194998624e-24, 1.592754413383e-24, 3.732116426255e-26}},
+      {"d db -> e- e+ g g u ub",
+       {4.272670164774e-24, 1.764380433966e-24, 2.715769021999e-27}},
+  };
+  check_points(phase_space_points_n8, me2_results_n8, s);
 
   print_footer();
 }
