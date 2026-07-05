@@ -378,6 +378,9 @@ Ptcl_num particle_from_string(const std::string& s)
   case 'g':
     return GLUON;
     break;
+  case 'a':
+    return PHOTON;
+    break;
   case 'w':
     return W;
     scan_position = 1;

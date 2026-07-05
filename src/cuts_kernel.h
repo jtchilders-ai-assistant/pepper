@@ -85,39 +85,26 @@ void cuts_kernel(const evt_type& evt,const int& i,
   }
 
   // Check for electroweak gauge boson resonances. Apply the invariant-mass and
-  // transverse-momentum cut to each opposite-sign same-flavour lepton pair
-  // (e.g. both the e+e- and the mu+mu- system for a ZZ -> 4 lepton final
-  // state), pairing each lepton (particle) with a partner antilepton of the
-  // same flavour.
-  // Upper bound on the number of external particles; ample for any process.
-  constexpr int max_n_ptcl {32};
-  bool paired[max_n_ptcl] {};
+  // transverse-momentum cut.
   for (int p {2}; p < n_ptcl; p++) {
     const Ptcl_num pp {evt.ptcl(p)};
     if (!is_lepton(pp) || is_antiparticle(pp))
       continue;
-    int q {-1};
     for (int o {2}; o < n_ptcl; o++) {
       const Ptcl_num po {evt.ptcl(o)};
-      if (!paired[o] && is_lepton(po) && is_antiparticle(po) &&
-          std::abs(po) == std::abs(pp)) {
-        q = o;
-        break;
+      if (!is_lepton(po) || !is_antiparticle(po) || std::abs(po) != std::abs(pp))
+        continue;
+      Vec4 p_mom {evt.e(i, p) + evt.e(i, o), evt.px(i, p) + evt.px(i, o),
+                  evt.py(i, p) + evt.py(i, o), evt.pz(i, p) + evt.pz(i, o)};
+      const double ll_m2 {p_mom.abs2()};
+      if (ll_m2 < cuts.ll_m2_min || cuts.ll_m2_max < ll_m2) {
+        evt.w(i) = 0.0;
+        return;
       }
-    }
-    if (q == -1)
-      continue;
-    paired[q] = true;
-    Vec4 p_mom {evt.e(i, p) + evt.e(i, q), evt.px(i, p) + evt.px(i, q),
-                evt.py(i, p) + evt.py(i, q), evt.pz(i, p) + evt.pz(i, q)};
-    const double ll_m2 {p_mom.abs2()};
-    if (ll_m2 < cuts.ll_m2_min || cuts.ll_m2_max < ll_m2) {
-      evt.w(i) = 0.0;
-      return;
-    }
-    if (p_mom.p_perp() < cuts.ll_pT_min) {
-      evt.w(i) = 0.0;
-      return;
+      if (p_mom.p_perp() < cuts.ll_pT_min) {
+        evt.w(i) = 0.0;
+        return;
+      }
     }
   }
 }
