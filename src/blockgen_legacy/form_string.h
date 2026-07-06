@@ -16,6 +16,9 @@
 
 namespace Form{
   std::string form_start =
+    "#-\n"
+    "Off statistics;\n"
+    "\n"
     "*********************************\n"
     "* FORM version 3.2(Apr 16 2007) *\n"
     "*********************************\n"
@@ -51,6 +54,7 @@ namespace Form{
     "  if ( count(`cf',1)>0 ) $j = 0;\n"
     "  ModuleOption minimum $j;\n"
     "  .sort\n"
+    "  #message colortrace iteration finished\n"
     "  #redefine j \"`$j'\"\n"
     "#enddo\n"
     "#endprocedure\n"
@@ -61,6 +65,9 @@ namespace Form{
     "AutoDeclare i i, j, a, b;\n";
 
   std::string form_start_leading_colour =
+    "#-\n"
+    "Off statistics;\n"
+    "\n"
     "*********************************\n"
     "* FORM version 3.2(Apr 16 2007) *\n"
     "*********************************\n"
@@ -94,6 +101,7 @@ namespace Form{
     "  if ( count(`cf',1)>0 ) $j = 0;\n"
     "  ModuleOption minimum $j;\n"
     "  .sort\n"
+    "  #message colortrace iteration finished\n"
     "  #redefine j \"`$j'\"\n"
     "#enddo\n"
     "#endprocedure\n"
@@ -106,9 +114,10 @@ namespace Form{
   std::string form_set_nc = "$NC=3;\n";
 
   std::string form_end1 =
+    "#message starting colour trace\n"
     "#call colortrace(F,T,$NC)\n"
     ".sort\n"
-    "print +f;\n"
+    "#message colour trace finished, writing results\n"
     "Format C;\n";
   std::string form_end2 =
     "\n"

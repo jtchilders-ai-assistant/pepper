@@ -12,6 +12,7 @@
 #include "print.h"
 #include "process.h"
 #include "settings.h"
+#include "system.h"
 
 #include <filesystem>
 #include <random>
@@ -106,6 +107,19 @@ std::string path_with_rank_info(const std::string& filepath)
 std::string create_temporary_directory(unsigned long long max_tries)
 {
   std::error_code ec;
+
+  // PEPPER_TMPDIR overrides the auto-generated temporary directory, e.g. to
+  // make transient artifacts easy to find and inspect during development
+  std::string custom_dir {get_environment_variable("PEPPER_TMPDIR", "")};
+  if (!custom_dir.empty()) {
+    std::filesystem::create_directories(custom_dir, ec);
+    if (ec) {
+      throw std::filesystem::filesystem_error("create_directories", custom_dir,
+                                              ec);
+    }
+    return custom_dir;
+  }
+
   auto tmp_dir = std::filesystem::temp_directory_path(ec);
   if (ec || !std::filesystem::exists(tmp_dir) || !std::filesystem::is_directory(tmp_dir)) {
     tmp_dir = "./pepper_temporary_data";

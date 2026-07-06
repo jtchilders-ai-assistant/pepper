@@ -33,6 +33,7 @@ const std::vector<std::string>& LHEH5::hdf5_datasets(const bool hasRandomNums) {
       auto tmp = core_labels;
       tmp.push_back("randomNumbers"); //  no attributes
       tmp.push_back("randomNumbersInfo");
+      tmp.push_back("weights");
       tmp.push_back("generatedResult");
       tmp.push_back("runStatistics");
       return tmp;

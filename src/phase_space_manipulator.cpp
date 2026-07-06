@@ -49,6 +49,17 @@ create_phase_space_manipulator(std::string_view spec)
     return std::make_unique<Max_ht_vpt_phase_space_biaser>();
 
   // The following factor corresponds to Sherpa notation:
+  // VAR{log10(max(sqrt(H_T2) - PPerp(p[2]) - PPerp(p[3]),
+  //               MPerp(p[2] + p[3])))}|1|3.3
+  // The transverse scales enter linearly inside the logarithm (not squared),
+  // so the biasing factor stays bounded and does not develop the heavy weight
+  // tail that `max(ht2,vpt2)` produces for V+jets.
+  if (spec_lc == "log(max(ht,zpt))" || spec_lc == "log_max_ht_zpt" ||
+      spec_lc == "log(max(ht,wpt))" || spec_lc == "log_max_ht_wpt" ||
+      spec_lc == "log(max(ht,vpt))" || spec_lc == "log_max_ht_vpt")
+    return std::make_unique<Log_max_ht_vpt_phase_space_biaser>();
+
+  // The following factor corresponds to Sherpa notation:
   // VAR{pow(max(sqrt(H_T2) - PPerp(p[2]) - PPerp(p[3]),
   //             (PPerp(p[2]) + PPerp(p[3])) / 2)
   //         / 30.0, 2)}
@@ -67,6 +78,12 @@ void Vpt_phase_space_biaser::fill_biasing_factor(Event_handle& evt) const
 void Max_ht_vpt_phase_space_biaser::fill_biasing_factor(Event_handle& evt) const
 {
   RUN_KERNEL(max_ht_vpt_phase_space_bias, evt);
+}
+
+void Log_max_ht_vpt_phase_space_biaser::fill_biasing_factor(
+    Event_handle& evt) const
+{
+  RUN_KERNEL(log_max_ht_vpt_phase_space_bias, evt);
 }
 
 void Max_ht_ttpt_phase_space_biaser::fill_biasing_factor(Event_handle& evt) const

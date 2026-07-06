@@ -24,7 +24,7 @@ DOCTEST_TEST_CASE("Labels File Keys") {
 DOCTEST_TEST_CASE("Labels Dataset Keys") {
   for (size_t i = 0; i < 2; ++i) {
     const vector<string>& labels = hdf5_datasets(bool(i));
-    DOCTEST_CHECK(labels.size() == 7 + 2*i);
+    DOCTEST_CHECK(labels.size() == 7 + 3*i);
   }
 }
 

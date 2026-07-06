@@ -48,7 +48,7 @@ if (LHAPDF_FOUND)
     ddbar_eeg
     /bin/bash ${DRIVER}
     ddbar_eeg 22.6554 0.0166994 "")
-  list(APPEND PEPPER_SYSTEM_TESTS ddbar_ee ddbar_eeg)
+  list(APPEND PEPPER_SYSTEM_TESTS ddbar_ee ddbar_ee_with_ps_bias ddbar_eeg)
 endif()
 
 if (HDF5_FOUND)
