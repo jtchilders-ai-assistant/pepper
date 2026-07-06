@@ -24,6 +24,10 @@ Cuts::Cuts(const Cuts_settings& data)
   Kokkos::deep_copy(d_data, h_data);
   VERBOSE("Invariant-mass cut for lepton pairs: ", data.ll_m2_min, " ≤ m^2 ≤ ",
           data.ll_m2_max);
+  VERBOSE("Transverse-momentum cut for lepton pairs: p_T ≥ ", data.ll_pT_min);
+  VERBOSE("Transverse-momentum cut for quarks/gluons: p_T ≥ ", data.pT_min);
+  VERBOSE("Rapidity cut for quarks/gluons: |y| ≤ ", data.y_max);
+  VERBOSE("Distance cut for quarks/gluons: ΔR ≥ ", data.dR_min);
 }
 
 Cuts::~Cuts()

@@ -14,7 +14,6 @@
 #include "generator.h"
 #include "math.h"
 #include "mpi.h"
-#include "paths.h"
 #include "print.h"
 #include "process_integrator.h"
 #include "run_statistics.h"
@@ -47,7 +46,7 @@ Generator::Generator(Settings& s)
       evt {proc, hel_conf.settings(), s.batch_size,
            proc.ps_generator().n_random_numbers()},
       me2_only {s.me2_only},
-      scale_setter {create_scale_setter(s.scale2_spec)},
+      scale_setter {create_scale_setter(s.scale2_kind)},
       pdf_and_alpha_s {s},
       ps_settings {s.phase_space},
       diagnostics {s.diagnostics}
@@ -194,7 +193,7 @@ void Generator::find_active_helicity_configurations()
 
       for (int i {0}; i < n_helicities; ++i) {
         if (Mpi::is_main_rank() && Msg::verbosity >= Msg::Verbosity::debug) {
-          print(MARK_DEBUG, std::setw(3), i, " (");
+          print(Msg::label_prefix, MARK_DEBUG, std::setw(3), i, " (");
           for (int p {0}; p < evt.h.n_ptcl; ++p) {
             print(calculate_helicity(i, p));
           }
@@ -381,7 +380,7 @@ void Generator::optimise_event_generation()
   std::ofstream summary_ofstream;
   if (diagnostics & Diagnostic::optimisation) {
     // Write out additional iteration data
-    summary_ofstream.open(Paths::process_diagnostics + "/optimisation.csv");
+    summary_ofstream.open(proc.process_diagnostics() + "/optimisation.csv");
     summary_ofstream << "itn, xs, xs_err, wgt_avg, wgt_avg_err, chi2/dof, Q\n";
   }
 
@@ -640,9 +639,9 @@ void Generator::print_integration_info(double elapsed_s) const
       if (res.mean() != 0.0)
         rel_unc = res.stddev() / res.mean();
       if (Msg::verbosity > Msg::Verbosity::info) {
-        std::cerr << " -> " << proc[idx].uid() << " " << Msg::green
-                  << res.mean() << " +- " << res.stddev() << " pb" << Msg::reset
-                  << " (" << rel_unc * 100.0 << " %"
+        std::cerr << Msg::label_prefix << " -> " << proc[idx].uid() << " "
+                  << Msg::green << res.mean() << " +- " << res.stddev() << " pb"
+                  << Msg::reset << " (" << rel_unc * 100.0 << " %"
                   << ")\n";
       }
       idx++;

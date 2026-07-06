@@ -13,6 +13,8 @@
 #include <memory>
 #include <mini/ini.h>
 #include <filesystem>
+#include <string>
+#include <vector>
 
 class Argument_parser;
 struct Settings;
@@ -32,8 +34,40 @@ public:
   void read(Settings&, int argc, char** argv, const std::string& argprefix = "");
 
   /// Write INI file with all resolved settings (i.e. with overrides from the
-  /// command line applied).
+  /// command line applied) into the given per-process directories. The file
+  /// ends up at `<cache_dir>/resolved.ini`; `<temp_dir>` is used as scratch
+  /// space for the temporary copy of the original runcard.
+  void write_resolved_settings(const std::string& cache_dir,
+                               const std::string& temp_dir);
+
+  /// Convenience overload that uses the namespace-scope `Paths::process_cache`
+  /// / `Paths::process_temp` snapshots. Only safe to call when there is a
+  /// single Process in flight (e.g. the standalone pepper binary); hosts that
+  /// drive multiple Processes (Sherpa multi-jet merging) MUST pass paths
+  /// explicitly via the overload above.
   void write_resolved_settings();
+
+  /// Same as `write_resolved_settings(cache_dir, temp_dir)`, but temporarily
+  /// patches `[main].process` in the in-memory INI structure to the
+  /// comma-joined `process_specs` for the duration of the write. Used by the
+  /// public Process API: callers can pass the Process's own `process_specs`
+  /// vector directly without having to flatten it first. An empty vector
+  /// removes the entry. The previous value is restored after the file is
+  /// written.
+  void write_resolved_settings_with_process_override(
+      const std::string& cache_dir, const std::string& temp_dir,
+      const std::vector<std::string>& process_specs);
+
+  /// Record a `[section] key = value` entry in the in-memory INI structure.
+  /// Used by the public API to mirror programmatic setter calls into the
+  /// resolved runcard so users can inspect what was actually applied.
+  void set(const std::string& section, const std::string& key,
+           const std::string& value);
+
+  /// Overload that formats `value` for the INI structure, avoiding the
+  /// six-digit fixed precision of `std::to_string` (which would expand
+  /// integral values such as `13600` into `"13600.000000"`).
+  void set(const std::string& section, const std::string& key, double value);
 
   /// Return if settings were read from standard input.
   bool did_read_from_stdin() const { return _did_read_from_stdin; }

@@ -19,7 +19,6 @@
 
 #include "phase_space.h"
 #include "settings.h"
-#include "paths.h"
 #include "phase_space_manipulator.h"
 #include "phase_space_optimiser.h"
 
@@ -49,16 +48,18 @@ public:
   bool requires_chili_outlier_filter() const override { return true; }
   bool allows_phase_space_biasing() const override { return true; }
 
-  void write_to_cache(const std::string& procname) override
+  void write_to_cache(const std::string& process_cache,
+                      const std::string& procname) override
   {
-    fs::path out_path {Paths::process_cache + "/t_channel/"};
+    fs::path out_path {process_cache + "/t_channel/"};
     fs::create_directories({out_path});
     optimiser->write(out_path.string() + procname);
   }
 
-  void read_from_cache(const std::string& procname) override
+  void read_from_cache(const std::string& process_cache,
+                       const std::string& procname) override
   {
-    fs::path out_path {Paths::process_cache + "/t_channel/"};
+    fs::path out_path {process_cache + "/t_channel/"};
     fs::create_directories({out_path});
     optimiser->read(out_path.string() + procname);
   }

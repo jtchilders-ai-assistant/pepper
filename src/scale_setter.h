@@ -12,8 +12,9 @@
 #ifndef PEPPER_SCALE_SETTER_H
 #define PEPPER_SCALE_SETTER_H
 
+#include "pepper/policies.h"
+
 #include <memory>
-#include <string>
 
 class Event_handle;
 
@@ -34,7 +35,8 @@ public:
   virtual double fixed_mu2() const { return -1.0; }
 };
 
-std::unique_ptr<Scale_setter> create_scale_setter(const std::string& spec);
+std::unique_ptr<Scale_setter>
+create_scale_setter(Pepper::Scale_setter_kind kind);
 
 /// Implement mu2 = const.
 class Fixed_scale_setter : public Scale_setter {
@@ -68,6 +70,13 @@ public:
 
 /// Implement mu2 = H_{T,M}^2 / 2 = (sum_ptcls m_perp_ptcl)^2 / 2.
 class Htm2_2_scale_setter : public Scale_setter {
+public:
+  void fill_scales(Event_handle&) const override;
+};
+
+/// Reproduces Sherpa's Default_Core_Scale for hh collisions.
+/// Higgs-specific scale modifications are not (yet) applied.
+class Sherpa_default_hh_scale_setter : public Scale_setter {
 public:
   void fill_scales(Event_handle&) const override;
 };

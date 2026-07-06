@@ -31,25 +31,39 @@ std::string process_cache;
 std::string process_temp;
 std::string process_logs;
 
-void create_process_paths(const Settings& s, const Process& proc)
+Process_paths create_process_paths(const Settings& s, const Process& proc)
 {
+  Process_paths p;
   const std::string process_uid {proc.uid()};
 
-  process_cache = s.phase_space.cache_path / process_uid;
-  DEBUG("Create cache directory: " + process_cache);
-  fs::create_directories({process_cache});
+  p.cache = s.phase_space.cache_path / process_uid;
+  DEBUG("Create cache directory: " + p.cache);
+  fs::create_directories({p.cache});
 
   if (s.diagnostics != Diagnostic::none) {
-    process_diagnostics = s.diagnostics_path + "/" + process_uid;
-    DEBUG("Create diagnostics directory: " + process_diagnostics);
-    fs::create_directories({process_diagnostics});
+    p.diagnostics = s.diagnostics_path + "/" + process_uid;
+    DEBUG("Create diagnostics directory: " + p.diagnostics);
+    fs::create_directories({p.diagnostics});
   }
 
-  process_temp = temp + "/" + process_uid;
-  fs::create_directories({process_temp});
+  p.temp = temp + "/" + process_uid;
+  fs::create_directories({p.temp});
 
-  process_logs = "pepper_logs/" + process_uid;
-  fs::create_directories({process_logs});
+  p.logs = "pepper_logs/" + process_uid;
+  fs::create_directories({p.logs});
+
+  // Refresh the namespace-scope snapshots so that the few legacy
+  // end-of-run sites in main.cpp / python_interface.cpp /
+  // settings_reader.cpp::write_resolved_settings keep working for a
+  // single-Process pepper run. These globals must not be relied upon by
+  // any code that may see multiple concurrent Process instances; see
+  // paths.h for details.
+  process_cache       = p.cache;
+  process_diagnostics = p.diagnostics;
+  process_temp        = p.temp;
+  process_logs        = p.logs;
+
+  return p;
 }
 
 void erase_cache()

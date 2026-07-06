@@ -11,16 +11,39 @@
 #include "citations.h"
 #include "generator.h"
 #include "kokkos.h"
+#include "mpi.h"
 #include "paths.h"
 #include "pdf_and_alpha_s.h"
 #include "print.h"
-#include "run_statistics.h"
 #include "settings.h"
 #include "settings_reader.h"
+#include "sm.h"
 #include "timing.h"
+
+#include <algorithm>
+#include <atomic>
+#include <cmath>
+#include <limits>
+#include <map>
+#include <optional>
 
 Settings base_settings;
 Timer timer;
+
+namespace {
+// Each Pepper::Process::Impl constructed through the public API is given a
+// unique index. Currently, this is only used to set a seed offset on top of the
+// (run-wide) Settings::seed_offset, so that multiple processes draw from
+// independent RNG streams. Stride by Mpi::n_ranks() so the per-rank offset that
+// Rng adds later cannot collide across processes.
+std::atomic<int> last_process_idx {0};
+
+// The Settings_reader used by Pepper::initialize() outlives that call so
+// each Pepper::Process can ask it to write its resolved runcard into its
+// own (process-uid-keyed) cache directory. The standalone pepper binary
+// owns its own Settings_reader in main.cpp and does not touch this one.
+Settings_reader api_settings_reader;
+} // namespace
 
 std::string Pepper::version()
 {
@@ -44,19 +67,61 @@ struct Pepper::Initialization_settings::Impl {
   double pt_min {20.0};
   double e_cms {13600.0};
   double y_max {6.0};
+  double dR_min {0.4};
   double ll_m2_min {0.0};
   double ll_m2_max {std::numeric_limits<double>::infinity()};
+  std::string pdfset;
+  int pdfmember {0};
+  std::optional<Electroweak_scheme> ew_scheme;
+  std::optional<Gmu_cms_alpha_qed_convention> gmu_cms_alpha_qed_convention;
+  std::optional<double> alpha_em;
+  std::optional<double> sin2_theta_w;
+  std::optional<double> GF;
+  std::map<Ptcl_num, double> masses;
+  std::map<Ptcl_num, double> widths;
+  std::optional<Scale_setter_kind> scale_setter;
+  std::optional<Helicity_treatment> helicity_treatment;
   Pepper::Verbosity verbosity {Pepper::Verbosity::warn};
 };
 
 struct Pepper::Process::Impl {
-  Impl(const Settings& s) : settings {s}
+  Impl(const Settings& s) : settings {s}, idx {last_process_idx.fetch_add(1)}
   {
+    STATUS("Initialise process ...");
+    if (s.process_specs.size() == 1) {
+      INFO("Process: \"", s.process_specs[0], "\" at √s = ", s.e_cms, " GeV");
+    }
+    else {
+      INFO("Processes: ", s.process_specs);
+      INFO("Centre-of-mass energy: √s = ", s.e_cms, " GeV");
+    }
+    settings.seed_offset += idx * std::max(Mpi::n_ranks(), 1);
+    if (Mpi::n_ranks() > 1)
+      INFO("Seed offsets: ", s.seed_offset, "...",
+           settings.seed_offset + Mpi::n_ranks());
+    else
+      INFO("Seed offset: ", settings.seed_offset);
     validate_and_sync_particle_properties_with_pdf_info(settings);
     sm_properties::getInstance().configure(settings);
     gen = std::make_unique<Generator>(settings);
     gen->find_active_helicity_configurations();
+    // Persist the resolved runcard for this process. We have to do this
+    // here (not in Pepper::initialize) because the destination directory
+    // is keyed by the process uid and only exists after the Generator
+    // has run create_process_paths. The reader's `[main].process` entry
+    // is shared across all Processes the API user constructs, so we
+    // temporarily patch it to this Process's spec for the writeout.
+    if (Mpi::is_main_rank()) {
+      const auto& proc = gen->process_group();
+      api_settings_reader.write_resolved_settings_with_process_override(
+          proc.process_cache(), proc.process_temp(), settings.process_specs);
+    }
   }
+  std::string id() const
+  {
+    return gen->process_group().uid();
+  }
+  bool init_only() const { return settings.init_only; }
   Helicity_treatment helicity_treatment()
   {
     return gen->helicity_treatment();
@@ -99,8 +164,19 @@ struct Pepper::Process::Impl {
     return gen->fill_lheh5_buffer(file, n_events);
   }
   Settings settings;
+  int idx {0};
   std::unique_ptr<Generator> gen;
 };
+
+std::string Pepper::Process::id() const
+{
+  return pimpl->id();
+}
+
+bool Pepper::Process::init_only() const
+{
+  return pimpl->init_only();
+}
 
 Pepper::Helicity_treatment Pepper::Process::helicity_treatment()
 {
@@ -199,6 +275,11 @@ void Pepper::Initialization_settings::set_y_max(double y)
   pimpl->y_max = y;
 }
 
+void Pepper::Initialization_settings::set_dR_min(double dR)
+{
+  pimpl->dR_min = dR;
+}
+
 void Pepper::Initialization_settings::set_ll_m2_min(double m2)
 {
   pimpl->ll_m2_min = m2;
@@ -207,6 +288,62 @@ void Pepper::Initialization_settings::set_ll_m2_min(double m2)
 void Pepper::Initialization_settings::set_ll_m2_max(double m2)
 {
   pimpl->ll_m2_max = m2;
+}
+
+void Pepper::Initialization_settings::set_pdf(const std::string& set,
+                                              int member)
+{
+  pimpl->pdfset = set;
+  pimpl->pdfmember = member;
+}
+
+void Pepper::Initialization_settings::set_ew_scheme(const std::string& scheme)
+{
+  pimpl->ew_scheme = to_electroweak_scheme(scheme);
+}
+
+void Pepper::Initialization_settings::set_gmu_cms_alpha_qed_convention(
+    const std::string& convention)
+{
+  pimpl->gmu_cms_alpha_qed_convention
+      = to_gmu_cms_alpha_qed_convention(convention);
+}
+
+void Pepper::Initialization_settings::set_alpha_em(double v)
+{
+  pimpl->alpha_em = v;
+}
+
+void Pepper::Initialization_settings::set_sin2_theta_w(double v)
+{
+  pimpl->sin2_theta_w = v;
+}
+
+void Pepper::Initialization_settings::set_GF(double v)
+{
+  pimpl->GF = v;
+}
+
+void Pepper::Initialization_settings::set_particle_mass(int pdg_id, double mass)
+{
+  pimpl->masses[static_cast<Ptcl_num>(pdg_id)] = mass;
+}
+
+void Pepper::Initialization_settings::set_particle_width(int pdg_id,
+                                                         double width)
+{
+  pimpl->widths[static_cast<Ptcl_num>(pdg_id)] = width;
+}
+
+void Pepper::Initialization_settings::set_scale_setter(const std::string& spec)
+{
+  pimpl->scale_setter = to_scale_setter_kind(spec);
+}
+
+void Pepper::Initialization_settings::set_helicity_treatment(
+    Helicity_treatment t)
+{
+  pimpl->helicity_treatment = t;
 }
 
 void Pepper::Initialization_settings::set_verbosity(Pepper::Verbosity v)
@@ -222,6 +359,12 @@ void Pepper::initialize(int& argc, char** argv)
 
 void Pepper::initialize(Initialization_settings& init_settings)
 {
+  // Tag every line we print so that a host application embedding Pepper
+  // (e.g. Sherpa) can distinguish our output from its own. Only set here,
+  // because the standalone pepper binary uses the argc/argv overload via
+  // its own main() path and should keep its output unprefixed.
+  Msg::label_prefix = "[Pepper] ";
+
   // TODO: Reduce duplication between this and main & test/main
   if (init_settings.pimpl->mpi_initialization_enabled)
     Mpi::initialise_and_register_finalise();
@@ -238,20 +381,106 @@ void Pepper::initialize(Initialization_settings& init_settings)
   s.mc_targets.n_min_batches = 1;
   s.me2_only = init_settings.pimpl->me2_only;
   s.event_output_disabled = true;
-  s.phase_space.use_cached_results_if_possible = false;
   s.cuts.pT_min = init_settings.pimpl->pt_min;
   s.cuts.e_cms = init_settings.pimpl->e_cms;
   s.cuts.y_max = init_settings.pimpl->y_max;
+  s.cuts.dR_min = init_settings.pimpl->dR_min;
   s.cuts.ll_m2_min = init_settings.pimpl->ll_m2_min;
   s.cuts.ll_m2_max = init_settings.pimpl->ll_m2_max;
   s.cuts.ll_pT_min = 0.0;
-  s.fixed_alpha_s = 0.118;
+  if (!init_settings.pimpl->pdfset.empty()) {
+    s.pdfset = init_settings.pimpl->pdfset;
+    s.pdfmember = init_settings.pimpl->pdfmember;
+  }
+
+  // EW scheme and parameter overrides from the host application;
+  // like PDF settings above, file-based settings may still override
+  // these via the Settings_reader.
+  if (init_settings.pimpl->ew_scheme)
+    s.sm_params.ew_scheme = *init_settings.pimpl->ew_scheme;
+  if (init_settings.pimpl->gmu_cms_alpha_qed_convention)
+    s.sm_params.gmu_cms_alpha_qed_convention =
+        *init_settings.pimpl->gmu_cms_alpha_qed_convention;
+  if (init_settings.pimpl->alpha_em)
+    s.sm_params.alpha_em = *init_settings.pimpl->alpha_em;
+  if (init_settings.pimpl->sin2_theta_w)
+    s.sm_params.sin2_theta_w = *init_settings.pimpl->sin2_theta_w;
+  if (init_settings.pimpl->GF)
+    s.sm_params.GF = *init_settings.pimpl->GF;
+
+  // Particle mass/width overrides from the host application; like the
+  // EW knobs above, file-based settings may still override these via
+  // the Settings_reader.
+  for (const auto& [ptcl, m] : init_settings.pimpl->masses)
+    s.sm_params.masses[ptcl] = m;
+  for (const auto& [ptcl, w] : init_settings.pimpl->widths)
+    s.sm_params.decay_widths[ptcl] = w;
+
+  // Scale-setter override from the host application; same precedence
+  // model as the other overrides above (file-based may still win).
+  if (init_settings.pimpl->scale_setter)
+    s.scale2_kind = *init_settings.pimpl->scale_setter;
+
+  // Helicity-treatment override from the host application; same
+  // precedence model as the other overrides above.
+  if (init_settings.pimpl->helicity_treatment)
+    s.helicity_settings.treatment = *init_settings.pimpl->helicity_treatment;
 
   // read command line arguments (with "pepper" as a prefix, e.g.
-  // "--pepper-help") and an input file if present
-  Settings_reader reader;
-  reader.set_explicit_mc_target_required(false);
-  reader.read(s, init_settings.argc(), init_settings.argv(), "pepper");
+  // "--pepper-help") and an input file if present. The reader is a
+  // file-scope static so each Pepper::Process can write its resolved
+  // runcard into its own cache directory after construction.
+  api_settings_reader.clear();
+  api_settings_reader.set_explicit_mc_target_required(false);
+
+  // Mirror the API-set values into the reader's INI structure before
+  // reading the runcard, so they end up in the resolved runcard while
+  // still being overridable by file or command-line settings (which
+  // `read()` applies on top of the structure below). The exhaustive
+  // listing here intentionally mirrors the API → base_settings block
+  // above; if a new setter is added there, add a corresponding entry
+  // here so it shows up in resolved.ini.
+  {
+    const auto& p = *init_settings.pimpl;
+    api_settings_reader.set("main", "collision_energy", p.e_cms);
+    api_settings_reader.set("main", "verbosity", to_string(p.verbosity));
+    if (p.helicity_treatment) {
+      const bool sum {*p.helicity_treatment == Helicity_treatment::summed};
+      api_settings_reader.set("main", "helicity_summing",
+                              sum ? "true" : "false");
+    }
+    if (p.scale_setter)
+      api_settings_reader.set("main", "mu2", to_string(*p.scale_setter));
+    api_settings_reader.set("cuts", "jets.pt_min", p.pt_min);
+    api_settings_reader.set("cuts", "jets.y_max", p.y_max);
+    api_settings_reader.set("cuts", "jets.dR_min", p.dR_min);
+    if (p.ll_m2_min > 0.0)
+      api_settings_reader.set("cuts", "ll.m_min", std::sqrt(p.ll_m2_min));
+    if (std::isfinite(p.ll_m2_max))
+      api_settings_reader.set("cuts", "ll.m_max", std::sqrt(p.ll_m2_max));
+    if (!p.pdfset.empty()) {
+      api_settings_reader.set("pdf", "set", p.pdfset);
+      api_settings_reader.set("pdf", "member", std::to_string(p.pdfmember));
+    }
+    if (p.ew_scheme)
+      api_settings_reader.set("model", "ew_scheme", to_string(*p.ew_scheme));
+    if (p.alpha_em)
+      api_settings_reader.set("model", "alpha_em", *p.alpha_em);
+    if (p.sin2_theta_w)
+      api_settings_reader.set("model", "sin2_theta_w", *p.sin2_theta_w);
+    if (p.GF)
+      api_settings_reader.set("model", "gf", *p.GF);
+    for (const auto& [ptcl, m] : p.masses)
+      api_settings_reader.set("model", string_from_particle(ptcl) + ".mass", m);
+    for (const auto& [ptcl, w] : p.widths)
+      api_settings_reader.set("model", string_from_particle(ptcl) + ".width",
+                              w);
+    if (p.me2_only)
+      api_settings_reader.set("dev", "me2_only", "true");
+  }
+
+  api_settings_reader.read(s, init_settings.argc(), init_settings.argv(),
+                           "pepper");
   Msg::configure(s);
   Pepper_kokkos::initialise_and_register_finalise(s, init_settings.argc(),
                                                   init_settings.argv());
@@ -274,11 +503,10 @@ void Pepper::initialize(Initialization_settings& init_settings)
     Citations::register_citation("Pepper v" PROJECT_VERSION,
                                  PEPPER_INSPIRE_TEXKEY);
     std::ofstream citations_file {"pepper_citations.tex"};
-    // TODO: If we want to write a resolved settings file,
-    // or certain diagnostics, as we would normally do
-    // in Pepper's main() implementation, we would need to do this
-    // in Pepper::Process instead. Otherwise, we can not resolve
-    // the process-dependent subdirectories correctly.
+    // The resolved runcard is written per Pepper::Process, see
+    // Pepper::Process::Impl, because its destination depends on the
+    // process-uid-keyed cache directory. Per-process diagnostics (e.g.
+    // timers, occurrences) are not yet wired through the API at all.
   }
 }
 

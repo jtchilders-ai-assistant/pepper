@@ -70,6 +70,29 @@ void validate_and_sync_particle_properties_with_pdf_info(const Settings& s)
     replace_all(label, "_", "\\_");
     Citations::register_citation(label, pdfinfo.get_entry("Reference"));
   }
+
+  // Report the strong coupling configuration alongside the PDF info
+  // so that both pieces of information are visible together at startup.
+  if (s.fixed_alpha_s != -1.0) {
+    INFO("Strong coupling: alpha_s = ", s.fixed_alpha_s, " (fixed)");
+  }
+  else {
+    std::string order_label;
+    if (pdfinfo.has_key("AlphaS_OrderQCD")) {
+      const int order {pdfinfo.get_entry_as<int>("AlphaS_OrderQCD")};
+      if      (order == 0) order_label = " (running at LO)";
+      else if (order == 1) order_label = " (running at NLO)";
+      else if (order == 2) order_label = " (running at NNLO)";
+    }
+    if (pdfinfo.has_key("AlphaS_MZ")) {
+      const double as_mz {pdfinfo.get_entry_as<double>("AlphaS_MZ")};
+      INFO("Strong coupling: dynamic, alpha_s(m_Z) = ", as_mz, order_label,
+           ", from PDF");
+    }
+    else {
+      INFO("Strong coupling: dynamic, from PDF", order_label);
+    }
+  }
 #endif
 }
 
@@ -82,6 +105,7 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s)
 {
   if (!_pdf_enabled && fixed_alpha_s != -1.0) {
     INFO("PDF: disabled");
+    INFO("Strong coupling: alpha_s = ", fixed_alpha_s, " (fixed)");
     return;
   }
 #if LHAPDF_FOUND

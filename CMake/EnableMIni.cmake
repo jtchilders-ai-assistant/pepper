@@ -16,10 +16,15 @@ FetchContent_Declare(
   URL https://github.com/metayeti/mINI/archive/refs/tags/0.9.18.tar.gz
   URL_HASH MD5=137fff7286f0710557dd6d3f08eb7e47
   SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/mini-0.9.18"
-  # apply patch to fix a CMake deprecation warning for the old minimum
-  # version requirement used by MIni v0.9.18; we simply replace it
-  # with our own more recent version requirement
-  PATCH_COMMAND patch -p1 < "${CMAKE_CURRENT_SOURCE_DIR}/CMake/MIni-cmake-deprecation.patch"
+  PATCH_COMMAND
+    # Apply patch to fix a CMake deprecation warning for the old minimum
+    # version requirement used by MIni v0.9.18; we simply replace it
+    # with our own more recent version requirement.
+    patch -p1 < "${CMAKE_CURRENT_SOURCE_DIR}/CMake/MIni-cmake-deprecation.patch"
+    # Apply patch to add an `update()` method. This is the same as `read()`,
+    # but does not clear the passed INI structure before reading settings
+    # from the file.
+    && patch -p1 < "${CMAKE_CURRENT_SOURCE_DIR}/CMake/MIni-update.patch"
   )
 FetchContent_MakeAvailable(mini)
 if(POLICY CMP0135)

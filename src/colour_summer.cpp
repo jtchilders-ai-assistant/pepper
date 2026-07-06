@@ -13,9 +13,11 @@
 #include "helicity_configurations.h"
 
 Colour_summer::Colour_summer(const Flavour_process& flav_proc, int _n_perm,
-                             const Settings& s)
+                             const Settings& s,
+                             const std::string& process_temp,
+                             const std::string& process_logs)
     : n_perm {_n_perm},
-      cf {flav_proc, n_perm, s}
+      cf {flav_proc, n_perm, s, process_temp, process_logs}
 {
 }
 
