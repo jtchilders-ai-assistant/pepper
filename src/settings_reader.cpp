@@ -845,7 +845,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
 }
 
 void Settings_reader::write_resolved_settings(const std::string& cache_dir,
-                                               const std::string& temp_dir)
+                                              const std::string& temp_dir)
 {
   // We use our copy of the runcard file stored in the cache,
   // where we should have read/write access,

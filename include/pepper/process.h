@@ -61,10 +61,10 @@ public:
   /** \brief Return whether `main.init_only` was set for this process.
    *
    *  When set, the user asked Pepper to complete process setup (matrix
-   * elements, helicity configurations, resolved-runcard writeout), but to not
-   * perform any optimisation or event generation. Host applications should
-   * check this flag after constructing all desired Processes and bail out
-   * themselves before driving any event-producing calls.
+   *  elements, helicity configurations, resolved-runcard writeout), but to not
+   *  perform any optimisation or event generation. Host applications should
+   *  check this flag after constructing all desired Processes and bail out
+   *  themselves before driving any event-producing calls.
    */
   bool init_only() const;
 
@@ -73,27 +73,28 @@ public:
 
   /** \brief Generate a phase-space point and return the external momenta.
    *
-   * The first two momenta are considered to be incoming, while all other
-   * momenta are considered to be outgoing. The ordering corresponds to the
-   * process specification passed to the constructor.
+   *  The first two momenta are considered to be incoming, while all other
+   *  momenta are considered to be outgoing. The ordering corresponds to the
+   *  process specification passed to the constructor.
    */
   std::vector<Pepper::Vec4> generate_momenta();
 
   /** \brief Return the external momenta.
    *
-   * The first two momenta are considered to be incoming, while all other
-   * momenta are considered to be outgoing. The ordering corresponds to the
-   * process specification passed to the constructor.
+   *  The first two momenta are considered to be incoming, while all other
+   *  momenta are considered to be outgoing. The ordering corresponds to the
+   *  process specification passed to the constructor.
    */
   std::vector<Pepper::Vec4> momenta();
 
   /** \brief Calculate the matrix element squared for a set of external momenta.
    *
-   * The result is usually summed over colors and helicities, but this behaviour
-   * might be customized by user settings. The first two momenta are considered
-   * to be incoming, while all other momenta are considered to be outgoing. The
-   * ordering corresponds to the process specification passed to the
-   * constructor.
+   *  The result is usually summed over colors and helicities,
+   *  but this behaviour might be customized by user settings.
+   *  The first two momenta are considered to be incoming,
+   *  while all other momenta are considered to be outgoing.
+   *  The ordering corresponds to the process specification passed
+   *  to the constructor.
    */
   double me2(const std::vector<Vec4>& momenta);
 
