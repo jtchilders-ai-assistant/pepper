@@ -10,7 +10,9 @@
 #ifndef PEPPER_EEMUMU_CHANNEL_KERNEL_H
 #define PEPPER_EEMUMU_CHANNEL_KERNEL_H
 
-// Di-boson (ZZ -> e+ e- mu+ mu-) phase-space channel.
+// Di-boson (ZZ -> e+ e- mu+ mu-) phase-space channel for distinct-flavour
+// final states. The same-flavour case (e+ e- e+ e-) has a second resonant
+// pairing and is handled by the multi-channel sampler in eeee_channel_kernel.h.
 //
 // The jet loop and the recoil-system construction are
 // identical to the t-channel; the only difference is the mass sampling and the

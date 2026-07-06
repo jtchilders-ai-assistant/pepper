@@ -39,7 +39,18 @@ public:
   void fill_p_and_do_first_ps_w_update(Event_handle&) const override;
   void do_second_ps_w_update(Event_handle&) const override;
 
-  int n_random_numbers() const override { return 3 * (n_ptcl - 2) - 4 + 2; }
+  // The same-flavour di-boson (eeee) sampler needs one extra random number to
+  // choose between the direct and crossed pairing channel.
+  int n_random_numbers() const override
+  {
+    return 3 * (n_ptcl - 2) - 4 + 2 + (same_flavour_diboson ? 1 : 0);
+  }
+
+  // True iff this is a same-flavour four-lepton di-boson process (e+ e- e+ e-),
+  // which uses the multi-channel eeee sampler. Static so it can be evaluated in
+  // the member initialiser list (before the optimiser, which sizes itself from
+  // n_random_numbers()).
+  static bool detect_same_flavour_diboson(const Flavour_process&);
 
   void add_training_data(Event_handle&) override;
   void optimise() override;
@@ -68,6 +79,10 @@ private:
   Ptcl_num resonance;
   // Second resonance for the hardcoded di-boson channel; NO_PTCL otherwise
   Ptcl_num resonance2 {NO_PTCL};
+  // Same-flavour di-boson (e+ e- e+ e-): use the multi-channel eeee sampler that
+  // also enhances the crossed lepton pairing. False for distinct-flavour
+  // (e+ e- mu+ mu-), which uses the single-channel eemumu sampler.
+  bool same_flavour_diboson {false};
   mutable std::unique_ptr<Pepper::Phase_space_optimiser> optimiser;
   bool should_bias_phase_space {false};
   Kokkos::View<Cuts_settings> d_data;

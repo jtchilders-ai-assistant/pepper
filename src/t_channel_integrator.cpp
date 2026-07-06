@@ -19,16 +19,36 @@
 #include "timing.h"
 #include "t_channel_kernel.h"
 #include "eemumu_channel_kernel.h"
+#include "eeee_channel_kernel.h"
 #include "vegas.h"
 #include "utilities.h"
 
 using namespace Pepper;
 using namespace Pepper_t_channel;
 
+bool T_channel::detect_same_flavour_diboson(const Flavour_process& proc)
+{
+  // Four charged leptons at outgoing slots 2..5 (and none beyond), all of the
+  // same generation -> e+ e- e+ e-. This is the multi-channel eeee case; the
+  // opposite-sign/adjacency validation happens in the constructor body.
+  if (proc.n_ptcl() < 6)
+    return false;
+  for (int i {2}; i < 6; ++i)
+    if (!is_charged_lepton(proc[i]))
+      return false;
+  for (int i {6}; i < proc.n_ptcl(); ++i)
+    if (is_charged_lepton(proc[i]))
+      return false;
+  return std::abs(proc[2]) == std::abs(proc[3]) &&
+         std::abs(proc[2]) == std::abs(proc[4]) &&
+         std::abs(proc[2]) == std::abs(proc[5]);
+}
+
 T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   : Phase_space_generator {s.e_cms},
     n_ptcl {proc.n_ptcl()},
     resonance {NO_PTCL},
+    same_flavour_diboson {detect_same_flavour_diboson(proc)},
     optimiser { create_phase_space_optimiser(s.phase_space, n_random_numbers()) },
     d_data(Kokkos::ViewAllocateWithoutInitializing("cuts_data")),
     h_data(Kokkos::create_mirror_view(d_data)),
@@ -68,26 +88,32 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   else if (proc.n_lepton_antilepton_pairs() == 1)
     resonance = Z;
 
-  // Hardcoded di-boson (ZZ -> e+ e- mu+ mu-) channel, detected directly here as
-  // n_lepton_antilepton_pairs still assumes at most one pair
+  // Di-boson (ZZ -> four charged leptons) channel, detected directly here as
+  // n_lepton_antilepton_pairs still assumes at most one pair. Distinct-flavour
+  // (e+ e- mu+ mu-) uses the single-channel eemumu sampler; same-flavour
+  // (e+ e- e+ e-) uses the multi-channel eeee sampler, which additionally
+  // enhances the crossed lepton pairing.
   int n_charged_leptons {0};
   for (int i {2}; i < n_ptcl; ++i)
     if (is_charged_lepton(proc[i]))
       ++n_charged_leptons;
   if (n_charged_leptons == 4) {
-    // The sampler hardcodes the pairing Z1 -> (2,3), Z2 -> (4,5), so check once
-    // that both are opposite-sign same-flavour pairs instead of mis-pairing
+    // Both samplers pair Z1 -> (2,3), Z2 -> (4,5), so check once that both are
+    // opposite-sign same-flavour pairs instead of mis-pairing.
     const auto is_os_sf_pair = [&](int a, int b) {
       return is_charged_lepton(proc[a]) && proc[a] == -proc[b];
     };
     if (!(is_os_sf_pair(2, 3) && is_os_sf_pair(4, 5)))
       throw std::invalid_argument {
-          "The di-boson (ZZ -> 4 lepton) phase-space channel requires the two "
-          "opposite-sign same-flavour lepton pairs to be adjacent at outgoing "
-          "positions (2,3) and (4,5), e.g. `-> e+ e- mu+ mu-`. Please reorder "
-          "the final state accordingly."};
+          "The di-boson (ZZ -> 4 lepton) phase-space channel requires each Z to "
+          "decay to an adjacent opposite-sign same-flavour lepton pair at "
+          "outgoing positions (2,3) and (4,5), e.g. `-> e+ e- mu+ mu-` or "
+          "`-> e+ e- e+ e-`. Please reorder the final state accordingly."};
     resonance = Z;
     resonance2 = Z;
+    // same_flavour_diboson was already set in the initialiser list (via
+    // detect_same_flavour_diboson) so that n_random_numbers() is correct at
+    // optimiser construction; nothing to do here.
   }
 
   Kokkos::resize(d_etmin,etmin.size());
@@ -111,9 +137,15 @@ void T_channel::fill_p_and_do_first_ps_w_update(Event_handle& evt) const
   const auto& _resonance = resonance;
   const auto& _resonance2 = resonance2;
   if (resonance2 != NO_PTCL) {
-    RUN_KERNEL(Pepper_eemumu_channel::eemumu_fill_p_and_do_first_ps_w_update_kernel,
-               evt, _e_cms, _d_etmin, _d_ms, _d_data, _resonance, _resonance2,
-               smprops);
+    if (same_flavour_diboson) {
+      RUN_KERNEL(Pepper_eeee_channel::eeee_fill_p_and_do_first_ps_w_update_kernel,
+                 evt, _e_cms, _d_etmin, _d_ms, _d_data, _resonance, _resonance2,
+                 smprops);
+    } else {
+      RUN_KERNEL(Pepper_eemumu_channel::eemumu_fill_p_and_do_first_ps_w_update_kernel,
+                 evt, _e_cms, _d_etmin, _d_ms, _d_data, _resonance, _resonance2,
+                 smprops);
+    }
   } else {
     RUN_KERNEL(t_channel_fill_p_and_do_first_ps_w_update_kernel, evt, _e_cms,
                _d_etmin, _d_ms, _d_data, _resonance, smprops);
