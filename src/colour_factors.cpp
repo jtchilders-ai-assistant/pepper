@@ -55,8 +55,8 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
     VERBOSE("Will read or generate color factors ...");
     for (int i {0}; i < 2; i++) {
 
-      VERBOSE(" -> Try reading color factors for ",
-              flav_proc.normalized_qcd_only_uid(), " ...");
+      VERBOSE(" -> Try reading color factors for ", flav_proc.uid(),
+              " (normalized: ", flav_proc.normalized_qcd_only_uid(), ") ...");
 
       // try to read the respective colour file ...
       ifstreams[i].open(paths[i]);
