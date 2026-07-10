@@ -101,7 +101,7 @@ pages:
     - cmake --build build -j 3 --target install
     - >
       if [[ "x$COVERAGE" != "x" ]]; then
-        ctest --test-dir build --output-on-failure --timeout 0
+        ctest --test-dir build --output-on-failure --timeout 10800
         cmake --build build --target coverage
         lcov --summary ./build/tests/coverage.info
         MSG=$(./build/tests/mkreport)
@@ -272,7 +272,7 @@ build-pyper:
     - ln -s "$Pepper_ROOT/share/pepper/data" process_data-1.2.1
     - cd -
     # With everything in place, we can run the tests
-    - ctest --test-dir build --output-on-failure --timeout 0
+    - ctest --test-dir build --output-on-failure --timeout 10800
     # Run the |ME|^2 examples
     - ./examples/using-serial-cpu-only-cpp-bindings/build/me2
     - ./examples/using-serial-cpu-only-cpp-bindings/build/me2_with_fixed_polarisation_vector
