@@ -16,9 +16,9 @@ if (PEPPER_DATA_FETCHING_ENABLED)
   endif()
   FetchContent_Declare(
     process_data
-    URL https://zenodo.org/records/17833312/files/pepper_data.tar.gz?download=1
-    URL_HASH MD5=71139060f4e13ed92d4093237b6f91a4
-    SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/process_data-1.3.0"
+    URL https://zenodo.org/records/21301641/files/pepper_data.tar.gz?download=1
+    URL_HASH MD5=524fe267fe2eadc71f3f8878833f074f
+    SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/process_data-2.0.0"
     )
   FetchContent_MakeAvailable(process_data)
   if(POLICY CMP0135)
