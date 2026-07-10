@@ -174,6 +174,40 @@ std::string Flavour_process_spec::qcd_only_uid() const
   return id;
 } // LCOV_EXCL_LINE
 
+std::string Flavour_process_spec::normalized_qcd_only_uid() const
+{
+  // The color structure is invariant under a relabeling of quark flavours,
+  // as long as the pattern of equal and distinct flavours
+  // (and the up/down type of each quark line) is preserved.
+  // Hence, map each distinct flavor, in order of first appearance,
+  // to the first unused canonical flavor of the same type
+  // (down-type: d, s, b; up-type: u, c, t).
+  // Thus, e.g., "u ub -> s sb" and "u ub -> d db" share
+  // a single color factor file.
+  std::map<Ptcl_num, Ptcl_num> flavor_map;
+  Ptcl_num next_down {DOWN_QUARK};
+  Ptcl_num next_up {UP_QUARK};
+  std::string id = "2_" + std::to_string(n_qcd() - 2);
+  for (int i {0}; i < _n; ++i) {
+    const Ptcl_num p {_particles[i]};
+    if (!is_colour_charged(p))
+      continue;
+    Ptcl_num normalized {p};
+    if (is_quark(p)) {
+      const Ptcl_num flavor {std::abs(p)};
+      auto it = flavor_map.find(flavor);
+      if (it == flavor_map.end()) {
+        Ptcl_num& next {flavor % 2 == 0 ? next_up : next_down};
+        it = flavor_map.emplace(flavor, next).first;
+        next += 2;
+      }
+      normalized = p < 0 ? -it->second : it->second;
+    }
+    id += "__" + string_from_particle(normalized);
+  }
+  return id;
+} // LCOV_EXCL_LINE
+
 std::string Flavour_process_spec::uid() const
 {
   std::string id = "2_" + std::to_string(_n - 2);

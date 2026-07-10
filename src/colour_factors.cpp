@@ -31,10 +31,12 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
   // at index 0 is used for the "full colour" information, and the value at
   // index 1 is used for "leading colour" information.
 
-  // colour factor file basenames
+  // Color factor file basenames. Note that we use the normalized process ID,
+  // since processes that only differ by a relabeling of quark flavours share
+  // the same color structure and hence the same color factor file.
   const std::array<std::string, 2> basenames {
-      "colorfactor_" + flav_proc.qcd_only_uid(),
-      "colorfactor_lc_" + flav_proc.qcd_only_uid()};
+      "colorfactor_" + flav_proc.normalized_qcd_only_uid(),
+      "colorfactor_lc_" + flav_proc.normalized_qcd_only_uid()};
 
   // full paths to colour factor files (note that these paths might be relative,
   // given that s.data_path can be a relative path)
@@ -52,7 +54,8 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
     VERBOSE("Will read or generate color factors ...");
     for (int i {0}; i < 2; i++) {
 
-      VERBOSE(" -> Try reading color factors for ", flav_proc.qcd_only_uid(), " ...");
+      VERBOSE(" -> Try reading color factors for ",
+              flav_proc.normalized_qcd_only_uid(), " ...");
 
       // try to read the respective colour file ...
       ifstreams[i].open(paths[i]);

@@ -25,7 +25,7 @@ Colour_factor_form_file_generator::Colour_factor_form_file_generator(
     const Flavour_process& proc)
     : colour_facs {create_colour_factors(proc)},
       n_colour_facs {colour_facs.size()},
-      process_str {proc.qcd_only_uid()},
+      process_str {proc.normalized_qcd_only_uid()},
       melia_perm_size {proc.n_qcd()}
 {
 }

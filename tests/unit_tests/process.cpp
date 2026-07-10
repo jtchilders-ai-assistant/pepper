@@ -8,6 +8,7 @@
 
 #include "tests.h"
 
+#include "src/flavour_process_spec.h"
 #include "src/process.h"
 
 DOCTEST_TEST_CASE("generate from process file")
@@ -44,6 +45,35 @@ DOCTEST_TEST_CASE("generate from process file (one additional jet)")
   DOCTEST_CHECK_EQ(proc.total_n_active_helicities(), 6*32);
   DOCTEST_CHECK_EQ(proc.current(), -1);
   DOCTEST_CHECK_EQ(proc.n_procs(), 6);
+}
+
+DOCTEST_TEST_CASE("normalized qcd-only process ID")
+{
+  // Processes differing only by a quark flavor relabeling share an ID
+  DOCTEST_CHECK_EQ(
+      Flavour_process_spec {"u ub -> d db"}.normalized_qcd_only_uid(),
+      Flavour_process_spec {"u ub -> s sb"}.normalized_qcd_only_uid());
+  DOCTEST_CHECK_EQ(
+      Flavour_process_spec {"u ub -> s sb"}.normalized_qcd_only_uid(),
+      "2_2__u__ub__d__db");
+
+  // The up/down type of each quark line is preserved
+  DOCTEST_CHECK_EQ(
+      Flavour_process_spec {"s sb -> c cb"}.normalized_qcd_only_uid(),
+      "2_2__d__db__u__ub");
+
+  // The pattern of equal and distinct flavours is preserved
+  DOCTEST_CHECK_EQ(
+      Flavour_process_spec {"u ub -> u ub"}.normalized_qcd_only_uid(),
+      "2_2__u__ub__u__ub");
+  DOCTEST_CHECK_EQ(
+      Flavour_process_spec {"c cb -> u ub"}.normalized_qcd_only_uid(),
+      "2_2__u__ub__c__cb");
+
+  // Color-neutral particles are excluded, gluons are kept as-is
+  DOCTEST_CHECK_EQ(
+      Flavour_process_spec {"s sb -> e- e+ g"}.normalized_qcd_only_uid(),
+      "2_1__d__db__g");
 }
 
 DOCTEST_TEST_CASE("check max. no. of quark pairs")

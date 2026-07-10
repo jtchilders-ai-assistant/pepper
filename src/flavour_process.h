@@ -52,6 +52,10 @@ public:
     return main_spec.quark_pair_counts();
   }
   std::string qcd_only_uid() const { return main_spec.qcd_only_uid(); }
+  std::string normalized_qcd_only_uid() const
+  {
+    return main_spec.normalized_qcd_only_uid();
+  }
   std::string uid() const { return main_spec.uid(); }
   std::string particle_name(int i) const
   {
