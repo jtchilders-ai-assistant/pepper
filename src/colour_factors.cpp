@@ -11,7 +11,6 @@
 #include "colour_factor_form_file_generator.h"
 #include "flavour_process.h"
 #include "mpi.h"
-#include "paths.h"
 #include "print.h"
 #include "settings.h"
 
@@ -22,7 +21,9 @@
 namespace fs = std::filesystem;
 
 Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
-                               const Settings& s):
+                               const Settings& s,
+                               const std::string& process_temp,
+                               const std::string& process_logs):
                                d_factors(Kokkos::ViewAllocateWithoutInitializing("colour_factors"),0),
                                d_leading_factors_mask(Kokkos::ViewAllocateWithoutInitializing("leading_colour_factors"),0)
 {
@@ -78,7 +79,7 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
 
       // remember where we are, then change to our temporary directory
       const auto cwd {fs::current_path()};
-      fs::current_path(Paths::process_temp);
+      fs::current_path(process_temp);
 
       // generate respective FORM scripts
       if (i == 0)
@@ -99,8 +100,8 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
 
       // move generated colour factor files and FORM log files into respective
       // target directories
-      static const fs::path temp_dir {Paths::process_temp};
-      static const fs::path logs_dir {Paths::process_logs};
+      const fs::path temp_dir {process_temp};
+      const fs::path logs_dir {process_logs};
       fs::copy(temp_dir / (basenames[i] + ".dat"), paths[i]);
       fs::copy(temp_dir / (basenames[i] + ".log"),
                logs_dir / (basenames[i] + ".log"),

@@ -41,6 +41,12 @@ std::string to_string(Colourfulness);
 
 inline Verbosity verbosity {Verbosity::info};
 inline Colourfulness colourfulness {Colourfulness::automatic};
+
+// Prefix prepended to every println line. The standalone Pepper binary
+// leaves this empty; the API entry point (Pepper::initialize taking
+// Initialization_settings&) sets it to "[Pepper] " so that output is
+// recognisable when interleaved with a host application's own logs.
+inline std::string label_prefix {""};
 inline std::string bold {"\033[1m"};
 inline std::string red {"\033[31m"};
 inline std::string green {"\033[32m"};
@@ -241,6 +247,7 @@ template <typename... Args> void print(const Args&... args)
 
 template <typename... Args> void println(const Args&... args)
 {
+  std::cerr << Msg::label_prefix;
   (std::cerr << ... << args) << "\n";
   Msg::print_counter++;
 }

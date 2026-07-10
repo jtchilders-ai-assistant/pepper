@@ -23,12 +23,33 @@ const extern std::string temp;
 const extern std::string temp_stdin_runcard;
 const extern std::string temp_original_runcard;
 
+/// Per-Process directory layout, computed once by create_process_paths()
+/// and then stored as a member of the owning Process. All operations on
+/// a Process (cache I/O, diagnostics, colour-factor FORM scratch space)
+/// must read these strings off the Process instance itself; they must
+/// NEVER fall back to the namespace-scope snapshots below, because those
+/// reflect only the most recently constructed Process.
+struct Process_paths {
+  std::string cache;
+  std::string diagnostics;
+  std::string temp;
+  std::string logs;
+};
+
+// Convenience snapshots of the paths of the most recently constructed
+// Process. These exist only for end-of-run finalisation in single-Process
+// pepper runs (main.cpp / python_interface.cpp /
+// settings_reader.cpp::write_resolved_settings). Consumers that may see
+// more than one Process at the same time (e.g. Sherpa driving multiple
+// Pepper processes for a multi-jet merged sample) MUST go through
+// Process::process_cache() / process_diagnostics() / ... instead; reading
+// these globals in that setting silently mixes up the two processes.
 extern std::string process_diagnostics;
 extern std::string process_cache;
 extern std::string process_temp;
 extern std::string process_logs;
 
-void create_process_paths(const Settings&, const Process&);
+Process_paths create_process_paths(const Settings&, const Process&);
 
 void erase_cache();
 

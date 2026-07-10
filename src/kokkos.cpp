@@ -41,7 +41,7 @@ void initialise_and_register_finalise(const Settings& s, int& argc, char* argv[]
 
 void print_configuration(std::ostream& os)
 {
-  os << "Kokkos configuration:\n";
+  os << Msg::label_prefix << "Kokkos configuration:\n";
   std::stringstream kokkos_config_stream;
   Kokkos::DefaultExecutionSpace {}.print_configuration(kokkos_config_stream);
   kokkos_config_stream.seekg(0, std::ios::beg);
@@ -55,7 +55,7 @@ void print_configuration(std::ostream& os)
         line == "Serial Runtime Configuration:") {
       break;
     }
-    os << " -> " << line << '\n';
+    os << Msg::label_prefix << " -> " << line << '\n';
   }
 }
 

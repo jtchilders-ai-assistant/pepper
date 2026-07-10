@@ -1,0 +1,20 @@
+diff --git a/src/mini/ini.h b/src/mini/ini.h
+index ce60414..12357ab 100644
+--- a/src/mini/ini.h
++++ b/src/mini/ini.h
+@@ -754,6 +754,15 @@ namespace mINI
+ 			INIReader reader(filename);
+ 			return reader >> data;
+ 		}
++		bool update(INIStructure& data) const
++		{
++			if (filename.empty())
++			{
++				return false;
++			}
++			INIReader reader(filename);
++			return reader >> data;
++		}
+ 		[[nodiscard]] bool generate(INIStructure const& data, bool pretty = false) const
+ 		{
+ 			if (filename.empty())

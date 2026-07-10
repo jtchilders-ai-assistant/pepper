@@ -352,7 +352,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
 
     // load runcard settings
     if (ini_file)
-      ini_file->read(ini_structure);
+      ini_file->update(ini_structure);
 
     // write main options to ini structure
     if (auto fn = parser.present("--process")) {
@@ -566,10 +566,13 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
             s.helicity_settings.treatment = Helicity_treatment::fixed;
           }
           else if (s_key.equals("mu2")) {
-            s.scale2_spec = value;
+            s.scale2_kind = to_scale_setter_kind(value);
           }
           else if (s_key.equals("max_overweight_xs_contribution")) {
             s.max_eps = std::stod(value);
+          }
+          else if (s_key.equals("init_only")) {
+            s.init_only = stob(value);
           }
           else
             throw_unknown_setting_exception(
@@ -623,8 +626,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
           if (key_parts.size() == 2) {
             const std::string& ptcl_key {key_parts.front()};
             const Ptcl_num ptcl {particle_from_string(ptcl_key)};
-            const std::string& property {key_parts.back()};
-            Settings_key s_key {property};
+            Settings_key s_key {key};
             if (s_key.equals(ptcl_key + ".active"))
               s.sm_params.active_particles[ptcl] = stob(value);
             else if (s_key.equals(ptcl_key + ".mass"))
@@ -842,7 +844,8 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
   s.mpi_sync();
 }
 
-void Settings_reader::write_resolved_settings()
+void Settings_reader::write_resolved_settings(const std::string& cache_dir,
+                                              const std::string& temp_dir)
 {
   // We use our copy of the runcard file stored in the cache,
   // where we should have read/write access,
@@ -858,32 +861,73 @@ void Settings_reader::write_resolved_settings()
   // If there is no input file, we use a dummy input file instead.
   bool is_using_dummy_ini_file {!ini_file};
   if (is_using_dummy_ini_file) {
-    original_path = Paths::process_temp + "/dummy.ini";
+    original_path = temp_dir + "/dummy.ini";
     ini_file = std::make_shared<mINI::INIFile>(original_path);
   }
   else {
     // If we operate on a non-dummy file, we want to preserve it
     // by making a temporary copy of the original file.
-    tmp_path = Paths::process_temp;
+    tmp_path = temp_dir;
     tmp_path /= original_path.filename();
     fs::copy(original_path, tmp_path, fs::copy_options::update_existing);
   }
 
-  // Write the resolved settings. Note that mINI does not seem
-  // to write a final newline, so we write it manually.
+  // Write the resolved settings.
   ini_file->write(ini_structure, true);
-  std::ofstream file {original_path, std::ios_base::app};
+
+  // Move the updated file to storage.
+  // Note that mINI does not seem to write a final newline,
+  // so we write it manually.
+  fs::path storage_path {fs::path {cache_dir}};
+  storage_path /= "resolved.ini";
+  fs::copy(original_path, storage_path, fs::copy_options::update_existing);
+  std::ofstream file {storage_path, std::ios_base::app};
   file << '\n';
   file.close();
 
-  // Move the updated file to storage.
-  fs::path storage_path {fs::path {Paths::process_cache}};
-  storage_path /= "resolved.ini";
-  fs::copy(original_path, storage_path, fs::copy_options::update_existing);
-
-  // If we operated on a dummy file, we delete the mINI instance pointing to it.
   if (is_using_dummy_ini_file)
+    // If we operated on a dummy file, we delete the mINI instance pointing to it.
     ini_file.reset();
+  else
+    // If we operated on a non-dummy file, we restore the original file.
+    fs::copy(tmp_path, original_path, fs::copy_options::update_existing);
+}
+
+void Settings_reader::write_resolved_settings()
+{
+  write_resolved_settings(Paths::process_cache, Paths::process_temp);
+}
+
+void Settings_reader::write_resolved_settings_with_process_override(
+    const std::string& cache_dir, const std::string& temp_dir,
+    const std::vector<std::string>& process_specs)
+{
+  const bool had_process {ini_structure["main"].has("process")};
+  const std::string previous {had_process ? ini_structure["main"]["process"]
+                                          : std::string {}};
+  if (process_specs.empty())
+    ini_structure["main"].remove("process");
+  else
+    ini_structure["main"]["process"] = join(process_specs, ",");
+  write_resolved_settings(cache_dir, temp_dir);
+  if (had_process)
+    ini_structure["main"]["process"] = previous;
+  else
+    ini_structure["main"].remove("process");
+}
+
+void Settings_reader::set(const std::string& section, const std::string& key,
+                          const std::string& value)
+{
+  ini_structure[section][key] = value;
+}
+
+void Settings_reader::set(const std::string& section, const std::string& key,
+                          double value)
+{
+  std::ostringstream oss;
+  oss << value;
+  ini_structure[section][key] = oss.str();
 }
 
 void Settings_reader::add_settings_from_args(const Argument_parser& parser)

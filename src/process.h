@@ -17,6 +17,7 @@
 #include "flavour_process.h"
 #include "helicity_configurations.h"
 #include "helicity_configurations_mask.h"
+#include "paths.h"
 #include "process_survey_data.h"
 #include "permutations.h"
 #include "phase_space.h"
@@ -73,6 +74,16 @@ public:
 
   std::string uid() const { return _uid; }
   std::string current_uid() const { return procs[_current].uid(); }
+
+  // Per-Process directory layout, computed in the constructor by
+  // Paths::create_process_paths(). Always read paths through these
+  // accessors rather than through the Paths::process_* globals so that
+  // concurrent Process instances (e.g. Sherpa driving multiple Pepper
+  // processes for a multi-jet merged sample) keep distinct caches.
+  const std::string& process_cache()       const { return _paths.cache; }
+  const std::string& process_diagnostics() const { return _paths.diagnostics; }
+  const std::string& process_temp()        const { return _paths.temp; }
+  const std::string& process_logs()        const { return _paths.logs; }
 
   int n_ptcl() const { return n; };
   int n_lepton_pairs() const { return procs.front().n_lepton_pairs(); };
@@ -239,6 +250,7 @@ private:
 
   // process information
   std::string _uid;
+  Paths::Process_paths _paths;
   int _n_procs {0};
   int n {0};
   int n_max_quark_pairs {std::numeric_limits<int>::max()};

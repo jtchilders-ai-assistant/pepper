@@ -21,6 +21,7 @@ set(PEPPER_TEST_SOURCES
   math.cpp
   permutations.cpp
   matrix_elements.cpp
+  phase_space_manipulator.cpp
   process.cpp
   progress.cpp
   settings.cpp
