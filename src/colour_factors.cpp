@@ -32,8 +32,9 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
   // index 1 is used for "leading colour" information.
 
   // Color factor file basenames. Note that we use the normalized process ID,
-  // since processes that only differ by a relabeling of quark flavours share
-  // the same color structure and hence the same color factor file.
+  // since processes that only differ by an order-preserving relabeling of
+  // quark flavors (see Flavour_process_spec::normalized_qcd_only_uid())
+  // share the same color factor file.
   const std::array<std::string, 2> basenames {
       "colorfactor_" + flav_proc.normalized_qcd_only_uid(),
       "colorfactor_lc_" + flav_proc.normalized_qcd_only_uid()};

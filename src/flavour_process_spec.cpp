@@ -7,6 +7,8 @@
 
 #include "flavour_process_spec.h"
 
+#include <set>
+
 Flavour_process_spec::Flavour_process_spec(const std::string& string_spec) :
   _particles {process_spec_to_particles(string_spec)},
   _n {static_cast<int>(_particles.size())}
@@ -176,33 +178,32 @@ std::string Flavour_process_spec::qcd_only_uid() const
 
 std::string Flavour_process_spec::normalized_qcd_only_uid() const
 {
-  // The color structure is invariant under a relabeling of quark flavours,
-  // as long as the pattern of equal and distinct flavours
-  // (and the up/down type of each quark line) is preserved.
-  // Hence, map each distinct flavor, in order of first appearance,
-  // to the first unused canonical flavor of the same type
-  // (down-type: d, s, b; up-type: u, c, t).
-  // Thus, e.g., "u ub -> s sb" and "u ub -> d db" share
-  // a single color factor file.
+  // The color structure is invariant under a relabeling of quark flavors,
+  // as long as (a) the pattern of equal and distinct flavors and (b) the
+  // relative PDG ordering of the distinct flavors are preserved. The latter
+  // is required because the Melia basis construction iterates quark pairs
+  // in PDG order, cf. Melia_dyck_words::fill_base_to_proc_perm(). QCD is
+  // flavor-blind, so the up/down type does not need to be preserved.
+  // Hence, map the k-th smallest flavor to the k-th canonical flavor
+  // (d, u, s, c, b, t), such that e.g. "c cb -> b bb" and "d db -> u ub"
+  // share a single color factor file.
+  std::set<Ptcl_num> flavors;
+  for (int i {0}; i < _n; ++i) {
+    if (is_quark(_particles[i]))
+      flavors.insert(std::abs(_particles[i]));
+  }
   std::map<Ptcl_num, Ptcl_num> flavor_map;
-  Ptcl_num next_down {DOWN_QUARK};
-  Ptcl_num next_up {UP_QUARK};
+  Ptcl_num next {DOWN_QUARK};
+  for (const Ptcl_num f : flavors)
+    flavor_map[f] = next++;
   std::string id = "2_" + std::to_string(n_qcd() - 2);
   for (int i {0}; i < _n; ++i) {
     const Ptcl_num p {_particles[i]};
     if (!is_colour_charged(p))
       continue;
     Ptcl_num normalized {p};
-    if (is_quark(p)) {
-      const Ptcl_num flavor {std::abs(p)};
-      auto it = flavor_map.find(flavor);
-      if (it == flavor_map.end()) {
-        Ptcl_num& next {flavor % 2 == 0 ? next_up : next_down};
-        it = flavor_map.emplace(flavor, next).first;
-        next += 2;
-      }
-      normalized = p < 0 ? -it->second : it->second;
-    }
+    if (is_quark(p))
+      normalized = p < 0 ? -flavor_map[std::abs(p)] : flavor_map[std::abs(p)];
     id += "__" + string_from_particle(normalized);
   }
   return id;
