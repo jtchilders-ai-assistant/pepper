@@ -1073,7 +1073,9 @@ DOCTEST_TEST_CASE(
       {"g g -> e- mu- e+ mu+", phase_space_points_n6[0]},
       {"g g -> e- mu- e+ mu+ g g", phase_space_points_n8[0]},
   };
-  for (const auto& [proc, momenta] : cases) {
+  for (const auto& proc_momenta : cases) {
+    const auto& proc = proc_momenta.first;
+    const auto& momenta = proc_momenta.second;
     for (const bool photon_on : {true, false}) {
       s.sm_params.active_particles[Z] = true;
       s.sm_params.active_particles[PHOTON] = photon_on;
