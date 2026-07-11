@@ -575,7 +575,8 @@ DOCTEST_TEST_CASE(
 
 #if LHAPDF_FOUND
 DOCTEST_TEST_CASE(
-    "Single massless lepton-antineutrino pair production events (H_T scale)")
+    "Single massless lepton-antineutrino pair production events (H_T scale)" *
+    doctest::test_suite("medium"))
 {
   print_header(
       "2->n processes including a single lepton-antineutrino pair (H_T scale)");
@@ -691,8 +692,8 @@ DOCTEST_TEST_CASE("Single massless lepton-antineutrino pair production events")
   print_footer();
 }
 
-DOCTEST_TEST_CASE(
-    "Di-boson (ZZ -> e+ e- mu+ mu-, Z-only) production events")
+DOCTEST_TEST_CASE("Di-boson (ZZ -> e+ e- mu+ mu-, Z-only) production events" *
+                  doctest::test_suite("diboson_zz_eemm"))
 {
   print_header("2->n di-boson (ZZ, Z-only) production processes");
 
@@ -746,7 +747,8 @@ DOCTEST_TEST_CASE(
 }
 
 DOCTEST_TEST_CASE(
-    "Di-boson (gamma gamma -> e+ e- mu+ mu-, photon-only) production events")
+    "Di-boson (gamma gamma -> e+ e- mu+ mu-, photon-only) production events" *
+    doctest::test_suite("diboson_aa_eemm"))
 {
   print_header("2->n di-boson (photon-only) production processes");
 
@@ -800,7 +802,8 @@ DOCTEST_TEST_CASE(
 }
 
 DOCTEST_TEST_CASE(
-    "Di-boson (ZZ -> e+ e- mu+ mu-, full gamma/Z) production events")
+    "Di-boson (ZZ -> e+ e- mu+ mu-, full gamma/Z) production events" *
+    doctest::test_suite("diboson_az_eemm"))
 {
   print_header("2->n di-boson (full gamma/Z) production processes");
 
@@ -862,7 +865,8 @@ DOCTEST_TEST_CASE(
 // Reference values: Sherpa (Comix, alphamZsW; COLOR_SCHEME 1 + ALPHAS(MZ)=0.118
 // for the QCD ladder), generated with examples/sherpa-zz-xcheck/gen_refs.py (the
 // eeee rows were added to its process list). Pepper reproduces them to ~1e-11.
-DOCTEST_TEST_CASE("Di-boson (ZZ -> e+ e- e+ e-, Z-only) production events")
+DOCTEST_TEST_CASE("Di-boson (ZZ -> e+ e- e+ e-, Z-only) production events" *
+                  doctest::test_suite("diboson_zz_eeee"))
 {
   print_header("2->n same-flavour four-lepton (ZZ, Z-only) processes");
 
@@ -910,7 +914,8 @@ DOCTEST_TEST_CASE("Di-boson (ZZ -> e+ e- e+ e-, Z-only) production events")
 }
 
 DOCTEST_TEST_CASE(
-    "Di-boson (gamma gamma -> e+ e- e+ e-, photon-only) production events")
+    "Di-boson (gamma gamma -> e+ e- e+ e-, photon-only) production events" *
+    doctest::test_suite("diboson_aa_eeee"))
 {
   print_header("2->n same-flavour four-lepton (photon-only) processes");
 
@@ -958,7 +963,8 @@ DOCTEST_TEST_CASE(
 }
 
 DOCTEST_TEST_CASE(
-    "Di-boson (ZZ -> e+ e- e+ e-, full gamma/Z) production events")
+    "Di-boson (ZZ -> e+ e- e+ e-, full gamma/Z) production events" *
+    doctest::test_suite("diboson_az_eeee"))
 {
   print_header("2->n same-flavour four-lepton (full gamma/Z) processes");
 

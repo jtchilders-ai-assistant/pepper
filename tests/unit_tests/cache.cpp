@@ -83,7 +83,7 @@ DOCTEST_TEST_CASE("cache test (Rambo)")
 
 // make sure that the event generation result are the same, regardless of
 // whether there are cached results available or not (using Basic Chili)
-DOCTEST_TEST_CASE("cache test (Basic Chili)")
+DOCTEST_TEST_CASE("cache test (Basic Chili)" * doctest::test_suite("medium"))
 {
   Settings s {settings};
   s.phase_space.generator = "Basic Chili";

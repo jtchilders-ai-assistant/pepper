@@ -67,9 +67,17 @@ if (HDF5_FOUND)
            ${CMAKE_CURRENT_SOURCE_DIR}/check_h5edit.py
            $<TARGET_FILE:pepper-h5edit>
   )
+  list(APPEND PEPPER_SYSTEM_TESTS h5show h5edit)
 endif()
 
-set_tests_properties(${PEPPER_SYSTEM_TESTS} PROPERTIES LABELS system_test)
+# All system tests are fast ("small" level) except pp_jj, which takes several
+# seconds and hence gets the "full" label, cf. the levels defined for the unit
+# tests in tests/unit_tests/CMakeLists.txt.
+set_tests_properties(${PEPPER_SYSTEM_TESTS} PROPERTIES
+  LABELS "system_test;small")
+if (LHAPDF_FOUND)
+  set_tests_properties(pp_jj PROPERTIES LABELS "system_test;full")
+endif()
 
 if (PEPPER_BUILD_PROCDATADIR)
   set_tests_properties(${PEPPER_SYSTEM_TESTS} PROPERTIES
