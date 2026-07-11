@@ -87,7 +87,16 @@ void BG_recursion::prepare(Event_handle& evt,
   Timer timer;
   const bool should_resolve_helicity {hel_conf.settings().treatment ==
                                       Helicity_treatment::summed};
-  
+
+  // Recompute this permutation's auxiliary-photon slot row and upload it;
+  // scan and copy are negligible next to the kernel launches of a pass.
+  if (perm.n_aux() > 0) {
+    perm.fill_aux_slot_row(perm_idx, aux_slot_row);
+    const Kokkos::View<const int*, Kokkos::HostSpace> row_view(
+        aux_slot_row.data(), aux_slot_row.size());
+    Kokkos::deep_copy(evt.device.aux_slot_map, row_view);
+  }
+
   const auto& _perm = perm.h_or_d();
   const auto& perm_size = perm.perm_size();
   RUN_KERNEL(prepare_momenta_kernel, evt, perm_idx, _perm, perm_size);

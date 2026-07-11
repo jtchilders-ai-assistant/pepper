@@ -95,7 +95,7 @@ public:
       n_external_states(lhs.n_external_states),
       n_external_helicity_states(lhs.n_external_helicity_states),
       n_me(lhs.n_me),
-      
+
       w(Kokkos::create_mirror_view(lhs.w)),
       ps_w(Kokkos::create_mirror_view(lhs.ps_w)),
       jacobian_psi(Kokkos::create_mirror_view(lhs.jacobian_psi)),
@@ -213,11 +213,10 @@ public:
 
   // Auxiliary photon current for the combined gamma/Z computation. The photon
   // "twin" of the Z current at internal index `current` lives in a small region
-  // appended after the real currents. Only the (few) neutral-boson-capable
-  // currents get a slot; aux_slot_map(current) gives the compact slot, so the
-  // aux region has n_aux slots instead of one per current. The map is injective
-  // in `current`, so simultaneously-alive boson currents (di-boson) never share
-  // a slot. See Permutations::compute_aux_slot_map / configure_internal_state_count.
+  // (n_aux slots) appended after the real currents. aux_slot_map holds the slot
+  // row of the currently processed permutation (-1 = no slot); it is recomputed
+  // and uploaded per permutation in BG_recursion::prepare. See
+  // Permutations::fill_aux_slot_row.
   KOKKOS_INLINE_FUNCTION int n_real_currents() const { return (n_ptcl * (n_ptcl - 1)) / 2; }
   KOKKOS_INLINE_FUNCTION int auxiliary_photon_current_idx(int current) const { return n_real_currents() + aux_slot_map(current); }
 

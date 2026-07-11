@@ -551,9 +551,9 @@ void configure_internal_state_count(T& data,
   const int n_real {(data.n_ptcl * (data.n_ptcl - 1)) / 2};
   data.n_internal_states = n_real;
   // For the simultaneous (coherently summed) computation of gamma/Z currents we
-  // append auxiliary photon "twin" currents after the real currents, one per
-  // neutral-boson-capable current index (n_aux of them, mapped by
-  // aux_slot_map). This is only needed when both the Z and the photon are
+  // append auxiliary photon "twin" currents after the real currents: n_aux of
+  // them, the largest number of neutral-boson currents alive within any single
+  // permutation. This is only needed when both the Z and the photon are
   // active. See event_data::auxiliary_photon_current_idx.
   if (needs_aux_photon_currents)
     data.n_internal_states += n_aux;

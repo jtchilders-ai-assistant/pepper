@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <map>
 #include <numeric>
 #include <stack>
 
@@ -109,19 +110,47 @@ Permutations::Permutations(const Flavour_process& proc):
   Kokkos::View<int*,Kokkos::HostSpace> h_p(&permutations[0],permutations.size());
   Kokkos::deep_copy(d_permutations,h_p);
 
-  compute_aux_slot_map(proc);
+  configure_aux_slots(proc);
 }
 
-void Permutations::compute_aux_slot_map(const Flavour_process& proc)
+void Permutations::configure_aux_slots(const Flavour_process& proc)
 {
-  // We give each EW current index a compact
-  // auxiliary-photon slot, shared across permutations (the mapping is injective
-  // in the current index, so no two live currents ever share a slot). This
-  // condition is a safe superset of the actual PHOTON_AND_Z currents and is
-  // position-based, so it also covers same-flavour final states (e.g. eeee).
+  // Cache the charged-lepton content per (all-outgoing) particle index for the
+  // per-permutation slot-row computation below: 0 for non-leptons, else the
+  // signed generation (+|flavour| for antileptons, -|flavour| for leptons).
+  lepton_generations.resize(proc.n_ptcl());
+  for (int i {0}; i < proc.n_ptcl(); ++i) {
+    const Ptcl_num f {proc.particle_all_outgoing(i)};
+    lepton_generations[i] =
+        is_charged_lepton(f) ? (is_antiparticle(f) ? std::abs(f) : -std::abs(f))
+                             : 0;
+  }
+
+  // n_aux is the largest per-permutation slot count (e.g. 3 for two
+  // distinct-flavour lepton pairs, 4 for same-flavour eeee, 1 for a single
+  // pair) -- the number of auxiliary photon currents that must be reserved.
+  const int n_perms {static_cast<int>(permutations.size()) / _perm_size};
+  n_aux_ = 0;
+  std::vector<int> row;
+  for (int p {0}; p < n_perms; ++p)
+    n_aux_ = std::max(n_aux_, fill_aux_slot_row(p, row));
+}
+
+int Permutations::fill_aux_slot_row(int perm_idx, std::vector<int>& row) const
+{
+  // Assign each neutral-boson-capable EW current index of this permutation a
+  // compact auxiliary-photon slot, numbered 0, 1, ... in scan order. Slots
+  // only need to be unique within one permutation, since the internal currents
+  // (including the aux region) are reset before every permutation.
+  //
+  // A current is capable if it spans a contiguous run of charged leptons in
+  // which every generation is separately balanced: a neutral boson only arises
+  // from particle-antiparticle fusion of (dressed) fermion currents, and by
+  // induction any range hosting one is generation-balanced. This is a
+  // position-based superset of the actual PHOTON_AND_Z currents, and covers
+  // crossed pairings in same-flavour states (e.g. eeee), which do fuse.
   const int n_ptcl {_perm_size};
   const int n_real {(n_ptcl * (n_ptcl - 1)) / 2};
-  const int n_perms {static_cast<int>(permutations.size()) / n_ptcl};
 
   // index(k, l, n) of the internal current spanning positions k..l (cf.
   // recursion.h); here l = k + m.
@@ -129,33 +158,33 @@ void Permutations::compute_aux_slot_map(const Flavour_process& proc)
     return n_ptcl * m + k - (m + 1) * m / 2;
   };
 
-  std::vector<bool> boson_capable(n_real, false);
-  for (int p {0}; p < n_perms; ++p) {
-    for (int m {1}; m < n_ptcl; ++m) {
-      for (int k {0}; k < n_ptcl - m - 1; ++k) {
-        // Internal positions k..k+m map to permutation entries (k+1)..(k+m+1).
-        bool all_leptons {true};
-        int charge_sum {0};
-        for (int pos {k}; pos <= k + m; ++pos) {
-          const Ptcl_num f {
-	    proc.particle_all_outgoing(permutations[p * n_ptcl + pos + 1])};
-          if (!is_charged_lepton(f)) {
-            all_leptons = false;
-            break;
-          }
-          charge_sum += is_antiparticle(f) ? 1 : -1;
+  row.assign(n_real, -1);
+  int n_slots {0};
+  for (int m {1}; m < n_ptcl; ++m) {
+    for (int k {0}; k < n_ptcl - m - 1; ++k) {
+      // Internal positions k..k+m map to permutation entries (k+1)..(k+m+1).
+      bool all_leptons {true};
+      std::map<int, int> generation_balance;
+      for (int pos {k}; pos <= k + m; ++pos) {
+        const int gen {
+            lepton_generations[permutations[perm_idx * n_ptcl + pos + 1]]};
+        if (gen == 0) {
+          all_leptons = false;
+          break;
         }
-        if (all_leptons && charge_sum == 0)
-          boson_capable[current_index(k, m)] = true;
+        generation_balance[std::abs(gen)] += (gen > 0) ? 1 : -1;
       }
+      if (!all_leptons)
+        continue;
+      bool balanced {true};
+      for (const auto& [generation, balance] : generation_balance)
+        if (balance != 0)
+          balanced = false;
+      if (balanced)
+        row[current_index(k, m)] = n_slots++;
     }
   }
-
-  aux_slot_map_host.assign(n_real, -1);
-  n_aux_ = 0;
-  for (int c {0}; c < n_real; ++c)
-    if (boson_capable[c])
-      aux_slot_map_host[c] = n_aux_++;
+  return n_slots;
 }
 
 void Permutations::append_full_permutations_for_melia_permuation(

@@ -53,17 +53,18 @@ public:
 
   const Kokkos::View<int*>& h_or_d() const { return d_permutations; };
 
-  // Compact auxiliary-photon-current slot for each internal current index (or -1
-  // if that index is never a neutral boson). Used by the combined gamma/Z
-  // computation so that the auxiliary photon "twin" currents only occupy
-  // n_aux slots (one per neutral-boson-capable current) instead of one per
-  // current. See event_data::auxiliary_photon_current_idx.
+  // Auxiliary-photon slots for the combined gamma/Z computation.
+  // fill_aux_slot_row gives a permutation's slot row (one entry per internal
+  // current index, -1 = no slot) and returns its slot count; n_aux is the
+  // largest such count, i.e. the number of aux "twin" currents to reserve.
+  // See event_data::auxiliary_photon_current_idx.
   int n_aux() const { return n_aux_; }
-  const std::vector<int>& aux_slot_map() const { return aux_slot_map_host; }
+  int fill_aux_slot_row(int perm_idx, std::vector<int>& row) const;
 
 private:
-  // Fill aux_slot_map_host / n_aux_ from the permutations and flavours.
-  void compute_aux_slot_map(const Flavour_process&);
+  // Cache the lepton content per particle index and compute n_aux_ from the
+  // permutations and flavours.
+  void configure_aux_slots(const Flavour_process&);
   // qcd_sign is the QCD-sector (spinor-swap) sign of this Melia permutation; the
   // routines multiply in any identical-lepton antisymmetrisation sign and push
   // one entry to `signs` per generated ordering.
@@ -86,7 +87,10 @@ private:
   std::vector<int> qed_permutation_counts;
   std::vector<int> permutations;
   std::vector<double> signs;
-  std::vector<int> aux_slot_map_host;
+  // Charged-lepton content per (all-outgoing) particle index: 0 for
+  // non-leptons, else the signed generation (+|flavour| for antileptons); used
+  // by fill_aux_slot_row.
+  std::vector<int> lepton_generations;
 
   Kokkos::View<int*> d_permutations;
 };

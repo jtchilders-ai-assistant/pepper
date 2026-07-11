@@ -17,6 +17,7 @@
 #include "print.h"
 #include "sm.h"
 #include <memory>
+#include <vector>
 
 class Event_handle;
 class Permutations;
@@ -62,6 +63,10 @@ private:
   // the recursion. Everything else is read-only.
   int min_row {0};
   int min_column {0};
+
+  // Scratch buffer for the per-permutation auxiliary-photon slot row computed
+  // in prepare (mutable: prepare is const and only reuses the allocation).
+  mutable std::vector<int> aux_slot_row;
 
   mutable double prepare_momenta_duration {0};
   mutable double prepare_currents_duration {0};

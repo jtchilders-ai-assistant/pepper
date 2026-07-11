@@ -58,13 +58,10 @@ public:
 
   const Permutations& permutations() const { return perms[_current]; }
 
-  // Auxiliary-photon slot map for the combined gamma/Z computation. It depends
-  // only on the lepton positions, which are the same across flavour channels,
-  // so any channel's Permutations gives the same map. Use channel 0 so this is
-  // valid before a current channel is selected (e.g. at Event_handle setup,
-  // where _current is still -1).
+  // Number of auxiliary photon currents to reserve for the combined gamma/Z
+  // computation; identical across flavour channels. Use channel 0 so this is
+  // valid before a channel is selected (at Event_handle setup, _current is -1).
   int n_aux() const { return perms[0].n_aux(); }
-  const std::vector<int>& aux_slot_map() const { return perms[0].aux_slot_map(); }
   const Colour_summer& colour_summer() const
   {
     return colour_summers[_current];

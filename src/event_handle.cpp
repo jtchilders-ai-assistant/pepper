@@ -63,14 +63,10 @@ Event_handle::Event_handle(const Process& proc_group,
   detail::configure_flavour_channel_storage(h);
   detail::configure_active_lc_configuration_storage(h);
 
-  // Upload the (host-computed) auxiliary-photon slot map. It is indexed by
-  // internal current index and shared across permutations, so it is small and
-  // batch-independent.
-  const std::vector<int>& aux_map {proc_group.aux_slot_map()};
-  Kokkos::resize(h.aux_slot_map, aux_map.size());
-  Kokkos::View<const int*, Kokkos::HostSpace> aux_map_view(aux_map.data(),
-                                                           aux_map.size());
-  Kokkos::deep_copy(h.aux_slot_map, aux_map_view);
+  // Reserve the per-permutation auxiliary-photon slot row (one entry per
+  // internal current index); it is filled in BG_recursion::prepare.
+  Kokkos::resize(h.aux_slot_map, h.n_ptcl * (h.n_ptcl - 1) / 2);
+  Kokkos::deep_copy(h.aux_slot_map, -1);
 
   device = h;
 }

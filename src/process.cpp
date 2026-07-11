@@ -435,6 +435,14 @@ void Process::add_flavour_process(const Settings& s,
   perms.emplace_back(procs.back());
   unweighters.emplace_back();
   ps_gens.emplace_back(create_phase_space_generator(s, procs.back()));
+
+  // The auxiliary current region is sized once via Process::n_aux (channel 0),
+  // but slot rows come from the selected channel's Permutations; this holds
+  // because leptons are not remapped between flavour channels.
+  if (perms.back().n_aux() != perms.front().n_aux())
+    throw std::runtime_error(
+        "Inconsistent auxiliary photon current counts across flavour "
+        "channels.");
 }
 
 bool Process::is_process_with_particles_valid(
