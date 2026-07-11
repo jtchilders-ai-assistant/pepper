@@ -65,9 +65,10 @@ endif()
 # Expensive unit tests are assigned to named doctest test suites (see the
 # decorators in the test sources); each suite gets its own ctest entry, so
 # that `ctest --parallel <n>` can run them concurrently. The fast remainder
-# (tests in the default, unnamed suite) runs as the single "small" entry.
+# (tests in the default, unnamed suite) runs as the single "fast" entry.
 # Each suite entry gets its own working directory, such that concurrently
-# running instances do not clash when writing output files.
+# running instances do not clash when writing output files. All entries
+# carry one of the speed labels "fast", "medium" or "slow".
 set(PEPPER_TEST_SUITES
   medium
   diboson_zz_eemm
@@ -79,10 +80,10 @@ set(PEPPER_TEST_SUITES
 )
 
 list(JOIN PEPPER_TEST_SUITES "," PEPPER_TEST_SUITES_JOINED)
-add_test(NAME pepper_test_small
+add_test(NAME pepper_test_fast
   COMMAND pepper_test --dt-test-suite-exclude=${PEPPER_TEST_SUITES_JOINED})
-set_tests_properties(pepper_test_small PROPERTIES LABELS "unit_test;small")
-set(PEPPER_TEST_NAMES pepper_test_small)
+set_tests_properties(pepper_test_fast PROPERTIES LABELS "unit_test;fast")
+set(PEPPER_TEST_NAMES pepper_test_fast)
 
 foreach(suite IN LISTS PEPPER_TEST_SUITES)
   file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/${suite})
@@ -90,12 +91,12 @@ foreach(suite IN LISTS PEPPER_TEST_SUITES)
     COMMAND pepper_test --dt-test-suite=${suite}
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/${suite})
   if (suite STREQUAL "medium")
-    set(level medium)
+    set(speed medium)
   else()
-    set(level full)
+    set(speed slow)
   endif()
   set_tests_properties(pepper_test_${suite} PROPERTIES
-    LABELS "unit_test;${level}")
+    LABELS "unit_test;${speed}")
   list(APPEND PEPPER_TEST_NAMES pepper_test_${suite})
 endforeach()
 

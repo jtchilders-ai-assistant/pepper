@@ -70,13 +70,13 @@ if (HDF5_FOUND)
   list(APPEND PEPPER_SYSTEM_TESTS h5show h5edit)
 endif()
 
-# All system tests are fast ("small" level) except pp_jj, which takes several
-# seconds and hence gets the "full" label, cf. the levels defined for the unit
+# All system tests are fast except pp_jj, which takes several seconds and
+# hence gets the "slow" label, cf. the speed labels defined for the unit
 # tests in tests/unit_tests/CMakeLists.txt.
 set_tests_properties(${PEPPER_SYSTEM_TESTS} PROPERTIES
-  LABELS "system_test;small")
+  LABELS "system_test;fast")
 if (LHAPDF_FOUND)
-  set_tests_properties(pp_jj PROPERTIES LABELS "system_test;full")
+  set_tests_properties(pp_jj PROPERTIES LABELS "system_test;slow")
 endif()
 
 if (PEPPER_BUILD_PROCDATADIR)
