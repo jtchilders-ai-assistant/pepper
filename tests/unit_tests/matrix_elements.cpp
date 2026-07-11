@@ -17,6 +17,7 @@
 #include "src/generator.h"
 #include "src/monte_carlo.h"
 #include "src/recursion.h"
+#include "src/system.h"
 #include "src/utilities.h"
 #include <iomanip>
 #include <limits>
@@ -223,6 +224,13 @@ void check_points(
     const std::map<std::string, std::vector<double>>& comparison_data,
     const Settings& _s = me_settings())
 {
+  // The number of phase-space points checked per process can be capped via
+  // the PEPPER_TEST_MAX_POINTS environment variable (default: no cap). The
+  // ctest entries set it to 1 to keep test runs fast, cf.
+  // tests/unit_tests/CMakeLists.txt; run the test binary directly to check
+  // all reference points.
+  const int max_points {
+      std::stoi(get_environment_variable("PEPPER_TEST_MAX_POINTS", "-1"))};
   sm_properties::getInstance().configure(_s);
   std::cerr << std::scientific;
   for (const auto& proc_results_pair : comparison_data) {
@@ -233,6 +241,8 @@ void check_points(
     DOCTEST_REQUIRE_EQ(gen.process_group()[0].n_channels(), 1);
     for (size_t i {0}; i < phase_space_points.size(); i++) {
       if (proc_results_pair.second.size() <= i)
+        break;
+      if (max_points >= 0 && i >= static_cast<size_t>(max_points))
         break;
       gen.process_group().set_fixed_momenta(phase_space_points[i]);
       const MC_result result = gen.generate_batches();

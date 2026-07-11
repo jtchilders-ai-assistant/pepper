@@ -100,10 +100,16 @@ foreach(suite IN LISTS PEPPER_TEST_SUITES)
   list(APPEND PEPPER_TEST_NAMES pepper_test_${suite})
 endforeach()
 
+# For ctest runs, check only a single phase-space point per process and
+# reference dataset; all reference points are checked when the test binary
+# is invoked directly (cf. check_points() in matrix_elements.cpp).
+set(PEPPER_TEST_ENVIRONMENT "PEPPER_TEST_MAX_POINTS=1")
 if (PEPPER_BUILD_PROCDATADIR)
-  set_tests_properties(${PEPPER_TEST_NAMES} PROPERTIES
-    ENVIRONMENT PEPPER_DATA_PATH=${PEPPER_BUILD_PROCDATADIR})
+  list(APPEND PEPPER_TEST_ENVIRONMENT
+    "PEPPER_DATA_PATH=${PEPPER_BUILD_PROCDATADIR}")
 endif()
+set_tests_properties(${PEPPER_TEST_NAMES} PROPERTIES
+  ENVIRONMENT "${PEPPER_TEST_ENVIRONMENT}")
 
 # define custom unit-tests target
 add_custom_target(unit_test
