@@ -88,6 +88,8 @@ pages:
       -DCMAKE_BUILD_TYPE=Release
       -DCMAKE_INSTALL_PREFIX="$KOKKOS_HOME"
       -DCMAKE_CXX_STANDARD=17
+      -DKokkos_ENABLE_OPENMP=OFF
+      -DKokkos_ARCH_NATIVE=OFF
       $KOKKOS_FLAGS $EXTRA_FLAGS
     - cmake --build kokkos-build --parallel $(nproc) --target install
     - export CMAKE_PREFIX_PATH="$KOKKOS_HOME/lib64/cmake/Kokkos:$CMAKE_PREFIX_PATH"
@@ -103,15 +105,18 @@ pages:
     - cmake --build build --parallel $(nproc) --target install
     - >
       if [[ "x$COVERAGE" != "x" ]]; then
-        OMP_NUM_THREADS=1 OMP_PROC_BIND=false ctest --test-dir build --parallel $(nproc) --output-on-failure --timeout 10800
-        cmake --build build --target coverage
+        ctest --test-dir build --parallel $(nproc) \
+              --output-on-failure --timeout 10800
+        cmake --build build --parallel $(nproc) --target coverage
         lcov --summary ./build/tests/coverage.info
         MSG=$(./build/tests/mkreport)
         MR_ID=$(git ls-remote origin | grep "${CI_COMMIT_SHORT_SHA}.*merge-requests" | grep -o "merge-requests/.*" | cut -d "/" -f 2) || true
         if [[ "x$MR_ID" != "x" ]]; then
-          curl --request POST "https://gitlab.com/api/v4/projects/${CI_PROJECT_ID}/merge_requests/${MR_ID}/notes" \
-          --header "PRIVATE-TOKEN: ${CI_PRIVATE_TOKEN}" --header "Content-Type: application/json" \
-          --data "{ \"body\": \"${MSG}\" }" --silent -o /dev/null
+          curl --request POST \
+               "https://gitlab.com/api/v4/projects/${CI_PROJECT_ID}/merge_requests/${MR_ID}/notes" \
+               --header "PRIVATE-TOKEN: ${CI_PRIVATE_TOKEN}" \
+               --header "Content-Type: application/json" \
+               --data "{ \"body\": \"${MSG}\" }" --silent -o /dev/null
         fi
       else
         # lastly, build and run the using-serial-cpu-only-cpp-bindings test app
@@ -143,7 +148,6 @@ build-base:
   image: gcc
   before_script:
     - apt-get update && apt-get -y install cmake ccache libhdf5-dev python3-h5py
-    - export KOKKOS_FLAGS="-DKokkos_ENABLE_OPENMP=ON"
     - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
     - !reference [.build, before_script]
   variables:
@@ -159,7 +163,6 @@ build-coverage:
     - >
       dnf install -y
       gcc g++ git ccache cmake openmpi-devel patch lhapdf-devel lcov
-    - export KOKKOS_FLAGS="-DKokkos_ENABLE_OPENMP=ON"
     - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
     - !reference [.build, before_script]
   variables:
@@ -208,7 +211,6 @@ build-mpi:
     # Install HDF5 python package
     - pip install h5py
     # Continue setting up environment
-    - export KOKKOS_FLAGS="-DKokkos_ENABLE_OPENMP=ON"
     - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
     # Run before-script of .build
     - !reference [.build, before_script]
@@ -245,13 +247,16 @@ build-cuda:
     #   fatal: unable to access 'https://gitlab.com/spice-mc/pepper.git/':
     #   Could not resolve host: gitlab.com
     GET_SOURCES_ATTEMPTS: 3
+  # if all source-fetching attempts fail (e.g. because DNS resolution is
+  # broken for the lifetime of the runner VM), retry the whole job, which
+  # provisions a new VM
+  retry: 2
 
 build-pyper:
   extends: .build
   image: python:slim
   before_script:
     - apt-get update && apt-get -y install git cmake ccache libhdf5-dev gcc g++ make libopenmpi-dev openmpi-bin
-    - export KOKKOS_FLAGS="-DKokkos_ENABLE_OPENMP=ON"
     - export EXTRA_FLAGS="-DCMAKE_POSITION_INDEPENDENT_CODE=On"
     - python -m venv pyper_env
     - source ./pyper_env/bin/activate
@@ -275,7 +280,8 @@ build-pyper:
     - ln -s "$Pepper_ROOT/share/pepper/data" process_data-1.2.1
     - cd -
     # With everything in place, we can run the tests
-    - OMP_NUM_THREADS=1 OMP_PROC_BIND=false ctest --test-dir build --parallel $(nproc) --output-on-failure --timeout 10800
+    - ctest --test-dir build --parallel $(nproc) \
+            --output-on-failure --timeout 10800
     # Run the |ME|^2 examples
     - ./examples/using-serial-cpu-only-cpp-bindings/build/me2
     - ./examples/using-serial-cpu-only-cpp-bindings/build/me2_with_fixed_polarisation_vector
@@ -354,6 +360,10 @@ test-cuda:
     #   fatal: unable to access 'https://gitlab.com/spice-mc/pepper.git/':
     #   Could not resolve host: gitlab.com
     GET_SOURCES_ATTEMPTS: 3
+  # if all source-fetching attempts fail (e.g. because DNS resolution is
+  # broken for the lifetime of the runner VM), retry the whole job, which
+  # provisions a new VM
+  retry: 2
 
 
 # Sync coverage script
@@ -461,6 +471,14 @@ test-container-cuda:
     - pepper -p g_g__g_g -b 2304 -n 100
   needs:
     - job: build-container-cuda
+  variables:
+    # workaround for transient DNS failures on freshly provisioned GPU
+    # runner VMs, cf. the build-cuda and test-cuda jobs
+    GET_SOURCES_ATTEMPTS: 3
+  # if all source-fetching attempts fail (e.g. because DNS resolution is
+  # broken for the lifetime of the runner VM), retry the whole job, which
+  # provisions a new VM
+  retry: 2
 
 release-container-cuda:
   extends: .release-container
