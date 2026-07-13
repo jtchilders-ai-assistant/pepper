@@ -9,3 +9,7 @@
 install(
   FILES defaults.ini pp_jj.ini pp_eej.ini
   DESTINATION share/pepper/examples)
+
+install(
+  FILES ppzz/ppeemumu.ini
+  DESTINATION share/pepper/examples/ppzz)

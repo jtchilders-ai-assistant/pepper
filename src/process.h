@@ -57,6 +57,11 @@ public:
   Phase_space_generator& ps_generator(int i) const { return *ps_gens[i]; }
 
   const Permutations& permutations() const { return perms[_current]; }
+
+  // Number of auxiliary photon currents to reserve for the combined gamma/Z
+  // computation; identical across flavour channels. Use channel 0 so this is
+  // valid before a channel is selected (at Event_handle setup, _current is -1).
+  int n_aux() const { return perms[0].n_aux(); }
   const Colour_summer& colour_summer() const
   {
     return colour_summers[_current];

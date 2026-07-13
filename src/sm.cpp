@@ -86,14 +86,27 @@ void sm_properties::configure(const Settings& s)
   if (!s.sm_params.particle_data_empty())
     INFO("Set particle data");
 
+  // enable/disable particles. Reset the toggleable neutral bosons to their
+  // default (active) first so that configure() is deterministic given the
+  // settings and does not depend on any previously configured state (e.g. a
+  // photon disabled by an earlier configure() call must not leak into a later
+  // one that does not mention it).
+  set_active(Z, true);
+  set_active(PHOTON, true);
+
   // enable/disable particles
   for (const auto& [ptcl, active] : s.sm_params.active_particles) {
-    // at the moment we can only disable the Z
-    // in the future, we might want to extend the logic
+    // At the moment we can only disable the neutral electroweak gauge bosons
+    // (Z and photon), which selects the neutral-current content: disabling the
+    // photon gives Z-only, disabling the Z gives photon-only, and keeping both
+    // active gives the combined (coherently summed) gamma/Z current.
     if (ptcl == Z)
       set_active(Z, active);
+    else if (ptcl == PHOTON)
+      set_active(PHOTON, active);
     else
-      throw std::invalid_argument {"Only the Z boson can be disabled"};
+      throw std::invalid_argument {
+          "Only the Z and photon can be enabled/disabled"};
   }
 
   // Set particle masses and widths
@@ -370,6 +383,9 @@ Ptcl_num particle_from_string(const std::string& s)
   case 'g':
     return GLUON;
     break;
+  case 'a':
+    return PHOTON;
+    break;
   case 'w':
     return W;
     scan_position = 1;
@@ -524,6 +540,8 @@ std::string string_from_particle(Ptcl_num i)
     return "Z";
   case W:
     return "W";
+  case PHOTON:
+    return "a";
   default:
     std::cout << "Error parsing particle integer '" << i << "'\n";
     std::exit(1);

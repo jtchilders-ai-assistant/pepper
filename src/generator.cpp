@@ -51,6 +51,8 @@ Generator::Generator(Settings& s)
       ps_settings {s.phase_space},
       diagnostics {s.diagnostics}
 {
+  bg.configure_neutral_gauge_boson(proc.n_lepton_pairs());
+
   if (s.batch_size > 0 && !mc_targets.are_trivial())
     initialise_event_output(s);
 

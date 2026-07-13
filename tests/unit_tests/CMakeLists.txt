@@ -62,14 +62,54 @@ if (LHAPDF_FOUND)
   target_link_libraries(pepper_test LHAPDF::lhapdf)
 endif()
 
-add_test(NAME pepper_test COMMAND pepper_test)
+# Expensive unit tests are assigned to named doctest test suites (see the
+# decorators in the test sources); each suite gets its own ctest entry, so
+# that `ctest --parallel <n>` can run them concurrently. The fast remainder
+# (tests in the default, unnamed suite) runs as the single "fast" entry.
+# Each suite entry gets its own working directory, such that concurrently
+# running instances do not clash when writing output files. All entries
+# carry one of the speed labels "fast", "medium" or "slow".
+set(PEPPER_TEST_SUITES
+  medium
+  diboson_zz_eemm
+  diboson_aa_eemm
+  diboson_az_eemm
+  diboson_zz_eeee
+  diboson_aa_eeee
+  diboson_az_eeee
+)
 
-set_tests_properties(pepper_test PROPERTIES LABELS unit_test)
+list(JOIN PEPPER_TEST_SUITES "," PEPPER_TEST_SUITES_JOINED)
+add_test(NAME pepper_test_fast
+  COMMAND pepper_test --dt-test-suite-exclude=${PEPPER_TEST_SUITES_JOINED})
+set_tests_properties(pepper_test_fast PROPERTIES LABELS "unit_test;fast")
+set(PEPPER_TEST_NAMES pepper_test_fast)
 
+foreach(suite IN LISTS PEPPER_TEST_SUITES)
+  file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/${suite})
+  add_test(NAME pepper_test_${suite}
+    COMMAND pepper_test --dt-test-suite=${suite}
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/${suite})
+  if (suite STREQUAL "medium")
+    set(speed medium)
+  else()
+    set(speed slow)
+  endif()
+  set_tests_properties(pepper_test_${suite} PROPERTIES
+    LABELS "unit_test;${speed}")
+  list(APPEND PEPPER_TEST_NAMES pepper_test_${suite})
+endforeach()
+
+# For ctest runs, check only a single phase-space point per process and
+# reference dataset; all reference points are checked when the test binary
+# is invoked directly (cf. check_points() in matrix_elements.cpp).
+set(PEPPER_TEST_ENVIRONMENT "PEPPER_TEST_MAX_POINTS=1")
 if (PEPPER_BUILD_PROCDATADIR)
-  set_tests_properties(pepper_test PROPERTIES
-    ENVIRONMENT PEPPER_DATA_PATH=${PEPPER_BUILD_PROCDATADIR})
+  list(APPEND PEPPER_TEST_ENVIRONMENT
+    "PEPPER_DATA_PATH=${PEPPER_BUILD_PROCDATADIR}")
 endif()
+set_tests_properties(${PEPPER_TEST_NAMES} PROPERTIES
+  ENVIRONMENT "${PEPPER_TEST_ENVIRONMENT}")
 
 # define custom unit-tests target
 add_custom_target(unit_test

@@ -24,11 +24,35 @@
 
 using Pepper::Helicity_treatment;
 
-BG_recursion::BG_recursion()
-    : active_neutral_gauge_boson {
-          sm_properties::getInstance().hactive_particle(Z) ? PHOTON_AND_Z
-                                                           : PHOTON}
+namespace {
+// Select the neutral gauge boson (or combined pseudo-particle) that combines
+// lepton-antilepton pairs, based on which neutral bosons are active:
+//   Z and photon -> PHOTON_AND_Z (coherently summed gamma/Z, uses per-current
+//                                 auxiliary photon storage)
+//   Z only       -> Z
+//   photon only  -> PHOTON
+// The per-current auxiliary photon storage (see event_data) makes the combined
+// mode work for any number of simultaneous lepton pairs (di-boson and beyond),
+// so no special-casing on the pair count is needed.
+Ptcl_num select_neutral_gauge_boson()
 {
+  const auto& smprops = sm_properties::getInstance();
+  const bool z_active {smprops.hactive_particle(Z)};
+  const bool photon_active {smprops.hactive_particle(PHOTON)};
+  if (z_active && photon_active)
+    return PHOTON_AND_Z;
+  return z_active ? Z : PHOTON;
+}
+} // namespace
+
+BG_recursion::BG_recursion()
+    : active_neutral_gauge_boson {select_neutral_gauge_boson()}
+{
+}
+
+void BG_recursion::configure_neutral_gauge_boson([[maybe_unused]] int n_lepton_pairs)
+{
+  active_neutral_gauge_boson = select_neutral_gauge_boson();
 }
 
 BG_recursion::~BG_recursion()
@@ -63,7 +87,16 @@ void BG_recursion::prepare(Event_handle& evt,
   Timer timer;
   const bool should_resolve_helicity {hel_conf.settings().treatment ==
                                       Helicity_treatment::summed};
-  
+
+  // Recompute this permutation's auxiliary-photon slot row and upload it;
+  // scan and copy are negligible next to the kernel launches of a pass.
+  if (perm.n_aux() > 0) {
+    perm.fill_aux_slot_row(perm_idx, aux_slot_row);
+    const Kokkos::View<const int*, Kokkos::HostSpace> row_view(
+        aux_slot_row.data(), aux_slot_row.size());
+    Kokkos::deep_copy(evt.device.aux_slot_map, row_view);
+  }
+
   const auto& _perm = perm.h_or_d();
   const auto& perm_size = perm.perm_size();
   RUN_KERNEL(prepare_momenta_kernel, evt, perm_idx, _perm, perm_size);
@@ -137,7 +170,10 @@ void BG_recursion::update_matrix_elements(
 
   const int final_idx {perm.get_final(perm_idx)};
   const Ptcl_num pb {evt.h.ptcl(final_idx)};
-  const double perm_sign {perm.sign(qcd_perm_idx)};
+  // signs are stored per full permutation (they include the identical-lepton
+  // antisymmetrisation sign, which varies between QED insertions of one QCD
+  // permutation), so index by the full permutation index, not the QCD one.
+  const double perm_sign {perm.sign(perm_idx)};
   const auto& smprops = sm_properties::getInstance();
   if (hel_conf.settings().cached_summing()) {
     RUN_KERNEL(update_matrix_element_with_cached_summing_kernel, evt,

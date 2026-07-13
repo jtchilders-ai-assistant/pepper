@@ -7,6 +7,8 @@
 
 #include "flavour_process_spec.h"
 
+#include <set>
+
 Flavour_process_spec::Flavour_process_spec(const std::string& string_spec) :
   _particles {process_spec_to_particles(string_spec)},
   _n {static_cast<int>(_particles.size())}
@@ -148,12 +150,18 @@ void Flavour_process_spec::calculate_particle_type_numbers() const
   _n_quark_pairs = n_quarks / 2;
   _n_qcd = _n_gluons + (2 * _n_quark_pairs);
 
-  // For now, we assume that there is only a single lepton pair at most.
   assert((n_charged_leptons - n_neutrinos) % 2 == 0);
   _n_lepton_antilepton_pairs = 0;
   _n_lepton_neutrino_pairs = 0;
-  if (n_neutrinos == 2 || n_charged_leptons == 2)
-    _n_lepton_antilepton_pairs = 1;
+  // Pure charged-lepton (e.g. e+ e- mu+ mu-) or pure neutrino final states form
+  // opposite-sign / neutrino-antineutrino pairs coupling to a neutral gauge
+  // boson; a single mixed charged-lepton + neutrino forms a W (lepton-neutrino)
+  // pair. NOTE: the general multi-pair case beyond a single pair is currently
+  // only wired up for the hardcoded di-boson (ZZ -> e+ e- mu+ mu-) channel.
+  if (n_neutrinos == 0)
+    _n_lepton_antilepton_pairs = n_charged_leptons / 2;
+  else if (n_charged_leptons == 0)
+    _n_lepton_antilepton_pairs = n_neutrinos / 2;
   else if (n_neutrinos == 1 && n_charged_leptons == 1)
     _n_lepton_neutrino_pairs = 1;
 }
@@ -164,6 +172,39 @@ std::string Flavour_process_spec::qcd_only_uid() const
   for (int i {0}; i < _n; ++i) {
     if (is_colour_charged(_particles[i]))
       id += "__" + particle_name(i);
+  }
+  return id;
+} // LCOV_EXCL_LINE
+
+std::string Flavour_process_spec::normalized_qcd_only_uid() const
+{
+  // The color structure is invariant under a relabeling of quark flavors,
+  // as long as (a) the pattern of equal and distinct flavors and (b) the
+  // relative PDG ordering of the distinct flavors are preserved. The latter
+  // is required because the Melia basis construction iterates quark pairs
+  // in PDG order, cf. Melia_dyck_words::fill_base_to_proc_perm(). QCD is
+  // flavor-blind, so the up/down type does not need to be preserved.
+  // Hence, map the k-th smallest flavor to the k-th canonical flavor
+  // (d, u, s, c, b, t), such that e.g. "c cb -> b bb" and "d db -> u ub"
+  // share a single color factor file.
+  std::set<Ptcl_num> flavors;
+  for (int i {0}; i < _n; ++i) {
+    if (is_quark(_particles[i]))
+      flavors.insert(std::abs(_particles[i]));
+  }
+  std::map<Ptcl_num, Ptcl_num> flavor_map;
+  Ptcl_num next {DOWN_QUARK};
+  for (const Ptcl_num f : flavors)
+    flavor_map[f] = next++;
+  std::string id = "2_" + std::to_string(n_qcd() - 2);
+  for (int i {0}; i < _n; ++i) {
+    const Ptcl_num p {_particles[i]};
+    if (!is_colour_charged(p))
+      continue;
+    Ptcl_num normalized {p};
+    if (is_quark(p))
+      normalized = p < 0 ? -flavor_map[std::abs(p)] : flavor_map[std::abs(p)];
+    id += "__" + string_from_particle(normalized);
   }
   return id;
 } // LCOV_EXCL_LINE

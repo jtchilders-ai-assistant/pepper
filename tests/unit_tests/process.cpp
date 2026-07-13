@@ -8,6 +8,7 @@
 
 #include "tests.h"
 
+#include "src/flavour_process_spec.h"
 #include "src/process.h"
 
 DOCTEST_TEST_CASE("generate from process file")
@@ -44,6 +45,48 @@ DOCTEST_TEST_CASE("generate from process file (one additional jet)")
   DOCTEST_CHECK_EQ(proc.total_n_active_helicities(), 6*32);
   DOCTEST_CHECK_EQ(proc.current(), -1);
   DOCTEST_CHECK_EQ(proc.n_procs(), 6);
+}
+
+DOCTEST_TEST_CASE("normalized qcd-only process ID")
+{
+  // Processes differing only by an order-preserving quark flavor relabeling
+  // share an ID; the up/down type does not matter
+  DOCTEST_CHECK_EQ(
+      Flavour_process_spec {"c cb -> b bb"}.normalized_qcd_only_uid(),
+      Flavour_process_spec {"d db -> u ub"}.normalized_qcd_only_uid());
+  DOCTEST_CHECK_EQ(
+      Flavour_process_spec {"c cb -> b bb"}.normalized_qcd_only_uid(),
+      "2_2__d__db__u__ub");
+  DOCTEST_CHECK_EQ(
+      Flavour_process_spec {"s sb -> b bb"}.normalized_qcd_only_uid(),
+      "2_2__d__db__u__ub");
+
+  // The relative PDG ordering of the flavors is preserved, since the Melia
+  // basis construction iterates quark pairs in PDG order; hence
+  // "u ub -> s sb" (u < s) must not share an ID with "u ub -> d db" (u > d)
+  DOCTEST_CHECK_EQ(
+      Flavour_process_spec {"u ub -> s sb"}.normalized_qcd_only_uid(),
+      "2_2__d__db__u__ub");
+  DOCTEST_CHECK_EQ(
+      Flavour_process_spec {"u ub -> d db"}.normalized_qcd_only_uid(),
+      "2_2__u__ub__d__db");
+
+  // The pattern of equal and distinct flavors is preserved
+  DOCTEST_CHECK_EQ(
+      Flavour_process_spec {"u ub -> u ub"}.normalized_qcd_only_uid(),
+      "2_2__d__db__d__db");
+
+  // Regression test: these two have the same equal/distinct flavor pattern,
+  // but a different relative flavor ordering (d < t, but u > s), and their
+  // color factor matrices indeed differ; they must not share an ID
+  DOCTEST_CHECK_NE(
+      Flavour_process_spec {"db db -> t tb db db"}.normalized_qcd_only_uid(),
+      Flavour_process_spec {"sb sb -> u ub sb sb"}.normalized_qcd_only_uid());
+
+  // Color-neutral particles are excluded, gluons are kept as-is
+  DOCTEST_CHECK_EQ(
+      Flavour_process_spec {"s sb -> e- e+ g"}.normalized_qcd_only_uid(),
+      "2_1__d__db__g");
 }
 
 DOCTEST_TEST_CASE("check max. no. of quark pairs")

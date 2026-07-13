@@ -84,30 +84,27 @@ void cuts_kernel(const evt_type& evt,const int& i,
     }
   }
 
-  // Check for an electroweak gauge boson resonance
-  int p1 {-1};
-  int p2 {-1};
+  // Check for electroweak gauge boson resonances. Apply the invariant-mass and
+  // transverse-momentum cut.
   for (int p {2}; p < n_ptcl; p++) {
-    if (!is_lepton(evt.ptcl(p)))
+    const Ptcl_num pp {evt.ptcl(p)};
+    if (!is_lepton(pp) || is_antiparticle(pp))
       continue;
-    if (p1 == -1)
-      p1 = p;
-    else
-      p2 = p;
-  }
-  if (p1 != -1 && p2 != -1) {
-    // Check invariant mass of the boson
-    Vec4 p_mom {evt.e(i, p1) + evt.e(i, p2), evt.px(i, p1) + evt.px(i, p2),
-                evt.py(i, p1) + evt.py(i, p2), evt.pz(i, p1) + evt.pz(i, p2)};
-    const double ll_m2 {p_mom.abs2()};
-    if (ll_m2 < cuts.ll_m2_min || cuts.ll_m2_max < ll_m2) {
-      evt.w(i) = 0.0;
-      return;
-    }
-    // Check transverse momentum of the boson
-    if (p_mom.p_perp() < cuts.ll_pT_min) {
-      evt.w(i) = 0.0;
-      return;
+    for (int o {2}; o < n_ptcl; o++) {
+      const Ptcl_num po {evt.ptcl(o)};
+      if (!is_lepton(po) || !is_antiparticle(po) || std::abs(po) != std::abs(pp))
+        continue;
+      Vec4 p_mom {evt.e(i, p) + evt.e(i, o), evt.px(i, p) + evt.px(i, o),
+                  evt.py(i, p) + evt.py(i, o), evt.pz(i, p) + evt.pz(i, o)};
+      const double ll_m2 {p_mom.abs2()};
+      if (ll_m2 < cuts.ll_m2_min || cuts.ll_m2_max < ll_m2) {
+        evt.w(i) = 0.0;
+        return;
+      }
+      if (p_mom.p_perp() < cuts.ll_pT_min) {
+        evt.w(i) = 0.0;
+        return;
+      }
     }
   }
 }

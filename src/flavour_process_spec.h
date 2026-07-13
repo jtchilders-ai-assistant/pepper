@@ -33,6 +33,7 @@ class Flavour_process_spec {
     int n_lepton_neutrino_pairs() const;
     std::map<Ptcl_num, int> quark_pair_counts() const;
     std::string qcd_only_uid() const;
+    std::string normalized_qcd_only_uid() const;
     std::string uid() const;
 
     friend std::ostream& operator<<(std::ostream& o,

@@ -70,6 +70,8 @@ pages:
 # build jobs below.
 .build:
   stage: build
+  tags:
+    - saas-linux-medium-amd64
   before_script:
     - export CCACHE_BASEDIR="$PWD/build-cache-$BUILD_NAME"
     - export CCACHE_DIR="$PWD/build-cache-$BUILD_NAME/ccache"
@@ -86,8 +88,10 @@ pages:
       -DCMAKE_BUILD_TYPE=Release
       -DCMAKE_INSTALL_PREFIX="$KOKKOS_HOME"
       -DCMAKE_CXX_STANDARD=17
+      -DKokkos_ENABLE_OPENMP=OFF
+      -DKokkos_ARCH_NATIVE=OFF
       $KOKKOS_FLAGS $EXTRA_FLAGS
-    - cmake --build kokkos-build -j 3 --target install
+    - cmake --build kokkos-build --parallel $(nproc) --target install
     - export CMAKE_PREFIX_PATH="$KOKKOS_HOME/lib64/cmake/Kokkos:$CMAKE_PREFIX_PATH"
     - export CPATH="$KOKKOS_HOME/include:$CPATH"
     - export PATH="$KOKKOS_HOME/bin:$PATH"
@@ -98,24 +102,27 @@ pages:
       -DCMAKE_BUILD_TYPE=Release
       -DCMAKE_INSTALL_PREFIX="$Pepper_ROOT"
       $EXTRA_FLAGS $COVERAGE
-    - cmake --build build -j 3 --target install
+    - cmake --build build --parallel $(nproc) --target install
     - >
       if [[ "x$COVERAGE" != "x" ]]; then
-        ctest --test-dir build --output-on-failure
-        cmake --build build --target coverage
+        ctest --test-dir build --parallel $(nproc) \
+              --output-on-failure --timeout 10800
+        cmake --build build --parallel $(nproc) --target coverage
         lcov --summary ./build/tests/coverage.info
         MSG=$(./build/tests/mkreport)
         MR_ID=$(git ls-remote origin | grep "${CI_COMMIT_SHORT_SHA}.*merge-requests" | grep -o "merge-requests/.*" | cut -d "/" -f 2) || true
         if [[ "x$MR_ID" != "x" ]]; then
-          curl --request POST "https://gitlab.com/api/v4/projects/${CI_PROJECT_ID}/merge_requests/${MR_ID}/notes" \
-          --header "PRIVATE-TOKEN: ${CI_PRIVATE_TOKEN}" --header "Content-Type: application/json" \
-          --data "{ \"body\": \"${MSG}\" }" --silent -o /dev/null
+          curl --request POST \
+               "https://gitlab.com/api/v4/projects/${CI_PROJECT_ID}/merge_requests/${MR_ID}/notes" \
+               --header "PRIVATE-TOKEN: ${CI_PRIVATE_TOKEN}" \
+               --header "Content-Type: application/json" \
+               --data "{ \"body\": \"${MSG}\" }" --silent -o /dev/null
         fi
       else
         # lastly, build and run the using-serial-cpu-only-cpp-bindings test app
         cd examples/using-serial-cpu-only-cpp-bindings
         cmake -S . -B build -DCMAKE_BUILD_TYPE=Release $EXTRA_FLAGS
-        cmake --build build -j 3
+        cmake --build build --parallel $(nproc)
       fi
   after_script:
     - export CCACHE_DIR="$PWD/build-cache-$BUILD_NAME/ccache"
@@ -141,7 +148,6 @@ build-base:
   image: gcc
   before_script:
     - apt-get update && apt-get -y install cmake ccache libhdf5-dev python3-h5py
-    - export KOKKOS_FLAGS="-DKokkos_ENABLE_OPENMP=ON -DKokkos_ARCH_NATIVE=ON"
     - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
     - !reference [.build, before_script]
   variables:
@@ -157,7 +163,6 @@ build-coverage:
     - >
       dnf install -y
       gcc g++ git ccache cmake openmpi-devel patch lhapdf-devel lcov
-    - export KOKKOS_FLAGS="-DKokkos_ENABLE_OPENMP=ON -DKokkos_ARCH_NATIVE=ON"
     - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
     - !reference [.build, before_script]
   variables:
@@ -178,7 +183,6 @@ build-macos:
   before_script:
     - brew install cmake ccache hdf5
     - pip install h5py
-    - export KOKKOS_FLAGS="-DKokkos_ARCH_NATIVE=ON"
     - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
     - !reference [.build, before_script]
   variables:
@@ -207,7 +211,6 @@ build-mpi:
     # Install HDF5 python package
     - pip install h5py
     # Continue setting up environment
-    - export KOKKOS_FLAGS="-DKokkos_ENABLE_OPENMP=ON -DKokkos_ARCH_NATIVE=ON"
     - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
     # Run before-script of .build
     - !reference [.build, before_script]
@@ -218,7 +221,7 @@ build-mpi:
 build-cuda:
   extends: .build
   tags:
-  - saas-linux-medium-amd64-gpu-standard
+    - saas-linux-medium-amd64-gpu-standard
   image: nvcr.io/nvidia/cuda:12.3.1-devel-ubuntu22.04
   before_script:
     # Display information about the available GPU and driver
@@ -244,13 +247,16 @@ build-cuda:
     #   fatal: unable to access 'https://gitlab.com/spice-mc/pepper.git/':
     #   Could not resolve host: gitlab.com
     GET_SOURCES_ATTEMPTS: 3
+  # if all source-fetching attempts fail (e.g. because DNS resolution is
+  # broken for the lifetime of the runner VM), retry the whole job, which
+  # provisions a new VM
+  retry: 2
 
 build-pyper:
   extends: .build
   image: python:slim
   before_script:
     - apt-get update && apt-get -y install git cmake ccache libhdf5-dev gcc g++ make libopenmpi-dev openmpi-bin
-    - export KOKKOS_FLAGS="-DKokkos_ENABLE_OPENMP=ON -DKokkos_ARCH_NATIVE=ON"
     - export EXTRA_FLAGS="-DCMAKE_POSITION_INDEPENDENT_CODE=On"
     - python -m venv pyper_env
     - source ./pyper_env/bin/activate
@@ -263,6 +269,8 @@ build-pyper:
 
 .test:
   stage: test
+  tags:
+    - saas-linux-medium-amd64
   script:
     - Pepper_ROOT="$PWD/install"
     # Link Pepper's data directory to where it is during a build,
@@ -272,7 +280,8 @@ build-pyper:
     - ln -s "$Pepper_ROOT/share/pepper/data" process_data-1.2.1
     - cd -
     # With everything in place, we can run the tests
-    - ctest --test-dir build --output-on-failure
+    - ctest --test-dir build --parallel $(nproc) \
+            --output-on-failure --timeout 10800
     # Run the |ME|^2 examples
     - ./examples/using-serial-cpu-only-cpp-bindings/build/me2
     - ./examples/using-serial-cpu-only-cpp-bindings/build/me2_with_fixed_polarisation_vector
@@ -337,7 +346,7 @@ test-macos:
 test-cuda:
   extends: .test
   tags:
-  - saas-linux-medium-amd64-gpu-standard
+    - saas-linux-medium-amd64-gpu-standard
   image: nvcr.io/nvidia/cuda:12.3.1-devel-ubuntu22.04
   needs:
     - job: build-cuda
@@ -351,6 +360,10 @@ test-cuda:
     #   fatal: unable to access 'https://gitlab.com/spice-mc/pepper.git/':
     #   Could not resolve host: gitlab.com
     GET_SOURCES_ATTEMPTS: 3
+  # if all source-fetching attempts fail (e.g. because DNS resolution is
+  # broken for the lifetime of the runner VM), retry the whole job, which
+  # provisions a new VM
+  retry: 2
 
 
 # Sync coverage script
@@ -443,7 +456,7 @@ release-container-base:
 build-container-cuda:
   extends: .build-container
   tags:
-  - saas-linux-large-amd64
+    - saas-linux-large-amd64
   script:
     - docker build --pull -t $CONTAINER_TEST_IMAGE_CUDA -f docker/rockylinux9-mpi-cuda .
     - docker push $CONTAINER_TEST_IMAGE_CUDA
@@ -451,13 +464,21 @@ build-container-cuda:
 test-container-cuda:
   extends: .test-container
   tags:
-  - saas-linux-medium-amd64-gpu-standard
+    - saas-linux-medium-amd64-gpu-standard
   image:
     name: $CONTAINER_TEST_IMAGE_CUDA
   script:
     - pepper -p g_g__g_g -b 2304 -n 100
   needs:
     - job: build-container-cuda
+  variables:
+    # workaround for transient DNS failures on freshly provisioned GPU
+    # runner VMs, cf. the build-cuda and test-cuda jobs
+    GET_SOURCES_ATTEMPTS: 3
+  # if all source-fetching attempts fail (e.g. because DNS resolution is
+  # broken for the lifetime of the runner VM), retry the whole job, which
+  # provisions a new VM
+  retry: 2
 
 release-container-cuda:
   extends: .release-container

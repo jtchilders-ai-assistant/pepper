@@ -63,6 +63,7 @@ public:
       _c3(Kokkos::ViewAllocateWithoutInitializing("c3"),0,0),
 
       ptcl(Kokkos::ViewAllocateWithoutInitializing("ptcl"),0),
+      aux_slot_map(Kokkos::ViewAllocateWithoutInitializing("aux_slot_map"),0),
       hels(Kokkos::ViewAllocateWithoutInitializing("hels"),0),
       hel_conf_idx(Kokkos::ViewAllocateWithoutInitializing("hel_conf_idx"),0),
       active_hel_conf_idx(Kokkos::ViewAllocateWithoutInitializing("active_hel_conf_idx"),0),
@@ -94,7 +95,7 @@ public:
       n_external_states(lhs.n_external_states),
       n_external_helicity_states(lhs.n_external_helicity_states),
       n_me(lhs.n_me),
-      
+
       w(Kokkos::create_mirror_view(lhs.w)),
       ps_w(Kokkos::create_mirror_view(lhs.ps_w)),
       jacobian_psi(Kokkos::create_mirror_view(lhs.jacobian_psi)),
@@ -124,6 +125,7 @@ public:
       _c3(Kokkos::create_mirror_view(lhs.c3)),
 
       ptcl(Kokkos::create_mirror_view(lhs.ptcl)),
+      aux_slot_map(Kokkos::create_mirror_view(lhs.aux_slot_map)),
       hels(Kokkos::create_mirror_view(lhs.hels)),
       hel_conf_idx(Kokkos::create_mirror_view(lhs.hel_conf_idx)),
       active_hel_conf_idx(Kokkos::create_mirror_view(lhs.active_hel_conf_idx)),
@@ -184,6 +186,7 @@ public:
       _c3(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs._c3)),
 
       ptcl(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.ptcl)),
+      aux_slot_map(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.aux_slot_map)),
       hels(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.hels)),
       hel_conf_idx(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.hel_conf_idx)),
       active_hel_conf_idx(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.active_hel_conf_idx)),
@@ -208,7 +211,14 @@ public:
   int n_external_helicity_states;
   int n_me;
 
-  KOKKOS_INLINE_FUNCTION int auxiliary_photon_current_idx() const { return n_internal_states - 1; }
+  // Auxiliary photon current for the combined gamma/Z computation. The photon
+  // "twin" of the Z current at internal index `current` lives in a small region
+  // (n_aux slots) appended after the real currents. aux_slot_map holds the slot
+  // row of the currently processed permutation (-1 = no slot); it is recomputed
+  // and uploaded per permutation in BG_recursion::prepare. See
+  // Permutations::fill_aux_slot_row.
+  KOKKOS_INLINE_FUNCTION int n_real_currents() const { return (n_ptcl * (n_ptcl - 1)) / 2; }
+  KOKKOS_INLINE_FUNCTION int auxiliary_photon_current_idx(int current) const { return n_real_currents() + aux_slot_map(current); }
 
   // Weights
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> w;
@@ -253,6 +263,9 @@ public:
 
   // Particle types and helicities
   Kokkos::View<Ptcl_num*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> ptcl;
+  // Compact auxiliary-photon slot per internal current index (-1 if none); see
+  // auxiliary_photon_current_idx.
+  Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> aux_slot_map;
   Kokkos::View<Helicity*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> hels;
   Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> hel_conf_idx;
   Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> active_hel_conf_idx;
