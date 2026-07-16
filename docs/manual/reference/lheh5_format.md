@@ -176,7 +176,7 @@ Column names are stored in the `properties` attribute.
 | Column | Type | Description |
 |--------|------|-------------|
 | `id` | double | PDG particle ID |
-| `status` | double | Particle status: 1 for all particles stored by Pepper |
+| `status` | double | LHE particle status (`ISTUP`): -1 for incoming, 1 for outgoing particles |
 | `mother1` | double | Row index (within the event) of the first mother particle |
 | `mother2` | double | Row index of the second mother particle |
 | `color1` | double | Leading-colour flow tag (0 if colour information is not written) |
