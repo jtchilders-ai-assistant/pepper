@@ -67,6 +67,14 @@ if (HDF5_FOUND)
            ${CMAKE_CURRENT_SOURCE_DIR}/check_h5edit.py
            $<TARGET_FILE:pepper-h5edit>
   )
+  # requires the h5py Python module and is skipped when it is not available
+  add_test(NAME h5edit_fix_incoming_status
+           COMMAND ${Python3_EXECUTABLE}
+           ${CMAKE_CURRENT_SOURCE_DIR}/check_h5edit_fix_incoming_status.py
+           $<TARGET_FILE:pepper-h5edit>
+  )
+  set_tests_properties(h5edit_fix_incoming_status PROPERTIES
+    SKIP_RETURN_CODE 77)
 endif()
 
 set_tests_properties(${PEPPER_SYSTEM_TESTS} PROPERTIES LABELS system_test)

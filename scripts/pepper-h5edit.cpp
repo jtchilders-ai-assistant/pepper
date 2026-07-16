@@ -44,6 +44,10 @@ void print_help(const string& progname) {
        << "  --nskip         Skip leading NUM events\n"
        << "  -c, --compress  Compress the HDF5 dataset structures\n"
        << "  -s, --shuffle   Shuffle events in the file\n"
+       << "  --fix-incoming-status  Set the status code of the two incoming\n"
+       << "                  particles of each event to -1, to fix files\n"
+       << "                  written by Pepper versions that did not set it\n"
+       << "                  correctly\n"
        << "  --seed          Set random seed for shuffling (default: 12345)\n"
        << "  --color=value   Log color treatment, use (auto|always|never) as value\n"
        << "  --force-color   Always enable colors in the logging\n"
@@ -134,6 +138,16 @@ void print_progress(size_t current, size_t total) {
 // Utility method analogous to Python's string::endswith(str)
 bool ends_with(string_view str, string_view suffix) {
   return str.size() >= suffix.size() && str.substr(str.size() - suffix.size()) == suffix;
+}
+
+// Set the status code of the two incoming particles to -1, as required by the
+// LHEF standard; Pepper versions before 1.12.1 erroneously set it to 1
+void fix_incoming_status_codes(LHEH5::Event& evt) {
+  // the status code is the second entry of a particle record,
+  // cf. LHEH5::lhef_particle_keys()
+  for (size_t p = 0; p < std::min<size_t>(2, evt.size()); ++p) {
+    evt[p].data[1] = -1.0;
+  }
 }
 
 // Switch HDF5 file
@@ -293,6 +307,7 @@ int main(int argc, char** argv) {
   /// Parse command-line arguments
   size_t seed = 12345, verbosity = 1;
   bool quiet = false, shuffle = false, compress = false;
+  bool fix_incoming_status = false;
   ssize_t nmax = -1, nskip = -1;
   string progname = argv[0], outname;
   const vector<string> args(argv + 1, argv + argc);
@@ -322,6 +337,9 @@ int main(int argc, char** argv) {
     }
     else if (arg == "-s" || arg == "--shuffle") {
       shuffle = true;
+    }
+    else if (arg == "--fix-incoming-status") {
+      fix_incoming_status = true;
     }
     else if (arg == "-c" || arg == "--compress") {
       compress = true;
@@ -461,7 +479,10 @@ int main(int argc, char** argv) {
   writer->setHeader(lhe_reader->initData(),
                     lhe_reader->processInfo(),
                     lhe_reader->randomNumbersInfo());
-  if (shuffle && verbosity>1) cout << "Shuffling enabled!" << endl;
+  if (shuffle && verbosity>1)
+    cout << "Shuffling enabled!\n";
+  if (fix_incoming_status && verbosity>1)
+    cout << "Fixing incoming status codes enabled!\n";
 
   /// Set up starting point for first batch of events, accounting
   /// for the case that more events are skipped than are present
@@ -501,11 +522,16 @@ int main(int argc, char** argv) {
       if (shuffle) {
         for (size_t i=0; i<file_len; ++i) {
           events.push_back(lhe_reader->event(i));
+          if (fix_incoming_status)
+            fix_incoming_status_codes(events.back());
         }
       }
       else {
         for (size_t i=0; i<file_len; ++i) {
-          writer->load(lhe_reader->event(i),
+          LHEH5::Event evt = lhe_reader->event(i);
+          if (fix_incoming_status)
+            fix_incoming_status_codes(evt);
+          writer->load(std::move(evt),
                        lhe_reader->queriedCrossSection(),
                        lhe_reader->queriedCrossSectionError());
         }
