@@ -24,14 +24,6 @@
 
 #include <random>
 
-enum class Lhef_particle_status {
-  incoming = -1,
-  outgoing = 1,
-  intermediate_space_like_propagator_with_preserved_x_and_q2 = -2,
-  intermediate_resonance_with_preserved_mass = 2,
-  intermediate_resonance_for_documentation_only = 3,
-  incoming_beam = -9
-};
 // SPINUP = 9 denotes unknown/unpolarized spin, see hep-ph/0109068
 constexpr double lhef_spin_unknown_or_unpolarized {9.0};
 

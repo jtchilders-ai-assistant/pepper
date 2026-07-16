@@ -141,7 +141,7 @@ build-base:
   image: gcc
   before_script:
     - apt-get update && apt-get -y install cmake ccache libhdf5-dev python3-h5py
-    - export KOKKOS_FLAGS="-DKokkos_ENABLE_OPENMP=ON -DKokkos_ARCH_NATIVE=ON"
+    - export KOKKOS_FLAGS="-DKokkos_ENABLE_OPENMP=ON"
     - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
     - !reference [.build, before_script]
   variables:
@@ -157,7 +157,7 @@ build-coverage:
     - >
       dnf install -y
       gcc g++ git ccache cmake openmpi-devel patch lhapdf-devel lcov
-    - export KOKKOS_FLAGS="-DKokkos_ENABLE_OPENMP=ON -DKokkos_ARCH_NATIVE=ON"
+    - export KOKKOS_FLAGS="-DKokkos_ENABLE_OPENMP=ON"
     - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
     - !reference [.build, before_script]
   variables:
@@ -178,7 +178,6 @@ build-macos:
   before_script:
     - brew install cmake ccache hdf5
     - pip install h5py
-    - export KOKKOS_FLAGS="-DKokkos_ARCH_NATIVE=ON"
     - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
     - !reference [.build, before_script]
   variables:
@@ -207,7 +206,7 @@ build-mpi:
     # Install HDF5 python package
     - pip install h5py
     # Continue setting up environment
-    - export KOKKOS_FLAGS="-DKokkos_ENABLE_OPENMP=ON -DKokkos_ARCH_NATIVE=ON"
+    - export KOKKOS_FLAGS="-DKokkos_ENABLE_OPENMP=ON"
     - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
     # Run before-script of .build
     - !reference [.build, before_script]
@@ -250,7 +249,7 @@ build-pyper:
   image: python:slim
   before_script:
     - apt-get update && apt-get -y install git cmake ccache libhdf5-dev gcc g++ make libopenmpi-dev openmpi-bin
-    - export KOKKOS_FLAGS="-DKokkos_ENABLE_OPENMP=ON -DKokkos_ARCH_NATIVE=ON"
+    - export KOKKOS_FLAGS="-DKokkos_ENABLE_OPENMP=ON"
     - export EXTRA_FLAGS="-DCMAKE_POSITION_INDEPENDENT_CODE=On"
     - python -m venv pyper_env
     - source ./pyper_env/bin/activate

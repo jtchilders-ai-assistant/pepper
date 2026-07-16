@@ -12,19 +12,27 @@ SPDX-License-Identifier: GPL-3.0-or-later
 Pepper writes parton-level events in the **LHEH5** format,
 an HDF5-based binary event file format designed for scalable I/O
 on high-performance computing systems.
-LHEH5 stores the same physical information as the XML-based
-Les Houches Event File (LHEF) standard {cite}`Alwall:2006yp`,
-but organises it into a set of flat HDF5 datasets
-rather than per-event XML blocks.
 The database-like layout of HDF5 is well-suited to
 collective parallel I/O via MPI-IO and to
 direct ingestion by machine-learning frameworks.
 
-The format was introduced in {cite}`Hoeche:2019rti`
+The format was first introduced in {cite}`Hoeche:2019rti`
 and extended to next-to-leading order (NLO) QCD precision
 and improved I/O performance in {cite}`Bothmann:2023ozs`.
 The variant written by Pepper includes additional datasets
 for random numbers and run statistics.
+
+LHEH5 stores the same physical information as the XML-based
+Les Houches Event File (LHEF) standard {cite}`Alwall:2006yp`,
+but organises it into a set of flat HDF5 datasets
+rather than per-event XML blocks.
+
+Many dataset columns correspond directly to fields of the `HEPRUP` and `HEPEUP`
+structures defined in the original Les Houches Accord {cite}`Boos:2001cv`;
+for those, the column tables below list the LHEF keyword.
+Keywords marked "(LHEF v3)" have no counterpart in the original accord,
+but correspond to XML tags or attributes introduced in version 3
+of the LHEF standard {cite}`Butterworth:2014efa`.
 
 ```{note}
 The LHEH5 datasets, their column names, and the format version
@@ -85,18 +93,18 @@ of random numbers per event.
 Global run properties, analogous to the `<init>` block in LHEF.
 A 1D array of 10 doubles; column names are stored in the `properties` attribute.
 
-| Column | Type | Description |
-|--------|------|-------------|
-| `beamA` | double | PDG ID of beam A (2212 for protons; -1 if undetermined) |
-| `beamB` | double | PDG ID of beam B |
-| `energyA` | double | Energy of beam A in GeV (= √s / 2 for symmetric colliders) |
-| `energyB` | double | Energy of beam B in GeV |
-| `PDFgroupA` | double | PDF group ID for beam A (currently always 0) |
-| `PDFgroupB` | double | PDF group ID for beam B (currently always 0) |
-| `PDFsetA` | double | LHAPDF ID for beam A (-1 if no PDF is used) |
-| `PDFsetB` | double | LHAPDF ID for beam B |
-| `weightingStrategy` | double | 1 = weighted events; 3 = unweighted events |
-| `numProcesses` | double | Number of rows in `procInfo` |
+| Column | Type | LHEF keyword | Description |
+|--------|------|--------------|-------------|
+| `beamA` | double | `IDBMUP(1)` | PDG ID of beam A (2212 for protons; -1 if undetermined) |
+| `beamB` | double | `IDBMUP(2)` | PDG ID of beam B |
+| `energyA` | double | `EBMUP(1)` | Energy of beam A in GeV (= √s / 2 for symmetric colliders) |
+| `energyB` | double | `EBMUP(2)` | Energy of beam B in GeV |
+| `PDFgroupA` | double | `PDFGUP(1)` | PDF group ID for beam A (currently always 0) |
+| `PDFgroupB` | double | `PDFGUP(2)` | PDF group ID for beam B (currently always 0) |
+| `PDFsetA` | double | `PDFSUP(1)` | LHAPDF ID for beam A (-1 if no PDF is used) |
+| `PDFsetB` | double | `PDFSUP(2)` | LHAPDF ID for beam B |
+| `weightingStrategy` | double | `IDWTUP` | 1 = weighted events; 3 = unweighted events |
+| `numProcesses` | double | `NPRUP` | Number of rows in `procInfo` |
 
 ---
 
@@ -106,15 +114,15 @@ Per-process metadata, analogous to the process block inside `<init>` in LHEF.
 A 2D array of shape `(P, 6)`, or `(P, 7)` when random numbers output is enabled;
 column names are stored in the `properties` attribute.
 
-| Column | Type | Description |
-|--------|------|-------------|
-| `procId` | double | Process identifier (1-indexed) |
-| `npLO` | double | Final-state particle multiplicity at LO |
-| `npNLO` | double | Final-state particle multiplicity at NLO; -1 for LO processes |
-| `xSection` | double | Partial cross section for this process in pb |
-| `error` | double | Statistical uncertainty on the partial cross section in pb |
-| `unitWeight` | double | Weight used as the unit weight for unweighted events; 1.0 for weighted events |
-| `numRandomNumbers` | double | Number of random numbers per event *(only present when `randomNumbers` is enabled)* |
+| Column | Type | LHEF keyword | Description |
+|--------|------|--------------|-------------|
+| `procId` | double | `LPRUP` | Process identifier (1-indexed) |
+| `npLO` | double | — | Final-state particle multiplicity at LO |
+| `npNLO` | double | — | Final-state particle multiplicity at NLO; -1 for LO processes |
+| `xSection` | double | `XSECUP` | Partial cross section for this process in pb |
+| `error` | double | `XERRUP` | Statistical uncertainty on the partial cross section in pb |
+| `unitWeight` | double | `XMAXUP` | Weight used as the unit weight for unweighted events; 1.0 for weighted events |
+| `numRandomNumbers` | double | — | Number of random numbers per event *(only present when `randomNumbers` is enabled)* |
 
 ```{note}
 Pepper currently operates in a Sherpa-compatibility mode in which
@@ -132,20 +140,20 @@ Per-event data.
 A 2D array of shape `(N, 12)`;
 column names are stored in the `properties` attribute.
 
-| Column | Type | Description |
-|--------|------|-------------|
-| `pid` | double | Process ID; references `procId` in `procInfo` |
-| `nparticles` | double | Number of particles in this event |
-| `start` | double | Row index of the first particle of this event in `particles`; -1 if `particles` is absent |
-| `trials` | double | Number of weighted events generated to produce this accepted event |
-| `scale` | double | Hard-process scale μ in GeV |
-| `fscale` | double | Factorization scale μ_F in GeV |
-| `rscale` | double | Renormalization scale μ_R in GeV |
-| `aqed` | double | Value of α_QED used in this event |
-| `aqcd` | double | Value of α_s(μ_R) used in this event |
-| `NOMINAL` | double | Event weight in pb |
-| `EXTRA__MEWeight` | double | Matrix-element component of the weight (squared ME × colour/symmetry/flux/PDF factors × pb conversion) |
-| `EXTRA__PSWeight` | double | Phase-space component of the weight (phase-space Jacobian) |
+| Column | Type | LHEF keyword | Description |
+|--------|------|--------------|-------------|
+| `pid` | double | `IDPRUP` | Process ID; references `procId` in `procInfo` |
+| `nparticles` | double | `NUP` | Number of particles in this event |
+| `start` | double | — | Row index of the first particle of this event in `particles`; -1 if `particles` is absent |
+| `trials` | double | — | Number of weighted events generated to produce this accepted event |
+| `scale` | double | `SCALUP` | Hard-process scale μ in GeV |
+| `fscale` | double | `muf` (LHEF v3) | Factorization scale μ_F in GeV |
+| `rscale` | double | `mur` (LHEF v3) | Renormalization scale μ_R in GeV |
+| `aqed` | double | `AQEDUP` | Value of α_QED used in this event |
+| `aqcd` | double | `AQCDUP` | Value of α_s(μ_R) used in this event |
+| `NOMINAL` | double | `XWGTUP` | Event weight in pb |
+| `EXTRA__MEWeight` | double | `<weights>` (LHEF v3) | Matrix-element component of the weight (squared ME × colour/symmetry/flux/PDF factors × pb conversion) |
+| `EXTRA__PSWeight` | double | `<weights>` (LHEF v3) | Phase-space component of the weight (phase-space Jacobian) |
 
 The three weight columns satisfy `NOMINAL = EXTRA__MEWeight × EXTRA__PSWeight`.
 `NOMINAL` is always in pb.
@@ -173,21 +181,21 @@ unused trailing rows within an event are zero-padded.
 The starting row for event `i` is given by `events[i, start]`.
 Column names are stored in the `properties` attribute.
 
-| Column | Type | Description |
-|--------|------|-------------|
-| `id` | double | PDG particle ID |
-| `status` | double | Particle status: 1 for all particles stored by Pepper |
-| `mother1` | double | Row index (within the event) of the first mother particle |
-| `mother2` | double | Row index of the second mother particle |
-| `color1` | double | Leading-colour flow tag (0 if colour information is not written) |
-| `color2` | double | Anti-colour flow tag |
-| `px` | double | x-component of the 3-momentum in GeV |
-| `py` | double | y-component of the 3-momentum in GeV |
-| `pz` | double | z-component of the 3-momentum in GeV |
-| `e` | double | Energy in GeV |
-| `m` | double | Pole mass in GeV |
-| `lifetime` | double | Proper lifetime (always 0.0 in current Pepper output) |
-| `spin` | double | Twice the spin quantum number (e.g. 1 for quarks, 2 for gluons); not the helicity |
+| Column | Type | LHEF keyword | Description |
+|--------|------|--------------|-------------|
+| `id` | double | `IDUP` | PDG particle ID |
+| `status` | double | `ISTUP` | LHE particle status: -1 for incoming, 1 for outgoing particles |
+| `mother1` | double | `MOTHUP(1)` | Row index (within the event) of the first mother particle |
+| `mother2` | double | `MOTHUP(2)` | Row index of the second mother particle |
+| `color1` | double | `ICOLUP(1)` | Leading-colour flow tag (0 if colour information is not written) |
+| `color2` | double | `ICOLUP(2)` | Anti-colour flow tag |
+| `px` | double | `PUP(1)` | x-component of the 3-momentum in GeV |
+| `py` | double | `PUP(2)` | y-component of the 3-momentum in GeV |
+| `pz` | double | `PUP(3)` | z-component of the 3-momentum in GeV |
+| `e` | double | `PUP(4)` | Energy in GeV |
+| `m` | double | `PUP(5)` | Pole mass in GeV |
+| `lifetime` | double | `VTIMUP` | Proper lifetime (always 0.0 in current Pepper output) |
+| `spin` | double | `SPINUP` | Twice the spin quantum number (e.g. 1 for quarks, 2 for gluons); not the helicity |
 
 ### Momentum convention
 

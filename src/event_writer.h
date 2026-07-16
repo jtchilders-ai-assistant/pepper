@@ -25,6 +25,16 @@ struct Settings;
 enum class Event_output_format { none, debug, hepmc3, lhef, hdf5 };
 std::ostream& operator<<(std::ostream& os, Event_output_format);
 
+// LHE particle status codes (ISTUP), see hep-ph/0109068
+enum class Lhef_particle_status {
+  incoming = -1,
+  outgoing = 1,
+  intermediate_space_like_propagator_with_preserved_x_and_q2 = -2,
+  intermediate_resonance_with_preserved_mass = 2,
+  intermediate_resonance_for_documentation_only = 3,
+  incoming_beam = -9
+};
+
 class Event_writer {
 
 public:
