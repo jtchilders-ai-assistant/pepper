@@ -12,25 +12,27 @@ SPDX-License-Identifier: GPL-3.0-or-later
 Pepper writes parton-level events in the **LHEH5** format,
 an HDF5-based binary event file format designed for scalable I/O
 on high-performance computing systems.
+The database-like layout of HDF5 is well-suited to
+collective parallel I/O via MPI-IO and to
+direct ingestion by machine-learning frameworks.
+
+The format was first introduced in {cite}`Hoeche:2019rti`
+and extended to next-to-leading order (NLO) QCD precision
+and improved I/O performance in {cite}`Bothmann:2023ozs`.
+The variant written by Pepper includes additional datasets
+for random numbers and run statistics.
+
 LHEH5 stores the same physical information as the XML-based
 Les Houches Event File (LHEF) standard {cite}`Alwall:2006yp`,
 but organises it into a set of flat HDF5 datasets
 rather than per-event XML blocks.
-The database-like layout of HDF5 is well-suited to
-collective parallel I/O via MPI-IO and to
-direct ingestion by machine-learning frameworks.
-Many columns correspond directly to fields of the `HEPRUP` and `HEPEUP`
+
+Many dataset columns correspond directly to fields of the `HEPRUP` and `HEPEUP`
 structures defined in the original Les Houches Accord {cite}`Boos:2001cv`;
 for those, the column tables below list the LHEF keyword.
 Keywords marked "(LHEF v3)" have no counterpart in the original accord,
 but correspond to XML tags or attributes introduced in version 3
 of the LHEF standard {cite}`Butterworth:2014efa`.
-
-The format was introduced in {cite}`Hoeche:2019rti`
-and extended to next-to-leading order (NLO) QCD precision
-and improved I/O performance in {cite}`Bothmann:2023ozs`.
-The variant written by Pepper includes additional datasets
-for random numbers and run statistics.
 
 ```{note}
 The LHEH5 datasets, their column names, and the format version
