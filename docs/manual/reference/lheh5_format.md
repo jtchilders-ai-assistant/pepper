@@ -22,6 +22,9 @@ direct ingestion by machine-learning frameworks.
 Many columns correspond directly to fields of the `HEPRUP` and `HEPEUP`
 structures defined in the original Les Houches Accord {cite}`Boos:2001cv`;
 for those, the column tables below list the LHEF keyword.
+Keywords marked "(LHEF v3)" have no counterpart in the original accord,
+but correspond to XML tags or attributes introduced in version 3
+of the LHEF standard {cite}`Butterworth:2014efa`.
 
 The format was introduced in {cite}`Hoeche:2019rti`
 and extended to next-to-leading order (NLO) QCD precision
@@ -142,13 +145,13 @@ column names are stored in the `properties` attribute.
 | `start` | double | — | Row index of the first particle of this event in `particles`; -1 if `particles` is absent |
 | `trials` | double | — | Number of weighted events generated to produce this accepted event |
 | `scale` | double | `SCALUP` | Hard-process scale μ in GeV |
-| `fscale` | double | — | Factorization scale μ_F in GeV |
-| `rscale` | double | — | Renormalization scale μ_R in GeV |
+| `fscale` | double | `muf` (LHEF v3) | Factorization scale μ_F in GeV |
+| `rscale` | double | `mur` (LHEF v3) | Renormalization scale μ_R in GeV |
 | `aqed` | double | `AQEDUP` | Value of α_QED used in this event |
 | `aqcd` | double | `AQCDUP` | Value of α_s(μ_R) used in this event |
 | `NOMINAL` | double | `XWGTUP` | Event weight in pb |
-| `EXTRA__MEWeight` | double | — | Matrix-element component of the weight (squared ME × colour/symmetry/flux/PDF factors × pb conversion) |
-| `EXTRA__PSWeight` | double | — | Phase-space component of the weight (phase-space Jacobian) |
+| `EXTRA__MEWeight` | double | `<weights>` (LHEF v3) | Matrix-element component of the weight (squared ME × colour/symmetry/flux/PDF factors × pb conversion) |
+| `EXTRA__PSWeight` | double | `<weights>` (LHEF v3) | Phase-space component of the weight (phase-space Jacobian) |
 
 The three weight columns satisfy `NOMINAL = EXTRA__MEWeight × EXTRA__PSWeight`.
 `NOMINAL` is always in pb.
