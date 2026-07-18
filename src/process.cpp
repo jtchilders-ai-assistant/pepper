@@ -794,9 +794,21 @@ void Process::set_selection_weights_from_means()
 
 void Process::set_selection_weights_from_variances()
 {
+  // Check if every process has been reached; if not, skip the optimisation
+  // and wait for more points, since the partial variances are not meaningful
+  // yet (cf. the helicity selection weight analog in
+  // Flavour_process::set_selection_weights_from_variances).
+  for (int i {0}; i < _n_procs; ++i) {
+    if (survey_data.partial_results[i].n_nonzero == 0)
+      return;
+  }
+  // Use the (intensive) integrand standard deviation instead of the standard
+  // deviation of the mean, such that the target allocation does not depend on
+  // how many points each process has received so far; otherwise repeated
+  // updates would feed back into themselves via the per-process trial numbers.
   for (int i {0}; i < _n_procs; ++i) {
     selection_weights[i] =
-        pow(std::sqrt(survey_data.partial_results[i].variance()), 2.0 / 3.0);
+        pow(survey_data.partial_results[i].integrand_stddev(), 2.0 / 3.0);
   }
   const double sum {std::accumulate(selection_weights.cbegin(),
                                     selection_weights.cend(), 0.0)};

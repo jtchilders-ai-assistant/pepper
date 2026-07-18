@@ -462,6 +462,7 @@ void Generator::optimise_event_generation()
     if (ps_settings.helicity_integrator_enabled &&
         hel_conf.settings().treatment == Helicity_treatment::sampled)
       proc.optimise_helicity_selection_weights();
+    proc.set_selection_weights_from_variances();
 
   } // end iter loop
 
