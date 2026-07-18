@@ -9,7 +9,10 @@
 #include "tests.h"
 
 #include "src/flavour_process_spec.h"
+#include "src/monte_carlo.h"
 #include "src/process.h"
+
+#include <cmath>
 
 DOCTEST_TEST_CASE("generate from process file")
 {
@@ -109,4 +112,43 @@ DOCTEST_TEST_CASE("set up with fixed helicities")
   // There is no need to optimise when the helicity configuration
   // is fixed.
   DOCTEST_CHECK(proc.has_optimised_active_helicities());
+}
+
+DOCTEST_TEST_CASE("optimise process selection weights")
+{
+  Settings s {settings};
+  s.process_specs = {"d db -> e- e+", "u ub -> e- e+"};
+  Process proc {s};
+  DOCTEST_CHECK_EQ(proc.n_procs(), 2);
+  proc.survey_data.start_optimisation(proc.n_procs());
+
+  // initially, the selection weights are uniform
+  DOCTEST_CHECK_EQ(proc.sampling_factor(0), 2.0);
+  DOCTEST_CHECK_EQ(proc.sampling_factor(1), 2.0);
+
+  // as long as not every process has nonzero points, the weights must not be
+  // updated
+  MC_result& res0 {proc.survey_data.partial_results[0]};
+  MC_result& res1 {proc.survey_data.partial_results[1]};
+  res0.n_trials = 100;
+  res0.n_nonzero = 50;
+  res0.sum = 100.0;
+  res0.sum2 = 400.0;
+  proc.set_selection_weights_from_variances();
+  DOCTEST_CHECK_EQ(proc.sampling_factor(0), 2.0);
+  DOCTEST_CHECK_EQ(proc.sampling_factor(1), 2.0);
+
+  // with nonzero points for all processes, the weights are proportional to
+  // the partial integrand standard deviations to the power of 2/3
+  res1.n_trials = 100;
+  res1.n_nonzero = 50;
+  res1.sum = 200.0;
+  res1.sum2 = 3200.0;
+  proc.set_selection_weights_from_variances();
+  const double w0 {std::pow(res0.integrand_stddev(), 2.0 / 3.0)};
+  const double w1 {std::pow(res1.integrand_stddev(), 2.0 / 3.0)};
+  DOCTEST_CHECK_EQ(proc.sampling_factor(0),
+                   doctest::Approx((w0 + w1) / w0));
+  DOCTEST_CHECK_EQ(proc.sampling_factor(1),
+                   doctest::Approx((w0 + w1) / w1));
 }
