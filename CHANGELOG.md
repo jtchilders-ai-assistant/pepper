@@ -18,6 +18,23 @@ As of the version 1.2.0 releases, breaking changes are marked
 as suggested in [Common Changelog](https://common-changelog.org).
 
 
+## [1.12.1] - 2026-07-19
+
+### Added
+
+- Add LHEF keyword column to LHEH5 format documentation [!300](https://gitlab.com/spice-mc/pepper/-/merge_requests/300))
+
+### Fixed
+
+- Fix LHE status codes of incoming particles in HDF5 output ([5939a4d1992123a8c995b381bbf1b572c9180bf8](https://gitlab.com/spice-mc/pepper/-/commit/5939a4d1992123a8c995b381bbf1b572c9180bf8), [!300](https://gitlab.com/spice-mc/pepper/-/merge_requests/300))
+
+- Drop native flag from CI builds to fix occasional SIGILL ([d0c346b702e2b4f4e24f573c20965cbc59aa631a](https://gitlab.com/spice-mc/pepper/-/commit/d0c346b702e2b4f4e24f573c20965cbc59aa631a), [!300](https://gitlab.com/spice-mc/pepper/-/merge_requests/300))
+
+### Performance
+
+- Update process selection weights after each optimization iteration ([!301](https://gitlab.com/spice-mc/pepper/-/merge_requests/301))
+
+
 ## [1.12.0] - 2026-07-06
 
 ### Added
@@ -1371,6 +1388,7 @@ LHC events, with the last building block being the proper symmetrisation
 of the initial state.
 
 
+[1.12.1]: https://gitlab.com/spice-mc/pepper/-/compare/1.12.0...1.12.1
 [1.12.0]: https://gitlab.com/spice-mc/pepper/-/compare/1.11.1...1.12.0
 [1.11.1]: https://gitlab.com/spice-mc/pepper/-/compare/1.11.0...1.11.1
 [1.11.0]: https://gitlab.com/spice-mc/pepper/-/compare/1.10.2...1.11.0
