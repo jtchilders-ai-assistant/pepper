@@ -473,7 +473,9 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
           }
           ptcl_cache.push_back({
               static_cast<double>(ptcl_num),
-              1,
+              static_cast<double>(is_incoming
+                                      ? Lhef_particle_status::incoming
+                                      : Lhef_particle_status::outgoing),
               static_cast<double>(mother_p1),
               static_cast<double>(mother_p2),
               static_cast<double>(colour),
