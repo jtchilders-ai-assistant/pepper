@@ -378,7 +378,7 @@ void Process::add_processes_from_file_spec(const Settings& s, std::string spec)
     }
 
     spec = spec.substr(2);
-    std::stringstream spec_stream {spec};
+    std::stringstream spec_stream;
     int n_jets {0};
     while (!spec.empty() && spec.back() == 'j') {
       spec.pop_back();
