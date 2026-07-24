@@ -185,4 +185,37 @@ double gammaQ(double a, double x, double rtol=1e-5, int itmax=10000);
 double gammaP_ser(double a, double x, double rtol, int itmax);
 double gammaQ_cf(double a, double x, double rtol, int itmax);
 
+// Class for detecting the convergence of a series of observations of an error
+// measure that is being minimized iteratively, e.g. by a phase-space
+// optimization. The series counts as converged when there has been no
+// significant improvement for a given number of consecutive observations. An
+// improvement is significant when the observed value undercuts the reference
+// value by more than the given relative threshold; only then the reference
+// value is updated (and the counter reset). Keeping the reference value
+// anchored in between significant improvements lets slow improvements
+// accumulate over several observations instead of being masked by comparing
+// only consecutive observations.
+//
+// A non-positive threshold or number of observations disables the check, i.e.
+// has_converged() then always returns false.
+class Convergence_checker {
+public:
+  Convergence_checker(double rel_improvement_threshold, int n_observations)
+      : threshold {rel_improvement_threshold}, n_required {n_observations}
+  {
+  }
+  bool enabled() const { return threshold > 0.0 && n_required > 0; }
+  void add_observation(double value);
+  bool has_converged() const
+  {
+    return enabled() && n_without_improvement >= n_required;
+  }
+
+private:
+  double threshold;
+  int n_required;
+  double reference {NAN};
+  int n_without_improvement {0};
+};
+
 #endif

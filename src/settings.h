@@ -84,10 +84,17 @@ struct Phase_space_settings {
     int n_iter {10};
     double n_nonzero_min {10000.0};
     double n_nonzero_min_growth_factor {1.0};
+    // The convergence-based stopping criterion is disabled by default
+    // (threshold = 0.0) and is currently only supported for the optimisation
+    // stage; when it is enabled, n_iter acts as a maximum instead of a fixed
+    // number of iterations.
+    double convergence_threshold {0.0};
+    int n_converged_iter {3};
     // If you add a member variable, consider to also add it to serialize().
     template <class Archive> void serialize(Archive& ar)
     {
-      ar(n_iter, n_nonzero_min, n_nonzero_min_growth_factor);
+      ar(n_iter, n_nonzero_min, n_nonzero_min_growth_factor,
+         convergence_threshold, n_converged_iter);
     }
   };
 

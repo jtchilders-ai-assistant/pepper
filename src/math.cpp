@@ -65,6 +65,24 @@ void Common_mean_estimator::update_estimators() const
   needs_evaluation = false;
 }
 
+void Convergence_checker::add_observation(double value)
+{
+  if (!enabled())
+    return;
+  if (!std::isfinite(value)) {
+    // an ill-defined observation must not contribute towards convergence
+    n_without_improvement = 0;
+    return;
+  }
+  if (std::isnan(reference) || value < reference * (1.0 - threshold)) {
+    reference = value;
+    n_without_improvement = 0;
+  }
+  else {
+    n_without_improvement++;
+  }
+}
+
 double gammaQ(double a, double x, double rtol, int itmax)
 {
   // Complement of normalized incomplete gamma function, Q(a,x).

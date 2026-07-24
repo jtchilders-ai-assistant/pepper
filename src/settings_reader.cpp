@@ -734,6 +734,12 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
                 std::stod(value);
           else if (s_key.equals("n_nonzero_min"))
             s.phase_space.optimisation.n_nonzero_min = parse_int_with_suffix(value);
+          else if (s_key.equals("convergence_threshold"))
+            s.phase_space.optimisation.convergence_threshold =
+                std::stod(value);
+          else if (s_key.equals("n_converged_iter"))
+            s.phase_space.optimisation.n_converged_iter =
+                parse_int_with_suffix(value);
           else
             throw_unknown_setting_exception(
                 section, key, s_key.checked_main_keys());

@@ -376,6 +376,9 @@ void Generator::optimise_event_generation()
   progress_observer.set_formatter(optimization_results_formatter);
   Common_mean_estimator mean_estimator;
   mean_estimator.reserve(ps_settings.optimisation.n_iter);
+  Convergence_checker convergence_checker {
+      ps_settings.optimisation.convergence_threshold,
+      ps_settings.optimisation.n_converged_iter};
   Signal_checker signal_checker {
       static_cast<size_t>(std::max(1, 100 / batch_size))};
 
@@ -465,6 +468,22 @@ void Generator::optimise_event_generation()
         hel_conf.settings().treatment == Helicity_treatment::sampled)
       proc.optimise_helicity_selection_weights();
     proc.set_selection_weights_from_variances();
+
+    // Check for an early stop due to convergence, using the intensive
+    // integrand error of the iteration, which is independent of the number of
+    // points per iteration (relevant when n_nonzero_min_growth_factor > 1).
+    // unbiased_iter_result has been MPI-summed in stop_iteration, hence the
+    // decision to break is consistent across all ranks. The saturation
+    // requirement ensures that no process is left without nonzero points.
+    const MC_result& iter_res {proc.survey_data.unbiased_iter_result};
+    convergence_checker.add_observation(iter_res.integrand_stddev() /
+                                        std::abs(iter_res.mean()));
+    if (convergence_checker.has_converged() && proc.training_has_saturated()) {
+      if (Mpi::is_main_rank())
+        INFO(" -> Phase-space optimisation converged after ", n_iter + 1,
+             " iteration", n_iter > 0 ? "s" : "");
+      break;
+    }
 
   } // end iter loop
 
