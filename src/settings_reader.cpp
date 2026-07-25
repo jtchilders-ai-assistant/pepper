@@ -425,7 +425,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
       ini_structure["main"]["helicity_summing"] = "false";
     }
     if (auto fn = parser.present("--fixed-helicities")) {
-      ini_structure["dev"]["fixed_helicities"] = *fn;
+      ini_structure["main"]["fixed_helicities"] = *fn;
     };
 
     // write events options to ini structure
@@ -561,9 +561,13 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
             s.helicity_settings.summing_options =
                 to_helicity_summing_options(value);
           }
-          else if (s_key.equals("fixed_helicities") && stob(value)) {
-            s.helicity_settings.fixed_helicities = value;
-            s.helicity_settings.treatment = Helicity_treatment::fixed;
+          else if (s_key.equals("fixed_helicities")) {
+            // a falsy value such as "none" means to keep the default,
+            // i.e. not to use a fixed helicity configuration
+            if (stob(value)) {
+              s.helicity_settings.fixed_helicities = value;
+              s.helicity_settings.treatment = Helicity_treatment::fixed;
+            }
           }
           else if (s_key.equals("mu2")) {
             s.scale2_kind = to_scale_setter_kind(value);
@@ -601,10 +605,15 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
             s.event_output_disabled = stob(value);
           else if (s_key.equals("lhef"))
             s.lhef_event_output_enabled = stob(value);
-          else if (s_key.equals("input_path") && stob(value))
-            s.event_input_path = value;
-          else if (s_key.equals("output_path") && stob(value))
-            s.event_output_path = value;
+          else if (s_key.equals("input_path")) {
+            // a falsy value such as "none" means to keep the default
+            if (stob(value))
+              s.event_input_path = value;
+          }
+          else if (s_key.equals("output_path")) {
+            if (stob(value))
+              s.event_output_path = value;
+          }
           else if (s_key.equals("zero_weight_output_disabled"))
             s.zero_weight_event_output_enabled = !stob(value);
           else if (s_key.equals("unweighting_disabled"))

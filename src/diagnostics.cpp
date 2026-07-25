@@ -14,6 +14,9 @@ Diagnostics to_diagnostics(const std::string& s)
   Diagnostics opts;
   for (auto diagnostic : split(s, ',')) {
     trim(diagnostic);
+    if (case_insensitive_begins_with(diagnostic, "no")) {
+      break;
+    }
     if (case_insensitive_begins_with(diagnostic, "all")) {
       opts.enable_all();
       break;
