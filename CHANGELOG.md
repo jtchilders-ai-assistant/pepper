@@ -18,6 +18,19 @@ As of the version 1.2.0 releases, breaking changes are marked
 as suggested in [Common Changelog](https://common-changelog.org).
 
 
+## [1.12.2] - 2026-07-25
+
+### Fixed
+
+- Fix --fixed-helicities CLI flag writing to the wrong section ([749646db](https://gitlab.com/spice-mc/pepper/-/commit/749646db86f791c727c72f68f572444fdae9dc1f))
+
+- Fix process string parsing for long inputs ([90345bfd](https://gitlab.com/spice-mc/pepper/-/commit/90345bfd1fbaf7eb6aec75606a703c1742ddbc75))
+
+- Fix falsy path and helicity values failing to parse ([0f5c8992](https://gitlab.com/spice-mc/pepper/-/commit/0f5c8992ead1af133f9eafb143a8c21bcc0fe841))
+
+- Fix parsing `no*` as "no diagnostics" ([1e61f2ba](https://gitlab.com/spice-mc/pepper/-/commit/1e61f2ba2f814a3a88a84642a3b195f33904016d))
+
+
 ## [1.12.1] - 2026-07-19
 
 ### Added
@@ -1388,6 +1401,7 @@ LHC events, with the last building block being the proper symmetrisation
 of the initial state.
 
 
+[1.12.2]: https://gitlab.com/spice-mc/pepper/-/compare/1.12.1...1.12.2
 [1.12.1]: https://gitlab.com/spice-mc/pepper/-/compare/1.12.0...1.12.1
 [1.12.0]: https://gitlab.com/spice-mc/pepper/-/compare/1.11.1...1.12.0
 [1.11.1]: https://gitlab.com/spice-mc/pepper/-/compare/1.11.0...1.11.1
