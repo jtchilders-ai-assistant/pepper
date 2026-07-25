@@ -425,7 +425,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
       ini_structure["main"]["helicity_summing"] = "false";
     }
     if (auto fn = parser.present("--fixed-helicities")) {
-      ini_structure["dev"]["fixed_helicities"] = *fn;
+      ini_structure["main"]["fixed_helicities"] = *fn;
     };
 
     // write events options to ini structure
