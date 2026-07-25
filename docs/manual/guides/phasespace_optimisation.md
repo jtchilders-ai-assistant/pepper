@@ -79,6 +79,26 @@ can be used to iteratively increase
 the minimum number of events per iteration,
 with the first iteration starting with `n_nonzero_min` events.
 
+For the phase-space optimization stage,
+a convergence-based stopping criterion can be enabled
+by setting `convergence_threshold`
+in the `[phase_space.optimisation]` section to a positive value.
+The optimization then stops as soon as
+the relative Monte-Carlo error of the integrand
+(normalized per phase-space point,
+such that the criterion is independent
+of the number of events per iteration)
+has not improved by more than the given relative threshold
+for `n_converged_iter` consecutive iterations (default: 3),
+and every partonic subprocess has been sampled with nonzero points.
+With the criterion enabled, `n_iter` acts as
+the maximum number of iterations instead of a fixed count.
+A reasonable starting point is
+`convergence_threshold = 0.05`,
+i.e. the optimization stops after the error estimate fails
+three times in a row to improve by at least 5 %.
+The criterion is disabled by default.
+
 ```{admonition} Default optimization parameters
 The default values are chosen to give meaningful
 results in typical use cases.
