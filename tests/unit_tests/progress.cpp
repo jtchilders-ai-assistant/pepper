@@ -12,6 +12,48 @@
 
 #include <thread>
 
+DOCTEST_TEST_CASE("live update interval")
+{
+  using namespace Progress;
+  using namespace std::chrono_literals;
+  const Time_unit spacing {10s};
+  // fast batches lead to an update roughly every ten seconds
+  DOCTEST_CHECK_EQ(live_update_interval(Time_unit {5ms}, spacing), 2000);
+  DOCTEST_CHECK_EQ(live_update_interval(Time_unit {1s}, spacing), 10);
+  // slow batches always trigger an update
+  DOCTEST_CHECK_EQ(live_update_interval(Time_unit {10s}, spacing), 1);
+  DOCTEST_CHECK_EQ(live_update_interval(Time_unit {1min}, spacing), 1);
+  // guard against an unmeasurably fast first batch
+  DOCTEST_CHECK_GT(live_update_interval(Time_unit {0}, spacing), 0);
+}
+
+DOCTEST_TEST_CASE("live updates during optimisation steps")
+{
+  using namespace Progress;
+
+  MC_result res;
+  res.sum = 100.0;
+  res.sum2 = 400.0;
+  res.n_trials = 100;
+  res.n_nonzero = 50;
+
+  Optimisation_observer obs {15, 1.0};
+  // update for every batch, regardless of how fast batches are
+  obs.set_live_update_spacing(Time_unit {0});
+
+  // exercise the live-update path with terminal escape codes (each line
+  // erases the previous one) and without (lines are simply accumulated)
+  Msg::enable_colours();
+  obs.start_step();
+  for (int batch {1}; batch <= 12; ++batch)
+    obs.print_live_info(res, 1, 4L * batch, 100, false);
+  obs.print_info(res, 1);
+  Msg::disable_colours();
+  obs.start_step();
+  obs.print_live_info(res, 2, 4, 100, true);
+  obs.print_info(res, 2);
+}
+
 DOCTEST_TEST_CASE("gggg event")
 {
   using namespace Progress;

@@ -394,6 +394,7 @@ void Generator::optimise_event_generation()
        n_iter++) {
 
     proc.start_iteration();
+    progress_observer.start_step();
 
     while (proc.survey_data.iter_result.n_nonzero <
            static_cast<long>(std::ceil(n_nonzero_min))) {
@@ -441,6 +442,17 @@ void Generator::optimise_event_generation()
         if (!me2_only) {
           proc.ps_generator().add_training_data(evt);
         }
+      }
+
+      // Give transient per-batch feedback on the ongoing step, based on the
+      // data gathered on this rank so far (the local iteration data has not
+      // been MPI-reduced yet at this point).
+      if (Mpi::is_main_rank()) {
+        MC_result live_result {proc.survey_data.unbiased_result};
+        live_result += proc.survey_data.unbiased_iter_result;
+        progress_observer.print_live_info(
+            live_result, n_iter + 1, proc.survey_data.iter_result.n_nonzero,
+            static_cast<long>(std::ceil(n_nonzero_min)), Mpi::n_ranks() > 1);
       }
     }
 
@@ -550,6 +562,7 @@ void Generator::setup_and_optimise_event_unweighting()
        n_iter++) {
 
     integrator.start_iteration();
+    progress_observer.start_step();
 
     while (proc.survey_data.iter_result.n_nonzero <
            static_cast<long>(std::ceil(n_nonzero_min))) {
@@ -585,6 +598,17 @@ void Generator::setup_and_optimise_event_unweighting()
             proc.integrating = true;
           }
         }
+      }
+
+      // Give transient per-batch feedback on the ongoing step, based on the
+      // data gathered on this rank so far (the local iteration data has not
+      // been MPI-reduced yet at this point).
+      if (n_iter >= 0 && Mpi::is_main_rank()) {
+        MC_result live_result {proc.survey_data.unbiased_result};
+        live_result += proc.survey_data.unbiased_iter_result;
+        progress_observer.print_live_info(
+            live_result, n_iter + 1, proc.survey_data.iter_result.n_nonzero,
+            static_cast<long>(std::ceil(n_nonzero_min)), Mpi::n_ranks() > 1);
       }
     }
 

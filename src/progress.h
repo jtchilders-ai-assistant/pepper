@@ -147,11 +147,26 @@ public:
   double growth_factor {1.0};
 };
 
+// Compute the interval between live updates in numbers of batches from an
+// estimate of the duration of a single batch, such that there is an update
+// roughly every target_spacing, or for every batch if a single batch takes at
+// least that long.
+constexpr long live_update_interval(Time_unit batch_duration,
+                                    Time_unit target_spacing)
+{
+  if (batch_duration >= target_spacing)
+    return 1;
+  if (batch_duration <= Time_unit::zero())
+    batch_duration = Time_unit {1};
+  return static_cast<long>(target_spacing / batch_duration);
+}
+
 class Singleline_formatter {
 public:
   void print_info(const MC_result& result, int n_steps_done, int n_steps_total,
                   Time_unit elapsed, Time_unit left)
   {
+    erase_last_live_line();
     // display current MC result
     step_aligner.print(n_steps_done, n_steps_total);
     print(Msg::green);
@@ -165,10 +180,59 @@ public:
     elapsed_left_aligner.println(elapsed, left);
   }
 
+  // Print a per-batch line for the ongoing step. On a terminal, it is erased
+  // again by the next live or final line (unless some other output has been
+  // printed in the meantime); without terminal escape codes (e.g. when
+  // writing to a log file), the lines simply accumulate, which lets the user
+  // inspect the progress e.g. of a job that was cancelled by the batch
+  // system.
+  void print_live_info(const MC_result& result, int n_steps_done,
+                       int n_steps_total, long n_nonzero,
+                       long n_nonzero_target, Time_unit step_elapsed,
+                       bool on_main_rank_only)
+  {
+    erase_last_live_line();
+    step_aligner.print(n_steps_done, n_steps_total);
+    // Use throwaway formatters for the transient values, such that the
+    // exponents locked in by the shared aligners for the final step results
+    // are not affected by the strongly fluctuating early estimates.
+    Fixed_scientific_formatter live_xs_aligner, live_stddev_aligner;
+    print(Msg::green);
+    live_xs_aligner.print(result.mean());
+    print(" pb   +- ");
+    live_stddev_aligner.print(result.stddev());
+    print(" pb", Msg::reset);
+    print(", ", std::fixed, std::setprecision(3), std::setw(7),
+          result.stddev() / result.mean() * 100.0, " %,");
+    print(" ", n_nonzero, "/", n_nonzero_target, " events, ");
+    using namespace std::chrono_literals;
+    if (step_elapsed < 1s)
+      print("<1s");
+    else
+      print(step_elapsed);
+    print(" elapsed");
+    if (on_main_rank_only)
+      print(" (on main rank)");
+    print("\n");
+    last_live_print_id = Msg::print_counter;
+  }
+
 private:
+  void erase_last_live_line()
+  {
+    // only erase if the live line is still the last printed output
+    if (last_live_print_id == Msg::print_counter &&
+        Msg::colourfulness != Msg::Colourfulness::never) {
+      print("\033[1A\033[2K\r");
+    }
+    last_live_print_id = std::numeric_limits<unsigned long long>::max();
+  }
+
   Fixed_scientific_formatter xs_aligner, stddev_aligner;
   Time_monitor_formatter elapsed_left_aligner;
   Steps_formatter step_aligner;
+  unsigned long long last_live_print_id {
+      std::numeric_limits<unsigned long long>::max()};
 };
 
 class Multiline_formatter {
@@ -249,6 +313,53 @@ public:
                           estimator.elapsed(), Time_unit {0});
   }
 
+  // Begin a new observed step, resetting the live-update batch counter and
+  // the timer that reports the time elapsed within the current step. The
+  // live-update interval is kept between steps to make it more stable.
+  void start_step()
+  {
+    n_step_batches_done = 0;
+    step_estimator.reset();
+  }
+
+  // Print a live per-batch line for the ongoing step; to be paired with
+  // start_step(). The duration of the first-ever batch determines the update
+  // interval, aiming at an update roughly every live_update_spacing,
+  // cf. live_update_interval. In particular, no update is printed before
+  // that time has passed within a step, such that fast steps produce no live
+  // output at all. Since the first batch might not be representative, the
+  // interval is adjusted once using the average batch duration instead, when
+  // a step reaches its tenth batch before the first update is due.
+  void print_live_info(const MC_result& result, int n_steps_done,
+                       long n_nonzero, long n_nonzero_target,
+                       bool on_main_rank_only)
+  {
+    n_step_batches_done++;
+    if (Msg::verbosity < Msg::Verbosity::info)
+      return;
+    if (live_print_interval == 0) {
+      live_print_interval =
+          live_update_interval(step_estimator.elapsed(), live_update_spacing);
+    }
+    else if (n_step_batches_done == 10 && !live_print_interval_adjusted &&
+             step_estimator.elapsed() < live_update_spacing) {
+      live_print_interval = live_update_interval(
+          step_estimator.elapsed() / 10, live_update_spacing);
+      live_print_interval_adjusted = true;
+    }
+    if ((n_step_batches_done % live_print_interval) != 0)
+      return;
+    assert(formatter);
+    formatter->print_live_info(result, n_steps_done, estimator.n_steps_total,
+                               n_nonzero, n_nonzero_target,
+                               step_estimator.elapsed(), on_main_rank_only);
+  }
+
+  void set_live_update_spacing(Time_unit spacing)
+  {
+    live_update_spacing = spacing;
+  }
+
   Time_unit elapsed() const { return estimator.elapsed(); }
 
   double elapsed_s() const
@@ -262,11 +373,20 @@ public:
 
 private:
   Estimator estimator;
+  // Tracks the time elapsed within the current step for live updates,
+  // cf. start_step().
+  Estimator step_estimator {0, 1.0};
   // The formatter for printing results - potentially shared
   // to enable consistent output across different observed phases.
   std::shared_ptr<Formatter_type> formatter {
       std::make_shared<Formatter_type>()};
   int print_interval {1};
+  long n_step_batches_done {0};
+  // A live update interval of zero means that it has not been determined
+  // yet; once determined, it is kept across steps.
+  long live_print_interval {0};
+  bool live_print_interval_adjusted {false};
+  Time_unit live_update_spacing {std::chrono::seconds {10}};
 };
 
 using Event_generation_observer = Observer<true, Multiline_formatter>;
