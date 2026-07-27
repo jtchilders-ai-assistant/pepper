@@ -339,15 +339,6 @@ C sm_properties::hg_zff_left_2() const
   return H_EW_COUPLINGS[to_index(Ew_cpl_num::g_zff_left_2)];
 }
 
-bool is_antiparticle(Ptcl_num p) noexcept
-{
-  if (p == W)
-    return false;
-  if (is_boson(p))
-    return true;
-  return (p < 0);
-}
-
 bool is_colour_charged(Ptcl_num p) noexcept
 {
   if (p == GLUON)
