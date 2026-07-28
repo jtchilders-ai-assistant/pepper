@@ -27,12 +27,17 @@ RUN dnf makecache --refresh \
 ADD . ./
 
 # Build and install kokkos
+#
+# NOTE: do not enable Kokkos_ARCH_NATIVE here. Kokkos propagates -march=native
+# into every Pepper translation unit, which would tie the image to the CPU of
+# the build runner and make it crash with SIGILL wherever it is run on a host
+# with an older instruction set.
 RUN git clone -b 4.1.00 --depth 1 https://github.com/kokkos/kokkos.git
 RUN cmake -S kokkos -B build-kokkos \
       -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_INSTALL_PREFIX="/opt/kokkos" \
       -DCMAKE_CXX_STANDARD=17 \
-      -DKokkos_ARCH_NATIVE=ON \
+      -DKokkos_ARCH_NATIVE=OFF \
       -DKokkos_ENABLE_OPENMP=ON \
       && cmake --build build-kokkos -j 4 --target install
 

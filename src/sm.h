@@ -392,7 +392,6 @@ struct sm_properties {
 };
 
 // Query particle properties
-bool is_antiparticle(Ptcl_num) noexcept;
 KOKKOS_INLINE_FUNCTION bool is_quark(Ptcl_num p) noexcept
 {
   const Ptcl_num abs_p {std::abs(p)};
@@ -443,6 +442,14 @@ KOKKOS_INLINE_FUNCTION bool is_neutral_ew_gauge_boson(Ptcl_num p) noexcept
 KOKKOS_INLINE_FUNCTION bool is_charged_ew_gauge_boson(Ptcl_num p) noexcept
 {
   return (std::abs(p) == W);
+}
+KOKKOS_INLINE_FUNCTION bool is_antiparticle(Ptcl_num p) noexcept
+{
+  if (p == W)
+    return false;
+  if (is_boson(p))
+    return true;
+  return (p < 0);
 }
 
 bool is_colour_charged(Ptcl_num) noexcept;
