@@ -18,6 +18,7 @@
 #include "pepper/config.h"
 #include "pepper/policies.h"
 
+#include "array_layout.h"
 #include "helicity.h"
 #include "math.h"
 #include "sm.h"
@@ -145,7 +146,7 @@ public:
   int n_phase_space_random_numbers;
   Pepper::Helicity_treatment helicity_treatment;
   int n_helicity_blocks;
-  Kokkos::View<int,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> n_active_helicities;
+  Kokkos::View<int,Pepper_array_layout,MemSpace> n_active_helicities;
   int n_ptcl;
   int n_perm;
   int n_internal_states;
@@ -163,67 +164,67 @@ public:
   KOKKOS_INLINE_FUNCTION int auxiliary_photon_current_idx(int current) const { return n_real_currents() + aux_slot_map(current); }
 
   // Weights
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> w;
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> ps_w;
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> jacobian_psi;
-  Kokkos::View<int,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> n_overweight;
-  Kokkos::View<double,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> max_overweight;
+  Kokkos::View<double*,Pepper_array_layout,MemSpace> w;
+  Kokkos::View<double*,Pepper_array_layout,MemSpace> ps_w;
+  Kokkos::View<double*,Pepper_array_layout,MemSpace> jacobian_psi;
+  Kokkos::View<int,Pepper_array_layout,MemSpace> n_overweight;
+  Kokkos::View<double,Pepper_array_layout,MemSpace> max_overweight;
 
   // Random numbers
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> r;
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> r_hel;
+  Kokkos::View<double**,Pepper_array_layout,MemSpace> r;
+  Kokkos::View<double*,Pepper_array_layout,MemSpace> r_hel;
 
   // Momenta
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> e;
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> px;
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> py;
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> pz;
+  Kokkos::View<double**,Pepper_array_layout,MemSpace> e;
+  Kokkos::View<double**,Pepper_array_layout,MemSpace> px;
+  Kokkos::View<double**,Pepper_array_layout,MemSpace> py;
+  Kokkos::View<double**,Pepper_array_layout,MemSpace> pz;
 
   // Longitudinal momentum fractions and x_i f(x_i, Q^2) products
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> x1;
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> x2;
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> xfx1;
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> xfx2;
+  Kokkos::View<double*,Pepper_array_layout,MemSpace> x1;
+  Kokkos::View<double*,Pepper_array_layout,MemSpace> x2;
+  Kokkos::View<double*,Pepper_array_layout,MemSpace> xfx1;
+  Kokkos::View<double*,Pepper_array_layout,MemSpace> xfx2;
 
   // Scale factors
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> mu2;
+  Kokkos::View<double*,Pepper_array_layout,MemSpace> mu2;
 
   // Phase space biasing factors
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> ps_bias;
+  Kokkos::View<double*,Pepper_array_layout,MemSpace> ps_bias;
 
   // Dynamic coupling factors
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> alpha_s;
+  Kokkos::View<double*,Pepper_array_layout,MemSpace> alpha_s;
   // Rapidities and azimuthal angles of final-state particles
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> y;
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> phi;
+  Kokkos::View<double**,Pepper_array_layout,MemSpace> y;
+  Kokkos::View<double**,Pepper_array_layout,MemSpace> phi;
 
   // Currents
-  Kokkos::View<C**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> _c0;
-  Kokkos::View<C**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> _c1;
-  Kokkos::View<C**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> _c2;
-  Kokkos::View<C**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> _c3;
+  Kokkos::View<C**,Pepper_array_layout,MemSpace> _c0;
+  Kokkos::View<C**,Pepper_array_layout,MemSpace> _c1;
+  Kokkos::View<C**,Pepper_array_layout,MemSpace> _c2;
+  Kokkos::View<C**,Pepper_array_layout,MemSpace> _c3;
 
   // Particle types and helicities
-  Kokkos::View<Ptcl_num*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> ptcl;
+  Kokkos::View<Ptcl_num*,Pepper_array_layout,MemSpace> ptcl;
   // Compact auxiliary-photon slot per internal current index (-1 if none); see
   // auxiliary_photon_current_idx.
-  Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> aux_slot_map;
-  Kokkos::View<Helicity*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> hels;
-  Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> hel_conf_idx;
-  Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> active_hel_conf_idx;
-  Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> active_hels;
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> hel_selection_weights;
+  Kokkos::View<int*,Pepper_array_layout,MemSpace> aux_slot_map;
+  Kokkos::View<Helicity*,Pepper_array_layout,MemSpace> hels;
+  Kokkos::View<int*,Pepper_array_layout,MemSpace> hel_conf_idx;
+  Kokkos::View<int*,Pepper_array_layout,MemSpace> active_hel_conf_idx;
+  Kokkos::View<int*,Pepper_array_layout,MemSpace> active_hels;
+  Kokkos::View<double*,Pepper_array_layout,MemSpace> hel_selection_weights;
 
   // Matrix elements
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> me_real;
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> me_imag;
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> me2;
+  Kokkos::View<double**,Pepper_array_layout,MemSpace> me_real;
+  Kokkos::View<double**,Pepper_array_layout,MemSpace> me_imag;
+  Kokkos::View<double*,Pepper_array_layout,MemSpace> me2;
 
   // Flavour channels
-  Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> flav_channels;
+  Kokkos::View<int*,Pepper_array_layout,MemSpace> flav_channels;
 
   // Active leading colour configurations
-  Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> active_lc_conf_idx;
+  Kokkos::View<int*,Pepper_array_layout,MemSpace> active_lc_conf_idx;
 
   // Convenience methods to pick the appropriate random number for each purpose.
   KOKKOS_INLINE_FUNCTION double r_phase_space(int evt, int i) const

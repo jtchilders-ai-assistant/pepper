@@ -64,6 +64,11 @@ option(PEPPER_DATA_FETCHING_ENABLED
 option(PEPPER_STANDALONE_SOURCE_PACKAGE_ENABLED
   "Configures the \"package_source\" target to create a standalone package."
   FALSE)
+# experimental options for cross-event SIMD on host backends, see
+# src/array_layout.h and the "Configuring Kokkos" guide in the manual
+option(PEPPER_HOST_LAYOUT_LEFT
+  "Uses Kokkos::LayoutLeft for event data on host backends (experimental)."
+  FALSE)
 
 # provide a way to fetch external dependencies
 include(FetchContent)
@@ -193,6 +198,12 @@ set_target_properties(pepperlib PROPERTIES
 set_target_properties(pepper PROPERTIES ${PEPPER_COMMON_TARGET_PROPERTIES})
 if (HDF5_FOUND)
   set_target_properties(lheh5_labels PROPERTIES ${PEPPER_COMMON_TARGET_PROPERTIES})
+endif()
+
+# The event-data layout is part of pepperlib's interface, so targets
+# linking it must see the same definition.
+if (PEPPER_HOST_LAYOUT_LEFT)
+  target_compile_definitions(pepperlib PUBLIC PEPPER_HOST_LAYOUT_LEFT)
 endif()
 
 # Link dependencies
