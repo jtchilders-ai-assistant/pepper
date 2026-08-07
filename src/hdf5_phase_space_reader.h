@@ -50,6 +50,7 @@ private:
   size_t particle_pz_column {0};
   size_t particle_e_column {0};
 
+  size_t n_events_available {0};
   mutable int n_events_read {0};
 };
 

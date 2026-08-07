@@ -10,6 +10,7 @@
 #include "mpi.h"
 #include "flavour_process.h"
 #include "paths.h"
+#include "print.h"
 #include "settings.h"
 #include "timing.h"
 
@@ -89,6 +90,7 @@ Hdf5_phase_space_reader::Hdf5_phase_space_reader(const Flavour_process& proc,
   const std::vector<std::string> ekeys {event_keys()};
   event_start_column = column_index(ekeys, "start");
   event_ps_w_column = column_index(ekeys, "EXTRA__PSWeight");
+  const size_t event_trials_column {column_index(ekeys, "trials")};
   const std::vector<std::string>& pkeys {LHEH5::lhef_particle_keys()};
   particle_px_column = column_index(pkeys, "px");
   particle_py_column = column_index(pkeys, "py");
@@ -116,6 +118,25 @@ Hdf5_phase_space_reader::Hdf5_phase_space_reader(const Flavour_process& proc,
   std::vector<size_t> ecounts {
       n_events, n_columns(events_data, "events", ekeys.size())};
   events_data.select(eoffsets, ecounts).read(events, transfer_props);
+  n_events_available = n_events;
+
+  // Each stored event accounts for exactly one trial if and only if the run
+  // that produced the file kept all of its phase-space points. Otherwise (i.e.
+  // when zero-weight events were filtered out, or when events were rejected
+  // during unweighting) the points we read do not line up with the trials of
+  // that run anymore, and its sampling decisions can not be reproduced.
+  double n_trials {0.0};
+  for (const std::vector<double>& event : events)
+    n_trials += event[event_trials_column];
+  if (n_trials > static_cast<double>(n_events)) {
+    WARN("The phase-space point input file \"", filename, "\" accounts for ",
+         n_trials, " trials, but stores only ", n_events,
+         " points, i.e. some of its points have been discarded. The remaining"
+         " points are still re-evaluated, but the sampling decisions of the"
+         " run that produced them can not be reproduced. Write the input file"
+         " with `[events] zero_weight_output_disabled = false' and without"
+         " unweighting if you need to reproduce that run exactly.");
+  }
 
   // read all particle information
   HighFive::DataSet particles_data(file->getDataSet("particles"));
@@ -130,6 +151,12 @@ void Hdf5_phase_space_reader::fill_p_and_do_first_ps_w_update(
     Event_handle& evt) const
 {
   const int batch_size {evt.h.batch_size};
+  if (n_events_read + batch_size > static_cast<int>(n_events_available)) {
+    throw std::runtime_error {
+        "The phase-space point input file provides only " +
+        std::to_string(n_events_available) +
+        " points, which is not enough for the requested number of events."};
+  }
   for (int i {0}; i < batch_size; ++i) {
     const int eidx {i + n_events_read};
     evt.h.ps_w(i) *= events[eidx][event_ps_w_column];
