@@ -89,6 +89,13 @@ public:
   // The default implementation returns true.
   virtual bool allows_multiple_flavour_processes() const { return true; }
 
+  // Optionally declare that the momenta are already symmetrised with respect
+  // to the beam direction, i.e. that the event generation must not shuffle
+  // the z direction again. This is the case when the momenta are read back in
+  // from an event file, where the shuffling has already been applied.
+  // The default implementation returns false.
+  virtual bool provides_symmetrised_momenta() const { return false; }
+
   // Optionally declare that points can be generated,
   // where the energy of initial- and/or final-state particles becomes NaN,
   // and where the invariant mass of the initial state

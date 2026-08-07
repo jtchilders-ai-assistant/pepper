@@ -30,6 +30,9 @@ public:
   bool is_host_only() const override { return true; }
   bool allows_optimisation() const override { return false; }
 
+  // The momenta have already been symmetrised when they were written out.
+  bool provides_symmetrised_momenta() const override { return true; }
+
   // for now, the implementation assumes that there is a single file for a
   // single flavour process
   bool allows_multiple_flavour_processes() const override { return false; }
