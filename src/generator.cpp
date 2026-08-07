@@ -968,7 +968,8 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
 
       // symmetrise the initial states if necessary
       if (evt.h.ptcl(0) != evt.h.ptcl(1))
-        shuffle_z_direction_n(evt, rng, n);
+        shuffle_z_direction_n(
+            evt, rng, n, !proc.ps_generator().provides_symmetrised_momenta());
       Kokkos::Profiling::pushRegion("write_n");
       event_writer->write_n(evt, n, batch_gen_data.result, n_nonzero, n_trials, proc);
       Kokkos::Profiling::popRegion();
