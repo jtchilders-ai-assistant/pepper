@@ -16,6 +16,7 @@
 #include "pepper/lheh5/labels.h"
 
 #include <algorithm>
+#include <cmath>
 #include <stdexcept>
 
 using namespace Paths;
@@ -143,6 +144,13 @@ void Hdf5_phase_space_reader::fill_p_and_do_first_ps_w_update(
       evt.h.pz(i, p) = prefac * particles[pidx][particle_pz_column];
       evt.h.e(i, p) = prefac * particles[pidx][particle_e_column];
     }
+    // The longitudinal momentum fractions are not part of the output, but they
+    // are needed to evaluate the PDFs. Recover them from the energies of the
+    // incoming particles, which is how the phase-space generators define them
+    // in the first place. Note that this is insensitive to any z-direction
+    // shuffling that has been applied before the points were written out.
+    evt.h.x1(i) = std::abs(evt.h.e(i, 0)) / (e_cms / 2.0);
+    evt.h.x2(i) = std::abs(evt.h.e(i, 1)) / (e_cms / 2.0);
   }
   n_events_read += batch_size;
 }
