@@ -233,10 +233,14 @@ void Process::initialise_and_validate_helicity_handling(Settings& s)
 
 void Process::initialise_and_validate_phase_space_generators(Settings& s)
 {
-  // the phase-space generator might not support/allow optimisation, adapt
-  // settings accordingly
-  if (!ps_generator().allows_optimisation()) {
-    s.phase_space.use_cached_results_if_possible = false;
+  // The phase-space generator might not support/allow optimisation, adapt
+  // settings accordingly. Note that we do keep reading cached results: the
+  // selection weights stored in the cache (for the flavour processes and for
+  // the helicity configurations) do not depend on the phase-space generator,
+  // and they are needed to reproduce the run that a set of externally
+  // provided phase-space points originates from.
+  const bool can_be_optimised {ps_generator().allows_optimisation()};
+  if (!can_be_optimised) {
     s.phase_space.write_cached_results = false;
     should_write_cached_results = false;
     should_optimise_event_generation = false;
@@ -253,11 +257,13 @@ void Process::initialise_and_validate_phase_space_generators(Settings& s)
 
   // TODO: On MPI, we should load the data below only on the main rank, and
   // then broadcast, to reduce file I/O.
+  bool did_read_event_generation_cache {false};
   if (s.phase_space.use_cached_results_if_possible) {
 
     // try to load event generation data from the cache
     fs::path evtgen_path {_paths.cache + "/event_generation"};
     if (fs::exists(evtgen_path)) {
+      did_read_event_generation_cache = true;
       VERBOSE("Will use cached event generation optimisation results ...");
       try {
         std::ifstream file {evtgen_path.string()};
@@ -338,6 +344,20 @@ void Process::initialise_and_validate_phase_space_generators(Settings& s)
         }
       }
     }
+  }
+
+  // Warn if we are asked to re-evaluate externally provided phase-space points
+  // without being able to restore how the original run sampled its flavour
+  // processes and helicity configurations. The results would then differ from
+  // that run event by event, even though the phase-space points are identical.
+  if (!can_be_optimised && !did_read_event_generation_cache) {
+    WARN("The phase-space generator `", s.phase_space.generator,
+         "' provides externally generated phase-space points, but no cached"
+         " optimisation results were found in \"", _paths.cache,
+         "\". The flavour-process and helicity selection weights therefore"
+         " differ from the run that produced these points, and so will the"
+         " event weights. Re-run with the process cache of the original run"
+         " in place to reproduce it.");
   }
 }
 
