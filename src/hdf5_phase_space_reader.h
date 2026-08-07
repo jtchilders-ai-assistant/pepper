@@ -38,6 +38,15 @@ private:
   std::unique_ptr<HighFive::File> file;
   HighFive::DataTransferProps transfer_props;
   std::vector<std::vector<double> > events, particles, pinfo;
+
+  // column indices within the "events" and "particles" data sets
+  size_t event_start_column {0};
+  size_t event_ps_w_column {0};
+  size_t particle_px_column {0};
+  size_t particle_py_column {0};
+  size_t particle_pz_column {0};
+  size_t particle_e_column {0};
+
   mutable int n_events_read {0};
 };
 
