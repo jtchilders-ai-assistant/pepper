@@ -97,6 +97,8 @@ Hdf5_phase_space_reader::Hdf5_phase_space_reader(const Flavour_process& proc,
   particle_pz_column = column_index(pkeys, "pz");
   particle_e_column = column_index(pkeys, "e");
 
+  read_n_phase_space_random_numbers(filename, s);
+
   // determine event range for this rank
   const size_t n_events_all_ranks {
       file->getDataSet("events").getSpace().getDimensions().front()};
@@ -145,6 +147,46 @@ Hdf5_phase_space_reader::Hdf5_phase_space_reader(const Flavour_process& proc,
   std::vector<size_t> pcounts {
       n_events * nps, n_columns(particles_data, "particles", pkeys.size())};
   particles_data.select(poffsets, pcounts).read(particles, transfer_props);
+}
+
+void Hdf5_phase_space_reader::read_n_phase_space_random_numbers(
+    const std::string& filename, const Settings& s)
+{
+  const std::vector<std::string>& keys {LHEH5::hdf5_process_keys(true)};
+  const size_t n_random_numbers_column {
+      column_index(keys, "numRandomNumbers")};
+
+  HighFive::DataSet proc_data_set {file->getDataSet("procInfo")};
+  std::vector<std::vector<double>> proc_data;
+  proc_data_set.read<std::vector<std::vector<double>>>(proc_data,
+                                                       transfer_props);
+
+  if (proc_data.empty() ||
+      proc_data.front().size() <= n_random_numbers_column) {
+    WARN("The \"procInfo\" data set of the phase-space point input file \"",
+         filename, "\" does not provide the \"numRandomNumbers\" column,"
+         " which was written optionally before the LHEH5 format version"
+         " 2.4.0. Without it, the number of random numbers the original run"
+         " consumed per phase-space point is unknown, its random-number"
+         " sequence can not be followed, and the run can not be reproduced.");
+    return;
+  }
+
+  // The stored count comprises the random numbers consumed by the phase-space
+  // generator plus, if the original run sampled helicities, the one used for
+  // the helicity selection. We assume that the present run treats helicities
+  // the same way, which it has to anyway to reproduce the original run.
+  n_phase_space_random_numbers =
+      static_cast<int>(proc_data.front()[n_random_numbers_column]);
+  if (s.helicity_settings.treatment == Pepper::Helicity_treatment::sampled)
+    n_phase_space_random_numbers--;
+
+  if (n_phase_space_random_numbers < 0) {
+    throw std::runtime_error {
+        "The \"procInfo\" data set of the phase-space point input file \"" +
+        filename + "\" reports fewer random numbers per event than the"
+        " helicity sampling of this run alone consumes."};
+  }
 }
 
 void Hdf5_phase_space_reader::fill_p_and_do_first_ps_w_update(
