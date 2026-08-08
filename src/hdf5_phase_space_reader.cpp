@@ -25,16 +25,6 @@ using namespace HighFive;
 
 namespace {
 
-// The columns of the "events" data set are the LHEF event keys followed by
-// the weight keys, cf. Hdf5_writer::write_header().
-std::vector<std::string> event_keys()
-{
-  std::vector<std::string> keys {LHEH5::lhef_event_keys()};
-  const std::vector<std::string>& weight_keys {LHEH5::lhef_weight_keys()};
-  keys.insert(keys.end(), weight_keys.cbegin(), weight_keys.cend());
-  return keys;
-}
-
 // Column index of `key` within the given LHEH5 data set layout.
 size_t column_index(const std::vector<std::string>& keys,
                     const std::string& key)
@@ -87,7 +77,7 @@ Hdf5_phase_space_reader::Hdf5_phase_space_reader(const Flavour_process& proc,
   timer.register_elapsed({Timing::Task::Hdf5_phase_space_points_open});
 
   // resolve the column layout of the input file
-  const std::vector<std::string> ekeys {event_keys()};
+  const std::vector<std::string>& ekeys {LHEH5::hdf5_event_keys()};
   event_start_column = column_index(ekeys, "start");
   event_ps_w_column = column_index(ekeys, "EXTRA__PSWeight");
   const size_t event_trials_column {column_index(ekeys, "trials")};

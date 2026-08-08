@@ -94,9 +94,8 @@ namespace LHEH5 {
     void initialize(const size_t max_particles, const size_t nevts) {
       size_t cachelen = std::min(1000000ul,nevts);
       m_pmax = max_particles;
-      std::vector<std::string> enames = LHEH5::lhef_event_keys();
-      // append the weight stream names
-      for (const std::string& w : LHEH5::lhef_weight_keys()) { enames.push_back(w); }
+      // the event metadata keys, followed by the weight stream names
+      const std::vector<std::string>& enames = LHEH5::hdf5_event_keys();
       size_t ewlen = enames.size();
       // Set up properties
       size_t chunksize = std::min(cachelen,100ul);
