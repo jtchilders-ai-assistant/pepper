@@ -49,11 +49,12 @@ const std::vector<std::string>& LHEH5::hdf5_datasets(const bool hasRandomNums) {
   return labels;
 }
 
-const std::vector<std::string>& LHEH5::hdf5_process_keys(const bool hasRandomNums) {
+const std::vector<std::string>&
+LHEH5::hdf5_process_keys(const bool hasNumRandomNumbers) {
   static const std::vector<std::string> labels = {
     "procId",   "npLO",  "npNLO", "xSection", "error", "unitWeight"
   };
-  if (!hasRandomNums)  return labels;
+  if (!hasNumRandomNumbers)  return labels;
   static const std::vector<std::string> extended_labels = [] {
     auto tmp = labels;
     tmp.push_back("numRandomNumbers");

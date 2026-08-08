@@ -93,12 +93,13 @@ void Hdf5_writer::initialise(const Process& proc,
     colours.resize(proc.n_ptcl());
     anticolours.resize(proc.n_ptcl());
   }
-  if (random_numbers_output_enabled) {
-    n_random_numbers = proc.ps_generator().n_random_numbers();
-    // if available, add one random number for the helicity selection
-    if (hel_treatment == Helicity_treatment::sampled)
-      n_random_numbers++;
-  }
+  // Note that this is recorded in the procInfo data set even when the random
+  // numbers themselves are not written out, such that a run reading back the
+  // phase-space points of this file can reproduce its random-number sequence.
+  n_random_numbers = proc.ps_generator().n_random_numbers();
+  // if available, add one random number for the helicity selection
+  if (hel_treatment == Helicity_treatment::sampled)
+    n_random_numbers++;
 #if MPI_FOUND && H5_HAVE_PARALLEL
   set_expected_n_nonzero_per_batch(batch_size);
 #else
@@ -231,7 +232,7 @@ void Hdf5_writer::write_header(const Process& proc,
   init_data_set.createAttribute("properties", LHEH5::hdf5_file_keys());
 
   // write process data and find n_ptcl_max
-  const std::vector<std::string>& proc_data_keys = LHEH5::hdf5_process_keys(random_numbers_output_enabled);
+  const std::vector<std::string>& proc_data_keys = LHEH5::hdf5_process_keys(true);
 #if SHERPA_READIN_COMPAT_MODE
   std::vector<std::vector<double>> proc_data(
       1, std::vector<double>(proc_data_keys.size(), 0.0));
@@ -274,8 +275,7 @@ void Hdf5_writer::write_header(const Process& proc,
           "although unweighting is enabled.");
     }
   }
-  if (random_numbers_output_enabled)
-    proc_data[0][6] = n_random_numbers;
+  proc_data[0][6] = n_random_numbers;
   n_ptcl_max = proc.n_ptcl();
 #else
   std::vector<std::vector<double>> proc_data(
@@ -294,8 +294,7 @@ void Hdf5_writer::write_header(const Process& proc,
     else {
       proc_data[i][3] = proc_data[i][4] = proc_data[i][5] = NAN;
     }
-    if (random_numbers_output_enabled)
-      proc_data[i][6] = n_random_numbers;
+    proc_data[i][6] = n_random_numbers;
     n_ptcl_max = std::max(n_ptcl_max, proc.n_ptcl());
   }
 #endif

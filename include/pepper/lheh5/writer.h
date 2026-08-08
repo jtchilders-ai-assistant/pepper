@@ -71,7 +71,10 @@ namespace LHEH5 {
       m_dss["init"].write(idata, xfer_props);
       m_dss["init"].createAttribute<std::string>("properties", HighFive::DataSpace::From(inames)).write(inames);
       // save process metadata
-      const std::vector<std::string>& pnames = LHEH5::hdf5_process_keys(m_hasrandoms);
+      // The `numRandomNumbers` column is optional, so derive the column names
+      // from the actual width of the process data we are given.
+      const std::vector<std::string>& pnames =
+          LHEH5::hdf5_process_keys(!pdata.empty() && pdata.front().size() > 6);
       m_dss["procInfo"] = p_file->createDataSet<double>("procInfo", HighFive::DataSpace::From(pdata));
       m_dss["procInfo"].write(pdata, xfer_props);
       m_dss["procInfo"].createAttribute<std::string>("properties", HighFive::DataSpace::From(pnames)).write(pnames);

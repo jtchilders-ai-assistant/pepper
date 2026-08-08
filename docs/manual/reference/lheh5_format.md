@@ -60,6 +60,7 @@ Pepper writes according to the most recent version in the changelog:
 | 2.1.0 | Fix dataset attribute containers names uniformly to `properties` |
 | 2.2.0 | Add two auxiliary weight columns to `events`: `EXTRA__MEWeight` and `EXTRA__PSWeight` |
 | 2.3.0 | Fix `npLO` output to not include the initial-state particles in the counting |
+| 2.4.0 | Always write `numRandomNumbers` in `procInfo`, also when the `randomNumbers` dataset is absent |
 
 ## Datasets overview
 
@@ -71,7 +72,7 @@ feature is enabled.
 |---------|-------|------|-------------|
 | `version` | `(3,)` | int | Format version `[major, minor, patch]` |
 | `init` | `(10,)` | double | Global run properties |
-| `procInfo` | `(P, 6)` or `(P, 7)` | double | Per-process metadata; 7 columns if random numbers output is enabled |
+| `procInfo` | `(P, 7)` | double | Per-process metadata; only 6 columns in files written before version 2.4.0 without random numbers output |
 | `events` | `(N, 12)` | double | Per-event record (9 LHEF fields + 3 weight columns) |
 | `particles` | `(N × M, 13)` | double | Per-particle record, `M` slots per event |
 | `ctevents` | `(N, 9)` | double | Counterterm data for MC@NLO S-events (optional, NLO only) |
@@ -111,8 +112,10 @@ A 1D array of 10 doubles; column names are stored in the `properties` attribute.
 ## `procInfo`
 
 Per-process metadata, analogous to the process block inside `<init>` in LHEF.
-A 2D array of shape `(P, 6)`, or `(P, 7)` when random numbers output is enabled;
-column names are stored in the `properties` attribute.
+A 2D array of shape `(P, 7)`; column names are stored in the `properties`
+attribute. Files written before version 2.4.0 only have the seventh column,
+`numRandomNumbers`, when random numbers output is enabled, so readers should
+check the `properties` attribute before accessing it.
 
 | Column | Type | LHEF keyword | Description |
 |--------|------|--------------|-------------|
@@ -122,7 +125,7 @@ column names are stored in the `properties` attribute.
 | `xSection` | double | `XSECUP` | Partial cross section for this process in pb |
 | `error` | double | `XERRUP` | Statistical uncertainty on the partial cross section in pb |
 | `unitWeight` | double | `XMAXUP` | Weight used as the unit weight for unweighted events; 1.0 for weighted events |
-| `numRandomNumbers` | double | — | Number of random numbers per event *(only present when `randomNumbers` is enabled)* |
+| `numRandomNumbers` | double | — | Number of random numbers drawn per event: those consumed by the phase-space generator, plus one for the helicity selection if helicities are sampled *(only present in files written before version 2.4.0 when `randomNumbers` is enabled)* |
 
 ```{note}
 Pepper currently operates in a Sherpa-compatibility mode in which
