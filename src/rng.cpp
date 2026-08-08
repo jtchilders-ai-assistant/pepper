@@ -18,6 +18,7 @@ KOKKOS_INLINE_FUNCTION int ri(double r, int min, int max)
   return (int)((diff + 1.0) * r) + min;
 }
 
+#if !FORCE_HOST_RNG
 // Helper function to construct a random pool in various Kokkos versions
 // See https://github.com/kokkos/kokkos/issues/8497#issuecomment-3357185800
 template <typename ExecSpace = Kokkos::DefaultExecutionSpace>
@@ -34,13 +35,14 @@ auto create_random_pool(const std::uint64_t seed, const int num_states)
     return pool;
   }
 }
+#endif
 
 void Rng::fill(Event_handle& evt)
 {
 #if !FORCE_HOST_RNG
   fill_d(evt.device.r);
 #else
-  fill_d(evt.host.r);
+  fill_d(evt.h.r);
 #endif
 
   if (evt.h.helicity_treatment == Pepper::Helicity_treatment::sampled) {
@@ -48,7 +50,7 @@ void Rng::fill(Event_handle& evt)
 #if !FORCE_HOST_RNG
     fill_d(Kokkos::subview(evt.device.r_hel, range));
 #else
-    fill_d(Kokkos::subview(evt.host.r_hel, range));
+    fill_d(Kokkos::subview(evt.h.r_hel, range));
 #endif
   }
 
@@ -76,7 +78,7 @@ Rng::~Rng()
 
 // It should be sufficient to use subsequent seeds, cf.
 // http://dx.doi.org/10.5194/ars-12-75-2014
-void Rng::reset() { 
+void Rng::reset() {
   gen.seed(seed_offset);
 #if !FORCE_HOST_RNG
   if (ensure_deterministic_generation) {

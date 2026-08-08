@@ -18,7 +18,7 @@
 namespace LHEH5 {
 
   /// Version for the output file format
-  constexpr std::array<int, 3> format_version{2, 3, 0};
+  constexpr std::array<int, 3> format_version{2, 4, 0};
 
   /// HDF5 dataset keys for the file metadata
   const std::vector<std::string>& hdf5_file_keys();
@@ -26,14 +26,22 @@ namespace LHEH5 {
   /// HDF5 dataset keys for the datasets
   const std::vector<std::string>& hdf5_datasets(const bool hasRandomNums);
 
-  /// HDF5 dataset keys for the process metadata
-  const std::vector<std::string>& hdf5_process_keys(const bool hasRandomNums);
+  /// HDF5 dataset keys for the process metadata. The `numRandomNumbers`
+  /// column is optional; Pepper always writes it since format version 2.4.0,
+  /// but files written before that only carry it when they also hold a
+  /// `randomNumbers` data set.
+  const std::vector<std::string>&
+  hdf5_process_keys(const bool hasNumRandomNumbers);
 
   /// HDF5 dataset keys for the LHEF event metadata
   const std::vector<std::string>& lhef_event_keys();
 
   /// HDF5 dataset keys for the LHEF weight names
   const std::vector<std::string>& lhef_weight_keys();
+
+  /// Column names of the `events` dataset: the LHEF event metadata keys
+  /// followed by the weight names
+  const std::vector<std::string>& hdf5_event_keys();
 
   /// HDF5 dataset keys for the LHEF particle metadata
   const std::vector<std::string>& lhef_particle_keys();

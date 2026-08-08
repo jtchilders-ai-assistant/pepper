@@ -115,7 +115,14 @@ void Event_reader::initialise()
   proc_dataset.read<std::vector<std::vector<double>>>(proc_data,
                                                       transfer_props);
   n_ptcl = static_cast<int>(proc_data[0][1]);
-  n_random_numbers_per_event = static_cast<int>(proc_data[0][6]);
+  // The "numRandomNumbers" column is optional in files written before the
+  // LHEH5 format version 2.4.0, so do not blindly index into the row.
+  const size_t n_random_numbers_column {
+      LHEH5::hdf5_process_keys(true).size() - 1};
+  if (proc_data[0].size() > n_random_numbers_column) {
+    n_random_numbers_per_event =
+        static_cast<int>(proc_data[0][n_random_numbers_column]);
+  }
 
   if (file->exist("randomNumbers")) {
     HighFive::DataSet r_data {file->getDataSet("randomNumbers")};

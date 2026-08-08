@@ -27,17 +27,47 @@ public:
   void fill_p_and_do_first_ps_w_update(Event_handle&) const override;
   void do_second_ps_w_update(Event_handle&) const override {}
 
+  // We do not consume any random numbers ourselves, but we report the
+  // phase-space dimensionality of the run that produced the input file, such
+  // that the random numbers which are not used for the phase space are drawn
+  // at the same positions of the random-number sequence as they were in that
+  // run, and the run can be reproduced.
+  int n_random_numbers() const override
+  {
+    return n_phase_space_random_numbers;
+  }
+
   bool is_host_only() const override { return true; }
   bool allows_optimisation() const override { return false; }
+
+  // The momenta have already been symmetrised when they were written out.
+  bool provides_symmetrised_momenta() const override { return true; }
 
   // for now, the implementation assumes that there is a single file for a
   // single flavour process
   bool allows_multiple_flavour_processes() const override { return false; }
 
 private:
+  // Fill n_phase_space_random_numbers from the "procInfo" data set.
+  void read_n_phase_space_random_numbers(const std::string&, const Settings&);
+
   std::unique_ptr<HighFive::File> file;
   HighFive::DataTransferProps transfer_props;
-  std::vector<std::vector<double> > events, particles, pinfo;
+  std::vector<std::vector<double> > events, particles;
+
+  // column indices within the "events" and "particles" data sets
+  size_t event_start_column {0};
+  size_t event_ps_w_column {0};
+  size_t particle_px_column {0};
+  size_t particle_py_column {0};
+  size_t particle_pz_column {0};
+  size_t particle_e_column {0};
+
+  // number of random numbers the original run consumed per event to sample its
+  // phase-space point, cf. n_random_numbers()
+  int n_phase_space_random_numbers {0};
+
+  size_t n_events_available {0};
   mutable int n_events_read {0};
 };
 

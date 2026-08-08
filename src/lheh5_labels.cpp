@@ -49,11 +49,12 @@ const std::vector<std::string>& LHEH5::hdf5_datasets(const bool hasRandomNums) {
   return labels;
 }
 
-const std::vector<std::string>& LHEH5::hdf5_process_keys(const bool hasRandomNums) {
+const std::vector<std::string>&
+LHEH5::hdf5_process_keys(const bool hasNumRandomNumbers) {
   static const std::vector<std::string> labels = {
     "procId",   "npLO",  "npNLO", "xSection", "error", "unitWeight"
   };
-  if (!hasRandomNums)  return labels;
+  if (!hasNumRandomNumbers)  return labels;
   static const std::vector<std::string> extended_labels = [] {
     auto tmp = labels;
     tmp.push_back("numRandomNumbers");
@@ -74,6 +75,16 @@ const std::vector<std::string>& LHEH5::lhef_weight_keys() {
   static const std::vector<std::string> labels = {
     "NOMINAL", "EXTRA__MEWeight", "EXTRA__PSWeight"
   };
+  return labels;
+}
+
+const std::vector<std::string>& LHEH5::hdf5_event_keys() {
+  static const std::vector<std::string> labels = [] {
+    std::vector<std::string> tmp {lhef_event_keys()};
+    const std::vector<std::string>& weight_keys {lhef_weight_keys()};
+    tmp.insert(tmp.end(), weight_keys.cbegin(), weight_keys.cend());
+    return tmp;
+  }();
   return labels;
 }
 

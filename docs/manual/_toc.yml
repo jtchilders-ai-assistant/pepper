@@ -28,6 +28,7 @@ parts:
       - file: guides/reusing_cached_results
       - file: guides/writing_events
       - file: guides/reading_events
+      - file: guides/reusing_phase_space_points
       - file: guides/python_bindings
       - file: guides/ml_applications
   - caption: Reference

@@ -10,11 +10,47 @@
 #include "mpi.h"
 #include "flavour_process.h"
 #include "paths.h"
+#include "print.h"
 #include "settings.h"
 #include "timing.h"
 
+#include "pepper/lheh5/labels.h"
+
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
+
 using namespace Paths;
 using namespace HighFive;
+
+namespace {
+
+// Column index of `key` within the given LHEH5 data set layout.
+size_t column_index(const std::vector<std::string>& keys,
+                    const std::string& key)
+{
+  const auto it {std::find(keys.cbegin(), keys.cend(), key)};
+  if (it == keys.cend())
+    throw std::runtime_error {"There is no LHEH5 column named \"" + key +
+                              "\", hence phase-space points can not be read"
+                              " back in."};
+  return static_cast<size_t>(std::distance(keys.cbegin(), it));
+}
+
+// Number of columns of a two-dimensional data set.
+size_t n_columns(const HighFive::DataSet& dataset, const std::string& name,
+                 size_t n_expected)
+{
+  const size_t n {dataset.getSpace().getDimensions().back()};
+  if (n != n_expected)
+    throw std::runtime_error {
+        "The \"" + name + "\" data set of the phase-space point input file"
+        " has " + std::to_string(n) + " columns, but " +
+        std::to_string(n_expected) + " columns are expected."};
+  return n;
+}
+
+} // namespace
 
 Hdf5_phase_space_reader::Hdf5_phase_space_reader(const Flavour_process& proc,
                                                  const Settings& s)
@@ -40,13 +76,26 @@ Hdf5_phase_space_reader::Hdf5_phase_space_reader(const Flavour_process& proc,
 #endif
   timer.register_elapsed({Timing::Task::Hdf5_phase_space_points_open});
 
+  // resolve the column layout of the input file
+  const std::vector<std::string>& ekeys {LHEH5::hdf5_event_keys()};
+  event_start_column = column_index(ekeys, "start");
+  event_ps_w_column = column_index(ekeys, "EXTRA__PSWeight");
+  const size_t event_trials_column {column_index(ekeys, "trials")};
+  const std::vector<std::string>& pkeys {LHEH5::lhef_particle_keys()};
+  particle_px_column = column_index(pkeys, "px");
+  particle_py_column = column_index(pkeys, "py");
+  particle_pz_column = column_index(pkeys, "pz");
+  particle_e_column = column_index(pkeys, "e");
+
+  read_n_phase_space_random_numbers(filename, s);
+
   // determine event range for this rank
   const size_t n_events_all_ranks {
       file->getDataSet("events").getSpace().getDimensions().front()};
   const int n_ranks {Mpi::n_ranks()};
   const int rank {Mpi::rank()};
   const size_t first_event {rank * n_events_all_ranks / n_ranks};
-  size_t last_event {(rank + 1) * n_events_all_ranks / n_ranks - 1};
+  size_t last_event {((rank + 1) * n_events_all_ranks / n_ranks) - 1};
   if (rank == n_ranks - 1)
     last_event = n_events_all_ranks - 1;
   const size_t n_events {last_event - first_event + 1};
@@ -58,32 +107,109 @@ Hdf5_phase_space_reader::Hdf5_phase_space_reader(const Flavour_process& proc,
   // read all events
   HighFive::DataSet events_data {file->getDataSet("events")};
   std::vector<size_t> eoffsets {first_event, 0};
-  std::vector<size_t> ecounts {n_events, 10};
+  std::vector<size_t> ecounts {
+      n_events, n_columns(events_data, "events", ekeys.size())};
   events_data.select(eoffsets, ecounts).read(events, transfer_props);
+  n_events_available = n_events;
+
+  // Each stored event accounts for exactly one trial if and only if the run
+  // that produced the file kept all of its phase-space points. Otherwise (i.e.
+  // when zero-weight events were filtered out, or when events were rejected
+  // during unweighting) the points we read do not line up with the trials of
+  // that run anymore, and its sampling decisions can not be reproduced.
+  double n_trials {0.0};
+  for (const std::vector<double>& event : events)
+    n_trials += event[event_trials_column];
+  if (n_trials > static_cast<double>(n_events)) {
+    WARN("The phase-space point input file \"", filename, "\" accounts for ",
+         n_trials, " trials, but stores only ", n_events,
+         " points, i.e. some of its points have been discarded. The remaining"
+         " points are still re-evaluated, but the sampling decisions of the"
+         " run that produced them can not be reproduced. Write the input file"
+         " with `[events] zero_weight_output_disabled = false' and without"
+         " unweighting if you need to reproduce that run exactly.");
+  }
 
   // read all particle information
   HighFive::DataSet particles_data(file->getDataSet("particles"));
-  std::vector<size_t> poffsets {(size_t)events.front()[2], 0};
+  std::vector<size_t> poffsets {(size_t)events.front()[event_start_column], 0};
   size_t nps(proc.n_ptcl());
-  std::vector<size_t> pcounts {n_events * nps, 13};
+  std::vector<size_t> pcounts {
+      n_events * nps, n_columns(particles_data, "particles", pkeys.size())};
   particles_data.select(poffsets, pcounts).read(particles, transfer_props);
+}
+
+void Hdf5_phase_space_reader::read_n_phase_space_random_numbers(
+    const std::string& filename, const Settings& s)
+{
+  const std::vector<std::string>& keys {LHEH5::hdf5_process_keys(true)};
+  const size_t n_random_numbers_column {
+      column_index(keys, "numRandomNumbers")};
+
+  HighFive::DataSet proc_data_set {file->getDataSet("procInfo")};
+  std::vector<std::vector<double>> proc_data;
+  proc_data_set.read<std::vector<std::vector<double>>>(proc_data,
+                                                       transfer_props);
+
+  if (proc_data.empty() ||
+      proc_data.front().size() <= n_random_numbers_column) {
+    WARN("The \"procInfo\" data set of the phase-space point input file \"",
+         filename, "\" does not provide the \"numRandomNumbers\" column,"
+         " which was written optionally before the LHEH5 format version"
+         " 2.4.0. Without it, the number of random numbers the original run"
+         " consumed per phase-space point is unknown, its random-number"
+         " sequence can not be followed, and the run can not be reproduced.");
+    return;
+  }
+
+  // The stored count comprises the random numbers consumed by the phase-space
+  // generator plus, if the original run sampled helicities, the one used for
+  // the helicity selection. We assume that the present run treats helicities
+  // the same way, which it has to anyway to reproduce the original run.
+  n_phase_space_random_numbers =
+      static_cast<int>(proc_data.front()[n_random_numbers_column]);
+  if (s.helicity_settings.treatment == Pepper::Helicity_treatment::sampled)
+    n_phase_space_random_numbers--;
+
+  if (n_phase_space_random_numbers < 0) {
+    throw std::runtime_error {
+        "The \"procInfo\" data set of the phase-space point input file \"" +
+        filename + "\" reports fewer random numbers per event than the"
+        " helicity sampling of this run alone consumes."};
+  }
 }
 
 void Hdf5_phase_space_reader::fill_p_and_do_first_ps_w_update(
     Event_handle& evt) const
 {
   const int batch_size {evt.h.batch_size};
+  if (n_events_read + batch_size > static_cast<int>(n_events_available)) {
+    throw std::runtime_error {
+        "The phase-space point input file provides only " +
+        std::to_string(n_events_available) +
+        " points, which is not enough for the requested number of events."};
+  }
   for (int i {0}; i < batch_size; ++i) {
     const int eidx {i + n_events_read};
-    evt.h.ps_w(i) *= events[eidx][11];
+    evt.h.ps_w(i) *= events[eidx][event_ps_w_column];
     for (int p {0}; p < evt.h.n_ptcl; ++p) {
-      const int pidx {static_cast<int>(events[eidx][2] - events[0][2] + p)};
+      const int pidx {static_cast<int>(events[eidx][event_start_column] -
+                                       events[0][event_start_column] + p)};
+      // Incoming particles are stored with flipped signs in the output, cf.
+      // Hdf5_writer::write_n(), so undo that here.
       const double prefac {(p < 2) ? -1.0 : 1.0};
-      evt.h.px(i, p) = prefac * particles[pidx][6];
-      evt.h.py(i, p) = prefac * particles[pidx][7];
-      evt.h.pz(i, p) = prefac * particles[pidx][8];
-      evt.h.e(i, p) = prefac * particles[pidx][9];
+      evt.h.px(i, p) = prefac * particles[pidx][particle_px_column];
+      evt.h.py(i, p) = prefac * particles[pidx][particle_py_column];
+      evt.h.pz(i, p) = prefac * particles[pidx][particle_pz_column];
+      evt.h.e(i, p) = prefac * particles[pidx][particle_e_column];
     }
+    // The longitudinal momentum fractions are not part of the output, but they
+    // are needed to evaluate the PDFs. Recover them from the energies of the
+    // incoming particles, which is how the phase-space generators define them
+    // in the first place. Note that this is insensitive to any z-direction
+    // shuffling that has been applied before the points were written out.
+    evt.h.x1(i) = std::abs(evt.h.e(i, 0)) / (e_cms / 2.0);
+    evt.h.x2(i) = std::abs(evt.h.e(i, 1)) / (e_cms / 2.0);
   }
   n_events_read += batch_size;
 }

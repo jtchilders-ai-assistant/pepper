@@ -71,7 +71,10 @@ namespace LHEH5 {
       m_dss["init"].write(idata, xfer_props);
       m_dss["init"].createAttribute<std::string>("properties", HighFive::DataSpace::From(inames)).write(inames);
       // save process metadata
-      const std::vector<std::string>& pnames = LHEH5::hdf5_process_keys(m_hasrandoms);
+      // The `numRandomNumbers` column is optional, so derive the column names
+      // from the actual width of the process data we are given.
+      const std::vector<std::string>& pnames =
+          LHEH5::hdf5_process_keys(!pdata.empty() && pdata.front().size() > 6);
       m_dss["procInfo"] = p_file->createDataSet<double>("procInfo", HighFive::DataSpace::From(pdata));
       m_dss["procInfo"].write(pdata, xfer_props);
       m_dss["procInfo"].createAttribute<std::string>("properties", HighFive::DataSpace::From(pnames)).write(pnames);
@@ -91,9 +94,8 @@ namespace LHEH5 {
     void initialize(const size_t max_particles, const size_t nevts) {
       size_t cachelen = std::min(1000000ul,nevts);
       m_pmax = max_particles;
-      std::vector<std::string> enames = LHEH5::lhef_event_keys();
-      // append the weight stream names
-      for (const std::string& w : LHEH5::lhef_weight_keys()) { enames.push_back(w); }
+      // the event metadata keys, followed by the weight stream names
+      const std::vector<std::string>& enames = LHEH5::hdf5_event_keys();
       size_t ewlen = enames.size();
       // Set up properties
       size_t chunksize = std::min(cachelen,100ul);
