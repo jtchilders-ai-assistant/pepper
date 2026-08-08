@@ -18,6 +18,23 @@ As of the version 1.2.0 releases, breaking changes are marked
 as suggested in [Common Changelog](https://common-changelog.org).
 
 
+## [1.12.3] (2026-08-08)
+
+### Fixed
+
+- Fix/complete phase-space section of the defaults runcard ([b0cbd8bb](https://gitlab.com/spice-mc/pepper/-/commit/b0cbd8bb95de437bba1795fe83fbac1801bcbccf))
+
+- Guard event reader against missing `numRandomNumbers` field in the process information ([c4d97705](https://gitlab.com/spice-mc/pepper/-/commit/c4d9770505547593f5d49e35aa57b707a67410df))
+
+- Do not (again) shuffle the z direction of externally provided momenta ([8fe0f0d5](https://gitlab.com/spice-mc/pepper/-/commit/8fe0f0d5a2faaf4747b13e804faf48a7c97ede00))
+
+- Set momentum fractions when reading phase-space points ([8f390994](https://gitlab.com/spice-mc/pepper/-/commit/8f390994ffaf09f0aa2811f5d33649348f0f701f))
+
+- Fix out-of-bounds column access in phase-space reader ([0a9d2602](https://gitlab.com/spice-mc/pepper/-/commit/0a9d2602991e08b586f4ba349ee367810c0b7696))
+
+- Fix compilation of the host-only RNG path ([c3040bb2](https://gitlab.com/spice-mc/pepper/-/commit/c3040bb2b865089c7a1d922974adea0273f4d798))
+
+
 ## [1.12.2] - 2026-07-25
 
 ### Fixed
@@ -1401,6 +1418,7 @@ LHC events, with the last building block being the proper symmetrisation
 of the initial state.
 
 
+[1.12.3]: https://gitlab.com/spice-mc/pepper/-/compare/1.12.2...1.12.3
 [1.12.2]: https://gitlab.com/spice-mc/pepper/-/compare/1.12.1...1.12.2
 [1.12.1]: https://gitlab.com/spice-mc/pepper/-/compare/1.12.0...1.12.1
 [1.12.0]: https://gitlab.com/spice-mc/pepper/-/compare/1.11.1...1.12.0
