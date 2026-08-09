@@ -166,10 +166,60 @@ keep working.
 
 ### Commit Messages
 
-No contents yet.
-<!-- TODO
+We follow Tim Pope's commit message style guide.
 
--->
+The first line of a commit message serves as a summary. When displayed on the
+web, it is often styled as a heading, and in e-mails it is typically used as
+the subject. As such, capitalize it and omit any trailing punctuation. Aim for
+about 50 characters, give or take, otherwise it may be painfully truncated in
+some contexts. Write it, along with the rest of your message, in the
+imperative: "Fix bug" and not "Fixed bug" or "Fixes bug". Consistent wording
+makes it easier to mentally process a list of commits.
+
+Oftentimes a subject by itself is sufficient. When it is not, add a blank line
+(this is important) followed by one or more paragraphs hard wrapped to 72
+characters. Git is strongly opinionated that the author is responsible for
+line breaks; if you omit them, command-line tooling will show it as one
+extremely long unwrapped line. Fortunately, most text editors are capable of
+automating this.
+
+Use the body to explain what the commit changes and why. The diff already
+shows how.
+
+#### Changelog trailers
+
+The changelog for a release is generated automatically from the commit
+messages. A commit contributes an entry when its message ends with a
+`Changelog` trailer naming the category the entry belongs to:
+
+```
+Changelog: fixed
+```
+
+Only add the trailer when the change is worth telling users about. Commits
+that are inconsequential for them should not carry one, so that the entries
+people actually care about do not get buried. Internal refactoring, build and
+CI fixes, test-only changes, file renames, documentation aimed at
+contributors, and spelling or formatting fixes in prose all fall into that
+category.
+
+The available categories are defined in `.gitlab/changelog_config.yml` and
+have to be given in lowercase:
+
+- `added` — new functionality and new settings, and manual content that adds
+  information users did not have before
+- `changed` — changed behavior, output, file formats or defaults
+- `deprecated` — functionality that still works, but is going away
+- `removed` — functionality that is gone
+- `fixed` — bug fixes
+- `performance` — changes that only affect run time or memory
+- `other` — anything that does not fit the above; prefer one of the concrete
+  categories where you can
+
+If a change breaks existing setups, say so in the commit message, so that the
+entry can be labeled accordingly when the changelog is assembled. The
+changelog marks such entries as suggested by
+[Common Changelog](https://common-changelog.org).
 
 ## Join The Project Team
 
