@@ -28,7 +28,7 @@ int main(int argc, char* argv[])
   Pepper::Process proc {"g g -> g g"};
 
   // Define input data (random numbers) and the corresponding reference results
-  // for the phase-space weight, the squared helicity- and colour-summed matrix
+  // for the phase-space weight, the squared helicity- and color-summed matrix
   // element. This data has been generated using the
   // me2_from_random_numbers_reference.ini runcard.
   //

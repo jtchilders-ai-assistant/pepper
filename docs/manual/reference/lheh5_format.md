@@ -24,7 +24,7 @@ for random numbers and run statistics.
 
 LHEH5 stores the same physical information as the XML-based
 Les Houches Event File (LHEF) standard {cite}`Alwall:2006yp`,
-but organises it into a set of flat HDF5 datasets
+but organizes it into a set of flat HDF5 datasets
 rather than per-event XML blocks.
 
 Many dataset columns correspond directly to fields of the `HEPRUP` and `HEPEUP`
@@ -49,7 +49,7 @@ Strictly speaking, the versioning tracks changes and bugfixes
 in Pepper's implementation of the specification in {cite}`Bothmann:2023ozs`,
 and does not track changes in the specification itself.
 However, optional fields and added columns are introduced,
-which can be formalised in a future formal specification of the LHEH5 standard.
+which can be formalized in a future formal specification of the LHEH5 standard.
 Pepper writes according to the most recent version in the changelog:
 
 | Version | Change |
@@ -155,7 +155,7 @@ column names are stored in the `properties` attribute.
 | `aqed` | double | `AQEDUP` | Value of α_QED used in this event |
 | `aqcd` | double | `AQCDUP` | Value of α_s(μ_R) used in this event |
 | `NOMINAL` | double | `XWGTUP` | Event weight in pb |
-| `EXTRA__MEWeight` | double | `<weights>` (LHEF v3) | Matrix-element component of the weight (squared ME × colour/symmetry/flux/PDF factors × pb conversion) |
+| `EXTRA__MEWeight` | double | `<weights>` (LHEF v3) | Matrix-element component of the weight (squared ME × color/symmetry/flux/PDF factors × pb conversion) |
 | `EXTRA__PSWeight` | double | `<weights>` (LHEF v3) | Phase-space component of the weight (phase-space Jacobian) |
 
 The three weight columns satisfy `NOMINAL = EXTRA__MEWeight × EXTRA__PSWeight`.
@@ -164,7 +164,7 @@ The three weight columns satisfy `NOMINAL = EXTRA__MEWeight × EXTRA__PSWeight`.
 (the Jacobian carries units of GeV^(2n_f − 4) for n_f final-state particles),
 so only their product has a fixed unit.
 
-The `trials` counter is crucial for cross-section normalisation,
+The `trials` counter is crucial for cross-section normalization,
 because the cross section is equal to the sum of event weights
 divided by the sum of trials.
 When zero-weight events are suppressed (the default),
@@ -190,8 +190,8 @@ Column names are stored in the `properties` attribute.
 | `status` | double | `ISTUP` | LHE particle status: -1 for incoming, 1 for outgoing particles |
 | `mother1` | double | `MOTHUP(1)` | Row index (within the event) of the first mother particle |
 | `mother2` | double | `MOTHUP(2)` | Row index of the second mother particle |
-| `color1` | double | `ICOLUP(1)` | Leading-colour flow tag (0 if colour information is not written) |
-| `color2` | double | `ICOLUP(2)` | Anti-colour flow tag |
+| `color1` | double | `ICOLUP(1)` | Leading-color flow tag (0 if color information is not written) |
+| `color2` | double | `ICOLUP(2)` | Anti-color flow tag |
 | `px` | double | `PUP(1)` | x-component of the 3-momentum in GeV |
 | `py` | double | `PUP(2)` | y-component of the 3-momentum in GeV |
 | `pz` | double | `PUP(3)` | z-component of the 3-momentum in GeV |
@@ -212,14 +212,14 @@ block of the same event.
 Initial-state partons (the first two particles) have `mother1 = mother2 = 0`.
 All final-state particles have `mother1 = 1` and `mother2 = 2`.
 
-### Colour flow
+### Color flow
 
-Colour flow information is written only when the
-`leading_colour_flow_output_enabled` setting is active.
+Color flow information is written only when the
+`leading_color_flow_output_enabled` setting is active.
 When disabled, `color1 = color2 = 0` for all particles.
 When enabled, the tags follow the momentum convention,
-i.e. the colour flow of the initial-state partons is given as incoming,
-while the colour flow of the final-state partons is given as outgoing.
+i.e. the color flow of the initial-state partons is given as incoming,
+while the color flow of the final-state partons is given as outgoing.
 
 ---
 

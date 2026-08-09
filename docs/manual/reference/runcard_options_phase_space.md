@@ -10,13 +10,13 @@ SPDX-License-Identifier: GPL-3.0-or-later
 # Phase-space options
 
 The `[phase_space]` section selects how phase-space points are generated
-and how the corresponding mapping is optimised.
+and how the corresponding mapping is optimized.
 Let's look at a simple example:
 
 ```ini
 [phase_space]
 integrator = basic chili
-optimiser = Vegas
+optimizer = Vegas
 enhance_function = Max(Ht2,Vpt2)
 ```
 
@@ -30,7 +30,7 @@ Available options are:
   - Options: `basic chili` (aliases: `chili`, `chili(basic)`), `rambo`,
     or a path to an `.hdf5` file
 - `optimizer` (alias: `optimiser`): The training algorithm and parametrization
-  used to optimise the phase-space mapping, see
+  used to optimize the phase-space mapping, see
   [](../guides/phasespace_optimisation.md).
   - Default: `Vegas`
   - Options: `Vegas`, `None` (the identity map, i.e. no training)
@@ -67,7 +67,7 @@ which lives in the `[main]` section, see [](runcard_options_main.md).
 
 The settings subsection `[phase_space.vegas]` contains the parameters
 for the [vegas algorithm](https://vegas.readthedocs.io/en/latest/).
-They are only used if `optimiser = Vegas` (the default).
+They are only used if `optimizer = Vegas` (the default).
 
 Available options are:
 - `alpha`: Damping parameter for the vegas importance sampling.
@@ -82,7 +82,7 @@ Available options are:
 (runcard-options-phase-space-warmup)=
 ## Optimization and integration options
 
-The two settings subsections `[phase_space.optimisation]`
+The two settings subsections `[phase_space.optimization]`
 (alias: `[phase_space.optimization]`) and `[phase_space.integration]`
 steer the iterations of the phase-space optimization stage
 and of the unweighting optimization stage, respectively.
@@ -92,16 +92,16 @@ Available options in both subsections are:
 - `n_iter`: The number of iterations. If a convergence-based stopping
   criterion is enabled (see `convergence_threshold`), this acts as the
   maximum number of iterations instead.
-  - Default: `15` for `[phase_space.optimisation]`,
+  - Default: `15` for `[phase_space.optimization]`,
     `3` for `[phase_space.integration]`
 - `n_nonzero_min`: The minimum number of non-zero events per iteration.
-  - Default: `10000` for `[phase_space.optimisation]`,
+  - Default: `10000` for `[phase_space.optimization]`,
     `50000` for `[phase_space.integration]`
 - `n_nonzero_min_growth_factor`: Factor by which `n_nonzero_min` is
   multiplied after each iteration.
   - Default: `1` (i.e. the same number of events in every iteration)
 
-The following options are only used in `[phase_space.optimisation]`:
+The following options are only used in `[phase_space.optimization]`:
 - `convergence_threshold`: Set to a positive value (e.g. `0.05`) to enable a
   convergence-based stopping criterion: the optimization then stops as soon as
   the relative integrand error has not improved by more than this threshold

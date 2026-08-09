@@ -11,7 +11,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 # Main options
 
 The `[main]` sections is used to select the process
-and set some basic behaviour.
+and set some basic behavior.
 Let's look at a simple example:
 
 ```ini
@@ -45,7 +45,7 @@ Available options are:
 - `verbosity`: The verbosity of Pepper.
   - Default: `info`
   - Options: `error`, `warn`, `info`, `verbose`, `debug`
-- `color`: The colourfulness of Pepper's output.
+- `color`: The colorfulness of Pepper's output.
   - Default: `automatic`
   - Options: `automatic`, `always`, `never`
 - `device_id`: The device ID when running on machines equipped with multiple devices (usually: GPU).
@@ -56,7 +56,7 @@ Available options are:
 - `seed`: The random seed used in the simulation.
   (Or rather, the offset from the internally used default random seed.)
   - Default: `0`
-- `collision_energy`: The centre-of-mass collision energy in GeV units.
+- `collision_energy`: The center-of-mass collision energy in GeV units.
   - Default: `13600`
 - `helicity_summing`: Set to `true` to use helicity summing instead of sampling
   - Default: `false`
@@ -81,7 +81,7 @@ Available options are:
     - `H_T^2/2` (the squared sum of the transverse jet momenta, divided by two)
     - `H_TM^2/2` (the squared sum of the transverse jet masses, divided by two)
 
-## Specialised batch size options
+## Specialized batch size options
 
 The two subsections `[main.gpu]` and `[main.cpu]`
 can be used to set the batch size depending on the device type used, like so:

@@ -95,7 +95,7 @@ Prepare parallel execution ...
 Kokkos configuration:
  -> Host Serial Execution Space:
  ->   KOKKOS_ENABLE_SERIAL: yes
-Initialise processes and event generation ...
+Initialize processes and event generation ...
 Process: "ppeej" at √s = 13600 GeV
 PDF: NNPDF30_nlo_as_0118/0
  -> t mass = 173.07
@@ -108,22 +108,22 @@ Derived parameters: W mass and decay width
  -> cos2_theta_W = (0.76887,-0)
  -> W mass = 79.9689
  -> W width = 2.18792
-Run helicity configuration optimisation ...
-Optimise event sampling ...
+Run helicity configuration optimization ...
+Optimize event sampling ...
  1/15:   4.338e+2 pb   +-   3.956e+0 pb,   0.912 %, <1s elapsed,  6s remaining
  2/15:   4.357e+2 pb   +-   2.247e+0 pb,   0.516 %, <1s elapsed,  5s remaining
  3/15:   4.376e+2 pb   +-   1.622e+0 pb,   0.371 %,  1s elapsed,  5s remaining
 ...
 15/15:   4.393e+2 pb   +-   0.484e+0 pb,   0.110 %,  6s elapsed
  -> Expected overall phase-space efficiency: 100.000 %
-Optimise event unweighting ...
+Optimize event unweighting ...
   1/3:   4.386e+2 pb   +-   0.638e+0 pb,   0.145 %,  2s elapsed,  4s remaining
   2/3:   4.384e+2 pb   +-   0.452e+0 pb,   0.103 %,  4s elapsed,  2s remaining
   3/3:   4.383e+2 pb   +-   0.369e+0 pb,   0.084 %,  6s elapsed
  -> Expected overall unweighting efficiency: 2.882 %
  -> Expected overall combined phase-space and unweighting efficiency: 2.882 %
 Skipping event generation: no events requested
-Finalise run ...
+Finalize run ...
 Please cite the references listed in "pepper_citations.tex".
 ```
 Note that we have highlighted the status lines
@@ -140,19 +140,19 @@ such as the process generated, the PDF used
 and the electroweak scheme and parameters used.
 Finally, we go through three optimization stages.
 The first one determines which non-zero helicity configurations exist.
-The second one optimises the event sampling.
-And the third and last one optimises the event unweighting.
-The event sampling and unweighting optimisations go through a number of steps.
+The second one optimizes the event sampling.
+And the third and last one optimizes the event unweighting.
+The event sampling and unweighting optimizations go through a number of steps.
 For each one, the current cross section result and the remaining time are printed.
 
 ```{admonition} Event sampling cross sections
-In the first few event sampling optimisations steps,
+In the first few event sampling optimizations steps,
 the sampler has not yet adapted adequately to the integrand.
 Therefore, the estimates are not yet reliable.
 This usually has an imprint on the cross section estimate
-of the entire event sampling optimisation stage.
+of the entire event sampling optimization stage.
 Only the estimated cross sections
-of the event unweighting optimisation stage
+of the event unweighting optimization stage
 and the actual event generation
 can be considered reliable.
 ```
@@ -175,7 +175,7 @@ Target: no. of non-zero events >= 1000 (approximately)
 35ms elapsed, 0s remaining
  -> Time per weighted event: 9.98333e-07s (3.60601e+09 events per hour)
  -> Time per unweighted event: 3.52353e-05s (1.0217e+08 events per hour)
-Finalise run ...
+Finalize run ...
 Please cite the references listed in "pepper_citations.tex".
 ```
 We have suppressed event output using `-Q` which is why we only get the total
