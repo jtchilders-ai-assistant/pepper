@@ -22,6 +22,12 @@ as suggested in [Common Changelog](https://common-changelog.org).
 
 ### Added
 
+- Use American spelling in Pepper's output
+  ([!309](https://gitlab.com/spice-mc/pepper/-/merge_requests/309))
+
+- Add ZZ production with leptonic decays (both same and different flavors)
+  ([!297](https://gitlab.com/spice-mc/pepper/-/merge_requests/297))
+
 - Document phase-space options and reading phase-space points from an HDF5 file
   ([8838f5ab](https://gitlab.com/spice-mc/pepper/-/commit/8838f5ab25381b7049bc9d9eea1be8a852e9e470),
   [!308](https://gitlab.com/spice-mc/pepper/-/merge_requests/308))
