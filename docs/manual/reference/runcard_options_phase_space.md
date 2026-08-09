@@ -31,7 +31,7 @@ Available options are:
     or a path to an `.hdf5` file
 - `optimizer` (alias: `optimiser`): The training algorithm and parametrization
   used to optimize the phase-space mapping, see
-  [](../guides/phasespace_optimisation.md).
+  [](../guides/phasespace_optimization.md).
   - Default: `Vegas`
   - Options: `Vegas`, `None` (the identity map, i.e. no training)
 - `enhance_function`: A function used to enhance the phase space in certain
@@ -86,7 +86,7 @@ The two settings subsections `[phase_space.optimization]`
 (alias: `[phase_space.optimization]`) and `[phase_space.integration]`
 steer the iterations of the phase-space optimization stage
 and of the unweighting optimization stage, respectively.
-Both stages are described in [](../guides/phasespace_optimisation.md).
+Both stages are described in [](../guides/phasespace_optimization.md).
 
 Available options in both subsections are:
 - `n_iter`: The number of iterations. If a convergence-based stopping

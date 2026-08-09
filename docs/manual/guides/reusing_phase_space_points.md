@@ -56,7 +56,7 @@ with those of the run that produced the file.
 Since there is nothing left to sample,
 the phase-space optimization stage is skipped,
 and so is the unweighting optimization stage
-(see [](phasespace_optimisation.md)).
+(see [](phasespace_optimization.md)).
 The points are consumed in the order in which they appear in the file,
 and the run stops with an error
 if the file does not hold enough of them.
