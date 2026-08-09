@@ -18,6 +18,64 @@ As of the version 1.2.0 releases, breaking changes are marked
 as suggested in [Common Changelog](https://common-changelog.org).
 
 
+## 1.13.0 (2026-08-08)
+
+### Added
+
+- Document phase-space options and reading phase-space points from an HDF5 file
+  ([8838f5ab](https://gitlab.com/spice-mc/pepper/-/commit/8838f5ab25381b7049bc9d9eea1be8a852e9e470),
+  [!308](https://gitlab.com/spice-mc/pepper/-/merge_requests/308))
+
+- Add diagnostic output if there might be problems
+  when reading phase-space points from an HDF5 file
+  ([d15b95fc](https://gitlab.com/spice-mc/pepper/-/commit/d15b95fcd545a6453dbee36b64ee330beba48912),
+  [!308](https://gitlab.com/spice-mc/pepper/-/merge_requests/308))
+
+- Add live per-batch progress output during phase-space optimisation steps
+  ([a81c2df8](https://gitlab.com/spice-mc/pepper/-/commit/a81c2df8bc0262ee22c23ff62ae1a85dd45188e4),
+  [!306](https://gitlab.com/spice-mc/pepper/-/merge_requests/306))
+
+- Add convergence-based stopping criterion for phase-space optimization
+  ([e3ad5d05](https://gitlab.com/spice-mc/pepper/-/commit/e3ad5d05de7af2fbdde57a91683e7693360605f5),
+  [!304](https://gitlab.com/spice-mc/pepper/-/merge_requests/304))
+
+- Add LHEF v3 keywords to LHEH5 format documentation
+  ([0a37d8fa](https://gitlab.com/spice-mc/pepper/-/commit/0a37d8fac25b3e4209dff8a324ee634a4daa3fc5),
+   [!300](https://gitlab.com/spice-mc/pepper/-/merge_requests/300))
+
+- Make number of checked phase-space points in unit tests configurable
+  ([e3cec607](https://gitlab.com/spice-mc/pepper/-/commit/e3cec6078ef886b8769c1371456a9e378c84aeed))
+
+### Changed
+
+- Reproduce original random-number sequence when reading phase-space points
+  to allow for an exact reproduction of the orginal run generating the points
+  ([015a6cc3](https://gitlab.com/spice-mc/pepper/-/commit/015a6cc33d44fc62054281e52649321ee8eb8dac),
+  [!308](https://gitlab.com/spice-mc/pepper/-/merge_requests/308))
+
+- Always record number of random numbers per event
+  ([0b5459f8](https://gitlab.com/spice-mc/pepper/-/commit/0b5459f8136a6630f28579c4fb21844f6cf6922d),
+  [!308](https://gitlab.com/spice-mc/pepper/-/merge_requests/308))
+
+- Read cache also for non-optimisable PS generators
+  ([4eed03a5](https://gitlab.com/spice-mc/pepper/-/commit/4eed03a5aa4a29a59fcf1a31329b0cf56afb7716),
+  [!308](https://gitlab.com/spice-mc/pepper/-/merge_requests/308))
+
+- Include original process ID in color factor reading log message
+  ([731931bf3ce4514d49638da52dedd7b2cca28f57](https://gitlab.com/spice-mc/pepper/-/commit/731931bf3ce4514d49638da52dedd7b2cca28f57),
+  [!297](https://gitlab.com/spice-mc/pepper/-/merge_requests/297))
+
+### Performance
+
+- Partition tests into levels and parallelize expensive unit tests
+  ([769798bf](https://gitlab.com/spice-mc/pepper/-/commit/769798bf1ac0cbe16ac27dbd6eacae2ceded8b99),
+  [!297](https://gitlab.com/spice-mc/pepper/-/merge_requests/297))
+
+- Share color factor files between flavor-relabeled processes
+  ([f0fab251](https://gitlab.com/spice-mc/pepper/-/commit/f0fab251e891db1e63ae548be9f1f8109ac57d78),
+  [spice-mc/pepper!297](https://gitlab.com/spice-mc/pepper/-/merge_requests/297))
+
+
 ## [1.12.3] (2026-08-08)
 
 ### Fixed
@@ -1418,6 +1476,7 @@ LHC events, with the last building block being the proper symmetrisation
 of the initial state.
 
 
+[1.13.0]: https://gitlab.com/spice-mc/pepper/-/compare/1.12.3...1.13.0
 [1.12.3]: https://gitlab.com/spice-mc/pepper/-/compare/1.12.2...1.12.3
 [1.12.2]: https://gitlab.com/spice-mc/pepper/-/compare/1.12.1...1.12.2
 [1.12.1]: https://gitlab.com/spice-mc/pepper/-/compare/1.12.0...1.12.1
