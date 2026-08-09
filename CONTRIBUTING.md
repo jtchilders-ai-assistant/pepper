@@ -29,6 +29,7 @@ All types of contributions are encouraged and valued. See the [Table of Contents
 - [Your First Code Contribution](#your-first-code-contribution)
 - [Improving The Documentation](#improving-the-documentation)
 - [Styleguides](#styleguides)
+- [Spelling](#spelling)
 - [Commit Messages](#commit-messages)
 - [Join The Project Team](#join-the-project-team)
 
@@ -148,6 +149,21 @@ Updating, improving and correcting the documentation
 -->
 
 ## Styleguides
+### Spelling
+
+Pepper uses American English spelling, e.g. "optimization" instead of
+"optimisation", and "color" and "flavor" instead of "colour" and "flavour".
+This applies to everything you write: documentation, commit messages,
+comments, user-visible messages, and new identifiers.
+
+Parts of the code still use British spelling in identifiers, in file names and
+in a few runcard keys. Please leave those as they are rather than renaming
+them alongside an unrelated change, and match the surrounding spelling when
+you extend them. Where a runcard key or command-line flag exists in both
+spellings, the American one is the primary spelling and should be used in the
+documentation; the British one is kept as an alias so that existing runcards
+keep working.
+
 ### Commit Messages
 
 No contents yet.
