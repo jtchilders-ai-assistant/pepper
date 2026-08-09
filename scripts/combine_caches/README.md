@@ -36,7 +36,7 @@ A utility to compare two `pepper_cache` directories (e.g. a combined cache again
 python3 compare.py <dir1> <dir2>
 ```
 
-Differences are colour-coded: green (<5% rel / <0.01 abs), yellow (<20% rel / <0.05 abs), red (above).
+Differences are color-coded: green (<5% rel / <0.01 abs), yellow (<20% rel / <0.05 abs), red (above).
 
 ## Procedure
 
@@ -48,7 +48,7 @@ The script combines multiple `pepper_cache` result directories into a single one
 
 3. **helicity_mask**: Concatenate all `helicity_mask` files line by line, in the order the directories are given on the command line.
 
-4. **event_generation**: Compute per-process variances from the MC results and derive normalised selection weights using `pow(sqrt(variance), 2/3)`. The combined phase space efficiency is a weighted sum of the individual per-process efficiencies. The output contains the individual MC results, selection weights, and helicity weight blocks for every process.
+4. **event_generation**: Compute per-process variances from the MC results and derive normalized selection weights using `pow(sqrt(variance), 2/3)`. The combined phase space efficiency is a weighted sum of the individual per-process efficiencies. The output contains the individual MC results, selection weights, and helicity weight blocks for every process.
 
 5. **event_unweighting**: Compute selection weights as `max_weight_i / sum(max_weights)` per process. The individual MC results are combined using a weighted sum. The expected efficiency is computed as `phase_space_efficiency * unweighting_efficiency`, where `unweighting_efficiency = mean_weight / max(max_weights)`.
 

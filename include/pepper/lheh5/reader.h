@@ -88,7 +88,7 @@ namespace LHEH5 {
     /// @brief Returns the version array
     inline const std::array<int,3>& version() const { return version_number; }
 
-    /// @brief Returns the list of initialisation data (beams, energies, etc.)
+    /// @brief Returns the list of initialization data (beams, energies, etc.)
     inline const std::vector<double>& initData() const { return init_data; }
 
     /// @brief The complete process info matrix

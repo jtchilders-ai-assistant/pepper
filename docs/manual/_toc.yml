@@ -24,7 +24,7 @@ parts:
       - file: guides/kokkos
       - file: guides/offline_installation
       - file: guides/using_cuda
-      - file: guides/phasespace_optimisation
+      - file: guides/phasespace_optimization
       - file: guides/reusing_cached_results
       - file: guides/writing_events
       - file: guides/reading_events

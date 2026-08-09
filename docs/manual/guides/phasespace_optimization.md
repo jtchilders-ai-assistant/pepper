@@ -23,7 +23,7 @@ If a zero is found, the corresponding helicity configuration
 is disabled when sampling or summing helicities
 to speed up event generation.
 
-The second stage optimises the phase-space sampling,
+The second stage optimizes the phase-space sampling,
 by means of a trainable phase-space map,
 which remaps uniformly distributed random numbers
 to a non-uniform target distribution.
@@ -32,10 +32,10 @@ the Monte-Carlo efficiency.
 
 The training is typically in done in several iterations.
 In each iteration, a given number of events is generated using the current map.
-These events constitute a training sample, which is passed to the optimiser,
+These events constitute a training sample, which is passed to the optimizer,
 which improves the map after each iteration.
 The type of training algorithm and the parametrization of the map
-is controlled by the `[phase_space].optimiser` setting.
+is controlled by the `[phase_space].optimizer` setting.
 Currently the two possible values are `None`,
 which corresponds to the identity map with no training,
 and `Vegas`, which corresponds to the
@@ -43,7 +43,7 @@ and `Vegas`, which corresponds to the
 Its parameters can be set
 in the [`[phase_space.vegas]`](runcard-options-phase-space-vegas) settings section.
 
-Finally, the third stage optimises the unweighting
+Finally, the third stage optimizes the unweighting
 by determining a suitably defined weight maximum
 needed for the accept-reject algorithm.
 This stage is only needed when generating unweighted events,
@@ -67,10 +67,10 @@ is to present intermediate output to the user of Pepper.
 
 The iterations
 for the phase-space, and the unweighting optimization stages,
-can be customised by the user.
+can be customized by the user.
 The number of iterations and the minimum number of events per iteration
 can be set by the `n_iter` and the `n_nonzero_min` settings
-in the `[phase_space.optimisation]` section of the settings
+in the `[phase_space.optimization]` section of the settings
 for the phase-space optimization,
 and in the `[phase_space.integration]` section
 for the unweighting optimization.
@@ -82,7 +82,7 @@ with the first iteration starting with `n_nonzero_min` events.
 For the phase-space optimization stage,
 a convergence-based stopping criterion can be enabled
 by setting `convergence_threshold`
-in the `[phase_space.optimisation]` section to a positive value.
+in the `[phase_space.optimization]` section to a positive value.
 The optimization then stops as soon as
 the relative Monte-Carlo error of the integrand
 (normalized per phase-space point,

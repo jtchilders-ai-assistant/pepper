@@ -46,7 +46,7 @@ int main(int argc, char* argv[])
         std::istream_iterator<std::string> {}};
     proc_tokens.erase(std::find(proc_tokens.begin(), proc_tokens.end(), "->"));
 
-    // find gluons positions, as we want to explicitly set their polarisation
+    // find gluons positions, as we want to explicitly set their polarization
     // vector one by one
     std::set<size_t> gluon_indizes;
     for (size_t i {0}; i < proc_tokens.size(); i++) {

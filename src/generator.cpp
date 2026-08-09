@@ -125,7 +125,7 @@ void Generator::find_active_helicity_configurations()
   proc.start_active_helicity_optimisation();
 
   VERBOSE("");
-  STATUS("Run helicity configuration optimisation ...");
+  STATUS("Run helicity configuration optimization ...");
 
   // Make a copy of the main event loop's helicity settings, as we might need
   // to some adjustments next.
@@ -220,7 +220,7 @@ void Generator::find_active_helicity_configurations()
 
       if (proc.n_active_helicities() < 1) {
         ERROR("All helicity configurations gave a vanishing amplitude during "
-              "optimisation for `" +
+              "optimization for `" +
               proc.current_uid() +
               "'. This indicates that this process is invalid.");
         std::exit(1);
@@ -252,7 +252,7 @@ void Generator::fill_random_numbers(Event_handle& _evt)
   // the CPU LHAPDF version
   if (Kokkos::device_id() != -1 && pdf_and_alpha_s.pdf_enabled()) {
     WARN_ONCE(
-        "Pulling random numbers for flavour process selection from "
+        "Pulling random numbers for flavor process selection from "
         "device due to missing device implementation. To avoid this, "
         "configure Pepper with an LHAPDF version featuring device support.");
     evt.pull_flav_proc_random_numbers_from_device();
@@ -356,11 +356,11 @@ void Generator::optimise_event_generation()
   Kokkos::Profiling::pushRegion(__func__);
 
   VERBOSE("");
-  STATUS("Optimise event sampling ...");
+  STATUS("Optimize event sampling ...");
 
   const int batch_size {evt.h.batch_size};
   if (batch_size < 1) {
-    ERROR("Optimisation can not be done with batch size < 1.");
+    ERROR("Optimization can not be done with batch size < 1.");
     std::exit(-1);
   }
 
@@ -492,7 +492,7 @@ void Generator::optimise_event_generation()
                                         std::abs(iter_res.mean()));
     if (convergence_checker.has_converged() && proc.training_has_saturated()) {
       if (Mpi::is_main_rank())
-        INFO(" -> Phase-space optimisation converged after ", n_iter + 1,
+        INFO(" -> Phase-space optimization converged after ", n_iter + 1,
              " iteration", n_iter > 0 ? "s" : "");
       break;
     }
@@ -520,11 +520,11 @@ void Generator::setup_and_optimise_event_unweighting()
   Kokkos::Profiling::pushRegion(__func__);
 
   VERBOSE("");
-  STATUS("Optimise event unweighting ...");
+  STATUS("Optimize event unweighting ...");
 
   const int batch_size {evt.h.batch_size};
   if (batch_size < 1) {
-    ERROR("Optimisation can not be done with batch size < 1.");
+    ERROR("Optimization can not be done with batch size < 1.");
     std::exit(-1);
   }
 
@@ -657,7 +657,7 @@ double Generator::rescaled_n_nonzero_min(double n_nonzero_min) const
   if (ps_settings.helicity_integrator_enabled &&
       hel_conf.settings().treatment == Helicity_treatment::sampled) {
     const int total_n_active_helicities {proc.total_n_active_helicities()};
-    VERBOSE("Rescale n_nonzero_min by total number of distinct flavour and "
+    VERBOSE("Rescale n_nonzero_min by total number of distinct flavor and "
             "helicity configurations (",
             total_n_active_helicities, "): ", n_nonzero_min, " -> ",
             n_nonzero_min * total_n_active_helicities);
@@ -665,7 +665,7 @@ double Generator::rescaled_n_nonzero_min(double n_nonzero_min) const
   }
   else {
     const int n_procs {proc.n_procs()};
-    VERBOSE("Rescale n_nonzero_min by number of distinct flavour configurations (",
+    VERBOSE("Rescale n_nonzero_min by number of distinct flavor configurations (",
             n_procs, "): ", n_nonzero_min, " -> ", n_nonzero_min * n_procs);
     n_nonzero_min *= n_procs;
   }

@@ -251,7 +251,7 @@ void Process::initialise_and_validate_phase_space_generators(Settings& s)
   // processes
   if (_n_procs > 1 && !ps_generator().allows_multiple_flavour_processes()) {
     ERROR("The phase-space generator `", s.phase_space.generator,
-          "' does not support multiple flavour processes.");
+          "' does not support multiple flavor processes.");
     std::exit(1);
   }
 
@@ -264,7 +264,7 @@ void Process::initialise_and_validate_phase_space_generators(Settings& s)
     fs::path evtgen_path {_paths.cache + "/event_generation"};
     if (fs::exists(evtgen_path)) {
       did_read_event_generation_cache = true;
-      VERBOSE("Will use cached event generation optimisation results ...");
+      VERBOSE("Will use cached event generation optimization results ...");
       try {
         std::ifstream file {evtgen_path.string()};
         file.exceptions(std::ifstream::failbit);
@@ -313,7 +313,7 @@ void Process::initialise_and_validate_phase_space_generators(Settings& s)
     if (!s.unweighting_disabled) {
       fs::path unweighting_path {_paths.cache + "/event_unweighting"};
       if (fs::exists(unweighting_path)) {
-        VERBOSE("Will use cached event unweighting optimisation results ...");
+        VERBOSE("Will use cached event unweighting optimization results ...");
         try {
           std::ifstream file {unweighting_path.string()};
           file.exceptions(std::ifstream::failbit);
@@ -353,8 +353,8 @@ void Process::initialise_and_validate_phase_space_generators(Settings& s)
   if (!can_be_optimised && !did_read_event_generation_cache) {
     WARN("The phase-space generator `", s.phase_space.generator,
          "' provides externally generated phase-space points, but no cached"
-         " optimisation results were found in \"", _paths.cache,
-         "\". The flavour-process and helicity selection weights therefore"
+         " optimization results were found in \"", _paths.cache,
+         "\". The flavor-process and helicity selection weights therefore"
          " differ from the run that produced these points, and so will the"
          " event weights. Re-run with the process cache of the original run"
          " in place to reproduce it.");
@@ -436,12 +436,12 @@ void Process::add_processes_from_file_spec(const Settings& s, std::string spec)
       // add new flavour process
       add_flavour_process(s, flav_proc_spec);
       current_flavour_process_index = flavour_process_index;
-      DEBUG("Adding flavour process ", proc_str);
+      DEBUG("Adding flavor process ", proc_str);
     }
     else {
       // add mapping
       procs.back().add_flavour_channel(flav_proc_spec);
-      DEBUG("-> Adding flavour channel ", proc_str);
+      DEBUG("-> Adding flavor channel ", proc_str);
     }
   }
   process_file.close();
@@ -461,7 +461,7 @@ void Process::add_flavour_process(const Settings& s,
   // because leptons are not remapped between flavour channels.
   if (perms.back().n_aux() != perms.front().n_aux())
     throw std::runtime_error(
-        "Inconsistent auxiliary photon current counts across flavour "
+        "Inconsistent auxiliary photon current counts across flavor "
         "channels.");
 }
 
@@ -869,7 +869,7 @@ void Process::enforce_minimum_selection_weight(double min)
     }
   }
   VERBOSE("Enforced minimum selection weight ", min, " for ", n_below,
-          " distinct flavour configurations, rescaled others by ",
+          " distinct flavor configurations, rescaled others by ",
           scale_factor);
 }
 

@@ -148,7 +148,7 @@ confirm_installation() {
             return 0
             ;;
         *)
-            echo "Installation cancelled."
+            echo "Installation canceled."
             exit 1
             ;;
     esac

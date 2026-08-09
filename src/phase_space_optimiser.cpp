@@ -22,6 +22,6 @@ Pepper::create_phase_space_optimiser(const Phase_space_settings& s, int n_dim)
   if (case_insensitive_equal(s.optimiser, "None"))
     return std::make_unique<Pepper::Dummy_optimiser>();
 
-  throw std::invalid_argument {"Phase-space optimiser " + s.optimiser +
+  throw std::invalid_argument {"Phase-space optimizer " + s.optimiser +
                                " could not be found"};
 }

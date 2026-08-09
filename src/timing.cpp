@@ -39,9 +39,9 @@ std::string to_string(Task t)
   case Task::Pepper:
     return "Total";
   case Task::Initialisation:
-    return "Initialisation";
+    return "Initialization";
   case Task::Optimisation:
-    return "Optimisation";
+    return "Optimization";
   case Task::Unweighting_setup:
     return "Unweighting setup";
   case Task::Event_generation:
@@ -103,7 +103,7 @@ std::string to_string(Task t)
   case Task::Pyper:
     return "Pyper";
   case Task::Pyper_initialisation:
-    return "Pyper initialisation";
+    return "Pyper initialization";
   case Task::Pyper_rng:
     return "Pyper random numbers insertion";
   }

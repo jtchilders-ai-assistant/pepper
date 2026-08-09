@@ -68,7 +68,7 @@ When using `h5dump` to display the input and output events,
 you will find that the random numbers that are read in are also written out,
 without modification,
 because any additional remapping has been suppressed by disabling VEGAS
-phase-space optimisation in the runcard.
+phase-space optimization in the runcard.
 The event weights, however, in the "NOMINAL" column of the event dataset,
 are not equal to the phase-space weights of the input events
 (which are all set to 1.0 by the example python script),

@@ -93,7 +93,7 @@ so our Kokkos architecture option is set to `Kokkos_ARCH_SKX`.
 See
 [Kokkos CPU architectures](https://kokkos.org/kokkos-core-wiki/get-started/configuration-guide.html#cpu-architectures)
 for a list of CPU architectures supported by Kokkos.
-This should usually only be required to achieve the best optimisation.
+This should usually only be required to achieve the best optimization.
 Therefore, if you do not find your CPU hardware on the list,
 you can safely remove the Kokkos architecture option from `KOKKOS_OPTIONS`.
 
@@ -219,7 +219,7 @@ see [the LHAPDF manual](https://www.lhapdf.org/install#install_paths).
 ### FORM
 
 For standard processes and jet multiplicities,
-colour factors are pre-installed by Pepper.
+color factors are pre-installed by Pepper.
 Beyond this, FORM is required to calculate them.
 Pepper will do this automatically, as long as FORM is found in the `PATH`.
 

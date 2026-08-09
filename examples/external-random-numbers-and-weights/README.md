@@ -36,7 +36,7 @@ h5diff -p 1e-12 -v random_numbers.hdf5 pepper_events.hdf5 /randomNumbers
 ```
 
 This compares the random numbers stored in the input and the output files.
-Since we disable further remapping using the `optimiser = None` setting
+Since we disable further remapping using the `optimizer = None` setting
 in the runcard, they must be identical.
 Therefore, the `h5diff` command should report no differences
 and return successfully with a return code equal to 0,
