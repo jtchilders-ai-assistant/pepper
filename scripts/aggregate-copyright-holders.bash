@@ -36,6 +36,39 @@ ignore=(
 
 ignore_pattern=$(IFS='|'; echo "${ignore[*]}")
 
+# Files whose history must not be traced back beyond the commit that created
+# them. We use `git log --follow` below, which does not only follow renames,
+# but also copies: it turns on find_copies_harder internally, and no
+# command-line option switches that off again. That is what we want for the
+# many files here that were split off another one (e.g. src/settings_reader.cpp
+# out of src/settings.cpp), because the authors of the extracted code are
+# copyright holders of both files. It is not what we want for files that were
+# started off a copy but have since been rewritten, where it would credit
+# authors who never touched a line of the file in question. Those are listed
+# here, and are (like the ignore list above) matched as regular expressions.
+history_starts_at_creation=(
+    # copied from src/t_channel_kernel.h and then rewritten
+    "^src/eemumu_channel_kernel\.h$"
+)
+
+history_starts_at_creation_pattern=$(IFS='|'; echo "${history_starts_at_creation[*]}")
+
+# Print "name,email,year" for each commit that touched the file given as $1.
+authors_of() {
+    local stop_at_copy=0
+    if [[ $1 =~ $history_starts_at_creation_pattern ]] ; then
+        stop_at_copy=1
+    fi
+    # --name-status tells us how the file entered the history, so that we can
+    # cut the log off at a copy. Its lines start with a status letter followed
+    # by a tab, hence the "A:" prefix marks the lines coming from --format.
+    git log --follow --name-status --format="A:%aN,%aE,%ad" --date=format:%Y -- "$1" \
+        | awk -v stop_at_copy="$stop_at_copy" '
+            /^A:/ { print substr($0, 3); next }
+            stop_at_copy && substr($0, 1, 1) == "C" { exit }
+        '
+}
+
 git ls-files | grep -vE "($ignore_pattern)" | while read -r file; do
     # ignore symbolic links
     if [ -L "$file" ]; then
@@ -65,7 +98,7 @@ git ls-files | grep -vE "($ignore_pattern)" | while read -r file; do
         else
             command+=(--copyright "$year $author")
         fi
-    done <<< "$(git log --follow --format="%aN,%aE,%ad" --date=format:%Y -- "$file" | sort | awk -F, '!seen[$1]++')"
+    done <<< "$(authors_of "$file" | sort | awk -F, '!seen[$1]++')"
     command+=("$file")
     "${command[@]}"
 done
