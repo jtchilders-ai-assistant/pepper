@@ -31,7 +31,7 @@ as suggested in [Common Changelog](https://common-changelog.org).
   ([d15b95fc](https://gitlab.com/spice-mc/pepper/-/commit/d15b95fcd545a6453dbee36b64ee330beba48912),
   [!308](https://gitlab.com/spice-mc/pepper/-/merge_requests/308))
 
-- Add live per-batch progress output during phase-space optimisation steps
+- Add live per-batch progress output during phase-space optimization steps
   ([a81c2df8](https://gitlab.com/spice-mc/pepper/-/commit/a81c2df8bc0262ee22c23ff62ae1a85dd45188e4),
   [!306](https://gitlab.com/spice-mc/pepper/-/merge_requests/306))
 
@@ -57,7 +57,7 @@ as suggested in [Common Changelog](https://common-changelog.org).
   ([0b5459f8](https://gitlab.com/spice-mc/pepper/-/commit/0b5459f8136a6630f28579c4fb21844f6cf6922d),
   [!308](https://gitlab.com/spice-mc/pepper/-/merge_requests/308))
 
-- Read cache also for non-optimisable PS generators
+- Read cache also for non-optimizable PS generators
   ([4eed03a5](https://gitlab.com/spice-mc/pepper/-/commit/4eed03a5aa4a29a59fcf1a31329b0cf56afb7716),
   [!308](https://gitlab.com/spice-mc/pepper/-/merge_requests/308))
 
@@ -173,7 +173,7 @@ as suggested in [Common Changelog](https://common-changelog.org).
   [!293](https://gitlab.com/spice-mc/pepper/-/merge_requests/293))
 
 - Add `init_only` option,
-  and write out resolved runcard immediately after initialisation is done
+  and write out resolved runcard immediately after initialization is done
   ([!293](https://gitlab.com/spice-mc/pepper/-/merge_requests/293))
 
 - Print additional information
@@ -182,7 +182,7 @@ as suggested in [Common Changelog](https://common-changelog.org).
   - Information on the strong coupling
   - The Scale-setter choice
   - A "Set particle data" header line
-    to contextualise the following output on individual settings
+    to contextualize the following output on individual settings
   - Add verbose output for the lepton-pair mass window
     ([cc372a0c](https://gitlab.com/spice-mc/pepper/-/commit/cc372a0c193e04571d0868a92db323323b44f132),
     [!291](https://gitlab.com/spice-mc/pepper/-/merge_requests/291))
@@ -223,7 +223,7 @@ as suggested in [Common Changelog](https://common-changelog.org).
   ([4cc35494](https://gitlab.com/spice-mc/pepper/-/commit/4cc35494ca86136990a18a7d5388632b771893f0),
   [!291](https://gitlab.com/spice-mc/pepper/-/merge_requests/291))
 
-- Allow to initialise the API with `argc = 0`
+- Allow to initialize the API with `argc = 0`
   ([ed3b9605](https://gitlab.com/spice-mc/pepper/-/commit/ed3b960512dfe41534e95b1a0eae33d30cfc6f46),
   [!291](https://gitlab.com/spice-mc/pepper/-/merge_requests/291))
 
@@ -291,7 +291,7 @@ as suggested in [Common Changelog](https://common-changelog.org).
   by free unscoped function with the same name
   ([785597a5](https://gitlab.com/spice-mc/pepper/-/commit/785597a5d29a3b7cad73be1bb892d95bab3bd962))
 
-- Fix crash when initialising Pepper as a library
+- Fix crash when initializing Pepper as a library
   without passing command line arguments
   ([745e4814](https://gitlab.com/spice-mc/pepper/-/commit/745e4814cc4fb28a153f9c64f1218a88a294aad0))
 
@@ -829,14 +829,14 @@ as suggested in [Common Changelog](https://common-changelog.org).
 
 ### Changed
 
-- Add beam centre-of-mass energy to output
+- Add beam center-of-mass energy to output
   ([d9d2edea](https://gitlab.com/spice-mc/pepper/-/commit/d9d2edeaf089a73ec41e391d7615618a349cc8e4),
   [!223](https://gitlab.com/spice-mc/pepper/-/merge_requests/223))
 
 
 ## [1.6.0] - 2025-08-15
 
-_As of this release, there will be no more synchronised “kokkos” and “native”
+_As of this release, there will be no more synchronized “kokkos” and “native”
 variants. Instead, the releases will only be based on the “kokkos” variant.
 As this is now the only variant, the “kokkos” label will no longer be used
 as part of the release name. There might be further bugfixes of the “native”
@@ -869,7 +869,7 @@ variant in the future, but they will be tracked separately._
 
 ### Fixed
 
-- Add missing MPI synchronisation of external Chili settings.
+- Add missing MPI synchronization of external Chili settings.
   ([5202885e](https://gitlab.com/spice-mc/pepper/-/commit/5202885e52fbc16f1535747a6424ff2bd25e75bb))
 - Fix double-width emoji printing in some terminals
   by printing it at the end of the output line.
@@ -886,7 +886,7 @@ variant in the future, but they will be tracked separately._
 
 - Removed `[phase_space.vegas].disabled` setting,
   use the new `[phase_space].optimiser = none` setting instead
-  to disable the default optimisation by Vegas.
+  to disable the default optimization by Vegas.
   ([!137](https://gitlab.com/spice-mc/pepper/-/merge_requests/137))
 - Move examples for using the single-event C++ bindings
   to examples/using-serial-cpu-only-cpp-bindings.
@@ -956,7 +956,7 @@ variant in the future, but they will be tracked separately._
 
 - The default value of `n_batches` is changed from `1` to `0`.
   ([!180](https://gitlab.com/spice-mc/pepper/-/merge_requests/180))
-- Remove misleading Q-value warnings during optimisation.
+- Remove misleading Q-value warnings during optimization.
   ([!203](https://gitlab.com/spice-mc/pepper/-/merge_requests/203))
 - Improve output for parallel configuration
   and for the final MPI-reduced result.
@@ -1002,7 +1002,7 @@ variant in the future, but they will be tracked separately._
 - Fix weight maxima read-in ordering bug for processes
   with more than one subprocess
   ([5745f4d3](https://gitlab.com/spice-mc/pepper/-/commit/5745f4d3f92ce591bd20b88b0db1c007baf346a3))
-- Fix process file vs. flavour spec heuristics
+- Fix process file vs. flavor spec heuristics
   ([!171](https://gitlab.com/spice-mc/pepper/-/merge_requests/171))
 - Update process setting documentation in defaults.ini example
   ([069c91c7](https://gitlab.com/spice-mc/pepper/-/commit/069c91c70b4fe19555ab69be1a5824e5fa19d936))
@@ -1022,10 +1022,10 @@ variant in the future, but they will be tracked separately._
   keys are now called "properties". Previously the attribute container for the
   dataset "events" was also called "events".
   ([!173](https://gitlab.com/spice-mc/pepper/-/merge_requests/173))
-- Enforce a minimum selection weight for distinct flavour processes
-  during the event unweighting optimisation. This makes sure
+- Enforce a minimum selection weight for distinct flavor processes
+  during the event unweighting optimization. This makes sure
   that less additional iterations are needed to find results
-  for all distint flavour processes.
+  for all distint flavor processes.
   ([!188](https://gitlab.com/spice-mc/pepper/-/merge_requests/188))
 - Change VEGAS dampening factor ("alpha") default from 1.0 to 0.8
   to improve its numerical stability
@@ -1042,7 +1042,7 @@ variant in the future, but they will be tracked separately._
   n_nonzero_min = 50000
   n_nonzero_min_growth_factor = 1
   ```
-  Before, a growth factor was used during optimisation,
+  Before, a growth factor was used during optimization,
   but the benefit was not clear.
   ([!188](https://gitlab.com/spice-mc/pepper/-/merge_requests/188))
 - Show unbiased cross section in output when using phase-space biasing
@@ -1080,7 +1080,7 @@ variant in the future, but they will be tracked separately._
 - Add --settings command line argument, which allows to provide
   any runcard setting also as a command line option
   [88b3d2705](https://gitlab.com/spice-mc/pepper/-/commit/88b3d2705f81cb0a233500e92d48a7efeea18c1e))
-- Add finalise-run output with citation reminder
+- Add finalize-run output with citation reminder
   [dca96129](https://gitlab.com/spice-mc/pepper/-/commit/dca9612957c84f361ced2bd19d93c9fd069a4a40))
 - Add unit-test coverage reporting to the build system and the CI
   ([!156](https://gitlab.com/spice-mc/pepper/-/merge_requests/156))
@@ -1108,8 +1108,8 @@ variant in the future, but they will be tracked separately._
 - Fix compiler warnings
   ([6220ebb14](https://gitlab.com/spice-mc/pepper/-/commit/6220ebb1431248cde5f90a5249357e0c4b672ad3),
   [35b0b5a7d](https://gitlab.com/spice-mc/pepper/-/commit/35b0b5a7ddd6e60884ce9b41e62457bfd6a2b53e))
-- Fix crash when phase-space optimisation is skipped,
-  but unweighting optimisation is enabled
+- Fix crash when phase-space optimization is skipped,
+  but unweighting optimization is enabled
   [!154](https://gitlab.com/spice-mc/pepper/-/merge_requests/154))
 - Fix runcard argument help output
   ([856187eb8](https://gitlab.com/spice-mc/pepper/-/commit/856187eb8a5a1cca669a9e410203cefbfc0a4769),
@@ -1162,7 +1162,7 @@ variant in the future, but they will be tracked separately._
 - Add new `[phase_space.vegas]` runcard section,
   which contains the two new settings `disabled`
   (to disable VEGAS, default = False)
-  and `alpha` (to change the damping factor of the optimisation algorithm,
+  and `alpha` (to change the damping factor of the optimization algorithm,
   default = 1.0). A smaller `alpha` might give better results
   for more complicated phase-space integrations (i.e. for a large number
   of final-state jets). (!146)
@@ -1171,13 +1171,13 @@ variant in the future, but they will be tracked separately._
   (when sampling), as well as the phase-space weights. (!146)
 - Add example for using the new HDF5-based event reader.
   It also illustrates using the new random number output. (!146)
-- Add VEGAS-like statistical analysis of the phase-space optimisation. (!146)
+- Add VEGAS-like statistical analysis of the phase-space optimization. (!146)
 - Add manual guide about reading events. (!146)
 - HDF5 event writing can now be configured to include
   also the events with a zero weight. (!146)
 - Allow to skip phase-space (including helicity sampling)
-  optimisation completely by setting `[phase_space.optimisation].n_iter`
-  to `0`. A cached optimisation will still be used if available. (!146)
+  optimization completely by setting `[phase_space.optimisation].n_iter`
+  to `0`. A cached optimization will still be used if available. (!146)
 
 ### Fixed
 
@@ -1219,7 +1219,7 @@ variant in the future, but they will be tracked separately._
 
 ### Performance
 
-- Only generate and read in colour factor files on the main MPI node. The
+- Only generate and read in color factor files on the main MPI node. The
   results are then broadcasted to the other nodes. This should reduce filesystem
   I/O on large HPC systems.
 - Improve performance when using host-only PDF. (!146)
@@ -1255,7 +1255,7 @@ We prefix items in the added/fixed/changed lists below with "[main]" or
   only supported by the `Chili(basic)` phase-space generator.
 - Add basic support to use Pepper as a library, with API to calculate matrix
   elements. So far this is a working proof-of-principle, but is not yet
-  optimised for speed etc. Later releases will expand on this, e.g. to allow
+  optimized for speed etc. Later releases will expand on this, e.g. to allow
   using Pepper for on-device training of neural networks etc.
 - An HDF5 phase space file reader has been added, this can be enabled by
   specifying the `points_file` option in the `[phase_space]` settings.
@@ -1274,8 +1274,8 @@ We prefix items in the added/fixed/changed lists below with "[main]" or
 
 - The detection of the LHAPDF package has been improved.
 - Compilations and runtime issues when LHAPDF was not found have been fixed.
-- Tests can now be run without recalculating colour factors when Pepper
-  has not been installed; this is achieved by falling back to the colour factor
+- Tests can now be run without recalculating color factors when Pepper
+  has not been installed; this is achieved by falling back to the color factor
   data files in the build directory if they have not been installed yet.
 - Fix parsing of process strings that are not purely made of jets.
 - Fix compilation error when using CUDA and external Chili in the native
@@ -1320,7 +1320,7 @@ and parallel execution on CUDA devices using native CUDA bindings.
 
 - Remove accidental writeout of a `vegas.txt` file into the working directory
 - Fix typos in manpage and command line help output
-- Add missing colour factors in the downloaded process data
+- Add missing color factors in the downloaded process data
 
 ### Changed
 
@@ -1366,16 +1366,16 @@ and parallel execution on CUDA devices using native CUDA bindings.
 - Properly sync VEGAS grids for t-channel integrator "Chili(mild)" across MPI
   ranks
 - On-device performance when using the t-channel integrator "Chili(mild)" (#17)
-- Colour factor generation via FORM when using MPI (#13)
+- Color factor generation via FORM when using MPI (#13)
 - Bug when CuPDF.h is found while CUDA itself is not found
-- Bug in colour factor generation for `g g -> t tb g g g g g` (!94)
+- Bug in color factor generation for `g g -> t tb g g g g g` (!94)
 - Wrong HDF5 database size calculation
-- Flavour selection when some partonic fluxes are zero (#23)
+- Flavor selection when some partonic fluxes are zero (#23)
 - Scale writeout when generating events on device
 - Compilation with Thrust v2.0.1 (#26)
 - Race condition in on-device production of Drell-Yan events (#24)
 - Fix helicity survey dependence on the phase space point (3929facc7)
-- Integer overflow for optimisation/integration phases with large nonzero event
+- Integer overflow for optimization/integration phases with large nonzero event
   numbers (approx. > 2 billion)
 - Distribution of no. of trials over the nonzero events that are written out
   (this is now done statistically) (#32)
@@ -1389,7 +1389,7 @@ and parallel execution on CUDA devices using native CUDA bindings.
 
 - The short-form command line options -c|-C are not longer associated with the
   long-form --color|--no-color flags.
-- Synchronise particle properties with the used PDF set
+- Synchronize particle properties with the used PDF set
 - Event generation output is now updated instead of appended (if colored output
   is enabled) (#29)
 
@@ -1403,7 +1403,7 @@ and parallel execution on CUDA devices using native CUDA bindings.
 
 This is the first version which is fully usable to generate complete
 input for Sherpa and Pythia. It should therefore be close to a public
-release now, barring of course some optimisation improvements and
+release now, barring of course some optimization improvements and
 bugfixes that might become necessary towards working to the release.
 
 ### Added
@@ -1414,8 +1414,8 @@ bugfixes that might become necessary towards working to the release.
 - Full PDF and beam information in HepMC3 output
 - Cross section information in HDF5 output (in the "/generatedResult" field)
 - LHEF event output
-- Leading colour configuration information in event output
-- VEGAS-optimised t-channel (plus one s-channel) integrator "Chili(mild)" with
+- Leading color configuration information in event output
+- VEGAS-optimized t-channel (plus one s-channel) integrator "Chili(mild)" with
   CUDA support
 - Support for CUDA LHAPDF
 - Environment variable PEPPER_DEVICE_ID for setting the CUDA device used
@@ -1429,7 +1429,7 @@ bugfixes that might become necessary towards working to the release.
 
 - Do MPI sum before updating helicity selection weights
 - Enable Chili max eta cuts for jets
-- Only stop optimisation/integration when all processes have been sampled at
+- Only stop optimization/integration when all processes have been sampled at
   least once
 - Fix read-in of selection weights
 - Fix too low output precision of cached results
@@ -1438,7 +1438,7 @@ bugfixes that might become necessary towards working to the release.
 - Fix non positive definite standard deviation (and hence selection weights)
 - Use correct scale information in HDF5 output
 - Improve heuristics to set beams in HDF5 output
-- Increase FORM max. term number to fix colour factor generation bug
+- Increase FORM max. term number to fix color factor generation bug
 - Fix moving FORM-generated files to a across filesystem
 - Fix crash in HDF5 output for weighted events
 - Fill dummy cross sections for auxiliary weights to suppress new HepMC3
@@ -1449,12 +1449,12 @@ bugfixes that might become necessary towards working to the release.
 - Fix crash in HDF5 output when all events are zero
 - Correct reported LHEH5 version string from 2.0.0 to 2.0.1
 - Fix GPU device selection for MPI use
-- Fix accidental correlation in the random flavour channel selection
+- Fix accidental correlation in the random flavor channel selection
 - Fill correct scales and couplings in various output formats
 
 ### Changed
 
-- Scale min. number of nonzero events per optimisation/integration step with
+- Scale min. number of nonzero events per optimization/integration step with
   the number of helicity configuration and divide by the number of MPI ranks
   for easier usage
 - Make CMake configuration output a bit more verbose
@@ -1470,7 +1470,7 @@ bugfixes that might become necessary towards working to the release.
 - Evaluate Z/photon currents simultaneously
 - Improve performance of the momentum storage handling in the Chili interface
 - Use minimal storage for matrix elements
-- Cache the non-zero helicity configuration, which speeds up initialisation of
+- Cache the non-zero helicity configuration, which speeds up initialization of
   subsequent runs in particular on the device
 
 
@@ -1481,7 +1481,7 @@ allow us to generate practically useful results now.
 
 Important bugfixes include the calculation of phi (which affected the
 application of cuts and thus physics results), fixing the unweighting
-for processes with more than process flavour group, and properly
+for processes with more than process flavor group, and properly
 enabling the cache of Chili results (which also includes a fix on the
 Chili side).
 
@@ -1489,7 +1489,7 @@ Chili side).
 ## [0.0.1] - 2023-03-11
 
 This is the first version capable of generating physical (parton-level)
-LHC events, with the last building block being the proper symmetrisation
+LHC events, with the last building block being the proper symmetrization
 of the initial state.
 
 
