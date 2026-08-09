@@ -62,7 +62,7 @@ as suggested in [Common Changelog](https://common-changelog.org).
   [!308](https://gitlab.com/spice-mc/pepper/-/merge_requests/308))
 
 - Include original process ID in color factor reading log message
-  ([731931bf3ce4514d49638da52dedd7b2cca28f57](https://gitlab.com/spice-mc/pepper/-/commit/731931bf3ce4514d49638da52dedd7b2cca28f57),
+  ([731931bf](https://gitlab.com/spice-mc/pepper/-/commit/731931bf3ce4514d49638da52dedd7b2cca28f57),
   [!297](https://gitlab.com/spice-mc/pepper/-/merge_requests/297))
 
 ### Performance
@@ -73,54 +73,71 @@ as suggested in [Common Changelog](https://common-changelog.org).
 
 - Share color factor files between flavor-relabeled processes
   ([f0fab251](https://gitlab.com/spice-mc/pepper/-/commit/f0fab251e891db1e63ae548be9f1f8109ac57d78),
-  [spice-mc/pepper!297](https://gitlab.com/spice-mc/pepper/-/merge_requests/297))
+  [!297](https://gitlab.com/spice-mc/pepper/-/merge_requests/297))
 
 
 ## [1.12.3] (2026-08-08)
 
 ### Fixed
 
-- Fix/complete phase-space section of the defaults runcard ([b0cbd8bb](https://gitlab.com/spice-mc/pepper/-/commit/b0cbd8bb95de437bba1795fe83fbac1801bcbccf))
+- Fix/complete phase-space section of the defaults runcard
+  ([b0cbd8bb](https://gitlab.com/spice-mc/pepper/-/commit/b0cbd8bb95de437bba1795fe83fbac1801bcbccf))
 
-- Guard event reader against missing `numRandomNumbers` field in the process information ([c4d97705](https://gitlab.com/spice-mc/pepper/-/commit/c4d9770505547593f5d49e35aa57b707a67410df))
+- Guard event reader against missing `numRandomNumbers` field
+  in the process information
+  ([c4d97705](https://gitlab.com/spice-mc/pepper/-/commit/c4d9770505547593f5d49e35aa57b707a67410df))
 
-- Do not (again) shuffle the z direction of externally provided momenta ([8fe0f0d5](https://gitlab.com/spice-mc/pepper/-/commit/8fe0f0d5a2faaf4747b13e804faf48a7c97ede00))
+- Do not (again) shuffle the z direction of externally provided momenta
+  ([8fe0f0d5](https://gitlab.com/spice-mc/pepper/-/commit/8fe0f0d5a2faaf4747b13e804faf48a7c97ede00))
 
-- Set momentum fractions when reading phase-space points ([8f390994](https://gitlab.com/spice-mc/pepper/-/commit/8f390994ffaf09f0aa2811f5d33649348f0f701f))
+- Set momentum fractions when reading phase-space points
+  ([8f390994](https://gitlab.com/spice-mc/pepper/-/commit/8f390994ffaf09f0aa2811f5d33649348f0f701f))
 
-- Fix out-of-bounds column access in phase-space reader ([0a9d2602](https://gitlab.com/spice-mc/pepper/-/commit/0a9d2602991e08b586f4ba349ee367810c0b7696))
+- Fix out-of-bounds column access in phase-space reader
+  ([0a9d2602](https://gitlab.com/spice-mc/pepper/-/commit/0a9d2602991e08b586f4ba349ee367810c0b7696))
 
-- Fix compilation of the host-only RNG path ([c3040bb2](https://gitlab.com/spice-mc/pepper/-/commit/c3040bb2b865089c7a1d922974adea0273f4d798))
+- Fix compilation of the host-only RNG path
+  ([c3040bb2](https://gitlab.com/spice-mc/pepper/-/commit/c3040bb2b865089c7a1d922974adea0273f4d798))
 
 
 ## [1.12.2] - 2026-07-25
 
 ### Fixed
 
-- Fix --fixed-helicities CLI flag writing to the wrong section ([749646db](https://gitlab.com/spice-mc/pepper/-/commit/749646db86f791c727c72f68f572444fdae9dc1f))
+- Fix --fixed-helicities CLI flag writing to the wrong section
+  ([749646db](https://gitlab.com/spice-mc/pepper/-/commit/749646db86f791c727c72f68f572444fdae9dc1f))
 
-- Fix process string parsing for long inputs ([90345bfd](https://gitlab.com/spice-mc/pepper/-/commit/90345bfd1fbaf7eb6aec75606a703c1742ddbc75))
+- Fix process string parsing for long inputs
+  ([90345bfd](https://gitlab.com/spice-mc/pepper/-/commit/90345bfd1fbaf7eb6aec75606a703c1742ddbc75))
 
-- Fix falsy path and helicity values failing to parse ([0f5c8992](https://gitlab.com/spice-mc/pepper/-/commit/0f5c8992ead1af133f9eafb143a8c21bcc0fe841))
+- Fix falsy path and helicity values failing to parse
+  ([0f5c8992](https://gitlab.com/spice-mc/pepper/-/commit/0f5c8992ead1af133f9eafb143a8c21bcc0fe841))
 
-- Fix parsing `no*` as "no diagnostics" ([1e61f2ba](https://gitlab.com/spice-mc/pepper/-/commit/1e61f2ba2f814a3a88a84642a3b195f33904016d))
+- Fix parsing `no*` as "no diagnostics"
+  ([1e61f2ba](https://gitlab.com/spice-mc/pepper/-/commit/1e61f2ba2f814a3a88a84642a3b195f33904016d))
 
 
 ## [1.12.1] - 2026-07-19
 
 ### Added
 
-- Add LHEF keyword column to LHEH5 format documentation [!300](https://gitlab.com/spice-mc/pepper/-/merge_requests/300))
+- Add LHEF keyword column to LHEH5 format documentation
+  [!300](https://gitlab.com/spice-mc/pepper/-/merge_requests/300))
 
 ### Fixed
 
-- Fix LHE status codes of incoming particles in HDF5 output ([5939a4d1992123a8c995b381bbf1b572c9180bf8](https://gitlab.com/spice-mc/pepper/-/commit/5939a4d1992123a8c995b381bbf1b572c9180bf8), [!300](https://gitlab.com/spice-mc/pepper/-/merge_requests/300))
+- Fix LHE status codes of incoming particles in HDF5 output
+  ([5939a4d1](https://gitlab.com/spice-mc/pepper/-/commit/5939a4d1992123a8c995b381bbf1b572c9180bf8),
+  [!300](https://gitlab.com/spice-mc/pepper/-/merge_requests/300))
 
-- Drop native flag from CI builds to fix occasional SIGILL ([d0c346b702e2b4f4e24f573c20965cbc59aa631a](https://gitlab.com/spice-mc/pepper/-/commit/d0c346b702e2b4f4e24f573c20965cbc59aa631a), [!300](https://gitlab.com/spice-mc/pepper/-/merge_requests/300))
+- Drop native flag from CI builds to fix occasional SIGILL
+  ([d0c346b7](https://gitlab.com/spice-mc/pepper/-/commit/d0c346b702e2b4f4e24f573c20965cbc59aa631a),
+  [!300](https://gitlab.com/spice-mc/pepper/-/merge_requests/300))
 
 ### Performance
 
-- Update process selection weights after each optimization iteration ([!301](https://gitlab.com/spice-mc/pepper/-/merge_requests/301))
+- Update process selection weights after each optimization iteration
+  ([!301](https://gitlab.com/spice-mc/pepper/-/merge_requests/301))
 
 
 ## [1.12.0] - 2026-07-06
