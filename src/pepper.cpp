@@ -87,13 +87,13 @@ struct Pepper::Initialization_settings::Impl {
 struct Pepper::Process::Impl {
   Impl(const Settings& s) : settings {s}, idx {last_process_idx.fetch_add(1)}
   {
-    STATUS("Initialise process ...");
+    STATUS("Initialize process ...");
     if (s.process_specs.size() == 1) {
       INFO("Process: \"", s.process_specs[0], "\" at √s = ", s.e_cms, " GeV");
     }
     else {
       INFO("Processes: ", s.process_specs);
-      INFO("Centre-of-mass energy: √s = ", s.e_cms, " GeV");
+      INFO("Center-of-mass energy: √s = ", s.e_cms, " GeV");
     }
     settings.seed_offset += idx * std::max(Mpi::n_ranks(), 1);
     if (Mpi::n_ranks() > 1)

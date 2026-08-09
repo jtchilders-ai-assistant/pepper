@@ -126,7 +126,7 @@ void Vegas::optimise()
     // If there are not enough points in the grids, we
     // wait with the training for another round
     if(total_hits < 200) {
-      WARN("Skipping Vegas optimisation: too few points");
+      WARN("Skipping Vegas optimization: too few points");
     }
     else {
       for (int j=0;j<m_dim;++j) {

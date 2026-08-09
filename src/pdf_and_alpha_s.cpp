@@ -53,7 +53,7 @@ void validate_and_sync_particle_properties_with_pdf_info(const Settings& s)
     const int n_flav {pdfinfo.get_entry_as<int>("NumFlavors")};
     if (n_flav != 5) {
       ERROR("The selected PDF set ", s.pdfset, " has ", n_flav,
-            " quark flavours, but Pepper only supports 5.");
+            " quark flavors, but Pepper only supports 5.");
       std::exit(1);
     }
   }

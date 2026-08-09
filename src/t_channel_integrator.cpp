@@ -106,7 +106,7 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
     if (!(is_os_sf_pair(2, 3) && is_os_sf_pair(4, 5)))
       throw std::invalid_argument {
           "The di-boson (ZZ -> 4 lepton) phase-space channel requires each Z to "
-          "decay to an adjacent opposite-sign same-flavour lepton pair at "
+          "decay to an adjacent opposite-sign same-flavor lepton pair at "
           "outgoing positions (2,3) and (4,5), e.g. `-> e+ e- mu+ mu-` or "
           "`-> e+ e- e+ e-`. Please reorder the final state accordingly."};
     resonance = Z;

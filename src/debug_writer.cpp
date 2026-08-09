@@ -130,7 +130,7 @@ void Debug_writer::write_n(const Event_handle& evt, int n,
 
     if (leading_colour_flow_output_enabled) {
       fill_leading_colour_information(evt, i, proc, colours, anticolours);
-      out << "Leading colour assignments:\n";
+      out << "Leading color assignments:\n";
       for (int p {0}; p < evt.h.n_ptcl; ++p) {
         out << p << ' ' << colours[p] << ", " << anticolours[p] << '\n';
       }

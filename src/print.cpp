@@ -63,7 +63,7 @@ Colourfulness Msg::to_colourfulness(const std::string& s)
     return Colourfulness::always;
   default:
     throw std::invalid_argument {"`" + s +
-                                 "' can not be translated to a colourfulness."};
+                                 "' can not be translated to a colorfulness."};
   }
 }
 std::string Msg::to_string(Colourfulness c)

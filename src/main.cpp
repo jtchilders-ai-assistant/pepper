@@ -105,7 +105,7 @@ int run_pepper(int argc, char* argv[])
   Timing::finalise(timer.elapsed());
 
   VERBOSE("");
-  STATUS("Finalise run ...");
+  STATUS("Finalize run ...");
   if (Mpi::is_main_rank()) {
     Citations::register_citation("Pepper v" PROJECT_VERSION,
                                  PEPPER_INSPIRE_TEXKEY);
@@ -131,13 +131,13 @@ int run_pepper(int argc, char* argv[])
 
 void run_generator(Settings& s, Settings_reader& settings_reader)
 {
-  STATUS("Initialise processes and event generation ...");
+  STATUS("Initialize processes and event generation ...");
   if (s.process_specs.size() == 1) {
     INFO("Process: \"", s.process_specs[0], "\" at √s = ", s.e_cms, " GeV");
   }
   else {
     INFO("Processes: ", s.process_specs);
-    INFO("Centre-of-mass energy: √s = ", s.e_cms, " GeV");
+    INFO("Center-of-mass energy: √s = ", s.e_cms, " GeV");
   }
   if (Mpi::n_ranks() > 1)
     INFO("Seed offsets: ", s.seed_offset, "...",
@@ -169,7 +169,7 @@ void run_generator(Settings& s, Settings_reader& settings_reader)
     settings_reader.write_resolved_settings();
 
   if (s.init_only) {
-    INFO("`main.init_only` is set, skipping optimisation and event generation.");
+    INFO("`main.init_only` is set, skipping optimization and event generation.");
     return;
   }
 

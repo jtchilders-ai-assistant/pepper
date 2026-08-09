@@ -238,7 +238,7 @@ void Event_reader::validate_proc(const Process& proc) const
 {
   if (proc.n_procs() != 1) {
     ERROR("Event input files can currently only be used for"
-          " single flavour processes, but the number of flavour processes"
+          " single flavor processes, but the number of flavor processes"
           " is ", proc.n_procs(), ".");
     std::exit(1);
   }

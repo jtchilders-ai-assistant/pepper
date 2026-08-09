@@ -77,7 +77,7 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
       // There is not colour factor file yet, and dummy factors are not allowed,
       // thus we will need to generate the file in the following.
 
-      static const std::array<std::string, 2> label {"colour", "leading colour"};
+      static const std::array<std::string, 2> label {"color", "leading color"};
       VERBOSE(" -> Not found. Generating " + label[i] + " matrix file for " +
               flav_proc.uid() + " using FORM ...");
 

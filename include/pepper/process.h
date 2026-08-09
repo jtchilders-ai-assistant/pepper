@@ -62,7 +62,7 @@ public:
    *
    *  When set, the user asked Pepper to complete process setup (matrix
    *  elements, helicity configurations, resolved-runcard writeout), but to not
-   *  perform any optimisation or event generation. Host applications should
+   *  perform any optimization or event generation. Host applications should
    *  check this flag after constructing all desired Processes and bail out
    *  themselves before driving any event-producing calls.
    */
@@ -90,7 +90,7 @@ public:
   /** \brief Calculate the matrix element squared for a set of external momenta.
    *
    *  The result is usually summed over colors and helicities,
-   *  but this behaviour might be customized by user settings.
+   *  but this behavior might be customized by user settings.
    *  The first two momenta are considered to be incoming,
    *  while all other momenta are considered to be outgoing.
    *  The ordering corresponds to the process specification passed
@@ -118,7 +118,7 @@ public:
    *  duration of the call. Successive calls produce fresh events: the
    *  underlying RNG state is preserved between invocations.
    *
-   *  Optimisation phases (event-generation and unweighting) are performed
+   *  Optimization phases (event-generation and unweighting) are performed
    *  lazily on first use. Requires Pepper to be built with HDF5 support;
    *  otherwise throws std::runtime_error.
    *

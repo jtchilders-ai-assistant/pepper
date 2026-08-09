@@ -90,7 +90,7 @@ namespace LHEH5 {
       }
     }
 
-    /// @brief Initialise file
+    /// @brief Initialize file
     void initialize(const size_t max_particles, const size_t nevts) {
       size_t cachelen = std::min(1000000ul,nevts);
       m_pmax = max_particles;
