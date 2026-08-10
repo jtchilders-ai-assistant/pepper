@@ -231,6 +231,13 @@ void Hdf5_writer::write_header(const Process& proc,
   init_data_set.write(init_data, transfer_props);
   init_data_set.createAttribute("properties", LHEH5::hdf5_file_keys());
 
+  // add additional generator attributes to init data
+  init_data_set.createAttribute("generatorName", std::string {PROJECT_NAME});
+  init_data_set.createAttribute("generatorVersion",
+                                std::string {PROJECT_VERSION});
+  init_data_set.createAttribute("phasespaceGenerator",
+                                proc.ps_generator().name());
+
   // write process data and find n_ptcl_max
   const std::vector<std::string>& proc_data_keys = LHEH5::hdf5_process_keys(true);
 #if SHERPA_READIN_COMPAT_MODE

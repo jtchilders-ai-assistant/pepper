@@ -19,6 +19,7 @@ class Massless_rambo : public Phase_space_generator {
 
 public:
   Massless_rambo(const Flavour_process&, double e_cms);
+  std::string name() const override { return "Massless Rambo"; }
   void fill_p_and_do_first_ps_w_update(Event_handle&) const override;
   void do_second_ps_w_update(Event_handle&) const override;
   int n_random_numbers() const override { return 4 * (_n_ptcl - 2); }
@@ -52,6 +53,8 @@ class Rambo : public Phase_space_generator {
 
 public:
   Rambo(const Flavour_process&, double e_cms);
+
+  std::string name() const override { return "Rambo"; }
 
   void fill_p_and_do_first_ps_w_update(Event_handle&) const override;
   void do_second_ps_w_update(Event_handle&) const override;

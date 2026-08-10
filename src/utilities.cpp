@@ -43,6 +43,13 @@ bool case_insensitive_begins_with(const string& str, const string& begin)
   return (case_insensitive_equal(str.substr(0, begin.size()), begin));
 }
 
+bool case_insensitive_contains(const string& str, const string& part)
+{
+  const auto it {search(str.cbegin(), str.cend(), part.cbegin(), part.cend(),
+                        [](char a, char b) { return tolower(a) == tolower(b); })};
+  return it != str.cend();
+}
+
 size_t replace_all(string& inout, string_view what, string_view with)
 {
   size_t count {};

@@ -21,6 +21,8 @@ bool case_insensitive_ends_with(const std::string& str, const std::string& end);
 bool begins_with(const std::string& str, const std::string& begin);
 bool case_insensitive_begins_with(const std::string& str, const std::string& begin);
 
+bool case_insensitive_contains(const std::string& str, const std::string& part);
+
 std::size_t replace_all(std::string& inout, std::string_view what,
                         std::string_view with);
 

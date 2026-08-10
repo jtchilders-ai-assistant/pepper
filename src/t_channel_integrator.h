@@ -35,6 +35,8 @@ public:
   T_channel(const Flavour_process&, const Settings&);
   ~T_channel() override {};
 
+  std::string name() const override { return "Basic Chili"; }
+
   void fill_p_and_do_first_ps_w_update(Event_handle&) const override;
   void do_second_ps_w_update(Event_handle&) const override;
 

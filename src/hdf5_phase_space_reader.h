@@ -24,6 +24,8 @@ public:
   Hdf5_phase_space_reader(const Flavour_process&, const Settings&);
   ~Hdf5_phase_space_reader() override {}
 
+  std::string name() const override { return ps_name; }
+
   void fill_p_and_do_first_ps_w_update(Event_handle&) const override;
   void do_second_ps_w_update(Event_handle&) const override {}
 
@@ -35,6 +37,17 @@ public:
   int n_random_numbers() const override
   {
     return n_phase_space_random_numbers;
+  }
+
+  // Chili can not always resolve the kinematics of a point, in which case the
+  // point is given a zero weight. Such points are part of what we read
+  // whenever the input file kept its zero-weight events, so the same filter
+  // has to run here as it did in the run that produced them. Input files that
+  // do not identify their phase-space generator are assumed to stem from
+  // Chili; for points from any other generator the filter is a no-op anyway.
+  bool requires_chili_outlier_filter() const override
+  {
+    return ps_requires_chili_outlier_filter;
   }
 
   bool is_host_only() const override { return true; }
@@ -51,9 +64,22 @@ private:
   // Fill n_phase_space_random_numbers from the "procInfo" data set.
   void read_n_phase_space_random_numbers(const std::string&, const Settings&);
 
+  // Fill ps_name from the attributes of the "init" data set.
+  void read_phase_space_generator_description(const std::string&);
+
   std::unique_ptr<HighFive::File> file;
   HighFive::DataTransferProps transfer_props;
   std::vector<std::vector<double> > events, particles;
+
+  // Name of the phase-space generator that produced the points we read,
+  // taken over from the input file such that they are propagated to any
+  // output written by this run. The fallback value is kept when the input
+  // file does not identify its phase-space generator.
+  std::string ps_name {"Unknown"};
+
+  // whether ps_name identifies a Chili phase-space generator, cf.
+  // requires_chili_outlier_filter()
+  bool ps_requires_chili_outlier_filter {false};
 
   // column indices within the "events" and "particles" data sets
   size_t event_start_column {0};
