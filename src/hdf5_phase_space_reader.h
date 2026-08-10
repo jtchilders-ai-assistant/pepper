@@ -24,6 +24,8 @@ public:
   Hdf5_phase_space_reader(const Flavour_process&, const Settings&);
   ~Hdf5_phase_space_reader() override {}
 
+  std::string name() const override { return ps_name; }
+
   void fill_p_and_do_first_ps_w_update(Event_handle&) const override;
   void do_second_ps_w_update(Event_handle&) const override {}
 
@@ -51,9 +53,18 @@ private:
   // Fill n_phase_space_random_numbers from the "procInfo" data set.
   void read_n_phase_space_random_numbers(const std::string&, const Settings&);
 
+  // Fill ps_name from the attributes of the "init" data set.
+  void read_phase_space_generator_description(const std::string&);
+
   std::unique_ptr<HighFive::File> file;
   HighFive::DataTransferProps transfer_props;
   std::vector<std::vector<double> > events, particles;
+
+  // Name of the phase-space generator that produced the points we read,
+  // taken over from the input file such that they are propagated to any
+  // output written by this run. The fallback value is kept when the input
+  // file does not identify its phase-space generator.
+  std::string ps_name {"Unknown"};
 
   // column indices within the "events" and "particles" data sets
   size_t event_start_column {0};

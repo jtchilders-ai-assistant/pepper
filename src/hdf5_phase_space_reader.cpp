@@ -17,6 +17,7 @@
 #include "pepper/lheh5/labels.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <stdexcept>
 
@@ -88,6 +89,7 @@ Hdf5_phase_space_reader::Hdf5_phase_space_reader(const Flavour_process& proc,
   particle_e_column = column_index(pkeys, "e");
 
   read_n_phase_space_random_numbers(filename, s);
+  read_phase_space_generator_description(filename);
 
   // determine event range for this rank
   const size_t n_events_all_ranks {
@@ -177,6 +179,28 @@ void Hdf5_phase_space_reader::read_n_phase_space_random_numbers(
         filename + "\" reports fewer random numbers per event than the"
         " helicity sampling of this run alone consumes."};
   }
+}
+
+void Hdf5_phase_space_reader::read_phase_space_generator_description(
+    const std::string& filename)
+{
+  // The generator attribute is only written since the LHEH5 format version
+  // 2.5.0, hence consult the version before asking for it.
+  std::array<int, 3> version {};
+  file->getDataSet("version").read<std::array<int, 3>>(version, transfer_props);
+  if (version < LHEH5::first_version_with_generator_attributes) {
+    INFO("The phase-space point input file \"", filename,
+         "\" is written in the LHEH5 format version ", version[0], ".",
+         version[1], ".", version[2],
+         ", which does not identify the phase-space generator that produced"
+         " its points. It is therefore reported as \"", ps_name, "\".");
+    return;
+  }
+
+  const HighFive::DataSet init_data_set {file->getDataSet("init")};
+  init_data_set.getAttribute("phasespaceGenerator").read(ps_name);
+  INFO("The phase-space points have been produced by the phase-space generator"
+       " \"", ps_name, "\".");
 }
 
 void Hdf5_phase_space_reader::fill_p_and_do_first_ps_w_update(
