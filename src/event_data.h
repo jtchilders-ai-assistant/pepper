@@ -7,6 +7,7 @@
  * SPDX-FileCopyrightText: © 2023 Taylor Childers
  * SPDX-FileCopyrightText: © 2025 Carla Lopez
  * SPDX-FileCopyrightText: © 2025 Joshua Isaacson
+ * SPDX-FileCopyrightText: © 2026 Cedric Verstege
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -79,65 +80,6 @@ public:
   {
     Kokkos::deep_copy(max_overweight,1.0);
   };
-
-  // copy constructor for like-memory spaces
-  template<typename T,
-          typename std::enable_if<std::is_same<MemSpace,T>::value,T>::type* = nullptr>
-  Event_data(const Event_data<T>& lhs):
-      batch_size(lhs.batch_size),
-      n_phase_space_random_numbers(lhs.n_phase_space_random_numbers),
-      helicity_treatment(lhs.helicity_treatment),
-      n_helicity_blocks(lhs.n_helicity_blocks),
-      n_active_helicities(Kokkos::create_mirror_view(lhs.n_active_helicities)),
-      n_ptcl(lhs.n_ptcl),
-      n_perm(lhs.n_perm),
-      n_internal_states(lhs.n_internal_states),
-      n_external_states(lhs.n_external_states),
-      n_external_helicity_states(lhs.n_external_helicity_states),
-      n_me(lhs.n_me),
-
-      w(Kokkos::create_mirror_view(lhs.w)),
-      ps_w(Kokkos::create_mirror_view(lhs.ps_w)),
-      jacobian_psi(Kokkos::create_mirror_view(lhs.jacobian_psi)),
-      n_overweight(Kokkos::create_mirror_view(lhs.n_overweight)),
-      max_overweight(Kokkos::create_mirror_view(lhs.max_overweight)),
-      r(Kokkos::create_mirror_view(lhs.r)),
-      r_hel(Kokkos::create_mirror_view(lhs.r_hel)),
-
-      e(Kokkos::create_mirror_view(lhs.e)),
-      px(Kokkos::create_mirror_view(lhs.px)),
-      py(Kokkos::create_mirror_view(lhs.py)),
-      pz(Kokkos::create_mirror_view(lhs.pz)),
-
-      x1(Kokkos::create_mirror_view(lhs.x1)),
-      x2(Kokkos::create_mirror_view(lhs.x2)),
-
-      mu2(Kokkos::create_mirror_view(lhs.mu2)),
-      ps_bias(Kokkos::create_mirror_view(lhs.ps_bias)),
-      alpha_s(Kokkos::create_mirror_view(alpha_s)),
-
-      y(Kokkos::create_mirror_view(lhs.y)),
-      phi(Kokkos::create_mirror_view(lhs.phi)),
-
-      _c0(Kokkos::create_mirror_view(lhs.c0)),
-      _c1(Kokkos::create_mirror_view(lhs.c1)),
-      _c2(Kokkos::create_mirror_view(lhs.c2)),
-      _c3(Kokkos::create_mirror_view(lhs.c3)),
-
-      ptcl(Kokkos::create_mirror_view(lhs.ptcl)),
-      aux_slot_map(Kokkos::create_mirror_view(lhs.aux_slot_map)),
-      hels(Kokkos::create_mirror_view(lhs.hels)),
-      hel_conf_idx(Kokkos::create_mirror_view(lhs.hel_conf_idx)),
-      active_hel_conf_idx(Kokkos::create_mirror_view(lhs.active_hel_conf_idx)),
-      active_hels(Kokkos::create_mirror_view(lhs.active_hels)),
-      hel_selection_weights(Kokkos::create_mirror_view(lhs.hel_selection_weights)),
-
-      me_real(Kokkos::create_mirror_view(lhs.me_real)),
-      me_imag(Kokkos::create_mirror_view(lhs.me_imag)),
-      me2(Kokkos::create_mirror_view(lhs.me2)),
-      flav_channels(Kokkos::create_mirror_view(lhs.flav_channels)),
-      active_lc_conf_idx(Kokkos::create_mirror_view(lhs.active_lc_conf_idx))
-      {};
 
   // copy constructor for unlike-memory spaces
   template<typename T,

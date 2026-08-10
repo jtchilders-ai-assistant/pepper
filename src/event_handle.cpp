@@ -564,7 +564,7 @@ std::ostream& operator<<(std::ostream& os, const Event_handle& evt)
   os << "   c0: " << evt.h._c0(0,2).real() << '\n';
   os << "   c1: " << evt.h._c1(0,2).real() << '\n';
   os << "   c2: " << evt.h._c2(0,2).real() << '\n';
-  os << "   c2: " << evt.h._c3(0,2).real() << '\n';
+  os << "   c3: " << evt.h._c3(0,2).real() << '\n';
   os << " ptcl: " << evt.h.ptcl[0] << '\n';
   os << " hels: " << evt.h.hels[0] << '\n';
   os << "  hel conf idx: " << evt.h.hel_conf_idx[0] << '\n';
