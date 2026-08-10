@@ -13,6 +13,7 @@
 #include "print.h"
 #include "settings.h"
 #include "timing.h"
+#include "utilities.h"
 
 #include "pepper/lheh5/labels.h"
 
@@ -193,12 +194,20 @@ void Hdf5_phase_space_reader::read_phase_space_generator_description(
          "\" is written in the LHEH5 format version ", version[0], ".",
          version[1], ".", version[2],
          ", which does not identify the phase-space generator that produced"
-         " its points. It is therefore reported as \"", ps_name, "\".");
+         " its points. It is therefore reported as \"", ps_name,
+         "\", and the Chili outlier filter is applied in case they stem from"
+         " Chili. For points from any other generator, this changes nothing,"
+         " because the filter only zeroes the weight of points whose"
+         " kinematics Chili could not resolve.");
+    ps_requires_chili_outlier_filter = true;
     return;
   }
 
   const HighFive::DataSet init_data_set {file->getDataSet("init")};
   init_data_set.getAttribute("phasespaceGenerator").read(ps_name);
+  // Match a substring rather than the full name, such that the filter is also
+  // applied for Chili variants beyond the "Basic Chili" we have right now.
+  ps_requires_chili_outlier_filter = case_insensitive_contains(ps_name, "Chili");
   INFO("The phase-space points have been produced by the phase-space generator"
        " \"", ps_name, "\".");
 }

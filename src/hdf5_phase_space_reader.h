@@ -39,6 +39,17 @@ public:
     return n_phase_space_random_numbers;
   }
 
+  // Chili can not always resolve the kinematics of a point, in which case the
+  // point is given a zero weight. Such points are part of what we read
+  // whenever the input file kept its zero-weight events, so the same filter
+  // has to run here as it did in the run that produced them. Input files that
+  // do not identify their phase-space generator are assumed to stem from
+  // Chili; for points from any other generator the filter is a no-op anyway.
+  bool requires_chili_outlier_filter() const override
+  {
+    return ps_requires_chili_outlier_filter;
+  }
+
   bool is_host_only() const override { return true; }
   bool allows_optimisation() const override { return false; }
 
@@ -65,6 +76,10 @@ private:
   // output written by this run. The fallback value is kept when the input
   // file does not identify its phase-space generator.
   std::string ps_name {"Unknown"};
+
+  // whether ps_name identifies a Chili phase-space generator, cf.
+  // requires_chili_outlier_filter()
+  bool ps_requires_chili_outlier_filter {false};
 
   // column indices within the "events" and "particles" data sets
   size_t event_start_column {0};

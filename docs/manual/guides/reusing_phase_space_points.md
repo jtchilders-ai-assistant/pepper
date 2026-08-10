@@ -61,6 +61,20 @@ The points are consumed in the order in which they appear in the file,
 and the run stops with an error
 if the file does not hold enough of them.
 
+Chili can not always resolve the kinematics of a point.
+Such a point is identified and given a zero weight
+before the cuts are applied,
+so that it does not contribute to the cross section.
+Points like these are part of the file
+when it was written with `zero_weight_output_disabled = false`,
+and the same filter is therefore applied here,
+whenever the `phasespaceGenerator` attribute of the input file
+(see [](../reference/lheh5_format.md))
+identifies Chili as the generator of its points.
+Files written before the LHEH5 format version 2.5.0
+do not carry that attribute, and are filtered as if they did:
+for points from any other generator, the filter changes nothing.
+
 ```{note}
 This feature is not the same as reading events
 via the `input_path` setting in the `[events]` section,
