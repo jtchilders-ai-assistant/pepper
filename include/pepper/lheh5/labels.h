@@ -18,7 +18,13 @@
 namespace LHEH5 {
 
   /// Version for the output file format
-  constexpr std::array<int, 3> format_version{2, 4, 0};
+  constexpr std::array<int, 3> format_version{2, 5, 0};
+
+  /// First format version that stores the generator attributes
+  /// (`generatorName`, `generatorVersion` and `phasespaceGenerator`)
+  /// within the `init` data set. Readers must
+  /// not expect those attributes in files written before this version.
+  constexpr std::array<int, 3> first_version_with_generator_attributes{2, 5, 0};
 
   /// HDF5 dataset keys for the file metadata
   const std::vector<std::string>& hdf5_file_keys();

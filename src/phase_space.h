@@ -46,6 +46,9 @@ public:
 
   // Functions that must be overridden by derived classes
 
+  /// Unique phase-space generator name
+  virtual std::string name() const = 0;
+
   /// Map random numbers to fill momenta
   /// and do a first phase-space weight update.
   /// This might also fill the longitudinal momentum fraction `x1` and `x2`

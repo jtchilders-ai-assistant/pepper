@@ -61,6 +61,7 @@ Pepper writes according to the most recent version in the changelog:
 | 2.2.0 | Add two auxiliary weight columns to `events`: `EXTRA__MEWeight` and `EXTRA__PSWeight` |
 | 2.3.0 | Fix `npLO` output to not include the initial-state particles in the counting |
 | 2.4.0 | Always write `numRandomNumbers` in `procInfo`, also when the `randomNumbers` dataset is absent |
+| 2.5.0 | Describe the generator in the attributes `generatorName`, `generatorVersion` and `phasespaceGenerator` of the `init` dataset |
 
 ## Datasets overview
 
@@ -106,6 +107,29 @@ A 1D array of 10 doubles; column names are stored in the `properties` attribute.
 | `PDFsetB` | double | `PDFSUP(2)` | LHAPDF ID for beam B |
 | `weightingStrategy` | double | `IDWTUP` | 1 = weighted events; 3 = unweighted events |
 | `numProcesses` | double | `NPRUP` | Number of rows in `procInfo` |
+
+### Generator attributes
+
+Next to the `properties` attribute holding the column names,
+the `init` dataset carries three string attributes
+describing the program that wrote the file,
+analogous to the `<generator>` tag of LHEF v3.
+They are only present in files written since version 2.5.0,
+so readers should consult the `version` dataset before accessing them.
+
+| Attribute | LHEF keyword | Description |
+|-----------|--------------|-------------|
+| `generatorName` | `<generator>` (LHEF v3) | Name of the event generator that wrote the file |
+| `generatorVersion` | `version` (LHEF v3) | Version of that event generator |
+| `phasespaceGenerator` | — | Phase-space generator used to produce the events |
+
+When phase-space points are read back in from an LHEH5 file
+(see [](../guides/reusing_phase_space_points.md)),
+the phase-space generator attribute is taken over from the input file
+and written out again unchanged,
+such that the origin of the points is not lost along the chain.
+Files that predate version 2.5.0 do not identify their phase-space generator,
+which is then reported as `Unknown`.
 
 ---
 
