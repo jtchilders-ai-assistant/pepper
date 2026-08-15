@@ -25,11 +25,12 @@ fixed_alpha_s = 0.118
 Available options are:
 - `<particle>.mass`, `<particle>.width`, `<particle>.active`: Set the mass, the
   decay width, or whether a particle is enabled. The particle is named as in a
-  process specification, e.g. `Z`, `W`, `t` or `b`; masses and widths always
-  apply to the particle and its antiparticle alike. Only the neutral
-  electroweak gauge bosons (`Z` and `a`) can be disabled, which selects the
-  neutral-current content: disabling the photon gives Z-only, disabling the Z
-  gives photon-only, and keeping both enabled gives the coherent gamma/Z sum.
+  process specification, e.g. `Z`, `W`, `A`, `t` or `b` (particle names are
+  case-insensitive); masses and widths always apply to the particle and its
+  antiparticle alike. Only the neutral electroweak gauge bosons (`Z` and the
+  photon `A`) can be disabled, which selects the neutral-current content:
+  disabling `A` gives Z-only, disabling `Z` gives photon-only, and keeping
+  both enabled gives the coherent `A`/`Z` sum.
   Giving a quark a non-zero mass makes it massive throughout, in the matrix
   element as well as in the phase-space generation, so that for instance
   `b.mass = 4.92` turns `pp -> e+ e- b bbar` into a four-flavour-scheme
