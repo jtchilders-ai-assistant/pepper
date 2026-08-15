@@ -8,7 +8,7 @@ SPDX-FileCopyrightText: © 2026 Enrico Bothmann <enrico.bothmann@cern.ch>
 SPDX-License-Identifier: GPL-3.0-or-later
 -->
 
-# Main options
+# Model options
 
 The `[model]` sections is used to set the parameters of the physics model.
 Let's look at a simple example:
