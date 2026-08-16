@@ -77,6 +77,13 @@ set(PEPPER_TEST_SUITES
   diboson_zz_eeee
   diboson_aa_eeee
   diboson_az_eeee
+  heavy_quark_z
+  heavy_quark_a
+  heavy_quark_az
+  heavy_quark_w
+  heavy_quark_mass
+  heavy_quark_initial_b
+  heavy_quark_channels
 )
 
 list(JOIN PEPPER_TEST_SUITES "," PEPPER_TEST_SUITES_JOINED)

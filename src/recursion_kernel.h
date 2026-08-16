@@ -292,6 +292,47 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_qgq_vertex_kernel(const event_data
   evt.internal_ptcl( block, i3, p);
 }
 
+template <typename event_data>
+KOKKOS_INLINE_FUNCTION void evaluate_massive_fvf_vertex_kernel(
+    const event_data& evt, int i, int i1, int i2, int i3, Ptcl_num p,
+    C coupling_plus, C coupling_minus)
+{
+  CVec4 s {evt.internal_c(i, i1)};
+  CVec4 j {evt.internal_c(i, i2)};
+
+  // Calculate Eq. (55)+(57) of arXiv:0808.3674v1
+  const C j_plus {j.p_plus()};
+  const C j_minus {j.p_minus()};
+  const C j_perp {j[1] + C(0,1) * j[2]};
+  const C j_perp_star {j[1] - C(0,1) * j[2]};
+  CVec4 s_new;
+  if (p > 0) {
+    s_new[0] = s[2] * j_plus + s[3] * j_perp;
+    s_new[1] = s[2] * j_perp_star + s[3] * j_minus;
+    s_new[2] = s[0] * j_minus - s[1] * j_perp;
+    s_new[3] = -s[0] * j_perp_star + s[1] * j_plus;
+  }
+  else {
+    s_new[0] = s[2] * j_minus - s[3] * j_perp_star;
+    s_new[1] = -s[2] * j_perp + s[3] * j_plus;
+    s_new[2] = s[0] * j_plus + s[1] * j_perp_star;
+    s_new[3] = s[0] * j_perp + s[1] * j_minus;
+  }
+  s_new[0] *= coupling_minus;
+  s_new[1] *= coupling_minus;
+  s_new[2] *= coupling_plus;
+  s_new[3] *= coupling_plus;
+
+  evt.internal_c0(i, i3, evt.internal_c0(i, i3) + s_new[0]);
+  evt.internal_c1(i, i3, evt.internal_c1(i, i3) + s_new[1]);
+  evt.internal_c2(i, i3, evt.internal_c2(i, i3) + s_new[2]);
+  evt.internal_c3(i, i3, evt.internal_c3(i, i3) + s_new[3]);
+
+  const int block {i / HELICITY_BLOCK_SIZE};
+  evt.internal_helicity(block, i3, Helicity::unset);
+  evt.internal_ptcl(block, i3, p);
+}
+
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION void evaluate_massive_qgq_vertex_kernel(const event_data& evt, int i,
                                                int i1, int i2, int i3,
@@ -672,27 +713,36 @@ KOKKOS_INLINE_FUNCTION void update_matrix_element_with_cached_summing_kernel(
   evt.alt_me_imag(i, qcd_perm_idx, evt.alt_me_imag(i, qcd_perm_idx) + perm_sign * me_minus.imag());
 }
 
+KOKKOS_INLINE_FUNCTION C fzf_coupling(Ptcl_num p, Helicity hel,
+                                      const sm_properties& smprops)
+{
+  const double p_charge {smprops.charge(std::abs(p))};
+  if ((p > 0) ^ (hel == Helicity::minus)) {
+    // right-handed current
+    return -C(0, 1) * p_charge * smprops.stripped_g_zff_right();
+  }
+  // left-handed current
+  const double weak_isospin {p_charge < 0 ? -0.5 : 0.5};
+  return C(0, 1) * (p_charge * smprops.stripped_g_zff_left_1() +
+                    weak_isospin * smprops.stripped_g_zff_left_2());
+}
+
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION void evaluate_fzf_vertex(const event_data& evt, int i,
                                               int i1, int i2, int i3,
                                               Ptcl_num p,
                                               const sm_properties& smprops)
 {
+  if (smprops.mass(p) != 0.0) {
+    evaluate_massive_fvf_vertex_kernel(
+        evt, i, i1, i2, i3, p, fzf_coupling(p, Helicity::plus, smprops),
+        fzf_coupling(p, Helicity::minus, smprops));
+    return;
+  }
   const int block {i / HELICITY_BLOCK_SIZE};
   const Helicity hel {evt.internal_helicity(block, i1)};
-  const double p_charge {smprops.charge(std::abs(p))};
-  C coupling;
-  if ((p > 0) ^ (hel == Helicity::minus)) {
-    // right-handed current
-    coupling = -C(0, 1) * p_charge * smprops.stripped_g_zff_right();
-  }
-  else {
-    // left-handed current
-    const double weak_isospin {p_charge < 0 ? -0.5 : 0.5};
-    coupling = C(0, 1) * (p_charge * smprops.stripped_g_zff_left_1() +
-                          weak_isospin * smprops.stripped_g_zff_left_2());
-  }
-  evaluate_fvf_vertex_kernel(evt, i, i1, i2, i3, p, coupling);
+  evaluate_fvf_vertex_kernel(evt, i, i1, i2, i3, p,
+                             fzf_coupling(p, hel, smprops));
 }
 
 template<typename event_data>
@@ -702,14 +752,29 @@ KOKKOS_INLINE_FUNCTION void evaluate_fwf_vertex(const event_data& evt, int i,
                                               const sm_properties& smprops)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
+  const C coupling {C(0, 1) * smprops.stripped_g_wff()};
+
+  // currently tested to avoid issues with flavour changes between b's and
+  // tops, where one could try to compute b -- W -- t final states with
+  // massless b's and massive tops. This does not work because we would have to
+  // change weyl to diract spinors which is not implemented
+  // (and probably does not make sense physically)
+  if (smprops.mass(p) != 0.0 && smprops.mass(su2_partner(p)) != 0.0) {
+    // Only the left-handed chirality couples to the W
+    const bool plus_is_right_handed {p > 0};
+    evaluate_massive_fvf_vertex_kernel(
+        evt, i, i1, i2, i3, p, plus_is_right_handed ? C {0.0, 0.0} : coupling,
+        plus_is_right_handed ? coupling : C {0.0, 0.0});
+    evt.internal_ptcl(block, i3, su2_partner(p));
+    return;
+  }
+
   const Helicity hel {evt.internal_helicity(block, i1)};
   if ((p > 0) ^ (hel == Helicity::minus)) {
     // right-handed current
     return;
   }
   // left-handed current
-  const C coupling {C(0, 1) * smprops.stripped_g_wff()};
-
   evaluate_fvf_vertex_kernel(evt, i, i1, i2, i3, p, coupling);
   evt.internal_ptcl(block, i3, su2_partner(p));
 }
@@ -742,10 +807,6 @@ KOKKOS_INLINE_FUNCTION void evaluate_fvf_vertex(const event_data& evt, int i, in
     Complex::swap(p1, p2);
   }
   if (p2 == PHOTON_AND_Z) {
-    // TODO: Extend to massive fermions. This is trivial for the photon vertex,
-    // but we are missing an implementation for the Z-boson vertex.
-    // The same is true for the W-boson vertex.
-
     // First treat the Z, as usual.
     evaluate_fzf_vertex(evt, i, i1, i2, i3, p1, smprops);
 
@@ -755,7 +816,13 @@ KOKKOS_INLINE_FUNCTION void evaluate_fvf_vertex(const event_data& evt, int i, in
     // the same outgoing index.
     const int i2prime {evt.auxiliary_photon_current_idx(i2)};
     coupling *= smprops.charge(std::abs(p1));
-    evaluate_massless_qgq_vertex_kernel(evt, i, i1, i2prime, i3, p1, coupling);
+    if (smprops.mass(p1) == 0.0) {
+      evaluate_massless_qgq_vertex_kernel(evt, i, i1, i2prime, i3, p1,
+                                          coupling);
+    }
+    else {
+      evaluate_massive_qgq_vertex_kernel(evt, i, i1, i2prime, i3, p1, coupling);
+    }
   }
   else if (p2 == Z) {
     evaluate_fzf_vertex(evt, i, i1, i2, i3, p1, smprops);

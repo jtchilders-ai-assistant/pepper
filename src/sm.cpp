@@ -364,8 +364,42 @@ double spin(Ptcl_num p) noexcept
   return 1.0;
 }
 
-Ptcl_num particle_from_string(const std::string& s)
+namespace {
+
+// Scan the flavor part of a (lowercased) neutrino name, i.e. the part
+// following the leading "v" or "nu", and advance scan_position past it. The
+// flavor can be given by its first letter alone ("vm") or spelled out in full
+// ("vmu", "nutau"), the latter being what string_from_particle() writes.
+Ptcl_num scan_neutrino_flavor(const std::string& s, size_t& scan_position)
 {
+  const char flavor {s[scan_position++]};
+  switch (flavor) {
+  case 'e':
+    return ELECTRON_NEUTRINO;
+  case 'm':
+    if (s.compare(scan_position, 1, "u") == 0)
+      scan_position += 1;
+    return MUON_NEUTRINO;
+  case 't':
+    if (s.compare(scan_position, 2, "au") == 0)
+      scan_position += 2;
+    return TAU_NEUTRINO;
+  default:
+    std::cout << "Error parsing neutrino modifier '" << flavor << "'\n";
+    std::exit(1);
+  }
+}
+
+} // namespace
+
+Ptcl_num particle_from_string(const std::string& name)
+{
+  // Particle names are case-insensitive, such that e.g. the photon can be
+  // written as "A" (as in the documentation) or as "a", and likewise for the
+  // massive gauge bosons ("Z"/"z" and "W"/"w"). This also makes the output of
+  // string_from_particle() parseable again.
+  const std::string s {to_lowercase(name)};
+
   size_t scan_position {0};
   Ptcl_num p {NO_PTCL};
 
@@ -431,31 +465,13 @@ Ptcl_num particle_from_string(const std::string& s)
     scan_position = 2;
     break;
   default:
-    std::cout << "Error parsing first particle letter '" << s[0] << "'\n";
+    std::cout << "Error parsing first particle letter '" << name[0] << "'\n";
     std::exit(1);
   }
 
-  // For neutrinos, we need another letter, to narrow down the exact flavour.
-  if (s.size() > scan_position) {
-    if (p == ELECTRON_NEUTRINO) {
-      switch (s[scan_position]) {
-      case 'e':
-        p = ELECTRON_NEUTRINO;
-        break;
-      case 'm':
-        p = MUON_NEUTRINO;
-        break;
-      case 't':
-        p = TAU_NEUTRINO;
-        break;
-      default:
-        std::cout << "Error parsing neutrino modifier '" << s[scan_position]
-                  << "'\n";
-        std::exit(1);
-      }
-      scan_position++;
-    }
-  }
+  // For neutrinos, we need another letter, to narrow down the exact flavor.
+  if (s.size() > scan_position && p == ELECTRON_NEUTRINO)
+    p = scan_neutrino_flavor(s, scan_position);
 
   // Finally, scan another letter (if present) to determine if it's an
   // anti-particle.
@@ -477,7 +493,7 @@ Ptcl_num particle_from_string(const std::string& s)
         p = -W;
       break;
     default:
-      std::cout << "Error parsing modifier '" << s[scan_position] << "'\n";
+      std::cout << "Error parsing modifier '" << name[scan_position] << "'\n";
       std::exit(1);
     }
   }
@@ -532,7 +548,7 @@ std::string string_from_particle(Ptcl_num i)
   case W:
     return "W";
   case PHOTON:
-    return "a";
+    return "A";
   default:
     std::cout << "Error parsing particle integer '" << i << "'\n";
     std::exit(1);

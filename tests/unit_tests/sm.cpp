@@ -9,6 +9,32 @@
 
 #include "src/sm.h"
 
+DOCTEST_TEST_CASE("Particle names are parsed case-insensitively")
+{
+  DOCTEST_CHECK_EQ(particle_from_string("a"), PHOTON);
+  DOCTEST_CHECK_EQ(particle_from_string("A"), PHOTON);
+  DOCTEST_CHECK_EQ(particle_from_string("z"), Z);
+  DOCTEST_CHECK_EQ(particle_from_string("Z"), Z);
+  DOCTEST_CHECK_EQ(particle_from_string("g"), GLUON);
+  DOCTEST_CHECK_EQ(particle_from_string("G"), GLUON);
+  DOCTEST_CHECK_EQ(particle_from_string("db"), -DOWN_QUARK);
+  DOCTEST_CHECK_EQ(particle_from_string("Db"), -DOWN_QUARK);
+  DOCTEST_CHECK_EQ(particle_from_string("e+"), -ELECTRON);
+  DOCTEST_CHECK_EQ(particle_from_string("E+"), -ELECTRON);
+  DOCTEST_CHECK_EQ(particle_from_string("vmu"), MUON_NEUTRINO);
+  DOCTEST_CHECK_EQ(particle_from_string("VMu"), MUON_NEUTRINO);
+}
+
+DOCTEST_TEST_CASE("Particle names round-trip through their string form")
+{
+  for (const Ptcl_num p :
+       {GLUON, PHOTON, Z, DOWN_QUARK, -DOWN_QUARK, TOP_QUARK, ELECTRON,
+        -ELECTRON, MUON, TAUON, ELECTRON_NEUTRINO, MUON_NEUTRINO,
+        TAU_NEUTRINO}) {
+    DOCTEST_CHECK_EQ(particle_from_string(string_from_particle(p)), p);
+  }
+}
+
 DOCTEST_TEST_CASE("Standard model electron and positron charges")
 {
   const auto& smprops = sm_properties::getInstance();
