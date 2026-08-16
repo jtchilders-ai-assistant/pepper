@@ -712,9 +712,9 @@ DOCTEST_TEST_CASE("Single massless lepton-antineutrino pair production events")
 // Heavy quarks in electroweak processes
 // ---------------------------------------------------------------------------
 // The phase-space points below have the heavy quarks on their mass shell, so
-// each combination of final-state masses needs its own set of points. They were
-// generated together with the Sherpa (Comix) references by
-// examples/ppzbb/gen_refs.py, which reproduces every number here exactly.
+// each combination of final-state masses needs its own set of points. Points
+// and references were generated together, the latter with Sherpa (Comix) in the
+// `alphamZsW` scheme, evaluating |M|^2 at each fixed point.
 //
 // Naming: `nN` is the total number of legs, so `n7_bbg` is a 2 -> 5 process
 // with a massive b pair and one gluon.
@@ -1742,7 +1742,6 @@ DOCTEST_TEST_CASE("Heavy quarks with a neutral current, bottom-mass scan" *
   // (massless) spinor path rather than the new vertex, so the scan also pins
   // down the massless limit of the massive code.
   //
-  // References from `examples/ppzbb/gen_refs.py --mass-scan`.
   print_header("2->4 processes with a massive quark pair, bottom-mass scan");
 
   Settings s {heavy_quark_settings()};
@@ -1836,7 +1835,6 @@ DOCTEST_TEST_CASE("Massive quark in the initial state" *
   // *incoming*, i.e. the crossed configuration, and `b bb` has both beams
   // massive.
   //
-  // References from `examples/ppzbb/gen_refs.py --initial-b`.
   print_header("2->4 processes with a massive quark in the initial state");
 
   Settings s {heavy_quark_settings()};
@@ -1951,8 +1949,8 @@ DOCTEST_TEST_CASE("Di-boson (ZZ -> e+ e- mu+ mu-, Z-only) production events" *
   s.sm_params.active_particles[PHOTON] = false;
 
   // Reference values: Sherpa (Comix, alphamZsW; COLOR_SCHEME 1 + ALPHAS(MZ)=0.118
-  // for the QCD ladder). Later points sit near the Z poles
-  // (examples/sherpa-zz-xcheck, xcheck.zz_point). Refs by gen_refs.py.
+  // for the QCD ladder). Later points sit near the Z poles, i.e. in the
+  // resonant region rather than on flat massless phase space.
   check_points(phase_space_points_n6,
                {
                    {"d db -> e- mu- e+ mu+",
@@ -2006,8 +2004,8 @@ DOCTEST_TEST_CASE(
   s.sm_params.active_particles[Z] = false;
 
   // Reference values: Sherpa (Comix, alphamZsW; COLOR_SCHEME 1 + ALPHAS(MZ)=0.118
-  // for the QCD ladder). Later points sit near the Z poles
-  // (examples/sherpa-zz-xcheck, xcheck.zz_point). Refs by gen_refs.py.
+  // for the QCD ladder). Later points sit near the Z poles, i.e. in the
+  // resonant region rather than on flat massless phase space.
   check_points(phase_space_points_n6,
                {
                    {"d db -> e- mu- e+ mu+",
@@ -2061,8 +2059,8 @@ DOCTEST_TEST_CASE(
   // summed gamma/Z with per-current auxiliary photon storage.
 
   // Reference values: Sherpa (Comix, alphamZsW; COLOR_SCHEME 1 + ALPHAS(MZ)=0.118
-  // for the QCD ladder). Later points sit near the Z poles
-  // (examples/sherpa-zz-xcheck, xcheck.zz_point). Refs by gen_refs.py.
+  // for the QCD ladder). Later points sit near the Z poles, i.e. in the
+  // resonant region rather than on flat massless phase space.
   check_points(phase_space_points_n6,
                {
                    {"d db -> e- mu- e+ mu+",
@@ -2112,8 +2110,7 @@ DOCTEST_TEST_CASE(
 // multi_pair). These points therefore exercise that antisymmetrisation.
 //
 // Reference values: Sherpa (Comix, alphamZsW; COLOR_SCHEME 1 + ALPHAS(MZ)=0.118
-// for the QCD ladder), generated with examples/sherpa-zz-xcheck/gen_refs.py (the
-// eeee rows were added to its process list). Pepper reproduces them to ~1e-11.
+// for the QCD ladder). Pepper reproduces them to ~1e-11.
 DOCTEST_TEST_CASE("Di-boson (ZZ -> e+ e- e+ e-, Z-only) production events" *
                   doctest::test_suite("diboson_zz_eeee"))
 {
@@ -2346,19 +2343,19 @@ DOCTEST_TEST_CASE(
   sm_properties::getInstance().configure(me_settings());
 }
 
-DOCTEST_TEST_CASE("Every partonic channel of the V + b bbar + 1 jet examples" *
+DOCTEST_TEST_CASE("Every partonic channel of V + b bbar + 1 jet" *
                   doctest::test_suite("heavy_quark_channels"))
 {
-  // One point per process file, but every channel of
-  // examples/ppzbb/zbb1j.csv and examples/ppwbb/wbb1j.csv. This is what
-  // catches a wrong channel list or a wrong `base proc id` grouping in those
-  // files: channels sharing an id must give identical matrix elements, which
-  // is visible directly in the reference values below.
+  // Every partonic channel of `Z(-> e+ e-) + b bbar + 1 jet` and
+  // `W(-> l nu) + b bbar + 1 jet` in the four-flavour scheme, at one point
+  // each. Channels that are meant to share a matrix element must come out
+  // identical, which is visible directly in the reference values below -- so
+  // this catches both a wrong channel list and a wrong grouping of channels
+  // onto a common matrix element.
   //
-  // References from `examples/ppzbb/gen_refs.py --channels`. Note that the
-  // model here is the one the *runcards* set up, where only the b is massive
+  // Note that only the b is massive here, matching a four-flavour-scheme setup
   // -- unlike `heavy_quark_settings()`, which also gives the charm a mass.
-  print_header("Every channel of the V + b bbar + 1 jet example runcards");
+  print_header("Every partonic channel of V + b bbar + 1 jet");
 
   Settings s {heavy_quark_settings()};
   s.sm_params.masses[CHARM_QUARK] = 0.0;

@@ -34,7 +34,7 @@ Available options are:
   Giving a quark a non-zero mass makes it massive throughout, in the matrix
   element as well as in the phase-space generation, so that for instance
   `b.mass = 4.92` turns `pp -> e+ e- b bbar` into a four-flavour-scheme
-  calculation (see `examples/ppzbb`).
+  calculation.
   - Default: the masses and widths shown in `examples/defaults.ini`; all
     particles are enabled.
 - `fixed_alpha_s`: Set to a positive number, e.g. `0.118`,
