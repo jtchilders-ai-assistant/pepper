@@ -487,33 +487,23 @@ public:
 
   KOKKOS_INLINE_FUNCTION void internal_ptcl(const int& block, const int& p,const Ptcl_num& val) const
   {
-    const int local_block = Kokkos::min(block, n_helicity_blocks - 1);
-    ptcl[n_external_states + n_internal_states * active_hel_conf_idx[local_block] + p] = val;
+    ptcl[n_external_states + n_internal_states * block + p] = val;
   }
   KOKKOS_INLINE_FUNCTION Ptcl_num internal_ptcl(const int& block, const int& p) const
   {
-    const int local_block = Kokkos::min(block, n_helicity_blocks - 1);
-    return ptcl[n_external_states + n_internal_states * active_hel_conf_idx[local_block] + p];
+    return ptcl[n_external_states + n_internal_states * block + p];
   }
-  KOKKOS_INLINE_FUNCTION Ptcl_num internal_ptcl(const int& p) const
-  {
-    return internal_ptcl(0, p);
-  }
-  
   KOKKOS_INLINE_FUNCTION Helicity helicity(const int& block, const int& p) const
   {
-    const int local_block = Kokkos::min(block, n_helicity_blocks - 1);
-    return calculate_helicity(hel_conf_idx[local_block], p);
+    return calculate_helicity(hel_conf_idx[block], p);
   }
   KOKKOS_INLINE_FUNCTION void internal_helicity(const int& block, const int& p,const Helicity& hel) const
   {
-    const int local_block = Kokkos::min(block, n_helicity_blocks - 1);
-    hels[n_internal_states * active_hel_conf_idx[local_block] + p] = hel;
+    hels[n_internal_states * block + p] = hel;
   }
   KOKKOS_INLINE_FUNCTION Helicity internal_helicity(const int& block, const int& p) const
   {
-    const int local_block = Kokkos::min(block, n_helicity_blocks - 1);
-    return hels[n_internal_states * active_hel_conf_idx[local_block] + p];
+    return hels[n_internal_states * block + p];
   }
   KOKKOS_INLINE_FUNCTION double alt_me_real(const int& evt, const int& perm) const
   {
