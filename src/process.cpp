@@ -847,6 +847,18 @@ void Process::set_selection_weights_from_variances()
 
 void Process::enforce_minimum_selection_weight(double min)
 {
+  // An equal share is the largest floor that can be met: an iteration has
+  // 1/min batches to hand out, so a larger floor asks for more than there are.
+  if (min > 1.0 / _n_procs) {
+    WARN("An iteration provides only ", 1.0 / min, " batches for ", _n_procs,
+         " processes, so a minimum selection weight of ", min, " cannot be met."
+         " Falling back to an equal share, which means not every process is"
+         " sampled in every iteration. Raise"
+         " phase_space.integration.n_nonzero_min or lower batch_size to give"
+         " each process a batch of its own.");
+    min = 1.0 / _n_procs;
+  }
+
   // check how many weights are below min and calculate their sum
   int n_below {0};
   double w_below {0.0};
@@ -859,7 +871,9 @@ void Process::enforce_minimum_selection_weight(double min)
   if (n_below == 0)
     return;
   // now set all weights below min to min, and scale the others to compensate
-  const double scale_factor {(1.0 - n_below * min) / (1.0 - w_below)};
+  // (with every weight floored there is nothing left to scale)
+  const double scale_factor {
+      (n_below == _n_procs) ? 0.0 : (1.0 - n_below * min) / (1.0 - w_below)};
   for (int i {0}; i < _n_procs; ++i) {
     if (selection_weights[i] < min) {
       selection_weights[i] = min;
