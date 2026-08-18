@@ -846,55 +846,71 @@ void Process::set_selection_weights_from_variances()
   }
 }
 
-void Process::enforce_minimum_selection_weight(double min)
+void Process::enforce_minimum_selection_weight(double min_weight)
 {
-  // An equal share is the largest floor that can be met: an iteration has
-  // 1/min batches to hand out, so a larger floor asks for more than there are.
-  if (min > 1.0 / _n_procs) {
-    WARN("An iteration provides only ", 1.0 / min, " batches for ", _n_procs,
-         " processes, so a minimum selection weight of ", min, " cannot be met."
-         " Falling back to an equal share, which means not every process is"
-         " sampled in every iteration. Raise"
+  // The weights share a total probability of one, so no floor above an equal
+  // share can ever be met; an iteration then has fewer batches than processes.
+  const double equal_share {1.0 / _n_procs};
+  if (min_weight > equal_share) {
+    WARN("An iteration provides only ", 1.0 / min_weight, " batches for ",
+         _n_procs, " processes, so a minimum selection weight of ", min_weight,
+         " cannot be met. Falling back to an equal share, which means not every"
+         " process is sampled in every iteration. Raise"
          " phase_space.integration.n_nonzero_min or lower batch_size to give"
          " each process a batch of its own.");
-    min = 1.0 / _n_procs;
+    min_weight = equal_share;
   }
 
-  // Scaling the remaining weights down to compensate can push further weights
-  // below the floor, so repeat until the set of floored processes is stable.
-  std::vector<bool> is_floored(_n_procs, false);
-  int n_floored {0};
-  double scale_factor {1.0};
+  // Each process is either set to the minimum or left free to be rescaled.
+  std::vector<bool> is_set_to_minimum(_n_procs, false);
+  int n_set_to_minimum {0};
+  double rescaling {1.0};
+
   while (true) {
-    int n_newly_floored {0};
-    double w_free {0.0};
+
+    // Set every free process that sits below the minimum to the minimum.
+    int n_newly_set {0};
     for (int i {0}; i < _n_procs; ++i) {
-      if (is_floored[i])
-        continue;
-      if (selection_weights[i] < min) {
-        is_floored[i] = true;
-        ++n_floored;
-        ++n_newly_floored;
-      }
-      else {
-        w_free += selection_weights[i];
+      if (!is_set_to_minimum[i] && selection_weights[i] < min_weight) {
+        is_set_to_minimum[i] = true;
+        ++n_newly_set;
       }
     }
-    if (n_newly_floored == 0)
+    n_set_to_minimum += n_newly_set;
+
+    // Nothing left below the minimum means the weights are final.
+    if (n_newly_set == 0)
       break;
-    // with every weight floored there is nothing left to scale
-    scale_factor =
-        (w_free > 0.0) ? (1.0 - n_floored * min) / w_free : 0.0;
+
+    // The processes held at the minimum claim this share of the total.
+    const double claimed_by_minimum {n_set_to_minimum * min_weight};
+
+    // The free processes divide up the remainder in proportion to their size.
+    double free_weight_sum {0.0};
     for (int i {0}; i < _n_procs; ++i) {
-      selection_weights[i] =
-          is_floored[i] ? min : selection_weights[i] * scale_factor;
+      if (!is_set_to_minimum[i])
+        free_weight_sum += selection_weights[i];
+    }
+    rescaling = (free_weight_sum > 0.0)
+                    ? (1.0 - claimed_by_minimum) / free_weight_sum
+                    : 0.0;
+
+    // Rewrite the weights; the total is one again, but the free ones shrank
+    // and may now sit below the minimum themselves, hence the next pass.
+    for (int i {0}; i < _n_procs; ++i) {
+      selection_weights[i] = is_set_to_minimum[i]
+                                 ? min_weight
+                                 : selection_weights[i] * rescaling;
     }
   }
-  if (n_floored == 0)
+
+  // No process was ever below the minimum, so the weights were left untouched.
+  if (n_set_to_minimum == 0)
     return;
-  VERBOSE("Enforced minimum selection weight ", min, " for ", n_floored,
-          " distinct flavor configurations, rescaled others by ",
-          scale_factor);
+
+  VERBOSE("Enforced minimum selection weight ", min_weight, " for ",
+          n_set_to_minimum, " distinct flavor configurations, rescaled others"
+          " by ", rescaling);
 }
 
 void Process::set_selection_weights_from_weight_maxima()

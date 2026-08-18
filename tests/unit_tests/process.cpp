@@ -230,6 +230,30 @@ DOCTEST_TEST_CASE("minimum selection weight")
   }
 }
 
+DOCTEST_TEST_CASE("minimum selection weight leaves sane weights untouched")
+{
+  Settings s {settings};
+  s.process_specs = {"ppeej"};
+  Process proc {s};
+  DOCTEST_REQUIRE_EQ(proc.n_procs(), 6);
+
+  // every weight is already above the floor, so none of them may move
+  const std::vector<double> spread {0.12, 0.14, 0.16, 0.18, 0.19, 0.21};
+  set_selection_weights(proc, spread);
+  proc.enforce_minimum_selection_weight(0.1);
+  auto weights {get_selection_weights(proc)};
+  for (int i {0}; i < 6; ++i)
+    DOCTEST_CHECK_EQ(weights[i], doctest::Approx(spread[i]));
+
+  // an equal share exactly meets a floor of 1/6, so that is a no-op too
+  const std::vector<double> uniform(6, 1.0 / 6.0);
+  set_selection_weights(proc, uniform);
+  proc.enforce_minimum_selection_weight(1.0 / 6.0);
+  weights = get_selection_weights(proc);
+  for (int i {0}; i < 6; ++i)
+    DOCTEST_CHECK_EQ(weights[i], doctest::Approx(1.0 / 6.0));
+}
+
 DOCTEST_TEST_CASE("minimum selection weight of zero is a no-op")
 {
   Settings s {settings};
