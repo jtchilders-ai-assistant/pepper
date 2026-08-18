@@ -214,19 +214,28 @@ KOKKOS_INLINE_FUNCTION void eemumu_fill_p_and_do_first_ps_w_update_kernel(
   // --- Di-boson mass sampling ------------------------------------------------
   // Sample the two Z virtualities (Breit-Wigner) and the combined ZZ invariant
   // mass (flat). The second Z's upper bound is capped so the pair always fits
-  // into the available energy, i.e. sqrt(m2_1) + sqrt(m2_2) <= rtS - |psum|.
+  // into the available mass, i.e. sqrt(m2_1) + sqrt(m2_2) <= avail.
   assert(smprops.width(resonance) > 0.0);
   assert(smprops.width(resonance2) > 0.0);
 
   const double smin {cuts().ll_m2_min};
-  const double avail {rtS - psum.signed_abs()};
-  const double smax1 {avail * avail};
+  // Largest invariant mass squared the di-boson system can take: the mass
+  // squared recoiling against the already-generated jets in a full-energy
+  // collision, (P_had - psum)^2 with the total hadronic momentum
+  // P_had = (rtS, 0, 0, 0) in the hadronic center-of-mass frame that this
+  // kernel works in. The naive (rtS - m_jets)^2 is only attained if the jet
+  // system is produced at rest, and is too loose otherwise.
+  const double smax1 {S - 2.0 * rtS * psum[0] + psum.abs2()};
 
   // If not even a single minimal-mass di-lepton pair fits, the point is dead.
+  // This also guarantees smax1 > 0, so that the square root below is defined;
+  // smax1 turns negative once the jets take more than half the beam energy.
   if (smax1 <= smin) {
     evt.ps_w(ii) *= 0.0;
+    evt.w(ii) = 0.0;  // downstream kernels skip an event only if w is zero
     return;
   }
+  const double avail {Kokkos::sqrt(smax1)};
 
   const double m2_1 {MassivePropMomenta(smprops.mass(resonance),
                                         smprops.width(resonance), smin, smax1,
@@ -239,6 +248,7 @@ KOKKOS_INLINE_FUNCTION void eemumu_fill_p_and_do_first_ps_w_update_kernel(
   const double smax2 {avail2 * avail2};
   if (smax2 <= smin) {
     evt.ps_w(ii) *= 0.0;
+    evt.w(ii) = 0.0;  // downstream kernels skip an event only if w is zero
     return;
   }
 
@@ -256,7 +266,7 @@ KOKKOS_INLINE_FUNCTION void eemumu_fill_p_and_do_first_ps_w_update_kernel(
   // very slowly. (Importance sampling only affects the variance, not the mean.)
   const double m_thr {Kokkos::sqrt(m2_1) + Kokkos::sqrt(m2_2)};
   const double smin_zz {m_thr * m_thr};
-  const double smax_zz {avail * avail};
+  const double smax_zz {smax1};
   const double log_ratio {Kokkos::log(smax_zz / smin_zz)};
   const double m2 {smin_zz *
                    Kokkos::exp(evt.r_phase_space(ii, irn++) * log_ratio)};

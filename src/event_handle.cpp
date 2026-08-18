@@ -27,12 +27,8 @@ Event_handle::Event_handle(const Process& proc_group,
   h.n_phase_space_random_numbers = n_phase_space_random_numbers;
   h.n_active_helicities() = proc_group.max_n_active_helicities();
   h.helicity_treatment = hel_settings.treatment;
-  if (h.helicity_treatment == Helicity_treatment::sampled) {
-    h.n_helicity_blocks = (_batch_size - 1) / HELICITY_BLOCK_SIZE + 1;
-  }
-  else {
-    h.n_helicity_blocks = 1;
-  }
+  // A helicity block must not span more than one warp, see internal_ptcl().
+  h.n_helicity_blocks = (_batch_size - 1) / HELICITY_BLOCK_SIZE + 1;
   h.n_ptcl = proc_group.n_ptcl();
   h.n_perm = proc_group.max_n_perm_qcd();
 

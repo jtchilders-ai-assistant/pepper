@@ -342,6 +342,10 @@ public:
   };
 
   void push_helicity_configurations_to_device() {
+    // Only summed and fixed call this, and both fill entry 0 only, while every
+    // block runs that same configuration.
+    for (int b {1}; b < h.n_helicity_blocks; ++b)
+      h.hel_conf_idx(b) = h.hel_conf_idx(0);
     Kokkos::deep_copy(device.hel_conf_idx,h.hel_conf_idx);
   };
 
@@ -518,28 +522,12 @@ void configure_storage(T& data)
 template <typename T>
 void configure_particle_and_helicity_storage(T& data)
 {
-  if (data.helicity_treatment == Pepper::Helicity_treatment::sampled) {
-    // note that in the current context, n_active_helicities is set to the
-    // maximum number of active helicities, see
-    // Event_handle::initialise_host_data(), hence we reserve enough storage to
-    // hold the required data for any of the flavour process groups
-    Kokkos::resize(data.hels,data.n_internal_states * data.n_active_helicities());
-    resize_and_init_1d(data.hel_conf_idx,data.n_helicity_blocks,-1);
-    Kokkos::resize(data.active_hel_conf_idx,data.n_helicity_blocks);
-    Kokkos::resize(data.ptcl,data.n_external_states +
-                     data.n_internal_states * data.n_active_helicities());
-    resize_and_init_1d(data.hel_selection_weights,data.n_active_helicities(), 1.0 / data.n_active_helicities());
-  }
-  else {
-    Kokkos::resize(data.hels,data.n_internal_states);
-    resize_and_init_1d(data.hel_conf_idx,1,-1);
-    Kokkos::resize(data.active_hel_conf_idx,1);
-    Kokkos::resize(data.ptcl,data.n_external_states + data.n_internal_states);
-
-    // TODO: delete this after making sure that the helicity selection weights
-    // are never accessed during summed event generation
-    resize_and_init_1d(data.hel_selection_weights,data.n_active_helicities(), 1.0 / data.n_active_helicities());
-  }
+  Kokkos::resize(data.hels,data.n_internal_states * data.n_helicity_blocks);
+  resize_and_init_1d(data.hel_conf_idx,data.n_helicity_blocks,-1);
+  Kokkos::resize(data.active_hel_conf_idx,data.n_helicity_blocks);
+  Kokkos::resize(data.ptcl,data.n_external_states +
+                   data.n_internal_states * data.n_helicity_blocks);
+  resize_and_init_1d(data.hel_selection_weights,data.n_active_helicities(), 1.0 / data.n_active_helicities());
 }
 
 template <typename T>
