@@ -201,6 +201,7 @@ KOKKOS_INLINE_FUNCTION void eeee_fill_p_and_do_first_ps_w_update_kernel(
   // smax1 turns negative once the jets take more than half the beam energy.
   if (smax1 <= smin) {
     evt.ps_w(ii) *= 0.0;
+    evt.w(ii) = 0.0;  // downstream kernels skip an event only if w is zero
     return;
   }
   const double avail {Kokkos::sqrt(smax1)};
@@ -211,6 +212,7 @@ KOKKOS_INLINE_FUNCTION void eeee_fill_p_and_do_first_ps_w_update_kernel(
   const double smax2 {avail2 * avail2};
   if (smax2 <= smin) {
     evt.ps_w(ii) *= 0.0;
+    evt.w(ii) = 0.0;  // downstream kernels skip an event only if w is zero
     return;
   }
   const double m2_2 {MassivePropMomenta(smprops.mass(resonance2),
@@ -254,6 +256,7 @@ KOKKOS_INLINE_FUNCTION void eeee_fill_p_and_do_first_ps_w_update_kernel(
   m_status &= pm > 0. && pm <= e_cms;
   if (!m_status) {
     evt.ps_w(ii) *= 0.0;
+    evt.w(ii) = 0.0;  // downstream kernels skip an event only if w is zero
     return;
   }
 
@@ -298,6 +301,7 @@ KOKKOS_INLINE_FUNCTION void eeee_fill_p_and_do_first_ps_w_update_kernel(
   const double g_lep {alpha * g0 + (1.0 - alpha) * g1};
   if (!(g_lep > 0.0)) {
     evt.ps_w(ii) *= 0.0;
+    evt.w(ii) = 0.0;  // downstream kernels skip an event only if w is zero
     return;
   }
   evt.ps_w(ii) *= weight / g_lep;

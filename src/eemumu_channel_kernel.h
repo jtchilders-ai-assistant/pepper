@@ -232,6 +232,7 @@ KOKKOS_INLINE_FUNCTION void eemumu_fill_p_and_do_first_ps_w_update_kernel(
   // smax1 turns negative once the jets take more than half the beam energy.
   if (smax1 <= smin) {
     evt.ps_w(ii) *= 0.0;
+    evt.w(ii) = 0.0;  // downstream kernels skip an event only if w is zero
     return;
   }
   const double avail {Kokkos::sqrt(smax1)};
@@ -247,6 +248,7 @@ KOKKOS_INLINE_FUNCTION void eemumu_fill_p_and_do_first_ps_w_update_kernel(
   const double smax2 {avail2 * avail2};
   if (smax2 <= smin) {
     evt.ps_w(ii) *= 0.0;
+    evt.w(ii) = 0.0;  // downstream kernels skip an event only if w is zero
     return;
   }
 
