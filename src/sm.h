@@ -422,6 +422,13 @@ KOKKOS_INLINE_FUNCTION bool is_neutrino(Ptcl_num p)
   return (abs_p == ELECTRON_NEUTRINO) || (abs_p == MUON_NEUTRINO) ||
          (abs_p == TAU_NEUTRINO);
 }
+KOKKOS_INLINE_FUNCTION bool are_same_generation_leptons(Ptcl_num a,
+                                                        Ptcl_num b) noexcept
+{
+  if (!is_lepton(a) || !is_lepton(b))
+    return false;
+  return (std::abs(a) + 1) / 2 == (std::abs(b) + 1) / 2;
+}
 KOKKOS_INLINE_FUNCTION bool is_fermion(Ptcl_num p) noexcept
 {
   return (is_lepton(p) || is_quark(p));
