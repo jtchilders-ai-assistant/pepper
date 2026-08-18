@@ -21,6 +21,7 @@
 #include <filesystem>
 #include <fstream>
 #include <numeric>
+#include <vector>
 
 constexpr int cache_precision {12};
 
@@ -859,30 +860,39 @@ void Process::enforce_minimum_selection_weight(double min)
     min = 1.0 / _n_procs;
   }
 
-  // check how many weights are below min and calculate their sum
-  int n_below {0};
-  double w_below {0.0};
-  for (int i {0}; i < _n_procs; ++i) {
-    if (selection_weights[i] < min) {
-      ++n_below;
-      w_below += selection_weights[i];
+  // Scaling the remaining weights down to compensate can push further weights
+  // below the floor, so repeat until the set of floored processes is stable.
+  std::vector<bool> is_floored(_n_procs, false);
+  int n_floored {0};
+  double scale_factor {1.0};
+  while (true) {
+    int n_newly_floored {0};
+    double w_free {0.0};
+    for (int i {0}; i < _n_procs; ++i) {
+      if (is_floored[i])
+        continue;
+      if (selection_weights[i] < min) {
+        is_floored[i] = true;
+        ++n_floored;
+        ++n_newly_floored;
+      }
+      else {
+        w_free += selection_weights[i];
+      }
+    }
+    if (n_newly_floored == 0)
+      break;
+    // with every weight floored there is nothing left to scale
+    scale_factor =
+        (w_free > 0.0) ? (1.0 - n_floored * min) / w_free : 0.0;
+    for (int i {0}; i < _n_procs; ++i) {
+      selection_weights[i] =
+          is_floored[i] ? min : selection_weights[i] * scale_factor;
     }
   }
-  if (n_below == 0)
+  if (n_floored == 0)
     return;
-  // now set all weights below min to min, and scale the others to compensate
-  // (with every weight floored there is nothing left to scale)
-  const double scale_factor {
-      (n_below == _n_procs) ? 0.0 : (1.0 - n_below * min) / (1.0 - w_below)};
-  for (int i {0}; i < _n_procs; ++i) {
-    if (selection_weights[i] < min) {
-      selection_weights[i] = min;
-    }
-    else {
-      selection_weights[i] *= scale_factor;
-    }
-  }
-  VERBOSE("Enforced minimum selection weight ", min, " for ", n_below,
+  VERBOSE("Enforced minimum selection weight ", min, " for ", n_floored,
           " distinct flavor configurations, rescaled others by ",
           scale_factor);
 }
