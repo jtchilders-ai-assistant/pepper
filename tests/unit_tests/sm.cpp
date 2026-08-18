@@ -17,6 +17,31 @@ DOCTEST_TEST_CASE("Standard model electron and positron charges")
   DOCTEST_CHECK(smprops.hcharge(antiparticle(ELECTRON)) == 1);
 }
 
+DOCTEST_TEST_CASE("Standard model same-generation leptons")
+{
+  // same flavour (Z, photon), for either charge assignment
+  DOCTEST_CHECK(are_same_generation_leptons(ELECTRON, -ELECTRON));
+  DOCTEST_CHECK(are_same_generation_leptons(MUON, -MUON));
+  DOCTEST_CHECK(are_same_generation_leptons(ELECTRON_NEUTRINO,
+                                            -ELECTRON_NEUTRINO));
+
+  // charged lepton together with its neutrino partner (W)
+  DOCTEST_CHECK(are_same_generation_leptons(ELECTRON, -ELECTRON_NEUTRINO));
+  DOCTEST_CHECK(are_same_generation_leptons(ELECTRON_NEUTRINO, -ELECTRON));
+  DOCTEST_CHECK(are_same_generation_leptons(MUON, -MUON_NEUTRINO));
+  DOCTEST_CHECK(are_same_generation_leptons(TAUON, -TAU_NEUTRINO));
+
+  // different generations do not pair up
+  DOCTEST_CHECK(!are_same_generation_leptons(ELECTRON, -MUON));
+  DOCTEST_CHECK(!are_same_generation_leptons(ELECTRON, -MUON_NEUTRINO));
+  DOCTEST_CHECK(!are_same_generation_leptons(MUON, -TAU_NEUTRINO));
+
+  // non-leptons never pair up
+  DOCTEST_CHECK(!are_same_generation_leptons(ELECTRON, GLUON));
+  DOCTEST_CHECK(!are_same_generation_leptons(UP_QUARK, -DOWN_QUARK));
+  DOCTEST_CHECK(!are_same_generation_leptons(PHOTON, Z));
+}
+
 DOCTEST_TEST_CASE("Standard model top-quark mass modification")
 {
   auto& smprops = sm_properties::getInstance();
