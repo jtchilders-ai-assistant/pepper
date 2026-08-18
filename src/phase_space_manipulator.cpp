@@ -23,7 +23,7 @@ create_phase_space_manipulator(std::string_view spec)
   // https://inspirehep.net/literature/2146367, Listings 1 and 2
 
   // The following factor corresponds to Sherpa notation:
-  // VAR{PPerp2(p[2] + p[3])) / 400.0}
+  // VAR{PPerp2(p[2] + p[3]) / 400.0}
   if (spec_lc == "zpt2" || spec_lc == "wpt2" || spec_lc == "vpt2")
     return std::make_unique<Vpt_phase_space_biaser>();
 
