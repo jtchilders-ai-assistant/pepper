@@ -56,13 +56,16 @@ using Pepper_eemumu_channel::store_momentum;
 // the generator below.
 KOKKOS_INLINE_FUNCTION double diboson_lepton_density(
     const Vec4& pa, const Vec4& pb, const Vec4& pc, const Vec4& pd,
-    double s_zz, double avail, double smin, double mZ, double wZ)
+    double s_zz, double smax1, double smin, double mZ, double wZ)
 {
   const double s1 {(pa + pb).abs2()}; // Z1 virtuality of this pairing
   const double s2 {(pc + pd).abs2()}; // Z2 virtuality
-  const double smax1 {avail * avail};
   if (s1 <= smin || s1 >= smax1)
     return 0.0;
+  // Take smax1 rather than the available mass as the argument, so that this
+  // density and the generator below derive both bounds from the very same
+  // value; a mismatch would bias the multi-channel weight.
+  const double avail {Kokkos::sqrt(smax1)};
   const double avail2 {avail - Kokkos::sqrt(s1)};
   const double smax2 {avail2 * avail2};
   if (s2 <= smin || s2 >= smax2)
@@ -186,12 +189,21 @@ KOKKOS_INLINE_FUNCTION void eeee_fill_p_and_do_first_ps_w_update_kernel(
   assert(smprops.width(resonance2) > 0.0);
 
   const double smin {cuts().ll_m2_min};
-  const double avail {rtS - psum.signed_abs()};
-  const double smax1 {avail * avail};
+  // Largest invariant mass squared the di-boson system can take: the mass
+  // squared recoiling against the already-generated jets in a full-energy
+  // collision, (P_had - psum)^2 with the total hadronic momentum
+  // P_had = (rtS, 0, 0, 0) in the hadronic center-of-mass frame that this
+  // kernel works in. The naive (rtS - m_jets)^2 is only attained if the jet
+  // system is produced at rest, and is too loose otherwise.
+  const double smax1 {S - 2.0 * rtS * psum[0] + psum.abs2()};
+  // If not even a single minimal-mass di-lepton pair fits, the point is dead.
+  // This also guarantees smax1 > 0, so that the square root below is defined;
+  // smax1 turns negative once the jets take more than half the beam energy.
   if (smax1 <= smin) {
     evt.ps_w(ii) *= 0.0;
     return;
   }
+  const double avail {Kokkos::sqrt(smax1)};
   const double m2_1 {MassivePropMomenta(smprops.mass(resonance),
                                         smprops.width(resonance), smin, smax1,
                                         evt.r_phase_space(ii, irn++))};
@@ -206,7 +218,7 @@ KOKKOS_INLINE_FUNCTION void eeee_fill_p_and_do_first_ps_w_update_kernel(
                                         evt.r_phase_space(ii, irn++))};
   const double m_thr {Kokkos::sqrt(m2_1) + Kokkos::sqrt(m2_2)};
   const double smin_zz {m_thr * m_thr};
-  const double smax_zz {avail * avail};
+  const double smax_zz {smax1};
   const double log_ratio {Kokkos::log(smax_zz / smin_zz)};
   const double m2 {smin_zz *
                    Kokkos::exp(evt.r_phase_space(ii, irn++) * log_ratio)};
@@ -280,9 +292,9 @@ KOKKOS_INLINE_FUNCTION void eeee_fill_p_and_do_first_ps_w_update_kernel(
   const double s_zz {(q2 + q3 + q4 + q5).abs2()};
   const double mZ {smprops.mass(resonance)}, wZ {smprops.width(resonance)};
   const double g0 {
-      diboson_lepton_density(q2, q3, q4, q5, s_zz, avail, smin, mZ, wZ)};
+      diboson_lepton_density(q2, q3, q4, q5, s_zz, smax1, smin, mZ, wZ)};
   const double g1 {
-      diboson_lepton_density(q2, q5, q4, q3, s_zz, avail, smin, mZ, wZ)};
+      diboson_lepton_density(q2, q5, q4, q3, s_zz, smax1, smin, mZ, wZ)};
   const double g_lep {alpha * g0 + (1.0 - alpha) * g1};
   if (!(g_lep > 0.0)) {
     evt.ps_w(ii) *= 0.0;
