@@ -6,6 +6,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "pepper/policies.h"
+
+#include "print.h"
+
 #include <cassert>
 #include <sstream>
 #include <stdexcept>
@@ -67,12 +70,16 @@ std::string to_string(Scale_setter_kind k)
     return "m_W^2";
   case Scale_setter_kind::m_t2:
     return "m_t^2";
+  case Scale_setter_kind::hadronic_H_T2:
+    return "hadronic_H_T^2";
+  case Scale_setter_kind::inclusive_H_T2:
+    return "inclusive_H_T^2";
   case Scale_setter_kind::H_Tp2:
     return "H_Tp^2";
-  case Scale_setter_kind::H_T2:
-    return "H_T^2";
   case Scale_setter_kind::H_TM2:
     return "H_TM^2";
+  case Scale_setter_kind::H_TMp2:
+    return "H_TMp^2";
   case Scale_setter_kind::Sherpa_default_hh:
     return "Sherpa_default_hh";
   }
@@ -85,10 +92,20 @@ Scale_setter_kind to_scale_setter_kind(const std::string& s)
   if (s == "m_Z^2")             return Scale_setter_kind::m_Z2;
   if (s == "m_W^2")             return Scale_setter_kind::m_W2;
   if (s == "m_t^2")             return Scale_setter_kind::m_t2;
+  if (s == "hadronic_H_T^2")    return Scale_setter_kind::hadronic_H_T2;
+  if (s == "inclusive_H_T^2")   return Scale_setter_kind::inclusive_H_T2;
   if (s == "H_Tp^2")            return Scale_setter_kind::H_Tp2;
-  if (s == "H_T^2")             return Scale_setter_kind::H_T2;
   if (s == "H_TM^2")            return Scale_setter_kind::H_TM2;
+  if (s == "H_TMp^2")           return Scale_setter_kind::H_TMp2;
   if (s == "Sherpa_default_hh") return Scale_setter_kind::Sherpa_default_hh;
+
+  // `H_T^2' predates the hadronic/inclusive split and keeps its old meaning
+  if (s == "H_T^2") {
+    INFO("Reading `H_T^2' as `hadronic_H_T^2'."
+         " For the inclusive H_T, use `inclusive_H_T^2'.");
+    return Scale_setter_kind::hadronic_H_T2;
+  }
+
   throw std::invalid_argument {
       "`" + s + "' can not be translated to a scale setter kind."};
 }

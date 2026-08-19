@@ -75,14 +75,33 @@ Available options are:
     - `m_Z^2` (squared Z mass)
     - `m_W^2` (squared W mass)
     - `m_t^2` (squared top-quark mass)
-    - `H_Tp^2` (the squared sum of the transverse Z or W mass
-      and the transverse jet momenta)
-    - `H_T^2` (the squared sum of the transverse jet momenta)
+    - `H_Tp^2` (the transverse mass of the lepton pair plus the transverse
+      momenta of everything else, squared)
+    - `H_TMp^2` (same, but with transverse masses for everything else)
+    - `hadronic_H_T^2` (the squared sum of the transverse momenta of the
+      strongly interacting final-state particles)
+    - `inclusive_H_T^2` (the same sum over all final-state particles)
     - `H_TM^2` (the squared sum of the transverse masses of all final-state
       particles)
+    - `Sherpa_default_hh` (Sherpa's default core scale for hadron collisions)
 
-  Any of these may be followed by a positive divisor, e.g. `mu2 = H_T^2/2` or
-  `mu2 = H_TM^2/4`.
+  Any of these may be followed by a positive divisor, e.g. `mu2 = H_TM^2/4`.
+
+  The `H_T` family reproduces Sherpa's core scales, defined in
+  `PHASIC++/Scales/Scale_Setter_Base.C`:
+
+  | Pepper | Sherpa tag | Sherpa function |
+  | --- | --- | --- |
+  | `H_Tp^2` | `H_Tp2` | `HTprime()` |
+  | `H_TMp^2` | `H_TMp2` | `HTMprime()` |
+  | `hadronic_H_T^2` | `hH_T2` | `hHT()` |
+  | `inclusive_H_T^2` | `H_T2` | `HT()` |
+  | `H_TM^2` | `H_TM2` | `HTM()` |
+
+  > A bare `H_T^2` still works and still means `hadronic_H_T^2`, which is what
+  > it meant when it was Pepper's only `H_T` scale; a note is printed at
+  > startup. Beware that Sherpa's `H_T2` is the *inclusive* sum instead, so the
+  > same name denotes different quantities in the two codes.
 
 ## Specialized batch size options
 

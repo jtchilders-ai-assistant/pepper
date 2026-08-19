@@ -22,6 +22,8 @@ KOKKOS_INLINE_FUNCTION void fixed_scale_setter_kernel(const event_data& evt, int
   evt.mu2(i) = mu2;
 }
 
+/// mu2 = (m_T of the lepton pair + p_T of the rest)^2 / divisor.
+/// Sherpa: Scale_Setter_Base::HTprime(), tag H_Tp2.
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION
 void htp2_scale_setter_kernel(const event_data& evt, int i, double divisor)
@@ -40,9 +42,32 @@ void htp2_scale_setter_kernel(const event_data& evt, int i, double divisor)
   evt.mu2(i) = h_tp * h_tp / divisor;
 }
 
+/// mu2 = (m_T of the lepton pair + m_T of the rest)^2 / divisor.
+/// Sherpa: Scale_Setter_Base::HTMprime(), tag H_TMp2.
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION
-void ht2_scale_setter_kernel(const event_data& evt, int i, double divisor)
+void htmp2_scale_setter_kernel(const event_data& evt, int i, double divisor)
+{
+  if (evt.w(i) == 0.0)
+    return;
+  double h_t {0.0};
+  Vec4 v_mom {0.0, 0.0, 0.0, 0.0};
+  for (int p {2}; p < evt.n_ptcl; p++) {
+    if (is_lepton(evt.ptcl(p)))
+      v_mom += evt.p(i, p);
+    else
+      h_t += evt.p(i, p).m_perp();
+  }
+  h_t += v_mom.m_perp();
+  evt.mu2(i) = h_t * h_t / divisor;
+}
+
+/// mu2 = (sum of p_T over the strong particles)^2 / divisor.
+/// Sherpa: Scale_Setter_Base::hHT(), tag hH_T2.
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION
+void hadronic_ht2_scale_setter_kernel(const event_data& evt, int i,
+                                      double divisor)
 {
   if (evt.w(i) == 0.0)
     return;
@@ -55,6 +80,23 @@ void ht2_scale_setter_kernel(const event_data& evt, int i, double divisor)
   evt.mu2(i) = h_tp * h_tp / divisor;
 }
 
+/// mu2 = (sum of p_T over all final-state particles)^2 / divisor.
+/// Sherpa: Scale_Setter_Base::HT(), tag H_T2.
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION
+void inclusive_ht2_scale_setter_kernel(const event_data& evt, int i,
+                                       double divisor)
+{
+  if (evt.w(i) == 0.0)
+    return;
+  double h_t {0.0};
+  for (int p {2}; p < evt.n_ptcl; p++)
+    h_t += evt.p(i, p).p_perp();
+  evt.mu2(i) = h_t * h_t / divisor;
+}
+
+/// mu2 = (sum of m_T over all final-state particles)^2 / divisor.
+/// Sherpa: Scale_Setter_Base::HTM(), tag H_TM2.
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION
 void htm2_scale_setter_kernel(const event_data& evt, int i, double divisor)

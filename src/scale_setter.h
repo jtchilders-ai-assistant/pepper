@@ -59,21 +59,36 @@ protected:
   double divisor;
 };
 
-/// Implement mu2 = (m_perp_ll + sum_jets p_perp_jet)^2 / divisor.
+/// mu2 = H_T'^2 / divisor, H_T' = m_perp_ll + sum_rest p_perp. Sherpa H_Tp2.
 class Htp2_scale_setter : public Divided_scale_setter {
 public:
   using Divided_scale_setter::Divided_scale_setter;
   void fill_scales(Event_handle&) const override;
 };
 
-/// Implement mu2 = (sum_jets p_perp_jet)^2 / divisor.
-class Ht2_scale_setter : public Divided_scale_setter {
+/// mu2 = H_TM'^2 / divisor, H_TM' = m_perp_ll + sum_rest m_perp.
+/// Sherpa H_TMp2.
+class Htmp2_scale_setter : public Divided_scale_setter {
 public:
   using Divided_scale_setter::Divided_scale_setter;
   void fill_scales(Event_handle&) const override;
 };
 
-/// Implement mu2 = (sum_ptcls m_perp_ptcl)^2 / divisor.
+/// mu2 = (sum_strong p_perp)^2 / divisor. Sherpa hH_T2.
+class Hadronic_ht2_scale_setter : public Divided_scale_setter {
+public:
+  using Divided_scale_setter::Divided_scale_setter;
+  void fill_scales(Event_handle&) const override;
+};
+
+/// mu2 = (sum_ptcls p_perp)^2 / divisor. Sherpa H_T2.
+class Inclusive_ht2_scale_setter : public Divided_scale_setter {
+public:
+  using Divided_scale_setter::Divided_scale_setter;
+  void fill_scales(Event_handle&) const override;
+};
+
+/// mu2 = (sum_ptcls m_perp)^2 / divisor. Sherpa H_TM2.
 class Htm2_scale_setter : public Divided_scale_setter {
 public:
   using Divided_scale_setter::Divided_scale_setter;

@@ -401,15 +401,6 @@ DOCTEST_TEST_CASE("Single massive QCD-only events")
   };
   check_points(phase_space_points_tt_tt, me2_results_comix_tt_tt);
 
-  const std::vector<std::vector<Vec4>> phase_space_points_gg_ttg {
-    {
-      {-7000,0,0,-7000},
-      {-7000,0,0,7000},
-      {6300.09060088,-1192.20057852,-3879.21969554,4815.75043057},
-      {3710.52222152,2447.42088803,2458.31931035,-1305.66864766},
-      {3989.38717759,-1255.22030951,1420.90038519,-3510.0817829},
-    },
-  };
   const std::map<std::string, std::vector<double>> me2_results_comix_gg_ttg {
     {
       {"g g -> t tb g", {1.204975574833071e-05}},

@@ -34,12 +34,16 @@ create_scale_setter(Pepper::Scale_setter_spec spec)
   case Pepper::Scale_setter_kind::m_t2:
     return std::make_unique<Fixed_scale_setter>(
         square(sm_properties::getInstance().hmass(TOP_QUARK)) / d);
+  case Pepper::Scale_setter_kind::hadronic_H_T2:
+    return std::make_unique<Hadronic_ht2_scale_setter>(d);
+  case Pepper::Scale_setter_kind::inclusive_H_T2:
+    return std::make_unique<Inclusive_ht2_scale_setter>(d);
   case Pepper::Scale_setter_kind::H_Tp2:
     return std::make_unique<Htp2_scale_setter>(d);
-  case Pepper::Scale_setter_kind::H_T2:
-    return std::make_unique<Ht2_scale_setter>(d);
   case Pepper::Scale_setter_kind::H_TM2:
     return std::make_unique<Htm2_scale_setter>(d);
+  case Pepper::Scale_setter_kind::H_TMp2:
+    return std::make_unique<Htmp2_scale_setter>(d);
   case Pepper::Scale_setter_kind::Sherpa_default_hh:
     return std::make_unique<Sherpa_default_hh_scale_setter>(d);
   }
@@ -67,10 +71,22 @@ void Htp2_scale_setter::fill_scales(Event_handle& evt) const
   RUN_KERNEL(htp2_scale_setter_kernel, evt, d);
 }
 
-void Ht2_scale_setter::fill_scales(Event_handle& evt) const
+void Htmp2_scale_setter::fill_scales(Event_handle& evt) const
 {
   const double d {divisor};
-  RUN_KERNEL(ht2_scale_setter_kernel, evt, d);
+  RUN_KERNEL(htmp2_scale_setter_kernel, evt, d);
+}
+
+void Hadronic_ht2_scale_setter::fill_scales(Event_handle& evt) const
+{
+  const double d {divisor};
+  RUN_KERNEL(hadronic_ht2_scale_setter_kernel, evt, d);
+}
+
+void Inclusive_ht2_scale_setter::fill_scales(Event_handle& evt) const
+{
+  const double d {divisor};
+  RUN_KERNEL(inclusive_ht2_scale_setter_kernel, evt, d);
 }
 
 void Htm2_scale_setter::fill_scales(Event_handle& evt) const

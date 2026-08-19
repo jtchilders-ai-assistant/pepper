@@ -355,3 +355,13 @@ const std::vector<std::vector<Vec4>> phase_space_points_n8_z_ht_scale {
   },
 };
 
+// Massive final state (top pair), so that m_perp and p_perp differ leg by leg.
+const std::vector<std::vector<Vec4>> phase_space_points_gg_ttg {
+  {
+    {-7000,0,0,-7000},
+    {-7000,0,0,7000},
+    {6300.09060088,-1192.20057852,-3879.21969554,4815.75043057},
+    {3710.52222152,2447.42088803,2458.31931035,-1305.66864766},
+    {3989.38717759,-1255.22030951,1420.90038519,-3510.0817829},
+  },
+};
