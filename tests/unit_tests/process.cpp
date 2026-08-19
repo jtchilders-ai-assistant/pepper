@@ -267,3 +267,18 @@ DOCTEST_TEST_CASE("minimum selection weight of zero is a no-op")
   DOCTEST_CHECK_EQ(weights[0], doctest::Approx(0.25));
   DOCTEST_CHECK_EQ(weights[1], doctest::Approx(0.75));
 }
+
+DOCTEST_TEST_CASE("minimum selection weight repairs degenerate input")
+{
+  Settings s {settings};
+  s.process_specs = {"ppee"};
+  Process proc {s};
+
+  // an all-zero input makes the normalisation in
+  // set_selection_weights_from_stream divide by zero, so these arrive as NaN
+  set_selection_weights(proc, {0.0, 0.0});
+  proc.enforce_minimum_selection_weight(0.1);
+  const auto weights {get_selection_weights(proc)};
+  DOCTEST_CHECK_EQ(weights[0], doctest::Approx(0.5));
+  DOCTEST_CHECK_EQ(weights[1], doctest::Approx(0.5));
+}

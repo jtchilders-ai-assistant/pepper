@@ -18,6 +18,8 @@
 #include "rng.h"
 #include "settings.h"
 #include "utilities.h"
+#include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <numeric>
@@ -848,9 +850,27 @@ void Process::set_selection_weights_from_variances()
 
 void Process::enforce_minimum_selection_weight(double min_weight)
 {
+  const double equal_share {1.0 / _n_procs};
+
+  // In principle the input should be normalized. Since this method
+  // normalizes in the end, doing this to begin with cannot hurt.
+  const double sum {std::accumulate(selection_weights.cbegin(),
+                                    selection_weights.cend(), 0.0)};
+  if (!(sum > 0.0)) {
+    WARN("Selection weights add up to ", sum, ", which leaves no process"
+         " selectable. Falling back to an equal share.");
+    std::fill(selection_weights.begin(), selection_weights.end(), equal_share);
+  }
+  else if (std::abs(sum - 1.0) > 1e-9) {
+    WARN("Selection weights add up to ", sum, " instead of 1, so"
+         " Process::advance() would not reach every process. Renormalising,"
+         " but a caller has left them in an inconsistent state.");
+    for (int i {0}; i < _n_procs; ++i)
+      selection_weights[i] /= sum;
+  }
+
   // The weights share a total probability of one, so no floor above an equal
   // share can ever be met; an iteration then has fewer batches than processes.
-  const double equal_share {1.0 / _n_procs};
   if (min_weight > equal_share) {
     WARN("An iteration provides only ", 1.0 / min_weight, " batches for ",
          _n_procs, " processes, so a minimum selection weight of ", min_weight,
