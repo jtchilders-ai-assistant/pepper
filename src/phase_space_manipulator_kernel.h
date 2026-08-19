@@ -28,7 +28,7 @@ void vpt_phase_space_bias(event_data& evt, int i)
   for (int p {2}; p < n_ptcl; p++)
     if (is_lepton(evt.ptcl(p)))
       v_mom += evt.p(i, p);
-  evt.ps_bias(i) = v_mom.m_perp2() / 400;
+  evt.ps_bias(i) = v_mom.p_perp2() / 400;
 }
 
 template<typename event_data>
@@ -49,7 +49,7 @@ void max_ht_vpt_phase_space_bias(event_data& evt, int i)
       h_t += evt.p(i, p).p_perp();
   }
   const double h_t2 {h_t * h_t};
-  const double vpt2 = v_mom.m_perp2();
+  const double vpt2 = v_mom.p_perp2();
   const double bias {(h_t2 > vpt2) ? h_t2 : vpt2};
   evt.ps_bias(i) = bias / 400;
 }
