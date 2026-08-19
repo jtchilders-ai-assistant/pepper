@@ -18,9 +18,12 @@
 #include "rng.h"
 #include "settings.h"
 #include "utilities.h"
+#include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <numeric>
+#include <vector>
 
 constexpr int cache_precision {12};
 
@@ -845,32 +848,89 @@ void Process::set_selection_weights_from_variances()
   }
 }
 
-void Process::enforce_minimum_selection_weight(double min)
+void Process::enforce_minimum_selection_weight(double min_weight)
 {
-  // check how many weights are below min and calculate their sum
-  int n_below {0};
-  double w_below {0.0};
-  for (int i {0}; i < _n_procs; ++i) {
-    if (selection_weights[i] < min) {
-      ++n_below;
-      w_below += selection_weights[i];
+  const double equal_share {1.0 / _n_procs};
+
+  // In principle the input should be normalized. Since this method
+  // normalizes in the end, doing this to begin with cannot hurt.
+  const double sum {std::accumulate(selection_weights.cbegin(),
+                                    selection_weights.cend(), 0.0)};
+  if (!(sum > 0.0)) {
+    WARN("Selection weights add up to ", sum, ", which leaves no process"
+         " selectable. Falling back to an equal share.");
+    std::fill(selection_weights.begin(), selection_weights.end(), equal_share);
+  }
+  else if (std::abs(sum - 1.0) > 1e-9) {
+    WARN("Selection weights add up to ", sum, " instead of 1, so"
+         " Process::advance() would not reach every process. Renormalising,"
+         " but a caller has left them in an inconsistent state.");
+    for (int i {0}; i < _n_procs; ++i)
+      selection_weights[i] /= sum;
+  }
+
+  // The weights share a total probability of one, so no floor above an equal
+  // share can ever be met; an iteration then has fewer batches than processes.
+  if (min_weight > equal_share) {
+    WARN("An iteration provides only ", 1.0 / min_weight, " batches for ",
+         _n_procs, " processes, so a minimum selection weight of ", min_weight,
+         " cannot be met. Falling back to an equal share, which means not every"
+         " process is sampled in every iteration. Raise"
+         " phase_space.integration.n_nonzero_min or lower batch_size to give"
+         " each process a batch of its own.");
+    min_weight = equal_share;
+  }
+
+  // Each process is either set to the minimum or left free to be rescaled.
+  std::vector<bool> is_set_to_minimum(_n_procs, false);
+  int n_set_to_minimum {0};
+  double rescaling {1.0};
+
+  while (true) {
+
+    // Set every free process that sits below the minimum to the minimum.
+    int n_newly_set {0};
+    for (int i {0}; i < _n_procs; ++i) {
+      if (!is_set_to_minimum[i] && selection_weights[i] < min_weight) {
+        is_set_to_minimum[i] = true;
+        ++n_newly_set;
+      }
+    }
+    n_set_to_minimum += n_newly_set;
+
+    // Nothing left below the minimum means the weights are final.
+    if (n_newly_set == 0)
+      break;
+
+    // The processes held at the minimum claim this share of the total.
+    const double claimed_by_minimum {n_set_to_minimum * min_weight};
+
+    // The free processes divide up the remainder in proportion to their size.
+    double free_weight_sum {0.0};
+    for (int i {0}; i < _n_procs; ++i) {
+      if (!is_set_to_minimum[i])
+        free_weight_sum += selection_weights[i];
+    }
+    rescaling = (free_weight_sum > 0.0)
+                    ? (1.0 - claimed_by_minimum) / free_weight_sum
+                    : 0.0;
+
+    // Rewrite the weights; the total is one again, but the free ones shrank
+    // and may now sit below the minimum themselves, hence the next pass.
+    for (int i {0}; i < _n_procs; ++i) {
+      selection_weights[i] = is_set_to_minimum[i]
+                                 ? min_weight
+                                 : selection_weights[i] * rescaling;
     }
   }
-  if (n_below == 0)
+
+  // No process was ever below the minimum, so the weights were left untouched.
+  if (n_set_to_minimum == 0)
     return;
-  // now set all weights below min to min, and scale the others to compensate
-  const double scale_factor {(1.0 - n_below * min) / (1.0 - w_below)};
-  for (int i {0}; i < _n_procs; ++i) {
-    if (selection_weights[i] < min) {
-      selection_weights[i] = min;
-    }
-    else {
-      selection_weights[i] *= scale_factor;
-    }
-  }
-  VERBOSE("Enforced minimum selection weight ", min, " for ", n_below,
-          " distinct flavor configurations, rescaled others by ",
-          scale_factor);
+
+  VERBOSE("Enforced minimum selection weight ", min_weight, " for ",
+          n_set_to_minimum, " distinct flavor configurations, rescaled others"
+          " by ", rescaling);
 }
 
 void Process::set_selection_weights_from_weight_maxima()

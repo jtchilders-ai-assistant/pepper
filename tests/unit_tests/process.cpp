@@ -12,7 +12,12 @@
 #include "src/monte_carlo.h"
 #include "src/process.h"
 
+#include <algorithm>
 #include <cmath>
+#include <sstream>
+#include <string>
+#include <utility>
+#include <vector>
 
 DOCTEST_TEST_CASE("generate from process file")
 {
@@ -151,4 +156,129 @@ DOCTEST_TEST_CASE("optimise process selection weights")
                    doctest::Approx((w0 + w1) / w0));
   DOCTEST_CHECK_EQ(proc.sampling_factor(1),
                    doctest::Approx((w0 + w1) / w1));
+}
+
+namespace {
+
+std::vector<double> get_selection_weights(Process& proc)
+{
+  std::stringstream s;
+  proc.write_selection_weights_to_stream(s);
+  std::vector<double> weights;
+  for (double w; s >> w;)
+    weights.push_back(w);
+  return weights;
+}
+
+void set_selection_weights(Process& proc, const std::vector<double>& weights)
+{
+  std::stringstream s;
+  s.precision(17);
+  for (const double w : weights)
+    s << w << '\n';
+  proc.set_selection_weights_from_stream(s);
+}
+
+// Whatever floor is asked for, the outcome must stay a usable distribution:
+// Process::advance() needs a total of one, and no process may be starved.
+void check_selection_weights_are_sane(const std::vector<double>& weights,
+                                      double requested_min)
+{
+  const double guaranteed_min {
+      std::min(requested_min, 1.0 / static_cast<double>(weights.size()))};
+  double sum {0.0};
+  for (const double w : weights) {
+    DOCTEST_CHECK_GT(w, 0.0);
+    DOCTEST_CHECK_GE(w, guaranteed_min * (1.0 - 1e-5));
+    sum += w;
+  }
+  DOCTEST_CHECK_EQ(sum, doctest::Approx(1.0).epsilon(1e-5));
+}
+
+} // namespace
+
+DOCTEST_TEST_CASE("minimum selection weight")
+{
+  Settings s {settings};
+  s.process_specs = {"ppeej"};
+  Process proc {s};
+  DOCTEST_REQUIRE_EQ(proc.n_procs(), 6);
+
+  const std::vector<std::pair<std::string, std::vector<double>>> inputs {
+      {"uniform", {1.0, 1.0, 1.0, 1.0, 1.0, 1.0}},
+      {"mild spread", {1.0, 2.0, 3.0, 4.0, 5.0, 6.0}},
+      {"one dominant", {1e-3, 1e-3, 1e-3, 1e-3, 1e-3, 0.995}},
+      {"one starved", {1e-9, 0.2, 0.2, 0.2, 0.2, 0.2}},
+      {"one exactly zero", {0.0, 0.2, 0.2, 0.2, 0.2, 0.2}},
+      {"just below the floor", {0.01, 0.17, 0.18, 0.20, 0.22, 0.22}},
+      {"all but one negligible", {1e-12, 1e-12, 1e-12, 1e-12, 1e-12, 1.0}},
+  };
+
+  // 1/6 is the equal share, 0.16 sits just below it, and the last two are the
+  // unsatisfiable floors a large batch size with few points produces.
+  const std::vector<double> floors {1e-6,      0.05, 0.16, 1.0 / 6.0,
+                                    0.5, 999.96, 1e9};
+
+  for (const auto& input_case : inputs) {
+    const std::string& name {input_case.first};
+    const std::vector<double>& input {input_case.second};
+    for (const double floor : floors) {
+      DOCTEST_CAPTURE(name);
+      DOCTEST_CAPTURE(floor);
+      set_selection_weights(proc, input);
+      proc.enforce_minimum_selection_weight(floor);
+      check_selection_weights_are_sane(get_selection_weights(proc), floor);
+    }
+  }
+}
+
+DOCTEST_TEST_CASE("minimum selection weight leaves sane weights untouched")
+{
+  Settings s {settings};
+  s.process_specs = {"ppeej"};
+  Process proc {s};
+  DOCTEST_REQUIRE_EQ(proc.n_procs(), 6);
+
+  // every weight is already above the floor, so none of them may move
+  const std::vector<double> spread {0.12, 0.14, 0.16, 0.18, 0.19, 0.21};
+  set_selection_weights(proc, spread);
+  proc.enforce_minimum_selection_weight(0.1);
+  auto weights {get_selection_weights(proc)};
+  for (int i {0}; i < 6; ++i)
+    DOCTEST_CHECK_EQ(weights[i], doctest::Approx(spread[i]));
+
+  // an equal share exactly meets a floor of 1/6, so that is a no-op too
+  const std::vector<double> uniform(6, 1.0 / 6.0);
+  set_selection_weights(proc, uniform);
+  proc.enforce_minimum_selection_weight(1.0 / 6.0);
+  weights = get_selection_weights(proc);
+  for (int i {0}; i < 6; ++i)
+    DOCTEST_CHECK_EQ(weights[i], doctest::Approx(1.0 / 6.0));
+}
+
+DOCTEST_TEST_CASE("minimum selection weight of zero is a no-op")
+{
+  Settings s {settings};
+  s.process_specs = {"ppee"};
+  Process proc {s};
+  set_selection_weights(proc, {1.0, 3.0});
+  proc.enforce_minimum_selection_weight(0.0);
+  const auto weights {get_selection_weights(proc)};
+  DOCTEST_CHECK_EQ(weights[0], doctest::Approx(0.25));
+  DOCTEST_CHECK_EQ(weights[1], doctest::Approx(0.75));
+}
+
+DOCTEST_TEST_CASE("minimum selection weight repairs degenerate input")
+{
+  Settings s {settings};
+  s.process_specs = {"ppee"};
+  Process proc {s};
+
+  // an all-zero input makes the normalisation in
+  // set_selection_weights_from_stream divide by zero, so these arrive as NaN
+  set_selection_weights(proc, {0.0, 0.0});
+  proc.enforce_minimum_selection_weight(0.1);
+  const auto weights {get_selection_weights(proc)};
+  DOCTEST_CHECK_EQ(weights[0], doctest::Approx(0.5));
+  DOCTEST_CHECK_EQ(weights[1], doctest::Approx(0.5));
 }

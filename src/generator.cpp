@@ -614,6 +614,22 @@ void Generator::setup_and_optimise_event_unweighting()
 
     integrator.stop_iteration();
 
+    // Past n_iter the loop only continues because some process has no nonzero
+    // point yet. Name them, instead of spinning without explanation.
+    if (n_iter >= ps_settings.integration.n_iter &&
+        !integrator.has_saturated()) {
+      std::string unreached;
+      for (int i {0}; i < proc.n_procs(); ++i) {
+        if (proc.survey_data.partial_results[i].sum == 0.0)
+          unreached += " " + std::to_string(i);
+      }
+      WARN_ONCE("Integration is running past n_iter because process(es)",
+                unreached, " have not received a single nonzero point. If the"
+                " selection weights do not sum to one these are unreachable and"
+                " the run will never terminate; check for a preceding"
+                " minimum-selection-weight warning.");
+    }
+
     if (n_iter >= 0) {
       if (Mpi::is_main_rank()) {
         progress_observer.print_info(proc.survey_data.unbiased_result,
