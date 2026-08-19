@@ -65,7 +65,8 @@ void ht2_2_scale_setter_kernel(const event_data& evt, int i)
     return;
   double h_tp {0.0};
   for (int p {2}; p < evt.n_ptcl; p++) {
-    if (is_quark(p) || p == GLUON)
+    const Ptcl_num flav {evt.ptcl(p)};
+    if (is_quark(flav) || flav == GLUON)
       h_tp += evt.p(i, p).p_perp();
   }
   evt.mu2(i) = h_tp * h_tp / 2.0;

@@ -77,9 +77,10 @@ Available options are:
     - `m_t^2` (squared top-quark mass)
     - `H_Tp^2` (the squared sum of the transverse Z or W mass
       and the transverse jet momenta)
-    - `H_Tp^2/2` (same, but devided by two)
+    - `H_Tp^2/2` (same, but divided by two)
     - `H_T^2/2` (the squared sum of the transverse jet momenta, divided by two)
-    - `H_TM^2/2` (the squared sum of the transverse jet masses, divided by two)
+    - `H_TM^2/2` (the squared sum of the transverse masses of all final-state
+      particles, divided by two)
 
 ## Specialized batch size options
 
