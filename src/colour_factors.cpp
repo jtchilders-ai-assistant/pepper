@@ -17,8 +17,35 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <string>
+#include <vector>
 
 namespace fs = std::filesystem;
+
+namespace {
+
+  // Open the first existing colour factor file among the given process IDs.
+  // We accept any flavour relabeling that leaves the colour structure
+  // invariant, not only the normalized one. This way, we can also use files
+  // that have been generated before the normalized process ID was introduced,
+  // or by a process with different quark flavours.
+  void open_colour_factor_file(std::ifstream& ifstream, const fs::path& dir,
+                               const std::string& prefix,
+                               const std::vector<std::string>& uids)
+  {
+    for (const std::string& uid : uids) {
+      // note that the path might be relative, given that the data path can be
+      // a relative path
+      const fs::path path {dir / (prefix + uid + ".dat")};
+      ifstream.open(path);
+      if (ifstream.is_open()) {
+        VERBOSE(" -> Successfully read ", path);
+        return;
+      }
+    }
+  }
+
+} // namespace
 
 Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
                                const Settings& s,
@@ -31,10 +58,11 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
   // at index 0 is used for the "full colour" information, and the value at
   // index 1 is used for "leading colour" information.
 
-  // Color factor file basenames. Note that we use the normalized process ID,
-  // since processes that only differ by an order-preserving relabeling of
-  // quark flavors (see Flavour_process_spec::normalized_qcd_only_uid())
-  // share the same color factor file.
+  // Color factor file basenames used when generating missing files. Note that
+  // we use the normalized process ID, since processes that only differ by an
+  // order-preserving relabeling of quark flavors (see
+  // Flavour_process_spec::normalized_qcd_only_uid()) share the same color
+  // factor file.
   const std::array<std::string, 2> basenames {
       "colorfactor_" + flav_proc.normalized_qcd_only_uid(),
       "colorfactor_lc_" + flav_proc.normalized_qcd_only_uid()};
@@ -43,6 +71,13 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
   // given that s.data_path can be a relative path)
   const std::array<fs::path, 2> paths {s.data_path / (basenames[0] + ".dat"),
                                        s.data_path / (basenames[1] + ".dat")};
+
+  // all process IDs that share the colour structure of this process, used when
+  // looking for an existing colour factor file
+  const std::vector<std::string> equivalent_uids {
+      flav_proc.equivalent_qcd_only_uids()};
+  const std::array<std::string, 2> prefixes {"colorfactor_",
+                                             "colorfactor_lc_"};
 
   // - 0: colour factors read in successfully
   // - 1: colour factors not read successfully, fall back to using dummy colour factors
@@ -58,13 +93,12 @@ Colour_factors::Colour_factors(const Flavour_process& flav_proc, int n_perm,
       VERBOSE(" -> Try reading color factors for ", flav_proc.uid(),
               " (normalized: ", flav_proc.normalized_qcd_only_uid(), ") ...");
 
-      // try to read the respective colour file ...
-      ifstreams[i].open(paths[i]);
-      if (ifstreams[i].is_open()) {
-        // ... if it exists we are done and continue with the next
-        VERBOSE(" -> Successfully read ", paths[i]);
+      // try to read the colour file for any equivalent process ID; if we find
+      // one we are done and continue with the next
+      open_colour_factor_file(ifstreams[i], s.data_path, prefixes[i],
+                              equivalent_uids);
+      if (ifstreams[i].is_open())
         continue;
-      }
 
       if (i == 0 && s.dummy_colour_factors_allowed) {
         // There is no (full) colour factor file, but we are allowed to fall
