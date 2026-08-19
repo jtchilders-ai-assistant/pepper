@@ -8,6 +8,7 @@
 
 #include "flavour_process_spec.h"
 
+#include <cassert>
 #include <set>
 
 Flavour_process_spec::Flavour_process_spec(const std::string& string_spec) :
@@ -177,37 +178,81 @@ std::string Flavour_process_spec::qcd_only_uid() const
   return id;
 } // LCOV_EXCL_LINE
 
-std::string Flavour_process_spec::normalized_qcd_only_uid() const
+// The color structure is invariant under a relabeling of quark flavors, as
+// long as (a) the pattern of equal and distinct flavors and (b) the relative
+// PDG ordering of the distinct flavors are preserved. The latter is required
+// because the Melia basis construction iterates quark pairs in PDG order,
+// cf. Melia_dyck_words::fill_base_to_proc_perm(). QCD is flavor-blind, so the
+// up/down type does not need to be preserved.
+
+std::set<Ptcl_num> Flavour_process_spec::quark_flavors() const
 {
-  // The color structure is invariant under a relabeling of quark flavors,
-  // as long as (a) the pattern of equal and distinct flavors and (b) the
-  // relative PDG ordering of the distinct flavors are preserved. The latter
-  // is required because the Melia basis construction iterates quark pairs
-  // in PDG order, cf. Melia_dyck_words::fill_base_to_proc_perm(). QCD is
-  // flavor-blind, so the up/down type does not need to be preserved.
-  // Hence, map the k-th smallest flavor to the k-th canonical flavor
-  // (d, u, s, c, b, t), such that e.g. "c cb -> b bb" and "d db -> u ub"
-  // share a single color factor file.
   std::set<Ptcl_num> flavors;
   for (int i {0}; i < _n; ++i) {
     if (is_quark(_particles[i]))
       flavors.insert(std::abs(_particles[i]));
   }
-  std::map<Ptcl_num, Ptcl_num> flavor_map;
-  Ptcl_num next {DOWN_QUARK};
-  for (const Ptcl_num f : flavors)
-    flavor_map[f] = next++;
+  return flavors;
+} // LCOV_EXCL_LINE
+
+std::string Flavour_process_spec::relabeled_qcd_only_uid(
+    const std::map<Ptcl_num, Ptcl_num>& flavor_map) const
+{
   std::string id = "2_" + std::to_string(n_qcd() - 2);
   for (int i {0}; i < _n; ++i) {
     const Ptcl_num p {_particles[i]};
     if (!is_colour_charged(p))
       continue;
-    Ptcl_num normalized {p};
-    if (is_quark(p))
-      normalized = p < 0 ? -flavor_map[std::abs(p)] : flavor_map[std::abs(p)];
-    id += "__" + string_from_particle(normalized);
+    Ptcl_num relabeled {p};
+    if (is_quark(p)) {
+      const Ptcl_num flavor {flavor_map.at(std::abs(p))};
+      relabeled = p < 0 ? -flavor : flavor;
+    }
+    id += "__" + string_from_particle(relabeled);
   }
   return id;
+} // LCOV_EXCL_LINE
+
+std::string Flavour_process_spec::normalized_qcd_only_uid() const
+{
+  // Map the k-th smallest flavor to the k-th canonical flavor (d, u, s, c, b,
+  // t), such that e.g. "c cb -> b bb" and "d db -> u ub" share a single color
+  // factor file.
+  std::map<Ptcl_num, Ptcl_num> flavor_map;
+  Ptcl_num next {DOWN_QUARK};
+  for (const Ptcl_num f : quark_flavors())
+    flavor_map[f] = next++;
+  return relabeled_qcd_only_uid(flavor_map);
+} // LCOV_EXCL_LINE
+
+std::vector<std::string> Flavour_process_spec::equivalent_qcd_only_uids() const
+{
+  // Enumerate every order-preserving relabeling of the quark flavors, i.e.
+  // map the k distinct flavors onto each k-element subset of the canonical
+  // flavors (d, u, s, c, b, t), preserving their relative order. All resulting
+  // process IDs share the same color structure. Subsets are enumerated as bit
+  // masks in increasing order, hence the first entry uses the k smallest
+  // canonical flavors and thus coincides with normalized_qcd_only_uid().
+  const std::set<Ptcl_num> flavors {quark_flavors()};
+  const auto k = static_cast<int>(flavors.size());
+  constexpr int n_canonical_flavors {TOP_QUARK - DOWN_QUARK + 1};
+  std::vector<std::string> uids;
+  for (unsigned mask {0}; mask < (1U << n_canonical_flavors); ++mask) {
+    int n_bits {0};
+    for (int b {0}; b < n_canonical_flavors; ++b)
+      n_bits += static_cast<int>((mask >> b) & 1U);
+    if (n_bits != k)
+      continue;
+    std::map<Ptcl_num, Ptcl_num> flavor_map;
+    auto flavor = flavors.begin();
+    for (int b {0}; b < n_canonical_flavors; ++b) {
+      if (((mask >> b) & 1U) != 0U)
+        flavor_map[*flavor++] = DOWN_QUARK + b;
+    }
+    uids.push_back(relabeled_qcd_only_uid(flavor_map));
+  }
+  assert(!uids.empty());
+  return uids;
 } // LCOV_EXCL_LINE
 
 std::string Flavour_process_spec::uid() const

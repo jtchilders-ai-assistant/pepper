@@ -97,6 +97,40 @@ DOCTEST_TEST_CASE("normalized qcd-only process ID")
       "2_1__d__db__g");
 }
 
+DOCTEST_TEST_CASE("equivalent qcd-only process IDs")
+{
+  // All order-preserving flavor relabelings are listed, such that color factor
+  // files can be found no matter which flavors were used to generate them
+  const auto uids =
+      Flavour_process_spec {"g g -> t tb g g g g"}.equivalent_qcd_only_uids();
+
+  // The normalized ID comes first, since it uses the smallest flavors
+  DOCTEST_CHECK_EQ(uids.front(), "2_6__g__g__d__db__g__g__g__g");
+
+  // One entry per choice of a single canonical flavor, including the ID of the
+  // process itself
+  DOCTEST_CHECK_EQ(uids.size(), 6);
+  DOCTEST_CHECK_EQ(std::count(uids.begin(), uids.end(),
+                              "2_6__g__g__t__tb__g__g__g__g"),
+                   1);
+
+  // Two distinct flavors: one entry per ordered pair of canonical flavors
+  DOCTEST_CHECK_EQ(
+      Flavour_process_spec {"u ub -> s sb"}.equivalent_qcd_only_uids().size(),
+      15);
+
+  // Processes without quarks have a single ID
+  const auto gluonic_uids =
+      Flavour_process_spec {"g g -> g g"}.equivalent_qcd_only_uids();
+  DOCTEST_CHECK_EQ(gluonic_uids.size(), 1);
+  DOCTEST_CHECK_EQ(gluonic_uids.front(), "2_2__g__g__g__g");
+
+  // Equivalent processes list the very same IDs
+  DOCTEST_CHECK_EQ(
+      Flavour_process_spec {"g g -> c cb g g g g"}.equivalent_qcd_only_uids(),
+      uids);
+}
+
 DOCTEST_TEST_CASE("check max. no. of quark pairs")
 {
   Settings s {settings};
