@@ -219,7 +219,9 @@ DOCTEST_TEST_CASE("minimum selection weight")
   const std::vector<double> floors {1e-6,      0.05, 0.16, 1.0 / 6.0,
                                     0.5, 999.96, 1e9};
 
-  for (const auto& [name, input] : inputs) {
+  for (const auto& input_case : inputs) {
+    const std::string& name {input_case.first};
+    const std::vector<double>& input {input_case.second};
     for (const double floor : floors) {
       DOCTEST_CAPTURE(name);
       DOCTEST_CAPTURE(floor);
