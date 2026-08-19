@@ -40,20 +40,36 @@ std::string to_string(Verbosity);
 /** \brief The hard-coded μ² scale setters that Pepper can use.
  *
  *  Each value corresponds to a string spec that can be set in Pepper's
- *  run card via `main.mu2`, see `to_string` / `to_scale_setter_kind`.
+ *  run card via `main.mu2`, see `to_string` / `to_scale_setter_spec`. Any of
+ *  them may carry a divisor, e.g. `H_TM^2/4`.
  */
 enum class Scale_setter_kind : std::uint8_t {
   m_Z2,             ///< μ² = m_Z²
   m_W2,             ///< μ² = m_W²
   m_t2,             ///< μ² = m_t²
   H_Tp2,            ///< μ² = (m_T,ll + Σ_jets p_T,jet)²
-  H_Tp2_over_2,     ///< μ² = (m_T,ll + Σ_jets p_T,jet)² / 2
-  H_T2_over_2,      ///< μ² = (Σ_jets p_T,jet)² / 2
-  H_TM2_over_2,     ///< μ² = (Σ_ptcls m_T,ptcl)² / 2
+  H_T2,             ///< μ² = (Σ_jets p_T,jet)²
+  H_TM2,            ///< μ² = (Σ_ptcls m_T,ptcl)²
   Sherpa_default_hh ///< Sherpa's Default_Core_Scale for hh collisions
 };
 std::string to_string(Scale_setter_kind);
 Scale_setter_kind to_scale_setter_kind(const std::string&);
+
+/// A scale setter kind plus the divisor of a `<kind>/<divisor>` spec, so that
+/// e.g. `H_TM^2/4` needs no enumerator of its own.
+struct Scale_setter_spec {
+  Scale_setter_kind kind {Scale_setter_kind::m_Z2};
+  double divisor {1.0};
+};
+std::string to_string(const Scale_setter_spec&);
+Scale_setter_spec to_scale_setter_spec(const std::string&);
+
+/// Serialisation hook, so that Settings can carry a Scale_setter_spec.
+template<typename Archive>
+void serialize(Archive& ar, Scale_setter_spec& spec)
+{
+  ar(spec.kind, spec.divisor);
+}
 
 } // namespace Pepper
 

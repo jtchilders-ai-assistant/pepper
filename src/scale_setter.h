@@ -36,7 +36,7 @@ public:
 };
 
 std::unique_ptr<Scale_setter>
-create_scale_setter(Pepper::Scale_setter_kind kind);
+create_scale_setter(Pepper::Scale_setter_spec spec);
 
 /// Implement mu2 = const.
 class Fixed_scale_setter : public Scale_setter {
@@ -50,34 +50,41 @@ private:
   double mu2;
 };
 
-/// Implement mu2 = H_T'^2 = (m_perp_ll + sum_jets p_perp_jet)^2.
-class Htp2_scale_setter : public Scale_setter {
+/// Base for the H_T family, which all share a divisor from `<kind>/<divisor>`.
+class Divided_scale_setter : public Scale_setter {
 public:
+  explicit Divided_scale_setter(double divisor) : divisor {divisor} {}
+
+protected:
+  double divisor;
+};
+
+/// Implement mu2 = (m_perp_ll + sum_jets p_perp_jet)^2 / divisor.
+class Htp2_scale_setter : public Divided_scale_setter {
+public:
+  using Divided_scale_setter::Divided_scale_setter;
   void fill_scales(Event_handle&) const override;
 };
 
-/// Implement mu2 = H_T'^2 / 2 = (m_perp_ll + sum_jets p_perp_jet)^2 / 2.
-class Htp2_2_scale_setter : public Scale_setter {
+/// Implement mu2 = (sum_jets p_perp_jet)^2 / divisor.
+class Ht2_scale_setter : public Divided_scale_setter {
 public:
+  using Divided_scale_setter::Divided_scale_setter;
   void fill_scales(Event_handle&) const override;
 };
 
-/// Implement mu2 = H_T^2 / 2 = (sum_jets p_perp_jet)^2 / 2.
-class Ht2_2_scale_setter : public Scale_setter {
+/// Implement mu2 = (sum_ptcls m_perp_ptcl)^2 / divisor.
+class Htm2_scale_setter : public Divided_scale_setter {
 public:
-  void fill_scales(Event_handle&) const override;
-};
-
-/// Implement mu2 = H_{T,M}^2 / 2 = (sum_ptcls m_perp_ptcl)^2 / 2.
-class Htm2_2_scale_setter : public Scale_setter {
-public:
+  using Divided_scale_setter::Divided_scale_setter;
   void fill_scales(Event_handle&) const override;
 };
 
 /// Reproduces Sherpa's Default_Core_Scale for hh collisions.
 /// Higgs-specific scale modifications are not (yet) applied.
-class Sherpa_default_hh_scale_setter : public Scale_setter {
+class Sherpa_default_hh_scale_setter : public Divided_scale_setter {
 public:
+  using Divided_scale_setter::Divided_scale_setter;
   void fill_scales(Event_handle&) const override;
 };
 

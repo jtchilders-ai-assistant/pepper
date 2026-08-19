@@ -169,7 +169,7 @@ struct Settings {
   std::string device_id_spec {"-1"};
   int device_id {-1};
   int seed_offset {0};
-  Pepper::Scale_setter_kind scale2_kind {Pepper::Scale_setter_kind::m_Z2};
+  Pepper::Scale_setter_spec scale2 {};
   double e_cms {13600};
   double max_eps {0.001};
   // Stop after process setup (find_active_helicity_configurations + writing
@@ -235,7 +235,7 @@ struct Settings {
        device_id_spec,
        device_id,
        seed_offset,
-       scale2_kind,
+       scale2,
        e_cms,
        max_eps,
        init_only,

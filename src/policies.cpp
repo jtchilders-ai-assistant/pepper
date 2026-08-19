@@ -7,6 +7,7 @@
 
 #include "pepper/policies.h"
 #include <cassert>
+#include <sstream>
 #include <stdexcept>
 
 namespace Pepper {
@@ -68,12 +69,10 @@ std::string to_string(Scale_setter_kind k)
     return "m_t^2";
   case Scale_setter_kind::H_Tp2:
     return "H_Tp^2";
-  case Scale_setter_kind::H_Tp2_over_2:
-    return "H_Tp^2/2";
-  case Scale_setter_kind::H_T2_over_2:
-    return "H_T^2/2";
-  case Scale_setter_kind::H_TM2_over_2:
-    return "H_TM^2/2";
+  case Scale_setter_kind::H_T2:
+    return "H_T^2";
+  case Scale_setter_kind::H_TM2:
+    return "H_TM^2";
   case Scale_setter_kind::Sherpa_default_hh:
     return "Sherpa_default_hh";
   }
@@ -87,12 +86,44 @@ Scale_setter_kind to_scale_setter_kind(const std::string& s)
   if (s == "m_W^2")             return Scale_setter_kind::m_W2;
   if (s == "m_t^2")             return Scale_setter_kind::m_t2;
   if (s == "H_Tp^2")            return Scale_setter_kind::H_Tp2;
-  if (s == "H_Tp^2/2")          return Scale_setter_kind::H_Tp2_over_2;
-  if (s == "H_T^2/2")           return Scale_setter_kind::H_T2_over_2;
-  if (s == "H_TM^2/2")          return Scale_setter_kind::H_TM2_over_2;
+  if (s == "H_T^2")             return Scale_setter_kind::H_T2;
+  if (s == "H_TM^2")            return Scale_setter_kind::H_TM2;
   if (s == "Sherpa_default_hh") return Scale_setter_kind::Sherpa_default_hh;
   throw std::invalid_argument {
       "`" + s + "' can not be translated to a scale setter kind."};
+}
+
+std::string to_string(const Scale_setter_spec& spec)
+{
+  if (spec.divisor == 1.0)
+    return to_string(spec.kind);
+  std::ostringstream out;
+  out << to_string(spec.kind) << '/' << spec.divisor;
+  return out.str();
+}
+
+Scale_setter_spec to_scale_setter_spec(const std::string& s)
+{
+  // A trailing `/<number>' is the divisor; the names carry no slash.
+  const std::string::size_type slash {s.rfind('/')};
+  if (slash == std::string::npos)
+    return {to_scale_setter_kind(s), 1.0};
+
+  const std::string tail {s.substr(slash + 1)};
+  double divisor {0.0};
+  std::size_t consumed {0};
+  try {
+    divisor = std::stod(tail, &consumed);
+  } catch (const std::logic_error&) {
+    consumed = 0;
+  }
+  if (consumed != tail.size() || tail.empty())
+    throw std::invalid_argument {
+        "The scale divisor in `" + s + "' is not a number."};
+  if (!(divisor > 0.0))
+    throw std::invalid_argument {
+        "The scale divisor in `" + s + "' must be positive."};
+  return {to_scale_setter_kind(s.substr(0, slash)), divisor};
 }
 
 } // namespace Pepper

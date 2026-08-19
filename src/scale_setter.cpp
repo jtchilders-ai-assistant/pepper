@@ -20,31 +20,31 @@
 /// Scale setter factory function {{{
 
 std::unique_ptr<Scale_setter>
-create_scale_setter(Pepper::Scale_setter_kind kind)
+create_scale_setter(Pepper::Scale_setter_spec spec)
 {
-  INFO("Scale setter: ", to_string(kind));
-  switch (kind) {
+  INFO("Scale setter: ", to_string(spec));
+  const double d {spec.divisor};
+  switch (spec.kind) {
   case Pepper::Scale_setter_kind::m_Z2:
     return std::make_unique<Fixed_scale_setter>(
-        square(sm_properties::getInstance().hmass(Z)));
+        square(sm_properties::getInstance().hmass(Z)) / d);
   case Pepper::Scale_setter_kind::m_W2:
     return std::make_unique<Fixed_scale_setter>(
-        square(sm_properties::getInstance().hmass(W)));
+        square(sm_properties::getInstance().hmass(W)) / d);
   case Pepper::Scale_setter_kind::m_t2:
     return std::make_unique<Fixed_scale_setter>(
-        square(sm_properties::getInstance().hmass(TOP_QUARK)));
+        square(sm_properties::getInstance().hmass(TOP_QUARK)) / d);
   case Pepper::Scale_setter_kind::H_Tp2:
-    return std::make_unique<Htp2_scale_setter>();
-  case Pepper::Scale_setter_kind::H_Tp2_over_2:
-    return std::make_unique<Htp2_2_scale_setter>();
-  case Pepper::Scale_setter_kind::H_T2_over_2:
-    return std::make_unique<Ht2_2_scale_setter>();
-  case Pepper::Scale_setter_kind::H_TM2_over_2:
-    return std::make_unique<Htm2_2_scale_setter>();
+    return std::make_unique<Htp2_scale_setter>(d);
+  case Pepper::Scale_setter_kind::H_T2:
+    return std::make_unique<Ht2_scale_setter>(d);
+  case Pepper::Scale_setter_kind::H_TM2:
+    return std::make_unique<Htm2_scale_setter>(d);
   case Pepper::Scale_setter_kind::Sherpa_default_hh:
-    return std::make_unique<Sherpa_default_hh_scale_setter>();
+    return std::make_unique<Sherpa_default_hh_scale_setter>(d);
   }
-  throw std::invalid_argument {"Unknown scale setter kind: " + to_string(kind)};
+  throw std::invalid_argument {"Unknown scale setter kind: "
+                               + to_string(spec.kind)};
 }
 
 
@@ -59,35 +59,24 @@ void Fixed_scale_setter::fill_scales(Event_handle& evt) const
 }
 
 
-/// H_Tp^2 scale setter implementation {{{
+/// H_T family implementations {{{
 
 void Htp2_scale_setter::fill_scales(Event_handle& evt) const
 {
-  RUN_KERNEL(htp2_scale_setter_kernel, evt);
+  const double d {divisor};
+  RUN_KERNEL(htp2_scale_setter_kernel, evt, d);
 }
 
-/// H_Tp^2/2 scale setter implementation {{{
-
-
-void Htp2_2_scale_setter::fill_scales(Event_handle& evt) const
+void Ht2_scale_setter::fill_scales(Event_handle& evt) const
 {
-  RUN_KERNEL(htp2_2_scale_setter_kernel, evt);
+  const double d {divisor};
+  RUN_KERNEL(ht2_scale_setter_kernel, evt, d);
 }
 
-/// H_T^2/2 scale setter implementation {{{
-
-
-void Ht2_2_scale_setter::fill_scales(Event_handle& evt) const
+void Htm2_scale_setter::fill_scales(Event_handle& evt) const
 {
-  RUN_KERNEL(ht2_2_scale_setter_kernel, evt);
-}
-
-
-/// H_{T,M}^2/2 scale setter implementation {{{
-
-void Htm2_2_scale_setter::fill_scales(Event_handle& evt) const
-{
-  RUN_KERNEL(htm2_2_scale_setter_kernel, evt);
+  const double d {divisor};
+  RUN_KERNEL(htm2_scale_setter_kernel, evt, d);
 }
 
 
@@ -95,5 +84,6 @@ void Htm2_2_scale_setter::fill_scales(Event_handle& evt) const
 
 void Sherpa_default_hh_scale_setter::fill_scales(Event_handle& evt) const
 {
-  RUN_KERNEL(sherpa_default_hh_scale_setter_kernel, evt);
+  const double d {divisor};
+  RUN_KERNEL(sherpa_default_hh_scale_setter_kernel, evt, d);
 }

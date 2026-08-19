@@ -18,11 +18,13 @@
 
 #include "phase_space_points.h"
 
+#include <stdexcept>
 #include <string>
 #include <vector>
 
 using Pepper::Helicity_treatment;
 using Pepper::Scale_setter_kind;
+using Pepper::Scale_setter_spec;
 
 namespace {
 
@@ -42,12 +44,12 @@ Settings scale_test_settings()
 }
 
 // Evaluate a scale setter on the current host momenta and read mu2 back.
-double scale_of(Event_handle& evt, Scale_setter_kind kind)
+double scale_of(Event_handle& evt, Scale_setter_kind kind, double divisor = 1.0)
 {
   evt.h.w(0) = 1.0;  // ensure the event is treated as non-zero
   evt.push_weights_to_device();
   evt.push_momenta_to_device();
-  create_scale_setter(kind)->fill_scales(evt);
+  create_scale_setter(Scale_setter_spec {kind, divisor})->fill_scales(evt);
   evt.pull_scales_from_device();
   return evt.h.mu2(0);
 }
@@ -82,12 +84,18 @@ DOCTEST_TEST_CASE("scale setters reproduce hand-computed scales")
 
   DOCTEST_CHECK(scale_of(evt, Scale_setter_kind::H_Tp2)
                 == doctest::Approx(200.0 * 200.0));
-  DOCTEST_CHECK(scale_of(evt, Scale_setter_kind::H_Tp2_over_2)
-                == doctest::Approx(200.0 * 200.0 / 2.0));
-  DOCTEST_CHECK(scale_of(evt, Scale_setter_kind::H_T2_over_2)
-                == doctest::Approx(100.0 * 100.0 / 2.0));
-  DOCTEST_CHECK(scale_of(evt, Scale_setter_kind::H_TM2_over_2)
-                == doctest::Approx(160.0 * 160.0 / 2.0));
+  DOCTEST_CHECK(scale_of(evt, Scale_setter_kind::H_T2)
+                == doctest::Approx(100.0 * 100.0));
+  DOCTEST_CHECK(scale_of(evt, Scale_setter_kind::H_TM2)
+                == doctest::Approx(160.0 * 160.0));
+
+  DOCTEST_SUBCASE("the divisor divides mu^2, not the scale")
+  {
+    DOCTEST_CHECK(scale_of(evt, Scale_setter_kind::H_T2, 2.0)
+                  == doctest::Approx(100.0 * 100.0 / 2.0));
+    DOCTEST_CHECK(scale_of(evt, Scale_setter_kind::H_TM2, 4.0)
+                  == doctest::Approx(160.0 * 160.0 / 4.0));
+  }
 }
 
 // Reference scales from Sherpa, which defines them in
@@ -132,11 +140,31 @@ DOCTEST_TEST_CASE("H_T scale setters agree with Sherpa")
 
     DOCTEST_CHECK(scale_of(evt, Scale_setter_kind::H_Tp2)
                   == close_to(reference.htp2));
-    DOCTEST_CHECK(scale_of(evt, Scale_setter_kind::H_Tp2_over_2)
-                  == close_to(reference.htp2 / 2.0));
-    DOCTEST_CHECK(scale_of(evt, Scale_setter_kind::H_T2_over_2)
-                  == close_to(reference.ht2 / 2.0));
-    DOCTEST_CHECK(scale_of(evt, Scale_setter_kind::H_TM2_over_2)
-                  == close_to(reference.htm2 / 2.0));
+    DOCTEST_CHECK(scale_of(evt, Scale_setter_kind::H_T2)
+                  == close_to(reference.ht2));
+    DOCTEST_CHECK(scale_of(evt, Scale_setter_kind::H_TM2)
+                  == close_to(reference.htm2));
+  }
+}
+
+DOCTEST_TEST_CASE("scale setter specs round-trip through their string form")
+{
+  const std::vector<std::string> specs {
+      "m_Z^2",   "m_W^2",  "m_t^2",    "H_Tp^2", "H_T^2",
+      "H_TM^2",  "m_Z^2/2", "H_T^2/2", "H_TM^2/4", "Sherpa_default_hh",
+  };
+  for (const auto& spec : specs) {
+    DOCTEST_CAPTURE(spec);
+    DOCTEST_CHECK_EQ(to_string(Pepper::to_scale_setter_spec(spec)), spec);
+  }
+
+  DOCTEST_SUBCASE("a bad divisor is rejected")
+  {
+    DOCTEST_CHECK_THROWS_AS(Pepper::to_scale_setter_spec("H_TM^2/0"),
+                            std::invalid_argument);
+    DOCTEST_CHECK_THROWS_AS(Pepper::to_scale_setter_spec("H_TM^2/-2"),
+                            std::invalid_argument);
+    DOCTEST_CHECK_THROWS_AS(Pepper::to_scale_setter_spec("H_TM^2/two"),
+                            std::invalid_argument);
   }
 }

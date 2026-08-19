@@ -77,7 +77,7 @@ Settings zz_settings()
   s.sm_params.sin2_theta_w = 0.23113;
   s.sm_params.masses[Z] = 91.1876;
   s.sm_params.decay_widths[Z] = 2.4952;
-  s.scale2_kind = Pepper::Scale_setter_kind::m_Z2;
+  s.scale2.kind = Pepper::Scale_setter_kind::m_Z2;
   s.helicity_settings.summing_options = Helicity_summing_option::simple;
   return s;
 }
@@ -546,7 +546,7 @@ DOCTEST_TEST_CASE("Single massless QCD-only events (H_T scale)")
       {"d db -> u ub", {0.669624114668463832}},
   };
   Settings s {me_settings()};
-  s.scale2_kind = Pepper::Scale_setter_kind::H_Tp2;
+  s.scale2.kind = Pepper::Scale_setter_kind::H_Tp2;
   s.fixed_alpha_s = -1.0;
   check_points(phase_space_points_n4_ht_scale, me2_results_comix_n4, s);
 
@@ -562,7 +562,7 @@ DOCTEST_TEST_CASE(
       "2->n processes including a single neutrino-antineutrino pair (H_T scale)");
 
   Settings s {me_settings()};
-  s.scale2_kind = Pepper::Scale_setter_kind::m_Z2;
+  s.scale2.kind = Pepper::Scale_setter_kind::m_Z2;
   s.sm_params.alpha_em = 1.0 / 128.802027533910376;
   s.sm_params.masses[Z] = 91.199997;
   s.sm_params.masses[W] = 80.385;
@@ -598,7 +598,7 @@ DOCTEST_TEST_CASE(
       "2->n processes including a single lepton-antineutrino pair (H_T scale)");
 
   Settings s {me_settings()};
-  s.scale2_kind = Pepper::Scale_setter_kind::H_Tp2_over_2;
+  s.scale2 = {Pepper::Scale_setter_kind::H_Tp2, 2.0};
   s.sm_params.alpha_em = 1.0 / 128.802027533910376;
   s.sm_params.masses[Z] = 91.199997;
   s.sm_params.masses[W] = 80.385;
@@ -691,7 +691,7 @@ DOCTEST_TEST_CASE("Single massless lepton-antineutrino pair production events")
   print_header("2->n W production processes");
 
   Settings s {me_settings()};
-  s.scale2_kind = Pepper::Scale_setter_kind::m_Z2;
+  s.scale2.kind = Pepper::Scale_setter_kind::m_Z2;
   s.sm_params.alpha_em = 0.00776384113890384378;
   s.sm_params.masses[Z] = 91.1876;;
   s.sm_params.masses[W] = 80.385;
