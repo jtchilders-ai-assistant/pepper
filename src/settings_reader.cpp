@@ -570,7 +570,7 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
             }
           }
           else if (s_key.equals("mu2")) {
-            s.scale2_kind = to_scale_setter_kind(value);
+            s.scale2 = to_scale_setter_spec(value);
           }
           else if (s_key.equals("max_overweight_xs_contribution")) {
             s.max_eps = std::stod(value);

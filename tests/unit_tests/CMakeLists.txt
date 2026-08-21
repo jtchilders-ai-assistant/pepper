@@ -24,6 +24,7 @@ set(PEPPER_TEST_SOURCES
   phase_space_manipulator.cpp
   process.cpp
   progress.cpp
+  scale_setter.cpp
   settings.cpp
   sm.cpp
   # helpers

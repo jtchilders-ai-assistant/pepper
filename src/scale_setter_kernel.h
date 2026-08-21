@@ -22,8 +22,11 @@ KOKKOS_INLINE_FUNCTION void fixed_scale_setter_kernel(const event_data& evt, int
   evt.mu2(i) = mu2;
 }
 
+/// mu2 = (m_T of the lepton pair + p_T of the rest)^2 / divisor.
+/// Sherpa: Scale_Setter_Base::HTprime(), tag H_Tp2.
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void htp2_scale_setter_kernel(const event_data& evt, int i)
+KOKKOS_INLINE_FUNCTION
+void htp2_scale_setter_kernel(const event_data& evt, int i, double divisor)
 {
   if (evt.w(i) == 0.0)
     return;
@@ -36,44 +39,67 @@ KOKKOS_INLINE_FUNCTION void htp2_scale_setter_kernel(const event_data& evt, int 
       h_tp += evt.p(i, p).p_perp();
   }
   h_tp += v_mom.m_perp();
-  evt.mu2(i) = h_tp * h_tp;
+  evt.mu2(i) = h_tp * h_tp / divisor;
 }
 
+/// mu2 = (m_T of the lepton pair + m_T of the rest)^2 / divisor.
+/// Sherpa: Scale_Setter_Base::HTMprime(), tag H_TMp2.
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION
-void htp2_2_scale_setter_kernel(const event_data& evt, int i)
+void htmp2_scale_setter_kernel(const event_data& evt, int i, double divisor)
 {
   if (evt.w(i) == 0.0)
     return;
-  double h_tp {0.0};
+  double h_t {0.0};
   Vec4 v_mom {0.0, 0.0, 0.0, 0.0};
   for (int p {2}; p < evt.n_ptcl; p++) {
     if (is_lepton(evt.ptcl(p)))
       v_mom += evt.p(i, p);
     else
-      h_tp += evt.p(i, p).p_perp();
+      h_t += evt.p(i, p).m_perp();
   }
-  h_tp += v_mom.m_perp();
-  evt.mu2(i) = h_tp * h_tp / 2.0;
+  h_t += v_mom.m_perp();
+  evt.mu2(i) = h_t * h_t / divisor;
 }
 
+/// mu2 = (sum of p_T over the strong particles)^2 / divisor.
+/// Sherpa: Scale_Setter_Base::hHT(), tag hH_T2.
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION
-void ht2_2_scale_setter_kernel(const event_data& evt, int i)
+void hadronic_ht2_scale_setter_kernel(const event_data& evt, int i,
+                                      double divisor)
 {
   if (evt.w(i) == 0.0)
     return;
   double h_tp {0.0};
   for (int p {2}; p < evt.n_ptcl; p++) {
-    if (is_quark(p) || p == GLUON)
+    const Ptcl_num flav {evt.ptcl(p)};
+    if (is_quark(flav) || flav == GLUON)
       h_tp += evt.p(i, p).p_perp();
   }
-  evt.mu2(i) = h_tp * h_tp / 2.0;
+  evt.mu2(i) = h_tp * h_tp / divisor;
 }
 
+/// mu2 = (sum of p_T over all final-state particles)^2 / divisor.
+/// Sherpa: Scale_Setter_Base::HT(), tag H_T2.
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION
-void htm2_2_scale_setter_kernel(const event_data& evt, int i)
+void inclusive_ht2_scale_setter_kernel(const event_data& evt, int i,
+                                       double divisor)
+{
+  if (evt.w(i) == 0.0)
+    return;
+  double h_t {0.0};
+  for (int p {2}; p < evt.n_ptcl; p++)
+    h_t += evt.p(i, p).p_perp();
+  evt.mu2(i) = h_t * h_t / divisor;
+}
+
+/// mu2 = (sum of m_T over all final-state particles)^2 / divisor.
+/// Sherpa: Scale_Setter_Base::HTM(), tag H_TM2.
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION
+void htm2_scale_setter_kernel(const event_data& evt, int i, double divisor)
 {
   if (evt.w(i) == 0.0)
     return;
@@ -82,7 +108,7 @@ void htm2_2_scale_setter_kernel(const event_data& evt, int i)
   for (int p {2}; p < n_ptcl; p++) {
     h_tm += evt.p(i, p).m_perp();
   }
-  evt.mu2(i) = h_tm * h_tm / 2.0;
+  evt.mu2(i) = h_tm * h_tm / divisor;
 }
 
 /// Replicates Sherpa's Default_Core_Scale logic for hh collisions.
@@ -90,14 +116,15 @@ void htm2_2_scale_setter_kernel(const event_data& evt, int i)
 /// reproduced, since Higgs production is not yet supported in Pepper.
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION
-void sherpa_default_hh_scale_setter_kernel(const event_data& evt, int i)
+void sherpa_default_hh_scale_setter_kernel(const event_data& evt, int i,
+                                          double divisor)
 {
   if (evt.w(i) == 0.0)
     return;
   const int n_ptcl {evt.n_ptcl};
   // 2 -> 1: μ² = m² of the single outgoing particle.
   if (n_ptcl == 3) {
-    evt.mu2(i) = evt.p(i, 2).abs2();
+    evt.mu2(i) = evt.p(i, 2).abs2() / divisor;
     return;
   }
   // 2 -> 2 (hh): branch on the outgoing flavours.
@@ -115,13 +142,13 @@ void sherpa_default_hh_scale_setter_kernel(const event_data& evt, int i)
       const double u2 {2.0 * (evt.p(i, 1) * evt.p(i, 2))};
       evt.mu2(i) = -1.0
         / (1.0 / s + 2.0 / (t1 + t2) + 2.0 / (u1 + u2))
-        / Kokkos::sqrt(2.0);
+        / Kokkos::sqrt(2.0) / divisor;
       return;
     }
     if (!o2_strong && !o3_strong) {
       // DY-like: μ² = (p_in1 + p_in2)²
       const Vec4 p01 {evt.p(i, 0) + evt.p(i, 1)};
-      evt.mu2(i) = p01.abs2();
+      evt.mu2(i) = p01.abs2() / divisor;
       return;
     }
     // jV-like / Vj-like: μ² = max(m²_EW, p_T,jet²)
@@ -129,7 +156,7 @@ void sherpa_default_hh_scale_setter_kernel(const event_data& evt, int i)
     const int ew_idx  {o2_strong ? 3 : 2};
     evt.mu2(i) = Kokkos::max(
         evt.p(i, ew_idx).abs2(),
-        evt.p(i, jet_idx).p_perp2());
+        evt.p(i, jet_idx).p_perp2()) / divisor;
     return;
   }
   // Fallback for n_ptcl >= 5: μ² = (H_T')² / 4 with
@@ -144,7 +171,7 @@ void sherpa_default_hh_scale_setter_kernel(const event_data& evt, int i)
       ew_sum += evt.p(i, p);
   }
   q += Kokkos::sqrt(Kokkos::abs(ew_sum.m_perp2()));
-  evt.mu2(i) = q * q / 4.0;
+  evt.mu2(i) = q * q / 4.0 / divisor;
 }
 
 #endif

@@ -79,7 +79,7 @@ struct Pepper::Initialization_settings::Impl {
   std::optional<double> GF;
   std::map<Ptcl_num, double> masses;
   std::map<Ptcl_num, double> widths;
-  std::optional<Scale_setter_kind> scale_setter;
+  std::optional<Scale_setter_spec> scale_setter;
   std::optional<Helicity_treatment> helicity_treatment;
   Pepper::Verbosity verbosity {Pepper::Verbosity::warn};
 };
@@ -337,7 +337,7 @@ void Pepper::Initialization_settings::set_particle_width(int pdg_id,
 
 void Pepper::Initialization_settings::set_scale_setter(const std::string& spec)
 {
-  pimpl->scale_setter = to_scale_setter_kind(spec);
+  pimpl->scale_setter = to_scale_setter_spec(spec);
 }
 
 void Pepper::Initialization_settings::set_helicity_treatment(
@@ -419,7 +419,7 @@ void Pepper::initialize(Initialization_settings& init_settings)
   // Scale-setter override from the host application; same precedence
   // model as the other overrides above (file-based may still win).
   if (init_settings.pimpl->scale_setter)
-    s.scale2_kind = *init_settings.pimpl->scale_setter;
+    s.scale2 = *init_settings.pimpl->scale_setter;
 
   // Helicity-treatment override from the host application; same
   // precedence model as the other overrides above.

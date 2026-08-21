@@ -46,7 +46,7 @@ Generator::Generator(Settings& s)
       evt {proc, hel_conf.settings(), s.batch_size,
            proc.ps_generator().n_random_numbers()},
       me2_only {s.me2_only},
-      scale_setter {create_scale_setter(s.scale2_kind)},
+      scale_setter {create_scale_setter(s.scale2)},
       pdf_and_alpha_s {s},
       ps_settings {s.phase_space},
       diagnostics {s.diagnostics}
