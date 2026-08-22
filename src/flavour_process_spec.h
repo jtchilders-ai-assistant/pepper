@@ -12,6 +12,8 @@
 
 #include "sm.h"
 
+#include <set>
+
 class Flavour_process_spec {
   public:
     Flavour_process_spec(const std::string&);
@@ -34,6 +36,7 @@ class Flavour_process_spec {
     std::map<Ptcl_num, int> quark_pair_counts() const;
     std::string qcd_only_uid() const;
     std::string normalized_qcd_only_uid() const;
+    std::vector<std::string> equivalent_qcd_only_uids() const;
     std::string uid() const;
 
     friend std::ostream& operator<<(std::ostream& o,
@@ -44,6 +47,9 @@ class Flavour_process_spec {
 
   private:
     void calculate_particle_type_numbers() const;
+    std::set<Ptcl_num> quark_flavors() const;
+    std::string
+    relabeled_qcd_only_uid(const std::map<Ptcl_num, Ptcl_num>&) const;
     std::vector<Ptcl_num> _particles;
     int _n {0};
     mutable int _n_qcd {-1};

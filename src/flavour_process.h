@@ -56,6 +56,10 @@ public:
   {
     return main_spec.normalized_qcd_only_uid();
   }
+  std::vector<std::string> equivalent_qcd_only_uids() const
+  {
+    return main_spec.equivalent_qcd_only_uids();
+  }
   std::string uid() const { return main_spec.uid(); }
   std::string particle_name(int i) const
   {
