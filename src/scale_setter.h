@@ -53,7 +53,7 @@ private:
 /// Base for the H_T family, which all share a divisor from `<kind>/<divisor>`.
 class Divided_scale_setter : public Scale_setter {
 public:
-  explicit Divided_scale_setter(double divisor) : divisor {divisor} {}
+  explicit Divided_scale_setter(double _divisor) : divisor {_divisor} {}
 
 protected:
   double divisor;
