@@ -40,8 +40,15 @@ namespace LHEH5 {
 
     int pid() const { return _pid; }
 
+    /// LO particle multiplicity, counting all particles, incoming and
+    /// outgoing; -1 for NLO processes. Together with @ref npnlo this gives
+    /// the per-event stride of the "particles" data set as
+    /// max(nplo, npnlo + 1).
     int nplo() const { return static_cast<int>(data[0]); }
 
+    /// NLO particle multiplicity of the underlying Born configuration,
+    /// counting all particles, incoming and outgoing, i.e. one less than
+    /// that of the real-emission configuration; -1 for LO processes.
     int npnlo() const { return static_cast<int>(data[1]); }
 
     double unitwgt() const { return data[2]; }

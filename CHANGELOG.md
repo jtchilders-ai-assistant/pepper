@@ -18,6 +18,19 @@ As of the version 1.2.0 releases, breaking changes are marked
 as suggested in [Common Changelog](https://common-changelog.org).
 
 
+## Unreleased
+
+### Changed
+
+- **Breaking:** Revert the 2.3.0 LHEH5 change and count all particles,
+  incoming and outgoing, in `npLO` again, bumping the format version to 2.6.0.
+  This restores agreement with Sherpa's LHEH5 writer
+  and with Pepper's own `Event_reader`. Counting all particles is however
+  inconsistent with the definition in arXiv:2309.13154, so that's a trade-off.
+  However, ultimately we deemed it more important to be consistent
+  with actual implementations.
+
+
 ## 1.13.0 (2026-08-08)
 
 ### Added

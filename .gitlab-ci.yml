@@ -217,15 +217,15 @@ build-mpi:
   variables:
     BUILD_NAME: "mpi"
 
-# Build Pepper with CUDA available.
+# Build Pepper with CUDA available. This job only compiles for the target
+# architecture (given explicitly via Kokkos_ARCH_TURING75, with
+# Kokkos_ARCH_NATIVE=OFF), and never executes any of the built code, so it
+# does not need a GPU and runs on a regular runner. Only the test-cuda job
+# below requires an actual GPU.
 build-cuda:
   extends: .build
-  tags:
-    - saas-linux-medium-amd64-gpu-standard
   image: nvcr.io/nvidia/cuda:12.3.1-devel-ubuntu22.04
   before_script:
-    # Display information about the available GPU and driver
-    - nvidia-smi
     # Install tools
     - apt-get update
     - apt-get -y install wget git ccache python3 libhdf5-dev python3-h5py
@@ -351,7 +351,26 @@ test-cuda:
   needs:
     - job: build-cuda
   before_script:
-    - nvidia-smi
+    # Display information about the available GPU and driver. On a freshly
+    # provisioned runner VM, the NVIDIA driver is sometimes not injected into
+    # the container, in which case nvidia-smi fails; give it a few attempts
+    # before giving up. Do not continue without a working GPU, as the tests
+    # would then silently run on the CPU only.
+    - |
+      for attempt in 1 2 3; do
+        if nvidia-smi; then
+          gpu_available=yes
+          break
+        fi
+        echo "nvidia-smi failed (attempt $attempt of 3)"
+        if [[ $attempt -lt 3 ]]; then
+          sleep 10
+        fi
+      done
+      if [[ "${gpu_available:-no}" != "yes" ]]; then
+        echo "No usable GPU on this runner, giving up" >&2
+        exit 1
+      fi
     - apt-get update && apt-get -y install cmake python3 libhdf5-dev h5utils python3-h5py
   variables:
     PYTHON: python3
