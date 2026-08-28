@@ -18,7 +18,7 @@
 namespace LHEH5 {
 
   /// Version for the output file format
-  constexpr std::array<int, 3> format_version{2, 5, 0};
+  constexpr std::array<int, 3> format_version{2, 6, 0};
 
   /// First format version that stores the generator attributes
   /// (`generatorName`, `generatorVersion` and `phasespaceGenerator`)
