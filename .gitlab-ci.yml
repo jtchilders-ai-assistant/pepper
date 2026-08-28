@@ -217,15 +217,15 @@ build-mpi:
   variables:
     BUILD_NAME: "mpi"
 
-# Build Pepper with CUDA available.
+# Build Pepper with CUDA available. This job only compiles for the target
+# architecture (given explicitly via Kokkos_ARCH_TURING75, with
+# Kokkos_ARCH_NATIVE=OFF), and never executes any of the built code, so it
+# does not need a GPU and runs on a regular runner. Only the test-cuda job
+# below requires an actual GPU.
 build-cuda:
   extends: .build
-  tags:
-    - saas-linux-medium-amd64-gpu-standard
   image: nvcr.io/nvidia/cuda:12.3.1-devel-ubuntu22.04
   before_script:
-    # Display information about the available GPU and driver
-    - nvidia-smi
     # Install tools
     - apt-get update
     - apt-get -y install wget git ccache python3 libhdf5-dev python3-h5py
