@@ -146,7 +146,7 @@ check the `properties` attribute before accessing it.
 |--------|------|--------------|-------------|
 | `procId` | double | `LPRUP` | Process identifier (1-indexed) |
 | `npLO` | double | — | Particle multiplicity at LO, counting all particles, incoming and outgoing; -1 for NLO processes. In files written with versions 2.3.0 to 2.5.0 this counted the final-state particles only |
-| `npNLO` | double | — | Particle multiplicity at NLO, counting all particles, incoming and outgoing; -1 for LO processes. Pepper does not write NLO processes yet, so it always writes -1 |
+| `npNLO` | double | — | Particle multiplicity at NLO, counting all particles, incoming and outgoing, of the underlying Born configuration, i.e. one less than that of the real-emission configuration; -1 for LO processes. Pepper does not write NLO processes yet, so it always writes -1 |
 | `xSection` | double | `XSECUP` | Partial cross section for this process in pb |
 | `error` | double | `XERRUP` | Statistical uncertainty on the partial cross section in pb |
 | `unitWeight` | double | `XMAXUP` | Weight used as the unit weight for unweighted events; 1.0 for weighted events |
@@ -210,11 +210,12 @@ The starting row for event `i` is given by `events[i, start]`.
 Column names are stored in the `properties` attribute.
 
 `M` is not stored directly. Consumers derive it from the `procInfo` columns
-`npLO` and `npNLO` as `max(npLO, npNLO + 1)` over all rows.
+`npLO` and `npNLO` as `max(npLO, npNLO + 1)` over all rows, where the `+ 1`
+accounts for `npNLO` being the multiplicity of the underlying Born
+configuration.
 Note that `events[i, nparticles]` gives the number of particles
 of that individual event, which is at most `M` and need not equal it
-in a sample that mixes
-multiplicities.
+in a sample that mixes multiplicities.
 
 | Column | Type | LHEF keyword | Description |
 |--------|------|--------------|-------------|

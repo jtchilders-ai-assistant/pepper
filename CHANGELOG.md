@@ -26,7 +26,7 @@ as suggested in [Common Changelog](https://common-changelog.org).
   incoming and outgoing, in `npLO` again, bumping the format version to 2.6.0.
   This restores agreement with Sherpa's LHEH5 writer
   and with Pepper's own `Event_reader`. Counting all particles is however
-  incnonsistent with the definition in arXiv:2309.13154, so that's a trade-off.
+  inconsistent with the definition in arXiv:2309.13154, so that's a trade-off.
   However, ultimately we deemed it more important to be consistent
   with actual implementations.
 
