@@ -351,7 +351,26 @@ test-cuda:
   needs:
     - job: build-cuda
   before_script:
-    - nvidia-smi
+    # Display information about the available GPU and driver. On a freshly
+    # provisioned runner VM, the NVIDIA driver is sometimes not injected into
+    # the container, in which case nvidia-smi fails; give it a few attempts
+    # before giving up. Do not continue without a working GPU, as the tests
+    # would then silently run on the CPU only.
+    - |
+      for attempt in 1 2 3; do
+        if nvidia-smi; then
+          gpu_available=yes
+          break
+        fi
+        echo "nvidia-smi failed (attempt $attempt of 3)"
+        if [[ $attempt -lt 3 ]]; then
+          sleep 10
+        fi
+      done
+      if [[ "${gpu_available:-no}" != "yes" ]]; then
+        echo "No usable GPU on this runner, giving up" >&2
+        exit 1
+      fi
     - apt-get update && apt-get -y install cmake python3 libhdf5-dev h5utils python3-h5py
   variables:
     PYTHON: python3
