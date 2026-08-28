@@ -124,6 +124,17 @@ public:
 private:
   // initialisation helpers
   void initialise_event_output(const Settings&);
+  /// Register the host-side event-data components that the given writer
+  /// consumes, and derive the batch-completion requirement from it. Must be
+  /// called for *every* writer that is installed as `event_writer`, including
+  /// the transient one used by fill_lheh5_buffer: the device-to-host copies in
+  /// Event_handle::pull_events_from_device and
+  /// Event_handle::pull_nonzero_events_from_device are gated on these
+  /// components, so a writer installed without declaring them would read
+  /// never-initialised host data on any backend where the host and device
+  /// memory spaces differ (i.e. on GPUs).
+  void declare_required_event_data_components(const Event_writer&,
+                                              const Settings&);
 
   // warm-up helpers
   void print_integration_info(double elapsed_s) const;

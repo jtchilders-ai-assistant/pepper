@@ -65,11 +65,18 @@ void Generator::initialise_event_output(const Settings& s)
   event_writer = create_event_writer(s);
   if (!event_writer)
     return;
+  declare_required_event_data_components(*event_writer, s);
+}
 
-  if (event_writer->prints_leading_colour_information())
+void Generator::declare_required_event_data_components(
+    const Event_writer& writer, const Settings& s)
+{
+  // The component bitmask is only ever OR'ed into, so re-declaring the same
+  // components for a later writer is idempotent and safe.
+  if (writer.prints_leading_colour_information())
     evt.add_required_nonzero_event_data_components(
         Event_data_component::leading_colour_configuration);
-  if (event_writer->prints_random_number_information()) {
+  if (writer.prints_random_number_information()) {
 #if HELICITY_BLOCK_SIZE > 1
     if (s.helicity_settings.treatment == Helicity_treatment::sampled &&
         s.batch_size > 1) {
@@ -80,6 +87,8 @@ void Generator::initialise_event_output(const Settings& s)
            " then the event batch size must be set to 1."
            " Please contact the authors for additional information.");
     }
+#else
+    (void)s;
 #endif
     evt.add_required_nonzero_event_data_components(
         Event_data_component::random_numbers);
@@ -87,8 +96,7 @@ void Generator::initialise_event_output(const Settings& s)
         Event_data_component::jacobian_psi);
   }
   mc_targets.should_finish_with_nonzero_batch =
-      !(event_writer->prints_zero_events() ||
-        event_writer->wants_zero_batches());
+      !(writer.prints_zero_events() || writer.wants_zero_batches());
 }
 
 Generator::~Generator()
@@ -759,6 +767,15 @@ size_t Generator::fill_lheh5_buffer(HighFive::File& file, size_t n_events)
   MC_targets buffer_targets;
   buffer_targets.n_min_nonzero = static_cast<long>(n_events);
   mc_targets = buffer_targets;
+
+  // Declare what the transient writer needs pulled back to the host. This is
+  // not covered by initialise_event_output, which only ever sees the writer
+  // created in the constructor -- and which is not even called when the
+  // Monte-Carlo targets are trivial, as they are when Pepper is driven through
+  // this entry point. It must run after the targets have been replaced above,
+  // because it also sets should_finish_with_nonzero_batch on the active ones.
+  declare_required_event_data_components(*event_writer, *settings);
+
   ensure_mc_targets_compatibility();
 
   event_writer->initialise(proc, pdf_and_alpha_s);
