@@ -26,6 +26,7 @@
 #include <limits>
 #include <map>
 #include <optional>
+#include <stdexcept>
 
 Settings base_settings;
 Timer timer;
@@ -54,6 +55,23 @@ Pepper::Process::Process(const std::string& process_spec)
 {
   Settings s {base_settings};
   s.process_specs = {process_spec};
+  pimpl = std::make_unique<Impl>(s);
+}
+
+Pepper::Process::Process(const std::string& process_spec,
+                         int n_max_quark_pairs)
+{
+  if (n_max_quark_pairs < 0)
+    throw std::invalid_argument {
+        "Pepper::Process: n_max_quark_pairs must not be negative, got " +
+        std::to_string(n_max_quark_pairs) + "."};
+  Settings s {base_settings};
+  s.process_specs = {process_spec};
+  // Both are upper limits on the same quantity, so keep the stricter one.
+  // A host application must not silently loosen a limit the user set in the
+  // runcard, and the runcard must not loosen one the host needs in order to
+  // stay consistent with its own process bookkeeping.
+  s.n_max_quark_pairs = std::min(s.n_max_quark_pairs, n_max_quark_pairs);
   pimpl = std::make_unique<Impl>(s);
 }
 
@@ -113,8 +131,20 @@ struct Pepper::Process::Impl {
     // temporarily patch it to this Process's spec for the writeout.
     if (Mpi::is_main_rank()) {
       const auto& proc = gen->process_group();
+      // The quark-pair limit may have been narrowed for this Process alone,
+      // through the constructor overload taking it, which the reader never
+      // sees. Report the effective value, so the file does not claim a
+      // run-wide limit that this Process did not actually use. Skip it
+      // entirely when nothing restricts it, rather than writing out the
+      // sentinel.
+      std::vector<Settings_reader::Setting_override> overrides;
+      if (settings.n_max_quark_pairs != std::numeric_limits<int>::max()) {
+        overrides.push_back({"main", "n_max_quark_pairs",
+                             std::to_string(settings.n_max_quark_pairs)});
+      }
       api_settings_reader.write_resolved_settings_with_process_override(
-          proc.process_cache(), proc.process_temp(), settings.process_specs);
+          proc.process_cache(), proc.process_temp(), settings.process_specs,
+          overrides);
     }
   }
   std::string id() const

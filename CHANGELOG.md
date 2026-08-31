@@ -20,6 +20,16 @@ as suggested in [Common Changelog](https://common-changelog.org).
 
 ## Unreleased
 
+### Added
+
+- Add a `Pepper::Process` constructor overload taking a per-process
+  `n_max_quark_pairs` limit, so a host application driving several jet
+  multiplicities can restrict each of them separately instead of only
+  run-wide via `[main] n_max_quark_pairs`
+
+- Document the `[main] n_max_quark_pairs` runcard setting, which was
+  implemented but missing from the manual
+
 ### Changed
 
 - **Breaking:** Revert the 2.3.0 LHEH5 change and count all particles,

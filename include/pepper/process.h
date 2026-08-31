@@ -40,6 +40,26 @@ public:
    */
   Process(const std::string& process_spec);
 
+  /** \brief Construct a process, limiting the number of quark pairs.
+   *
+   *  Like the single-argument constructor, but drops every flavour channel
+   *  of @p process_spec that contains more than @p n_max_quark_pairs quark
+   *  pairs, counting quarks in the initial and the final state alike. This
+   *  mirrors the run-wide `[main] n_max_quark_pairs` runcard setting, but
+   *  applies to this process only, so a host application driving several
+   *  multiplicities can impose a different limit on each of them.
+   *
+   *  Both limits are upper bounds, so the stricter of the two applies: the
+   *  runcard cannot loosen the limit requested here, and this argument
+   *  cannot loosen the one set in the runcard.
+   *
+   *  The effective limit is recorded as `[main] n_max_quark_pairs` in the
+   *  resolved runcard this process writes to its cache directory.
+   *
+   *  @throws std::invalid_argument if @p n_max_quark_pairs is negative.
+   */
+  Process(const std::string& process_spec, int n_max_quark_pairs);
+
   // dtor, move operations and deleted copy operations, following the pimpl
   // idiom example in
   // https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i27-for-stable-library-abi-consider-the-pimpl-idiom
