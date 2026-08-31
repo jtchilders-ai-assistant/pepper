@@ -33,6 +33,12 @@ Available options are:
   e.g. `d db -> u ub, d db -> c cb, ...`
   - Default: There is no default. This option must be set explicitly,
     either in the runcard or by using the `-p|--process` command line argument.
+- `n_max_quark_pairs`: Drop every flavor channel of the selected process that
+  contains more than this many quark pairs, counting quarks in the initial and
+  the final state alike. Useful to keep the cost of high-multiplicity processes
+  manageable, at the price of omitting the dropped channels from the cross
+  section.
+  - Default: no limit
 - `batch_size`: The number of events processed simultaneously as a so-called batch.
   This is particularly important for tuning performance on GPU.
   - Default: `1`

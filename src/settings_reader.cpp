@@ -915,20 +915,53 @@ void Settings_reader::write_resolved_settings()
 
 void Settings_reader::write_resolved_settings_with_process_override(
     const std::string& cache_dir, const std::string& temp_dir,
-    const std::vector<std::string>& process_specs)
+    const std::vector<std::string>& process_specs,
+    const std::vector<Setting_override>& overrides)
 {
-  const bool had_process {ini_structure["main"].has("process")};
-  const std::string previous {had_process ? ini_structure["main"]["process"]
-                                          : std::string {}};
-  if (process_specs.empty())
-    ini_structure["main"].remove("process");
-  else
-    ini_structure["main"]["process"] = join(process_specs, ",");
+  // Remember the previous state of every entry we patch, so that it can be
+  // restored below. The reader is shared across all Processes an API user
+  // constructs, and each of them writes its own resolved runcard, so a patch
+  // must not leak into the next one.
+  struct Saved_entry {
+    std::string section;
+    std::string key;
+    std::string value;
+    bool was_present;
+  };
+  std::vector<Saved_entry> saved;
+  saved.reserve(overrides.size() + 1);
+  // Passing a null `value` removes the entry instead of setting it.
+  auto patch = [&](const std::string& section, const std::string& key,
+                   const std::string* value) {
+    const bool was_present {ini_structure[section].has(key)};
+    saved.push_back({section, key,
+                     was_present ? ini_structure[section][key] : std::string {},
+                     was_present});
+    if (value == nullptr)
+      ini_structure[section].remove(key);
+    else
+      ini_structure[section][key] = *value;
+  };
+
+  if (process_specs.empty()) {
+    patch("main", "process", nullptr);
+  }
+  else {
+    const std::string joined {join(process_specs, ",")};
+    patch("main", "process", &joined);
+  }
+  for (const auto& override_entry : overrides)
+    patch(override_entry.section, override_entry.key,
+          &override_entry.value);
+
   write_resolved_settings(cache_dir, temp_dir);
-  if (had_process)
-    ini_structure["main"]["process"] = previous;
-  else
-    ini_structure["main"].remove("process");
+
+  for (const auto& entry : saved) {
+    if (entry.was_present)
+      ini_structure[entry.section][entry.key] = entry.value;
+    else
+      ini_structure[entry.section].remove(entry.key);
+  }
 }
 
 void Settings_reader::set(const std::string& section, const std::string& key,

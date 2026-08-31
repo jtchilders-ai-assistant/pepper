@@ -47,16 +47,31 @@ public:
   /// explicitly via the overload above.
   void write_resolved_settings();
 
+  /// A single `[section] key = value` entry to patch into the in-memory INI
+  /// structure for the duration of one resolved-settings write.
+  struct Setting_override {
+    std::string section;
+    std::string key;
+    std::string value;
+  };
+
   /// Same as `write_resolved_settings(cache_dir, temp_dir)`, but temporarily
   /// patches `[main].process` in the in-memory INI structure to the
   /// comma-joined `process_specs` for the duration of the write. Used by the
   /// public Process API: callers can pass the Process's own `process_specs`
   /// vector directly without having to flatten it first. An empty vector
-  /// removes the entry. The previous value is restored after the file is
-  /// written.
+  /// removes the entry.
+  ///
+  /// Any further `overrides` are patched in the same way, which lets a caller
+  /// record per-process settings that the reader itself never saw, so that the
+  /// file describes the Process it is written for instead of the run-wide
+  /// settings. The previous state of every patched entry -- including its
+  /// absence -- is restored after the file is written, so the structure is
+  /// left untouched for the next Process.
   void write_resolved_settings_with_process_override(
       const std::string& cache_dir, const std::string& temp_dir,
-      const std::vector<std::string>& process_specs);
+      const std::vector<std::string>& process_specs,
+      const std::vector<Setting_override>& overrides = {});
 
   /// Record a `[section] key = value` entry in the in-memory INI structure.
   /// Used by the public API to mirror programmatic setter calls into the
