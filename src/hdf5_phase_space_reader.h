@@ -71,11 +71,16 @@ private:
   HighFive::DataTransferProps transfer_props;
   std::vector<std::vector<double> > events, particles;
 
+  // Reported in place of the phase-space generator name when the input file
+  // does not identify it. Files can also carry this verbatim, because it is
+  // propagated to the output like any other name.
+  static constexpr const char* unknown_ps_name {"Unknown"};
+
   // Name of the phase-space generator that produced the points we read,
   // taken over from the input file such that they are propagated to any
   // output written by this run. The fallback value is kept when the input
   // file does not identify its phase-space generator.
-  std::string ps_name {"Unknown"};
+  std::string ps_name {unknown_ps_name};
 
   // whether ps_name identifies a Chili phase-space generator, cf.
   // requires_chili_outlier_filter()

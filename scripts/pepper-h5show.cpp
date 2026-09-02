@@ -130,6 +130,18 @@ int main(int argc, char** argv) {
       version.clear();
     }
 
+    /// Extract and print generator info
+    HighFive::DataSet filedata = file.getDataSet("init");
+    if (!unixFriendly && filedata.hasAttribute("generatorName")) {
+      std::string attr{""};
+      filedata.getAttribute("generatorName").read(attr);
+      cout << "\t" << "Generator name: " << attr << endl;
+      filedata.getAttribute("generatorVersion").read(attr);
+      cout << "\t" << "Generator version: " << attr << endl;
+      filedata.getAttribute("phasespaceGenerator").read(attr);
+      cout << "\t" << "Phasespace generator: " << attr << endl;
+    }
+
     /// Extract and print total number of events
     long int nevts = events.getSpace().getDimensions().front();
     if (unixFriendly)  cout << left << setw(evtlabel.size()) << to_string(nevts) << "\t";
@@ -153,7 +165,7 @@ int main(int argc, char** argv) {
       if (!unixFriendly)  cout << "\t" << "Process type: 2 -> " << (nps-2) << endl;
       /// Extract and print beam properties
       vector<double> init;
-      file.getDataSet("init").read(init, dprops);
+      filedata.read(init, dprops);
       if (!unixFriendly) {
         cout << "\t" << "Beam type: {" << init[0] << "," << init[1] << "}" << endl;
         cout << "\t" << "Beam energy: {" << init[2] << "," << init[3] << "}" << endl;

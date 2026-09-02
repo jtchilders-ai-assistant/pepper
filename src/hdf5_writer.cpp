@@ -237,6 +237,7 @@ void Hdf5_writer::write_header(const Process& proc,
                                 std::string {PROJECT_VERSION});
   init_data_set.createAttribute("phasespaceGenerator",
                                 proc.ps_generator().name());
+  init_data_set.createAttribute("description", std::string {""});
 
   // write process data and find n_ptcl_max
   const std::vector<std::string>& proc_data_keys = LHEH5::hdf5_process_keys(true);

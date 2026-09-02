@@ -147,7 +147,8 @@ size_t switchFile(vector<unique_ptr<HighFive::File>>& files, unique_ptr<LHEH5::R
 // Virtual Writer base class providing a common interface for LHE- and HepMC-style writers
 class Writer {
 public:
-  virtual void setHeader(const vector<double>&, const vector<vector<double>>&, const vector<vector<int>>&) { }
+  virtual void setHeader(const vector<double>&, const vector<vector<double>>&,
+                         const vector<vector<int>>&, const vector<string>&) { }
   virtual void initialize(const size_t, const size_t) { }
   virtual void load(LHEH5::Event&&, double = 0., double = 0.) = 0;
   virtual void write() { }
@@ -169,8 +170,9 @@ public:
 
   void setHeader(const vector<double>& idata,
                  const vector<vector<double>>& pdata,
-                 const vector<vector<int>>& rnd_info) override {
-    _writer->setHeader(idata, pdata, rnd_info);
+                 const vector<vector<int>>& rnd_info,
+                 const vector<string>& metadata) override {
+    _writer->setHeader(idata, pdata, rnd_info, metadata);
   }
 
   void initialize(const size_t max_particles, const size_t nevts) override {
@@ -460,7 +462,8 @@ int main(int argc, char** argv) {
   /// Write file metadata
   writer->setHeader(lhe_reader->initData(),
                     lhe_reader->processInfo(),
-                    lhe_reader->randomNumbersInfo());
+                    lhe_reader->randomNumbersInfo(),
+                    lhe_reader->metadata());
   if (shuffle && verbosity>1) cout << "Shuffling enabled!" << endl;
 
   /// Set up starting point for first batch of events, accounting

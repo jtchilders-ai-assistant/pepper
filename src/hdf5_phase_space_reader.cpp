@@ -185,16 +185,30 @@ void Hdf5_phase_space_reader::read_n_phase_space_random_numbers(
 void Hdf5_phase_space_reader::read_phase_space_generator_description(
     const std::string& filename)
 {
-  // The generator attribute is only written since the LHEH5 format version
-  // 2.5.0, hence consult the version before asking for it.
+  // The generator attributes are only written since the LHEH5 format version
+  // 2.5.0, hence consult the version before asking for them.
   std::array<int, 3> version {};
   file->getDataSet("version").read<std::array<int, 3>>(version, transfer_props);
-  if (version < LHEH5::first_version_with_generator_attributes) {
+  std::string name;
+  if (version >= LHEH5::first_version_with_generator_attributes) {
+    const HighFive::DataSet init_data_set {file->getDataSet("init")};
+    if (init_data_set.hasAttribute("phasespaceGenerator"))
+      init_data_set.getAttribute("phasespaceGenerator").read(name);
+  }
+
+  // Even a file that is new enough can leave the phase-space generator
+  // unspecified, e.g. when `pepper-h5edit` copies events out of a file that
+  // predates 2.5.0: it stamps the output with the current format version, but
+  // has no generator name to pass on. Treat that like a file that predates the
+  // attributes altogether, so that the conservative Chili outlier filter is
+  // not silently lost along the chain.
+  if (name.empty() || case_insensitive_equal(name, unknown_ps_name)) {
+    ps_name = unknown_ps_name;
     INFO("The phase-space point input file \"", filename,
-         "\" is written in the LHEH5 format version ", version[0], ".",
-         version[1], ".", version[2],
-         ", which does not identify the phase-space generator that produced"
-         " its points. It is therefore reported as \"", ps_name,
+         "\" (LHEH5 format version ", version[0], ".", version[1], ".",
+         version[2],
+         ") does not identify the phase-space generator that produced its"
+         " points. It is therefore reported as \"", ps_name,
          "\", and the Chili outlier filter is applied in case they stem from"
          " Chili. For points from any other generator, this changes nothing,"
          " because the filter only zeroes the weight of points whose"
@@ -203,8 +217,7 @@ void Hdf5_phase_space_reader::read_phase_space_generator_description(
     return;
   }
 
-  const HighFive::DataSet init_data_set {file->getDataSet("init")};
-  init_data_set.getAttribute("phasespaceGenerator").read(ps_name);
+  ps_name = name;
   // Match a substring rather than the full name, such that the filter is also
   // applied for Chili variants beyond the "Basic Chili" we have right now.
   ps_requires_chili_outlier_filter = case_insensitive_contains(ps_name, "Chili");
