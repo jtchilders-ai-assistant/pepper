@@ -26,6 +26,8 @@ Currently, Pepper can generate events for the following processes:
 | ------------------------------ | ------------------------------------------------------------------------------------------- | -------------- | -------------------------- | -------------------------- | ----------------------- |
 | Dijet production               | $\text{pp} \to (2 + n)\,\text{jets}$                                                        | ppjj           | 4 (= ppjjjjjj)             | 0                          | 2$\ldots$6              |
 | W-boson production             | $\text{pp} \to (\text{e}^-\bar{\nu}_\text{e}$ or $\text{e}^+\nu_\text{e}) + n\,\text{jets}$ | ppev           | 6 (= ppevjjjjjj)           | 2                          | 0$\ldots$6              |
+| W$^-$-boson production         | $\text{pp} \to \text{e}^-\bar{\nu}_\text{e} + n\,\text{jets}$                               | ppwm           | 6 (= ppwmjjjjjj)           | 2                          | 0$\ldots$6              |
+| W$^+$-boson production         | $\text{pp} \to \text{e}^+\nu_\text{e} + n\,\text{jets}$                                     | ppwp           | 6 (= ppwpjjjjjj)           | 2                          | 0$\ldots$6              |
 | Charged-lepton pair production | $\text{pp} \to \text{e}^+ \text{e}^- + n\,\text{jets}$                                      | ppee           | 5[^z6j] (= ppeejjjjj)      | 2                          | 0$\ldots$5              |
 | Neutrino pair production       | $\text{pp} \to \nu_\text{e} \, \bar{\nu}_\text{e} + n\,\text{jets}$                         | ppvv           | 5[^z6j] (= ppvvjjjjj)      | 2                          | 0$\ldots$5              |
 | Top-quark pair production      | $\text{pp} \to \mathrm{t}\bar{\mathrm{t}} + n\,\text{jets}$                                 | pptt           | 4 (= ppttjjjj)             | 0                          | 2$\ldots$6              |
@@ -44,6 +46,14 @@ This restriction is purely technical.
 Please [contact us](../about/contact.md)
 if you need to generate events with even higher jet multiplicities,
 and we will try to add the required process data files.
+
+```{note}
+The `ppev` specifier sums over both W-boson charges,
+i.e. an event sample generated with it contains
+both $\text{e}^-\bar{\nu}_\text{e}$ and $\text{e}^+\nu_\text{e}$ final states.
+Use `ppwm` or `ppwp` instead if you want to generate
+a single charge in isolation.
+```
 
 ```{note}
 Jets are understood to be QCD-only jets;
