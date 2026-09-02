@@ -13,13 +13,13 @@
 
 cmake_minimum_required(VERSION 3.23)
 project(Pepper
-  VERSION 1.13.0
+  VERSION 1.13.1
   DESCRIPTION "efficiently generate simulated parton-level events"
   HOMEPAGE_URL "https://spice-mc.gitlab.io/pepper"
   )
 set(PEPPER_V1_ARTICLE_DOI 10.48550/arXiv.2311.06198)
 set(PEPPER_INSPIRE_TEXKEY Bothmann:2023gew)
-set(RELEASE_DATE 2026-08-07)
+set(RELEASE_DATE 2026-09-02)
 set(PEPPER_REPOSITORY "https://gitlab.com/spice-mc/pepper")
 
 list(APPEND CMAKE_MESSAGE_CONTEXT "pepper")
