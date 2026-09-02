@@ -134,7 +134,6 @@ pages:
       - install
       - examples/using-serial-cpu-only-cpp-bindings/build
       - examples/external-random-numbers-and-weights
-      - external/process_data-*
     expire_in: 1 week
   cache:
     - key: build-cache-$BUILD_NAME
@@ -276,9 +275,11 @@ build-pyper:
     # Link Pepper's data directory to where it is during a build,
     # because tests expect to find it there. We could also mark it
     # as an artifact in the build job, but using a link uses less storage.
-    - mkdir -p external && cd external
-    - ln -s "$Pepper_ROOT/share/pepper/data" process_data-1.2.1
-    - cd -
+    # The build job records the (versioned) path for us, so that we do not
+    # have to keep the data version in sync with CMake/FetchProcessData.cmake.
+    - PEPPER_BUILD_PROCDATADIR=$(cat build/process_data_dir.txt)
+    - mkdir -p "$(dirname "$PEPPER_BUILD_PROCDATADIR")"
+    - ln -sfn "$Pepper_ROOT/share/pepper/data" "$PEPPER_BUILD_PROCDATADIR"
     # With everything in place, we can run the tests
     - ctest --test-dir build --parallel $(nproc) \
             --output-on-failure --timeout 10800
