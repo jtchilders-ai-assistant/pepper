@@ -87,8 +87,7 @@ bool Helicity_configurations::advance(Event_handle& evt,
   if (needs_reset)
     return false;
   // We use the first helicity configuration index to decide if we are in a
-  // state after being reset or not, see reset(Event_handle&). Also, for
-  // non-sampled helicity treatments, we only have one entry anyway.
+  // state after being reset or not, see reset(Event_handle&).
   int& main_idx {evt.h.hel_conf_idx(0)};
   switch (_settings.treatment) {
   case Helicity_treatment::summed: {

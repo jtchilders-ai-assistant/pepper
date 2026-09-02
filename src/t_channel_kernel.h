@@ -221,13 +221,21 @@ KOKKOS_INLINE_FUNCTION void t_channel_fill_p_and_do_first_ps_w_update_kernel(
   double m2(ms[nin]);
   if (resonance != NO_PTCL) {
     assert(smprops.width(resonance) > 0.0);
-    const double _s {(rtS - psum.signed_abs()) * (rtS - psum.signed_abs())};
+    // Largest invariant mass squared the resonance can take: the mass squared
+    // recoiling against the already-generated jets in a full-energy collision,
+    // (P_had - psum)^2 with the total hadronic momentum P_had = (rtS, 0, 0, 0)
+    // in the hadronic center-of-mass frame that this kernel works in (cf. the
+    // x1/x2 definition further below). The naive (rtS - m_jets)^2 is only
+    // attained if the jet system is produced at rest, and is too loose
+    // otherwise; sampling against it yields masses beyond the accessible
+    // region, and hence an empty rapidity range and a negative weight below.
+    const double smax {S - 2.0 * rtS * psum[0] + psum.abs2()};
     const double smin {cuts().ll_m2_min};
     m2 = MassivePropMomenta(smprops.mass(resonance), smprops.width(resonance),
-                            smin, _s, evt.r_phase_space(ii, irn++));
+                            smin, smax, evt.r_phase_space(ii, irn++));
     weight /= 2.0 * PEPPER_PI *
               MassivePropWeight(smprops.mass(resonance),
-                                smprops.width(resonance), smin, _s, m2);
+                                smprops.width(resonance), smin, smax, m2);
   }
 
   double mj2(psum.abs2()), ptj2(psum.p_perp2());

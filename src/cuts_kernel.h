@@ -85,14 +85,16 @@ void cuts_kernel(const evt_type& evt,const int& i,
   }
 
   // Check for electroweak gauge boson resonances. Apply the invariant-mass and
-  // transverse-momentum cut.
+  // transverse-momentum cut. A resonance is any opposite-sign lepton pair of
+  // the same generation, so a Z/photon pair as well as a W's lepton-neutrino.
   for (int p {2}; p < n_ptcl; p++) {
     const Ptcl_num pp {evt.ptcl(p)};
     if (!is_lepton(pp) || is_antiparticle(pp))
       continue;
     for (int o {2}; o < n_ptcl; o++) {
       const Ptcl_num po {evt.ptcl(o)};
-      if (!is_lepton(po) || !is_antiparticle(po) || std::abs(po) != std::abs(pp))
+      if (!is_lepton(po) || !is_antiparticle(po) ||
+          !are_same_generation_leptons(pp, po))
         continue;
       Vec4 p_mom {evt.e(i, p) + evt.e(i, o), evt.px(i, p) + evt.px(i, o),
                   evt.py(i, p) + evt.py(i, o), evt.pz(i, p) + evt.pz(i, o)};
