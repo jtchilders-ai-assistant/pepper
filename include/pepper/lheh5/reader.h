@@ -33,7 +33,25 @@ namespace LHEH5 {
     void readHeader(const HighFive::File& file) {
       HighFive::DataTransferProps props;
       file.getDataSet("version").read(version_number, props);
-      file.getDataSet("init").read(init_data,  props);
+
+      HighFive::DataSet filedata(file.getDataSet("init"));
+      filedata.read(init_data,  props);
+      m_metadata.clear();
+      if (filedata.hasAttribute("generatorName")) {
+        std::string attr{""};
+        filedata.getAttribute("generatorName").read(attr);
+        m_metadata.push_back(attr);
+        filedata.getAttribute("generatorVersion").read(attr);
+        m_metadata.push_back(attr);
+        filedata.getAttribute("phasespaceGenerator").read(attr);
+        m_metadata.push_back(attr);
+        attr = "";
+        if (filedata.hasAttribute("description")) {
+          filedata.getAttribute("description").read(attr);
+        }
+        m_metadata.push_back(attr);
+      }
+
       file.getDataSet("procInfo").read(pinfo,  props);
 
       HighFive::DataSet events(file.getDataSet("events"));
@@ -96,6 +114,9 @@ namespace LHEH5 {
 
     /// @brief Toggle to determine whether this file includes random numbers
     inline bool hasRandomNumbers() const { return m_hasRandomNums; }
+
+    /// @brief The file metadata
+    inline const std::vector<std::string>& metadata() const { return m_metadata; }
 
     /// @brief The total cross-section
     inline double crossSection() const {
@@ -232,6 +253,9 @@ namespace LHEH5 {
 
     // Lists of random number info for each process
     std::vector<std::vector<int>> rnd_nums_info;
+
+    // File metadata
+    std::vector<std::string> m_metadata;
 
     // List of weight names
     std::vector<std::string> wnames;

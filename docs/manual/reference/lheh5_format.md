@@ -62,7 +62,7 @@ Pepper writes according to the most recent version in the changelog:
 | 2.3.0 | Fix `npLO` output to not include the initial-state particles in the counting |
 | 2.4.0 | Always write `numRandomNumbers` in `procInfo`, also when the `randomNumbers` dataset is absent |
 | 2.5.0 | Describe the generator in the attributes `generatorName`, `generatorVersion` and `phasespaceGenerator` of the `init` dataset |
-| 2.6.0 | Revert 2.3.0: `npLO` counts all particles again, incoming and outgoing |
+| 2.6.0 | Revert 2.3.0: `npLO` counts all particles again, incoming and outgoing; also, add `description` to the `init` dataset |
 
 ## Datasets overview
 
@@ -115,22 +115,30 @@ Next to the `properties` attribute holding the column names,
 the `init` dataset carries three string attributes
 describing the program that wrote the file,
 analogous to the `<generator>` tag of LHEF v3.
-They are only present in files written since version 2.5.0,
+Moreover, a `description` attribute is present,
+an equivalent of the XML comment in LHEF.
+Not every version writes every attribute
+(see the "Present since LHEH5 version" column in the table below),
 so readers should consult the `version` dataset before accessing them.
 
-| Attribute | LHEF keyword | Description |
-|-----------|--------------|-------------|
-| `generatorName` | `<generator>` (LHEF v3) | Name of the event generator that wrote the file |
-| `generatorVersion` | `version` (LHEF v3) | Version of that event generator |
-| `phasespaceGenerator` | — | Phase-space generator used to produce the events |
+| Attribute | LHEF keyword | Description | Present since LHEH5 version |
+|-----------|--------------|-------------| --------------------------- |
+| `generatorName` | `<generator>` (LHEF v3) | Name of the event generator that wrote the file | 2.5.0 |
+| `generatorVersion` | `version` (LHEF v3) | Version of that event generator | 2.5.0 |
+| `phasespaceGenerator` | — | Phase-space generator used to produce the events | 2.5.0 |
+| `description` | — | Equivalent of the XML comment in ASCII LHEF | 2.6.0 |
 
 When phase-space points are read back in from an LHEH5 file
 (see [](../guides/reusing_phase_space_points.md)),
 the phase-space generator attribute is taken over from the input file
 and written out again unchanged,
 such that the origin of the points is not lost along the chain.
-Files that predate version 2.5.0 do not identify their phase-space generator,
-which is then reported as `Unknown`.
+Files that predate version 2.5.0 do not identify their phase-space generator.
+Newer files can leave it unspecified too, by writing an empty attribute,
+which is what the utility scripts do when they copy events
+out of a file that predates 2.5.0.
+Either way, the phase-space generator is then reported in the output
+as `Unknown`.
 
 ---
 

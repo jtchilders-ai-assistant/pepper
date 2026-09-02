@@ -20,6 +20,7 @@ PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include <highfive/H5DataSet.hpp>
 PEPPER_SUPPRESS_WARNINGS_POP
 
+#include <cstddef>
 #include <map>
 #include <memory>
 #include <vector>
@@ -58,7 +59,8 @@ namespace LHEH5 {
     /// @brief Set the HDF5 file metadata
     void setHeader(const std::vector<double>& idata,
                    const std::vector<std::vector<double>>& pdata,
-                   const std::vector<std::vector<int>>& rnd_info = {{}}) {
+                   const std::vector<std::vector<int>>& rnd_info = {{}},
+                   const std::vector<std::string>& metadata = {}) {
       // save file format version
       HighFive::DataTransferProps xfer_props;
       m_dss["version"] = p_file->createDataSet<int>("version",
@@ -70,11 +72,27 @@ namespace LHEH5 {
       m_dss["init"] = p_file->createDataSet<double>("init", HighFive::DataSpace::From(idata));
       m_dss["init"].write(idata, xfer_props);
       m_dss["init"].createAttribute<std::string>("properties", HighFive::DataSpace::From(inames)).write(inames);
+      // Validate before writing anything, such that an ill-sized metadata
+      // vector is rejected instead of being written out in part.
+      if (metadata.size() != 0 && metadata.size() != 3 && metadata.size() != 4) {
+        throw std::range_error {"Expected 0, 3 or 4 strings (generator name "
+                                "and version, phase-space generator, and "
+                                "description)!"};
+      }
+      // Write all four attributes unconditionally, so that readers can rely on
+      // their presence for the current format version. Entries that the caller
+      // did not supply are written as empty strings.
+      const std::string empty_string;
+      const auto entry = [&metadata, &empty_string](const std::size_t i) -> const std::string& {
+        return (i < metadata.size()) ? metadata[i] : empty_string;
+      };
+      m_dss["init"].createAttribute<std::string>("generatorName", HighFive::DataSpace::From(entry(0))).write(entry(0));
+      m_dss["init"].createAttribute<std::string>("generatorVersion", HighFive::DataSpace::From(entry(1))).write(entry(1));
+      m_dss["init"].createAttribute<std::string>("phasespaceGenerator", HighFive::DataSpace::From(entry(2))).write(entry(2));
+      m_dss["init"].createAttribute<std::string>("description", HighFive::DataSpace::From(entry(3))).write(entry(3));
       // save process metadata
-      // The `numRandomNumbers` column is optional, so derive the column names
-      // from the actual width of the process data we are given.
-      const std::vector<std::string>& pnames =
-          LHEH5::hdf5_process_keys(!pdata.empty() && pdata.front().size() > 6);
+      const bool hasNrandomNums = !pdata.empty() && pdata.front().size() > 6; //< optional numRandomNumbers column
+      const std::vector<std::string>& pnames = LHEH5::hdf5_process_keys(hasNrandomNums);
       m_dss["procInfo"] = p_file->createDataSet<double>("procInfo", HighFive::DataSpace::From(pdata));
       m_dss["procInfo"].write(pdata, xfer_props);
       m_dss["procInfo"].createAttribute<std::string>("properties", HighFive::DataSpace::From(pnames)).write(pnames);
