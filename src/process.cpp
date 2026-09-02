@@ -390,8 +390,11 @@ void Process::add_processes_from_file_spec(const Settings& s, std::string spec)
 {
   // we allow the user to specify OL-like process specs, e.g. ppzjjj for "p p ->
   // Z j j j", translate this into our shorter filename convention, e.g. z3j.csv
+  // note that the charge-specific W rules must precede the charge-summed one,
+  // as the latter would otherwise already consume the leading "W"
   const std::vector<std::vector<std::string>> replacement_rules {
-      {"ee", "z"}, {"Z", "z"}, {"ev", "w"}, {"W", "w"}};
+      {"ee", "z"},  {"Z", "z"},   {"ev", "w"},
+      {"W-", "wm"}, {"W+", "wp"}, {"W", "w"}};
 
   if (begins_with(spec, "pp")) {
     for (const auto& rule : replacement_rules) {
