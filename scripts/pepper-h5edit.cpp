@@ -500,7 +500,6 @@ int main(int argc, char** argv) {
       /// if the events are meant to be shuffled, cache
       /// them in a temp container first, otherwise
       /// have the writer cache them directly
-      events.clear();
       if (shuffle) {
         for (size_t i=0; i<file_len; ++i) {
           events.push_back(lhe_reader->event(i));
