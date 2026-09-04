@@ -25,8 +25,6 @@
 #include <numeric>
 #include <vector>
 
-constexpr int cache_precision {12};
-
 using Pepper::Helicity_treatment;
 using Pepper::Process_treatment;
 
@@ -594,7 +592,7 @@ void Process::write_event_unweighting_info_to_file()
 
   fs::path unweighting_path {_paths.cache + "/event_unweighting"};
   std::ofstream file {unweighting_path.string()};
-  file.precision(cache_precision);
+  file.precision(Paths::cache_precision);
 
   // write expected efficiency and Monte Carlo results
   survey_data.write_integration_data(file);
@@ -614,7 +612,7 @@ void Process::write_event_generation_info_to_file()
 
   fs::path evtgen_path {_paths.cache + "/event_generation"};
   std::ofstream file {evtgen_path.string()};
-  file.precision(cache_precision);
+  file.precision(Paths::cache_precision);
 
   // survey Monte Carlo results
   survey_data.write_optimisation_data(file);

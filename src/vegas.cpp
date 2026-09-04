@@ -10,6 +10,7 @@
 #include "vegas.h"
 
 #include "event_handle.h"
+#include "paths.h"
 #include "print.h"
 #include "vegas_kernel.h"
 
@@ -199,7 +200,7 @@ void Vegas::write(const std::string& path_stem)
     return;
   std::ofstream ofile(path_stem + ".vegas");
   ofile<<m_dim<<" "<<m_nd<<std::endl;
-  ofile.precision(12);
+  ofile.precision(Paths::cache_precision);
   for (int i=0;i<m_dim;i++) {
     ofile<<"(";
     for (int j=0;j<m_nd;j++) {

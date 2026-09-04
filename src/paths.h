@@ -11,12 +11,20 @@
 #ifndef PEPPER_PATHS_H
 #define PEPPER_PATHS_H
 
+#include <limits>
 #include <string>
 
 struct Settings;
 class Process;
 
 namespace Paths {
+
+/// Number of significant decimal digits used for floating-point values in
+/// the per-process cache. Round-tripping an IEEE double through a decimal
+/// text form is lossless at max_digits10, so a run that reads its
+/// optimisation results back from the cache resumes from bit-identical
+/// values and generates the same events as the run that wrote them.
+constexpr int cache_precision {std::numeric_limits<double>::max_digits10};
 
 const extern std::string default_runcard;
 const extern std::string temp;
