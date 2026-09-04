@@ -13,6 +13,9 @@
 #include "settings.h"
 #include "utilities.h"
 
+#include <algorithm>
+#include <cassert>
+
 #if HDF5_FOUND
 #include "hdf5_writer.h"
 #endif
@@ -22,6 +25,25 @@
 #include "lhef_writer.h"
 #endif
 
+
+Event_writer::Event_writer(const Settings& s)
+    : trials_rng {static_cast<std::mt19937::result_type>(s.seed_offset +
+                                                         Mpi::rank())}
+{
+}
+
+std::vector<std::size_t> Event_writer::distribute_trials(long n_trials,
+                                                         long n_nonzero)
+{
+  assert(n_nonzero > 0);
+  const auto n {static_cast<std::size_t>(n_nonzero)};
+  const auto total {static_cast<std::size_t>(n_trials)};
+  std::vector<std::size_t> trials(n, total / n);
+  for (std::size_t i {0}; i < total % n; ++i)
+    ++trials[i];
+  std::shuffle(trials.begin(), trials.end(), trials_rng);
+  return trials;
+}
 
 Event_output_format detect_event_output_format(const std::string& filepath)
 {

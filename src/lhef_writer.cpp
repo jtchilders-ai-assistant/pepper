@@ -22,8 +22,6 @@
 #include "zstr.hpp"
 #include "HepMC3/LHEFAttributes.h"
 
-#include <random>
-
 // SPINUP = 9 denotes unknown/unpolarized spin, see hep-ph/0109068
 constexpr double lhef_spin_unknown_or_unpolarized {9.0};
 
@@ -31,7 +29,8 @@ using namespace Paths;
 using namespace HepMC3;
 
 Lhef_writer::Lhef_writer(const std::string& _filepath, const Settings& s)
-    : unweighting_disabled {s.unweighting_disabled},
+    : Event_writer {s},
+      unweighting_disabled {s.unweighting_disabled},
       leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
       e_cms {s.e_cms},
       ew_alpha {sm_properties::getInstance().halpha_em()},
@@ -42,7 +41,8 @@ Lhef_writer::Lhef_writer(const std::string& _filepath, const Settings& s)
 }
 
 Lhef_writer::Lhef_writer(std::ostream& _stream, const Settings& s)
-    : unweighting_disabled {s.unweighting_disabled},
+    : Event_writer {s},
+      unweighting_disabled {s.unweighting_disabled},
       leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
       e_cms {s.e_cms},
       ew_alpha {sm_properties::getInstance().halpha_em()},
@@ -127,25 +127,14 @@ void Lhef_writer::finalise(const MC_result&)
 void Lhef_writer::write_n(const Event_handle& evt, int n, const MC_result&,
                           long n_nonzero, long n_trials, const Process& proc)
 {
-  // To ensure proper normalization of the total cross section, the "trials"
-  // needs to be evenly distributed over all the events in the batch.
-  // Otherwise, when events are rejected the total cross section will be modified.
-  size_t trials_add = n_trials / n_nonzero;
-  std::vector<size_t> trials_remainder(n_nonzero, 0);
-  for(size_t i = 0; i < n_trials-trials_add*n_nonzero; ++i) {
-    trials_remainder[i] = 1;
-  }
-  std::random_device device;
-  std::mt19937 gen(device());
-  std::shuffle(trials_remainder.begin(), trials_remainder.end(), gen);
-
-  size_t remainder_idx = 0;
+  const auto trials = distribute_trials(n_trials, n_nonzero);
+  size_t trials_idx = 0;
   for (int i {0}; i < n; ++i) {
 
     if (evt.h.w(i) == 0.0)
       continue;
 
-    const auto n_evt_trials = trials_add + trials_remainder[remainder_idx++];
+    const auto n_evt_trials = trials[trials_idx++];
     lhef_writer->hepeup.ntries = n_evt_trials;
 
     lhef_writer->hepeup.resize(evt.h.n_ptcl);

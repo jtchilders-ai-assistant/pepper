@@ -24,8 +24,6 @@
 #include "HepMC3/GenParticle.h"
 #include "HepMC3/GenVertex.h"
 
-#include <random>
-
 enum class Hepmc3_particle_status {
   undefined = 0,
   undecayed_physical = 1,
@@ -44,7 +42,8 @@ using namespace Paths;
 using namespace HepMC3;
 
 Hepmc3_writer::Hepmc3_writer(const std::string& _filepath, const Settings& s)
-    : leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
+    : Event_writer {s},
+      leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
       e_cms {s.e_cms},
       ew_alpha {sm_properties::getInstance().halpha_em()},
       filepath {path_with_rank_info(_filepath)}
@@ -54,7 +53,8 @@ Hepmc3_writer::Hepmc3_writer(const std::string& _filepath, const Settings& s)
 }
 
 Hepmc3_writer::Hepmc3_writer(std::ostream& _stream, const Settings& s)
-    : leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
+    : Event_writer {s},
+      leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
       e_cms {s.e_cms},
       ew_alpha {sm_properties::getInstance().halpha_em()},
       should_update_print_counter {shared_stdout_and_stderr_output()},
@@ -117,19 +117,8 @@ void Hepmc3_writer::write_n(const Event_handle& evt, int n,
                             const MC_result& mc_result, long n_nonzero,
                             long n_trials, const Process& proc)
 {
-  // To ensure proper normalization of the total cross section, the "trials"
-  // needs to be evenly distributed over all the events in the batch.
-  // Otherwise, when events are rejected the total cross section will be modified.
-  size_t trials_add = n_trials / n_nonzero;
-  std::vector<size_t> trials_remainder(n_nonzero, 0);
-  for(size_t i = 0; i < n_trials-trials_add*n_nonzero; ++i) {
-    trials_remainder[i] = 1;
-  }
-  std::random_device device;
-  std::mt19937 gen(device());
-  std::shuffle(trials_remainder.begin(), trials_remainder.end(), gen);
-
-  size_t remainder_idx = 0;
+  const auto trials = distribute_trials(n_trials, n_nonzero);
+  size_t trials_idx = 0;
   for (int i {0}; i < n; ++i) {
 
     if (evt.h.w(i) == 0.0)
@@ -138,7 +127,7 @@ void Hepmc3_writer::write_n(const Event_handle& evt, int n,
     GenEvent gen_evt {gen_run_info, Units::GEV, Units::MM};
     gen_evt.set_event_number(n_written);
 
-    const auto n_evt_trials = trials_add + trials_remainder[remainder_idx++];
+    const auto n_evt_trials = trials[trials_idx++];
 
     gen_evt.weights() = {evt.h.w(i), static_cast<double>(n_evt_trials)};
 

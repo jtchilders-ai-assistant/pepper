@@ -12,8 +12,11 @@
 #ifndef EVENT_WRITER_H
 #define EVENT_WRITER_H
 
+#include <cstddef>
 #include <memory>
+#include <random>
 #include <string>
+#include <vector>
 
 class Event_handle;
 class Flavour_process;
@@ -76,6 +79,30 @@ public:
 
   // Some writers might opt for event-wise random-numbers information.
   virtual bool prints_random_number_information() const { return false; };
+
+protected:
+  explicit Event_writer(const Settings&);
+
+  // Spread `n_trials` trials over the `n_nonzero` non-zero events of a batch,
+  // returning one trial count per event, to be consumed in event order. The
+  // counts sum to `n_trials` exactly, which is what keeps the total cross
+  // section normalised once the zero-weight events of the batch are dropped:
+  // every event gets `n_trials / n_nonzero`, and the first `n_trials %
+  // n_nonzero` of them get one more.
+  //
+  // Which events receive that extra trial is randomised, so that an event's
+  // trial count does not correlate with its position within the batch. The
+  // generator is seeded from the run's `[main] seed`, so the assignment is
+  // reproducible: two runs of the same setup write the same trial counts.
+  // Seeding it from a std::random_device instead, as this used to do, makes
+  // every run produce different trial counts for the same events.
+  std::vector<std::size_t> distribute_trials(long n_trials, long n_nonzero);
+
+private:
+  // Drives distribute_trials() only. Deliberately separate from the event
+  // generation Rng: drawing from that one here would shift the random number
+  // stream the events themselves are generated from.
+  std::mt19937 trials_rng;
 };
 
 std::unique_ptr<Event_writer> create_event_writer(const Settings&);

@@ -26,7 +26,6 @@
 #include "pepper/lheh5/labels.h"
 
 #include <array>
-#include <random>
 
 // Sherpa might expect us to use a single process, which we emulate by labelling
 // all processes with the same index ("1"), and adding a single proc to the
@@ -39,7 +38,8 @@ using namespace Paths;
 using namespace HighFive;
 
 Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s)
-    : batch_size {s.batch_size},
+    : Event_writer {s},
+      batch_size {s.batch_size},
       unweighting_disabled {s.unweighting_disabled},
       zero_weight_event_output_enabled {s.zero_weight_event_output_enabled},
       ptcl_output_enabled {s.particles_output_enabled},
@@ -67,7 +67,8 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s)
 }
 
 Hdf5_writer::Hdf5_writer(HighFive::File& external_file, const Settings& s)
-    : batch_size {s.batch_size},
+    : Event_writer {s},
+      batch_size {s.batch_size},
       unweighting_disabled {s.unweighting_disabled},
       zero_weight_event_output_enabled {s.zero_weight_event_output_enabled},
       ptcl_output_enabled {s.particles_output_enabled},
@@ -394,27 +395,13 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
     n_zero_events += n_trials;
   }
   else {
-    size_t trials_add {0};
-    std::vector<size_t> trials_remainder;
-    size_t remainder_idx = 0;
+    std::vector<size_t> trials;
+    size_t trials_idx {0};
     if (!zero_weight_event_output_enabled) {
-      // To ensure proper normalization of the total cross section, the "trials"
-      // needs to be evenly distributed over all the events in the batch.
-      // Otherwise, when events are rejected the total cross section will be modified.
-      // TODO: reduce duplication of this trials remainder treatment between this
-      // and other writers (e.g. by moving the implementation to the common base
-      // class)
-      trials_add = (n_trials + n_zero_events) / n_nonzero;
-      trials_remainder.resize(n_nonzero, 0);
-      for (size_t i = 0; i < (n_trials + n_zero_events) - trials_add * n_nonzero; ++i) {
-        trials_remainder[i] = 1;
-      }
+      // The trials of this batch, plus those of any preceding all-zero
+      // batches, are spread over the events that actually get written out.
+      trials = distribute_trials(n_trials + n_zero_events, n_nonzero);
       n_zero_events = 0;
-      // TODO: remove non-determinism of trial remainder treatment by using the
-      // global rng instead of creating a new one here with random device seeding
-      std::random_device device;
-      std::mt19937 gen(device());
-      std::shuffle(trials_remainder.begin(), trials_remainder.end(), gen);
     }
     for (int i {0}; i < n; ++i) {
 
@@ -423,7 +410,7 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
 
       size_t n_evt_trials {1};
       if (!zero_weight_event_output_enabled)
-        n_evt_trials = trials_add + trials_remainder[remainder_idx++];
+        n_evt_trials = trials[trials_idx++];
 
       // start index in the particles dataset
       const size_t ptcl_start_idx {
