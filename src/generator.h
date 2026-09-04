@@ -117,6 +117,12 @@ public:
    *  generation is otherwise interrupted. The RNG state is preserved across
    *  successive calls, so each call produces a fresh batch of events.
    *
+   *  The first call resets the RNG once the lazy optimisation is done, so
+   *  that the events do not depend on how many random numbers that
+   *  optimisation consumed -- it consumes none at all when its results come
+   *  from the cache. generate_batches() resets at the same point, for the
+   *  same reason.
+   *
    *  @return the number of unweighted events actually written.
    */
   size_t fill_lheh5_buffer(HighFive::File& file, size_t n_events);
@@ -189,6 +195,8 @@ private:
 
   Diagnostics diagnostics;
   bool rng_enabled {true};
+  /// Whether the first fill_lheh5_buffer() call has already reset the RNG.
+  bool lheh5_buffer_rng_reset_done {false};
 };
 
 #endif
