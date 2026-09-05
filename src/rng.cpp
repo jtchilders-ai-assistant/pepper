@@ -76,10 +76,21 @@ Rng::~Rng()
   register_duration({Task::Event_generation, Task::Rng}, fill_d_duration);
 }
 
+// Separates the trials stream from the event streams. Deliberately a large
+// arbitrary constant (the golden-ratio one used for hashing) and not a small
+// increment: consecutive seed offsets are already spoken for, being handed out
+// one per MPI rank and one block per Pepper::Process, so seed_offset + 1 is
+// some other rank's seed. Without this the two streams would only differ
+// because gen and trials_gen happen to be different engine types, which is not
+// a property anything enforces.
+constexpr std::mt19937::result_type trials_seed_offset {0x9E3779B9};
+
 // It should be sufficient to use subsequent seeds, cf.
 // http://dx.doi.org/10.5194/ars-12-75-2014
 void Rng::reset() {
   gen.seed(seed_offset);
+  trials_gen.seed(static_cast<std::mt19937::result_type>(seed_offset) +
+                  trials_seed_offset);
 #if !FORCE_HOST_RNG
   if (ensure_deterministic_generation) {
     Kokkos::Experimental::UniqueToken<> token;

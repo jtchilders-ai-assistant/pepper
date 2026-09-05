@@ -26,13 +26,13 @@
 class Hdf5_writer : public Event_writer {
 
 public:
-  Hdf5_writer(const std::string& filename, const Settings&);
+  Hdf5_writer(const std::string& filename, const Settings&, Rng&);
 
   // Construct a writer that targets an externally-owned HighFive::File.
   // The caller retains ownership of `external_file`; it must outlive this
   // writer. Use this overload to stream LHEH5 events into an in-memory file
   // (HDF5 "core" virtual file driver) or to share a file with the caller.
-  Hdf5_writer(HighFive::File& external_file, const Settings&);
+  Hdf5_writer(HighFive::File& external_file, const Settings&, Rng&);
 
   ~Hdf5_writer() override;
 

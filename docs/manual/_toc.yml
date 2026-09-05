@@ -26,6 +26,7 @@ parts:
       - file: guides/using_cuda
       - file: guides/phasespace_optimization
       - file: guides/reusing_cached_results
+      - file: guides/random_numbers
       - file: guides/writing_events
       - file: guides/reading_events
       - file: guides/reusing_phase_space_points

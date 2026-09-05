@@ -62,7 +62,7 @@ Generator::Generator(Settings& s)
 
 void Generator::initialise_event_output(const Settings& s)
 {
-  event_writer = create_event_writer(s);
+  event_writer = create_event_writer(s, rng);
   if (!event_writer)
     return;
   declare_required_event_data_components(*event_writer, s);
@@ -760,7 +760,7 @@ size_t Generator::fill_lheh5_buffer(HighFive::File& file, size_t n_events)
   // Install a transient Hdf5_writer targeting the caller-owned file. Its
   // destructor flushes any remaining cached events when we tear it down.
   auto previous_writer = std::move(event_writer);
-  event_writer = std::make_unique<Hdf5_writer>(file, *settings);
+  event_writer = std::make_unique<Hdf5_writer>(file, *settings, rng);
 
   // Override targets for this fill: ask for n_events unweighted events.
   const MC_targets saved_targets = mc_targets;
@@ -780,8 +780,19 @@ size_t Generator::fill_lheh5_buffer(HighFive::File& file, size_t n_events)
 
   event_writer->initialise(proc, pdf_and_alpha_s);
 
-  // Batch loop. Deliberately does NOT reset the RNG: consecutive calls must
-  // produce fresh events, not duplicate the previous buffer.
+  // Start the event stream at the seed, but only once. The lazy optimisation
+  // above draws random numbers when it actually runs, and none at all when it
+  // loads its results from the cache, so without this the first buffer would
+  // come out differently depending on whether the cache was warm. Subsequent
+  // calls must NOT reset: they have to continue the stream and produce fresh
+  // events, rather than repeat the previous buffer.
+  if (!lheh5_buffer_rng_reset_done) {
+    lheh5_buffer_rng_reset_done = true;
+    rng.reset();
+    proc.ps_generator().reset_rng();
+  }
+
+  // Batch loop.
   Signal_checker signal_checker {
       static_cast<size_t>(std::max(1, 100 / evt.h.batch_size))};
   MC_batch_generation_data batch_gen_data {evt.h.batch_size, mc_targets};

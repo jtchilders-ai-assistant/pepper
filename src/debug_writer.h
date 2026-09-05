@@ -23,7 +23,7 @@ using Pepper::Helicity_treatment;
 class Debug_writer : public Event_writer {
 
 public:
-  Debug_writer(const std::string& filepath, const Settings&);
+  Debug_writer(const std::string& filepath, const Settings&, Rng&);
 
   Event_output_format format() const override
   {
