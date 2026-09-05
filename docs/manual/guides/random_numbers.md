@@ -40,7 +40,7 @@ they come from a host `std::mt19937_64` instead.
 
 The **host stream** is that same `std::mt19937_64`,
 used for the comparatively few decisions
-that are taken on the host,
+that are always taken on the host,
 such as picking the flavor process for a batch
 and flipping the beam direction of an event.
 
@@ -58,14 +58,11 @@ the generated events would depend
 on the output format, on whether output is enabled at all,
 and on the buffer size chosen by a host application —
 none of which should influence physics.
-It is owned by the generator rather than by a writer, though,
-so that it runs on across the short-lived writers
-that a host application's buffer filling installs and discards:
-a writer that restarted the stream
-would hand every buffer the same permutation.
 
 All three are seeded from the same setting,
-each with its own offset.
+each with its own additional offset
+on top of the seed offset set by the user
+(see next section).
 
 ## Setting the seed
 
@@ -111,7 +108,7 @@ the following all produce **bit-identical events**:
   it.
 
 ```{note}
-Pepper versions up to and including 1.14.0 do not have these properties.
+Pepper versions before 1.14.1 do not have these properties.
 They wrote their cache with too few digits to round-trip a double,
 distributed the trials from a seed taken from system entropy,
 and did not reset the random number generator

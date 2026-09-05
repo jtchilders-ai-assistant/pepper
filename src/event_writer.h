@@ -94,9 +94,7 @@ protected:
   // trial count does not correlate with its position within the batch. The
   // draws come from Rng::trials_generator(), which is seeded from the run's
   // `[main] seed`, so the assignment is reproducible: two runs of the same
-  // setup write the same trial counts. Seeding it from a std::random_device
-  // instead, as this used to do, makes every run produce different trial
-  // counts for the same events.
+  // setup write the same trial counts.
   std::vector<std::size_t> distribute_trials(long n_trials, long n_nonzero);
 
 private:
