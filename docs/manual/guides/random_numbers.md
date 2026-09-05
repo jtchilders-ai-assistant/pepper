@@ -64,7 +64,8 @@ that a host application's buffer filling installs and discards:
 a writer that restarted the stream
 would hand every buffer the same permutation.
 
-All three are seeded from the same setting.
+All three are seeded from the same setting,
+each with its own offset.
 
 ## Setting the seed
 
