@@ -41,8 +41,9 @@ enum class Hepmc3_particle_status {
 using namespace Paths;
 using namespace HepMC3;
 
-Hepmc3_writer::Hepmc3_writer(const std::string& _filepath, const Settings& s)
-    : Event_writer {s},
+Hepmc3_writer::Hepmc3_writer(const std::string& _filepath, const Settings& s,
+                             Rng& rng)
+    : Event_writer {rng},
       leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
       e_cms {s.e_cms},
       ew_alpha {sm_properties::getInstance().halpha_em()},
@@ -52,8 +53,9 @@ Hepmc3_writer::Hepmc3_writer(const std::string& _filepath, const Settings& s)
        path_with_rank_pattern(_filepath), "\"");
 }
 
-Hepmc3_writer::Hepmc3_writer(std::ostream& _stream, const Settings& s)
-    : Event_writer {s},
+Hepmc3_writer::Hepmc3_writer(std::ostream& _stream, const Settings& s,
+                             Rng& rng)
+    : Event_writer {rng},
       leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
       e_cms {s.e_cms},
       ew_alpha {sm_properties::getInstance().halpha_em()},

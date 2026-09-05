@@ -69,6 +69,13 @@ public:
   // generate random number in [0.0, 1.0) on the host
   double d();
 
+  // The stream reserved for the event writers' distribution of a batch's
+  // trials over its events. It is kept apart from the streams above, so that
+  // how a run is written out cannot influence the events it generates, and it
+  // is owned here rather than by a writer, so that it carries on across the
+  // short-lived writers that fill_lheh5_buffer() installs per buffer.
+  std::mt19937& trials_generator() { return trials_gen; }
+
   void reset();
 
   void reset_diagnostics() const { fill_d_duration = 0.0; }
@@ -141,6 +148,7 @@ private:
 
   // C++ random needs
   std::mt19937_64 gen;
+  std::mt19937 trials_gen;
   std::uniform_real_distribution<double> dis {0.0, 1.0};
 
   int seed_offset {0};

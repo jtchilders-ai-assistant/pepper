@@ -80,6 +80,7 @@ Rng::~Rng()
 // http://dx.doi.org/10.5194/ars-12-75-2014
 void Rng::reset() {
   gen.seed(seed_offset);
+  trials_gen.seed(seed_offset);
 #if !FORCE_HOST_RNG
   if (ensure_deterministic_generation) {
     Kokkos::Experimental::UniqueToken<> token;

@@ -37,8 +37,9 @@ using Pepper::Helicity_treatment;
 using namespace Paths;
 using namespace HighFive;
 
-Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s)
-    : Event_writer {s},
+Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
+                         Rng& rng)
+    : Event_writer {rng},
       batch_size {s.batch_size},
       unweighting_disabled {s.unweighting_disabled},
       zero_weight_event_output_enabled {s.zero_weight_event_output_enabled},
@@ -66,8 +67,9 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s)
   timer.register_elapsed({Timing::Task::Hdf5_open});
 }
 
-Hdf5_writer::Hdf5_writer(HighFive::File& external_file, const Settings& s)
-    : Event_writer {s},
+Hdf5_writer::Hdf5_writer(HighFive::File& external_file, const Settings& s,
+                         Rng& rng)
+    : Event_writer {rng},
       batch_size {s.batch_size},
       unweighting_disabled {s.unweighting_disabled},
       zero_weight_event_output_enabled {s.zero_weight_event_output_enabled},

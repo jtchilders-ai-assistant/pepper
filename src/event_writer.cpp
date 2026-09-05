@@ -10,6 +10,7 @@
 #include "event_writer.h"
 #include "debug_writer.h"
 #include "mpi.h"
+#include "rng.h"
 #include "settings.h"
 #include "utilities.h"
 
@@ -26,11 +27,7 @@
 #endif
 
 
-Event_writer::Event_writer(const Settings& s)
-    : trials_rng {static_cast<std::mt19937::result_type>(s.seed_offset +
-                                                         Mpi::rank())}
-{
-}
+Event_writer::Event_writer(Rng& _rng) : rng {_rng} {}
 
 std::vector<std::size_t> Event_writer::distribute_trials(long n_trials,
                                                          long n_nonzero)
@@ -41,7 +38,7 @@ std::vector<std::size_t> Event_writer::distribute_trials(long n_trials,
   std::vector<std::size_t> trials(n, total / n);
   for (std::size_t i {0}; i < total % n; ++i)
     ++trials[i];
-  std::shuffle(trials.begin(), trials.end(), trials_rng);
+  std::shuffle(trials.begin(), trials.end(), rng.trials_generator());
   return trials;
 }
 
@@ -82,7 +79,7 @@ std::ostream& operator<<(std::ostream& os, Event_output_format f)
   }
 }
 
-std::unique_ptr<Event_writer> create_event_writer(const Settings& s)
+std::unique_ptr<Event_writer> create_event_writer(const Settings& s, Rng& rng)
 {
   if (s.event_output_disabled)
     return nullptr;
@@ -90,11 +87,11 @@ std::unique_ptr<Event_writer> create_event_writer(const Settings& s)
     Event_output_format format =
         detect_event_output_format(s.event_output_path);
     if (format == Event_output_format::debug) {
-      return std::make_unique<Debug_writer>(s.event_output_path, s);
+      return std::make_unique<Debug_writer>(s.event_output_path, s, rng);
     }
     if (format == Event_output_format::hdf5) {
 #if HDF5_FOUND
-      return std::make_unique<Hdf5_writer>(s.event_output_path, s);
+      return std::make_unique<Hdf5_writer>(s.event_output_path, s, rng);
 #else
       throw std::invalid_argument {
         "Can not write to `" + s.event_output_path +
@@ -103,7 +100,7 @@ std::unique_ptr<Event_writer> create_event_writer(const Settings& s)
     }
     if (format == Event_output_format::hepmc3) {
 #if HepMC3_FOUND
-      return std::make_unique<Hepmc3_writer>(s.event_output_path, s);
+      return std::make_unique<Hepmc3_writer>(s.event_output_path, s, rng);
 #else
       throw std::invalid_argument {
         "Can not write to `" + s.event_output_path +
@@ -112,7 +109,7 @@ std::unique_ptr<Event_writer> create_event_writer(const Settings& s)
     }
     if (format == Event_output_format::lhef) {
 #if HepMC3_FOUND
-      return std::make_unique<Lhef_writer>(s.event_output_path, s);
+      return std::make_unique<Lhef_writer>(s.event_output_path, s, rng);
 #else
       throw std::invalid_argument {
         "Can not write to `" + s.event_output_path +
@@ -127,8 +124,8 @@ std::unique_ptr<Event_writer> create_event_writer(const Settings& s)
   // worker nodes.
   if (!Mpi::has_workers()) {
     if (s.lhef_event_output_enabled)
-      return std::make_unique<Lhef_writer>(std::cout, s);
-    return std::make_unique<Hepmc3_writer>(std::cout, s);
+      return std::make_unique<Lhef_writer>(std::cout, s, rng);
+    return std::make_unique<Hepmc3_writer>(std::cout, s, rng);
   }
   VERBOSE("Disabling event output to cout"
           " since this is an MPI job with workers.");

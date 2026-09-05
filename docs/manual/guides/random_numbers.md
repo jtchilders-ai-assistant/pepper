@@ -44,7 +44,7 @@ that are taken on the host,
 such as picking the flavor process for a batch
 and flipping the beam direction of an event.
 
-The **trials stream** is a separate generator owned by the event writers.
+The **trials stream** is a third generator, used by the event writers.
 When zero-weight events are dropped,
 the trials of a batch have to be spread
 over the events that survive,
@@ -58,6 +58,11 @@ the generated events would depend
 on the output format, on whether output is enabled at all,
 and on the buffer size chosen by a host application —
 none of which should influence physics.
+It is owned by the generator rather than by a writer, though,
+so that it runs on across the short-lived writers
+that a host application's buffer filling installs and discards:
+a writer that restarted the stream
+would hand every buffer the same permutation.
 
 All three are seeded from the same setting.
 

@@ -24,8 +24,8 @@
 class Lhef_writer : public Event_writer {
 
 public:
-  Lhef_writer(const std::string& filepath, const Settings&);
-  Lhef_writer(std::ostream&, const Settings&);
+  Lhef_writer(const std::string& filepath, const Settings&, Rng&);
+  Lhef_writer(std::ostream&, const Settings&, Rng&);
 
   Event_output_format format() const override
   {
