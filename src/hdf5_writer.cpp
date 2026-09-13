@@ -167,6 +167,10 @@ void Hdf5_writer::set_cache_sizes(double expected_events_per_batch)
   constexpr bool writes_are_collective {false};
 #endif
 
+  // How many ranks contribute events to the file this writer is filling.
+  const auto n_ranks_per_file =
+      static_cast<double>(writes_are_collective ? Mpi::n_ranks() : 1);
+
   double events_per_flush {0.0};
   if (writes_are_collective) {
     batch_cache_size = cache_size_in_batches(target_bytes, bytes_per_event,
@@ -194,6 +198,20 @@ void Hdf5_writer::set_cache_sizes(double expected_events_per_batch)
   if (random_numbers_output_enabled) {
     random_numbers_cache.reserve(n_reserved);
     weights_cache.reserve(n_reserved);
+  }
+
+  // Chunks may not span more events than are written in one go, nor more than
+  // the file is expected to hold in the end; either of the two limits can be
+  // unknown, in which case it does not constrain the chunk size.
+  max_events_per_chunk =
+      static_cast<size_t>(events_per_flush * n_ranks_per_file);
+  const double expected_n_events {static_cast<double>(expected_n_batches()) *
+                                  expected_events_per_batch * n_ranks_per_file};
+  if (expected_n_events >= 1.0) {
+    const auto n_events = static_cast<size_t>(expected_n_events);
+    max_events_per_chunk = (max_events_per_chunk == 0)
+                               ? n_events
+                               : std::min(max_events_per_chunk, n_events);
   }
 
   if (target_bytes == 0) {
@@ -377,7 +395,10 @@ void Hdf5_writer::write_header(const Process& proc,
   // LHEF event information
   const std::vector<std::string>& evt_data_keys = LHEH5::hdf5_event_keys();
   DataSetCreateProps evt_props {};
-  evt_props.add(Chunking({100, evt_data_keys.size()}));
+  evt_props.add(
+      Chunking({chunk_size_in_rows(evt_data_keys.size() * sizeof(double),
+                                   max_events_per_chunk),
+                evt_data_keys.size()}));
   std::vector<size_t> evt_data_dimensions_min {0, evt_data_keys.size()};
   std::vector<size_t> evt_data_dimensions_max {
       DataSpace::UNLIMITED, evt_data_keys.size()};
@@ -390,8 +411,13 @@ void Hdf5_writer::write_header(const Process& proc,
   if (ptcl_output_enabled) {
     const std::vector<std::string>& ptcl_data_keys = LHEH5::lhef_particle_keys();
     DataSetCreateProps ptcl_props {};
-    ptcl_props.add(Chunking(
-        {static_cast<size_t>(100 * n_ptcl_max), evt_data_keys.size()}));
+    // Each event contributes n_ptcl_max rows here, so cap the chunk size at
+    // the number of rows, not at the number of events, written per flush.
+    ptcl_props.add(
+        Chunking({chunk_size_in_rows(ptcl_data_keys.size() * sizeof(double),
+                                     max_events_per_chunk *
+                                         static_cast<size_t>(n_ptcl_max)),
+                  ptcl_data_keys.size()}));
     std::vector<size_t> ptcl_data_dimensions_min {0, ptcl_data_keys.size()};
     std::vector<size_t> ptcl_data_dimensions_max {DataSpace::UNLIMITED,
                                                   ptcl_data_keys.size()};
@@ -406,7 +432,11 @@ void Hdf5_writer::write_header(const Process& proc,
 
     // randomNumbers dataset: actual random numbers data
     DataSetCreateProps r_props {};
-    r_props.add(Chunking({100, static_cast<size_t>(n_random_numbers)}));
+    r_props.add(
+        Chunking({chunk_size_in_rows(static_cast<size_t>(n_random_numbers) *
+                                         sizeof(double),
+                                     max_events_per_chunk),
+                  static_cast<size_t>(n_random_numbers)}));
     std::vector<size_t> r_data_dimensions_min {
         0, static_cast<size_t>(n_random_numbers)};
     std::vector<size_t> r_data_dimensions_max {
@@ -416,7 +446,8 @@ void Hdf5_writer::write_header(const Process& proc,
 
     // weights dataset: phase-space weights data
     DataSetCreateProps w_props {};
-    w_props.add(Chunking({100, 1}));
+    w_props.add(Chunking(
+        {chunk_size_in_rows(sizeof(double), max_events_per_chunk), 1}));
     std::vector<size_t> w_data_dimensions_min {0, 1};
     std::vector<size_t> w_data_dimensions_max {DataSpace::UNLIMITED, 1};
     auto w_data_space {DataSpace(w_data_dimensions_min, w_data_dimensions_max)};

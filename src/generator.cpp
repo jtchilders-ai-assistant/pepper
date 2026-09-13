@@ -736,8 +736,10 @@ void Generator::initialise_io_for_batch_generation()
   event_reader.initialise();
   event_reader.validate(mc_targets, evt, proc, hel_conf.settings().treatment);
 
-  if (event_writer)
+  if (event_writer) {
+    event_writer->set_expected_n_batches(expected_n_batches());
     event_writer->initialise(proc, pdf_and_alpha_s);
+  }
 }
 
 void Generator::finalise_io_for_batch_generation(MC_batch_generation_data batch_gen_data)
@@ -778,6 +780,7 @@ size_t Generator::fill_lheh5_buffer(HighFive::File& file, size_t n_events)
 
   ensure_mc_targets_compatibility();
 
+  event_writer->set_expected_n_batches(expected_n_batches());
   event_writer->initialise(proc, pdf_and_alpha_s);
 
   // Start the event stream at the seed, but only once. The lazy optimisation
@@ -1214,6 +1217,24 @@ double Generator::me2(const std::vector<Pepper::Random_number_sets>& sets,
   evt.multiply_weights_by_phase_space_weights_and_me2();
   evt.pull_weights_from_device();
   return evt.h.w(0);
+}
+
+long Generator::expected_n_batches() const
+{
+  if (mc_targets.n_min_batches > 0)
+    return mc_targets.n_min_batches;
+  if (mc_targets.n_min_nonzero > 0) {
+    // Translate the event-based target into the number of batches needed to
+    // reach it, the same way ensure_mc_targets_compatibility() does for
+    // writers that cannot work with an event-based target in the first place.
+    MC_targets targets {mc_targets};
+    targets.replace_n_min_nonzero_with_n_min_batches_target(
+        proc.survey_data.expected_efficiency * evt.h.batch_size);
+    return targets.n_min_batches;
+  }
+  // The remaining target is a maximum Monte-Carlo error, for which the number
+  // of batches is only known once we are done.
+  return 0;
 }
 
 void Generator::ensure_mc_targets_compatibility()

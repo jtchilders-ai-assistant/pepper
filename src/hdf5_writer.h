@@ -119,6 +119,14 @@ private:
   size_t event_cache_size {0};
   size_t batch_cache_size {0};
 
+  // Upper limit on the number of events that a single chunk of the data sets
+  // may span: the number of events all ranks together write per flush of the
+  // cache, capped by the number of events the file is expected to hold in
+  // total, so that we do not lay out the file in chunks larger than the file
+  // itself. Zero if neither of the two is known ahead of time, which leaves
+  // the chunk size uncapped.
+  size_t max_events_per_chunk {0};
+
   size_t n_written_across_all_ranks {0};
   size_t n_cached_batches {0};
   size_t n_zero_events {0};

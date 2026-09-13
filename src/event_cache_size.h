@@ -58,6 +58,15 @@ std::size_t cache_size_in_batches(std::size_t target_bytes,
                                   std::size_t bytes_per_event,
                                   double expected_events_per_batch);
 
+/// Return a chunk size, in rows, for a chunked data set whose rows take
+/// `bytes_per_row` bytes each, such that a chunk is of the order of a megabyte.
+/// The result is capped at `max_rows`, which should be the number of rows that
+/// are written in one go, so that chunks do not straddle write operations;
+/// `max_rows == 0` means that there is no such cap. At least one row is
+/// returned, because a chunked data set cannot have empty chunks.
+std::size_t chunk_size_in_rows(std::size_t bytes_per_row,
+                               std::size_t max_rows = 0);
+
 /// Return a human-readable representation of a number of bytes, using the
 /// largest of the units B, kB, MB, GB and TB in which the value comes out at
 /// one or more. As everywhere else in Pepper, the units go in decimal steps of

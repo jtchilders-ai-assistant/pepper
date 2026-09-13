@@ -125,6 +125,24 @@ DOCTEST_TEST_CASE("cache size in batches")
                 std::numeric_limits<std::size_t>::max());
 }
 
+DOCTEST_TEST_CASE("chunk size in rows")
+{
+  // rows of 100 bytes give 10000 rows per megabyte
+  DOCTEST_CHECK(chunk_size_in_rows(100) == 10000);
+
+  // the chunk never covers more rows than are written in one go
+  DOCTEST_CHECK(chunk_size_in_rows(100, 500) == 500);
+  DOCTEST_CHECK(chunk_size_in_rows(100, 50000) == 10000);
+
+  // a missing cap means that the chunk size is not capped
+  DOCTEST_CHECK(chunk_size_in_rows(100, 0) == 10000);
+
+  // there is always at least one row per chunk, even for huge rows
+  DOCTEST_CHECK(chunk_size_in_rows(100000000) == 1);
+  DOCTEST_CHECK(chunk_size_in_rows(100, 0) > 0);
+  DOCTEST_CHECK(chunk_size_in_rows(0) == 1);
+}
+
 DOCTEST_TEST_CASE("memory size formatting")
 {
   DOCTEST_CHECK(format_memory_size(0) == "0 B");

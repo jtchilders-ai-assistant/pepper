@@ -26,6 +26,10 @@ constexpr std::size_t bytes_per_value {sizeof(double)};
 /// block it points to.
 constexpr std::size_t bytes_per_vector {sizeof(std::vector<double>) + 16};
 
+/// Chunks of this order of magnitude keep the number of chunks manageable
+/// for large data sets, while still fitting into HDF5's default chunk cache.
+constexpr std::size_t target_chunk_bytes {1000000};
+
 } // namespace
 
 std::size_t cached_bytes_per_event(const Event_cache_layout& layout)
@@ -80,6 +84,17 @@ std::size_t cache_size_in_batches(std::size_t target_bytes,
   constexpr double max_n_batches {
       static_cast<double>(std::numeric_limits<std::size_t>::max()) / 2.0};
   return static_cast<std::size_t>(std::min(n_batches, max_n_batches));
+}
+
+std::size_t chunk_size_in_rows(std::size_t bytes_per_row, std::size_t max_rows)
+{
+  if (bytes_per_row == 0)
+    return 1;
+  std::size_t n_rows {
+      std::max<std::size_t>(1, target_chunk_bytes / bytes_per_row)};
+  if (max_rows > 0)
+    n_rows = std::min(n_rows, max_rows);
+  return std::max<std::size_t>(1, n_rows);
 }
 
 std::string format_memory_size(std::size_t bytes)
