@@ -12,6 +12,7 @@
 #include "hdf5_writer.h"
 
 #include "citations.h"
+#include "event_cache_size.h"
 #include "event_handle.h"
 #include "fill_leading_colour_information.h"
 #include "monte_carlo.h"
@@ -41,6 +42,7 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
                          Rng& rng)
     : Event_writer {rng},
       batch_size {s.batch_size},
+      cache_size_target {s.event_cache_size},
       unweighting_disabled {s.unweighting_disabled},
       zero_weight_event_output_enabled {s.zero_weight_event_output_enabled},
       ptcl_output_enabled {s.particles_output_enabled},
@@ -71,6 +73,7 @@ Hdf5_writer::Hdf5_writer(HighFive::File& external_file, const Settings& s,
                          Rng& rng)
     : Event_writer {rng},
       batch_size {s.batch_size},
+      cache_size_target {s.event_cache_size},
       unweighting_disabled {s.unweighting_disabled},
       zero_weight_event_output_enabled {s.zero_weight_event_output_enabled},
       ptcl_output_enabled {s.particles_output_enabled},
@@ -96,6 +99,10 @@ void Hdf5_writer::initialise(const Process& proc,
     colours.resize(proc.n_ptcl());
     anticolours.resize(proc.n_ptcl());
   }
+  // The per-event stride of the "particles" data set. This is needed to size
+  // the caches below, hence it is determined here and not in write_header(),
+  // which only writes it out.
+  n_ptcl_max = proc.n_ptcl();
   // Note that this is recorded in the procInfo data set even when the random
   // numbers themselves are not written out, such that a run reading back the
   // phase-space points of this file can reproduce its random-number sequence.
@@ -103,19 +110,15 @@ void Hdf5_writer::initialise(const Process& proc,
   // if available, add one random number for the helicity selection
   if (hel_treatment == Helicity_treatment::sampled)
     n_random_numbers++;
-#if MPI_FOUND && H5_HAVE_PARALLEL
-  set_expected_n_nonzero_per_batch(batch_size);
-#else
-  (void)batch_size;
-  event_cache_size = 100;
-  evt_cache.reserve(100);
-  if (ptcl_output_enabled)
-    ptcl_cache.reserve(100);
-  if (random_numbers_output_enabled) {
-    random_numbers_cache.reserve(100);
-    weights_cache.reserve(100);
-  }
-#endif
+  // How many events of a batch end up in the cache: all of them when
+  // zero-weight events are written out too, and otherwise only those that
+  // survive the cuts and, if it is enabled, the unweighting -- which is what
+  // the process' expected efficiency accounts for.
+  const double expected_events_per_batch {
+      zero_weight_event_output_enabled
+          ? static_cast<double>(batch_size)
+          : proc.expected_efficiency() * static_cast<double>(batch_size)};
+  set_cache_sizes(expected_events_per_batch);
   write_header(proc, pdf_and_alphas);
   initialised = true;
   timer.register_elapsed({Timing::Task::Hdf5_init});
@@ -140,19 +143,74 @@ void Hdf5_writer::finalise(const MC_result& result)
   stats_data_set.createAttribute("properties", LHEH5::stats_keys());
 }
 
-void Hdf5_writer::set_expected_n_nonzero_per_batch(double n_nonzero)
+void Hdf5_writer::set_cache_sizes(double expected_events_per_batch)
 {
+  const Event_cache_layout layout {
+      std::tuple_size_v<decltype(evt_cache)::value_type>,
+      std::tuple_size_v<decltype(ptcl_cache)::value_type>,
+      n_ptcl_max,
+      n_random_numbers,
+      ptcl_output_enabled,
+      random_numbers_output_enabled};
+  const size_t bytes_per_event {cached_bytes_per_event(layout)};
+  const auto target_bytes =
+      static_cast<size_t>(std::max(cache_size_target, 0L));
+
+  // Flushing the cache after a fixed number of events bounds its size, whereas
+  // flushing it after a fixed number of batches can only target a size, since
+  // the number of events per batch is only known on average. We can only make
+  // use of the former when writes do not have to be collective across ranks.
+  // Without parallel HDF5, every rank writes its own file, so they never are.
 #if MPI_FOUND && H5_HAVE_PARALLEL
-  batch_cache_size = int(std::max(1.0, 100 / n_nonzero));
-  evt_cache.reserve(200);
-  if (ptcl_output_enabled)            ptcl_cache.reserve(200);
-  if (random_numbers_output_enabled) {
-    random_numbers_cache.reserve(200);
-    weights_cache.reserve(200);
-  }
+  const bool writes_are_collective {Mpi::n_ranks() > 1};
 #else
-  (void)n_nonzero;
+  constexpr bool writes_are_collective {false};
 #endif
+
+  double events_per_flush {0.0};
+  if (writes_are_collective) {
+    batch_cache_size = cache_size_in_batches(target_bytes, bytes_per_event,
+                                             expected_events_per_batch);
+    event_cache_size = 0;
+    events_per_flush =
+        static_cast<double>(batch_cache_size) * expected_events_per_batch;
+  }
+  else {
+    event_cache_size = cache_size_in_events(target_bytes, bytes_per_event);
+    batch_cache_size = 0;
+    events_per_flush = static_cast<double>(event_cache_size);
+  }
+
+  // Reserve the cache up front: growing it geometrically once it is nearly
+  // full would transiently take up much more memory than the user asked for.
+  // Batch-based flushing only targets the cache size, so leave some headroom
+  // for batches that turn out to be more efficient than expected.
+  const double reserve_headroom {writes_are_collective ? 1.2 : 1.0};
+  const auto n_reserved =
+      static_cast<size_t>(events_per_flush * reserve_headroom);
+  evt_cache.reserve(n_reserved);
+  if (ptcl_output_enabled)
+    ptcl_cache.reserve(n_reserved * static_cast<size_t>(n_ptcl_max));
+  if (random_numbers_output_enabled) {
+    random_numbers_cache.reserve(n_reserved);
+    weights_cache.reserve(n_reserved);
+  }
+
+  if (target_bytes == 0) {
+    INFO("Events will be cached in memory until the output file is finalised");
+  }
+  else if (writes_are_collective) {
+    INFO("Events will be cached in chunks of ", batch_cache_size,
+         " batches, i.e. of about ",
+         format_memory_size(static_cast<size_t>(events_per_flush) *
+                            bytes_per_event),
+         " per rank on average");
+  }
+  else {
+    INFO("Events will be cached in chunks of ", event_cache_size,
+         " events, i.e. of at most ",
+         format_memory_size(event_cache_size * bytes_per_event));
+  }
 }
 
 Hdf5_writer::~Hdf5_writer()
@@ -242,7 +300,7 @@ void Hdf5_writer::write_header(const Process& proc,
                                 proc.ps_generator().name());
   init_data_set.createAttribute("description", std::string {""});
 
-  // write process data and find n_ptcl_max
+  // write process data
   const std::vector<std::string>& proc_data_keys = LHEH5::hdf5_process_keys(true);
 #if SHERPA_READIN_COMPAT_MODE
   std::vector<std::vector<double>> proc_data(
@@ -290,7 +348,6 @@ void Hdf5_writer::write_header(const Process& proc,
     }
   }
   proc_data[0][6] = n_random_numbers;
-  n_ptcl_max = proc.n_ptcl();
 #else
   std::vector<std::vector<double>> proc_data(
       n_procs, std::vector<double>(proc_data_keys.size(), 0.0));
@@ -310,7 +367,6 @@ void Hdf5_writer::write_header(const Process& proc,
       proc_data[i][3] = proc_data[i][4] = proc_data[i][5] = NAN;
     }
     proc_data[i][6] = n_random_numbers;
-    n_ptcl_max = std::max(n_ptcl_max, proc.n_ptcl());
   }
 #endif
   auto proc_info_data_set =

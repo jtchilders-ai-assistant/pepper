@@ -42,6 +42,8 @@ set(PEPPER_LIB_SOURCES
   diagnostics.h
   debug_writer.cpp
   debug_writer.h
+  event_cache_size.cpp
+  event_cache_size.h
   event_data.h
   event_handle.cpp
   event_handle.h

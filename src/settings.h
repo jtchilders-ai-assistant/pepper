@@ -198,6 +198,12 @@ struct Settings {
   bool particles_output_enabled {true};
   bool leading_colour_flow_output_enabled {true};
   bool random_numbers_output_enabled {false};
+  // Target size in bytes of the in-memory event cache of the event writer,
+  // per MPI rank. The writer derives from it how many events (or batches of
+  // events) it caches before flushing them to disk. Zero means that the cache
+  // is unbounded, i.e. that all events are held in memory until the writer is
+  // finalised. Only the HDF5 writer caches events at the moment.
+  long event_cache_size {64000000};
   // If you add a member variable, consider to also add it to serialize().
 
   // phase-space settings
@@ -257,6 +263,7 @@ struct Settings {
        particles_output_enabled,
        leading_colour_flow_output_enabled,
        random_numbers_output_enabled,
+       event_cache_size,
        // phase-space settings
        phase_space,
        // Standard Model settings

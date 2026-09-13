@@ -78,7 +78,7 @@ public:
 
 private:
   void write_header(const Process&, const Pdf_and_alpha_s&);
-  void set_expected_n_nonzero_per_batch(double);
+  void set_cache_sizes(double expected_events_per_batch);
   void flush_cache();
   void write_cache();
   void clear_cache();
@@ -88,6 +88,7 @@ private:
 
   // storage for relevant settings
   long batch_size;
+  long cache_size_target;
   bool unweighting_disabled;
   bool zero_weight_event_output_enabled {false};
   bool ptcl_output_enabled;
@@ -110,9 +111,11 @@ private:
   int n_random_numbers {0};
 
   // Control when the cache is flushed, either after a number of (non-zero)
-  // events, or after a number of batches. Only one of the two is expected to
-  // be non-zero. Note that MPI support requires the use of the batch-based
-  // cache logic.
+  // events, or after a number of batches, such that the cache takes up about
+  // `cache_size_target` bytes. At most one of the two is non-zero; if both are
+  // zero, the cache is never flushed until the writer is finalised. Note that
+  // collective MPI writes require the use of the batch-based cache logic,
+  // because only a batch count is guaranteed to stay in step across ranks.
   size_t event_cache_size {0};
   size_t batch_cache_size {0};
 

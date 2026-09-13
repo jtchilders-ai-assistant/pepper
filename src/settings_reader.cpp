@@ -88,17 +88,20 @@ bool stob(const std::string& s)
   return true;
 }
 
-int parse_int_with_suffix(const std::string& s)
+long parse_long_with_suffix(const std::string& s)
 {
   size_t idx = 0;
   double value = std::stod(s, &idx);
 
-  auto check_and_cast = [](double val) -> int {
-    if (val > std::numeric_limits<int>::max() ||
-        val < std::numeric_limits<int>::min()) {
+  auto check_and_cast = [](double val) -> long {
+    // The comparison against the maximum is inclusive, because the double
+    // that `long`'s maximum converts to is the first power of two beyond it,
+    // and hence is out of range itself.
+    if (val >= static_cast<double>(std::numeric_limits<long>::max()) ||
+        val < static_cast<double>(std::numeric_limits<long>::min())) {
       throw std::out_of_range("Value out of integer range");
     }
-    return static_cast<int>(val);
+    return static_cast<long>(val);
   };
 
   // There is no suffix, return immediately.
@@ -143,6 +146,16 @@ int parse_int_with_suffix(const std::string& s)
   // There is a multi-character suffix.
   throw std::invalid_argument("Unknown numeric suffix \""
                               + s.substr(idx) + "\"");
+}
+
+int parse_int_with_suffix(const std::string& s)
+{
+  const long value {parse_long_with_suffix(s)};
+  if (value > std::numeric_limits<int>::max() ||
+      value < std::numeric_limits<int>::min()) {
+    throw std::out_of_range("Value out of integer range");
+  }
+  return static_cast<int>(value);
 }
 
 using namespace Pepper;
@@ -254,6 +267,8 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
         .implicit_value(true);
     parser.add_hidden_alias_for(lc_flow_output_arg,
                                 "--leading-colour-flow-output-disabled");
+    parser.add_argument("--event-cache-size")
+        .help("set the target size in bytes of the in-memory event cache");
     parser.add_argument("--random-number-output-enabled")
         .help("enable random number output")
         .implicit_value(true);
@@ -453,6 +468,9 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
     if (parser.is_used("--random-number-output-enabled")) {
       ini_structure["events"]["random_numbers_output_enabled"] = "true";
     }
+    if (auto fn = parser.present("--event-cache-size")) {
+      ini_structure["events"]["cache_size"] = *fn;
+    }
 
     // write phase space options to ini structure
     if (auto fn = parser.present("--psi")) {
@@ -625,6 +643,15 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
             s.leading_colour_flow_output_enabled = stob(value);
           else if (s_key.equals("random_numbers_output_enabled"))
             s.random_numbers_output_enabled = stob(value);
+          else if (s_key.equals("cache_size")) {
+            // a falsy value such as "none" means an unbounded cache
+            s.event_cache_size =
+                stob(value) ? parse_long_with_suffix(value) : 0;
+            if (s.event_cache_size < 0) {
+              ERROR("The event cache size must not be negative.");
+              Mpi::exit_with_error();
+            }
+          }
           else
             throw_unknown_setting_exception(
                 section, key, s_key.checked_main_keys());
