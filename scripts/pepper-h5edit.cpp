@@ -163,8 +163,9 @@ public:
 
   LHEwriter() { }
 
-  LHEwriter(const string& outfile, const bool hasnlo,
-            const bool hasrandoms, const bool compress) {
+  LHEwriter(const string& outfile, const vector<string>& wnames,
+            const bool hasnlo, const bool hasrandoms, const bool compress)
+      : _wnames(wnames) {
     _writer = make_unique<LHEH5::Writer>(outfile, hasnlo, hasrandoms, compress);
   }
 
@@ -176,7 +177,7 @@ public:
   }
 
   void initialize(const size_t max_particles, const size_t nevts) override {
-    _writer->initialize(max_particles, nevts);
+    _writer->initialize(max_particles, nevts, _wnames);
   }
 
   void load(LHEH5::Event&& e, double = 0., double = 0.) override {
@@ -193,6 +194,9 @@ public:
 private:
 
   unique_ptr<LHEH5::Writer> _writer;
+
+  // the weight names of the input, which are passed on unchanged
+  vector<string> _wnames;
 
 };
 
@@ -455,7 +459,8 @@ int main(int argc, char** argv) {
     #endif
   }
   else {
-    writer = make_unique<LHEwriter>(outname, lhe_reader->isNLO(),
+    writer = make_unique<LHEwriter>(outname, lhe_reader->weightNames(),
+                                    lhe_reader->isNLO(),
                                     lhe_reader->hasRandomNumbers(),
                                     compress);
   }

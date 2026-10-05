@@ -109,11 +109,17 @@ namespace LHEH5 {
     }
 
     /// @brief Initialize file
-    void initialize(const size_t max_particles, const size_t nevts) {
+    ///
+    /// The weight names follow the LHEF event keys in the events data set.
+    /// They start with NOMINAL, and must be given in the order in which the
+    /// weights are stored in the events that are loaded.
+    void initialize(const size_t max_particles, const size_t nevts,
+                    const std::vector<std::string>& wnames = LHEH5::lhef_weight_keys()) {
       size_t cachelen = std::min(1000000ul,nevts);
       m_pmax = max_particles;
       // the event metadata keys, followed by the weight stream names
-      const std::vector<std::string>& enames = LHEH5::hdf5_event_keys();
+      std::vector<std::string> enames = LHEH5::lhef_event_keys();
+      enames.insert(enames.end(), wnames.cbegin(), wnames.cend());
       size_t ewlen = enames.size();
       // Set up properties
       size_t chunksize = std::min(cachelen,100ul);
