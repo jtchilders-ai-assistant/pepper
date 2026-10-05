@@ -40,17 +40,28 @@ size_t column_index(const std::vector<std::string>& keys,
   return static_cast<size_t>(std::distance(keys.cbegin(), it));
 }
 
-// Number of columns of a two-dimensional data set.
-size_t n_columns(const HighFive::DataSet& dataset, const std::string& name,
-                 size_t n_expected)
+// Column names of an LHEH5 data set. They are stored in an attribute called
+// "properties" since the LHEH5 format version 2.1.0, while earlier versions
+// named some of these attributes after their data sets instead.
+std::vector<std::string> column_names(const HighFive::DataSet& dataset)
 {
-  const size_t n {dataset.getSpace().getDimensions().back()};
-  if (n != n_expected)
-    throw std::runtime_error {
-        "The \"" + name + "\" data set of the phase-space point input file"
-        " has " + std::to_string(n) + " columns, but " +
-        std::to_string(n_expected) + " columns are expected."};
-  return n;
+  const std::vector<std::string> attributes {dataset.listAttributeNames()};
+  if (attributes.empty())
+    throw std::runtime_error {"The LHEH5 data set \"" + dataset.getPath() +
+                              "\" does not name its columns, hence"
+                              " phase-space points can not be read back in."};
+  const bool has_properties {std::find(attributes.cbegin(), attributes.cend(),
+                                       "properties") != attributes.cend()};
+  std::vector<std::string> names;
+  dataset.getAttribute(has_properties ? "properties" : attributes.front())
+      .read(names);
+  return names;
+}
+
+// Number of columns of a two-dimensional data set.
+size_t n_columns(const HighFive::DataSet& dataset)
+{
+  return dataset.getSpace().getDimensions().back();
 }
 
 } // namespace
@@ -79,12 +90,16 @@ Hdf5_phase_space_reader::Hdf5_phase_space_reader(const Flavour_process& proc,
 #endif
   timer.register_elapsed({Timing::Task::Hdf5_phase_space_points_open});
 
-  // resolve the column layout of the input file
-  const std::vector<std::string>& ekeys {LHEH5::hdf5_event_keys()};
+  // resolve the column layout of the input file, which can not be assumed to
+  // be Pepper's, since the LHEH5 format version 2.7.0 allows for further
+  // weight columns in any order
+  HighFive::DataSet events_data {file->getDataSet("events")};
+  HighFive::DataSet particles_data(file->getDataSet("particles"));
+  const std::vector<std::string> ekeys {column_names(events_data)};
   event_start_column = column_index(ekeys, "start");
   event_ps_w_column = column_index(ekeys, "EXTRA__PSWeight");
   const size_t event_trials_column {column_index(ekeys, "trials")};
-  const std::vector<std::string>& pkeys {LHEH5::lhef_particle_keys()};
+  const std::vector<std::string> pkeys {column_names(particles_data)};
   particle_px_column = column_index(pkeys, "px");
   particle_py_column = column_index(pkeys, "py");
   particle_pz_column = column_index(pkeys, "pz");
@@ -109,10 +124,8 @@ Hdf5_phase_space_reader::Hdf5_phase_space_reader(const Flavour_process& proc,
   // to fill_p_and_do_first_ps_w_update accordingly).
 
   // read all events
-  HighFive::DataSet events_data {file->getDataSet("events")};
   std::vector<size_t> eoffsets {first_event, 0};
-  std::vector<size_t> ecounts {
-      n_events, n_columns(events_data, "events", ekeys.size())};
+  std::vector<size_t> ecounts {n_events, n_columns(events_data)};
   events_data.select(eoffsets, ecounts).read(events, transfer_props);
   n_events_available = n_events;
 
@@ -135,28 +148,25 @@ Hdf5_phase_space_reader::Hdf5_phase_space_reader(const Flavour_process& proc,
   }
 
   // read all particle information
-  HighFive::DataSet particles_data(file->getDataSet("particles"));
   std::vector<size_t> poffsets {(size_t)events.front()[event_start_column], 0};
   size_t nps(proc.n_ptcl());
-  std::vector<size_t> pcounts {
-      n_events * nps, n_columns(particles_data, "particles", pkeys.size())};
+  std::vector<size_t> pcounts {n_events * nps, n_columns(particles_data)};
   particles_data.select(poffsets, pcounts).read(particles, transfer_props);
 }
 
 void Hdf5_phase_space_reader::read_n_phase_space_random_numbers(
     const std::string& filename, const Settings& s)
 {
-  const std::vector<std::string>& keys {LHEH5::hdf5_process_keys(true)};
-  const size_t n_random_numbers_column {
-      column_index(keys, "numRandomNumbers")};
-
   HighFive::DataSet proc_data_set {file->getDataSet("procInfo")};
+  const std::vector<std::string> keys {column_names(proc_data_set)};
   std::vector<std::vector<double>> proc_data;
   proc_data_set.read<std::vector<std::vector<double>>>(proc_data,
                                                        transfer_props);
 
-  if (proc_data.empty() ||
-      proc_data.front().size() <= n_random_numbers_column) {
+  const bool has_n_random_numbers_column {
+      std::find(keys.cbegin(), keys.cend(), "numRandomNumbers") !=
+      keys.cend()};
+  if (proc_data.empty() || !has_n_random_numbers_column) {
     WARN("The \"procInfo\" data set of the phase-space point input file \"",
          filename, "\" does not provide the \"numRandomNumbers\" column,"
          " which was written optionally before the LHEH5 format version"
@@ -170,8 +180,8 @@ void Hdf5_phase_space_reader::read_n_phase_space_random_numbers(
   // generator plus, if the original run sampled helicities, the one used for
   // the helicity selection. We assume that the present run treats helicities
   // the same way, which it has to anyway to reproduce the original run.
-  n_phase_space_random_numbers =
-      static_cast<int>(proc_data.front()[n_random_numbers_column]);
+  n_phase_space_random_numbers = static_cast<int>(
+      proc_data.front()[column_index(keys, "numRandomNumbers")]);
   if (s.helicity_settings.treatment == Pepper::Helicity_treatment::sampled)
     n_phase_space_random_numbers--;
 
