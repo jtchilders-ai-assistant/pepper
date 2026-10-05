@@ -64,31 +64,36 @@ Pepper writes according to the most recent version in the changelog:
 | 2.4.0 | Always write `numRandomNumbers` in `procInfo`, also when the `randomNumbers` dataset is absent |
 | 2.5.0 | Describe the generator in the attributes `generatorName`, `generatorVersion` and `phasespaceGenerator` of the `init` dataset |
 | 2.6.0 | Revert 2.3.0: `npLO` counts all particles again, incoming and outgoing; also, add `description` to the `init` dataset |
+| 2.7.0 | Allow further weight columns in `events` after `NOMINAL`, in any order; let `numRandomNumbers = -1` signal that the number of random numbers is not provided; let the split into `EXTRA__MEWeight` and `EXTRA__PSWeight` be generator-specific; describe rows that only carry trials; interpret `weightingStrategy` and `unitWeight` as `IDWTUP` and `XMAXUP` in the Les Houches Accord, including negative weighting strategies, such that Pepper flags weighted events with -4 instead of 1, and unweighted events with -3 instead of 3 |
 
 ## Datasets overview
 
 The table below lists all datasets in a Pepper LHEH5 file.
 Datasets marked "(optional)" are only present when the corresponding
 feature is enabled.
+Datasets marked "(Pepper-specific)" are not necessarily written
+by other generators.
 
 | Dataset | Shape | Type | Description |
 |---------|-------|------|-------------|
 | `version` | `(3,)` | int | Format version `[major, minor, patch]` |
 | `init` | `(10,)` | double | Global run properties |
 | `procInfo` | `(P, 7)` | double | Per-process metadata; only 6 columns in files written before version 2.4.0 without random numbers output |
-| `events` | `(N, 12)` | double | Per-event record (9 LHEF fields + 3 weight columns) |
+| `events` | `(N, 12 + W)` | double | Per-event record (9 LHEF fields + 3 weight columns + `W` further weight columns) |
 | `particles` | `(N × M, 13)` | double | Per-particle record, `M` slots per event |
 | `ctevents` | `(N, 9)` | double | Counterterm data for MC@NLO S-events (optional, NLO only) |
 | `ctparticles` | `(N × M, 4)` | double | Counterterm particle momenta (optional, NLO only) |
 | `randomNumbers` | `(N, R)` | double | Phase-space random numbers per event (optional, Pepper-specific) |
 | `randomNumbersInfo` | `(P, 3)` | int | Random-number metadata per process (optional, Pepper-specific) |
 | `weights` | `(N, 1)` | double | Phase-space map Jacobian per event (optional, Pepper-specific) |
-| `generatedResult` | `(2,)` | double | Total cross section and its uncertainty (Pepper-specific) |
+| `generatedResult` | `(2,)` | double | Total cross section and its uncertainty (written by Pepper and Sherpa) |
 | `runStatistics` | `(3,)` | long | Summary counters for the run (Pepper-specific) |
 
 Here `P` is the number of subprocess entries, `N` is the number of events,
-`M` is the maximum number of particles per event, and `R` is the number
-of random numbers per event.
+`M` is the maximum number of particles per event, `R` is the number
+of random numbers per event, and `W` is the number of further weights per
+event, e.g. for on-the-fly variations. Pepper does not write further weights,
+i.e. `W = 0`.
 
 ---
 
@@ -107,8 +112,38 @@ A 1D array of 10 doubles; column names are stored in the `properties` attribute.
 | `PDFgroupB` | double | `PDFGUP(2)` | PDF group ID for beam B (currently always 0) |
 | `PDFsetA` | double | `PDFSUP(1)` | LHAPDF ID for beam A (-1 if no PDF is used) |
 | `PDFsetB` | double | `PDFSUP(2)` | LHAPDF ID for beam B |
-| `weightingStrategy` | double | `IDWTUP` | 1 = weighted events; 3 = unweighted events |
+| `weightingStrategy` | double | `IDWTUP` | ±1 = weighted events whose maximum weight is given by `unitWeight`; ±3 = unweighted events; ±4 = weighted events whose maximum weight is not provided; negative values signal that weights can be negative (see below) |
 | `numProcesses` | double | `NPRUP` | Number of rows in `procInfo` |
+
+### Weighting
+
+The `weightingStrategy` and the `unitWeight` column of `procInfo`
+are interpreted as `IDWTUP` and `XMAXUP`
+in the Les Houches Accord {cite}`Boos:2001cv`,
+as summarized in the following table.
+A negative `weightingStrategy` signals that event weights can be negative,
+while a positive one promises that all of them are positive.
+Since negative weights can never be ruled out,
+e.g. at NLO, but also at LO when using PDFs with negative values,
+Pepper and Sherpa always write negative values.
+
+| `weightingStrategy` | Events | `unitWeight` | Can a reader unweight the events? |
+|---------------------|--------|--------------|-----------------------------------|
+| ±1 | weighted | maximum absolute weight | yes |
+| ±3 | unweighted | common absolute weight | — |
+| ±4 | weighted | no meaning | no |
+
+The Accord's strategy ±2 is not used.
+Unlike in the Accord, the `NOMINAL` weight of unweighted events
+is not normalized to ±1, but given in pb,
+i.e. its absolute value is the `unitWeight`.
+Pepper writes -4 for weighted events, since it does not determine their
+maximum weight, and -3 for unweighted events.
+Sherpa writes -1 for weighted events and -3 for unweighted events.
+Before version 2.7.0, Pepper wrote 1 for weighted events,
+together with a `unitWeight` of 1.0,
+hence readers can not rely on the `unitWeight` of these files
+being the maximum weight.
 
 ### Generator attributes
 
@@ -158,8 +193,8 @@ check the `properties` attribute before accessing it.
 | `npNLO` | double | — | Particle multiplicity at NLO, counting all particles, incoming and outgoing, of the underlying Born configuration, i.e. one less than that of the real-emission configuration; -1 for LO processes. Pepper does not write NLO processes yet, so it always writes -1 |
 | `xSection` | double | `XSECUP` | Partial cross section for this process in pb |
 | `error` | double | `XERRUP` | Statistical uncertainty on the partial cross section in pb |
-| `unitWeight` | double | `XMAXUP` | Weight used as the unit weight for unweighted events; 1.0 for weighted events |
-| `numRandomNumbers` | double | — | Number of random numbers drawn per event: those consumed by the phase-space generator, plus one for the helicity selection if helicities are sampled *(only present in files written before version 2.4.0 when `randomNumbers` is enabled)* |
+| `unitWeight` | double | `XMAXUP` | Maximum absolute event weight in pb for `weightingStrategy` ±1; common absolute event weight in pb for ±3; no meaning for ±4, for which Pepper writes 1.0 (see below) |
+| `numRandomNumbers` | double | — | Number of random numbers drawn per event: those consumed by the phase-space generator, plus one for the helicity selection if helicities are sampled; -1 if not provided, which is the case e.g. for files written by Sherpa (since version 2.7.0) *(only present in files written before version 2.4.0 when `randomNumbers` is enabled)* |
 
 ```{note}
 Pepper currently operates in a Sherpa-compatibility mode in which
@@ -174,8 +209,11 @@ Event rows in `events` therefore carry `pid = 1` for all events.
 ## `events`
 
 Per-event data.
-A 2D array of shape `(N, 12)`;
+A 2D array of shape `(N, 12 + W)`;
 column names are stored in the `properties` attribute.
+The first ten columns, up to and including `NOMINAL`, always come in the order
+given below. Since version 2.7.0, all further columns can come in any order,
+such that readers must locate them by name.
 
 | Column | Type | LHEF keyword | Description |
 |--------|------|--------------|-------------|
@@ -191,12 +229,25 @@ column names are stored in the `properties` attribute.
 | `NOMINAL` | double | `XWGTUP` | Event weight in pb |
 | `EXTRA__MEWeight` | double | `<weights>` (LHEF v3) | Matrix-element component of the weight (squared ME × color/symmetry/flux/PDF factors × pb conversion) |
 | `EXTRA__PSWeight` | double | `<weights>` (LHEF v3) | Phase-space component of the weight (phase-space Jacobian) |
+| further weights | double | `<weights>` (LHEF v3) | Any number of further weights, e.g. for on-the-fly variations, named as the generator sees fit (since version 2.7.0) |
 
 The three weight columns satisfy `NOMINAL = EXTRA__MEWeight × EXTRA__PSWeight`.
 `NOMINAL` is always in pb.
 `EXTRA__MEWeight` and `EXTRA__PSWeight` are individually dimensionful in a process-dependent way
 (the Jacobian carries units of GeV^(2n_f − 4) for n_f final-state particles),
 so only their product has a fixed unit.
+How the nominal weight is split into the two components is generator-specific
+(since version 2.7.0); the definitions above are those of Pepper.
+Sherpa defines them as for its HepMC3 output instead:
+`EXTRA__MEWeight` is the matrix-element weight of the selected partonic
+process, without the pb conversion, and `EXTRA__PSWeight` is the remainder
+`NOMINAL / EXTRA__MEWeight`, which therefore absorbs, besides the
+phase-space Jacobian, the pb conversion, the selection weights,
+and any factor applied during unweighting.
+Hence `EXTRA__PSWeight` is only a phase-space Jacobian
+if the file has been written by Pepper.
+Columns whose names start with `EXTRA__` are auxiliary,
+i.e. they are not weights of the event in their own right.
 
 The `trials` counter is crucial for cross-section normalization,
 because the cross section is equal to the sum of event weights
@@ -205,6 +256,16 @@ When zero-weight events are suppressed (the default),
 and events are generated in batches,
 the trials of rejected events are redistributed among the accepted events
 in the same batch.
+Other generators can instead account for the trials of rejected events
+by rows that only carry trials (since version 2.7.0).
+Sherpa does so when unweighting events for its LHEH5 output,
+writing such a row whenever it flushes its output cache.
+In these rows, all weight columns are zero,
+`nparticles` is equal to `M`,
+and the `M` corresponding rows in `particles` are zero-padded,
+i.e. their particle IDs are zero.
+Readers should add up the trials of these rows,
+but must not interpret them as events.
 
 ---
 
@@ -349,7 +410,7 @@ that operate directly on the raw random numbers.
 
 ---
 
-## `generatedResult` (Pepper-specific)
+## `generatedResult`
 
 Total integrated cross section for the run.
 A 1D array of 2 doubles;
@@ -364,7 +425,8 @@ The total cross section can be reconstructed from the event file as
 `xSection = ∑_i NOMINAL_i / trials_total`,
 where `trials_total = ∑_i trials_i` sums over all stored events.
 The `generatedResult` dataset contains this same quantity as computed
-by Pepper at the end of the run.
+by the generator at the end of the run.
+It is written by Pepper and, since version 2.7.0, also by Sherpa.
 
 ---
 
