@@ -176,12 +176,24 @@ void Hdf5_phase_space_reader::read_n_phase_space_random_numbers(
     return;
   }
 
+  // Since the LHEH5 format version 2.7.0, a negative count signals that the
+  // number is not provided, which is the case e.g. for files written by Sherpa.
+  const int n_random_numbers {static_cast<int>(
+      proc_data.front()[column_index(keys, "numRandomNumbers")])};
+  if (n_random_numbers < 0) {
+    WARN("The \"procInfo\" data set of the phase-space point input file \"",
+         filename, "\" does not provide the number of random numbers the"
+         " original run consumed per phase-space point. Hence its"
+         " random-number sequence can not be followed, and the run can not be"
+         " reproduced.");
+    return;
+  }
+
   // The stored count comprises the random numbers consumed by the phase-space
   // generator plus, if the original run sampled helicities, the one used for
   // the helicity selection. We assume that the present run treats helicities
   // the same way, which it has to anyway to reproduce the original run.
-  n_phase_space_random_numbers = static_cast<int>(
-      proc_data.front()[column_index(keys, "numRandomNumbers")]);
+  n_phase_space_random_numbers = n_random_numbers;
   if (s.helicity_settings.treatment == Pepper::Helicity_treatment::sampled)
     n_phase_space_random_numbers--;
 
