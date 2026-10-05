@@ -105,6 +105,7 @@ Hdf5_phase_space_reader::Hdf5_phase_space_reader(const Flavour_process& proc,
   particle_pz_column = column_index(pkeys, "pz");
   particle_e_column = column_index(pkeys, "e");
 
+  check_phase_space_weight_definition(filename);
   read_n_phase_space_random_numbers(filename, s);
   read_phase_space_generator_description(filename);
 
@@ -203,6 +204,32 @@ void Hdf5_phase_space_reader::read_n_phase_space_random_numbers(
         filename + "\" reports fewer random numbers per event than the"
         " helicity sampling of this run alone consumes."};
   }
+}
+
+void Hdf5_phase_space_reader::check_phase_space_weight_definition(
+    const std::string& filename)
+{
+  // How the nominal weight is split into the "EXTRA__MEWeight" and
+  // "EXTRA__PSWeight" components is generator-specific since the LHEH5 format
+  // version 2.7.0. Only Pepper defines the latter as the phase-space Jacobian
+  // that is needed here. Files that do not name their generator, because they
+  // predate the version 2.5.0, are assumed to stem from Pepper, since no other
+  // generator wrote that column back then.
+  std::array<int, 3> version {};
+  file->getDataSet("version").read<std::array<int, 3>>(version, transfer_props);
+  if (version < LHEH5::first_version_with_generator_attributes)
+    return;
+  const HighFive::DataSet init_data_set {file->getDataSet("init")};
+  std::string name;
+  if (init_data_set.hasAttribute("generatorName"))
+    init_data_set.getAttribute("generatorName").read(name);
+  if (name.empty() || case_insensitive_equal(name, PROJECT_NAME))
+    return;
+  throw std::runtime_error {
+      "The phase-space point input file \"" + filename +
+      "\" has been written by \"" + name + "\", whose \"EXTRA__PSWeight\""
+      " column is not a phase-space Jacobian as written by " PROJECT_NAME
+      ", hence its phase-space points can not be re-used."};
 }
 
 void Hdf5_phase_space_reader::read_phase_space_generator_description(

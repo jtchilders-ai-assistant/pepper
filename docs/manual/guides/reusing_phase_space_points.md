@@ -42,6 +42,10 @@ For each event, Pepper takes the four-momenta of all external particles
 from the `particles` data set,
 and the phase-space weight from the `EXTRA__PSWeight` column
 of the `events` data set.
+Since other generators can define that column differently,
+only files written by Pepper are accepted,
+as identified by the `generatorName` attribute of the `init` data set.
+Files that predate that attribute are assumed to stem from Pepper.
 The longitudinal momentum fractions $x_1$ and $x_2$
 are reconstructed from the energies of the incoming particles.
 
