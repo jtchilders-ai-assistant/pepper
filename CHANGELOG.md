@@ -18,6 +18,43 @@ As of the version 1.2.0 releases, breaking changes are marked
 as suggested in [Common Changelog](https://common-changelog.org).
 
 
+## Unreleased
+
+### Changed
+
+- Bump the LHEH5 format version to 2.7.0, which accommodates Sherpa's LHEH5
+  output: the `events` data set can have further weight columns after
+  `NOMINAL`, e.g. for on-the-fly variations, which can come in any order and
+  must hence be located by name; `numRandomNumbers = -1` signals that the
+  number of random numbers is not provided; the split into `EXTRA__MEWeight`
+  and `EXTRA__PSWeight` is generator-specific; and rows that only carry the
+  trials of events rejected during unweighting are described.
+  The files written by Pepper itself are unchanged, apart from the version
+  and the following change.
+
+- **Breaking:** Flag weighted events with a `weightingStrategy` of -4
+  instead of 1, and unweighted events with -3 instead of 3. As for `IDWTUP`
+  in the Les Houches Accord, 1 promises that `unitWeight` is the maximum
+  weight, which Pepper does not determine for weighted events, and positive
+  values promise that all weights are positive, which can never be ruled
+  out, e.g. for PDFs with negative values
+
+### Fixed
+
+- Write `start = -1` for events without particles, as specified,
+  instead of the largest `size_t` value
+
+- Locate the columns of phase-space point input files by name
+
+- Only re-use phase-space points from files written by Pepper,
+  since other generators, e.g. Sherpa, define `EXTRA__PSWeight` differently
+
+- Treat `numRandomNumbers = -1` as not provided when reading files
+
+- Pass on all weight columns in `pepper-h5edit`,
+  and name the `ctevents` column attribute `properties`
+
+
 ## 1.14.0 (2026-09-02)
 
 ### Added
