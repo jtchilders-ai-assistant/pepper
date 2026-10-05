@@ -152,7 +152,7 @@ namespace LHEH5 {
                                     HighFive::DataSpace({nevts,m_ctplen}), props);
         m_ctecache.reserve(cachelen);
         for (size_t i=0; i<m_ctecache.size(); ++i) { m_ctecache[i].reserve(m_ctplen); }
-        m_dss["ctevents"].createAttribute<std::string>("ctevents",
+        m_dss["ctevents"].createAttribute<std::string>(fmt < 210? "ctevents" : "properties",
                           HighFive::DataSpace::From(ctpnames)).write(ctpnames);
         const std::vector<std::string> p4names = { "px", "py", "pz", "e" };
         m_p4len = p4names.size();
