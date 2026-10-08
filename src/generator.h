@@ -150,6 +150,12 @@ private:
   /// Must be called after warm-up, because the event generation efficiencies
   /// must be known.
   void ensure_mc_targets_compatibility();
+
+  /// Return how many batches each rank is expected to generate to reach the
+  /// current Monte-Carlo targets, or zero if that cannot be estimated ahead of
+  /// time. Passed on to the event writer as a hint, cf.
+  /// Event_writer::set_expected_n_batches.
+  long expected_n_batches() const;
   void evaluate_points(Event_handle&);
   void perform_colour_sum(Event_handle&, Helicity_configurations&);
   double prefactor() const;

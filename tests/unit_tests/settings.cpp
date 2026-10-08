@@ -67,3 +67,66 @@ DOCTEST_TEST_CASE("settings")
       reader.read(s, args.argc(), args.argv()),
       doctest::Contains("Unknown settings section [unknown_section_1]"));
 }
+
+namespace {
+
+/// Read settings from a minimal set of command-line arguments, i.e. one that
+/// specifies both a process and an event generation target, as the reader
+/// insists on both. Any further `arguments` are appended to those.
+Settings read_settings(Settings_reader& reader,
+                       const std::vector<std::string>& arguments)
+{
+  Settings s;
+  Cmdline_args args;
+  args.add("pepper_test")
+      .add("--process")
+      .add("ppjj")
+      .add("--n-events")
+      .add("1");
+  for (const auto& argument : arguments)
+    args.add(argument);
+  reader.clear();
+  reader.read(s, args.argc(), args.argv());
+  return s;
+}
+
+} // namespace
+
+DOCTEST_TEST_CASE("event cache size setting")
+{
+  Settings_reader reader;
+
+  // The default is 64 MB, in decimal steps of 1000 as everywhere else in
+  // Pepper.
+  DOCTEST_CHECK(Settings {}.event_cache_size == 64000000);
+  DOCTEST_CHECK(read_settings(reader, {}).event_cache_size == 64000000);
+
+  // Suffixes are understood, and so are plain numbers of bytes.
+  DOCTEST_CHECK(read_settings(reader, {"--settings", "events.cache_size=1G"})
+                    .event_cache_size == 1000000000);
+  DOCTEST_CHECK(read_settings(reader, {"--settings", "events.cache_size=512M"})
+                    .event_cache_size == 512000000);
+  DOCTEST_CHECK(read_settings(reader, {"--settings", "events.cache_size=4096"})
+                    .event_cache_size == 4096);
+
+  // Cache sizes beyond the range of an int are supported, which is why they
+  // are stored as a long.
+  DOCTEST_CHECK(read_settings(reader, {"--settings", "events.cache_size=16G"})
+                    .event_cache_size == 16000000000L);
+
+  // A falsy value asks for an unbounded cache.
+  DOCTEST_CHECK(read_settings(reader, {"--settings", "events.cache_size=none"})
+                    .event_cache_size == 0);
+  DOCTEST_CHECK(read_settings(reader, {"--settings", "events.cache_size=0"})
+                    .event_cache_size == 0);
+
+  // The setting can also be given on the command line directly.
+  DOCTEST_CHECK(
+      read_settings(reader, {"--event-cache-size", "128M"}).event_cache_size ==
+      128000000);
+
+  // An unknown suffix is rejected.
+  DOCTEST_REQUIRE_THROWS_WITH(
+      read_settings(reader, {"--settings", "events.cache_size=1X"}),
+      doctest::Contains("Unknown numeric suffix"));
+}

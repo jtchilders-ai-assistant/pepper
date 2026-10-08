@@ -17,6 +17,7 @@ set(PEPPER_TEST_SOURCES
   # implementation files containing tests
   api.cpp
   cache.cpp
+  event_cache_size.cpp
   event_generation.cpp
   math.cpp
   permutations.cpp
@@ -33,6 +34,7 @@ set(PEPPER_TEST_SOURCES
 
 if (HDF5_FOUND)
   set(PEPPER_TEST_SOURCES ${PEPPER_TEST_SOURCES}
+    hdf5_writer.cpp
     labels.cpp
   )
 endif()
@@ -42,6 +44,10 @@ target_link_libraries(pepper_test pepperlib)
 
 if (HDF5_FOUND)
   target_link_libraries(pepper_test lheh5_labels)
+  # HighFive is header-only and is linked privately into pepperlib, so the
+  # tests that read back HDF5 output need it (and HDF5 itself) in their own
+  # right.
+  target_link_libraries(pepper_test HighFive::HighFive HDF5::HDF5)
 endif()
 
 

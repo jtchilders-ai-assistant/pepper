@@ -80,8 +80,17 @@ public:
   // Some writers might opt for event-wise random-numbers information.
   virtual bool prints_random_number_information() const { return false; };
 
+  // Tell the writer how many batches of events each rank is expected to
+  // generate, or zero if that is not known ahead of time, as is the case when
+  // the event generation target is a maximum Monte-Carlo error. This is only a
+  // hint, which writers may use to lay out their output; generating more or
+  // fewer batches than announced is fine. Must be called before initialise().
+  void set_expected_n_batches(long n) { _expected_n_batches = n; }
+
 protected:
   explicit Event_writer(Rng&);
+
+  long expected_n_batches() const { return _expected_n_batches; }
 
   // Spread `n_trials` trials over the `n_nonzero` non-zero events of a batch,
   // returning one trial count per event, to be consumed in event order. The
@@ -100,6 +109,8 @@ protected:
 private:
   // Owned by the Generator, which outlives every writer it installs.
   Rng& rng;
+
+  long _expected_n_batches {0};
 };
 
 std::unique_ptr<Event_writer> create_event_writer(const Settings&, Rng&);
