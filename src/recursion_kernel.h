@@ -178,14 +178,14 @@ KOKKOS_INLINE_FUNCTION void evaluate_ggg_vertex_kernel(const event_data& evt, in
 
   constexpr auto _GLUON = GLUON;
   Vec4 pab {pa + pb};
+  // For the minus sign from outgoing momenta, see (A.1a) in arXiv:1507.00332v3.
   CVec4 jc =
       (ja * (pb + pab)) * jb + (ja * jb) * (pa - pb) - (jb * (pa + pab)) * ja;
-  jc *= -1.0;
 
-  evt.internal_c0(i, i3, evt.internal_c0(i, i3) + jc[0]);
-  evt.internal_c1(i, i3, evt.internal_c1(i, i3) + jc[1]);
-  evt.internal_c2(i, i3, evt.internal_c2(i, i3) + jc[2]);
-  evt.internal_c3(i, i3, evt.internal_c3(i, i3) + jc[3]);
+  evt.internal_c0(i, i3, evt.internal_c0(i, i3) - jc[0]);
+  evt.internal_c1(i, i3, evt.internal_c1(i, i3) - jc[1]);
+  evt.internal_c2(i, i3, evt.internal_c2(i, i3) - jc[2]);
+  evt.internal_c3(i, i3, evt.internal_c3(i, i3) - jc[3]);
 
   const int block {i / HELICITY_BLOCK_SIZE};
   evt.internal_helicity(block, i3, Helicity::unset);
