@@ -227,7 +227,14 @@ void Hdf5_writer::write_header(const Process& proc,
                                        0,
                                        static_cast<double>(lhapdf_id),
                                        static_cast<double>(lhapdf_id),
-                                       unweighting_disabled ? 1.0 : 3.0,
+                                       // as in the Les Houches Accord, 4
+                                       // flags weighted events whose maximum
+                                       // weight is not provided, and the
+                                       // negative sign that weights can be
+                                       // negative, which can never be ruled
+                                       // out, e.g. for PDFs with negative
+                                       // values
+                                       unweighting_disabled ? -4.0 : -3.0,
                                        static_cast<double>(n_procs)};
   auto init_data_set =
       file->createDataSet<double>("init", DataSpace::From(init_data));
