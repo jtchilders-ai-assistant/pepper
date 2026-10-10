@@ -470,7 +470,7 @@ int main(int argc, char** argv) {
   /// for the case that more events are skipped than are present
   /// in the initial file(s)
   std::mt19937 rng(seed);
-  size_t shuffle_len = min<size_t>(1000000, 10000*lhe_reader->initData()[9]);
+  size_t shuffle_len = min<size_t>(1000000, 10000*lhe_reader->numProcesses());
 
   if (verbosity>1) cout << "Start processing events ..." << endl;
   size_t batch_start = read_start, file_start = read_start;
