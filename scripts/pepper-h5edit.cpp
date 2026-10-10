@@ -470,7 +470,12 @@ int main(int argc, char** argv) {
   /// for the case that more events are skipped than are present
   /// in the initial file(s)
   std::mt19937 rng(seed);
-  size_t shuffle_len = min<size_t>(1000000, 10000*lhe_reader->numProcesses());
+  /// Batch length: scale with the number of processes, but cap it
+  /// to bound the memory used for the events held in a batch
+  constexpr size_t max_batch_len = 1000000;
+  constexpr size_t batch_len_per_process = 10000;
+  size_t shuffle_len = min<size_t>(max_batch_len,
+      batch_len_per_process*lhe_reader->numProcesses());
 
   if (verbosity>1) cout << "Start processing events ..." << endl;
   size_t batch_start = read_start, file_start = read_start;
@@ -478,7 +483,7 @@ int main(int argc, char** argv) {
     file_start -= file_end;
     file_end = switchFile(files, lhe_reader);
   }
-  /// Process events in batches of 1M
+  /// Process events in batches of shuffle_len
   if (verbosity)  print_progress(batch_start, read_end);
   while (batch_start < read_end) {
     size_t batch_end = std::min(batch_start+shuffle_len, read_end);
