@@ -469,16 +469,24 @@ int main(int argc, char** argv) {
   /// Set up starting point for first batch of events, accounting
   /// for the case that more events are skipped than are present
   /// in the initial file(s)
+  std::mt19937 rng(seed);
+  /// Batch length: scale with the number of processes, but cap it
+  /// to bound the memory used for the events held in a batch
+  constexpr size_t max_batch_len = 1000000;
+  constexpr size_t batch_len_per_process = 10000;
+  size_t shuffle_len = min<size_t>(max_batch_len,
+      batch_len_per_process*lhe_reader->numProcesses());
+
   if (verbosity>1) cout << "Start processing events ..." << endl;
   size_t batch_start = read_start, file_start = read_start;
   while (file_start >= file_end) {
     file_start -= file_end;
     file_end = switchFile(files, lhe_reader);
   }
-  /// Process events in batches of 1M
+  /// Process events in batches of shuffle_len
   if (verbosity)  print_progress(batch_start, read_end);
   while (batch_start < read_end) {
-    size_t batch_end = std::min(batch_start+1000000, read_end);
+    size_t batch_end = std::min(batch_start+shuffle_len, read_end);
     size_t batch_len = batch_end - batch_start;
     size_t quota = batch_len; //< batch_len may span multiple files
 
@@ -500,7 +508,6 @@ int main(int argc, char** argv) {
       /// if the events are meant to be shuffled, cache
       /// them in a temp container first, otherwise
       /// have the writer cache them directly
-      events.clear();
       if (shuffle) {
         for (size_t i=0; i<file_len; ++i) {
           events.push_back(lhe_reader->event(i));
@@ -522,7 +529,7 @@ int main(int argc, char** argv) {
     } // end of batch reached?
     if (shuffle) {
       // shuffle events
-      std::shuffle(events.begin(), events.end(), std::mt19937(seed));
+      std::shuffle(events.begin(), events.end(), rng);
       // have writer cache them
       for (LHEH5::Event& ev : events) {
         writer->load(std::move(ev),
