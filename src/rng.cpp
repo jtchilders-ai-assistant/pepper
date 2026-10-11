@@ -63,7 +63,7 @@ Rng::Rng(const Settings& s)
     :
 #if !FORCE_HOST_RNG
       ensure_deterministic_generation {
-          s.deterministic_random_numbers_on_cuda_enabled},
+          !s.deterministic_random_numbers_disabled},
 #endif
       seed_offset(s.seed_offset + Mpi::rank())
 {

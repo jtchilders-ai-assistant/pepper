@@ -90,8 +90,8 @@ public:
     const auto& rp = random_pool;
     if (ensure_deterministic_generation) {
       Kokkos::Experimental::UniqueToken<> token;
-      // each state fills a fixed, strided set of rows, so that the result does
-      // not depend on scheduling, even if there are more rows than states
+      // every state always fills the same rows (id, id + n_states, ...), so
+      // the numbers a row gets do not depend on the order the threads run in
       const int n_states = token.size();
       Kokkos::parallel_for(
           __func__, n_states, KOKKOS_LAMBDA(const int& id) {

@@ -806,8 +806,10 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
             s.dummy_averaging_factors_enabled = stob(value);
           else if (s_key.equals("dummy_symmetry_factors_enabled"))
             s.dummy_symmetry_factors_enabled = stob(value);
+          else if (s_key.equals("deterministic_random_numbers_disabled"))
+            s.deterministic_random_numbers_disabled = stob(value);
           else if (s_key.equals("deterministic_random_numbers_on_cuda_enabled"))
-            s.deterministic_random_numbers_on_cuda_enabled = stob(value);
+            s.deterministic_random_numbers_disabled = !stob(value);
           else if (s_key.equals("diagnostics"))
             s.diagnostics = to_diagnostics(value);
           else if (s_key.equals("diagnostic_output_enabled"))
