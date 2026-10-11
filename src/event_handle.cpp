@@ -168,21 +168,19 @@ void Event_handle::pull_nonzero_events_from_device(int n_nonzero)
         num_nonzero};
   }
 
-  // Counters
-  Kokkos::View<int> counter {"counter"};
   size_t num_elements {0};
 
   // Loop over all events, only copy non-zero ones into device buffers
   const auto& devdata = device;
   const auto& _required_nonzero_event_data_components =
       required_nonzero_event_data_components;
-  Kokkos::parallel_reduce(
+  Kokkos::parallel_scan(
       "copy_nonzero_events_on_device", devdata.w.extent(0),
-      KOKKOS_LAMBDA(const int& i, size_t& sum) {
+      KOKKOS_LAMBDA(const int& i, size_t& sum, const bool final) {
         if (devdata.w(i) != 0.0) {
-          // non-zero index is same for all threads
-          unsigned int idx = Kokkos::atomic_fetch_add(&counter(), 1);
-          if(idx<d_buffer_w.extent(0)) { // just a sanity check
+          // a prefix sum keeps the events in order, unlike an atomic counter
+          unsigned int idx = sum;
+          if(final && idx<d_buffer_w.extent(0)) { // just a sanity check
             d_buffer_w(idx) = devdata.w(i);
             d_buffer_ps_w(idx) = devdata.ps_w(i);
             d_buffer_me2(idx) = devdata.me2(i);

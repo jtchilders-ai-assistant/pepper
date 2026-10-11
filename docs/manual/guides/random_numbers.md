@@ -157,9 +157,7 @@ Setting
 deterministic_random_numbers_on_cuda_enabled = true
 ```
 
-switches to a `Kokkos::Experimental::UniqueToken`,
-which gives each work item a stable state,
-at some cost in performance.
+gives each generator state a fixed, strided set of work items.
 This restores run-to-run reproducibility for a fixed concurrency;
 it does not make results portable across devices,
 since the pool is still sized by the concurrency of the device in use.

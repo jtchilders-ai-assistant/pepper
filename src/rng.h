@@ -90,17 +90,17 @@ public:
     const auto& rp = random_pool;
     if (ensure_deterministic_generation) {
       Kokkos::Experimental::UniqueToken<> token;
+      // each state fills a fixed, strided set of rows, so that the result does
+      // not depend on scheduling, even if there are more rows than states
+      const int n_states = token.size();
       Kokkos::parallel_for(
-          __func__, n, KOKKOS_LAMBDA(const int& i) {
-            // acquire the unique token ID
-            int id = token.acquire();
+          __func__, n_states, KOKKOS_LAMBDA(const int& id) {
             // acquire the state of the random number generator engine
             auto generator = rp.get_state(id);
-            fill_inner_elements(v, i, inner_size, generator);
+            for (size_t i = id; i < n; i += n_states)
+              fill_inner_elements(v, i, inner_size, generator);
             // do not forget to release the state of the engine
             rp.free_state(generator);
-            // also release the token ID
-            token.release(id);
           });
     }
     else {
