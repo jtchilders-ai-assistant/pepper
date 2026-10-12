@@ -62,8 +62,7 @@ void Rng::fill(Event_handle& evt)
 Rng::Rng(const Settings& s)
     :
 #if !FORCE_HOST_RNG
-      ensure_deterministic_generation {
-          !s.deterministic_random_numbers_disabled},
+      ensure_deterministic_generation {s.deterministic_random_numbers_enabled},
 #endif
       seed_offset(s.seed_offset + Mpi::rank())
 {

@@ -156,7 +156,7 @@ Setting
 
 ```ini
 [dev]
-deterministic_random_numbers_disabled = true
+deterministic_random_numbers_enabled = false
 ```
 
 lets each point take whichever generator happens to be free,

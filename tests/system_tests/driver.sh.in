@@ -14,7 +14,7 @@ args=$4
 # run pepper and get last line; this is a cross section, because the runcard is
 # required to use integration_info_output_enabled=true and not to output any
 # events
-final_xs_line=$("$pepper" $args --settings=dev.deterministic_random_numbers_disabled=false "$runcard" | tail -1)
+final_xs_line=$("$pepper" $args --settings=dev.deterministic_random_numbers_enabled=true "$runcard" | tail -1)
 
 # parse cross section line
 a=( $final_xs_line )

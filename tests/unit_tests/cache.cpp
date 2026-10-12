@@ -38,7 +38,7 @@ void run_cache_test(Settings& s)
     s.mc_targets.n_min_batches = 1;
     s.batch_size = 9216;
     // this test requires that random number generation is fully deterministic
-    s.deterministic_random_numbers_disabled = false;
+    s.deterministic_random_numbers_enabled = true;
   }
   else {
     s.mc_targets.n_min_batches = 2;

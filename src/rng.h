@@ -143,7 +143,7 @@ private:
   // https://kokkos.org/kokkos-core-wiki/API/algorithms/Random-Number.html#generator
   // We follow the approach using unique tokens as discussed in
   // https://indico.math.cnrs.fr/event/12037/attachments/5040/8137/KokkosTutorial_04_HierarchicalParallelism.pdf
-  bool ensure_deterministic_generation {false};
+  bool ensure_deterministic_generation {true};
 #endif
 
   // C++ random needs
