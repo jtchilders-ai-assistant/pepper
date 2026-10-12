@@ -79,7 +79,7 @@ by other generators.
 | `version` | `(3,)` | int | Format version `[major, minor, patch]` |
 | `init` | `(10,)` | double | Global run properties |
 | `procInfo` | `(P, 7)` | double | Per-process metadata; only 6 columns in files written before version 2.4.0 without random numbers output |
-| `events` | `(N, 12 + W)` | double | Per-event record (9 LHEF fields + 3 weight columns + `W` further weight columns) |
+| `events` | `(N, 9 + W)` | double | Per-event record (9 LHEF fields + `W` (≥ 1) further (auxiliary) weight columns) |
 | `particles` | `(N × M, 13)` | double | Per-particle record, `M` slots per event |
 | `ctevents` | `(N, 9)` | double | Counterterm data for MC@NLO S-events (optional, NLO only) |
 | `ctparticles` | `(N × M, 4)` | double | Counterterm particle momenta (optional, NLO only) |
@@ -91,9 +91,8 @@ by other generators.
 
 Here `P` is the number of subprocess entries, `N` is the number of events,
 `M` is the maximum number of particles per event, `R` is the number
-of random numbers per event, and `W` is the number of further weights per
-event, e.g. for on-the-fly variations. Pepper does not write further weights,
-i.e. `W = 0`.
+of random numbers per event, and `W` is the number of (auxiliary) weights per
+event. Pepper writes a nominal weight and two auxiliary weights, i.e. `W = 3`.
 
 ---
 
@@ -209,7 +208,7 @@ Event rows in `events` therefore carry `pid = 1` for all events.
 ## `events`
 
 Per-event data.
-A 2D array of shape `(N, 12 + W)`;
+A 2D array of shape `(N, 9 + W)`;
 column names are stored in the `properties` attribute.
 The first ten columns, up to and including `NOMINAL`, always come in the order
 given below. Since version 2.7.0, all further columns can come in any order,
@@ -233,9 +232,13 @@ such that readers must locate them by name.
 
 The three weight columns satisfy `NOMINAL = EXTRA__MEWeight × EXTRA__PSWeight`.
 `NOMINAL` is always in pb.
+Columns whose names start with `EXTRA__` are auxiliary,
+i.e. they are not weights of the event in their own right.
 `EXTRA__MEWeight` and `EXTRA__PSWeight` are individually dimensionful in a process-dependent way
 (the Jacobian carries units of GeV^(2n_f − 4) for n_f final-state particles),
 so only their product has a fixed unit.
+
+```{note}
 How the nominal weight is split into the two components is generator-specific
 (since version 2.7.0); the definitions above are those of Pepper.
 Sherpa defines them as for its HepMC3 output instead:
@@ -246,8 +249,7 @@ phase-space Jacobian, the pb conversion, the selection weights,
 and any factor applied during unweighting.
 Hence `EXTRA__PSWeight` is only a phase-space Jacobian
 if the file has been written by Pepper.
-Columns whose names start with `EXTRA__` are auxiliary,
-i.e. they are not weights of the event in their own right.
+```
 
 The `trials` counter is crucial for cross-section normalization,
 because the cross section is equal to the sum of event weights
