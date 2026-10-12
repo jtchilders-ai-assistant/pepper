@@ -89,9 +89,9 @@ public:
 #if !FORCE_HOST_RNG
     const auto& rp = random_pool;
     if (ensure_deterministic_generation) {
+      // size() is the number of states reset() sized the pool to; each state
+      // then always fills the same rows, whatever order the threads run in
       Kokkos::Experimental::UniqueToken<> token;
-      // every state always fills the same rows (id, id + n_states, ...), so
-      // the numbers a row gets do not depend on the order the threads run in
       const int n_states = token.size();
       Kokkos::parallel_for(
           __func__, n_states, KOKKOS_LAMBDA(const int& id) {
@@ -104,9 +104,8 @@ public:
           });
     }
     else {
-      // the same, but without the unique token which ensures determinism on
-      // CUDA devices (and everywhere else, but apparently only CUDA devices
-      // generate random numbers non-deterministically without this mechanism)
+      // the same, but each row takes whichever state is free, so on GPUs the
+      // numbers depend on thread order: slightly faster, not reproducible
       Kokkos::parallel_for(
           __func__, n, KOKKOS_LAMBDA(const int& i) {
             // acquire the state of the random number generator engine
