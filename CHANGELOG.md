@@ -39,6 +39,12 @@ as suggested in [Common Changelog](https://common-changelog.org).
   values promise that all weights are positive, which can never be ruled
   out, e.g. for PDFs with negative values
 
+- **Breaking:** Rename `LHEH5::lhef_weight_keys` to
+  `LHEH5::pepper_weight_keys` and `LHEH5::hdf5_event_keys` to
+  `LHEH5::pepper_event_keys` in the public LHEH5 headers, since the weight
+  columns after `NOMINAL` are generator-specific, i.e. they are not part of
+  the LHEH5 standard
+
 ### Fixed
 
 - Write `start = -1` for events without particles, as specified,
