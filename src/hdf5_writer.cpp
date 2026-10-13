@@ -326,7 +326,7 @@ void Hdf5_writer::write_header(const Process& proc,
   proc_info_data_set.createAttribute("properties", proc_data_keys);
 
   // LHEF event information
-  const std::vector<std::string>& evt_data_keys = LHEH5::hdf5_event_keys();
+  const std::vector<std::string>& evt_data_keys = LHEH5::pepper_event_keys();
   DataSetCreateProps evt_props {};
   evt_props.add(Chunking({100, evt_data_keys.size()}));
   std::vector<size_t> evt_data_dimensions_min {0, evt_data_keys.size()};
@@ -595,7 +595,7 @@ void Hdf5_writer::write_cache()
     return;
 
   auto evt_data_set {file->getDataSet("events")};
-  size_t n_evt_keys {LHEH5::hdf5_event_keys().size()};
+  size_t n_evt_keys {LHEH5::pepper_event_keys().size()};
   evt_data_set.resize({n_written_across_all_ranks + n_total, n_evt_keys});
   const size_t absolute_evt_idx {n_written_across_all_ranks + relative_evt_idx};
   evt_data_set

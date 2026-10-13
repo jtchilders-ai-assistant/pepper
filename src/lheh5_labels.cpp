@@ -71,17 +71,17 @@ const std::vector<std::string>& LHEH5::lhef_event_keys() {
   return labels;
 }
 
-const std::vector<std::string>& LHEH5::lhef_weight_keys() {
+const std::vector<std::string>& LHEH5::pepper_weight_keys() {
   static const std::vector<std::string> labels = {
     "NOMINAL", "EXTRA__MEWeight", "EXTRA__PSWeight"
   };
   return labels;
 }
 
-const std::vector<std::string>& LHEH5::hdf5_event_keys() {
+const std::vector<std::string>& LHEH5::pepper_event_keys() {
   static const std::vector<std::string> labels = [] {
     std::vector<std::string> tmp {lhef_event_keys()};
-    const std::vector<std::string>& weight_keys {lhef_weight_keys()};
+    const std::vector<std::string>& weight_keys {pepper_weight_keys()};
     tmp.insert(tmp.end(), weight_keys.cbegin(), weight_keys.cend());
     return tmp;
   }();

@@ -42,12 +42,12 @@ namespace LHEH5 {
   /// HDF5 dataset keys for the LHEF event metadata
   const std::vector<std::string>& lhef_event_keys();
 
-  /// HDF5 dataset keys for the LHEF weight names
-  const std::vector<std::string>& lhef_weight_keys();
+  /// HDF5 dataset keys for the weight names used by Pepper
+  const std::vector<std::string>& pepper_weight_keys();
 
-  /// Column names of the `events` dataset: the LHEF event metadata keys
-  /// followed by the weight names
-  const std::vector<std::string>& hdf5_event_keys();
+  /// Column names of Pepper's `events` dataset: the standard LHEF event
+  /// metadata keys followed by the weight names used by Pepper
+  const std::vector<std::string>& pepper_event_keys();
 
   /// HDF5 dataset keys for the LHEF particle metadata
   const std::vector<std::string>& lhef_particle_keys();

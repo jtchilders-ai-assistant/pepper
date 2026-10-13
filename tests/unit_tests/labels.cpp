@@ -42,14 +42,14 @@ DOCTEST_TEST_CASE("Labels Event Keys") {
 }
 
 DOCTEST_TEST_CASE("Labels Weight Keys") {
-  const vector<string>& labels = lhef_weight_keys();
+  const vector<string>& labels = pepper_weight_keys();
   DOCTEST_CHECK(labels.size() == 3);
 }
 
 DOCTEST_TEST_CASE("Labels Event Dataset Keys") {
-  const vector<string>& labels = hdf5_event_keys();
+  const vector<string>& labels = pepper_event_keys();
   const vector<string>& event_labels = lhef_event_keys();
-  const vector<string>& weight_labels = lhef_weight_keys();
+  const vector<string>& weight_labels = pepper_weight_keys();
   DOCTEST_CHECK(labels.size() == event_labels.size() + weight_labels.size());
   DOCTEST_CHECK(equal(event_labels.begin(), event_labels.end(),
                       labels.begin()));
