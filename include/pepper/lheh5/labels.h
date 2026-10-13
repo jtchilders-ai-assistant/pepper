@@ -69,6 +69,6 @@ namespace LHEH5 {
   /// HDF5 dataset keys for the summary metadata
   const std::vector<std::string>& stats_keys();
 
-} // namespace Pepper
+} // namespace LHEH5
 
 #endif
