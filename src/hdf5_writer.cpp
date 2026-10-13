@@ -325,7 +325,8 @@ void Hdf5_writer::write_header(const Process& proc,
   proc_info_data_set.write(proc_data, transfer_props);
   proc_info_data_set.createAttribute("properties", proc_data_keys);
 
-  // LHEF event information
+  // Event information: the standard LHEF event keys, followed by Pepper's
+  // weight columns
   const std::vector<std::string>& evt_data_keys = LHEH5::pepper_event_keys();
   DataSetCreateProps evt_props {};
   evt_props.add(Chunking({100, evt_data_keys.size()}));

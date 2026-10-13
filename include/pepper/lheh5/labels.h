@@ -39,10 +39,14 @@ namespace LHEH5 {
   const std::vector<std::string>&
   hdf5_process_keys(const bool hasNumRandomNumbers);
 
-  /// HDF5 dataset keys for the LHEF event metadata
+  /// Standard column names of the `events` dataset, which precede the
+  /// weight columns; most of them correspond to LHEF event fields
   const std::vector<std::string>& lhef_event_keys();
 
-  /// HDF5 dataset keys for the weight names used by Pepper
+  /// Weight column names that Pepper writes after the standard event keys
+  /// in the `events` dataset: `NOMINAL`, followed by Pepper's auxiliary
+  /// weights. Other generators can write different weight columns after
+  /// `NOMINAL` (since LHEH5 format version 2.7.0).
   const std::vector<std::string>& pepper_weight_keys();
 
   /// Column names of Pepper's `events` dataset: the standard LHEF event
