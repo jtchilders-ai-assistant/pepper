@@ -40,7 +40,7 @@ namespace LHEH5 {
            const bool hasrandoms, const bool compress)
        : m_hasnlo(hasnlo), m_hasrandoms(hasrandoms),
          m_compress(compress), m_clevel(MAX_COMPRESSION{}),
-         m_pmax(0), m_elen(0), m_plen(0), m_ctplen(0),
+         m_pmax(0), m_elen(0), m_plen(0), m_ctelen(0),
          m_p4len(0), m_rlen(0), m_offset(0) {
       p_file = std::make_unique<HighFive::File>(outfile,
                                 HighFive::File::OpenOrCreate | HighFive::File::Truncate);
@@ -155,14 +155,14 @@ namespace LHEH5 {
       m_dss["particles"].createAttribute<std::string>("properties",
                          HighFive::DataSpace::From(pnames)).write(pnames);
       if (m_hasnlo) {
-        const std::vector<std::string>& ctpnames = LHEH5::lhef_ctparticle_keys();
-        m_ctplen = ctpnames.size();
+        const std::vector<std::string>& ctenames = LHEH5::hdf5_ctevent_keys();
+        m_ctelen = ctenames.size();
         m_dss["ctevents"] = p_file->createDataSet<double>("ctevents",
-                                    HighFive::DataSpace({nevts,m_ctplen}), props);
+                                    HighFive::DataSpace({nevts,m_ctelen}), props);
         m_ctecache.reserve(cachelen);
-        for (size_t i=0; i<m_ctecache.size(); ++i) { m_ctecache[i].reserve(m_ctplen); }
+        for (size_t i=0; i<m_ctecache.size(); ++i) { m_ctecache[i].reserve(m_ctelen); }
         m_dss["ctevents"].createAttribute<std::string>(fmt < 210? "ctevents" : "properties",
-                          HighFive::DataSpace::From(ctpnames)).write(ctpnames);
+                          HighFive::DataSpace::From(ctenames)).write(ctenames);
         const std::vector<std::string> p4names = { "px", "py", "pz", "e" };
         m_p4len = p4names.size();
         m_dss["ctparticles"]=p_file->createDataSet<double>("ctparticles",
@@ -278,7 +278,7 @@ namespace LHEH5 {
 
     const bool m_compress;
 
-    size_t m_clevel, m_pmax, m_elen, m_plen, m_ctplen, m_p4len, m_rlen, m_offset;
+    size_t m_clevel, m_pmax, m_elen, m_plen, m_ctelen, m_p4len, m_rlen, m_offset;
   };
 
 }// end of namespace LHEH5

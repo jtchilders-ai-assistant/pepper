@@ -56,8 +56,9 @@ namespace LHEH5 {
   /// HDF5 dataset keys for the LHEF particle metadata
   const std::vector<std::string>& lhef_particle_keys();
 
-  /// HDF5 dataset keys for the LHEF counter-particle metadata
-  const std::vector<std::string>& lhef_ctparticle_keys();
+  /// Column names of the `ctevents` dataset, i.e. the counterterm data of
+  /// the LHEH5 NLO extension, which has no LHEF counterpart
+  const std::vector<std::string>& hdf5_ctevent_keys();
 
   /// HDF5 dataset keys for the RNG metadata
   const std::vector<std::string>& random_number_keys();

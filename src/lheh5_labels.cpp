@@ -99,7 +99,7 @@ const std::vector<std::string>& LHEH5::lhef_particle_keys() {
   return labels;
 }
 
-const std::vector<std::string>& LHEH5::lhef_ctparticle_keys() {
+const std::vector<std::string>& LHEH5::hdf5_ctevent_keys() {
   static const std::vector<std::string> labels {
     "ijt", "kt", "i", "j", "k",
     "z1", "z2", "bbpsw", "tlpsw"

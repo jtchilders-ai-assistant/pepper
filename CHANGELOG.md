@@ -45,6 +45,10 @@ as suggested in [Common Changelog](https://common-changelog.org).
   columns after `NOMINAL` are generator-specific, i.e. they are not part of
   the LHEH5 standard
 
+- **Breaking:** Rename `LHEH5::lhef_ctparticle_keys` to
+  `LHEH5::hdf5_ctevent_keys` in the public LHEH5 headers, since it returns
+  the column names of the `ctevents` dataset, which have no LHEF counterpart
+
 ### Fixed
 
 - Write `start = -1` for events without particles, as specified,

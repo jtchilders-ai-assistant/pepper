@@ -88,7 +88,7 @@ namespace LHEH5 {
       if (file.exist("ctevents")) {
         HighFive::DataSet ctevents(file.getDataSet("ctevents"));
         std::vector<size_t> cteoffsets{first,0};
-        std::vector<size_t> ctecounts{n_events,LHEH5::lhef_ctparticle_keys().size()};
+        std::vector<size_t> ctecounts{n_events,LHEH5::hdf5_ctevent_keys().size()};
         ctevents.select(cteoffsets,ctecounts).read(ctevts,props);
         HighFive::DataSet ctparticles(file.getDataSet("ctparticles"));
         std::vector<size_t> ctpoffsets{(size_t)evts.front()[2],0};
