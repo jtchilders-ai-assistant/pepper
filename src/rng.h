@@ -89,24 +89,23 @@ public:
 #if !FORCE_HOST_RNG
     const auto& rp = random_pool;
     if (ensure_deterministic_generation) {
+      // size() is the number of states reset() sized the pool to; each state
+      // then always fills the same rows, whatever order the threads run in
       Kokkos::Experimental::UniqueToken<> token;
+      const int n_states = token.size();
       Kokkos::parallel_for(
-          __func__, n, KOKKOS_LAMBDA(const int& i) {
-            // acquire the unique token ID
-            int id = token.acquire();
+          __func__, n_states, KOKKOS_LAMBDA(const int& id) {
             // acquire the state of the random number generator engine
             auto generator = rp.get_state(id);
-            fill_inner_elements(v, i, inner_size, generator);
+            for (size_t i = id; i < n; i += n_states)
+              fill_inner_elements(v, i, inner_size, generator);
             // do not forget to release the state of the engine
             rp.free_state(generator);
-            // also release the token ID
-            token.release(id);
           });
     }
     else {
-      // the same, but without the unique token which ensures determinism on
-      // CUDA devices (and everywhere else, but apparently only CUDA devices
-      // generate random numbers non-deterministically without this mechanism)
+      // the same, but each row takes whichever state is free, so on GPUs the
+      // numbers depend on thread order: slightly faster, not reproducible
       Kokkos::parallel_for(
           __func__, n, KOKKOS_LAMBDA(const int& i) {
             // acquire the state of the random number generator engine
@@ -143,7 +142,7 @@ private:
   // https://kokkos.org/kokkos-core-wiki/API/algorithms/Random-Number.html#generator
   // We follow the approach using unique tokens as discussed in
   // https://indico.math.cnrs.fr/event/12037/attachments/5040/8137/KokkosTutorial_04_HierarchicalParallelism.pdf
-  bool ensure_deterministic_generation {false};
+  bool ensure_deterministic_generation {true};
 #endif
 
   // C++ random needs

@@ -144,25 +144,24 @@ so do not use them for bit-level comparisons.
   binary. Any change that adds, removes or reorders a draw shifts the stream,
   and such changes are not treated as breaking.
 
-### Determinism on CUDA
+### Determinism on GPUs
 
-On CUDA devices,
-the default path is not reproducible even between two runs of the same binary:
-generator states are handed out to work items in whatever order
-the scheduler happens to produce.
+By default, each phase-space point always draws its random numbers
+from the same generator,
+whatever order the GPU happens to process the points in.
+This makes runs reproducible on the same type of device;
+it does not make results portable across devices,
+since the number of generators depends on the device in use.
 Setting
 
 ```ini
 [dev]
-deterministic_random_numbers_on_cuda_enabled = true
+deterministic_random_numbers_enabled = false
 ```
 
-switches to a `Kokkos::Experimental::UniqueToken`,
-which gives each work item a stable state,
-at some cost in performance.
-This restores run-to-run reproducibility for a fixed concurrency;
-it does not make results portable across devices,
-since the pool is still sized by the concurrency of the device in use.
+lets each point take whichever generator happens to be free,
+which is slightly faster but, on GPUs, not reproducible
+even between two runs of the same binary.
 
 ## Practical advice
 

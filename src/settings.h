@@ -183,7 +183,7 @@ struct Settings {
   bool dummy_averaging_factors_enabled {false};
   bool dummy_symmetry_factors_enabled {false};
   bool dummy_colour_factors_allowed {false};
-  bool deterministic_random_numbers_on_cuda_enabled {false};
+  bool deterministic_random_numbers_enabled {true};
   Diagnostics diagnostics {Diagnostic::none};
   std::string diagnostics_path {"pepper_diagnostics"};
   // If you add a member variable, consider to also add it to serialize().
@@ -250,7 +250,7 @@ struct Settings {
        dummy_averaging_factors_enabled,
        dummy_symmetry_factors_enabled,
        dummy_colour_factors_allowed,
-       deterministic_random_numbers_on_cuda_enabled,
+       deterministic_random_numbers_enabled,
        diagnostics,
        diagnostics_path,
        // events settings
