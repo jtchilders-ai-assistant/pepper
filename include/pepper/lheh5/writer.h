@@ -115,8 +115,8 @@ namespace LHEH5 {
     /// They start with NOMINAL, and must be given in the order in which the
     /// weights are stored in the events that are loaded. They default to
     /// Pepper's weight columns; other generators should pass their own.
-    void initialize(const size_t max_particles, const size_t nevts, const
-        std::vector<std::string>& wnames = LHEH5::pepper_weight_keys()) {
+    void initialize(const size_t max_particles, const size_t nevts,
+                    const std::vector<std::string>& wnames = LHEH5::pepper_weight_keys()) {
       size_t cachelen = std::min(1000000ul,nevts);
       m_pmax = max_particles;
       // the event metadata keys, followed by the weight stream names
