@@ -117,13 +117,13 @@ void BG_recursion::reset_internal_currents(Event_handle& evt)
   Kokkos::Profiling::pushRegion("BG_recursion::reset_internal_currents");
   Timer currents_timer;
   RUN_KERNEL(reset_internal_currents_kernel, evt);
+  Kokkos::fence("BG_recursion::reset_internal_currents:currents::fence");
   reset_internal_currents_duration += currents_timer.elapsed();
 
   Timer ptcl_timer;
   RUN_HELICITY_BLOCK_KERNEL(reset_internal_particles_kernel, evt);
+  Kokkos::fence("BG_recursion::reset_internal_currents:particles::fence");
   reset_internal_particle_information_duration += ptcl_timer.elapsed();
-
-  Kokkos::fence("BG_recursion::reset_internal_currents");
 
   // After resetting everything to zero, there will be nothing left to re-use.
   min_row = 0;
