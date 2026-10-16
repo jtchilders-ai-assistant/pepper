@@ -303,7 +303,14 @@ void Hdf5_writer::write_header(const Process& proc,
                                        0,
                                        static_cast<double>(lhapdf_id),
                                        static_cast<double>(lhapdf_id),
-                                       unweighting_disabled ? 1.0 : 3.0,
+                                       // as in the Les Houches Accord, 4
+                                       // flags weighted events whose maximum
+                                       // weight is not provided, and the
+                                       // negative sign that weights can be
+                                       // negative, which can never be ruled
+                                       // out, e.g. for PDFs with negative
+                                       // values
+                                       unweighting_disabled ? -4.0 : -3.0,
                                        static_cast<double>(n_procs)};
   auto init_data_set =
       file->createDataSet<double>("init", DataSpace::From(init_data));
@@ -392,8 +399,9 @@ void Hdf5_writer::write_header(const Process& proc,
   proc_info_data_set.write(proc_data, transfer_props);
   proc_info_data_set.createAttribute("properties", proc_data_keys);
 
-  // LHEF event information
-  const std::vector<std::string>& evt_data_keys = LHEH5::hdf5_event_keys();
+  // Event information: the standard LHEF event keys, followed by Pepper's
+  // weight columns
+  const std::vector<std::string>& evt_data_keys = LHEH5::pepper_event_keys();
   DataSetCreateProps evt_props {};
   evt_props.add(
       Chunking({chunk_size_in_rows(evt_data_keys.size() * sizeof(double),
@@ -513,9 +521,8 @@ void Hdf5_writer::write_n(const Event_handle& evt, int n,
           static_cast<double>(evt.h.proc_idx + 1),
 #endif
           static_cast<double>(evt.h.n_ptcl),
-          static_cast<double>(ptcl_output_enabled
-                                  ? ptcl_start_idx
-                                  : std::numeric_limits<std::size_t>::max()),
+          // the format signals the absence of particles with a start of -1
+          ptcl_output_enabled ? static_cast<double>(ptcl_start_idx) : -1.0,
           static_cast<double>(n_evt_trials),
           std::sqrt(evt.h.mu2(i)), // muq
           std::sqrt(evt.h.mu2(i)), // muf
@@ -676,7 +683,7 @@ void Hdf5_writer::write_cache()
     return;
 
   auto evt_data_set {file->getDataSet("events")};
-  size_t n_evt_keys {LHEH5::hdf5_event_keys().size()};
+  size_t n_evt_keys {LHEH5::pepper_event_keys().size()};
   evt_data_set.resize({n_written_across_all_ranks + n_total, n_evt_keys});
   const size_t absolute_evt_idx {n_written_across_all_ranks + relative_evt_idx};
   evt_data_set

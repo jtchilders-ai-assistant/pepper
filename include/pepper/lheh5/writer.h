@@ -23,6 +23,7 @@ PEPPER_SUPPRESS_WARNINGS_POP
 #include <cstddef>
 #include <map>
 #include <memory>
+#include <stdexcept>
 #include <vector>
 #include <string>
 
@@ -39,7 +40,7 @@ namespace LHEH5 {
            const bool hasrandoms, const bool compress)
        : m_hasnlo(hasnlo), m_hasrandoms(hasrandoms),
          m_compress(compress), m_clevel(MAX_COMPRESSION{}),
-         m_pmax(0), m_plen(0), m_ctplen(0),
+         m_pmax(0), m_elen(0), m_plen(0), m_ctelen(0),
          m_p4len(0), m_rlen(0), m_offset(0) {
       p_file = std::make_unique<HighFive::File>(outfile,
                                 HighFive::File::OpenOrCreate | HighFive::File::Truncate);
@@ -109,12 +110,20 @@ namespace LHEH5 {
     }
 
     /// @brief Initialize file
-    void initialize(const size_t max_particles, const size_t nevts) {
+    ///
+    /// The weight names follow the LHEF event keys in the events data set.
+    /// They start with NOMINAL, and must be given in the order in which the
+    /// weights are stored in the events that are loaded. They default to
+    /// Pepper's weight columns; other generators should pass their own.
+    void initialize(const size_t max_particles, const size_t nevts,
+                    const std::vector<std::string>& wnames = LHEH5::pepper_weight_keys()) {
       size_t cachelen = std::min(1000000ul,nevts);
       m_pmax = max_particles;
       // the event metadata keys, followed by the weight stream names
-      const std::vector<std::string>& enames = LHEH5::hdf5_event_keys();
+      std::vector<std::string> enames = LHEH5::lhef_event_keys();
+      enames.insert(enames.end(), wnames.cbegin(), wnames.cend());
       size_t ewlen = enames.size();
+      m_elen = ewlen;
       // Set up properties
       size_t chunksize = std::min(cachelen,100ul);
       HighFive::DataSetCreateProps props;
@@ -146,14 +155,14 @@ namespace LHEH5 {
       m_dss["particles"].createAttribute<std::string>("properties",
                          HighFive::DataSpace::From(pnames)).write(pnames);
       if (m_hasnlo) {
-        const std::vector<std::string>& ctpnames = LHEH5::lhef_ctparticle_keys();
-        m_ctplen = ctpnames.size();
+        const std::vector<std::string>& ctenames = LHEH5::hdf5_ctevent_keys();
+        m_ctelen = ctenames.size();
         m_dss["ctevents"] = p_file->createDataSet<double>("ctevents",
-                                    HighFive::DataSpace({nevts,m_ctplen}), props);
+                                    HighFive::DataSpace({nevts,m_ctelen}), props);
         m_ctecache.reserve(cachelen);
-        for (size_t i=0; i<m_ctecache.size(); ++i) { m_ctecache[i].reserve(m_ctplen); }
-        m_dss["ctevents"].createAttribute<std::string>("ctevents",
-                          HighFive::DataSpace::From(ctpnames)).write(ctpnames);
+        for (size_t i=0; i<m_ctecache.size(); ++i) { m_ctecache[i].reserve(m_ctelen); }
+        m_dss["ctevents"].createAttribute<std::string>(fmt < 210? "ctevents" : "properties",
+                          HighFive::DataSpace::From(ctenames)).write(ctenames);
         const std::vector<std::string> p4names = { "px", "py", "pz", "e" };
         m_p4len = p4names.size();
         m_dss["ctparticles"]=p_file->createDataSet<double>("ctparticles",
@@ -182,6 +191,13 @@ namespace LHEH5 {
       evtdata.insert(std::end(evtdata),
                      std::make_move_iterator(std::begin(evt.data)),
                      std::make_move_iterator(std::end(evt.data)));
+      // events with a different number of weights would otherwise be
+      // silently truncated or padded with zeros when written
+      if (evtdata.size() != m_elen) {
+        throw std::length_error("Event has " + std::to_string(evtdata.size()) +
+                                " columns, but the events data set has " +
+                                std::to_string(m_elen) + "!");
+      }
       m_ecache.push_back(std::move(evtdata));
       for (Particle& p : evt) {
         m_pcache.push_back(std::move(p.data));
@@ -262,7 +278,7 @@ namespace LHEH5 {
 
     const bool m_compress;
 
-    size_t m_clevel, m_pmax, m_plen, m_ctplen, m_p4len, m_rlen, m_offset;
+    size_t m_clevel, m_pmax, m_elen, m_plen, m_ctelen, m_p4len, m_rlen, m_offset;
   };
 
 }// end of namespace LHEH5

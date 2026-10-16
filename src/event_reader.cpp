@@ -16,6 +16,7 @@
 
 #include "pepper/lheh5/labels.h"
 
+#include <stdexcept>
 #include <string>
 
 #if HDF5_FOUND
@@ -125,6 +126,14 @@ void Event_reader::initialise()
   }
 
   if (file->exist("randomNumbers")) {
+    // Since the LHEH5 format version 2.7.0, a negative count signals that the
+    // number of random numbers is not provided, which must not be the case if
+    // they are written out.
+    if (n_random_numbers_per_event < 0) {
+      throw std::runtime_error {
+          "The event input file \"" + _path + "\" has random numbers, but"
+          " its \"procInfo\" data set does not provide their number."};
+    }
     HighFive::DataSet r_data {file->getDataSet("randomNumbers")};
     Event_range r_range {range_for_dataset(r_data)};
     std::vector<size_t> eoffsets {r_range.begin, 0};

@@ -68,6 +68,9 @@ private:
   // Fill ps_name from the attributes of the "init" data set.
   void read_phase_space_generator_description(const std::string&);
 
+  // Throw unless the "EXTRA__PSWeight" column is a phase-space Jacobian.
+  void check_phase_space_weight_definition(const std::string&);
+
   std::unique_ptr<HighFive::File> file;
   HighFive::DataTransferProps transfer_props;
   std::vector<std::vector<double> > events, particles;

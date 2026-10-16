@@ -136,6 +136,14 @@ bool ends_with(string_view str, string_view suffix) {
   return str.size() >= suffix.size() && str.substr(str.size() - suffix.size()) == suffix;
 }
 
+// Column names of the events data set, including the weight names
+vector<string> eventColumnNames(const HighFive::File& file) {
+  HighFive::DataSet events(file.getDataSet("events"));
+  vector<string> names;
+  events.getAttribute(events.listAttributeNames().front()).read(names);
+  return names;
+}
+
 // Switch HDF5 file
 size_t switchFile(vector<unique_ptr<HighFive::File>>& files, unique_ptr<LHEH5::Reader>& reader) {
   files.pop_back();
@@ -163,8 +171,9 @@ public:
 
   LHEwriter() { }
 
-  LHEwriter(const string& outfile, const bool hasnlo,
-            const bool hasrandoms, const bool compress) {
+  LHEwriter(const string& outfile, const vector<string>& wnames,
+            const bool hasnlo, const bool hasrandoms, const bool compress)
+      : _wnames(wnames) {
     _writer = make_unique<LHEH5::Writer>(outfile, hasnlo, hasrandoms, compress);
   }
 
@@ -176,7 +185,7 @@ public:
   }
 
   void initialize(const size_t max_particles, const size_t nevts) override {
-    _writer->initialize(max_particles, nevts);
+    _writer->initialize(max_particles, nevts, _wnames);
   }
 
   void load(LHEH5::Event&& e, double = 0., double = 0.) override {
@@ -193,6 +202,9 @@ public:
 private:
 
   unique_ptr<LHEH5::Writer> _writer;
+
+  // the weight names of the input, which are passed on unchanged
+  vector<string> _wnames;
 
 };
 
@@ -377,6 +389,7 @@ int main(int argc, char** argv) {
   files.reserve(nfiles);
   vector<double> ref_init;
   vector<vector<double>> ref_procs;
+  vector<string> ref_enames;
   for (size_t i=nfiles; i>0; --i) {
     const bool useAsRef = files.empty();
     if (verbosity>1) cout << "Opening file " << fnames[i-1] << endl;
@@ -392,6 +405,7 @@ int main(int argc, char** argv) {
       // Retrieve reference metadata to establish compatibility between multiple files
       files[0]->getDataSet("init").read(ref_init, dprops);
       files[0]->getDataSet("procInfo").read(ref_procs, dprops);
+      ref_enames = eventColumnNames(*files[0]);
     }
     else {
       // Check file is compatible with the first file
@@ -399,7 +413,10 @@ int main(int argc, char** argv) {
       vector<vector<double>> tmp_procs;
       files[files.size()-1]->getDataSet("init").read(tmp_init, dprops);
       files[files.size()-1]->getDataSet("procInfo").read(tmp_procs, dprops);
-      if (!allApproxEqual(ref_init, tmp_init) || !allApproxEqual(ref_procs, tmp_procs)) {
+      // the events of all files are written with the weight names of the
+      // first one, hence they must have the same weights, in the same order
+      if (!allApproxEqual(ref_init, tmp_init) || !allApproxEqual(ref_procs, tmp_procs) ||
+          eventColumnNames(*files.back()) != ref_enames) {
         throw runtime_error("File \'"+fnames[i-1]+"\' incompatible with previous file(s)!");
       }
     }
@@ -455,7 +472,8 @@ int main(int argc, char** argv) {
     #endif
   }
   else {
-    writer = make_unique<LHEwriter>(outname, lhe_reader->isNLO(),
+    writer = make_unique<LHEwriter>(outname, lhe_reader->weightNames(),
+                                    lhe_reader->isNLO(),
                                     lhe_reader->hasRandomNumbers(),
                                     compress);
   }

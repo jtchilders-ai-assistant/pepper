@@ -18,7 +18,7 @@
 namespace LHEH5 {
 
   /// Version for the output file format
-  constexpr std::array<int, 3> format_version{2, 6, 0};
+  constexpr std::array<int, 3> format_version{2, 7, 0};
 
   /// First format version that stores the generator attributes
   /// (`generatorName`, `generatorVersion` and `phasespaceGenerator`)
@@ -39,21 +39,26 @@ namespace LHEH5 {
   const std::vector<std::string>&
   hdf5_process_keys(const bool hasNumRandomNumbers);
 
-  /// HDF5 dataset keys for the LHEF event metadata
+  /// Standard column names of the `events` dataset, which precede the
+  /// weight columns; most of them correspond to LHEF event fields
   const std::vector<std::string>& lhef_event_keys();
 
-  /// HDF5 dataset keys for the LHEF weight names
-  const std::vector<std::string>& lhef_weight_keys();
+  /// Weight column names that Pepper writes after the standard event keys
+  /// in the `events` dataset: `NOMINAL`, followed by Pepper's auxiliary
+  /// weights. Other generators can write different weight columns after
+  /// `NOMINAL` (since LHEH5 format version 2.7.0).
+  const std::vector<std::string>& pepper_weight_keys();
 
-  /// Column names of the `events` dataset: the LHEF event metadata keys
-  /// followed by the weight names
-  const std::vector<std::string>& hdf5_event_keys();
+  /// Column names of Pepper's `events` dataset: the standard LHEF event
+  /// metadata keys followed by the weight names used by Pepper
+  const std::vector<std::string>& pepper_event_keys();
 
   /// HDF5 dataset keys for the LHEF particle metadata
   const std::vector<std::string>& lhef_particle_keys();
 
-  /// HDF5 dataset keys for the LHEF counter-particle metadata
-  const std::vector<std::string>& lhef_ctparticle_keys();
+  /// Column names of the `ctevents` dataset, i.e. the counterterm data of
+  /// the LHEH5 NLO extension, which has no LHEF counterpart
+  const std::vector<std::string>& hdf5_ctevent_keys();
 
   /// HDF5 dataset keys for the RNG metadata
   const std::vector<std::string>& random_number_keys();
@@ -64,6 +69,6 @@ namespace LHEH5 {
   /// HDF5 dataset keys for the summary metadata
   const std::vector<std::string>& stats_keys();
 
-} // namespace Pepper
+} // namespace LHEH5
 
 #endif
