@@ -185,42 +185,20 @@ public:
 
   void pull_current_from_device(int c) const
   {
-    auto dc0 = Kokkos::subview(
-        device._c0, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    auto hc0 = Kokkos::subview(
-        h._c0, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    Kokkos::deep_copy(hc0, dc0);
-    auto dc1 = Kokkos::subview(
-        device._c1, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    auto hc1 = Kokkos::subview(
-        h._c1, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    Kokkos::deep_copy(hc1, dc1);
-    auto dc2 = Kokkos::subview(
-        device._c2, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    auto hc2 = Kokkos::subview(
-        h._c2, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    Kokkos::deep_copy(hc2, dc2);
-    auto dc3 = Kokkos::subview(
-        device._c3, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    auto hc3 = Kokkos::subview(
-        h._c3, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    Kokkos::deep_copy(hc3, dc3);
+    const auto columns {
+        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size)};
+    h._c0.deep_copy_columns_from(device._c0, columns);
+    h._c1.deep_copy_columns_from(device._c1, columns);
+    h._c2.deep_copy_columns_from(device._c2, columns);
+    h._c3.deep_copy_columns_from(device._c3, columns);
   }
 
   void pull_currents_from_device() const
   {
-    Kokkos::deep_copy(h._c0, device._c0);
-    Kokkos::deep_copy(h._c1, device._c1);
-    Kokkos::deep_copy(h._c2, device._c2);
-    Kokkos::deep_copy(h._c3, device._c3);
+    h._c0.deep_copy_from(device._c0);
+    h._c1.deep_copy_from(device._c1);
+    h._c2.deep_copy_from(device._c2);
+    h._c3.deep_copy_from(device._c3);
   }
 
   void pull_me2_from_device() const { Kokkos::deep_copy(h.me2, device.me2); }
@@ -288,41 +266,19 @@ public:
   };
 
   void push_current_to_device(int c) {
-    auto dc0 = Kokkos::subview(
-        device._c0, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    auto hc0 = Kokkos::subview(
-        h._c0, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    Kokkos::deep_copy(dc0, hc0);
-    auto dc1 = Kokkos::subview(
-        device._c1, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    auto hc1 = Kokkos::subview(
-        h._c1, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    Kokkos::deep_copy(dc1, hc1);
-    auto dc2 = Kokkos::subview(
-        device._c2, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    auto hc2 = Kokkos::subview(
-        h._c2, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    Kokkos::deep_copy(dc2, hc2);
-    auto dc3 = Kokkos::subview(
-        device._c3, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    auto hc3 = Kokkos::subview(
-        h._c3, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    Kokkos::deep_copy(dc3, hc3);
+    const auto columns {
+        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size)};
+    device._c0.deep_copy_columns_from(h._c0, columns);
+    device._c1.deep_copy_columns_from(h._c1, columns);
+    device._c2.deep_copy_columns_from(h._c2, columns);
+    device._c3.deep_copy_columns_from(h._c3, columns);
   }
 
   void push_currents_to_device() {
-    Kokkos::deep_copy(device._c0,h._c0);
-    Kokkos::deep_copy(device._c1,h._c1);
-    Kokkos::deep_copy(device._c2,h._c2);
-    Kokkos::deep_copy(device._c3,h._c3);
+    device._c0.deep_copy_from(h._c0);
+    device._c1.deep_copy_from(h._c1);
+    device._c2.deep_copy_from(h._c2);
+    device._c3.deep_copy_from(h._c3);
   };
 
   void push_particles_to_device() {
@@ -468,14 +424,12 @@ void configure_xfx12_storage(T& data)
 
 template <typename T> void configure_current_storage(T& data)
 {
-  Kokkos::resize(data._c0,data.batch_size,
-                 (data.n_internal_states + data.n_external_helicity_states));
-  Kokkos::resize(data._c1,data.batch_size,
-                 (data.n_internal_states + data.n_external_helicity_states));
-  Kokkos::resize(data._c2,data.batch_size,
-                 (data.n_internal_states + data.n_external_helicity_states));
-  Kokkos::resize(data._c3,data.batch_size,
-                 (data.n_internal_states + data.n_external_helicity_states));
+  const int n_columns {data.n_internal_states +
+                        data.n_external_helicity_states};
+  data._c0.resize(data.batch_size, n_columns);
+  data._c1.resize(data.batch_size, n_columns);
+  data._c2.resize(data.batch_size, n_columns);
+  data._c3.resize(data.batch_size, n_columns);
 }
 
 template <typename T> void configure_me_storage(T& data)

@@ -19,6 +19,7 @@
 #include "pepper/policies.h"
 
 #include "array_layout.h"
+#include "current_component.h"
 #include "helicity.h"
 #include "math.h"
 #include "sm.h"
@@ -59,10 +60,10 @@ public:
       y(Kokkos::ViewAllocateWithoutInitializing("y"),0,0),
       phi(Kokkos::ViewAllocateWithoutInitializing("phi"),0,0),
 
-      _c0(Kokkos::ViewAllocateWithoutInitializing("c0"),0,0),
-      _c1(Kokkos::ViewAllocateWithoutInitializing("c1"),0,0),
-      _c2(Kokkos::ViewAllocateWithoutInitializing("c2"),0,0),
-      _c3(Kokkos::ViewAllocateWithoutInitializing("c3"),0,0),
+      _c0("c0"),
+      _c1("c1"),
+      _c2("c2"),
+      _c3("c3"),
 
       ptcl(Kokkos::ViewAllocateWithoutInitializing("ptcl"),0),
       aux_slot_map(Kokkos::ViewAllocateWithoutInitializing("aux_slot_map"),0),
@@ -123,10 +124,10 @@ public:
       y(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.y)),
       phi(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.phi)),
 
-      _c0(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs._c0)),
-      _c1(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs._c1)),
-      _c2(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs._c2)),
-      _c3(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs._c3)),
+      _c0(lhs._c0),
+      _c1(lhs._c1),
+      _c2(lhs._c2),
+      _c3(lhs._c3),
 
       ptcl(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.ptcl)),
       aux_slot_map(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.aux_slot_map)),
@@ -198,11 +199,11 @@ public:
   Kokkos::View<double**,Pepper_array_layout,MemSpace> y;
   Kokkos::View<double**,Pepper_array_layout,MemSpace> phi;
 
-  // Currents
-  Kokkos::View<C**,Pepper_array_layout,MemSpace> _c0;
-  Kokkos::View<C**,Pepper_array_layout,MemSpace> _c1;
-  Kokkos::View<C**,Pepper_array_layout,MemSpace> _c2;
-  Kokkos::View<C**,Pepper_array_layout,MemSpace> _c3;
+  // Currents, one table per Lorentz component (see current_component.h)
+  Current_component<MemSpace> _c0;
+  Current_component<MemSpace> _c1;
+  Current_component<MemSpace> _c2;
+  Current_component<MemSpace> _c3;
 
   // Particle types and helicities
   Kokkos::View<Ptcl_num*,Pepper_array_layout,MemSpace> ptcl;
@@ -343,38 +344,38 @@ public:
 
   KOKKOS_INLINE_FUNCTION C c0(const int& evt, const int& i, Helicity helicity = Helicity::unset) const
   {
-    return _c0(evt,i + ((int(helicity) + 1) % 2) * n_ptcl);
+    return _c0.get(evt,i + ((int(helicity) + 1) % 2) * n_ptcl);
   }
   KOKKOS_INLINE_FUNCTION void c0(const int& evt, const int& i, Helicity helicity, const C& val) const
   {
-    _c0(evt,i + ((int(helicity) + 1) % 2) * n_ptcl) = val;
+    _c0.set(evt,i + ((int(helicity) + 1) % 2) * n_ptcl,val);
   }
 
   KOKKOS_INLINE_FUNCTION C c1(const int& evt, const int& i, Helicity helicity = Helicity::unset) const
   {
-    return _c1(evt,i + ((int(helicity) + 1) % 2) * n_ptcl);
+    return _c1.get(evt,i + ((int(helicity) + 1) % 2) * n_ptcl);
   }
   KOKKOS_INLINE_FUNCTION void c1(const int& evt, const int& i, Helicity helicity, const C& val) const
   {
-    _c1(evt,i + ((int(helicity) + 1) % 2) * n_ptcl) = val;
+    _c1.set(evt,i + ((int(helicity) + 1) % 2) * n_ptcl,val);
   }
 
   KOKKOS_INLINE_FUNCTION C c2(const int& evt, const int& i, Helicity helicity = Helicity::unset) const
   {
-    return _c2(evt,i + ((int(helicity) + 1) % 2) * n_ptcl);
+    return _c2.get(evt,i + ((int(helicity) + 1) % 2) * n_ptcl);
   }
   KOKKOS_INLINE_FUNCTION void c2(const int& evt, const int& i, Helicity helicity, const C& val) const
   {
-    _c2(evt,i + ((int(helicity) + 1) % 2) * n_ptcl) = val;
+    _c2.set(evt,i + ((int(helicity) + 1) % 2) * n_ptcl,val);
   }
 
   KOKKOS_INLINE_FUNCTION C c3(const int& evt, const int& i, Helicity helicity = Helicity::unset) const
   {
-    return _c3(evt,i + ((int(helicity) + 1) % 2) * n_ptcl);
+    return _c3.get(evt,i + ((int(helicity) + 1) % 2) * n_ptcl);
   }
   KOKKOS_INLINE_FUNCTION void c3(const int& evt, const int& i, Helicity helicity, const C& val) const
   {
-    _c3(evt,i + ((int(helicity) + 1) % 2) * n_ptcl) = val;
+    _c3.set(evt,i + ((int(helicity) + 1) % 2) * n_ptcl,val);
   }
   KOKKOS_INLINE_FUNCTION void set_c(const int& evt, const int& i, const CVec4& c,
              Helicity helicity = Helicity::unset) const
@@ -394,38 +395,38 @@ public:
 
   KOKKOS_INLINE_FUNCTION void internal_c0(const int& evt, const int& c,const C& val) const
   {
-    _c0(evt,n_external_helicity_states + c) = val;
+    _c0.set(evt,n_external_helicity_states + c,val);
   }
   KOKKOS_INLINE_FUNCTION C internal_c0(const int& evt, const int& c) const
   {
-    return _c0(evt,n_external_helicity_states + c);
+    return _c0.get(evt,n_external_helicity_states + c);
   }
   
   KOKKOS_INLINE_FUNCTION void internal_c1(const int& evt, const int& c,const C& val) const
   {
-    _c1(evt,n_external_helicity_states + c) = val;
+    _c1.set(evt,n_external_helicity_states + c,val);
   }
   KOKKOS_INLINE_FUNCTION C internal_c1(const int& evt, const int& c) const
   {
-    return _c1(evt,n_external_helicity_states + c);
+    return _c1.get(evt,n_external_helicity_states + c);
   }
   
   KOKKOS_INLINE_FUNCTION void internal_c2(const int& evt, const int& c,const C& val) const
   {
-    _c2(evt,n_external_helicity_states + c) = val;
+    _c2.set(evt,n_external_helicity_states + c,val);
   }
   KOKKOS_INLINE_FUNCTION C internal_c2(const int& evt, const int& c) const
   {
-    return _c2(evt,n_external_helicity_states + c);
+    return _c2.get(evt,n_external_helicity_states + c);
   }
   
   KOKKOS_INLINE_FUNCTION void internal_c3(const int& evt, const int& c,const C& val) const
   {
-    _c3(evt,n_external_helicity_states + c) = val;
+    _c3.set(evt,n_external_helicity_states + c,val);
   }
   KOKKOS_INLINE_FUNCTION C internal_c3(const int& evt, const int& c) const
   {
-    return _c3(evt,n_external_helicity_states + c);
+    return _c3.get(evt,n_external_helicity_states + c);
   }
 
   KOKKOS_INLINE_FUNCTION void internal_ptcl(const int& block, const int& p,const Ptcl_num& val) const

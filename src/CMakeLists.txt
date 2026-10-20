@@ -36,6 +36,7 @@ set(PEPPER_LIB_SOURCES
   colour_summer.cpp
   colour_summer.h
   compiler_warning_macros.h
+  current_component.h
   cuts.cpp
   cuts.h
   cvec4.h

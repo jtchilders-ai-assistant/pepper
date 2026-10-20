@@ -17,6 +17,7 @@ set(PEPPER_TEST_SOURCES
   # implementation files containing tests
   api.cpp
   cache.cpp
+  current_component.cpp
   event_cache_size.cpp
   event_generation.cpp
   math.cpp
