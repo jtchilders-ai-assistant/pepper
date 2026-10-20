@@ -160,14 +160,17 @@ build-base:
     - lscpu
     - grep -qw avx2 /proc/cpuinfo || { echo "Runner CPU lacks AVX2"; exit 1; }
 
-# Build Pepper's experimental host SIMD configuration for AVX2
+# Build Pepper's experimental host SIMD configuration for AVX2.
+# Kokkos has no AVX2 or x86-64-v3 option, so use Haswell (HSW), the
+# oldest AVX2 target, for the widest compatibility.
 build-simd:
   extends: .build
   image: gcc
   before_script:
     - !reference [.check-avx2, before_script]
     - apt-get update && apt-get -y install cmake ccache libhdf5-dev python3-h5py
-    - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_FLAGS=-march=x86-64-v3 -DPEPPER_SIMD_ENABLED=ON"
+    - export KOKKOS_FLAGS="-DKokkos_ARCH_HSW=ON"
+    - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DPEPPER_SIMD_ENABLED=ON"
     - !reference [.build, before_script]
   variables:
     BUILD_NAME: "simd"
