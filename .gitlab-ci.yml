@@ -152,6 +152,26 @@ build-base:
   variables:
     BUILD_NAME: "base"
 
+# Print the runner's CPU and fail if it lacks SIMD support.
+# Test on AVX2 (x86-64-v3) as a representative SIMD instruction set,
+# which is supported by all modern x86-64 CPUs.
+.check-avx2:
+  before_script:
+    - lscpu
+    - grep -qw avx2 /proc/cpuinfo || { echo "Runner CPU lacks AVX2"; exit 1; }
+
+# Build Pepper's experimental host SIMD configuration for AVX2
+build-simd:
+  extends: .build
+  image: gcc
+  before_script:
+    - !reference [.check-avx2, before_script]
+    - apt-get update && apt-get -y install cmake ccache libhdf5-dev python3-h5py
+    - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_FLAGS=-march=x86-64-v3 -DPEPPER_SIMD_ENABLED=ON"
+    - !reference [.build, before_script]
+  variables:
+    BUILD_NAME: "simd"
+
 # Same, but for unit-test coverage reporting
 build-coverage:
   extends: .build
@@ -308,6 +328,17 @@ test-base:
   needs:
     - job: build-base
   before_script:
+    - apt-get update && apt-get -y install cmake python3 libhdf5-dev h5utils python3-h5py
+  variables:
+    PYTHON: python3
+
+test-simd:
+  extends: .test
+  image: gcc
+  needs:
+    - job: build-simd
+  before_script:
+    - !reference [.check-avx2, before_script]
     - apt-get update && apt-get -y install cmake python3 libhdf5-dev h5utils python3-h5py
   variables:
     PYTHON: python3

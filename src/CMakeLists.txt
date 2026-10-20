@@ -17,6 +17,7 @@ set(PEPPER_LIB_SOURCES
   python_interface.cpp
   argument_parser.cpp
   argument_parser.h
+  array_layout.h
   bitmask/bitmask.h
   blockgen_legacy/color.cpp
   blockgen_legacy/color.h

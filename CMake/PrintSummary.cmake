@@ -148,6 +148,8 @@ pepper_print_summary_table(
   " Build type, ${CMAKE_BUILD_TYPE}"
   " Libraries, ${BUILD_SHARED_LIBS}, Shared, Static"
   " PIC, ${PEPPERLIB_PIC}"
+  " Host LayoutLeft, ${PEPPER_HOST_LAYOUT_LEFT}"
+  " Host SIMD (experimental), ${PEPPER_SIMD_ENABLED}"
   " "
   "General features:"
   " MPI parallelisation, ${MPI_FOUND}"

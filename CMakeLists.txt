@@ -64,6 +64,19 @@ option(PEPPER_DATA_FETCHING_ENABLED
 option(PEPPER_STANDALONE_SOURCE_PACKAGE_ENABLED
   "Configures the \"package_source\" target to create a standalone package."
   FALSE)
+# experimental options for cross-event SIMD on host backends, see
+# src/array_layout.h and the "Configuring Kokkos" guide in the manual
+option(PEPPER_HOST_LAYOUT_LEFT
+  "Uses Kokkos::LayoutLeft for event data on host backends (experimental)."
+  FALSE)
+option(PEPPER_SIMD_ENABLED
+  "Configures cross-event SIMD on host backends (experimental)."
+  FALSE)
+# SIMD loads consecutive events of one event-data column into a vector
+# register, which requires the event index to be stride-1.
+if (PEPPER_SIMD_ENABLED)
+  set(PEPPER_HOST_LAYOUT_LEFT ON)
+endif()
 
 # provide a way to fetch external dependencies
 include(FetchContent)
@@ -119,6 +132,12 @@ include(CMake/EnablePybind11.cmake)
 include(CMake/DetermineGitVersion.cmake)
 include(CMake/ConfigureCPack.cmake)
 include(CMake/EnableKokkos.cmake)
+if (PEPPER_SIMD_ENABLED AND
+    (Kokkos_ENABLE_CUDA OR Kokkos_ENABLE_HIP OR Kokkos_ENABLE_SYCL))
+  message(FATAL_ERROR
+    "PEPPER_SIMD_ENABLED supports host backends (Serial, OpenMP) only; it "
+    "cannot be combined with the Kokkos CUDA, HIP or SYCL backends.")
+endif()
 include(CMake/EnableArgParse.cmake)
 include(CMake/EnableMIni.cmake)
 include(CMake/EnableRapidFuzz.cmake)
@@ -193,6 +212,15 @@ set_target_properties(pepperlib PROPERTIES
 set_target_properties(pepper PROPERTIES ${PEPPER_COMMON_TARGET_PROPERTIES})
 if (HDF5_FOUND)
   set_target_properties(lheh5_labels PROPERTIES ${PEPPER_COMMON_TARGET_PROPERTIES})
+endif()
+
+# The event-data layout is part of pepperlib's interface, so targets
+# linking it must see the same definition.
+if (PEPPER_HOST_LAYOUT_LEFT)
+  target_compile_definitions(pepperlib PUBLIC PEPPER_HOST_LAYOUT_LEFT)
+endif()
+if (PEPPER_SIMD_ENABLED)
+  target_compile_definitions(pepperlib PUBLIC PEPPER_SIMD_ENABLED)
 endif()
 
 # Link dependencies

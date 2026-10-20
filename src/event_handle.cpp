@@ -9,6 +9,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "event_handle.h"
+
+#include "array_layout.h"
 #include "helicity_configurations.h"
 #include "print.h"
 #include "process.h"
@@ -119,13 +121,13 @@ void Event_handle::pull_nonzero_events_from_device(int n_nonzero)
 
   size_t num_nonzero {static_cast<size_t>(n_nonzero)};
 
-  // Alias for default execution space layout
-  using ExecSpaceLayout = Kokkos::DefaultExecutionSpace::array_layout;
+  // Layout of the event data (see array_layout.h)
+  using Event_layout = Pepper_array_layout;
 
   // Type aliases for views
-  using View1D_Double = Kokkos::View<double*, ExecSpaceLayout>;
-  using View1D_Int    = Kokkos::View<int*, ExecSpaceLayout>;
-  using View2D_Double = Kokkos::View<double**, ExecSpaceLayout>;
+  using View1D_Double = Kokkos::View<double*, Event_layout>;
+  using View1D_Int    = Kokkos::View<int*, Event_layout>;
+  using View2D_Double = Kokkos::View<double**, Event_layout>;
 
   // Create device-side buffers sized to the number of non-zero events.
   View1D_Double d_buffer_me2(Kokkos::ViewAllocateWithoutInitializing("buffer_me2"), num_nonzero);
@@ -275,7 +277,7 @@ void Event_handle::copy_buffer_2d(const buffer_type& dev_buffer,const host_type&
   // make subview of the host-side object in to which the reduced device side buffer will be copied
   const auto reduced_host = Kokkos::subview(host_obj,Kokkos::make_pair(0,num_nonzero),Kokkos::ALL);
   // create a host-side memory-space compatible view to which the device-side buffer will be copied
-  Kokkos::View<T**,Kokkos::DefaultExecutionSpace::array_layout, Kokkos::HostSpace> tmp("host_buffer_copy",dev_buffer.extent(0),dev_buffer.extent(1));
+  Kokkos::View<T**,Pepper_array_layout, Kokkos::HostSpace> tmp("host_buffer_copy",dev_buffer.extent(0),dev_buffer.extent(1));
   // copy the device buffer to the host-side memory-space compatible view
   Kokkos::deep_copy(Kokkos::DefaultExecutionSpace(), tmp,  dev_buffer);
   // copy on the host-side which maps the memory counting properly
@@ -290,7 +292,7 @@ void Event_handle::copy_buffer_1d(const buffer_type& dev_buffer,const host_type&
   // make subview of the host-side object in to which the reduced device side buffer will be copied
   const auto reduced_host = Kokkos::subview(host_obj,Kokkos::make_pair(0,num_nonzero));
   // create a host-side memory-space compatible view to which the device-side buffer will be copied
-  Kokkos::View<T*,Kokkos::DefaultExecutionSpace::array_layout, Kokkos::HostSpace> tmp("host_buffer_copy",dev_buffer.extent(0));
+  Kokkos::View<T*,Pepper_array_layout, Kokkos::HostSpace> tmp("host_buffer_copy",dev_buffer.extent(0));
   // copy the device buffer to the host-side memory-space compatible view
   Kokkos::deep_copy(Kokkos::DefaultExecutionSpace(), tmp,  dev_buffer);
   // copy on the host-side which maps the memory counting properly

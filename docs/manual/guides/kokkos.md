@@ -75,6 +75,43 @@ However, if you use an external installation of Kokkos to compile for CUDA,
 these two options need to be set by the user, as in the snippet above.
 ```
 
+## Experimental options for host SIMD builds
+
+```{warning}
+These options are experimental.
+They only affect CPU builds (Kokkos Serial and OpenMP backends)
+and are not needed for regular use.
+```
+
+Pepper stores per-event data in two-dimensional Kokkos views,
+indexed by event and by particle (or current).
+By default, their memory layout follows the default of the Kokkos
+execution space: on GPUs, consecutive events are adjacent in memory
+(`Kokkos::LayoutLeft`), on CPUs, the particles of one event are
+(`Kokkos::LayoutRight`).
+
+- `PEPPER_HOST_LAYOUT_LEFT` (default `OFF`) uses `Kokkos::LayoutLeft`
+  for the event data on CPU backends,
+  such that consecutive events are adjacent in memory.
+  SIMD vectorization needs this layout for efficient memory access.
+  GPU builds are not affected by this option.
+  Avoid batch sizes that are a power of two (e.g. 1024),
+  as they cause conflicts in the usage patterns of the L1 cache.
+- `PEPPER_SIMD_ENABLED` (default `OFF`) configures Pepper
+  for cross-event SIMD vectorization on CPUs.
+  This feature is currently under development.
+  For now, the option only enables `PEPPER_HOST_LAYOUT_LEFT`.
+  It cannot be combined with the CUDA, HIP or SYCL backends of Kokkos.
+  SIMD code also needs a target instruction set,
+  set with a compiler flag, e.g. `-march=x86-64-v3` for AVX2:
+
+  ``` bash
+  cmake -S . -B build \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DPEPPER_SIMD_ENABLED=ON \
+          -DCMAKE_CXX_FLAGS="-march=x86-64-v3"
+  ```
+
 ## Support for other hardware
 
 See our [Getting started](../tutorials/getting_started-kokkos.md) guide
