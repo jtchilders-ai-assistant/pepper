@@ -11,6 +11,10 @@
 #include "src/simd_complex.h"
 #include "src/simd_vec4.h"
 #include "src/vec4.h"
+#ifdef PEPPER_SIMD_ENABLED
+#include "src/event_handle.h"
+#include "src/simd_event_data.h"
+#endif
 
 #include <Kokkos_SIMD.hpp>
 
@@ -717,3 +721,228 @@ DOCTEST_TEST_CASE("Basic_cvec4 vector lanes match the scalar path")
     CHECK_LANES(a /= b);
   }
 }
+
+// ---------------------------------------------------------------------------
+// The cross-event view of the event data, Simd_event_data. It requires the
+// split current storage and the stride-1 event index of PEPPER_SIMD_ENABLED
+// builds.
+#ifdef PEPPER_SIMD_ENABLED
+
+// Type-checks every member, not just the ones the tests below call. Only the
+// host instantiation: in a host-only build, the default memory space is
+// HostSpace.
+template class Pepper_simd::Simd_event_data<Event_data<Kokkos::HostSpace>>;
+
+namespace {
+
+using Host_data = Event_data<Kokkos::HostSpace>;
+using Simd_view = Pepper_simd::Simd_event_data<Host_data>;
+
+// A small batch with a partial last group, five particles with summed
+// helicities, i.e. external currents in both helicities.
+Host_data make_event_data()
+{
+  Host_data data;
+  data.batch_size = 3 * int(kW) + 1;
+  data.n_phase_space_random_numbers = 4;
+  data.helicity_treatment = Pepper::Helicity_treatment::summed;
+  data.n_helicity_blocks = 1;
+  data.n_ptcl = 5;
+  data.n_external_states = data.n_ptcl;
+  data.n_internal_states = (data.n_ptcl * (data.n_ptcl - 1)) / 2;
+  data.n_perm = 2;
+  data.n_me = 2 * data.n_perm;
+  detail::configure_helicity_state_counts(data);
+  detail::configure_storage(data);
+  detail::configure_weight_and_me2_storage(data);
+  return data;
+}
+
+// A different value for every element of every table, such that reading the
+// wrong event, column or table is detected.
+double pattern(int table, int evt, int col)
+{
+  return 1000.0 * table + 10.0 * col + 0.01 * evt;
+}
+
+void fill_with_pattern(const Host_data& data)
+{
+  const int n_cur {data.n_internal_states + data.n_external_helicity_states};
+  const int n_mom {data.n_internal_states + data.n_external_states};
+  for (int evt {0}; evt < data.batch_size; ++evt) {
+    for (int col {0}; col < n_cur; ++col) {
+      data._c0.set(evt, col, C {pattern(0, evt, col), -pattern(1, evt, col)});
+      data._c1.set(evt, col, C {pattern(2, evt, col), -pattern(3, evt, col)});
+      data._c2.set(evt, col, C {pattern(4, evt, col), -pattern(5, evt, col)});
+      data._c3.set(evt, col, C {pattern(6, evt, col), -pattern(7, evt, col)});
+    }
+    for (int col {0}; col < n_mom; ++col) {
+      data.e(evt, col) = pattern(8, evt, col);
+      data.px(evt, col) = pattern(9, evt, col);
+      data.py(evt, col) = pattern(10, evt, col);
+      data.pz(evt, col) = pattern(11, evt, col);
+    }
+    for (int col {0}; col < data.n_me; ++col) {
+      data.me_real(evt, col) = pattern(12, evt, col);
+      data.me_imag(evt, col) = pattern(13, evt, col);
+    }
+  }
+}
+
+} // namespace
+
+DOCTEST_TEST_CASE("Simd_event_data group geometry")
+{
+  DOCTEST_CHECK(Pepper_simd::W == kW);
+  DOCTEST_CHECK(HELICITY_BLOCK_SIZE % Pepper_simd::W == 0);
+  DOCTEST_CHECK(Pepper_simd::n_groups(0) == 0);
+  DOCTEST_CHECK(Pepper_simd::n_groups(1) == 1);
+  DOCTEST_CHECK(Pepper_simd::n_groups(int(kW)) == 1);
+  DOCTEST_CHECK(Pepper_simd::n_groups(int(kW) + 1) == 2);
+  DOCTEST_CHECK(Pepper_simd::n_groups(32) == 32 / int(kW));
+}
+
+DOCTEST_TEST_CASE("Simd_event_data loads match the scalar accessors")
+{
+  const Host_data data {make_event_data()};
+  fill_with_pattern(data);
+  const Simd_view simd {data};
+
+  for (int g {0}; g + int(kW) <= data.batch_size; g += int(kW)) {
+    for (std::size_t l {0}; l < kW; ++l) {
+      const int evt {g + int(l)};
+      for (int p {0}; p < data.n_ptcl; ++p) {
+        for (Helicity h : {Helicity::plus, Helicity::minus}) {
+          const auto c {simd.c(g, p, h)};
+          const CVec4 ref {data.c(evt, p, h)};
+          for (int mu {0}; mu < 4; ++mu) {
+            DOCTEST_CHECK(c[mu].re[l] == ref[mu].real());
+            DOCTEST_CHECK(c[mu].im[l] == ref[mu].imag());
+          }
+        }
+        const auto mom {simd.p(g, p)};
+        DOCTEST_CHECK(mom[0][l] == data.e(evt, p));
+        DOCTEST_CHECK(mom[1][l] == data.px(evt, p));
+        DOCTEST_CHECK(mom[2][l] == data.py(evt, p));
+        DOCTEST_CHECK(mom[3][l] == data.pz(evt, p));
+      }
+      for (int i {0}; i < data.n_internal_states; ++i) {
+        const auto c {simd.internal_c(g, i)};
+        const CVec4 ref {data.internal_c(evt, i)};
+        for (int mu {0}; mu < 4; ++mu) {
+          DOCTEST_CHECK(c[mu].re[l] == ref[mu].real());
+          DOCTEST_CHECK(c[mu].im[l] == ref[mu].imag());
+        }
+        const auto mom {simd.internal_p(g, i)};
+        const int col {data.n_external_states + i};
+        DOCTEST_CHECK(mom[0][l] == data.e(evt, col));
+        DOCTEST_CHECK(mom[1][l] == data.px(evt, col));
+        DOCTEST_CHECK(mom[2][l] == data.py(evt, col));
+        DOCTEST_CHECK(mom[3][l] == data.pz(evt, col));
+      }
+    }
+  }
+}
+
+DOCTEST_TEST_CASE("Simd_event_data stores touch only their own group")
+{
+  const Host_data data {make_event_data()};
+  fill_with_pattern(data);
+  const Simd_view simd {data};
+
+  // Write internal current i and internal momentum i of the second group.
+  const int g {int(kW)};
+  const int i {3};
+  double vals[kW];
+  Simd_view::CVec c;
+  for (int mu {0}; mu < 4; ++mu) {
+    for (std::size_t l {0}; l < kW; ++l)
+      vals[l] = -1.0 - mu - 0.125 * double(l);
+    const Simd re {Pepper_simd::load_unaligned<Simd>(vals)};
+    c[mu] = Vc {re, -re};
+  }
+  simd.set_internal_c(g, i, c);
+  simd.internal_e(g, i, c[0].re);
+  simd.internal_pz(g, i, c[3].re);
+
+  const int n_cur {data.n_internal_states + data.n_external_helicity_states};
+  const int n_mom {data.n_internal_states + data.n_external_states};
+  const int cur_col {data.n_external_helicity_states + i};
+  const int mom_col {data.n_external_states + i};
+  for (int evt {0}; evt < data.batch_size; ++evt) {
+    const bool in_group {evt >= g && evt < g + int(kW)};
+    const std::size_t l {std::size_t(evt - g)};
+    for (int col {0}; col < n_cur; ++col) {
+      const C c0 {data._c0.get(evt, col)};
+      const C c3 {data._c3.get(evt, col)};
+      if (in_group && col == cur_col) {
+        DOCTEST_CHECK(c0.real() == c[0].re[l]);
+        DOCTEST_CHECK(c0.imag() == c[0].im[l]);
+        DOCTEST_CHECK(c3.real() == c[3].re[l]);
+        DOCTEST_CHECK(c3.imag() == c[3].im[l]);
+      }
+      else {
+        DOCTEST_CHECK(c0.real() == pattern(0, evt, col));
+        DOCTEST_CHECK(c0.imag() == -pattern(1, evt, col));
+        DOCTEST_CHECK(c3.real() == pattern(6, evt, col));
+        DOCTEST_CHECK(c3.imag() == -pattern(7, evt, col));
+      }
+    }
+    for (int col {0}; col < n_mom; ++col) {
+      if (in_group && col == mom_col) {
+        DOCTEST_CHECK(data.e(evt, col) == c[0].re[l]);
+        DOCTEST_CHECK(data.pz(evt, col) == c[3].re[l]);
+      }
+      else {
+        DOCTEST_CHECK(data.e(evt, col) == pattern(8, evt, col));
+        DOCTEST_CHECK(data.pz(evt, col) == pattern(11, evt, col));
+      }
+      DOCTEST_CHECK(data.px(evt, col) == pattern(9, evt, col));
+      DOCTEST_CHECK(data.py(evt, col) == pattern(10, evt, col));
+    }
+  }
+}
+
+DOCTEST_TEST_CASE("Simd_event_data matrix-element updates skip dead lanes")
+{
+  const Host_data data {make_event_data()};
+  fill_with_pattern(data);
+  const Simd_view simd {data};
+
+  // Second group: every other lane is cut away. The deltas of the dead lanes
+  // are NaN, as garbage from a cut-away event could be.
+  const int g {int(kW)};
+  const double nan {std::numeric_limits<double>::quiet_NaN()};
+  double d[kW];
+  for (std::size_t l {0}; l < kW; ++l) {
+    const bool live {l % 2 == 0};
+    data.w(g + int(l)) = live ? 1.0 : 0.0;
+    d[l] = live ? 0.5 + double(l) : nan;
+  }
+  const Simd delta {Pepper_simd::load_unaligned<Simd>(d)};
+
+  const int perm {1};
+  simd.add_me(g, perm, delta, -delta);
+  simd.alt_me_real(g, perm, simd.alt_me_real(g, perm) + delta);
+  simd.alt_me_imag(g, perm, simd.alt_me_imag(g, perm) - delta);
+
+  const int alt {data.n_perm + perm};
+  for (std::size_t l {0}; l < kW; ++l) {
+    const int evt {g + int(l)};
+    const bool live {l % 2 == 0};
+    const double add {live ? d[l] : 0.0};
+    DOCTEST_CHECK(data.me_real(evt, perm) == pattern(12, evt, perm) + add);
+    DOCTEST_CHECK(data.me_imag(evt, perm) == pattern(13, evt, perm) - add);
+    DOCTEST_CHECK(data.me_real(evt, alt) == pattern(12, evt, alt) + add);
+    DOCTEST_CHECK(data.me_imag(evt, alt) == pattern(13, evt, alt) - add);
+  }
+
+  DOCTEST_CHECK_FALSE(simd.none_live(g));
+  for (std::size_t l {0}; l < kW; ++l)
+    data.w(2 * int(kW) + int(l)) = 0.0;
+  DOCTEST_CHECK(simd.none_live(2 * int(kW)));
+  data.w(3 * int(kW) - 1) = 1.0;
+  DOCTEST_CHECK_FALSE(simd.none_live(2 * int(kW)));
+}
+
+#endif
