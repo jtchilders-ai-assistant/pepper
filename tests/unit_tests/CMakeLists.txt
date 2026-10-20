@@ -39,6 +39,11 @@ if (HDF5_FOUND)
   )
 endif()
 
+# The SIMD types use Kokkos SIMD, which is host-only.
+if (PEPPER_KOKKOS_HOST_ONLY)
+  list(APPEND PEPPER_TEST_SOURCES simd_types.cpp)
+endif()
+
 add_executable(pepper_test ${PEPPER_TEST_SOURCES})
 target_link_libraries(pepper_test pepperlib)
 

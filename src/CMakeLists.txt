@@ -126,6 +126,8 @@ set(PEPPER_LIB_SOURCES
   settings.cpp
   settings.h
   shuffle_z_direction.h
+  simd_complex.h
+  simd_vec4.h
   sm.cpp
   sm.h
   system.cpp
