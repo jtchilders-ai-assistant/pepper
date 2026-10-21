@@ -185,7 +185,7 @@ if (NOT PEPPER_MPI_DISABLED)
                  PROPERTY INTERFACE_INCLUDE_DIRECTORIES "${MPI_CXX_INCLUDE_PATH}")
     set_property(TARGET MPI::MPI_CXX
                  PROPERTY INTERFACE_LINK_LIBRARIES ${MPI_CXX_LINK_FLAGS} ${MPI_CXX_LIBRARIES})
-  endif() 
+  endif()
 endif()
 
 # configure and install CITATION file
