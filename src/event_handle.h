@@ -183,10 +183,11 @@ public:
     Kokkos::deep_copy(h.pz, device.pz);
   }
 
-  void pull_current_from_device(int c) const
+  // Copy the current of external particle p, stored for the given helicity
+  void pull_current_from_device(int p, Helicity helicity) const
   {
-    const auto columns {
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size)};
+    const int col {p + ((int(helicity) + 1) % 2) * h.n_ptcl};
+    const auto columns {std::make_pair(col, col + 1)};
     h._c0.deep_copy_columns_from(device._c0, columns);
     h._c1.deep_copy_columns_from(device._c1, columns);
     h._c2.deep_copy_columns_from(device._c2, columns);
@@ -265,9 +266,11 @@ public:
     Kokkos::deep_copy(device.pz,h.pz);
   };
 
-  void push_current_to_device(int c) {
-    const auto columns {
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size)};
+  // Copy the current of external particle p, stored for the given helicity
+  void push_current_to_device(int p, Helicity helicity)
+  {
+    const int col {p + ((int(helicity) + 1) % 2) * h.n_ptcl};
+    const auto columns {std::make_pair(col, col + 1)};
     device._c0.deep_copy_columns_from(h._c0, columns);
     device._c1.deep_copy_columns_from(h._c1, columns);
     device._c2.deep_copy_columns_from(h._c2, columns);
