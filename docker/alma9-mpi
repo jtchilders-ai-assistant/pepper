@@ -32,7 +32,7 @@ ADD . ./
 # into every Pepper translation unit, which would tie the image to the CPU of
 # the build runner and make it crash with SIGILL wherever it is run on a host
 # with an older instruction set.
-RUN git clone -b 4.1.00 --depth 1 https://github.com/kokkos/kokkos.git
+RUN git clone -b 4.7.01 --depth 1 https://github.com/kokkos/kokkos.git
 RUN cmake -S kokkos -B build-kokkos \
       -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_INSTALL_PREFIX="/opt/kokkos" \
