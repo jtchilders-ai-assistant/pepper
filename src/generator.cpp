@@ -878,7 +878,8 @@ MC_result Generator::generate_batches()
 
     Kokkos::Profiling::popRegion(); // end batch_N
   }
-  progress_observer.print_final_info(batch_gen_data);
+  if (Mpi::is_main_rank())
+    progress_observer.print_final_info(batch_gen_data);
   Kokkos::Profiling::popRegion(); // end batch_loop
 
   Kokkos::Profiling::pushRegion("batch-finalize");
