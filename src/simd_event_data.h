@@ -57,6 +57,7 @@ static_assert(HELICITY_BLOCK_SIZE % W == 0);
 
 template <typename Event_data_t> class Simd_event_data {
 public:
+  using Real = Simd;
   using Cplx = Basic_complex<Simd>;
   using Vec = Basic_vec4<Simd>;
   using CVec = Basic_cvec4<Simd>;
@@ -325,18 +326,23 @@ public:
 
   // --------------------------------------------------------- matrix elements
 
-  // Adds (d_re, d_im) to the matrix element of the live lanes (w != 0) only.
+  // Adds delta to the matrix element of the live lanes (w != 0) only.
   // Mask cut-away lanes to keep their ME values unchanged.
-  KOKKOS_FORCEINLINE_FUNCTION void add_me(int g, int perm, const Simd& d_re,
-                                          const Simd& d_im) const
+  KOKKOS_FORCEINLINE_FUNCTION void add_me(int g, int perm,
+                                          const Cplx& delta) const
   {
     const auto live {w(g) != 0.0};
     const Simd old_re {load(d.me_real, g, perm)};
     const Simd old_im {load(d.me_imag, g, perm)};
     store(d.me_real, g, perm,
-          Kokkos::Experimental::condition(live, old_re + d_re, old_re));
+          Kokkos::Experimental::condition(live, old_re + delta.re, old_re));
     store(d.me_imag, g, perm,
-          Kokkos::Experimental::condition(live, old_im + d_im, old_im));
+          Kokkos::Experimental::condition(live, old_im + delta.im, old_im));
+  }
+  KOKKOS_FORCEINLINE_FUNCTION void add_alt_me(int g, int perm,
+                                              const Cplx& delta) const
+  {
+    add_me(g, n_perm + perm, delta);
   }
 
   KOKKOS_FORCEINLINE_FUNCTION Simd alt_me_real(int g, int perm) const

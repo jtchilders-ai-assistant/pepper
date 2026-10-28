@@ -25,7 +25,7 @@ KOKKOS_INLINE_FUNCTION void
 prepare_momenta_kernel(const event_data& evt, int i, int perm_idx,
                        const Permutations_t& perm, const int& perm_size)
 {
-  if (evt.w(i) == 0.0)
+  if (evt.none_live(i))
     return;
 
   // Copy external momenta into internal momentum storage re-ordered according
@@ -62,7 +62,7 @@ prepare_currents_kernel(const event_data& evt, const int& i,const int& perm_idx,
                         const int& perm_size,
                         const sm_properties& smprops)
 {
-  if (evt.w(i) == 0.0)
+  if (evt.none_live(i))
     return;
 
   // Copy external helicity states into internal current storage re-ordered
@@ -108,7 +108,7 @@ template <typename event_data>
 KOKKOS_INLINE_FUNCTION void
 reset_internal_currents_kernel(const event_data& evt, const int& i)
 {
-  if (evt.w(i) == 0.0)
+  if (evt.none_live(i))
     return;
 
   for (int to {evt.n_ptcl - 1}; to < evt.n_internal_states; ++to) {
@@ -133,7 +133,7 @@ template<typename event_data>
 KOKKOS_INLINE_FUNCTION void reset_internal_currents_kernel(const event_data& evt, int i,
                                            int min_row, int min_column)
 {
-  if (evt.w(i) == 0.0)
+  if (evt.none_live(i))
     return;
   
   // Iterate diagonals of the current matrix.
@@ -171,15 +171,17 @@ template<typename event_data>
 KOKKOS_INLINE_FUNCTION void evaluate_ggg_vertex_kernel(const event_data& evt, int i, int i1,
                                        int i2, int i3)
 {
-  CVec4 ja {evt.internal_c(i, i1)};
-  CVec4 jb {evt.internal_c(i, i2)};
-  Vec4 pa {evt.internal_p(i, i1)};
-  Vec4 pb {evt.internal_p(i, i2)};
+  using Vec = typename event_data::Vec;
+  using CVec = typename event_data::CVec;
+  CVec ja {evt.internal_c(i, i1)};
+  CVec jb {evt.internal_c(i, i2)};
+  Vec pa {evt.internal_p(i, i1)};
+  Vec pb {evt.internal_p(i, i2)};
 
   constexpr auto _GLUON = GLUON;
-  Vec4 pab {pa + pb};
+  Vec pab {pa + pb};
   // For the minus sign from outgoing momenta, see (A.1a) in arXiv:1507.00332v3.
-  CVec4 jc =
+  CVec jc =
       (ja * (pb + pab)) * jb + (ja * jb) * (pa - pb) - (jb * (pa + pab)) * ja;
 
   evt.internal_c0(i, i3, evt.internal_c0(i, i3) - jc[0]);
@@ -200,17 +202,20 @@ evaluate_fvf_vertex_kernel(const event_data& evt, int i, int i1, int i2, int i3,
   const int block {i / HELICITY_BLOCK_SIZE};
   const Helicity h {evt.internal_helicity(block, i1)};
 
+  using Cplx = typename event_data::Cplx;
+  using CVec = typename event_data::CVec;
+
   // Obtain fermion spinor `s` and vector-boson 4-vector `j`
-  const C s0 {evt.internal_c0(i, i1)};
-  const C s1 {evt.internal_c1(i, i1)};
-  CVec4 j {evt.internal_c(i, i2)};
+  const Cplx s0 {evt.internal_c0(i, i1)};
+  const Cplx s1 {evt.internal_c1(i, i1)};
+  CVec j {evt.internal_c(i, i2)};
 
   // Calculate Eq. (55)+(57) of arXiv:0808.3674v1
-  const C j_plus {j.p_plus()};
-  const C j_minus {j.p_minus()};
-  const C j_perp {j[1] + C(0,1) * j[2]};
-  const C j_perp_star {j[1] - C(0,1) * j[2]};
-  C upper, lower;
+  const Cplx j_plus {j.p_plus()};
+  const Cplx j_minus {j.p_minus()};
+  const Cplx j_perp {j[1] + C(0,1) * j[2]};
+  const Cplx j_perp_star {j[1] - C(0,1) * j[2]};
+  Cplx upper, lower;
   if (p > 0) {
     // ubar-j vertex
     if (h == Helicity::plus) {
@@ -251,17 +256,20 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_qgq_vertex_kernel(const event_data
   const int block {i / HELICITY_BLOCK_SIZE};
   const Helicity h {evt.internal_helicity(block, i1)};
 
+  using Cplx = typename event_data::Cplx;
+  using CVec = typename event_data::CVec;
+
   // Obtain quark spinor s and gluon 4-vector j
-  const C s0 {evt.internal_c0(i, i1)};
-  const C s1 {evt.internal_c1(i, i1)};
-  CVec4 j {evt.internal_c(i, i2)};
+  const Cplx s0 {evt.internal_c0(i, i1)};
+  const Cplx s1 {evt.internal_c1(i, i1)};
+  CVec j {evt.internal_c(i, i2)};
 
   // Calculate Eq. (55)+(57) of arXiv:0808.3674v1
-  const C j_plus {j.p_plus()};
-  const C j_minus {j.p_minus()};
-  const C j_perp {j[1] + C(0,1) * j[2]};
-  const C j_perp_star {j[1] - C(0,1) * j[2]};
-  C upper, lower;
+  const Cplx j_plus {j.p_plus()};
+  const Cplx j_minus {j.p_minus()};
+  const Cplx j_perp {j[1] + C(0,1) * j[2]};
+  const Cplx j_perp_star {j[1] - C(0,1) * j[2]};
+  Cplx upper, lower;
   if (p > 0) {
     // ubar-j vertex
     if (h == Helicity::plus) {
@@ -297,15 +305,17 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_fvf_vertex_kernel(
     const event_data& evt, int i, int i1, int i2, int i3, Ptcl_num p,
     C coupling_plus, C coupling_minus)
 {
-  CVec4 s {evt.internal_c(i, i1)};
-  CVec4 j {evt.internal_c(i, i2)};
+  using Cplx = typename event_data::Cplx;
+  using CVec = typename event_data::CVec;
+  CVec s {evt.internal_c(i, i1)};
+  CVec j {evt.internal_c(i, i2)};
 
   // Calculate Eq. (55)+(57) of arXiv:0808.3674v1
-  const C j_plus {j.p_plus()};
-  const C j_minus {j.p_minus()};
-  const C j_perp {j[1] + C(0,1) * j[2]};
-  const C j_perp_star {j[1] - C(0,1) * j[2]};
-  CVec4 s_new;
+  const Cplx j_plus {j.p_plus()};
+  const Cplx j_minus {j.p_minus()};
+  const Cplx j_perp {j[1] + C(0,1) * j[2]};
+  const Cplx j_perp_star {j[1] - C(0,1) * j[2]};
+  CVec s_new;
   if (p > 0) {
     s_new[0] = s[2] * j_plus + s[3] * j_perp;
     s_new[1] = s[2] * j_perp_star + s[3] * j_minus;
@@ -338,16 +348,19 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_qgq_vertex_kernel(const event_data&
                                                int i1, int i2, int i3,
                                                Ptcl_num p, C coupling)
 {
+  using Cplx = typename event_data::Cplx;
+  using CVec = typename event_data::CVec;
+
   // Obtain quark spinor s and gluon 4-vector j
-  CVec4 s {evt.internal_c(i, i1)};
-  CVec4 j {evt.internal_c(i, i2)};
+  CVec s {evt.internal_c(i, i1)};
+  CVec j {evt.internal_c(i, i2)};
 
   // Calculate Eq. (55)+(57) of arXiv:0808.3674v1
-  const C j_plus {j.p_plus()};
-  const C j_minus {j.p_minus()};
-  const C j_perp {j[1] + C(0,1) * j[2]};
-  const C j_perp_star {j[1] - C(0,1) * j[2]};
-  CVec4 s_new;
+  const Cplx j_plus {j.p_plus()};
+  const Cplx j_minus {j.p_minus()};
+  const Cplx j_perp {j[1] + C(0,1) * j[2]};
+  const Cplx j_perp_star {j[1] - C(0,1) * j[2]};
+  CVec s_new;
   if (p > 0) {
     s_new[0] = s[2] * j_plus + s[3] * j_perp;
     s_new[1] = s[2] * j_perp_star + s[3] * j_minus;
@@ -379,17 +392,19 @@ KOKKOS_INLINE_FUNCTION void evaluate_ffv_vertex_kernel(const event_data& evt,
   const int block {i / HELICITY_BLOCK_SIZE};
   const Helicity h1 {evt.internal_helicity(block, i1)};
 
-  const C u0 {evt.internal_c0(i, i1)};
-  const C u1 {evt.internal_c1(i, i1)};
-  const C v0 {evt.internal_c0(i, i2)};
-  const C v1 {evt.internal_c1(i, i2)};
+  using Cplx = typename event_data::Cplx;
+  using CVec = typename event_data::CVec;
+  const Cplx u0 {evt.internal_c0(i, i1)};
+  const Cplx u1 {evt.internal_c1(i, i1)};
+  const Cplx v0 {evt.internal_c0(i, i2)};
+  const Cplx v1 {evt.internal_c1(i, i2)};
 
   // Calculate Eq. (56)+(58) of arXiv:0808.3674v1
-  const C u0v0 {u0 * v0};
-  const C u1v1 {u1 * v1};
-  const C u0v1 {u0 * v1};
-  const C u1v0 {u1 * v0};
-  CVec4 j;
+  const Cplx u0v0 {u0 * v0};
+  const Cplx u1v1 {u1 * v1};
+  const Cplx u0v1 {u0 * v1};
+  const Cplx u1v0 {u1 * v0};
+  CVec j;
   if (h1 == Helicity::plus) {
     // right-handed
     j[0] = u0v0 + u1v1;
@@ -423,17 +438,19 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_ffv_vertex_kernel(const event_data
   const int block {i / HELICITY_BLOCK_SIZE};
   const Helicity h1 {evt.internal_helicity(block, i1)};
 
-  const C u0 {evt.internal_c0(i, i1)};
-  const C u1 {evt.internal_c1(i, i1)};
-  const C v0 {evt.internal_c0(i, i2)};
-  const C v1 {evt.internal_c1(i, i2)};
+  using Cplx = typename event_data::Cplx;
+  using CVec = typename event_data::CVec;
+  const Cplx u0 {evt.internal_c0(i, i1)};
+  const Cplx u1 {evt.internal_c1(i, i1)};
+  const Cplx v0 {evt.internal_c0(i, i2)};
+  const Cplx v1 {evt.internal_c1(i, i2)};
 
   // Calculate Eq. (56)+(58) of arXiv:0808.3674v1
-  const C u0v0 {u0 * v0};
-  const C u1v1 {u1 * v1};
-  const C u0v1 {u0 * v1};
-  const C u1v0 {u1 * v0};
-  CVec4 j;
+  const Cplx u0v0 {u0 * v0};
+  const Cplx u1v1 {u1 * v1};
+  const Cplx u0v1 {u0 * v1};
+  const Cplx u1v0 {u1 * v0};
+  CVec j;
   if (h1 == Helicity::plus) {
     j[0] = u0v0 + u1v1;
     j[1] = u0v1 + u1v0;
@@ -462,21 +479,23 @@ template<typename event_data>
 KOKKOS_INLINE_FUNCTION void evaluate_massive_ffv_vertex_kernel(const event_data& evt, int i,
                                                int i1, int i2, int i3, Ptcl_num p3)
 {
-  const CVec4 u {evt.internal_c(i, i1)};
-  const CVec4 v {evt.internal_c(i, i2)};
+  using Cplx = typename event_data::Cplx;
+  using CVec = typename event_data::CVec;
+  const CVec u {evt.internal_c(i, i1)};
+  const CVec v {evt.internal_c(i, i2)};
 
   // Cf. Sherpa/METOOLS/Vertices/FFV_LC.C
-  const C u3v1 {u[3] * v[1]};
-  const C u2v0 {u[2] * v[0]};
-  const C u2v1 {-u[2] * v[1]};
-  const C u3v0 {-u[3] * v[0]};
+  const Cplx u3v1 {u[3] * v[1]};
+  const Cplx u2v0 {u[2] * v[0]};
+  const Cplx u2v1 {-u[2] * v[1]};
+  const Cplx u3v0 {-u[3] * v[0]};
 
-  const C u0v2 {u[0] * v[2]};
-  const C u1v3 {u[1] * v[3]};
-  const C u0v3 {u[0] * v[3]};
-  const C u1v2 {u[1] * v[2]};
+  const Cplx u0v2 {u[0] * v[2]};
+  const Cplx u1v3 {u[1] * v[3]};
+  const Cplx u0v3 {u[0] * v[3]};
+  const Cplx u1v2 {u[1] * v[2]};
 
-  CVec4 j;
+  CVec j;
   j[0] = u3v1 + u2v0 + u0v2 + u1v3;
   j[1] = u2v1 + u3v0 + u0v3 + u1v2;
   j[2] = -C(0,1) * (u2v1 - u3v0 + u0v3 - u1v2);
@@ -498,11 +517,12 @@ template<typename event_data>
 KOKKOS_INLINE_FUNCTION void evaluate_gggg_vertex_kernel(const event_data& evt, int i, int i1,
                                         int i2, int i3, int i4)
 {
-  CVec4 ja {evt.internal_c(i, i1)};
-  CVec4 jb {evt.internal_c(i, i2)};
-  CVec4 jc {evt.internal_c(i, i3)};
+  using CVec = typename event_data::CVec;
+  CVec ja {evt.internal_c(i, i1)};
+  CVec jb {evt.internal_c(i, i2)};
+  CVec jc {evt.internal_c(i, i3)};
 
-  CVec4 j {2.0 * (ja * jc) * jb - (ja * jb) * jc - (jc * jb) * ja};
+  CVec j {2.0 * (ja * jc) * jb - (ja * jb) * jc - (jc * jb) * ja};
 
   // NOTE: No additional coupling factor present.
 
@@ -526,8 +546,10 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_boson_propagator_kernel(const even
   // multiply the result to the i1prime'th internal current. Usually, i1 =
   // i1prime, but we use i1 != i1prime for the simultaneous evaluation of the
   // Z/boson propagator, where i1prime is the auxiliary photon current index.
-  Vec4 mom {evt.internal_p(i, i1)};
-  double prop {1.0 / mom.abs2()};
+  using Real = typename event_data::Real;
+  using Vec = typename event_data::Vec;
+  Vec mom {evt.internal_p(i, i1)};
+  Real prop {1.0 / mom.abs2()};
   evt.internal_c0(i, i1prime, evt.internal_c0(i, i1prime) * prop);
   evt.internal_c1(i, i1prime, evt.internal_c1(i, i1prime) * prop);
   evt.internal_c2(i, i1prime, evt.internal_c2(i, i1prime) * prop);
@@ -547,8 +569,12 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_boson_propagator_kernel(const event
                                                      int i, int i1,
                                                      C complex_mass2)
 {
-  const Vec4 mom {evt.internal_p(i, i1)};
-  const C prop {1.0 / (mom.abs2() - complex_mass2)};
+  using Vec = typename event_data::Vec;
+  using Cplx = typename event_data::Cplx;
+  const Vec mom {evt.internal_p(i, i1)};
+  // Spelled out, as no operator- exists for a SIMD real and a C.
+  const Cplx prop {1.0 / Cplx(mom.abs2() - complex_mass2.real(),
+                              -complex_mass2.imag())};
   evt.internal_c0(i, i1, evt.internal_c0(i, i1) * prop);
   evt.internal_c1(i, i1, evt.internal_c1(i, i1) * prop);
   evt.internal_c2(i, i1, evt.internal_c2(i, i1) * prop);
@@ -562,15 +588,18 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_quark_propagator_kernel(const even
   const int block {i / HELICITY_BLOCK_SIZE};
   const Helicity h {evt.internal_helicity(block, i1)};
 
-  const Vec4 mom {evt.internal_p(i, i1)};
-  const C prefac {C(0,1) / mom.abs2()};
-  const double p_plus {mom.p_plus()};
-  const double p_minus {mom.p_minus()};
-  const C p_perp {mom[1] + C(0,1) * mom[2]};
-  const C p_perp_star {Complex::conj(p_perp)};
-  const C s0 {evt.internal_c0(i, i1)};
-  const C s1 {evt.internal_c1(i, i1)};
-  C upper, lower;
+  using Real = typename event_data::Real;
+  using Vec = typename event_data::Vec;
+  using Cplx = typename event_data::Cplx;
+  const Vec mom {evt.internal_p(i, i1)};
+  const Cplx prefac {Cplx(0.0, 1.0) / mom.abs2()};
+  const Real p_plus {mom.p_plus()};
+  const Real p_minus {mom.p_minus()};
+  const Cplx p_perp {mom[1] + Cplx(0.0, 1.0) * mom[2]};
+  const Cplx p_perp_star {conj(p_perp)};
+  const Cplx s0 {evt.internal_c0(i, i1)};
+  const Cplx s1 {evt.internal_c1(i, i1)};
+  Cplx upper, lower;
   if (p > 0) {
     // ubar * pslash
     if (h == Helicity::plus) {
@@ -606,14 +635,20 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_quark_propagator_kernel(const event
 {
   const C complex_mass {Complex::sqrt(complex_mass2)};
 
-  const Vec4 mom {evt.internal_p(i, i1)};
-  const C prefac {C(0,1) / (mom.abs2() - complex_mass2)};
-  const double p_plus {mom.p_plus()};
-  const double p_minus {mom.p_minus()};
-  const C p_perp {mom[1] + C(0,1) * mom[2]};
-  const C p_perp_star {Complex::conj(p_perp)};
-  CVec4 s {evt.internal_c(i, i1)};
-  CVec4 j;
+  using Real = typename event_data::Real;
+  using Vec = typename event_data::Vec;
+  using Cplx = typename event_data::Cplx;
+  using CVec = typename event_data::CVec;
+  const Vec mom {evt.internal_p(i, i1)};
+  // Spelled out, as no operator- exists for a SIMD real and a C.
+  const Cplx prefac {C(0,1) / Cplx(mom.abs2() - complex_mass2.real(),
+                                   -complex_mass2.imag())};
+  const Real p_plus {mom.p_plus()};
+  const Real p_minus {mom.p_minus()};
+  const Cplx p_perp {mom[1] + Cplx(0.0, 1.0) * mom[2]};
+  const Cplx p_perp_star {conj(p_perp)};
+  CVec s {evt.internal_c(i, i1)};
+  CVec j;
   if (p > 0) {
     j[0] = s[2] * p_plus + s[3] * p_perp;
     j[1] = s[2] * p_perp_star + s[3] * p_minus;
@@ -636,7 +671,7 @@ KOKKOS_INLINE_FUNCTION void update_matrix_element_kernel(const event_data& evt, 
                                          bool should_resolve_helicity,
                                          const sm_properties& smprops)
 {
-  if (evt.w(i) == 0.0)
+  if (evt.none_live(i))
     return;
 
   const int block {i / HELICITY_BLOCK_SIZE};
@@ -650,9 +685,11 @@ KOKKOS_INLINE_FUNCTION void update_matrix_element_kernel(const event_data& evt, 
   const int last_idx {evt.n_ptcl * (evt.n_ptcl - 1) / 2 - 1};
   const Helicity last_h {evt.internal_helicity(block, last_idx)};
 
-  const CVec4 ja {evt.internal_c(i, last_idx)};
-  const CVec4 jb {evt.c(i, final_idx, h_for_access)};
-  C me {0.0};
+  using Cplx = typename event_data::Cplx;
+  using CVec = typename event_data::CVec;
+  const CVec ja {evt.internal_c(i, last_idx)};
+  const CVec jb {evt.c(i, final_idx, h_for_access)};
+  Cplx me {0.0};
   if (pb != GLUON) {
     if (smprops.mass(pb) == 0.0) {
       if (final_h != last_h)
@@ -665,8 +702,7 @@ KOKKOS_INLINE_FUNCTION void update_matrix_element_kernel(const event_data& evt, 
   else {
     me = ja * jb;
   }
-  evt.me_real(i, qcd_perm_idx) = evt.me_real(i, qcd_perm_idx) + perm_sign * me.real();
-  evt.me_imag(i, qcd_perm_idx) = evt.me_imag(i, qcd_perm_idx) + perm_sign * me.imag();
+  evt.add_me(i, qcd_perm_idx, perm_sign * me);
 }
 
 template<typename event_data>
@@ -675,18 +711,20 @@ KOKKOS_INLINE_FUNCTION void update_matrix_element_with_cached_summing_kernel(
     int final_idx, Ptcl_num pb,
     const sm_properties& smprops)
 {
-  if (evt.w(i) == 0.0)
+  if (evt.none_live(i))
     return;
 
   const int block {i / HELICITY_BLOCK_SIZE};
   const int last_idx {evt.n_ptcl * (evt.n_ptcl - 1) / 2 - 1};
   const Helicity last_h {evt.internal_helicity(block, last_idx)};
 
-  const CVec4 ja {evt.internal_c(i, last_idx)};
-  const CVec4 jb_minus {evt.c(i, final_idx, Helicity::minus)};
-  const CVec4 jb_plus {evt.c(i, final_idx, Helicity::plus)};
-  C me_minus {0.0, 0.0};
-  C me_plus {0.0, 0.0};
+  using Cplx = typename event_data::Cplx;
+  using CVec = typename event_data::CVec;
+  const CVec ja {evt.internal_c(i, last_idx)};
+  const CVec jb_minus {evt.c(i, final_idx, Helicity::minus)};
+  const CVec jb_plus {evt.c(i, final_idx, Helicity::plus)};
+  Cplx me_minus {0.0, 0.0};
+  Cplx me_plus {0.0, 0.0};
   if (pb != GLUON) {
     if (smprops.mass(pb) == 0.0) {
       if (Helicity::minus != last_h) {
@@ -707,10 +745,8 @@ KOKKOS_INLINE_FUNCTION void update_matrix_element_with_cached_summing_kernel(
     me_plus = ja * jb_plus;
     me_minus = ja * jb_minus;
   }
-  evt.me_real(i, qcd_perm_idx) = (evt.me_real(i, qcd_perm_idx) + perm_sign * me_plus.real());
-  evt.me_imag(i, qcd_perm_idx) = (evt.me_imag(i, qcd_perm_idx) + perm_sign * me_plus.imag());
-  evt.alt_me_real(i, qcd_perm_idx, evt.alt_me_real(i, qcd_perm_idx) + perm_sign * me_minus.real());
-  evt.alt_me_imag(i, qcd_perm_idx, evt.alt_me_imag(i, qcd_perm_idx) + perm_sign * me_minus.imag());
+  evt.add_me(i, qcd_perm_idx, perm_sign * me_plus);
+  evt.add_alt_me(i, qcd_perm_idx, perm_sign * me_minus);
 }
 
 KOKKOS_INLINE_FUNCTION C fzf_coupling(Ptcl_num p, Helicity hel,
@@ -1077,7 +1113,7 @@ KOKKOS_INLINE_FUNCTION void perform_kernel(const event_data& evt, const int& i,
                            const int& min_column, const Ptcl_num& active_neutral_gauge_boson,
                            const sm_properties& smprops)
 {
-  if (evt.w(i) == 0.0)
+  if (evt.none_live(i))
     return;
 
   // Iterate diagonals of the current matrix.

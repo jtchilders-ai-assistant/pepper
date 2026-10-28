@@ -31,6 +31,12 @@ template <typename MemSpace>
 class Event_data {
 
 public:
+  // The arithmetic types of the accessors, as in Pepper_simd::Simd_event_data.
+  using Real = double;
+  using Cplx = C;
+  using Vec = Vec4;
+  using CVec = CVec4;
+
   Event_data():
       n_active_helicities("n_active_helicities"),
       w(Kokkos::ViewAllocateWithoutInitializing("w"),0),
@@ -448,6 +454,22 @@ public:
   KOKKOS_INLINE_FUNCTION Helicity internal_helicity(const int& block, const int& p) const
   {
     return hels[n_internal_states * block + p];
+  }
+  // Check if the event is cut away (w == 0). If so, the recursion can skip it.
+  KOKKOS_INLINE_FUNCTION bool none_live(const int& evt) const
+  {
+    return w(evt) == 0.0;
+  }
+  KOKKOS_INLINE_FUNCTION void add_me(const int& evt, const int& perm,
+                                     const C& delta) const
+  {
+    me_real(evt, perm) += delta.real();
+    me_imag(evt, perm) += delta.imag();
+  }
+  KOKKOS_INLINE_FUNCTION void add_alt_me(const int& evt, const int& perm,
+                                         const C& delta) const
+  {
+    add_me(evt, n_perm + perm, delta);
   }
   KOKKOS_INLINE_FUNCTION double alt_me_real(const int& evt, const int& perm) const
   {

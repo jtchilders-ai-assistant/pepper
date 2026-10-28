@@ -922,11 +922,13 @@ DOCTEST_TEST_CASE("Simd_event_data matrix-element updates skip dead lanes")
   const Simd delta {Pepper_simd::load_unaligned<Simd>(d)};
 
   const int perm {1};
-  simd.add_me(g, perm, delta, -delta);
+  simd.add_me(g, perm, {delta, -delta});
   simd.alt_me_real(g, perm, simd.alt_me_real(g, perm) + delta);
   simd.alt_me_imag(g, perm, simd.alt_me_imag(g, perm) - delta);
+  simd.add_alt_me(g, 0, {delta, -delta});
 
   const int alt {data.n_perm + perm};
+  const int alt0 {data.n_perm};
   for (std::size_t l {0}; l < kW; ++l) {
     const int evt {g + int(l)};
     const bool live {l % 2 == 0};
@@ -935,6 +937,8 @@ DOCTEST_TEST_CASE("Simd_event_data matrix-element updates skip dead lanes")
     DOCTEST_CHECK(data.me_imag(evt, perm) == pattern(13, evt, perm) - add);
     DOCTEST_CHECK(data.me_real(evt, alt) == pattern(12, evt, alt) + add);
     DOCTEST_CHECK(data.me_imag(evt, alt) == pattern(13, evt, alt) - add);
+    DOCTEST_CHECK(data.me_real(evt, alt0) == pattern(12, evt, alt0) + add);
+    DOCTEST_CHECK(data.me_imag(evt, alt0) == pattern(13, evt, alt0) - add);
   }
 
   DOCTEST_CHECK_FALSE(simd.none_live(g));
