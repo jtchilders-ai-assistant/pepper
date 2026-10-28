@@ -17,6 +17,7 @@ set(PEPPER_TEST_SOURCES
   # implementation files containing tests
   api.cpp
   cache.cpp
+  current_component.cpp
   event_cache_size.cpp
   event_generation.cpp
   math.cpp
@@ -37,6 +38,11 @@ if (HDF5_FOUND)
     hdf5_writer.cpp
     labels.cpp
   )
+endif()
+
+# The SIMD types use Kokkos SIMD, which is host-only.
+if (PEPPER_KOKKOS_HOST_ONLY)
+  list(APPEND PEPPER_TEST_SOURCES simd_types.cpp)
 endif()
 
 add_executable(pepper_test ${PEPPER_TEST_SOURCES})

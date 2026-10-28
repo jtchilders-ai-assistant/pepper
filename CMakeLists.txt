@@ -132,11 +132,19 @@ include(CMake/EnablePybind11.cmake)
 include(CMake/DetermineGitVersion.cmake)
 include(CMake/ConfigureCPack.cmake)
 include(CMake/EnableKokkos.cmake)
-if (PEPPER_SIMD_ENABLED AND
-    (Kokkos_ENABLE_CUDA OR Kokkos_ENABLE_HIP OR Kokkos_ENABLE_SYCL))
+# check if Kokkos is configured to run on a device target or host (CPU) only
+if (Kokkos_ENABLE_CUDA OR Kokkos_ENABLE_HIP OR Kokkos_ENABLE_SYCL
+    OR Kokkos_ENABLE_OPENMPTARGET OR Kokkos_ENABLE_OPENACC)
+  set(PEPPER_KOKKOS_HOST_ONLY FALSE)
+else()
+  set(PEPPER_KOKKOS_HOST_ONLY TRUE)
+endif()
+# allow SIMD only if running on host (CPU) and not on device (GPU)
+if (PEPPER_SIMD_ENABLED AND NOT PEPPER_KOKKOS_HOST_ONLY)
   message(FATAL_ERROR
-    "PEPPER_SIMD_ENABLED supports host backends (Serial, OpenMP) only; it "
-    "cannot be combined with the Kokkos CUDA, HIP or SYCL backends.")
+    "PEPPER_SIMD_ENABLED supports host backends (Serial, OpenMP, Threads) "
+    "only. It cannot be combined with device backends (CUDA, HIP, SYCL, "
+    "OpenMPTarget or OpenACC).")
 endif()
 include(CMake/EnableArgParse.cmake)
 include(CMake/EnableMIni.cmake)
@@ -177,7 +185,7 @@ if (NOT PEPPER_MPI_DISABLED)
                  PROPERTY INTERFACE_INCLUDE_DIRECTORIES "${MPI_CXX_INCLUDE_PATH}")
     set_property(TARGET MPI::MPI_CXX
                  PROPERTY INTERFACE_LINK_LIBRARIES ${MPI_CXX_LINK_FLAGS} ${MPI_CXX_LIBRARIES})
-  endif() 
+  endif()
 endif()
 
 # configure and install CITATION file

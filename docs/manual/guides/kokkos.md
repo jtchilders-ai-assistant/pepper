@@ -101,15 +101,22 @@ execution space: on GPUs, consecutive events are adjacent in memory
   for cross-event SIMD vectorization on CPUs.
   This feature is currently under development.
   For now, the option only enables `PEPPER_HOST_LAYOUT_LEFT`.
-  It cannot be combined with the CUDA, HIP or SYCL backends of Kokkos.
-  SIMD code also needs a target instruction set,
-  set with a compiler flag, e.g. `-march=x86-64-v3` for AVX2:
+  It cannot be combined with the GPU backends of Kokkos.
+  SIMD code also needs Kokkos to be configured
+  for the target CPU architecture,
+  with one of the `Kokkos_ARCH_<CPU>` options,
+  e.g. `Kokkos_ARCH_ZEN3` or `Kokkos_ARCH_SKX`.
+  Kokkos has no `Kokkos_ARCH_AVX2` or `Kokkos_ARCH_AVX512` option.
+  `Kokkos_ARCH_HSW` and `Kokkos_ARCH_SKX` can serve as generic
+  AVX2 and AVX-512 options.
+  For the best performance choose `Kokkos_ARCH_NATIVE`,
+  but the binary then only runs on CPUs like the build machine.
 
   ``` bash
   cmake -S . -B build \
           -DCMAKE_BUILD_TYPE=Release \
           -DPEPPER_SIMD_ENABLED=ON \
-          -DCMAKE_CXX_FLAGS="-march=x86-64-v3"
+          -DKokkos_ARCH_NATIVE=ON
   ```
 
 ## Support for other hardware

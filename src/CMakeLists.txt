@@ -36,6 +36,7 @@ set(PEPPER_LIB_SOURCES
   colour_summer.cpp
   colour_summer.h
   compiler_warning_macros.h
+  current_component.h
   cuts.cpp
   cuts.h
   cvec4.h
@@ -126,6 +127,9 @@ set(PEPPER_LIB_SOURCES
   settings.cpp
   settings.h
   shuffle_z_direction.h
+  simd_complex.h
+  simd_event_data.h
+  simd_vec4.h
   sm.cpp
   sm.h
   system.cpp
