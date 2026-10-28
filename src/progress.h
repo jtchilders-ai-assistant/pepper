@@ -193,6 +193,27 @@ public:
   {
     erase_last_live_line();
     step_aligner.print(n_steps_done, n_steps_total);
+    print_live_result(result, n_nonzero, n_nonzero_target, step_elapsed,
+                      on_main_rank_only);
+  }
+
+  // Print a live line as above, but without the step information, for
+  // observed phases that are not divided into steps.
+  void print_live_info(const MC_result& result, long n_nonzero,
+                       long n_nonzero_target, Time_unit elapsed,
+                       bool on_main_rank_only)
+  {
+    erase_last_live_line();
+    print(Msg::label_prefix);
+    print_live_result(result, n_nonzero, n_nonzero_target, elapsed,
+                      on_main_rank_only);
+  }
+
+private:
+  void print_live_result(const MC_result& result, long n_nonzero,
+                         long n_nonzero_target, Time_unit elapsed,
+                         bool on_main_rank_only)
+  {
     // Use throwaway formatters for the transient values, such that the
     // exponents locked in by the shared aligners for the final step results
     // are not affected by the strongly fluctuating early estimates.
@@ -206,10 +227,10 @@ public:
           result.stddev() / result.mean() * 100.0, " %,");
     print(" ", n_nonzero, "/", n_nonzero_target, " events, ");
     using namespace std::chrono_literals;
-    if (step_elapsed < 1s)
+    if (elapsed < 1s)
       print("<1s");
     else
-      print(step_elapsed);
+      print(elapsed);
     print(" elapsed");
     if (on_main_rank_only)
       print(" (on main rank)");
@@ -217,7 +238,6 @@ public:
     last_live_print_id = Msg::print_counter;
   }
 
-private:
   void erase_last_live_line()
   {
     // only erase if the live line is still the last printed output
@@ -334,24 +354,36 @@ public:
                        long n_nonzero, long n_nonzero_target,
                        bool on_main_rank_only)
   {
-    n_step_batches_done++;
-    if (Msg::verbosity < Msg::Verbosity::info)
-      return;
-    if (live_print_interval == 0) {
-      live_print_interval =
-          live_update_interval(step_estimator.elapsed(), live_update_spacing);
-    }
-    else if (n_step_batches_done == 10 && !live_print_interval_adjusted &&
-             step_estimator.elapsed() < live_update_spacing) {
-      live_print_interval = live_update_interval(
-          step_estimator.elapsed() / 10, live_update_spacing);
-      live_print_interval_adjusted = true;
-    }
-    if ((n_step_batches_done % live_print_interval) != 0)
+    if (!live_update_due())
       return;
     assert(formatter);
     formatter->print_live_info(result, n_steps_done, estimator.n_steps_total,
                                n_nonzero, n_nonzero_target,
+                               step_estimator.elapsed(), on_main_rank_only);
+  }
+
+  // Print a live line without step information, for observed phases that are
+  // not divided into steps; to be paired with a single start_step() call.
+  // The update interval is determined as for the step-wise variant above.
+  void print_live_info(const MC_result& result, long n_nonzero,
+                       long n_nonzero_target, bool on_main_rank_only)
+  {
+    if (!live_update_due())
+      return;
+    assert(formatter);
+    formatter->print_live_info(result, n_nonzero, n_nonzero_target,
+                               step_estimator.elapsed(), on_main_rank_only);
+  }
+
+  // Print a final line without step information, cf. the step-less
+  // print_live_info. It replaces the last live line on a terminal.
+  void print_final_live_info(const MC_result& result, long n_nonzero,
+                             long n_nonzero_target, bool on_main_rank_only)
+  {
+    if (Msg::verbosity < Msg::Verbosity::info)
+      return;
+    assert(formatter);
+    formatter->print_live_info(result, n_nonzero, n_nonzero_target,
                                step_estimator.elapsed(), on_main_rank_only);
   }
 
@@ -372,6 +404,26 @@ public:
   void set_formatter(std::shared_ptr<Formatter_type> f) { formatter = f; }
 
 private:
+  // Count a finished batch of the ongoing step and return whether a live
+  // update is due after it.
+  bool live_update_due()
+  {
+    n_step_batches_done++;
+    if (Msg::verbosity < Msg::Verbosity::info)
+      return false;
+    if (live_print_interval == 0) {
+      live_print_interval =
+          live_update_interval(step_estimator.elapsed(), live_update_spacing);
+    }
+    else if (n_step_batches_done == 10 && !live_print_interval_adjusted &&
+             step_estimator.elapsed() < live_update_spacing) {
+      live_print_interval = live_update_interval(
+          step_estimator.elapsed() / 10, live_update_spacing);
+      live_print_interval_adjusted = true;
+    }
+    return (n_step_batches_done % live_print_interval) == 0;
+  }
+
   Estimator estimator;
   // Tracks the time elapsed within the current step for live updates,
   // cf. start_step().
