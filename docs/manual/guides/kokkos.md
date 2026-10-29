@@ -100,7 +100,9 @@ execution space: on GPUs, consecutive events are adjacent in memory
 - `PEPPER_SIMD_ENABLED` (default `OFF`) configures Pepper
   for cross-event SIMD vectorization on CPUs.
   This feature is currently under development.
-  For now, the option only enables `PEPPER_HOST_LAYOUT_LEFT`.
+  The option enables `PEPPER_HOST_LAYOUT_LEFT`
+  and computes the Berends-Giele recursion for several events at once,
+  one per SIMD lane.
   It cannot be combined with the GPU backends of Kokkos.
   SIMD code also needs Kokkos to be configured
   for the target CPU architecture,

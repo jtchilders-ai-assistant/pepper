@@ -22,6 +22,11 @@
 #include "vec4.h"
 #include "Kokkos_Core.hpp"
 
+#ifdef PEPPER_SIMD_ENABLED
+#include "simd_event_data.h"
+#include <type_traits>
+#endif
+
 using Pepper::Helicity_treatment;
 
 namespace {
@@ -99,14 +104,14 @@ void BG_recursion::prepare(Event_handle& evt,
 
   const auto& _perm = perm.h_or_d();
   const auto& perm_size = perm.perm_size();
-  RUN_KERNEL(prepare_momenta_kernel, evt, perm_idx, _perm, perm_size);
+  RUN_KERNEL_SIMD(prepare_momenta_kernel, evt, perm_idx, _perm, perm_size);
   Kokkos::fence("BG_recursion::prepare:prepare_momenta_kernel::fence");
   prepare_momenta_duration += timer.elapsed();
 
   timer.reset();
   const auto& smprops = sm_properties::getInstance();
-  RUN_KERNEL(prepare_currents_kernel, evt, perm_idx, should_resolve_helicity,
-             _perm, perm_size, smprops);
+  RUN_KERNEL_SIMD(prepare_currents_kernel, evt, perm_idx,
+                  should_resolve_helicity, _perm, perm_size, smprops);
   Kokkos::fence("BG_recursion::prepare:prepare_currents_kernel::fence");
   prepare_currents_duration += timer.elapsed();
   Kokkos::Profiling::popRegion();
@@ -116,7 +121,7 @@ void BG_recursion::reset_internal_currents(Event_handle& evt)
 {
   Kokkos::Profiling::pushRegion("BG_recursion::reset_internal_currents");
   Timer currents_timer;
-  RUN_KERNEL(reset_internal_currents_kernel, evt);
+  RUN_KERNEL_SIMD(reset_internal_currents_kernel, evt);
   Kokkos::fence("BG_recursion::reset_internal_currents:currents::fence");
   reset_internal_currents_duration += currents_timer.elapsed();
 
@@ -138,8 +143,8 @@ void BG_recursion::perform(Event_handle& evt) const
   const auto& _min_row = min_row;
   const auto& _min_column = min_column;
   const auto& _active_neutral_gauge_boson = active_neutral_gauge_boson;
-  RUN_KERNEL(perform_kernel, evt, _min_row, _min_column,
-             _active_neutral_gauge_boson, smprops);
+  RUN_KERNEL_SIMD(perform_kernel, evt, _min_row, _min_column,
+                  _active_neutral_gauge_boson, smprops);
   Kokkos::fence(__func__);
 
   perform_duration += timer.elapsed();
@@ -176,14 +181,14 @@ void BG_recursion::update_matrix_elements(
   const double perm_sign {perm.sign(perm_idx)};
   const auto& smprops = sm_properties::getInstance();
   if (hel_conf.settings().cached_summing()) {
-    RUN_KERNEL(update_matrix_element_with_cached_summing_kernel, evt,
-               qcd_perm_idx, perm_sign, final_idx, pb, smprops);
+    RUN_KERNEL_SIMD(update_matrix_element_with_cached_summing_kernel, evt,
+                    qcd_perm_idx, perm_sign, final_idx, pb, smprops);
   }
   else {
     const bool should_resolve_helicity {hel_conf.settings().treatment ==
                                         Helicity_treatment::summed};
-    RUN_KERNEL(update_matrix_element_kernel, evt, qcd_perm_idx, perm_sign,
-               final_idx, pb, should_resolve_helicity, smprops);
+    RUN_KERNEL_SIMD(update_matrix_element_kernel, evt, qcd_perm_idx, perm_sign,
+                    final_idx, pb, should_resolve_helicity, smprops);
   }
 
   Kokkos::fence("BG_recursion::update_matrix_elements::fence");
