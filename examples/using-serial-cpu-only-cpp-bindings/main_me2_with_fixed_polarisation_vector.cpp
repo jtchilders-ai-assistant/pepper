@@ -87,6 +87,14 @@ int main(int argc, char* argv[])
           incorrect_result_found = true;
           std::cerr << "  ERROR: Incorrect result.\n";
         }
+
+        // the sum above is symmetric in the two helicities, so also check
+        // that the fixed current is used at all: a zero current must give a
+        // vanishing |ME|^2
+        if (proc.me2(phase_space_points[i], p, Pepper::CVec4 {}) != 0.0) {
+          incorrect_result_found = true;
+          std::cerr << "  ERROR: Non-zero result for a zero current.\n";
+        }
       }
 
     }

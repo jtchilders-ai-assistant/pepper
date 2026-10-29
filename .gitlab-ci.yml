@@ -309,6 +309,8 @@ build-pyper:
     # Run the |ME|^2 examples
     - ./examples/using-serial-cpu-only-cpp-bindings/build/me2
     - ./examples/using-serial-cpu-only-cpp-bindings/build/me2_with_fixed_polarisation_vector
+    # the API path defaults to a batch size of 1, which can hide indexing bugs
+    - ./examples/using-serial-cpu-only-cpp-bindings/build/me2_with_fixed_polarisation_vector --pepper-batch-size 64
     - ./examples/using-serial-cpu-only-cpp-bindings/build/minimal_me2_with_fixed_polarisation_vector
     - ./examples/using-serial-cpu-only-cpp-bindings/build/me2_from_random_numbers --pepper-helicity-summing
     - ./examples/using-serial-cpu-only-cpp-bindings/build/me2_from_random_numbers --pepper-helicity-sampling

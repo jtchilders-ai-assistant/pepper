@@ -150,8 +150,8 @@ void Helicity_configurations::construct_external_state(Event_handle& evt,
   for (int p {0}; p < n_ptcl; ++p) {
     if (p == fixed_pol_vec_idx) {
       for (int i {0}; i < evt.h.batch_size; i++)
-        evt.h.set_c(i, p, fixed_pol_vec);
-      evt.push_current_to_device(p);
+        evt.h.set_c(i, p, fixed_pol_vec, helicity);
+      evt.push_current_to_device(p, helicity);
     }
     else {
       const Ptcl_num ptcl {evt.h.ptcl(p)};
