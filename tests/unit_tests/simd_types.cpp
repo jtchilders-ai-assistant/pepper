@@ -802,6 +802,24 @@ DOCTEST_TEST_CASE("Simd_event_data group geometry")
   DOCTEST_CHECK(Pepper_simd::n_groups(32) == 32 / int(kW));
 }
 
+DOCTEST_TEST_CASE("Event tables are padded for the last SIMD group")
+{
+  const Host_data data {make_event_data()};
+  const std::size_t n_rows {std::size_t(data.n_event_rows)};
+  DOCTEST_CHECK(data.n_event_rows % int(kW) == 0);
+  DOCTEST_CHECK(data.n_event_rows >= Pepper_simd::n_groups(data.batch_size) *
+                                         int(kW));
+  DOCTEST_CHECK(data.e.extent(0) == n_rows);
+  DOCTEST_CHECK(data.pz.extent(0) == n_rows);
+  DOCTEST_CHECK(data._c3.im().extent(0) == n_rows);
+  DOCTEST_CHECK(data.me_imag.extent(0) == n_rows);
+  DOCTEST_CHECK(data.w.extent(0) == std::size_t(data.batch_size));
+
+  // The padding rows behind the weights are cut-away events.
+  for (int evt {data.batch_size}; evt < data.n_event_rows; ++evt)
+    DOCTEST_CHECK(data.w.data()[evt] == 0.0);
+}
+
 DOCTEST_TEST_CASE("Simd_event_data loads match the scalar accessors")
 {
   const Host_data data {make_event_data()};

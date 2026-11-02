@@ -39,11 +39,6 @@
 
 namespace Pepper_simd {
 
-using Simd = Kokkos::Experimental::simd<double>;
-using Simd_mask = Kokkos::Experimental::simd_mask<double>;
-
-inline constexpr std::size_t W {Simd::size()};
-
 // A vector load of W consecutive doubles at &view(g, col) covers W events
 // only if the event index is stride-1 (LayoutLeft). Under LayoutRight it would
 // silently read W particles of a single event.
@@ -451,10 +446,9 @@ private:
   }
 };
 
-// Number of W-wide groups needed to cover `batch_size` events. The view loads
-// and stores whole groups, so a caller must only pass groups that lie within
-// the allocated event range; if `batch_size` is not a multiple of W, the last
-// group is incomplete and must be handled otherwise.
+// Number of W-wide groups needed to cover `batch_size` events. The last group
+// may extend beyond the batch into the padded rows of the event tables, where
+// the weights are zero.
 KOKKOS_FORCEINLINE_FUNCTION constexpr int n_groups(int batch_size)
 {
   return (batch_size + int(W) - 1) / int(W);

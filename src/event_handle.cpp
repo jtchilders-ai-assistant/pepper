@@ -417,7 +417,7 @@ void Event_handle::multiply_weights_by_phase_space_weights_and_me2()
 void Event_handle::reset_me(int perm)
 { 
   const auto& devdata = device;
-  Kokkos::parallel_for(__func__,device.me_real.extent(0),KOKKOS_LAMBDA(const int& evt_idx){
+  Kokkos::parallel_for(__func__,device.w.extent(0),KOKKOS_LAMBDA(const int& evt_idx){
     if(devdata.w(evt_idx) != 0){
       devdata.me_real(evt_idx, perm) = 0.0;
       devdata.me_imag(evt_idx, perm) = 0.0;
@@ -428,7 +428,7 @@ void Event_handle::reset_me(int perm)
 void Event_handle::reset_alt_me(int perm)
 {
   const auto& devdata = device;
-  Kokkos::parallel_for(__func__,device.me_real.extent(0),KOKKOS_LAMBDA(const int& evt_idx){
+  Kokkos::parallel_for(__func__,device.w.extent(0),KOKKOS_LAMBDA(const int& evt_idx){
     if(devdata.w(evt_idx) != 0){
       devdata.alt_me_real(evt_idx, perm, 0.0);
       devdata.alt_me_imag(evt_idx, perm, 0.0);

@@ -23,10 +23,25 @@ PEPPER_SUPPRESS_WARNINGS_POP
 #include "event_data.h"
 #include "vec4.h"
 #include "Kokkos_Core.hpp"
+#ifdef PEPPER_SIMD_ENABLED
+#include <Kokkos_SIMD.hpp>
+#include <cstddef>
+#endif
 #include <algorithm>
 #include <memory>
 
 #define HELICITY_BLOCK_SIZE 32
+
+#ifdef PEPPER_SIMD_ENABLED
+// The host SIMD types, here so that the event storage can be sized by their
+// width. The SIMD view of the event data is in simd_event_data.h.
+namespace Pepper_simd {
+using Simd = Kokkos::Experimental::simd<double>;
+using Simd_mask = Kokkos::Experimental::simd_mask<double>;
+// The number of events in a SIMD group.
+inline constexpr std::size_t W {Simd::size()};
+} // namespace Pepper_simd
+#endif
 
 class Process;
 
@@ -353,10 +368,31 @@ template <typename T> void configure_helicity_state_counts(T& data)
     data.n_external_helicity_states *= 2;
 }
 
+// On SIMD builds, the tables are padded to a multiple of the SIMD width, so
+// that the last SIMD group can load and store a whole register without
+// running past the end of the tables.
+template <typename T> void configure_event_row_count(T& data)
+{
+#ifdef PEPPER_SIMD_ENABLED
+  constexpr int w {int(Pepper_simd::W)};
+  data.n_event_rows = (data.batch_size + w - 1) / w * w;
+#else
+  data.n_event_rows = data.batch_size;
+#endif
+}
+
 template <typename T>
 void configure_weight_and_me2_storage(T& data)
 {
+#ifdef PEPPER_SIMD_ENABLED
+  // Zero weights mask the padded events of the last SIMD group. w keeps
+  // batch_size entries, since loops over the events use its extent.
+  const decltype(data.w) padded_w {"w", std::size_t(data.n_event_rows)};
+  data.w = Kokkos::subview(padded_w, Kokkos::make_pair(0, data.batch_size));
+  Kokkos::deep_copy(data.w, 1.0);
+#else
   resize_and_init_1d(data.w,data.batch_size,1.0);
+#endif
   resize_and_init_1d(data.ps_w,data.batch_size,1.0);
   resize_and_init_1d(data.jacobian_psi,data.batch_size,1.0);
   resize_and_init_1d(data.me2,data.batch_size,-1.0);
@@ -397,16 +433,16 @@ template <typename T>
 void configure_momentum_storage(T& data)
 {
   Kokkos::resize(data.e,
-      data.batch_size, (data.n_internal_states + data.n_external_states));
+      data.n_event_rows, (data.n_internal_states + data.n_external_states));
   Kokkos::deep_copy(data.e,0.0);
   Kokkos::resize(data.px,
-      data.batch_size, (data.n_internal_states + data.n_external_states));
+      data.n_event_rows, (data.n_internal_states + data.n_external_states));
   Kokkos::deep_copy(data.px,0.0);
   Kokkos::resize(data.py,
-      data.batch_size, (data.n_internal_states + data.n_external_states));
+      data.n_event_rows, (data.n_internal_states + data.n_external_states));
   Kokkos::deep_copy(data.py,0.0);
   Kokkos::resize(data.pz,
-      data.batch_size, (data.n_internal_states + data.n_external_states));
+      data.n_event_rows, (data.n_internal_states + data.n_external_states));
   Kokkos::deep_copy(data.pz,0.0);
 }
 
@@ -429,23 +465,25 @@ template <typename T> void configure_current_storage(T& data)
 {
   const int n_columns {data.n_internal_states +
                         data.n_external_helicity_states};
-  data._c0.resize(data.batch_size, n_columns);
-  data._c1.resize(data.batch_size, n_columns);
-  data._c2.resize(data.batch_size, n_columns);
-  data._c3.resize(data.batch_size, n_columns);
+  data._c0.resize(data.n_event_rows, n_columns);
+  data._c1.resize(data.n_event_rows, n_columns);
+  data._c2.resize(data.n_event_rows, n_columns);
+  data._c3.resize(data.n_event_rows, n_columns);
 }
 
 template <typename T> void configure_me_storage(T& data)
 {
-  Kokkos::resize(data.me_real,data.batch_size,data.n_me);
+  Kokkos::resize(data.me_real,data.n_event_rows,data.n_me);
   Kokkos::deep_copy(data.me_real,0.0);
-  Kokkos::resize(data.me_imag,data.batch_size,data.n_me);
+  Kokkos::resize(data.me_imag,data.n_event_rows,data.n_me);
   Kokkos::deep_copy(data.me_imag,0.0);
 }
 
 template <typename T>
 void configure_storage(T& data)
 {
+  configure_event_row_count(data);
+
   // Random numbers for sampling momenta
   int n_random_numbers {data.n_phase_space_random_numbers};
   // Random numbers for unweighting

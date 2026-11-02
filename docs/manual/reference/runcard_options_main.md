@@ -42,7 +42,7 @@ Available options are:
   - Default: no limit
 - `batch_size`: The number of events processed simultaneously as a so-called batch.
   This is particularly important for tuning performance on GPU.
-  - Default: `1`
+  - Default: `8`
 - `n_batches`: The minimum number of event batches to be generated in the simulation.
   - Default: `0`
 - `n_events`: The minimum number of (non-zero) event batches to be generated in the simulation.

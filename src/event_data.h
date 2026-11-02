@@ -94,6 +94,7 @@ public:
           typename std::enable_if<!std::is_same<MemSpace,T>::value,T>::type* = nullptr>
   Event_data(const Event_data<T>& lhs):
       batch_size(lhs.batch_size),
+      n_event_rows(lhs.n_event_rows),
       n_phase_space_random_numbers(lhs.n_phase_space_random_numbers),
       helicity_treatment(lhs.helicity_treatment),
       n_helicity_blocks(lhs.n_helicity_blocks),
@@ -150,6 +151,9 @@ public:
       active_lc_conf_idx(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.active_lc_conf_idx)) {};
 
   int batch_size;
+  // Number of rows of the momentum, current and matrix-element tables. At
+  // least batch_size; SIMD builds pad it, see configure_event_row_count().
+  int n_event_rows;
   int n_phase_space_random_numbers;
   Pepper::Helicity_treatment helicity_treatment;
   int n_helicity_blocks;

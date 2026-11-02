@@ -346,6 +346,23 @@ DOCTEST_TEST_CASE("Single massless QCD-only events")
   print_footer();
 }
 
+DOCTEST_TEST_CASE("Single events evaluated in a batch of several events")
+{
+  // All events of the batch get the same phase-space point. In SIMD builds,
+  // this covers full SIMD groups and a last group that extends beyond the
+  // batch, which a batch of one event does not.
+  print_header("2->3 processes in a batch of 17 events");
+
+  Settings s {me_settings()};
+  s.batch_size = 17;
+  const std::map<std::string, std::vector<double>> me2_results_comix_n5 {
+      {"d d* -> u u* g", {1.482336902143919e-06}},
+      {"g g  -> g g g", {0.001206071978388147}},
+      {"d db -> e- e+ g", {1.2422066506657e-09, 7.552658036421009e-09}},
+  };
+  check_points(phase_space_points_n5, me2_results_comix_n5, s);
+}
+
 DOCTEST_TEST_CASE("Single massive QCD-only events")
 {
   // Masses are assumed to be m_top = 173.21 and m_bottom = 4.8., while the top
