@@ -44,16 +44,24 @@ namespace Kokkos{
 
 using C = Complex::complex<double>;
 
-// Unfused fmadd drop-in for non-SIMD builds. SIMD builds use the FMA
-// instructions of the CPU (see simd_complex.h); C keeps the regular
-// x * y + z.
+// fmadd drop-in for non-SIMD builds. On GPUs it uses their FMA instructions,
+// like SIMD builds do on the CPU (see simd_complex.h); on the host, C keeps
+// the regular x * y + z.
 KOKKOS_INLINE_FUNCTION C fmadd(const C& x, const C& y, const C& z)
 {
-  return x * y + z;
+  KOKKOS_IF_ON_DEVICE((return C(Kokkos::fma(x.real(), y.real(),
+                                            Kokkos::fma(-x.imag(), y.imag(),
+                                                        z.real())),
+                                Kokkos::fma(x.real(), y.imag(),
+                                            Kokkos::fma(x.imag(), y.real(),
+                                                        z.imag())));))
+  KOKKOS_IF_ON_HOST((return x * y + z;))
 }
 KOKKOS_INLINE_FUNCTION C fmadd(const C& x, double y, const C& z)
 {
-  return x * y + z;
+  KOKKOS_IF_ON_DEVICE((return C(Kokkos::fma(x.real(), y, z.real()),
+                                Kokkos::fma(x.imag(), y, z.imag()));))
+  KOKKOS_IF_ON_HOST((return x * y + z;))
 }
 
 struct MC_result;
