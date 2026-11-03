@@ -362,6 +362,11 @@ DOCTEST_TEST_CASE("Basic_complex scalar arithmetic matches Kokkos::complex")
         CHECK_SAME(a -= r);
         CHECK_SAME(a *= r);
         CHECK_SAME(a /= r);
+
+        // C's fmadd is the unfused x * y + z.
+        CHECK_CLOSE(fmadd(a, b, a), prod + norm1(x));
+        CHECK_CLOSE(fmadd(a, k, b), prod + norm1(y));
+        CHECK_CLOSE(fmadd(a, r, b), product_scale(x, s) + norm1(y));
       }
     }
   }
@@ -529,6 +534,10 @@ DOCTEST_TEST_CASE("Basic_complex vector lanes match the scalar path")
     CHECK_LANES(a * r);
     CHECK_LANES(r * a);
     CHECK_LANES(a / r);
+
+    CHECK_LANES(fmadd(a, b, a));
+    CHECK_LANES(fmadd(a, k, b));
+    CHECK_LANES(fmadd(a, r, b));
   }
 }
 

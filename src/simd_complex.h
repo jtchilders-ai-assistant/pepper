@@ -365,6 +365,36 @@ operator*(const T& x, const Basic_complex<T>& y)
   return {x * y.re, x * y.im};
 }
 
+// --------------------------------------------------- fused multiply-add
+
+// x * y + z, with each part a chain of two FMAs (see fmadd above). Without
+// FMA hardware unfused, rounding like the same expression on C.
+template <typename T>
+KOKKOS_FORCEINLINE_FUNCTION Basic_complex<T> fmadd(const Basic_complex<T>& x,
+                                                   const Basic_complex<T>& y,
+                                                   const Basic_complex<T>& z)
+{
+  KOKKOS_IF_ON_HOST((if constexpr (!host_has_fma) { return x * y + z; }))
+  return {fmadd(x.re, y.re, fmadd(-x.im, y.im, z.re)),
+          fmadd(x.re, y.im, fmadd(x.im, y.re, z.im))};
+}
+
+// Mixed with a lane-uniform C, which is broadcast to all lanes.
+template <typename T>
+KOKKOS_FORCEINLINE_FUNCTION Basic_complex<T>
+fmadd(const Basic_complex<T>& x, const C& y, const Basic_complex<T>& z)
+{
+  return fmadd(x, Basic_complex<T>(T(y.real()), T(y.imag())), z);
+}
+
+// Real y, one FMA per part.
+template <typename T>
+KOKKOS_FORCEINLINE_FUNCTION Basic_complex<T>
+fmadd(const Basic_complex<T>& x, const T& y, const Basic_complex<T>& z)
+{
+  return {fmadd(x.re, y, z.re), fmadd(x.im, y, z.im)};
+}
+
 // ------------------------------------------------------------- division
 
 template <typename T>

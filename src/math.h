@@ -44,6 +44,17 @@ namespace Kokkos{
 
 using C = Complex::complex<double>;
 
+// x * y + z, unfused. Kernels generic over event data call fmadd for C and
+// for the SIMD complex type, whose fmadd fuses (see simd_complex.h).
+KOKKOS_INLINE_FUNCTION C fmadd(const C& x, const C& y, const C& z)
+{
+  return x * y + z;
+}
+KOKKOS_INLINE_FUNCTION C fmadd(const C& x, double y, const C& z)
+{
+  return x * y + z;
+}
+
 struct MC_result;
 
 struct Value_with_error {
