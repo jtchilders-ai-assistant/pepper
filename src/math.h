@@ -44,8 +44,9 @@ namespace Kokkos{
 
 using C = Complex::complex<double>;
 
-// x * y + z, unfused. Kernels generic over event data call fmadd for C and
-// for the SIMD complex type, whose fmadd fuses (see simd_complex.h).
+// Unfused fmadd drop-in for non-SIMD builds. SIMD builds use the FMA
+// instructions of the CPU (see simd_complex.h); C keeps the regular
+// x * y + z.
 KOKKOS_INLINE_FUNCTION C fmadd(const C& x, const C& y, const C& z)
 {
   return x * y + z;

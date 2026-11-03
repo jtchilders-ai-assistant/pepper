@@ -20,6 +20,15 @@
 #include "recursion.h"
 #include "sm.h"
 
+// Do not inline large kernels into the dispatch loop on the CPU. There they
+// make the loop spill registers for every vertex type, so such a kernel is
+// better kept as a separate function.
+#if defined(__GNUC__) && !defined(__CUDACC__) && !defined(__HIPCC__)
+#define PEPPER_HOST_NOINLINE __attribute__((noinline))
+#else
+#define PEPPER_HOST_NOINLINE
+#endif
+
 template <typename Permutations_t, typename event_data>
 KOKKOS_INLINE_FUNCTION void
 prepare_momenta_kernel(const event_data& evt, int i, int perm_idx,
@@ -168,9 +177,10 @@ KOKKOS_INLINE_FUNCTION void reset_internal_particles_kernel(const event_data& ev
 }
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_ggg_vertex_kernel(const event_data& evt, int i, int i1,
+PEPPER_HOST_NOINLINE KOKKOS_INLINE_FUNCTION void evaluate_ggg_vertex_kernel(const event_data& evt, int i, int i1,
                                        int i2, int i3)
 {
+  using Cplx = typename event_data::Cplx;
   using Vec = typename event_data::Vec;
   using CVec = typename event_data::CVec;
   CVec ja {evt.internal_c(i, i1)};
@@ -181,13 +191,15 @@ KOKKOS_INLINE_FUNCTION void evaluate_ggg_vertex_kernel(const event_data& evt, in
   constexpr auto _GLUON = GLUON;
   Vec pab {pa + pb};
   // For the minus sign from outgoing momenta, see (A.1a) in arXiv:1507.00332v3.
-  CVec jc =
-      (ja * (pb + pab)) * jb + (ja * jb) * (pa - pb) - (jb * (pa + pab)) * ja;
-
-  evt.internal_c0(i, i3, evt.internal_c0(i, i3) - jc[0]);
-  evt.internal_c1(i, i3, evt.internal_c1(i, i3) - jc[1]);
-  evt.internal_c2(i, i3, evt.internal_c2(i, i3) - jc[2]);
-  evt.internal_c3(i, i3, evt.internal_c3(i, i3) - jc[3]);
+  // Subtracts jc = x jb + y (pa - pb) - z ja from the outgoing current.
+  const Cplx x {ja * (pb + pab)};
+  const Cplx y {ja * jb};
+  const Cplx z {jb * (pa + pab)};
+  const Vec d {pa - pb};
+  CVec c {evt.internal_c(i, i3)};
+  for (int k {0}; k < 4; ++k)
+    c[k] = fmadd(z, ja[k], fmadd(-y, d[k], fmadd(-x, jb[k], c[k])));
+  evt.set_internal_c(i, i3, c);
 
   const int block {i / HELICITY_BLOCK_SIZE};
   evt.internal_helicity(block, i3, Helicity::unset);
@@ -506,22 +518,24 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_ffv_vertex_kernel(const event_data&
 }
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_gggg_vertex_kernel(const event_data& evt, int i, int i1,
+PEPPER_HOST_NOINLINE KOKKOS_INLINE_FUNCTION void evaluate_gggg_vertex_kernel(const event_data& evt, int i, int i1,
                                         int i2, int i3, int i4)
 {
+  using Cplx = typename event_data::Cplx;
   using CVec = typename event_data::CVec;
   CVec ja {evt.internal_c(i, i1)};
   CVec jb {evt.internal_c(i, i2)};
   CVec jc {evt.internal_c(i, i3)};
 
-  CVec j {2.0 * (ja * jc) * jb - (ja * jb) * jc - (jc * jb) * ja};
-
+  // Adds j = 2 (ja jc) jb - (ja jb) jc - (jc jb) ja to the outgoing current.
   // NOTE: No additional coupling factor present.
-
-  evt.internal_c0(i, i4, evt.internal_c0(i, i4) + j[0]);
-  evt.internal_c1(i, i4, evt.internal_c1(i, i4) + j[1]);
-  evt.internal_c2(i, i4, evt.internal_c2(i, i4) + j[2]);
-  evt.internal_c3(i, i4, evt.internal_c3(i, i4) + j[3]);
+  const Cplx x {2.0 * (ja * jc)};
+  const Cplx y {ja * jb};
+  const Cplx z {jc * jb};
+  CVec c {evt.internal_c(i, i4)};
+  for (int k {0}; k < 4; ++k)
+    c[k] = fmadd(-z, ja[k], fmadd(-y, jc[k], fmadd(x, jb[k], c[k])));
+  evt.set_internal_c(i, i4, c);
 
   constexpr auto _GLUON = GLUON;
   const int block {i / HELICITY_BLOCK_SIZE};
