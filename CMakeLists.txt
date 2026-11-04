@@ -198,6 +198,9 @@ install(
   DESTINATION "${PEPPER_INSTALL_DATADIR}/"
   )
 
+# Device compiler options for Pepper's own targets
+include(CMake/ConfigureHipInlining.cmake)
+
 # Add targets
 add_executable(pepper)
 add_library(pepperlib)
