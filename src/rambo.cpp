@@ -87,7 +87,7 @@ void Massless_rambo::do_second_ps_w_update(Event_handle& evt) const
 
 Mass_dresser::Mass_dresser(const Flavour_process& proc, double e_cms):
     d_data("massdresser_data"),
-    h_data(Kokkos::create_mirror_view(d_data))
+    h_data(Kokkos::create_mirror_view(Kokkos::HostSpace(), d_data))
 {
   double m_total {0.0};
   for (int p {2}; p < proc.n_ptcl(); p++) {

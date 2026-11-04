@@ -25,9 +25,9 @@ Vegas::Vegas(int dim, const Phase_space_settings::Vegas_settings& s)
       d_p_xi(Kokkos::ViewAllocateWithoutInitializing("p_xi"),m_dim,m_nd),
       d_d(Kokkos::ViewAllocateWithoutInitializing("d"),m_dim,m_nd),
       d_hit(Kokkos::ViewAllocateWithoutInitializing("hit"),m_dim,m_nd),
-      h_p_xi(Kokkos::create_mirror_view(d_p_xi)),
-      h_d(Kokkos::create_mirror_view(d_d)),
-      h_hit(Kokkos::create_mirror_view(d_hit))
+      h_p_xi(Kokkos::create_mirror_view(Kokkos::HostSpace(), d_p_xi)),
+      h_d(Kokkos::create_mirror_view(Kokkos::HostSpace(), d_d)),
+      h_hit(Kokkos::create_mirror_view(Kokkos::HostSpace(), d_hit))
 {
   if (m_nd == 1)
     return;

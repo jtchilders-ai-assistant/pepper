@@ -19,7 +19,8 @@ Chili_outlier_filter::Chili_outlier_filter(double _e_cms,
       diagnostic_counters_enabled {diagnostics & Diagnostic::phase_space},
       device_counters(Kokkos::ViewAllocateWithoutInitializing(
           "d_chili_outlier_filter_diagnostic_counters")),
-      host_counters(Kokkos::create_mirror_view(device_counters))
+      host_counters(Kokkos::create_mirror_view(Kokkos::HostSpace(),
+                                               device_counters))
 {
   if (diagnostic_counters_enabled)
     push_counters_to_device();

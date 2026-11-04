@@ -51,7 +51,7 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
     same_flavour_diboson {detect_same_flavour_diboson(proc)},
     optimiser { create_phase_space_optimiser(s.phase_space, n_random_numbers()) },
     d_data(Kokkos::ViewAllocateWithoutInitializing("cuts_data")),
-    h_data(Kokkos::create_mirror_view(d_data)),
+    h_data(Kokkos::create_mirror_view(Kokkos::HostSpace(), d_data)),
     d_etmin(Kokkos::ViewAllocateWithoutInitializing("etmin"),0),
     d_ms(Kokkos::ViewAllocateWithoutInitializing("ms"),0)
 {
