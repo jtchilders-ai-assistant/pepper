@@ -12,6 +12,10 @@
 #include "colour_summer_kernel.h"
 #include "helicity_configurations.h"
 
+#ifdef PEPPER_SIMD_ENABLED
+#include "simd_event_data.h"
+#endif
+
 Colour_summer::Colour_summer(const Flavour_process& flav_proc, int _n_perm,
                              const Settings& s,
                              const std::string& process_temp,
@@ -33,8 +37,8 @@ void Colour_summer::update_me2(const Event_handle& evt,
   const auto& cf_data = cf.data();
   const bool cached_summing = hel_settings.cached_summing();
   const auto& _n_perm = n_perm;
-  RUN_KERNEL(update_me2_kernel, evt, _n_perm, cf_data, cached_summing,
-             prefactor);
+  RUN_KERNEL_SIMD(update_me2_kernel, evt, _n_perm, cf_data, cached_summing,
+                  prefactor);
   Kokkos::fence(__func__);
 }
 

@@ -493,6 +493,11 @@ public:
     me_imag(evt,n_perm + perm) = val;
   }
 
+  KOKKOS_INLINE_FUNCTION void set_me2(const int& evt, const double& val) const
+  {
+    me2(evt) = val;
+  }
+
   KOKKOS_INLINE_FUNCTION void record_overweight(const double abs_rel_w) const
   {
     n_overweight() = n_overweight() + 1;
