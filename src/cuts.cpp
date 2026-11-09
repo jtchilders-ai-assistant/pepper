@@ -18,7 +18,7 @@
 
 Cuts::Cuts(const Cuts_settings& data)
     : d_data {Kokkos::ViewAllocateWithoutInitializing("cuts_data")},
-      h_data {Kokkos::create_mirror_view(d_data)}
+      h_data {Kokkos::create_mirror_view(Kokkos::HostSpace(), d_data)}
 {
   h_data() = data;
   Kokkos::deep_copy(d_data, h_data);
