@@ -23,14 +23,17 @@ KOKKOS_INLINE_FUNCTION void update_me2_kernel(const event_data& evt, int i,
                                             bool cached_summing,
                                             double prefactor)
 {
-  if (evt.w(i) == 0.0)
+  using Real = typename event_data::Real;
+
+  if (evt.none_live(i))
     return;
 
+  Real me2_sum {evt.me2(i)};
   int coulor_counter {0};
   for (int i1 {0}; i1 < n_perm; ++i1) {
     for (int i2 {i1}; i2 < n_perm; ++i2) {
       const double& c {colour_factors[coulor_counter]};
-      double me2 {0.0};
+      Real me2 {0.0};
       if (i1 == i2) {
         me2 += evt.me_real(i, i1) * evt.me_real(i, i1) * c;
         me2 += evt.me_imag(i, i1) * evt.me_imag(i, i1) * c;
@@ -51,10 +54,11 @@ KOKKOS_INLINE_FUNCTION void update_me2_kernel(const event_data& evt, int i,
               2.0 * evt.alt_me_imag(i, i1) * evt.alt_me_imag(i, i2) * c;
         }
       }
-      evt.me2(i) += prefactor * me2;
+      me2_sum += prefactor * me2;
       coulor_counter++;
     }
   }
+  evt.set_me2(i, me2_sum);
 }
 
 template<typename event_data>
@@ -95,7 +99,7 @@ KOKKOS_INLINE_FUNCTION void select_leading_colour_configuration_kernel(
     }
   }
   assert(active_perm >= 0);
-  
+
   evt.active_lc_conf_idx(i) = active_perm;
 }
 

@@ -390,12 +390,16 @@ void configure_weight_and_me2_storage(T& data)
   const decltype(data.w) padded_w {"w", std::size_t(data.n_event_rows)};
   data.w = Kokkos::subview(padded_w, Kokkos::make_pair(0, data.batch_size));
   Kokkos::deep_copy(data.w, 1.0);
+  // The colour sum loads and stores me2 for the whole last SIMD group.
+  const decltype(data.me2) padded_me2 {"me2", std::size_t(data.n_event_rows)};
+  data.me2 = Kokkos::subview(padded_me2, Kokkos::make_pair(0, data.batch_size));
+  Kokkos::deep_copy(data.me2, -1.0);
 #else
   resize_and_init_1d(data.w,data.batch_size,1.0);
+  resize_and_init_1d(data.me2,data.batch_size,-1.0);
 #endif
   resize_and_init_1d(data.ps_w,data.batch_size,1.0);
   resize_and_init_1d(data.jacobian_psi,data.batch_size,1.0);
-  resize_and_init_1d(data.me2,data.batch_size,-1.0);
   resize_and_init_1d(data.alpha_s,data.batch_size,-1.0);
 }
 

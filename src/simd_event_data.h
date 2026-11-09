@@ -321,6 +321,23 @@ public:
 
   // --------------------------------------------------------- matrix elements
 
+  KOKKOS_FORCEINLINE_FUNCTION Simd me_real(int g, int perm) const
+  {
+    return load(d.me_real, g, perm);
+  }
+  KOKKOS_FORCEINLINE_FUNCTION Simd me_imag(int g, int perm) const
+  {
+    return load(d.me_imag, g, perm);
+  }
+
+  KOKKOS_FORCEINLINE_FUNCTION Simd me2(int g) const { return load(d.me2, g); }
+  // Masked like add_me.
+  KOKKOS_FORCEINLINE_FUNCTION void set_me2(int g, const Simd& v) const
+  {
+    const Simd old {load(d.me2, g)};
+    store(d.me2, g, Kokkos::Experimental::condition(w(g) != 0.0, v, old));
+  }
+
   // Adds delta to the matrix element of the live lanes (w != 0) only.
   // Mask cut-away lanes to keep their ME values unchanged.
   KOKKOS_FORCEINLINE_FUNCTION void add_me(int g, int perm,
@@ -430,6 +447,18 @@ private:
     }
     else {
       return load_unaligned<Simd>(&v(g, col));
+    }
+  }
+
+  template <typename V>
+  KOKKOS_FORCEINLINE_FUNCTION static void store(const V& v, int g,
+                                                const Simd& x)
+  {
+    if constexpr (W == 1) {
+      v(g) = x[0];
+    }
+    else {
+      store_unaligned(x, &v(g));
     }
   }
 

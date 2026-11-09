@@ -7,6 +7,7 @@
 
 #include "tests.h"
 
+#include "src/colour_summer_kernel.h"
 #include "src/event_handle.h"
 #include "src/recursion_kernel.h"
 #include "src/simd_event_data.h"
@@ -48,6 +49,9 @@ template void update_matrix_element_kernel<Simd_view>(const Simd_view&, int,
                                                       const sm_properties&);
 template void update_matrix_element_with_cached_summing_kernel<Simd_view>(
     const Simd_view&, int, int, double, int, Ptcl_num, const sm_properties&);
+template void update_me2_kernel<Simd_view>(const Simd_view&, int, int,
+                                           const Kokkos::View<double*>&, bool,
+                                           double);
 
 namespace {
 
@@ -55,8 +59,9 @@ constexpr int kW {int(Pepper_simd::W)};
 
 // Five particles with summed helicities, and a batch with a partial last
 // group. Currents and momenta are random, the same for the same seed. The
-// energies exceed the 3-momenta, such that p^2>0.
-Host_data make_event_data(Helicity h, int hel_conf_idx)
+// energies exceed the 3-momenta, such that p^2>0. A non-negative dead_event is
+// cut away (w = 0).
+Host_data make_event_data(Helicity h, int hel_conf_idx, int dead_event)
 {
   Host_data data;
   data.batch_size = 3 * kW + 1;
@@ -99,7 +104,10 @@ Host_data make_event_data(Helicity h, int hel_conf_idx)
       data.me_real(evt, col) = unit(rng);
       data.me_imag(evt, col) = unit(rng);
     }
+    data.me2(evt) = unit(rng);
   }
+  if (dead_event >= 0)
+    data.w(dead_event) = 0.0;
   return data;
 }
 
@@ -108,13 +116,14 @@ doctest::Approx approx(double x) { return doctest::Approx(x).epsilon(1e-12); }
 // Runs the kernel (a generic lambda taking the event data and the event index)
 // on both paths, for both helicities of the internal currents, and checks that
 // all currents, momenta and matrix elements of the full groups agree.
-template <typename Kernel> void check_lanes(const Kernel& kernel)
+template <typename Kernel>
+void check_lanes(const Kernel& kernel, int dead_event = -1)
 {
   for (const Helicity h : {Helicity::plus, Helicity::minus}) {
     for (const int conf : {0b00000, 0b10111}) {
       DOCTEST_INFO("helicity ", int(h), ", configuration ", conf);
-      const Host_data ref {make_event_data(h, conf)};
-      const Host_data vec {make_event_data(h, conf)};
+      const Host_data ref {make_event_data(h, conf, dead_event)};
+      const Host_data vec {make_event_data(h, conf, dead_event)};
       const int n_full {ref.batch_size / kW * kW};
       for (int evt {0}; evt < n_full; ++evt)
         kernel(ref, evt);
@@ -145,6 +154,7 @@ template <typename Kernel> void check_lanes(const Kernel& kernel)
           DOCTEST_CHECK(vec.me_real(evt, col) == approx(ref.me_real(evt, col)));
           DOCTEST_CHECK(vec.me_imag(evt, col) == approx(ref.me_imag(evt, col)));
         }
+        DOCTEST_CHECK(vec.me2(evt) == approx(ref.me2(evt)));
       }
     }
   }
@@ -235,5 +245,26 @@ DOCTEST_TEST_CASE("SIMD matrix-element kernels match the scalar path")
       update_matrix_element_with_cached_summing_kernel(evt, i, 1, -1.0, 2, pb,
                                                        smprops);
     });
+  }
+}
+
+DOCTEST_TEST_CASE("SIMD colour sum matches the scalar path")
+{
+  // The colour matrix of the two permutations, upper triangle by rows.
+  Kokkos::View<double*> colour_factors {"colour_factors", 3};
+  colour_factors(0) = 16.0 / 3.0;
+  colour_factors(1) = -2.0 / 3.0;
+  colour_factors(2) = 16.0 / 3.0;
+  for (const bool cached_summing : {false, true}) {
+    DOCTEST_INFO("cached summing ", cached_summing);
+    // Event 1 is cut away, which leaves its SIMD group partially live.
+    for (const int dead_event : {-1, 1}) {
+      DOCTEST_INFO("dead event ", dead_event);
+      check_lanes(
+          [&](const auto& evt, int i) {
+            update_me2_kernel(evt, i, 2, colour_factors, cached_summing, 0.5);
+          },
+          dead_event);
+    }
   }
 }
