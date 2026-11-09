@@ -44,6 +44,18 @@ namespace Kokkos{
 
 using C = Complex::complex<double>;
 
+// Unfused fmadd drop-in for non-SIMD builds. SIMD builds use the FMA
+// instructions of the CPU (see simd_complex.h); C keeps the regular
+// x * y + z.
+KOKKOS_INLINE_FUNCTION C fmadd(const C& x, const C& y, const C& z)
+{
+  return x * y + z;
+}
+KOKKOS_INLINE_FUNCTION C fmadd(const C& x, double y, const C& z)
+{
+  return x * y + z;
+}
+
 struct MC_result;
 
 struct Value_with_error {

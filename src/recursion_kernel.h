@@ -20,6 +20,15 @@
 #include "recursion.h"
 #include "sm.h"
 
+// Do not inline large kernels into the dispatch loop on the CPU. There they
+// make the loop spill registers for every vertex type, so such a kernel is
+// better kept as a separate function.
+#if defined(__GNUC__) && !defined(__CUDACC__) && !defined(__HIPCC__)
+#define PEPPER_HOST_NOINLINE __attribute__((noinline))
+#else
+#define PEPPER_HOST_NOINLINE
+#endif
+
 template <typename Permutations_t, typename event_data>
 KOKKOS_INLINE_FUNCTION void
 prepare_momenta_kernel(const event_data& evt, int i, int perm_idx,
@@ -168,9 +177,10 @@ KOKKOS_INLINE_FUNCTION void reset_internal_particles_kernel(const event_data& ev
 }
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_ggg_vertex_kernel(const event_data& evt, int i, int i1,
+PEPPER_HOST_NOINLINE KOKKOS_INLINE_FUNCTION void evaluate_ggg_vertex_kernel(const event_data& evt, int i, int i1,
                                        int i2, int i3)
 {
+  using Cplx = typename event_data::Cplx;
   using Vec = typename event_data::Vec;
   using CVec = typename event_data::CVec;
   CVec ja {evt.internal_c(i, i1)};
@@ -181,13 +191,15 @@ KOKKOS_INLINE_FUNCTION void evaluate_ggg_vertex_kernel(const event_data& evt, in
   constexpr auto _GLUON = GLUON;
   Vec pab {pa + pb};
   // For the minus sign from outgoing momenta, see (A.1a) in arXiv:1507.00332v3.
-  CVec jc =
-      (ja * (pb + pab)) * jb + (ja * jb) * (pa - pb) - (jb * (pa + pab)) * ja;
-
-  evt.internal_c0(i, i3, evt.internal_c0(i, i3) - jc[0]);
-  evt.internal_c1(i, i3, evt.internal_c1(i, i3) - jc[1]);
-  evt.internal_c2(i, i3, evt.internal_c2(i, i3) - jc[2]);
-  evt.internal_c3(i, i3, evt.internal_c3(i, i3) - jc[3]);
+  // Subtracts jc = x jb + y (pa - pb) - z ja from the outgoing current.
+  const Cplx x {ja * (pb + pab)};
+  const Cplx y {ja * jb};
+  const Cplx z {jb * (pa + pab)};
+  const Vec d {pa - pb};
+  CVec c {evt.internal_c(i, i3)};
+  for (int k {0}; k < 4; ++k)
+    c[k] = fmadd(z, ja[k], fmadd(-y, d[k], fmadd(-x, jb[k], c[k])));
+  evt.set_internal_c(i, i3, c);
 
   const int block {i / HELICITY_BLOCK_SIZE};
   evt.internal_helicity(block, i3, Helicity::unset);
@@ -219,30 +231,28 @@ evaluate_fvf_vertex_kernel(const event_data& evt, int i, int i1, int i2, int i3,
   if (p > 0) {
     // ubar-j vertex
     if (h == Helicity::plus) {
-      upper = s0 * j_minus - s1 * j_perp;
-      lower = -s0 * j_perp_star + s1 * j_plus;
+      upper = fmadd(s0, j_minus, -(s1 * j_perp));
+      lower = fmadd(-s0, j_perp_star, s1 * j_plus);
     }
     else {
-      upper = s0 * j_plus + s1 * j_perp;
-      lower = s0 * j_perp_star + s1 * j_minus;
+      upper = fmadd(s0, j_plus, s1 * j_perp);
+      lower = fmadd(s0, j_perp_star, s1 * j_minus);
     }
   }
   else {
     // j-v vertex
     if (h == Helicity::plus) {
-      upper = s0 * j_plus + s1 * j_perp_star;
-      lower = s0 * j_perp + s1 * j_minus;
+      upper = fmadd(s0, j_plus, s1 * j_perp_star);
+      lower = fmadd(s0, j_perp, s1 * j_minus);
     }
     else {
-      upper = s0 * j_minus - s1 * j_perp_star;
-      lower = -s0 * j_perp + s1 * j_plus;
+      upper = fmadd(s0, j_minus, -(s1 * j_perp_star));
+      lower = fmadd(-s0, j_perp, s1 * j_plus);
     }
   }
 
-  upper *= coupling;
-  lower *= coupling;
-  evt.internal_c0(i, i3, evt.internal_c0(i, i3) + upper);
-  evt.internal_c1(i, i3, evt.internal_c1(i, i3) + lower);
+  evt.internal_c0(i, i3, fmadd(upper, coupling, evt.internal_c0(i, i3)));
+  evt.internal_c1(i, i3, fmadd(lower, coupling, evt.internal_c1(i, i3)));
 
   evt.internal_helicity(block, i3, h);
   evt.internal_ptcl(block, i3, p);
@@ -273,29 +283,27 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_qgq_vertex_kernel(const event_data
   if (p > 0) {
     // ubar-j vertex
     if (h == Helicity::plus) {
-      upper = s0 * j_minus - s1 * j_perp;
-      lower = -s0 * j_perp_star + s1 * j_plus;
+      upper = fmadd(s0, j_minus, -(s1 * j_perp));
+      lower = fmadd(-s0, j_perp_star, s1 * j_plus);
     }
     else {
-      upper = s0 * j_plus + s1 * j_perp;
-      lower = s0 * j_perp_star + s1 * j_minus;
+      upper = fmadd(s0, j_plus, s1 * j_perp);
+      lower = fmadd(s0, j_perp_star, s1 * j_minus);
     }
   }
   else {
     // j-v vertex
     if (h == Helicity::plus) {
-      upper = s0 * j_plus + s1 * j_perp_star;
-      lower = s0 * j_perp + s1 * j_minus;
+      upper = fmadd(s0, j_plus, s1 * j_perp_star);
+      lower = fmadd(s0, j_perp, s1 * j_minus);
     }
     else {
-      upper = s0 * j_minus - s1 * j_perp_star;
-      lower = -s0 * j_perp + s1 * j_plus;
+      upper = fmadd(s0, j_minus, -(s1 * j_perp_star));
+      lower = fmadd(-s0, j_perp, s1 * j_plus);
     }
   }
-  upper *= coupling;
-  lower *= coupling;
-  evt.internal_c0( i, i3, evt.internal_c0( i, i3) + upper);
-  evt.internal_c1( i, i3, evt.internal_c1( i, i3) + lower);
+  evt.internal_c0(i, i3, fmadd(upper, coupling, evt.internal_c0(i, i3)));
+  evt.internal_c1(i, i3, fmadd(lower, coupling, evt.internal_c1(i, i3)));
   evt.internal_helicity( block, i3, evt.internal_helicity(block, i1));
   evt.internal_ptcl( block, i3, p);
 }
@@ -317,26 +325,25 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_fvf_vertex_kernel(
   const Cplx j_perp_star {j[1] - C(0,1) * j[2]};
   CVec s_new;
   if (p > 0) {
-    s_new[0] = s[2] * j_plus + s[3] * j_perp;
-    s_new[1] = s[2] * j_perp_star + s[3] * j_minus;
-    s_new[2] = s[0] * j_minus - s[1] * j_perp;
-    s_new[3] = -s[0] * j_perp_star + s[1] * j_plus;
+    s_new[0] = fmadd(s[2], j_plus, s[3] * j_perp);
+    s_new[1] = fmadd(s[2], j_perp_star, s[3] * j_minus);
+    s_new[2] = fmadd(s[0], j_minus, -(s[1] * j_perp));
+    s_new[3] = fmadd(-s[0], j_perp_star, s[1] * j_plus);
   }
   else {
-    s_new[0] = s[2] * j_minus - s[3] * j_perp_star;
-    s_new[1] = -s[2] * j_perp + s[3] * j_plus;
-    s_new[2] = s[0] * j_plus + s[1] * j_perp_star;
-    s_new[3] = s[0] * j_perp + s[1] * j_minus;
+    s_new[0] = fmadd(s[2], j_minus, -(s[3] * j_perp_star));
+    s_new[1] = fmadd(-s[2], j_perp, s[3] * j_plus);
+    s_new[2] = fmadd(s[0], j_plus, s[1] * j_perp_star);
+    s_new[3] = fmadd(s[0], j_perp, s[1] * j_minus);
   }
-  s_new[0] *= coupling_minus;
-  s_new[1] *= coupling_minus;
-  s_new[2] *= coupling_plus;
-  s_new[3] *= coupling_plus;
-
-  evt.internal_c0(i, i3, evt.internal_c0(i, i3) + s_new[0]);
-  evt.internal_c1(i, i3, evt.internal_c1(i, i3) + s_new[1]);
-  evt.internal_c2(i, i3, evt.internal_c2(i, i3) + s_new[2]);
-  evt.internal_c3(i, i3, evt.internal_c3(i, i3) + s_new[3]);
+  evt.internal_c0(i, i3,
+                  fmadd(s_new[0], coupling_minus, evt.internal_c0(i, i3)));
+  evt.internal_c1(i, i3,
+                  fmadd(s_new[1], coupling_minus, evt.internal_c1(i, i3)));
+  evt.internal_c2(i, i3,
+                  fmadd(s_new[2], coupling_plus, evt.internal_c2(i, i3)));
+  evt.internal_c3(i, i3,
+                  fmadd(s_new[3], coupling_plus, evt.internal_c3(i, i3)));
 
   const int block {i / HELICITY_BLOCK_SIZE};
   evt.internal_helicity(block, i3, Helicity::unset);
@@ -362,22 +369,21 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_qgq_vertex_kernel(const event_data&
   const Cplx j_perp_star {j[1] - C(0,1) * j[2]};
   CVec s_new;
   if (p > 0) {
-    s_new[0] = s[2] * j_plus + s[3] * j_perp;
-    s_new[1] = s[2] * j_perp_star + s[3] * j_minus;
-    s_new[2] = s[0] * j_minus - s[1] * j_perp;
-    s_new[3] = -s[0] * j_perp_star + s[1] * j_plus;
+    s_new[0] = fmadd(s[2], j_plus, s[3] * j_perp);
+    s_new[1] = fmadd(s[2], j_perp_star, s[3] * j_minus);
+    s_new[2] = fmadd(s[0], j_minus, -(s[1] * j_perp));
+    s_new[3] = fmadd(-s[0], j_perp_star, s[1] * j_plus);
   }
   else {
-    s_new[0] = s[2] * j_minus - s[3] * j_perp_star;
-    s_new[1] = -s[2] * j_perp + s[3] * j_plus;
-    s_new[2] = s[0] * j_plus + s[1] * j_perp_star;
-    s_new[3] = s[0] * j_perp + s[1] * j_minus;
+    s_new[0] = fmadd(s[2], j_minus, -(s[3] * j_perp_star));
+    s_new[1] = fmadd(-s[2], j_perp, s[3] * j_plus);
+    s_new[2] = fmadd(s[0], j_plus, s[1] * j_perp_star);
+    s_new[3] = fmadd(s[0], j_perp, s[1] * j_minus);
   }
-  s_new *= coupling;
-  evt.internal_c0(i, i3, evt.internal_c0(i, i3) + s_new[0]);
-  evt.internal_c1(i, i3, evt.internal_c1(i, i3) + s_new[1]);
-  evt.internal_c2(i, i3, evt.internal_c2(i, i3) + s_new[2]);
-  evt.internal_c3(i, i3, evt.internal_c3(i, i3) + s_new[3]);
+  evt.internal_c0(i, i3, fmadd(s_new[0], coupling, evt.internal_c0(i, i3)));
+  evt.internal_c1(i, i3, fmadd(s_new[1], coupling, evt.internal_c1(i, i3)));
+  evt.internal_c2(i, i3, fmadd(s_new[2], coupling, evt.internal_c2(i, i3)));
+  evt.internal_c3(i, i3, fmadd(s_new[3], coupling, evt.internal_c3(i, i3)));
 
   const int block {i / HELICITY_BLOCK_SIZE};
   evt.internal_helicity(block, i3, Helicity::unset);
@@ -420,12 +426,10 @@ KOKKOS_INLINE_FUNCTION void evaluate_ffv_vertex_kernel(const event_data& evt,
     j[3] = u1v1 - u0v0;
   }
 
-  j *= coupling;
-
-  evt.internal_c0(i, i3, evt.internal_c0(i, i3) + j[0]);
-  evt.internal_c1(i, i3, evt.internal_c1(i, i3) + j[1]);
-  evt.internal_c2(i, i3, evt.internal_c2(i, i3) + j[2]);
-  evt.internal_c3(i, i3, evt.internal_c3(i, i3) + j[3]);
+  evt.internal_c0(i, i3, fmadd(j[0], coupling, evt.internal_c0(i, i3)));
+  evt.internal_c1(i, i3, fmadd(j[1], coupling, evt.internal_c1(i, i3)));
+  evt.internal_c2(i, i3, fmadd(j[2], coupling, evt.internal_c2(i, i3)));
+  evt.internal_c3(i, i3, fmadd(j[3], coupling, evt.internal_c3(i, i3)));
 
   evt.internal_helicity(block, i3, Helicity::unset);
 }
@@ -514,22 +518,24 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_ffv_vertex_kernel(const event_data&
 }
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_gggg_vertex_kernel(const event_data& evt, int i, int i1,
+PEPPER_HOST_NOINLINE KOKKOS_INLINE_FUNCTION void evaluate_gggg_vertex_kernel(const event_data& evt, int i, int i1,
                                         int i2, int i3, int i4)
 {
+  using Cplx = typename event_data::Cplx;
   using CVec = typename event_data::CVec;
   CVec ja {evt.internal_c(i, i1)};
   CVec jb {evt.internal_c(i, i2)};
   CVec jc {evt.internal_c(i, i3)};
 
-  CVec j {2.0 * (ja * jc) * jb - (ja * jb) * jc - (jc * jb) * ja};
-
+  // Adds j = 2 (ja jc) jb - (ja jb) jc - (jc jb) ja to the outgoing current.
   // NOTE: No additional coupling factor present.
-
-  evt.internal_c0(i, i4, evt.internal_c0(i, i4) + j[0]);
-  evt.internal_c1(i, i4, evt.internal_c1(i, i4) + j[1]);
-  evt.internal_c2(i, i4, evt.internal_c2(i, i4) + j[2]);
-  evt.internal_c3(i, i4, evt.internal_c3(i, i4) + j[3]);
+  const Cplx x {2.0 * (ja * jc)};
+  const Cplx y {ja * jb};
+  const Cplx z {jc * jb};
+  CVec c {evt.internal_c(i, i4)};
+  for (int k {0}; k < 4; ++k)
+    c[k] = fmadd(-z, ja[k], fmadd(-y, jc[k], fmadd(x, jb[k], c[k])));
+  evt.set_internal_c(i, i4, c);
 
   constexpr auto _GLUON = GLUON;
   const int block {i / HELICITY_BLOCK_SIZE};
@@ -603,23 +609,23 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_quark_propagator_kernel(const even
   if (p > 0) {
     // ubar * pslash
     if (h == Helicity::plus) {
-      upper = s0 * p_plus + s1 * p_perp;
-      lower = s0 * p_perp_star + s1 * p_minus;
+      upper = fmadd(s0, p_plus, s1 * p_perp);
+      lower = fmadd(s0, p_perp_star, s1 * p_minus);
     }
     else {
-      upper = s0 * p_minus - s1 * p_perp;
-      lower = -s0 * p_perp_star + s1 * p_plus;
+      upper = fmadd(s0, p_minus, -(s1 * p_perp));
+      lower = fmadd(-s0, p_perp_star, s1 * p_plus);
     }
   }
   else {
     // (-pslash) * v
     if (h == Helicity::plus) {
-      upper = -s0 * p_minus + s1 * p_perp_star;
-      lower = s0 * p_perp - s1 * p_plus;
+      upper = fmadd(-s0, p_minus, s1 * p_perp_star);
+      lower = fmadd(s0, p_perp, -(s1 * p_plus));
     }
     else {
-      upper = -s0 * p_plus - s1 * p_perp_star;
-      lower = -s0 * p_perp - s1 * p_minus;
+      upper = fmadd(-s0, p_plus, -(s1 * p_perp_star));
+      lower = fmadd(-s0, p_perp, -(s1 * p_minus));
     }
   }
   evt.internal_c0(i, i1,prefac * upper);
@@ -650,18 +656,20 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_quark_propagator_kernel(const event
   CVec s {evt.internal_c(i, i1)};
   CVec j;
   if (p > 0) {
-    j[0] = s[2] * p_plus + s[3] * p_perp;
-    j[1] = s[2] * p_perp_star + s[3] * p_minus;
-    j[2] = s[0] * p_minus - s[1] * p_perp;
-    j[3] = -s[0] * p_perp_star + s[1] * p_plus;
+    j[0] = fmadd(s[2], p_plus, s[3] * p_perp);
+    j[1] = fmadd(s[2], p_perp_star, s[3] * p_minus);
+    j[2] = fmadd(s[0], p_minus, -(s[1] * p_perp));
+    j[3] = fmadd(-s[0], p_perp_star, s[1] * p_plus);
   }
   else {
-    j[0] = -s[2] * p_minus + s[3] * p_perp_star;
-    j[1] = s[2] * p_perp - s[3] * p_plus;
-    j[2] = -s[0] * p_plus - s[1] * p_perp_star;
-    j[3] = -s[0] * p_perp - s[1] * p_minus;
+    j[0] = fmadd(-s[2], p_minus, s[3] * p_perp_star);
+    j[1] = fmadd(s[2], p_perp, -(s[3] * p_plus));
+    j[2] = fmadd(-s[0], p_plus, -(s[1] * p_perp_star));
+    j[3] = fmadd(-s[0], p_perp, -(s[1] * p_minus));
   }
-  evt.set_internal_c(i, i1, (j + complex_mass * s) * prefac);
+  for (int k {0}; k < 4; ++k)
+    j[k] = fmadd(s[k], complex_mass, j[k]);
+  evt.set_internal_c(i, i1, j * prefac);
 }
 
 template<typename event_data>
@@ -693,10 +701,11 @@ KOKKOS_INLINE_FUNCTION void update_matrix_element_kernel(const event_data& evt, 
   if (pb != GLUON) {
     if (smprops.mass(pb) == 0.0) {
       if (final_h != last_h)
-        me = ja[0] * jb[0] + ja[1] * jb[1];
+        me = fmadd(ja[0], jb[0], ja[1] * jb[1]);
     }
     else {
-      me = ja[0] * jb[0] + ja[1] * jb[1] + ja[2] * jb[2] + ja[3] * jb[3];
+      me = fmadd(ja[3], jb[3],
+                 fmadd(ja[2], jb[2], fmadd(ja[0], jb[0], ja[1] * jb[1])));
     }
   }
   else {
@@ -728,17 +737,19 @@ KOKKOS_INLINE_FUNCTION void update_matrix_element_with_cached_summing_kernel(
   if (pb != GLUON) {
     if (smprops.mass(pb) == 0.0) {
       if (Helicity::minus != last_h) {
-        me_minus = ja[0] * jb_minus[0] + ja[1] * jb_minus[1];
+        me_minus = fmadd(ja[0], jb_minus[0], ja[1] * jb_minus[1]);
       }
       else {
-        me_plus = ja[0] * jb_plus[0] + ja[1] * jb_plus[1];
+        me_plus = fmadd(ja[0], jb_plus[0], ja[1] * jb_plus[1]);
       }
     }
     else {
-      me_plus = ja[0] * jb_plus[0] + ja[1] * jb_plus[1] +
-                ja[2] * jb_plus[2] + ja[3] * jb_plus[3];
-      me_minus = ja[0] * jb_minus[0] + ja[1] * jb_minus[1] +
-                 ja[2] * jb_minus[2] + ja[3] * jb_minus[3];
+      me_plus = fmadd(ja[3], jb_plus[3],
+                      fmadd(ja[2], jb_plus[2],
+                            fmadd(ja[0], jb_plus[0], ja[1] * jb_plus[1])));
+      me_minus = fmadd(ja[3], jb_minus[3],
+                       fmadd(ja[2], jb_minus[2],
+                             fmadd(ja[0], jb_minus[0], ja[1] * jb_minus[1])));
     }
   }
   else {
