@@ -102,20 +102,29 @@ struct CVec4 : std::array<C, 4> {
   {
     return lhs -= rhs;
   }
+  // Minkowski products. On GPUs each product is fused into the sum, as for the
+  // SIMD types (see simd_vec4.h).
   KOKKOS_INLINE_FUNCTION friend C operator*(const CVec4& lhs, const CVec4& rhs)
   {
-    return lhs[0] * rhs[0] - lhs[1] * rhs[1] - lhs[2] * rhs[2] -
-           lhs[3] * rhs[3];
+    KOKKOS_IF_ON_DEVICE((C sum {lhs[0] * rhs[0]};
+                         for (int k {1}; k < 4; ++k)
+                           sum = fmadd(-lhs[k], rhs[k], sum);
+                         return sum;))
+    KOKKOS_IF_ON_HOST((return lhs[0] * rhs[0] - lhs[1] * rhs[1] -
+                              lhs[2] * rhs[2] - lhs[3] * rhs[3];))
   };
   KOKKOS_INLINE_FUNCTION friend C operator*(const CVec4& lhs, const Vec4& rhs)
   {
-    return lhs[0] * rhs[0] - lhs[1] * rhs[1] - lhs[2] * rhs[2] -
-           lhs[3] * rhs[3];
+    KOKKOS_IF_ON_DEVICE((C sum {lhs[0] * rhs[0]};
+                         for (int k {1}; k < 4; ++k)
+                           sum = fmadd(-lhs[k], rhs[k], sum);
+                         return sum;))
+    KOKKOS_IF_ON_HOST((return lhs[0] * rhs[0] - lhs[1] * rhs[1] -
+                              lhs[2] * rhs[2] - lhs[3] * rhs[3];))
   };
   KOKKOS_INLINE_FUNCTION friend C operator*(const Vec4& lhs, const CVec4& rhs)
   {
-    return lhs[0] * rhs[0] - lhs[1] * rhs[1] - lhs[2] * rhs[2] -
-           lhs[3] * rhs[3];
+    return rhs * lhs;
   };
 
   friend std::ostream& operator<<(std::ostream& o, const CVec4& v)
