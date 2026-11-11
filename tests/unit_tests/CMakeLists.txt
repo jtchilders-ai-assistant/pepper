@@ -20,6 +20,7 @@ set(PEPPER_TEST_SOURCES
   current_component.cpp
   event_cache_size.cpp
   event_generation.cpp
+  event_table_placement.cpp
   math.cpp
   permutations.cpp
   matrix_elements.cpp
