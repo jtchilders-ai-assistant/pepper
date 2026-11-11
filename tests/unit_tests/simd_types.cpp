@@ -13,6 +13,7 @@
 #include "src/vec4.h"
 #ifdef PEPPER_SIMD_ENABLED
 #include "src/event_handle.h"
+#include "src/event_table_placement.h"
 #include "src/simd_event_data.h"
 #endif
 
@@ -20,10 +21,12 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <limits>
 #include <tuple>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 // The scalar instantiations Basic_complex<double>, Basic_vec4<double> and
 // Basic_cvec4<double> are checked against C, Vec4 and CVec4.
@@ -811,18 +814,43 @@ DOCTEST_TEST_CASE("Simd_event_data group geometry")
   DOCTEST_CHECK(Pepper_simd::n_groups(32) == 32 / int(kW));
 }
 
-DOCTEST_TEST_CASE("Event tables are padded for the last SIMD group")
+DOCTEST_TEST_CASE("Event tables follow the placement plan")
 {
   const Host_data data {make_event_data()};
-  const std::size_t n_rows {std::size_t(data.n_event_rows)};
+  std::vector<int> n_columns(4, int(data.e.extent(1)));
+  n_columns.insert(n_columns.end(), 8, int(data._c0.re().extent(1)));
+  const L1_data_cache cache {host_l1_data_cache()};
+  const Event_table_placement plan {
+      plan_event_table_placement(data.batch_size, n_columns, cache)};
+
+  const std::size_t n_rows {std::size_t(plan.n_rows)};
+  DOCTEST_CHECK(data.n_event_rows == plan.n_rows);
   DOCTEST_CHECK(data.n_event_rows % int(kW) == 0);
   DOCTEST_CHECK(data.n_event_rows >= Pepper_simd::n_groups(data.batch_size) *
                                          int(kW));
   DOCTEST_CHECK(data.e.extent(0) == n_rows);
-  DOCTEST_CHECK(data.pz.extent(0) == n_rows);
   DOCTEST_CHECK(data._c3.im().extent(0) == n_rows);
   DOCTEST_CHECK(data.me_imag.extent(0) == n_rows);
   DOCTEST_CHECK(data.w.extent(0) == std::size_t(data.batch_size));
+
+  // Each table starts in the L1 set the plan gives it, and lies inside the
+  // owning allocation.
+  const double* const tables[] {
+      data.e.data(),        data.px.data(),       data.py.data(),
+      data.pz.data(),       data._c0.re().data(), data._c0.im().data(),
+      data._c1.re().data(), data._c1.im().data(), data._c2.re().data(),
+      data._c2.im().data(), data._c3.re().data(), data._c3.im().data()};
+  const double* const begin {data.placed_tables.data()};
+  const double* const end {begin + data.placed_tables.extent(0)};
+  for (std::size_t t {0}; t < n_columns.size(); ++t) {
+    DOCTEST_INFO("table ", t);
+    const std::size_t line {std::size_t(cache.line_size)};
+    const auto set {reinterpret_cast<std::uintptr_t>(tables[t]) / line %
+                    cache.n_sets};
+    DOCTEST_CHECK(set == plan.offsets[t] * 8 / line % cache.n_sets);
+    DOCTEST_CHECK(tables[t] >= begin);
+    DOCTEST_CHECK(tables[t] + n_rows * n_columns[t] <= end);
+  }
 
   // The padding rows behind the weights are cut-away events.
   for (int evt {data.batch_size}; evt < data.n_event_rows; ++evt)

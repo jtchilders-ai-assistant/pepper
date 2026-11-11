@@ -215,6 +215,11 @@ public:
   Current_component<MemSpace> _c2;
   Current_component<MemSpace> _c3;
 
+#ifdef PEPPER_SIMD_ENABLED
+  // Memory of the placed momentum and current tables.
+  Kokkos::View<double*,MemSpace> placed_tables;
+#endif
+
   // Particle types and helicities
   Kokkos::View<Ptcl_num*,Pepper_array_layout,MemSpace> ptcl;
   // Compact auxiliary-photon slot per internal current index (-1 if none); see

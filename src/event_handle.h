@@ -21,14 +21,17 @@ PEPPER_SUPPRESS_WARNINGS_POP
 #include "cvec4.h"
 #include "helicity_configurations.h"
 #include "event_data.h"
+#include "event_table_placement.h"
 #include "vec4.h"
 #include "Kokkos_Core.hpp"
 #ifdef PEPPER_SIMD_ENABLED
 #include <Kokkos_SIMD.hpp>
-#include <cstddef>
 #endif
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
+#include <vector>
 
 #define HELICITY_BLOCK_SIZE 32
 
@@ -368,14 +371,52 @@ template <typename T> void configure_helicity_state_counts(T& data)
     data.n_external_helicity_states *= 2;
 }
 
-// On SIMD builds, the tables are padded to a multiple of the SIMD width, so
-// that the last SIMD group can load and store a whole register without
-// running past the end of the tables.
+#ifdef PEPPER_SIMD_ENABLED
+// Allocates the momentum and current tables as one placed block and sets
+// their row count. The Kokkos::resize() calls that follow ask for the same
+// sizes, so they change nothing and the tables stay in the block.
+template <typename T> void place_event_tables(T& data)
+{
+  const int n_momenta {data.n_internal_states + data.n_external_states};
+  const int n_currents {data.n_internal_states +
+                        data.n_external_helicity_states};
+  std::vector<int> n_columns(4, n_momenta);
+  n_columns.insert(n_columns.end(), 8, n_currents);
+  const L1_data_cache cache {host_l1_data_cache()};
+  const Event_table_placement plan {
+      plan_event_table_placement(data.batch_size, n_columns, cache)};
+  // Rows are a multiple of 8, so the last SIMD group stays in bounds.
+  static_assert(8 % int(Pepper_simd::W) == 0);
+  data.n_event_rows = plan.n_rows;
+
+  // Offsets count from a set-period boundary, so allocate one period more.
+  const std::size_t period {std::size_t(cache.line_size) * cache.n_sets /
+                            sizeof(double)};
+  data.placed_tables = decltype(data.placed_tables)("placed_tables",
+                                                    plan.size + period);
+  double* const base {data.placed_tables.data()};
+  const std::size_t misalignment {
+      reinterpret_cast<std::uintptr_t>(base) / sizeof(double) % period};
+  double* const origin {base + (period - misalignment) % period};
+  const auto table = [&](int t) { return origin + plan.offsets[t]; };
+
+  using Momentum_table = decltype(data.e);
+  data.e = Momentum_table(table(0), plan.n_rows, n_momenta);
+  data.px = Momentum_table(table(1), plan.n_rows, n_momenta);
+  data.py = Momentum_table(table(2), plan.n_rows, n_momenta);
+  data.pz = Momentum_table(table(3), plan.n_rows, n_momenta);
+  data._c0.place(table(4), table(5), plan.n_rows, n_currents);
+  data._c1.place(table(6), table(7), plan.n_rows, n_currents);
+  data._c2.place(table(8), table(9), plan.n_rows, n_currents);
+  data._c3.place(table(10), table(11), plan.n_rows, n_currents);
+}
+#endif
+
+// SIMD builds place and pad the tables, see place_event_tables().
 template <typename T> void configure_event_row_count(T& data)
 {
 #ifdef PEPPER_SIMD_ENABLED
-  constexpr int w {int(Pepper_simd::W)};
-  data.n_event_rows = (data.batch_size + w - 1) / w * w;
+  place_event_tables(data);
 #else
   data.n_event_rows = data.batch_size;
 #endif
