@@ -72,17 +72,21 @@ PEPPER_MSVC_SUPPRESS_WARNING_WITH_PUSH(4206)
 // In PEPPER_SIMD_ENABLED builds, dispatch over SIMD groups of W events instead,
 // passing the index of the first event of each group. The kernel must be
 // generic over the event data, and the caller must include simd_event_data.h.
+// Copied untracked to save overhead. Memory safe because EVT owns the views.
 #ifdef PEPPER_SIMD_ENABLED
 #define RUN_KERNEL_SIMD(KERNEL, EVT, ...)                                      \
   {                                                                            \
     const int n_groups {Pepper_simd::n_groups(EVT.h.batch_size)};              \
+    Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy(0, n_groups);    \
+    Kokkos::Impl::SharedAllocationRecord<void, void>::tracking_disable();      \
     const Pepper_simd::Simd_event_data<std::decay_t<decltype(EVT.device)>>     \
         _evt {EVT.device};                                                     \
-    Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy(0, n_groups);    \
-    Kokkos::parallel_for(                                                      \
-        STR(KERNEL), policy, KOKKOS_LAMBDA(const int& g) {                     \
-          KERNEL(_evt, g * int(Pepper_simd::W), ##__VA_ARGS__);                \
-        });                                                                    \
+    const auto _kernel = KOKKOS_LAMBDA(const int& g)                           \
+    {                                                                          \
+      KERNEL(_evt, g * int(Pepper_simd::W), ##__VA_ARGS__);                    \
+    };                                                                         \
+    Kokkos::Impl::SharedAllocationRecord<void, void>::tracking_enable();       \
+    Kokkos::parallel_for(STR(KERNEL), policy, _kernel);                        \
   }
 #else
 #define RUN_KERNEL_SIMD RUN_KERNEL
