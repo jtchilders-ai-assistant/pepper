@@ -27,6 +27,14 @@ struct L1_data_cache {
 // The host's line size (64 bytes if unknown) and the sets within one page.
 L1_data_cache host_l1_data_cache();
 
+// Transparent huge page size in bytes; 0 if unavailable, above 2 MiB or set
+// to never.
+std::size_t host_huge_page_size();
+
+// Advises transparent huge pages for the memory, which must be aligned to a
+// nonzero host_huge_page_size(). Warns once and returns false on failure.
+bool advise_huge_pages(void* address, std::size_t n_bytes);
+
 struct Event_table_placement {
   // Number of rows of each table: at least the number of events, rounded up
   // so that columns start at cache lines and hold whole SIMD groups.

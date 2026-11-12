@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <numeric>
 #include <vector>
 
@@ -90,4 +91,16 @@ DOCTEST_TEST_CASE("The host's L1 data cache is usable for the placement")
   DOCTEST_CHECK(host.line_size % 8 == 0);
   DOCTEST_CHECK(host.n_sets >= 1);
   DOCTEST_CHECK(host.n_sets <= 256);
+}
+
+DOCTEST_TEST_CASE("The host's huge pages can be advised")
+{
+  const std::size_t size {host_huge_page_size()};
+  if (size == 0)
+    return;
+  DOCTEST_CHECK((size & (size - 1)) == 0);
+  std::vector<char> memory(2 * size);
+  const std::uintptr_t start {reinterpret_cast<std::uintptr_t>(memory.data())};
+  DOCTEST_CHECK(advise_huge_pages(
+      reinterpret_cast<void*>((start + size - 1) / size * size), size));
 }

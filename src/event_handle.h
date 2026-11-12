@@ -389,15 +389,27 @@ template <typename T> void place_event_tables(T& data)
   static_assert(8 % int(Pepper_simd::W) == 0);
   data.n_event_rows = plan.n_rows;
 
-  // Offsets count from a set-period boundary, so allocate one period more.
+  // Offsets count from a set-period boundary. Aligning to a huge page and
+  // rounding up to whole ones lets the system back the tables with huge
+  // pages, so a SIMD group needs few TLB entries.
   const std::size_t period {std::size_t(cache.line_size) * cache.n_sets /
                             sizeof(double)};
-  data.placed_tables = decltype(data.placed_tables)("placed_tables",
-                                                    plan.size + period);
+  const std::size_t huge_page {host_huge_page_size() / sizeof(double)};
+  const std::size_t alignment {std::max(period, huge_page)};
+  const std::size_t size {huge_page == 0 ? plan.size
+                                         : (plan.size + huge_page - 1) /
+                                               huge_page * huge_page};
+  // Only pages first touched after the advice get huge pages.
+  data.placed_tables = decltype(data.placed_tables)(
+      Kokkos::view_alloc(Kokkos::WithoutInitializing, "placed_tables"),
+      size + alignment);
   double* const base {data.placed_tables.data()};
   const std::size_t misalignment {
-      reinterpret_cast<std::uintptr_t>(base) / sizeof(double) % period};
-  double* const origin {base + (period - misalignment) % period};
+      reinterpret_cast<std::uintptr_t>(base) / sizeof(double) % alignment};
+  double* const origin {base + (alignment - misalignment) % alignment};
+  if (huge_page != 0)
+    advise_huge_pages(origin, size * sizeof(double));
+  Kokkos::deep_copy(data.placed_tables, 0.0);
   const auto table = [&](int t) { return origin + plan.offsets[t]; };
 
   using Momentum_table = decltype(data.e);

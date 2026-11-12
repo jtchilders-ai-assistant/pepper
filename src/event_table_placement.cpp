@@ -6,9 +6,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "event_table_placement.h"
+#include "print.h"
 
 #include <algorithm>
+#include <cerrno>
+#include <cstring>
+#include <fstream>
 #include <numeric>
+#include <stdexcept>
+#include <string>
+#include <sys/mman.h>
 #include <unistd.h>
 #include <utility>
 #ifdef __APPLE__
@@ -32,6 +39,37 @@ L1_data_cache host_l1_data_cache()
   // Plan for at most 256 sets, as the cost grows with their square.
   const long n_sets {std::clamp(sysconf(_SC_PAGESIZE) / line_size, 1L, 256L)};
   return {int(line_size), int(n_sets)};
+}
+
+std::size_t host_huge_page_size()
+{
+  std::size_t size {0};
+#ifdef MADV_HUGEPAGE
+  // The files are missing without transparent huge pages. In mode never,
+  // the advice has no effect.
+  std::string mode;
+  std::getline(std::ifstream {"/sys/kernel/mm/transparent_hugepage/enabled"},
+               mode);
+  if (mode.find("[never]") == std::string::npos)
+    std::ifstream {"/sys/kernel/mm/transparent_hugepage/hpage_pmd_size"} >>
+        size;
+#endif
+  // Larger ones (512 MiB on arm64 with 64 KiB pages) would waste memory.
+  return size <= (std::size_t {2} << 20) ? size : 0;
+}
+
+bool advise_huge_pages([[maybe_unused]] void* address,
+                       [[maybe_unused]] std::size_t n_bytes)
+{
+#ifdef MADV_HUGEPAGE
+  if (madvise(address, n_bytes, MADV_HUGEPAGE) == 0)
+    return true;
+  WARN_ONCE("Event tables are not backed by huge pages: madvise failed (",
+            std::strerror(errno), ").");
+  return false;
+#else
+  throw std::logic_error("advise_huge_pages: no transparent huge pages");
+#endif
 }
 
 int max_lines_per_set(int n_rows, const std::vector<int>& n_columns,
