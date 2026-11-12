@@ -10,6 +10,10 @@
 # clang-17. Otherwise the injected system header search path was used before
 # the header search paths for clang-17, such that the wrong C headers were
 # found eventually.
+# Kokkos 5 no longer defines the Kokkos::LIBDL target.
+if(NOT TARGET Kokkos::LIBDL)
+  return()
+endif()
 get_property(libdl_dirs TARGET Kokkos::LIBDL PROPERTY INTERFACE_INCLUDE_DIRECTORIES)
 foreach(dir ${libdl_dirs})
   if(dir MATCHES "/Library/Developer/CommandLineTools/SDKs/.*.sdk/usr/include")
