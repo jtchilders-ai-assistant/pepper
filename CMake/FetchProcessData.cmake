@@ -18,6 +18,8 @@ if (PEPPER_DATA_FETCHING_ENABLED)
     process_data
     URL https://zenodo.org/records/22261351/files/pepper_data.tar.gz?download=1
     URL_HASH MD5=fb05b5bf219e0c717c0349d36b93389b
+    DOWNLOAD_DIR "${CMAKE_SOURCE_DIR}/external/downloads"
+    DOWNLOAD_NAME pepper_data-2.2.1.tar.gz
     SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/process_data-2.2.1"
     )
   FetchContent_MakeAvailable(process_data)

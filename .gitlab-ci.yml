@@ -252,8 +252,8 @@ build-cuda:
     - apt-get update
     - apt-get -y install wget git ccache python3 libhdf5-dev python3-h5py
     # Make a modern CMake available
-    - wget https://github.com/Kitware/CMake/releases/download/v3.23.5/cmake-3.23.5-linux-x86_64.sh -O cmake-install.sh
-    - echo "5eb4d161eb61ffab5921de7f82bfa2e7ac2d1c60988ee2acc179c4bb681daa1d  cmake-install.sh" | sha256sum --check --status
+    - wget https://github.com/Kitware/CMake/releases/download/v3.28.1/cmake-3.28.1-linux-x86_64.sh -O cmake-install.sh
+    - echo "ada6a46be9da5f8cbeb00b9523ffe45ee6b36172eb81aaa5bdc6a2a8231b677c  cmake-install.sh" | sha256sum --check --status
     - sh cmake-install.sh --skip-license --prefix=/usr/local
     - rm cmake-install.sh
     - export PATH="/usr/local/bin:$PATH"
