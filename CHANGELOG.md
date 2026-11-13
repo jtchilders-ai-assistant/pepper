@@ -22,6 +22,11 @@ as suggested in [Common Changelog](https://common-changelog.org).
 
 ### Changed
 
+- The helicity optimisation evaluates all helicity configurations at once,
+  one per helicity block of a full batch, and also disables configurations
+  that vanish up to rounding errors (e.g. all-plus gluons); cached helicity
+  masks of older versions are no longer used
+
 - Bump the LHEH5 format version to 2.7.0, which accommodates Sherpa's LHEH5
   output: the `events` data set can have further weight columns after
   `NOMINAL`, e.g. for on-the-fly variations, which can come in any order and
@@ -50,6 +55,9 @@ as suggested in [Common Changelog](https://common-changelog.org).
   the column names of the `ctevents` dataset, which have no LHEF counterpart
 
 ### Fixed
+
+- Select the leading-colour configuration according to the helicity-summed
+  weights, instead of those of the last helicity configuration only
 
 - Write `start = -1` for events without particles, as specified,
   instead of the largest `size_t` value

@@ -29,11 +29,14 @@ public:
   void update_me2(const Event_handle& evt, const Helicity_settings& hel_settings,
                   double prefactor) const;
 
-  // select a permutation according to the relative size of the |ME_j|^2, where
-  // j enumerates the permuations; upon return, me_real data is replaced with
-  // these |me_j|^2 and hence not longer usable
-  void select_leading_colour_configuration(const Event_handle&,
-                                           const Helicity_settings&) const;
+  // add the |ME_j|^2 of the current helicity configuration to the
+  // leading-colour weights, where j enumerates the permutations
+  void update_leading_colour_weights(const Event_handle&,
+                                     const Helicity_settings&) const;
+
+  // select a permutation according to the relative size of the
+  // helicity-summed leading-colour weights
+  void select_leading_colour_configuration(const Event_handle&) const;
 
 private:
   int n_perm;

@@ -201,6 +201,43 @@ DOCTEST_TEST_CASE("gggg event")
   }
 }
 
+DOCTEST_TEST_CASE("Helicity configurations vanishing up to rounding are disabled")
+{
+  // Tree amplitudes with fewer than two bosons of one helicity vanish, which
+  // does not apply with a lepton pair attached to the quark line. Cached and
+  // parity-symmetric summing (pc) also disables the partner configurations;
+  // parity-symmetric summing is ignored for processes with leptons.
+  struct Expected {
+    std::string proc;
+    int n_active_simple;
+    int n_active_pc;
+  };
+  const std::vector<Expected> expected {{"u ub -> g g g", 12, 6},
+                                        {"g g -> g g g g", 50, 15},
+                                        {"d db -> e+ e- g", 8, 8},
+                                        {"d db -> e+ e- g g", 16, 16}};
+  for (const Expected& e : expected) {
+    const std::string& proc {e.proc};
+    for (const bool pc : {false, true}) {
+      Settings s {me_settings()};
+      s.helicity_settings.summing_options =
+          pc ? Helicity_summing_option::cached |
+                   Helicity_summing_option::parity_symmetric
+             : Helicity_summing_option::simple;
+      s.phase_space.write_cached_results = false;
+      s.process_specs = {proc};
+      sm_properties::getInstance().configure(s);
+      Generator gen {s};
+      gen.find_active_helicity_configurations();
+      const int n_active {pc ? e.n_active_pc : e.n_active_simple};
+      DOCTEST_CHECK_MESSAGE(gen.process_group().n_active_helicities(0) ==
+                                n_active,
+                            proc, (pc ? " (pc)" : ""));
+    }
+  }
+  sm_properties::getInstance().configure(me_settings());
+}
+
 constexpr int proc_column_width {31};
 constexpr int column_spacing {2};
 constexpr int value_column_width {19};

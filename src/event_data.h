@@ -83,7 +83,8 @@ public:
       me_imag(Kokkos::ViewAllocateWithoutInitializing("me_imag"),0,0),
       me2(Kokkos::ViewAllocateWithoutInitializing("me2"),0),
       flav_channels(Kokkos::ViewAllocateWithoutInitializing("flav_channels"),0),
-      active_lc_conf_idx(Kokkos::ViewAllocateWithoutInitializing("active_lc_conf_idx"),0)
+      active_lc_conf_idx(Kokkos::ViewAllocateWithoutInitializing("active_lc_conf_idx"),0),
+      lc_w(Kokkos::ViewAllocateWithoutInitializing("lc_w"),0,0)
 
   {
     Kokkos::deep_copy(max_overweight,1.0);
@@ -148,7 +149,8 @@ public:
       me_imag(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.me_imag)),
       me2(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.me2)),
       flav_channels(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.flav_channels)),
-      active_lc_conf_idx(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.active_lc_conf_idx)) {};
+      active_lc_conf_idx(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.active_lc_conf_idx)),
+      lc_w(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.lc_w)) {};
 
   int batch_size;
   // Number of rows of the momentum, current and matrix-element tables. At
@@ -236,6 +238,8 @@ public:
 
   // Active leading colour configurations
   Kokkos::View<int*,Pepper_array_layout,MemSpace> active_lc_conf_idx;
+  // Helicity-summed |ME_j|^2 per permutation j, only allocated when summing
+  Kokkos::View<double**,Pepper_array_layout,MemSpace> lc_w;
 
   // Convenience methods to pick the appropriate random number for each purpose.
   KOKKOS_INLINE_FUNCTION double r_phase_space(int evt, int i) const

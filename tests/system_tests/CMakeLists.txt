@@ -27,7 +27,6 @@ if (LHAPDF_FOUND)
   if (Kokkos_ENABLE_CUDA)
     # increase number of points to accommodate larger batch size with CUDA
     set(PP_JJ_ARGS "--settings phase_space.optimisation.n_nonzero_min=100000,phase_space.integration.n_nonzero_min=500000")
-    set(DD_EE_ARGS "--settings phase_space.optimisation.n_nonzero_min=4000,phase_space.integration.n_nonzero_min=20000")
   else()
     set(PP_JJ_ARGS "")
   endif()
@@ -39,7 +38,7 @@ if (LHAPDF_FOUND)
   add_test(
     ddbar_ee
     /bin/bash ${DRIVER}
-    ddbar_ee 605.143 0.205978 "${DD_EE_ARGS}")
+    ddbar_ee 605.143 0.205978 "")
   add_test(
     ddbar_eeg
     /bin/bash ${DRIVER}
