@@ -62,26 +62,45 @@ KOKKOS_INLINE_FUNCTION void update_me2_kernel(const event_data& evt, int i,
 }
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void select_leading_colour_configuration_kernel(
+KOKKOS_INLINE_FUNCTION void update_leading_colour_weights_kernel(
     const event_data& evt, int i, int n_perm,
     const Kokkos::View<int*>& leading_colour_factors_mask, bool cached_summing)
 {
   if (evt.w(i) == 0.0)
     return;
-
-  // calculate ME2_j for the j'th permutation, if it has a non-vanishing
-  // leading-colour contribution; in order to save storage, we'll
-  // re-use the me_real storage and write the ME2_j into it
-  double sum {0.0};
   for (int j {0}; j < n_perm; ++j) {
     if (!leading_colour_factors_mask[j])
       continue;
-    evt.me_real(i, j) = square(evt.me_real(i, j)) + square(evt.me_imag(i, j));
-    if (cached_summing) {
-      evt.me_real(i, j) +=
-          square(evt.alt_me_real(i, j)) + square(evt.alt_me_imag(i, j));
-    }
-    sum += evt.me_real(i, j);
+    double w {square(evt.me_real(i, j)) + square(evt.me_imag(i, j))};
+    if (cached_summing)
+      w += square(evt.alt_me_real(i, j)) + square(evt.alt_me_imag(i, j));
+    evt.lc_w(i, j) += w;
+  }
+}
+
+// lc_w is only filled for summed helicities; for sampled ones, the current
+// helicity configuration is the only one.
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION double leading_colour_weight(const event_data& evt,
+                                                   int i, int j)
+{
+  if (evt.lc_w.extent(0) > 0)
+    return evt.lc_w(i, j);
+  return square(evt.me_real(i, j)) + square(evt.me_imag(i, j));
+}
+
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void select_leading_colour_configuration_kernel(
+    const event_data& evt, int i, int n_perm,
+    const Kokkos::View<int*>& leading_colour_factors_mask)
+{
+  if (evt.w(i) == 0.0)
+    return;
+
+  double sum {0.0};
+  for (int j {0}; j < n_perm; ++j) {
+    if (leading_colour_factors_mask[j])
+      sum += leading_colour_weight(evt, i, j);
   }
 
   // randomly pick one permutation with weights according to the relative ME2_j
@@ -92,7 +111,7 @@ KOKKOS_INLINE_FUNCTION void select_leading_colour_configuration_kernel(
   for (int j {0}; j < n_perm; ++j) {
     if (!leading_colour_factors_mask[j])
       continue;
-    sum += evt.me_real(i, j);
+    sum += leading_colour_weight(evt, i, j);
     if (r < sum) {
       active_perm = j;
       break;

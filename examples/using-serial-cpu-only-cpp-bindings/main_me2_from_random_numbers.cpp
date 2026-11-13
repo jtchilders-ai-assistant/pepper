@@ -56,7 +56,7 @@ int main(int argc, char* argv[])
   // if helicities are sampled, we need an additional random number to select the helicity configuration
   if (proc.helicity_treatment() == Pepper::Helicity_treatment::sampled) {
     random_numbers.push_back(0.022712438628);
-    reference_me2 = 28567517.5213;
+    reference_me2 = 10712819.0705;
     sets.push_back(Rn_sets::helicity_configuration_selection);
   }
 

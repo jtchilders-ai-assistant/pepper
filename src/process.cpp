@@ -166,7 +166,7 @@ void Process::initialise_and_validate_helicity_handling(Settings& s)
   }
   else if (s.phase_space.use_cached_results_if_possible) {
     // try to load helicity mask data from the cache
-    fs::path helmask_path {_paths.cache + "/helicity_mask"};
+    fs::path helmask_path {_paths.cache + "/helicity_mask_v2"};
     if (fs::exists(helmask_path)) {
       VERBOSE("Will use cached helicity masks ...");
       try {
@@ -482,7 +482,7 @@ void Process::start_active_helicity_optimisation()
 void Process::stop_active_helicity_optimisation()
 {
   if (should_write_cached_results && Mpi::is_main_rank()) {
-    fs::path helmask_path {_paths.cache + "/helicity_mask"};
+    fs::path helmask_path {_paths.cache + "/helicity_mask_v2"};
     std::ofstream file {helmask_path.string()};
     for (int i {0}; i < _n_procs; ++i) {
       int n_helicites {static_cast<int>(helicities_masks[i].size())};

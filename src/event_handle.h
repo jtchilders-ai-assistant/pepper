@@ -113,6 +113,11 @@ public:
   void add_required_nonzero_event_data_components(Event_data_component c)
   {
     required_nonzero_event_data_components |= c;
+    if (c == Event_data_component::leading_colour_configuration &&
+        h.helicity_treatment == Pepper::Helicity_treatment::summed &&
+        device.lc_w.extent(0) == 0) {
+      Kokkos::resize(device.lc_w, device.n_event_rows, device.n_perm);
+    }
   }
 
   void pull_events_from_device();

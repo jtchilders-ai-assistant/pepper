@@ -163,82 +163,114 @@ void Generator::find_active_helicity_configurations()
   rng.reset();
   proc.ps_generator().reset_rng();
 
-  // Use custom objects configured for helicity summing and with batches
-  // consisting of a single event only, to find all helicities
-  // that are zero anyway.
+  // Use custom objects configured for helicity summing, and average |ME_h|^2
+  // for each helicity configuration h over phase-space points. Each helicity
+  // block gets its own configuration, so a batch evaluates many at once.
   Helicity_configurations _hel_conf {hel_settings, proc.n_ptcl()};
-  Event_handle _evt {proc, hel_settings, 1,
-                   proc.ps_generator().n_random_numbers()};
+  const int n_events {std::max(HELICITY_BLOCK_SIZE, evt.h.batch_size)};
+  Event_handle _evt {proc, hel_settings, n_events,
+                     proc.ps_generator().n_random_numbers()};
 
   const Pepper::Process_treatment proc_treatment {proc.treatment()};
   proc.set_treatment(Process_treatment::summed);
 
-  for (int b {0}; b < 1; ++b) {
-
+  const int n_helicities {_hel_conf.n_helicities()};
+  std::vector<std::vector<double>> me2_sums(
+      proc.n_procs(), std::vector<double>(n_helicities, 0.0));
+  std::vector<std::vector<int>> n_points(
+      proc.n_procs(), std::vector<int>(n_helicities, 0));
+  bool all_done {false};
+  while (!all_done) {
     rng.fill(_evt);
     _evt.reset_weights();
 
-    // We can use the same phase-space point for all flavor channels
-    // of our process. Hence let's fill it and check cuts once for all of them.
+    // We can use the same phase-space points for all flavor channels
+    // of our process. Hence let's fill them and check cuts once for all.
     proc.reset();
     proc.advance(_evt, rng);
     fill_momenta_and_apply_cuts(_evt);
-    if (_evt.n_nonzero() == 0) {
-      b--;
+    if (_evt.n_nonzero() == 0)
       continue;
-    }
+    _evt.pull_weights_from_device();
 
+    all_done = true;
     for (proc.reset(); proc.advance(_evt, rng);) {
+      const int p {proc.current()};
+      std::vector<int> missing_confs;
+      for (int h {0}; h < n_helicities; ++h)
+        if (proc.helicity_mask().enabled(h) &&
+            n_points[p][h] < HELICITY_BLOCK_SIZE)
+          missing_confs.push_back(h);
+      if (missing_confs.empty())
+        continue;
+      all_done = false;
+
+      for (int b {0}; b < _evt.h.n_helicity_blocks; ++b)
+        _evt.h.hel_conf_idx(b) = missing_confs[b % missing_confs.size()];
+      Kokkos::deep_copy(_evt.device.hel_conf_idx, _evt.h.hel_conf_idx);
 
       _hel_conf.precalculate_all_external_states(_evt);
-      const int n_helicities {_hel_conf.n_helicities()};
-      std::vector<double> me2(n_helicities, 0.0);
-      for (_hel_conf.reset(_evt);
-           _hel_conf.advance(_evt, proc.helicity_mask());) {
-        proc.reset_me2(_evt);
-        perform_colour_sum(_evt, _hel_conf);
-        _evt.pull_me2_from_device();
-        me2[_evt.h.hel_conf_idx(0)] = _evt.h.me2(0);
+      proc.reset_me2(_evt);
+      perform_colour_sum(_evt, _hel_conf);
+      _evt.pull_me2_from_device();
+      for (int i {0}; i < _evt.h.batch_size; ++i) {
+        const int h {_evt.h.hel_conf_idx(i / HELICITY_BLOCK_SIZE)};
+        me2_sums[p][h] += _evt.h.me2(i);
+        if (_evt.h.w(i) != 0.0)
+          ++n_points[p][h];
       }
+    }
+  }
 
-      for (int i {0}; i < n_helicities; ++i) {
-        if (Mpi::is_main_rank() && Msg::verbosity >= Msg::Verbosity::debug) {
-          print(Msg::label_prefix, MARK_DEBUG, std::setw(3), i, " (");
-          for (int p {0}; p < evt.h.n_ptcl; ++p) {
-            print(calculate_helicity(i, p));
-          }
-          print("): ");
-          if (me2[i] == 0.0)
-            println(Msg::red, "inactive", Msg::reset);
-          else
-            println(Msg::green, "active", Msg::reset);
+  // Analytically vanishing configurations give rounding noise of <~1e-27
+  // relative to the largest one; physical ones drop by ~1e-2 per extra gluon.
+  constexpr double relative_threshold {1e-20};
+  for (proc.reset(); proc.advance(_evt, rng);) {
+    const int proc_idx {proc.current()};
+    std::vector<double> me2(n_helicities, 0.0);
+    for (int i {0}; i < n_helicities; ++i)
+      if (n_points[proc_idx][i] > 0)
+        me2[i] = me2_sums[proc_idx][i] / n_points[proc_idx][i];
+    double max_me2 {0.0};
+    for (int i {0}; i < n_helicities; ++i)
+      max_me2 = std::max(max_me2, me2[i]);
+    for (int i {0}; i < n_helicities; ++i) {
+      const bool is_zero {me2[i] <= relative_threshold * max_me2};
+      if (Mpi::is_main_rank() && Msg::verbosity >= Msg::Verbosity::debug) {
+        print(Msg::label_prefix, MARK_DEBUG, std::setw(3), i, " (");
+        for (int p {0}; p < evt.h.n_ptcl; ++p) {
+          print(calculate_helicity(i, p));
         }
-        if (me2[i] == 0.0) {
-          // Configure the *proper* helicity configurations object
-          // to ignore this helicity configuration
-          // since the corresponding color-summed ME evaluates to zero.
-          proc.set_helicity_enabled(i, false);
-        }
-        // NOTE: Do not activate helicity configurations
-        // that have already been disabled.
-        // This might be the case when cached_summing is used,
-        // because the Helicity_configurations object
-        // will have already disabled some of its configs.
+        print("): ");
+        if (is_zero)
+          println(Msg::red, "inactive", Msg::reset);
+        else
+          println(Msg::green, "active", Msg::reset);
       }
-
-      if (proc.n_active_helicities() < 1) {
-        ERROR("All helicity configurations gave a vanishing amplitude during "
-              "optimization for `" +
-              proc.current_uid() +
-              "'. This indicates that this process is invalid.");
-        std::exit(1);
+      if (is_zero) {
+        // Configure the *proper* helicity configurations object
+        // to ignore this helicity configuration
+        // since the corresponding color-summed ME evaluates to zero.
+        proc.set_helicity_enabled(i, false);
       }
-
-      VERBOSE(proc.current_uid(), " -> ",
-              proc.n_active_helicities(), " of ", hel_conf.n_helicities(),
-              " helicity configurations are active");
+      // NOTE: Do not activate helicity configurations
+      // that have already been disabled.
+      // This might be the case when cached_summing is used,
+      // because the Helicity_configurations object
+      // will have already disabled some of its configs.
     }
 
+    if (proc.n_active_helicities() < 1) {
+      ERROR("All helicity configurations gave a vanishing amplitude during "
+            "optimization for `" +
+            proc.current_uid() +
+            "'. This indicates that this process is invalid.");
+      std::exit(1);
+    }
+
+    VERBOSE(proc.current_uid(), " -> ",
+            proc.n_active_helicities(), " of ", hel_conf.n_helicities(),
+            " helicity configurations are active");
   }
 
   proc.stop_active_helicity_optimisation();
@@ -988,8 +1020,7 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
       if (n_nonzero != 0 &&
           event_writer->prints_leading_colour_information()) {
         Kokkos::Profiling::pushRegion("select_leading_colour_configuration");
-        proc.colour_summer().select_leading_colour_configuration(
-            evt, hel_conf.settings());
+        proc.colour_summer().select_leading_colour_configuration(evt);
         Kokkos::Profiling::popRegion();
       }
 
@@ -1138,10 +1169,16 @@ double Generator::me2(const std::vector<Pepper::Vec4>& p,
       if (should_precalculate_all_external_states) {
         _hel_conf.precalculate_all_external_states(evt);
       }
+      // The fixed current replaces the external state, so its helicity bit is
+      // meaningless: use only configurations with that bit cleared, and keep
+      // each one if it is active for either helicity of the replaced particle.
       Helicity_configurations_mask mask {proc.helicity_mask()};
+      const size_t bit {size_t {1} << fixed_external_current_idx};
       for (size_t i {0}; i < mask.n(); i++) {
-        if ((i & (1 << fixed_external_current_idx)) != 0)
+        if ((i & bit) != 0)
           mask.set_enabled(static_cast<int>(i), false);
+        else if (proc.helicity_mask().enabled(static_cast<int>(i | bit)))
+          mask.set_enabled(static_cast<int>(i), true);
       }
       for (_hel_conf.reset(evt); _hel_conf.advance(evt, mask);) {
         if (!should_precalculate_all_external_states) {
@@ -1363,6 +1400,9 @@ void Generator::perform_colour_sum(Event_handle& _evt,
   }
   Timer timer_me2;
   proc.colour_summer().update_me2(_evt, _hel_conf.settings(), prefactor());
+  if (_evt.device.lc_w.extent(0) > 0)
+    proc.colour_summer().update_leading_colour_weights(_evt,
+                                                       _hel_conf.settings());
   me2_update_duration += timer_me2.elapsed();
   recursion_duration += timer.elapsed();
   Kokkos::Profiling::popRegion();
