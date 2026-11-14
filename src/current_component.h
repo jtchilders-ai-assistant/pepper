@@ -75,6 +75,14 @@ public:
     Kokkos::resize(_im, n_events, n_columns);
   }
 
+  // Stores the table in memory allocated by the caller. Used when assigning
+  // memory addresses manually for L1 cache optimizations.
+  void place(double* re, double* im, int n_events, int n_columns)
+  {
+    _re = Part_view(re, n_events, n_columns);
+    _im = Part_view(im, n_events, n_columns);
+  }
+
   template <typename Other>
   void deep_copy_from(const Current_component<Other>& other) const
   {

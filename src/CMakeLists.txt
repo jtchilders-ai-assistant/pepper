@@ -51,6 +51,8 @@ set(PEPPER_LIB_SOURCES
   event_handle.h
   event_reader.cpp
   event_reader.h
+  event_table_placement.cpp
+  event_table_placement.h
   event_writer.cpp
   event_writer.h
   external_state_builders.h

@@ -95,7 +95,8 @@ execution space: on GPUs, consecutive events are adjacent in memory
   such that consecutive events are adjacent in memory.
   SIMD vectorization needs this layout for efficient memory access.
   GPU builds are not affected by this option.
-  Avoid batch sizes that are a power of two (e.g. 1024),
+  Without `PEPPER_SIMD_ENABLED`,
+  avoid batch sizes that are a power of two (e.g. 1024),
   as they cause conflicts in the usage patterns of the L1 cache.
 - `PEPPER_SIMD_ENABLED` (default `OFF`) configures Pepper
   for cross-event SIMD vectorization on CPUs.
@@ -120,6 +121,12 @@ execution space: on GPUs, consecutive events are adjacent in memory
           -DPEPPER_SIMD_ENABLED=ON \
           -DKokkos_ARCH_NATIVE=ON
   ```
+
+  A `batch_size` of a few hundred events, e.g. 248,
+  gives the best throughput in SIMD builds.
+  Much smaller batches, such as the default of 8, are considerably slower,
+  and larger ones can be slower for processes with many final-state particles
+  or when all cores are in use.
 
 ## Support for other hardware
 

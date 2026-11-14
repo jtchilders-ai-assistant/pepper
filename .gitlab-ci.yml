@@ -213,6 +213,21 @@ build-macos:
     HOMEBREW_NO_AUTO_UPDATE: 1
     HOMEBREW_NO_INSTALL_CLEANUP: 1
 
+# Build Pepper with SIMD on ARM (Apple M) chips. Kokkos has no flag for
+# Apple M, so use Kokkos_ARCH_ARMV81.
+build-macos-simd:
+  extends: build-macos
+  before_script:
+    - sysctl -n machdep.cpu.brand_string
+    - sysctl hw.cachelinesize hw.pagesize
+    - brew install cmake ccache hdf5
+    - pip install h5py
+    - export KOKKOS_FLAGS="-DKokkos_ARCH_ARMV81=ON"
+    - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DPEPPER_SIMD_ENABLED=ON"
+    - !reference [.build, before_script]
+  variables:
+    BUILD_NAME: "macos-simd"
+
 # Build Pepper with OpenMPI available.
 build-mpi:
   extends: .build
@@ -379,6 +394,11 @@ test-macos:
     HOMEBREW_NO_AUTO_UPDATE: 1
     HOMEBREW_NO_INSTALL_CLEANUP: 1
     PYTHON: python
+
+test-macos-simd:
+  extends: test-macos
+  needs:
+    - job: build-macos-simd
 
 test-cuda:
   extends: .test
