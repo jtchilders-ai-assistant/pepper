@@ -20,9 +20,9 @@ FetchContent_Declare(
     # Apply patch to use posix_memalign for aligned allocations on Apple
     # platforms. Without it, rapidfuzz includes the x86-only <mm_malloc.h>
     # whenever libc++ is not used, which breaks e.g. GCC on Apple silicon.
-    # The source directory is shared between build directories, so skip the
-    # patch if it has already been applied.
-    sh -c "patch -p1 -R -s -f --dry-run < '${CMAKE_CURRENT_SOURCE_DIR}/CMake/RapidFuzz-apple-aligned-alloc.patch' > /dev/null || patch -p1 < '${CMAKE_CURRENT_SOURCE_DIR}/CMake/RapidFuzz-apple-aligned-alloc.patch'"
+    # The patch is skipped if already applied to the (shared) source directory.
+    sh "${CMAKE_CURRENT_SOURCE_DIR}/CMake/apply-patch-once.sh"
+      "${CMAKE_CURRENT_SOURCE_DIR}/CMake/RapidFuzz-apple-aligned-alloc.patch"
   )
 FetchContent_MakeAvailable(rapidfuzz)
 if(POLICY CMP0135)
