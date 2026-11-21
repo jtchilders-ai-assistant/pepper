@@ -91,6 +91,8 @@ Available options are:
     - `H_TM^2` (the squared sum of the transverse masses of all final-state
       particles)
     - `Sherpa_default_hh` (Sherpa's default core scale for hadron collisions)
+    - `Sherpa_ttbar` (Sherpa's `TTBar` core scale for top-pair production,
+      see below)
 
   Any of these may be followed by a positive divisor, e.g. `mu2 = H_TM^2/4`.
 
@@ -109,6 +111,17 @@ Available options are:
   > it meant when it was Pepper's only `H_T` scale; a note is printed at
   > startup. Beware that Sherpa's `H_T2` is the *inclusive* sum instead, so the
   > same name denotes different quantities in the two codes.
+
+  `Sherpa_ttbar` reproduces Sherpa's `TTBar` core scale.
+  For a $2 \to 2$ process, it uses $\mu^2 = |t - m^2|$ or $|u - m^2|$
+  for $gg \to Q\bar{Q}$, picked at random with probabilities proportional
+  to the $t$- and $u$-channel contributions to the matrix element,
+  $\mu^2 = |t|$ or $|u|$ for $q\bar{q} \to Q\bar{Q}$ with $q \neq Q$,
+  depending on how the quark lines connect, and the pure-QCD scale
+  of `Sherpa_default_hh` otherwise.
+  For all other multiplicities, it uses $\mu^2 = \hat{s}$.
+  The result does not depend on the order in which the final-state quark
+  and antiquark are given in the process specification.
 
 ## Specialized batch size options
 

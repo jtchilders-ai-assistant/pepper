@@ -44,7 +44,8 @@ Generator::Generator(Settings& s)
       should_precalculate_all_external_states {hel_conf.settings().treatment ==
                                                Helicity_treatment::summed},
       evt {proc, hel_conf.settings(), s.batch_size,
-           proc.ps_generator().n_random_numbers()},
+           proc.ps_generator().n_random_numbers(),
+           scale_setter_n_random_numbers(s.scale2)},
       me2_only {s.me2_only},
       scale_setter {create_scale_setter(s.scale2)},
       pdf_and_alpha_s {s},
@@ -169,7 +170,8 @@ void Generator::find_active_helicity_configurations()
   Helicity_configurations _hel_conf {hel_settings, proc.n_ptcl()};
   const int n_events {std::max(HELICITY_BLOCK_SIZE, evt.h.batch_size)};
   Event_handle _evt {proc, hel_settings, n_events,
-                     proc.ps_generator().n_random_numbers()};
+                     proc.ps_generator().n_random_numbers(),
+                     scale_setter_n_random_numbers(settings->scale2)};
 
   const Pepper::Process_treatment proc_treatment {proc.treatment()};
   proc.set_treatment(Process_treatment::summed);

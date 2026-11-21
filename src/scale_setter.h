@@ -38,6 +38,10 @@ public:
 std::unique_ptr<Scale_setter>
 create_scale_setter(Pepper::Scale_setter_spec spec);
 
+/// The number of random numbers per event the scale setter for spec needs,
+/// used to size the random-number table of an Event_handle.
+int scale_setter_n_random_numbers(Pepper::Scale_setter_spec spec);
+
 /// Implement mu2 = const.
 class Fixed_scale_setter : public Scale_setter {
 public:
@@ -98,6 +102,20 @@ public:
 /// Reproduces Sherpa's Default_Core_Scale for hh collisions.
 /// Higgs-specific scale modifications are not (yet) applied.
 class Sherpa_default_hh_scale_setter : public Divided_scale_setter {
+public:
+  using Divided_scale_setter::Divided_scale_setter;
+  void fill_scales(Event_handle&) const override;
+};
+
+/// Reproduces Sherpa's TTBar_Core_Scale. For 2 -> 2, gg -> QQbar picks
+/// mu2 = |t| or |u| at random according to the respective t-/u-channel matrix
+/// element weights, qqbar -> QQbar (with q != Q) picks |t| or |u| by the
+/// colour flow, and anything else uses the QCD-like 2 -> 2 scale of
+/// Sherpa_default_hh. Processes with other than four particles use s-hat.
+/// Unlike in Sherpa (with METS), the 2 -> n > 2 case is not first clustered
+/// back to a 2 -> 2 core. Also unlike in Sherpa, which sorts the quark before
+/// the antiquark, the gg -> QQbar choice does not depend on their ordering.
+class Sherpa_ttbar_scale_setter : public Divided_scale_setter {
 public:
   using Divided_scale_setter::Divided_scale_setter;
   void fill_scales(Event_handle&) const override;

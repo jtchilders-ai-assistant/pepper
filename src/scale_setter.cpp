@@ -46,9 +46,16 @@ create_scale_setter(Pepper::Scale_setter_spec spec)
     return std::make_unique<Htmp2_scale_setter>(d);
   case Pepper::Scale_setter_kind::Sherpa_default_hh:
     return std::make_unique<Sherpa_default_hh_scale_setter>(d);
+  case Pepper::Scale_setter_kind::Sherpa_ttbar:
+    return std::make_unique<Sherpa_ttbar_scale_setter>(d);
   }
   throw std::invalid_argument {"Unknown scale setter kind: "
                                + to_string(spec.kind)};
+}
+
+int scale_setter_n_random_numbers(Pepper::Scale_setter_spec spec)
+{
+  return (spec.kind == Pepper::Scale_setter_kind::Sherpa_ttbar) ? 1 : 0;
 }
 
 
@@ -102,4 +109,20 @@ void Sherpa_default_hh_scale_setter::fill_scales(Event_handle& evt) const
 {
   const double d {divisor};
   RUN_KERNEL(sherpa_default_hh_scale_setter_kernel, evt, d);
+}
+
+
+/// Sherpa TTBar core scale setter implementation {{{
+
+void Sherpa_ttbar_scale_setter::fill_scales(Event_handle& evt) const
+{
+  if (evt.h.n_scale_random_numbers < 1)
+    throw std::logic_error {
+        "The Sherpa_ttbar scale setter needs an event handle with a scale"
+        " random number, see scale_setter_n_random_numbers()."};
+  // Only used for gg -> QQbar, where it is the mass of the outgoing quarks.
+  const double m2 {
+      square(sm_properties::getInstance().hmass(evt.h.ptcl(2)))};
+  const double d {divisor};
+  RUN_KERNEL(sherpa_ttbar_scale_setter_kernel, evt, m2, d);
 }

@@ -48,15 +48,16 @@ std::string to_string(Verbosity);
  *  PHASIC++/Scales/Scale_Setter_Base.C; the Sherpa tag is named for each.
  */
 enum class Scale_setter_kind : std::uint8_t {
-  m_Z2,             ///< μ² = m_Z²
-  m_W2,             ///< μ² = m_W²
-  m_t2,             ///< μ² = m_t²
-  H_Tp2,            ///< μ² = (m_T,ll + Σ_rest p_T)², Sherpa H_Tp2
-  H_TMp2,           ///< μ² = (m_T,ll + Σ_rest m_T)², Sherpa H_TMp2
-  hadronic_H_T2,    ///< μ² = (Σ_strong p_T)², Sherpa hH_T2
-  inclusive_H_T2,   ///< μ² = (Σ_final p_T)², Sherpa H_T2
-  H_TM2,            ///< μ² = (Σ_final m_T)², Sherpa H_TM2
-  Sherpa_default_hh ///< Sherpa's Default_Core_Scale for hh collisions
+  m_Z2,              ///< μ² = m_Z²
+  m_W2,              ///< μ² = m_W²
+  m_t2,              ///< μ² = m_t²
+  H_Tp2,             ///< μ² = (m_T,ll + Σ_rest p_T)², Sherpa H_Tp2
+  H_TMp2,            ///< μ² = (m_T,ll + Σ_rest m_T)², Sherpa H_TMp2
+  hadronic_H_T2,     ///< μ² = (Σ_strong p_T)², Sherpa hH_T2
+  inclusive_H_T2,    ///< μ² = (Σ_final p_T)², Sherpa H_T2
+  H_TM2,             ///< μ² = (Σ_final m_T)², Sherpa H_TM2
+  Sherpa_default_hh, ///< Sherpa's Default_Core_Scale for hh collisions
+  Sherpa_ttbar       ///< Sherpa's TTBar_Core_Scale
 };
 std::string to_string(Scale_setter_kind);
 Scale_setter_kind to_scale_setter_kind(const std::string&);

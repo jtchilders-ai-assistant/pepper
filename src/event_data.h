@@ -97,6 +97,7 @@ public:
       batch_size(lhs.batch_size),
       n_event_rows(lhs.n_event_rows),
       n_phase_space_random_numbers(lhs.n_phase_space_random_numbers),
+      n_scale_random_numbers(lhs.n_scale_random_numbers),
       helicity_treatment(lhs.helicity_treatment),
       n_helicity_blocks(lhs.n_helicity_blocks),
       n_active_helicities(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.n_active_helicities)),
@@ -157,6 +158,7 @@ public:
   // least batch_size; SIMD builds pad it, see configure_event_row_count().
   int n_event_rows;
   int n_phase_space_random_numbers;
+  int n_scale_random_numbers;
   Pepper::Helicity_treatment helicity_treatment;
   int n_helicity_blocks;
   Kokkos::View<int,Pepper_array_layout,MemSpace> n_active_helicities;
@@ -283,6 +285,15 @@ public:
   KOKKOS_INLINE_FUNCTION double& r_lc_perm(const int& evt)
   {
     return r(evt, n_phase_space_random_numbers + 2);
+  }
+  // Only allocated if n_scale_random_numbers > 0.
+  KOKKOS_INLINE_FUNCTION double r_scale(const int& evt) const
+  {
+    return r(evt, n_phase_space_random_numbers + 3);
+  }
+  KOKKOS_INLINE_FUNCTION double& r_scale(const int& evt)
+  {
+    return r(evt, n_phase_space_random_numbers + 3);
   }
 
   KOKKOS_INLINE_FUNCTION Vec4 p(const int& evt, const int& _ptcl) const
