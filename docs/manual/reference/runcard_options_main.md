@@ -91,8 +91,7 @@ Available options are:
     - `H_TM^2` (the squared sum of the transverse masses of all final-state
       particles)
     - `Sherpa_default_hh` (Sherpa's default core scale for hadron collisions)
-    - `Sherpa_ttbar` (Sherpa's `TTBar` core scale for top-pair production,
-      see below)
+    - `Sherpa_ttbar` (Sherpa's `TTBar` core scale for top-pair production)
 
   Any of these may be followed by a positive divisor, e.g. `mu2 = H_TM^2/4`.
 

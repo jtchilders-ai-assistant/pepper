@@ -68,8 +68,8 @@ namespace detail{
 class Event_handle {
 
 public:
-  Event_handle(const Process&, const Helicity_settings&, long batch_size, int
-      n_phase_space_random_numbers, int n_scale_random_numbers = 0);
+  Event_handle(const Process&, const Helicity_settings&, long batch_size,
+      int n_phase_space_random_numbers, int n_scale_random_numbers = 0);
   ~Event_handle();
 
   Event_handle(const Event_handle& rhs){device = rhs.device; h = rhs.h; };

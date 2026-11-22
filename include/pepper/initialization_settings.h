@@ -101,12 +101,12 @@ public:
    *
    *  Accepted specs mirror Pepper's run-card `main.mu2` key:
    *  `m_Z^2`, `m_W^2`, `m_t^2`, `H_Tp^2`, `H_TMp^2`, `hadronic_H_T^2`,
-   *  `inclusive_H_T^2`, `H_TM^2`, `Sherpa_default_hh`, `Sherpa_ttbar`, each
-   *  optionally followed by a divisor as in `H_TM^2/4`. Throws if the spec
-   *  is unknown. Used by host
-   *  applications (e.g. Sherpa) to align Pepper's scale with the host's
-   *  so unweighting stays efficient. Pepper's scale choice does not
-   *  change physics, if the host reweights events to its own scale
+   *  `inclusive_H_T^2`, `H_TM^2`, `Sherpa_default_hh`, `Sherpa_ttbar`,
+   *  each optionally followed by a divisor as in `H_TM^2/4`.
+   *  Throws if the spec is unknown.
+   *  Used by host applications (e.g. Sherpa) to align Pepper's scale
+   *  with the host's so unweighting stays efficient. Pepper's scale choice
+   *  does not change physics, if the host reweights events to its own scale
    *  on the fly (like Sherpa does), but a large mismatch
    *  would still reduce rejection-sampling performance.
    */
