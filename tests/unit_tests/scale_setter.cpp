@@ -297,16 +297,16 @@ DOCTEST_TEST_CASE("Sherpa_ttbar scale setter")
         {{-u, u, -t, t}, abs_u},  // u ub -> tb t
         {{u, -u, -t, t}, abs_t},  // ub u -> tb t
     };
-    for (const auto& [flavs, expected] : cases) {
-      DOCTEST_CAPTURE(flavs[0]);
-      DOCTEST_CAPTURE(flavs[2]);
-      relabel(evt, flavs);
+    for (const Case& c : cases) {
+      DOCTEST_CAPTURE(c.flavs[0]);
+      DOCTEST_CAPTURE(c.flavs[2]);
+      relabel(evt, c.flavs);
       DOCTEST_CHECK(scale_of(evt, Scale_setter_kind::Sherpa_ttbar)
-                    == doctest::Approx(expected));
+                    == doctest::Approx(c.expected));
       // The same event with the other final-state ordering
       swap_final_state(evt);
       DOCTEST_CHECK(scale_of(evt, Scale_setter_kind::Sherpa_ttbar)
-                    == doctest::Approx(expected));
+                    == doctest::Approx(c.expected));
       swap_final_state(evt);
     }
 
