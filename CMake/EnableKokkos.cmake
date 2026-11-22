@@ -56,8 +56,7 @@ else()
         URL https://github.com/kokkos/kokkos/releases/download/5.0.1/kokkos-5.0.1.tar.gz
         URL_HASH SHA256=cf7d8515ca993229929be9f051aecd8f93cde325adac8a4f82ed6848adace218
         SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/Kokkos-5.0.1"
-        # Patch to remove hard-coded include installation directory; it is
-        # skipped if already applied to the (shared) source directory
+        # Patch to remove hard-coded include installation directory
         PATCH_COMMAND
           sh "${CMAKE_CURRENT_SOURCE_DIR}/CMake/apply-patch-once.sh"
             "${CMAKE_CURRENT_SOURCE_DIR}/CMake/Kokkos-include-install-dir.patch"

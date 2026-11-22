@@ -16,7 +16,6 @@ FetchContent_Declare(
   URL https://github.com/metayeti/mINI/archive/refs/tags/0.9.18.tar.gz
   URL_HASH MD5=137fff7286f0710557dd6d3f08eb7e47
   SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/mini-0.9.18"
-  # Patches already applied to the (shared) source directory are skipped.
   PATCH_COMMAND
     sh "${CMAKE_CURRENT_SOURCE_DIR}/CMake/apply-patch-once.sh"
       # Fix a CMake deprecation warning for the old minimum version

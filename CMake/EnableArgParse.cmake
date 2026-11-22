@@ -16,7 +16,6 @@ FetchContent_Declare(
   URL https://github.com/p-ranav/argparse/archive/refs/tags/v3.2.tar.gz
   URL_HASH MD5=9a536026d9d565d362e57c7dd7224a4c
   SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/argparse-3.2"
-  # Patches already applied to the (shared) source directory are skipped.
   PATCH_COMMAND
     sh "${CMAKE_CURRENT_SOURCE_DIR}/CMake/apply-patch-once.sh"
       "${CMAKE_CURRENT_SOURCE_DIR}/CMake/ArgParse-cpack-inclusion.patch"
