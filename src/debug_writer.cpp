@@ -19,8 +19,8 @@
 using namespace Paths;
 
 Debug_writer::Debug_writer(const std::string& filepath, const Settings& s,
-                           Rng& rng)
-    : Event_writer {rng},
+                           Rng& _rng)
+    : Event_writer {_rng},
       out {path_with_rank_info(filepath)},
       zero_weight_event_output_enabled {s.zero_weight_event_output_enabled},
       leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled}
