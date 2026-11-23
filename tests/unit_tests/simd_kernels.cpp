@@ -66,6 +66,7 @@ Host_data make_event_data(Helicity h, int hel_conf_idx, int dead_event)
   Host_data data;
   data.batch_size = 3 * kW + 1;
   data.n_phase_space_random_numbers = 4;
+  data.n_scale_random_numbers = 0;
   data.helicity_treatment = Pepper::Helicity_treatment::summed;
   data.n_helicity_blocks = 1;
   data.n_ptcl = 5;

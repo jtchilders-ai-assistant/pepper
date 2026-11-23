@@ -158,7 +158,7 @@ public:
   // least batch_size; SIMD builds pad it, see configure_event_row_count().
   int n_event_rows;
   int n_phase_space_random_numbers;
-  int n_scale_random_numbers;
+  int n_scale_random_numbers {0};
   Pepper::Helicity_treatment helicity_treatment;
   int n_helicity_blocks;
   Kokkos::View<int,Pepper_array_layout,MemSpace> n_active_helicities;
