@@ -30,6 +30,10 @@ authors:
     family-names: Gütschow
     given-names: Christian
     orcid: https://orcid.org/0000-0003-0857-794X
+  - &cverstege
+    family-names: Verstege
+    given-names: Cedric
+    orcid: https://orcid.org/0000-0002-2816-7713
   - &clopez
     family-names: López Zurita
     given-names: Carla Judith
