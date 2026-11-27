@@ -74,6 +74,8 @@ public:
   {
     return particles[(channel * main_spec.n()) + p];
   }
+  // true if all quarks of the channel are conjugated with respect to the base
+  bool is_charge_conjugated(int channel) const;
 
   friend std::ostream& operator<<(std::ostream& o, const Flavour_process& p)
   {
@@ -110,6 +112,7 @@ public:
   void set_selection_weights_from_variances();
 
 private:
+  bool is_relabelling_or_conjugation_of_base(int channel) const;
 
   /// The main process specification used as the representative
   /// of all flavor channels.
