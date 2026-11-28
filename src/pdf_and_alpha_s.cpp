@@ -349,13 +349,16 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
   Kokkos::fence();
 
   if (should_count_number_of_negative_pdf_products) {
+    const auto& _w {evt.device.w};
+    int n_negative_batch {0};
     Kokkos::parallel_reduce(
         __func__, _xfx_products.extent(0),
         KOKKOS_LAMBDA(const int& evt_idx, int& n) {
-          if (_xfx_products(evt_idx) < 0)
+          if (_w(evt_idx) != 0.0 && _xfx_products(evt_idx) < 0)
             n++;
         },
-        n_negative);
+        n_negative_batch);
+    n_negative += n_negative_batch;
   }
 
   for (int j {0}; j < n_channels; ++j) {
