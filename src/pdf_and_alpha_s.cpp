@@ -121,6 +121,8 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s)
   gridpdf.reset(LHAPDF::mkPDF(s.pdfset, s.pdfmember));
   Kokkos::resize(Kokkos::WithoutInitializing, xfx_products, s.batch_size);
   Kokkos::resize(Kokkos::WithoutInitializing, abs_xfx_products, s.batch_size);
+  Kokkos::resize(Kokkos::WithoutInitializing, pdf_x1, s.batch_size);
+  Kokkos::resize(Kokkos::WithoutInitializing, pdf_x2, s.batch_size);
 #else
   xfx1.resize(13);
   xfx2.resize(13);
@@ -324,13 +326,16 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
   const int n_channels {flav_proc.n_channels()};
 
 #if KOKKOS_LHAPDF_FOUND
+  const auto& _pdf_x1 {pdf_x1};
+  const auto& _pdf_x2 {pdf_x2};
+  RUN_KERNEL(fill_pdf_x12, evt, _pdf_x1, _pdf_x2);
   Kokkos::deep_copy(xfx_products,0.0);
   Kokkos::deep_copy(abs_xfx_products,0.0);
   for (int j {0}; j < n_channels; ++j) {
     const auto f1 = flav_proc[j * n_ptcl];
     const auto f2 = flav_proc[j * n_ptcl + 1];
-    kk_pdf->xfxQ2(evt.device.x1, evt.device.mu2, evt.device.xfx1, f1);
-    kk_pdf->xfxQ2(evt.device.x2, evt.device.mu2, evt.device.xfx2, f2);
+    kk_pdf->xfxQ2(pdf_x1, evt.device.mu2, evt.device.xfx1, f1);
+    kk_pdf->xfxQ2(pdf_x2, evt.device.mu2, evt.device.xfx2, f2);
     const auto& _xfx_products {xfx_products};
     const auto& _abs_xfx_products {abs_xfx_products};
     RUN_KERNEL(combine_xfxs, evt, _xfx_products);
@@ -356,8 +361,8 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
   for (int j {0}; j < n_channels; ++j) {
     const auto f1 = flav_proc[j * n_ptcl];
     const auto f2 = flav_proc[j * n_ptcl + 1];
-    kk_pdf->xfxQ2(evt.device.x1, evt.device.mu2, evt.device.xfx1, f1);
-    kk_pdf->xfxQ2(evt.device.x2, evt.device.mu2, evt.device.xfx2, f2);
+    kk_pdf->xfxQ2(pdf_x1, evt.device.mu2, evt.device.xfx1, f1);
+    kk_pdf->xfxQ2(pdf_x2, evt.device.mu2, evt.device.xfx2, f2);
 
     // calculate xfx_products[i] -= xfx1[i] * xfx2[i], until it is <= 0.0; at
     // that point, we select the channel
