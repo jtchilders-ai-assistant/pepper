@@ -31,8 +31,8 @@ Currently, Pepper can generate events for the following processes:
 | Charged-lepton pair production | $\text{pp} \to \text{e}^+ \text{e}^- + n\,\text{jets}$                                      | ppee                  | 5 (= ppeejjjjj)          | `z6j_max_n_quarks_4.csv`[^maxq]             | 2                          | 0$\ldots$6              |
 | Neutrino pair production       | $\text{pp} \to \nu_\text{e} \, \bar{\nu}_\text{e} + n\,\text{jets}$                         | ppvv                  | 5 (= ppvvjjjjj)          | `vv6j_max_n_quarks_4.csv`[^maxq]            | 2                          | 0$\ldots$6              |
 | Z b$\bar{\text{b}}$ production | $\text{pp} \to \text{e}^+ \text{e}^- \, \text{b}\bar{\text{b}} + n\,\text{jets}$[^zbb]     | ppzbb                 | 4 (= ppzbbjjjj)          |                                              | 2                          | 2$\ldots$6              |
-| ZZ production                  | $\text{pp} \to \text{e}^+ \text{e}^- \mu^+ \mu^- + n\,\text{jets}$                          | `eemumu0j.csv`[^zz]   | 5 (= `eemumu5j.csv`)     |                                              | 4                          | 0$\ldots$5              |
-| ZZ production                  | $\text{pp} \to \text{e}^+ \text{e}^- \text{e}^+ \text{e}^- + n\,\text{jets}$                | `eeee0j.csv`[^zz]     | 5 (= `eeee5j.csv`)       |                                              | 4                          | 0$\ldots$5              |
+| ZZ production                  | $\text{pp} \to \text{e}^+ \text{e}^- \mu^+ \mu^- + n\,\text{jets}$                          | ppeemumu              | 5 (= ppeemumujjjjj)      |                                              | 4                          | 0$\ldots$5              |
+| ZZ production                  | $\text{pp} \to \text{e}^+ \text{e}^- \text{e}^+ \text{e}^- + n\,\text{jets}$                | ppeeee                | 5 (= ppeeeejjjjj)        |                                              | 4                          | 0$\ldots$5              |
 | Top-quark pair production      | $\text{pp} \to \mathrm{t}\bar{\mathrm{t}} + n\,\text{jets}$                                 | pptt                  | 4 (= ppttjjjj)           |                                              | 0                          | 2$\ldots$6              |
 
 On request, we can consider to add support for additional processes.
@@ -44,8 +44,6 @@ or by the `-p|--process` command line option
 (see [](../reference/cmd_line_interface.md)).
 
 Additional `j` characters can be appended to add additional final-state jets.
-For the processes selected by a file name instead,
-replace the number before `j.csv` by the number of additional jets.
 The "Max. additional jets" column gives the highest multiplicity
 for which Pepper ships complete process data.
 Some higher multiplicities are shipped in part,
@@ -77,7 +75,7 @@ add the line `process = ppeejjjj` in the `[main]` section of the runcard,
 or use `pepper --process ppeejjjj` on the command line.
 Similarly, $\text{e}^+ \text{e}^- \mu^+ \mu^-$ production
 in association with 2 additional jets is selected
-with `process = eemumu2j.csv`.
+with `process = ppeemumujj`.
 
 (guide-processes-without-color-data)=
 ## Process files without color data
@@ -104,18 +102,29 @@ Note the following:
 - With eight external particles,
   calculating the color factors takes a long time.
   We therefore provide the precomputed color data
-  as separate downloads:
+  as separate tarballs, which can be downloaded
+  from [Zenodo](https://zenodo.org/records/PLACEHOLDER)
+  along with the process data shipped with Pepper:
 
-  | Processes                                | Download                                                  |
-  | ---------------------------------------- | --------------------------------------------------------- |
-  | ppjjjjjj                                 | [Zenodo](https://zenodo.org/records/PLACEHOLDER-6J)       |
-  | ppevjjjjjj, ppwmjjjjjj, ppwpjjjjjj       | [Zenodo](https://zenodo.org/records/PLACEHOLDER-W6J)      |
-  | `w6j_max_n_quarks_4.csv`                 | [Zenodo](https://zenodo.org/records/PLACEHOLDER-W6J-MAXQ) |
-  | `z6j_max_n_quarks_4.csv`, `vv6j_max_n_quarks_4.csv` | [Zenodo](https://zenodo.org/records/PLACEHOLDER-ZVV6J-MAXQ) |
+  | Processes                                           | Tarball                                 |
+  | --------------------------------------------------- | --------------------------------------- |
+  | ppjjjjjj                                            | `pepper_data-6j.tar.gz`                 |
+  | ppevjjjjjj, ppwmjjjjjj, ppwpjjjjjj                  | `pepper_data-w6j.tar.gz`                |
+  | `w6j_max_n_quarks_4.csv`                            | `pepper_data-w6j_max_n_quarks_4.tar.gz` |
+  | `z6j_max_n_quarks_4.csv`, `vv6j_max_n_quarks_4.csv` | `pepper_data-z6j_max_n_quarks_4.tar.gz` |
 
-  To use the color data, extract the downloaded files
-  into Pepper's data directory
-  (or into the directory given by `PEPPER_DATA_PATH`).
+  Each tarball extracts into a directory named after it,
+  e.g. `pepper_data-w6j/`.
+  To use the color data, extract its files
+  directly into Pepper's data directory
+  (or into the directory given by `PEPPER_DATA_PATH`) instead,
+  e.g. with
+
+  ```
+  tar xzf pepper_data-w6j.tar.gz --strip-components=1 -C <data directory>
+  ```
+
+  Pepper prints the data directory it uses at the beginning of each run.
 
 (guide-processes-partonic-channels)=
 ## Partonic channels
@@ -181,6 +190,3 @@ i.e. with massive b quarks, which are therefore not present
 in the initial state.
 Set e.g. `b.mass = 4.92` in the `[model]` section of the runcard,
 see [](../reference/runcard_options_model.md).
-
-[^zz]: These processes are selected by their process file name,
-see [](#guide-processes-partonic-channel-files).
