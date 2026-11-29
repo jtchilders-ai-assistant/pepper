@@ -28,7 +28,7 @@ Currently, Pepper can generate events for the following processes:
 | W-boson production             | $\text{pp} \to (\text{e}^-\bar{\nu}_\text{e}$ or $\text{e}^+\nu_\text{e}) + n\,\text{jets}$ | ppev                  | 5 (= ppevjjjjj)          | ppevjjjjjj, `w6j_max_n_quarks_4.csv`[^maxq] | 2                          | 0$\ldots$6              |
 | W$^-$-boson production         | $\text{pp} \to \text{e}^-\bar{\nu}_\text{e} + n\,\text{jets}$                               | ppwm                  | 5 (= ppwmjjjjj)          | ppwmjjjjjj                                   | 2                          | 0$\ldots$6              |
 | W$^+$-boson production         | $\text{pp} \to \text{e}^+\nu_\text{e} + n\,\text{jets}$                                     | ppwp                  | 5 (= ppwpjjjjj)          | ppwpjjjjjj                                   | 2                          | 0$\ldots$6              |
-| Charged-lepton pair production | $\text{pp} \to \text{e}^+ \text{e}^- + n\,\text{jets}$                                      | ppee                  | 5 (= ppeejjjjj)          | `z6j_max_n_quarks_4.csv`[^maxq]             | 2                          | 0$\ldots$6              |
+| Charged-lepton pair production | $\text{pp} \to \text{e}^+ \text{e}^- + n\,\text{jets}$                                      | ppee                  | 5 (= ppeejjjjj)          | ppeejjjjjj, `z6j_max_n_quarks_4.csv`[^maxq] | 2                          | 0$\ldots$6              |
 | Neutrino pair production       | $\text{pp} \to \nu_\text{e} \, \bar{\nu}_\text{e} + n\,\text{jets}$                         | ppvv                  | 5 (= ppvvjjjjj)          | `vv6j_max_n_quarks_4.csv`[^maxq]            | 2                          | 0$\ldots$6              |
 | Z b$\bar{\text{b}}$ production | $\text{pp} \to \text{e}^+ \text{e}^- \, \text{b}\bar{\text{b}} + n\,\text{jets}$[^zbb]     | ppzbb                 | 4 (= ppzbbjjjj)          |                                              | 2                          | 2$\ldots$6              |
 | ZZ production                  | $\text{pp} \to \text{e}^+ \text{e}^- \mu^+ \mu^- + n\,\text{jets}$                          | ppeemumu              | 5 (= ppeemumujjjjj)      |                                              | 4                          | 0$\ldots$5              |
@@ -111,6 +111,7 @@ Note the following:
   | ppjjjjjj                                            | `pepper_data-6j.tar.gz`                 |
   | ppevjjjjjj, ppwmjjjjjj, ppwpjjjjjj                  | `pepper_data-w6j.tar.gz`                |
   | `w6j_max_n_quarks_4.csv`                            | `pepper_data-w6j_max_n_quarks_4.tar.gz` |
+  | ppeejjjjjj                                          | `pepper_data-z6j.tar.gz`                |
   | `z6j_max_n_quarks_4.csv`, `vv6j_max_n_quarks_4.csv` | `pepper_data-z6j_max_n_quarks_4.tar.gz` |
 
   Each tarball extracts into a directory named after it,
