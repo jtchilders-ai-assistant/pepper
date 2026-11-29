@@ -103,16 +103,16 @@ Note the following:
   calculating the color factors takes a long time.
   We therefore provide the precomputed color data
   as separate tarballs, which can be downloaded
-  from [Zenodo](https://zenodo.org/records/PLACEHOLDER)
+  from [Zenodo](https://zenodo.org/records/24664030)
   along with the process data shipped with Pepper:
 
-  | Processes                                           | Tarball                                 |
-  | --------------------------------------------------- | --------------------------------------- |
-  | ppjjjjjj                                            | `pepper_data-6j.tar.gz`                 |
-  | ppevjjjjjj, ppwmjjjjjj, ppwpjjjjjj                  | `pepper_data-w6j.tar.gz`                |
-  | `w6j_max_n_quarks_4.csv`                            | `pepper_data-w6j_max_n_quarks_4.tar.gz` |
-  | ppeejjjjjj                                          | `pepper_data-z6j.tar.gz`                |
-  | `z6j_max_n_quarks_4.csv`, `vv6j_max_n_quarks_4.csv` | `pepper_data-z6j_max_n_quarks_4.tar.gz` |
+  | Processes                                           | Tarball                                                                                                                               |
+  | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+  | ppjjjjjj                                            | [`pepper_data-6j.tar.gz`](https://zenodo.org/records/24664030/files/pepper_data-6j.tar.gz?download=1)                                 |
+  | ppevjjjjjj, ppwmjjjjjj, ppwpjjjjjj                  | [`pepper_data-w6j.tar.gz`](https://zenodo.org/records/24664030/files/pepper_data-w6j.tar.gz?download=1)                               |
+  | `w6j_max_n_quarks_4.csv`                            | [`pepper_data-w6j_max_n_quarks_4.tar.gz`](https://zenodo.org/records/24664030/files/pepper_data-w6j_max_n_quarks_4.tar.gz?download=1) |
+  | ppeejjjjjj                                          | [`pepper_data-z6j.tar.gz`](https://zenodo.org/records/24664030/files/pepper_data-z6j.tar.gz?download=1)                               |
+  | `z6j_max_n_quarks_4.csv`, `vv6j_max_n_quarks_4.csv` | [`pepper_data-z6j_max_n_quarks_4.tar.gz`](https://zenodo.org/records/24664030/files/pepper_data-z6j_max_n_quarks_4.tar.gz?download=1) |
 
   Each tarball extracts into a directory named after it,
   e.g. `pepper_data-w6j/`.
