@@ -16,6 +16,15 @@ stages:
   - release
   - deploy
 
+# In merge request pipelines, a "CI-only: <keywords>" trailer line in the
+# message of the MR's head commit restricts the pipeline to the jobs of the
+# given configurations, e.g. "CI-only: cuda" or "CI-only: base, mpi". Each
+# keyword selects a build job together with its test job (if any):
+#   base, simd, coverage, macos, macos-simd, mpi, cuda, pyper, docs,
+#   container-base, container-cuda
+# Without the trailer, and in pipelines other than MR pipelines, all jobs run
+# as usual.
+#
 # in general, run pipelines for merge requests, tags,
 # and the default branches main and native
 workflow:
@@ -53,9 +62,61 @@ workflow:
         sleep 30
       done
 
+# Skip the job if the head commit of an MR selects jobs via a "CI-only:"
+# trailer (see the workflow section above) without naming this job's
+# configuration. Jobs using this rule must also extend one of the .select-*
+# templates below, which sets JOB_SELECT_PATTERN to a regex matching the
+# job's keyword within the trailer line. The line must start with "CI-only:",
+# and keywords are separated by spaces and/or commas.
+.ci-only:
+  rules:
+    - if: >-
+        $CI_PIPELINE_SOURCE == 'merge_request_event' &&
+        $CI_COMMIT_MESSAGE =~ /(^|\n)CI-only:/ &&
+        $CI_COMMIT_MESSAGE !~ $JOB_SELECT_PATTERN
+      when: never
+
+# Configuration keywords for "CI-only:" trailers, one template per keyword.
+# GitLab does not expand variables within regexes, so each template needs its
+# complete pattern.
+.select-base:
+  variables:
+    JOB_SELECT_PATTERN: '/(^|\n)CI-only:([^\n]*[ ,])? *base([ ,\n]|$)/'
+.select-simd:
+  variables:
+    JOB_SELECT_PATTERN: '/(^|\n)CI-only:([^\n]*[ ,])? *simd([ ,\n]|$)/'
+.select-coverage:
+  variables:
+    JOB_SELECT_PATTERN: '/(^|\n)CI-only:([^\n]*[ ,])? *coverage([ ,\n]|$)/'
+.select-macos:
+  variables:
+    JOB_SELECT_PATTERN: '/(^|\n)CI-only:([^\n]*[ ,])? *macos([ ,\n]|$)/'
+.select-macos-simd:
+  variables:
+    JOB_SELECT_PATTERN: '/(^|\n)CI-only:([^\n]*[ ,])? *macos-simd([ ,\n]|$)/'
+.select-mpi:
+  variables:
+    JOB_SELECT_PATTERN: '/(^|\n)CI-only:([^\n]*[ ,])? *mpi([ ,\n]|$)/'
+.select-cuda:
+  variables:
+    JOB_SELECT_PATTERN: '/(^|\n)CI-only:([^\n]*[ ,])? *cuda([ ,\n]|$)/'
+.select-pyper:
+  variables:
+    JOB_SELECT_PATTERN: '/(^|\n)CI-only:([^\n]*[ ,])? *pyper([ ,\n]|$)/'
+.select-docs:
+  variables:
+    JOB_SELECT_PATTERN: '/(^|\n)CI-only:([^\n]*[ ,])? *docs([ ,\n]|$)/'
+.select-container-base:
+  variables:
+    JOB_SELECT_PATTERN: '/(^|\n)CI-only:([^\n]*[ ,])? *container-base([ ,\n]|$)/'
+.select-container-cuda:
+  variables:
+    JOB_SELECT_PATTERN: '/(^|\n)CI-only:([^\n]*[ ,])? *container-cuda([ ,\n]|$)/'
+
 ### Build and deploy documentation {{{
 
 jupyter-build:
+  extends: .select-docs
   stage: build
   image: python:slim
   script:
@@ -69,6 +130,7 @@ jupyter-build:
       - docs/manual/_build/
     expire_in: 1 week
   rules:
+    - !reference [.ci-only, rules]
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       changes:
         - docs/manual/**/*
@@ -98,6 +160,9 @@ pages:
 # build jobs below.
 .build:
   stage: build
+  rules:
+    - !reference [.ci-only, rules]
+    - when: on_success
   tags:
     - saas-linux-medium-amd64
   before_script:
@@ -171,7 +236,7 @@ pages:
 
 # Build Pepper's base configuration, without any external dependencies.
 build-base:
-  extends: .build
+  extends: [.build, .select-base]
   image: gcc
   before_script:
     - !reference [.apt-update, before_script]
@@ -193,7 +258,7 @@ build-base:
 # Kokkos has no AVX2 or x86-64-v3 option, so use Haswell (HSW), the
 # oldest AVX2 target, for the widest compatibility.
 build-simd:
-  extends: .build
+  extends: [.build, .select-simd]
   image: gcc
   before_script:
     - !reference [.check-avx2, before_script]
@@ -207,7 +272,7 @@ build-simd:
 
 # Same, but for unit-test coverage reporting
 build-coverage:
-  extends: .build
+  extends: [.build, .select-coverage]
   image:
     name: registry.gitlab.com/spice-mc/pepper:1-10-1
     entrypoint: [""]
@@ -229,7 +294,7 @@ build-coverage:
 
 # Same, but on a macOS runner
 build-macos:
-  extends: .build
+  extends: [.build, .select-macos]
   tags:
     - saas-macos-medium-m1
   before_script:
@@ -246,7 +311,7 @@ build-macos:
 # Build Pepper with SIMD on ARM (Apple M) chips. Kokkos has no flag for
 # Apple M, so use Kokkos_ARCH_ARMV81.
 build-macos-simd:
-  extends: build-macos
+  extends: [build-macos, .select-macos-simd]
   before_script:
     - sysctl -n machdep.cpu.brand_string
     - sysctl hw.cachelinesize hw.pagesize
@@ -260,7 +325,7 @@ build-macos-simd:
 
 # Build Pepper with OpenMPI available.
 build-mpi:
-  extends: .build
+  extends: [.build, .select-mpi]
   image: p7113/openmpi4.1.0-ubuntu20.04:v1
   before_script:
     # Install tools
@@ -290,7 +355,7 @@ build-mpi:
 # does not need a GPU and runs on a regular runner. Only the test-cuda job
 # below requires an actual GPU.
 build-cuda:
-  extends: .build
+  extends: [.build, .select-cuda]
   image: nvcr.io/nvidia/cuda:12.3.1-devel-ubuntu22.04
   before_script:
     # Install tools
@@ -320,7 +385,7 @@ build-cuda:
   retry: 2
 
 build-pyper:
-  extends: .build
+  extends: [.build, .select-pyper]
   image: python:slim
   before_script:
     - !reference [.apt-update, before_script]
@@ -337,6 +402,9 @@ build-pyper:
 
 .test:
   stage: test
+  rules:
+    - !reference [.ci-only, rules]
+    - when: on_success
   tags:
     - saas-linux-medium-amd64
   script:
@@ -374,7 +442,7 @@ build-pyper:
     when: always
 
 test-base:
-  extends: .test
+  extends: [.test, .select-base]
   image: gcc
   needs:
     - job: build-base
@@ -385,7 +453,7 @@ test-base:
     PYTHON: python3
 
 test-simd:
-  extends: .test
+  extends: [.test, .select-simd]
   image: gcc
   needs:
     - job: build-simd
@@ -397,7 +465,11 @@ test-simd:
     PYTHON: python3
 
 test-pyper:
+  extends: .select-pyper
   image: python:slim
+  rules:
+    - !reference [.ci-only, rules]
+    - when: on_success
   needs:
     - job: build-pyper
   before_script:
@@ -414,7 +486,7 @@ test-pyper:
     PYTHON: python3
   
 test-macos:
-  extends: .test
+  extends: [.test, .select-macos]
   tags:
     - saas-macos-medium-m1
   needs:
@@ -430,12 +502,12 @@ test-macos:
     PYTHON: python
 
 test-macos-simd:
-  extends: test-macos
+  extends: [test-macos, .select-macos-simd]
   needs:
     - job: build-macos-simd
 
 test-cuda:
-  extends: .test
+  extends: [.test, .select-cuda]
   tags:
     - saas-linux-medium-amd64-gpu-standard
   image: nvcr.io/nvidia/cuda:12.3.1-devel-ubuntu22.04
@@ -523,6 +595,9 @@ sync_coverage:
 
 .build-container:
   extends: .container-with-login
+  rules:
+    - !reference [.ci-only, rules]
+    - when: on_success
   stage: build
   image: docker:20.10.16
   services:
@@ -530,6 +605,9 @@ sync_coverage:
 
 .test-container:
   extends: .container
+  rules:
+    - !reference [.ci-only, rules]
+    - when: on_success
   stage: test
   image:
     entrypoint: [""]
@@ -541,13 +619,13 @@ sync_coverage:
     - if: $CI_COMMIT_BRANCH == "native"
 
 build-container-base:
-  extends: .build-container
+  extends: [.build-container, .select-container-base]
   script:
     - docker build --pull -t $CONTAINER_TEST_IMAGE -f docker/alma9-mpi .
     - docker push $CONTAINER_TEST_IMAGE
 
 test-container-base:
-  extends: .test-container
+  extends: [.test-container, .select-container-base]
   image:
     name: $CONTAINER_TEST_IMAGE
   script:
@@ -565,7 +643,7 @@ release-container-base:
     - job: test-container-base
 
 build-container-cuda:
-  extends: .build-container
+  extends: [.build-container, .select-container-cuda]
   tags:
     - saas-linux-large-amd64
   script:
@@ -573,7 +651,7 @@ build-container-cuda:
     - docker push $CONTAINER_TEST_IMAGE_CUDA
 
 test-container-cuda:
-  extends: .test-container
+  extends: [.test-container, .select-container-cuda]
   tags:
     - saas-linux-medium-amd64-gpu-standard
   image:
