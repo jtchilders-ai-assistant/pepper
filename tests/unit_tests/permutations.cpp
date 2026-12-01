@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <map>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -65,6 +66,28 @@ DOCTEST_TEST_CASE("Melia permutations")
                      0, 3, 1, 2, 4,
                      0, 2, 3, 1, 4,
                      0, 3, 2, 1, 4});
+}
+
+// A flavor channel must be a consistent relabelling of its base channel,
+// optionally with all quarks conjugated; the color flows of such channels are
+// tested in colour_flows.cpp. Partially conjugated channels are rejected.
+DOCTEST_TEST_CASE("Flavor channels must be mappable")
+{
+  Flavour_process proc {Flavour_process_spec {"g d -> d u ub"}};
+  DOCTEST_CHECK_NOTHROW(
+      proc.add_flavour_channel(Flavour_process_spec {"g s -> s c cb"}));
+  DOCTEST_CHECK_NOTHROW(
+      proc.add_flavour_channel(Flavour_process_spec {"g db -> db ub u"}));
+  for (const std::string channel :
+       {"g ub -> d db ub", "g db -> u db ub", "d g -> d u ub"})
+    DOCTEST_CHECK_THROWS_AS(
+        proc.add_flavour_channel(Flavour_process_spec {channel}),
+        std::invalid_argument);
+
+  Flavour_process four_quarks {Flavour_process_spec {"u ub -> d db s sb"}};
+  DOCTEST_CHECK_THROWS_AS(four_quarks.add_flavour_channel(
+                              Flavour_process_spec {"ub u -> d db sb s"}),
+                          std::invalid_argument);
 }
 
 // Validate Permutations::fill_aux_slot_row: recompute each permutation's

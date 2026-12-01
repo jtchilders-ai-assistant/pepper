@@ -16,6 +16,9 @@
 #include "math.h"
 #include "print.h"
 #include <cassert>
+#include <cstdlib>
+#include <map>
+#include <stdexcept>
 #include <vector>
 
 using Pepper::Helicity_treatment;
@@ -29,9 +32,84 @@ Flavour_process::Flavour_process(const Flavour_process_spec& spec)
 
 void Flavour_process::add_flavour_channel(const Flavour_process_spec& spec)
 {
+  const bool same_multiplicity {spec.n() == main_spec.n()};
   particles.insert(particles.end(), spec.particles().cbegin(),
                    spec.particles().cend());
   _n_channels += 1;
+  if (!same_multiplicity ||
+      !is_relabelling_or_conjugation_of_base(_n_channels - 1)) {
+    // remove the rejected channel again
+    particles.resize(particles.size() - spec.particles().size());
+    _n_channels -= 1;
+    throw std::invalid_argument {
+        "the flavour channel " + spec.uid() + " is not a consistent " +
+        "relabelling of the quark flavours (and lepton generations) of its " +
+        "base process " + main_spec.uid() + ", optionally with all quarks " +
+        "conjugated (pure QCD only)"};
+  }
+}
+
+bool Flavour_process::is_charge_conjugated(int channel) const
+{
+  // the first quark suffices, add_flavour_channel ensures that all agree
+  for (int p {0}; p < n_ptcl(); ++p)
+    if (is_quark(unmapped_ptcl(0, p)))
+      return unmapped_ptcl(0, p) * unmapped_ptcl(channel, p) < 0;
+  return false;
+}
+
+namespace {
+
+int lepton_generation(Ptcl_num lepton) { return (std::abs(lepton) - 11) / 2; }
+
+// Adds base -> image to the map; false if base already has another image, or
+// if image already belongs to another base (the relabelling must be one-to-one).
+bool add_consistent_image(std::map<int, int>& images, int base, int image)
+{
+  const auto existing {images.find(base)};
+  if (existing != images.end())
+    return existing->second == image;
+  for (const auto& [other_base, other_image] : images)
+    if (other_image == image)
+      return false;
+  images[base] = image;
+  return true;
+}
+
+} // namespace
+
+bool Flavour_process::is_relabelling_or_conjugation_of_base(int channel) const
+{
+  // Allowed: a consistent relabelling of quark flavours and lepton generations,
+  // optionally with all quarks conjugated (pure QCD only).
+  const bool conjugated {is_charge_conjugated(channel)};
+  const bool is_pure_qcd {n_qcd() == n_ptcl()};
+  if (conjugated && !is_pure_qcd)
+    return false;
+  std::map<int, int> quark_images;
+  std::map<int, int> lepton_generation_images;
+  for (int p {0}; p < n_ptcl(); ++p) {
+    const Ptcl_num base_ptcl {unmapped_ptcl(0, p)};
+    const Ptcl_num ptcl {unmapped_ptcl(channel, p)};
+    if (is_quark(base_ptcl)) {
+      if (!is_quark(ptcl) || (base_ptcl * ptcl < 0) != conjugated)
+        return false;
+      if (!add_consistent_image(quark_images, std::abs(base_ptcl), std::abs(ptcl)))
+        return false;
+    }
+    else if (is_lepton(base_ptcl)) {
+      const bool same_kind {is_lepton(ptcl) && base_ptcl * ptcl > 0 &&
+                            is_neutrino(base_ptcl) == is_neutrino(ptcl)};
+      if (!same_kind || !add_consistent_image(lepton_generation_images,
+                                              lepton_generation(base_ptcl),
+                                              lepton_generation(ptcl)))
+        return false;
+    }
+    else if (ptcl != base_ptcl) {
+      return false;
+    }
+  }
+  return true;
 }
 
 double Flavour_process::averaging_factor(const Helicity_settings& hel_settings) const

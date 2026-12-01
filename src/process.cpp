@@ -23,6 +23,7 @@
 #include <filesystem>
 #include <fstream>
 #include <numeric>
+#include <stdexcept>
 #include <vector>
 
 using Pepper::Helicity_treatment;
@@ -444,7 +445,13 @@ void Process::add_processes_from_file_spec(const Settings& s, std::string spec)
     }
     else {
       // add mapping
-      procs.back().add_flavour_channel(flav_proc_spec);
+      try {
+        procs.back().add_flavour_channel(flav_proc_spec);
+      }
+      catch (const std::invalid_argument& error) {
+        ERROR("Invalid mapping in process file `" + spec + "`: " + error.what());
+        std::exit(1);
+      }
       DEBUG("-> Adding flavor channel ", proc_str);
     }
   }

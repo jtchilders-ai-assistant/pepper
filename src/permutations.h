@@ -46,10 +46,9 @@ public:
   int n_qed(int qcd_idx) const { return qed_permutation_counts[qcd_idx]; }
   int perm_size() const { return _perm_size; }
 
-  // return QCD permutation for a mapped flavour channel, swapping permutation
-  // indizes for flavour lines that are conjugated in the mapped channel
-  std::vector<int> mapped_qcd_permutation_for_flavour_process(
-      const Flavour_process&, int flav_channel, int perm_idx) const;
+  // full permutation (including non-QCD particles) of the first QED insertion
+  // for the given QCD permutation
+  std::vector<int> qcd_permutation(int qcd_perm_idx) const;
 
   const Kokkos::View<int*>& h_or_d() const { return d_permutations; };
 
