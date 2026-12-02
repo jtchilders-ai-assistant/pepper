@@ -24,6 +24,8 @@
 #include <fstream>
 #include <numeric>
 #include <stdexcept>
+#include <string>
+#include <utility>
 #include <vector>
 
 using Pepper::Helicity_treatment;
@@ -385,33 +387,41 @@ void Process::write_process_information_to_cache()
   }
 }
 
-void Process::add_processes_from_file_spec(const Settings& s, std::string spec)
+std::string process_file_name(std::string spec)
 {
   // we allow the user to specify OL-like process specs, e.g. ppzjjj for "p p ->
   // Z j j j", translate this into our shorter filename convention, e.g. z3j.csv
-  // note that the charge-specific W rules must precede the charge-summed one,
-  // as the latter would otherwise already consume the leading "W"
-  const std::vector<std::vector<std::string>> replacement_rules {
-      {"ee", "z"},  {"Z", "z"},   {"ev", "w"},
-      {"W-", "wm"}, {"W+", "wp"}, {"W", "w"}};
+  if (!begins_with(spec, "pp"))
+    return spec;
+  spec = spec.substr(2);
 
-  if (begins_with(spec, "pp")) {
-    for (const auto& rule : replacement_rules) {
-      auto found = spec.find(rule[0]);
-      if (found != std::string::npos)
-        spec.replace(found, rule[0].length(), rule[1]);
-    }
-
-    spec = spec.substr(2);
-    std::stringstream spec_stream;
-    int n_jets {0};
-    while (!spec.empty() && spec.back() == 'j') {
-      spec.pop_back();
-      n_jets++;
-    }
-    spec_stream << spec << n_jets << "j.csv";
-    spec = spec_stream.str();
+  // count and strip the trailing jets
+  int n_jets {0};
+  while (!spec.empty() && spec.back() == 'j') {
+    spec.pop_back();
+    n_jets++;
   }
+
+  // translate the leading final state, using the first matching rule; note
+  // that the four-lepton rules must precede the "ee" one, and that the
+  // charge-specific W rules must precede the charge-summed one, as the latter
+  // would otherwise already consume the leading "ee" or "W", respectively
+  const std::vector<std::pair<std::string, std::string>> replacement_rules {
+      {"eemumu", "eemumu"}, {"eeee", "eeee"}, {"ee", "z"}, {"Z", "z"},
+      {"ev", "w"},          {"W-", "wm"},     {"W+", "wp"}, {"W", "w"}};
+  for (const auto& [from, to] : replacement_rules) {
+    if (begins_with(spec, from)) {
+      spec.replace(0, from.length(), to);
+      break;
+    }
+  }
+
+  return spec + std::to_string(n_jets) + "j.csv";
+}
+
+void Process::add_processes_from_file_spec(const Settings& s, std::string spec)
+{
+  spec = process_file_name(spec);
 
   // search for the file, first locally, then in the data_path
   std::ifstream process_file;
