@@ -55,6 +55,41 @@ DOCTEST_TEST_CASE("generate from process file (one additional jet)")
   DOCTEST_CHECK_EQ(proc.n_procs(), 6);
 }
 
+DOCTEST_TEST_CASE("process file names from process specifiers")
+{
+  DOCTEST_CHECK_EQ(process_file_name("ppjj"), "2j.csv");
+  DOCTEST_CHECK_EQ(process_file_name("ppjjjjjj"), "6j.csv");
+  DOCTEST_CHECK_EQ(process_file_name("ppee"), "z0j.csv");
+  DOCTEST_CHECK_EQ(process_file_name("ppeejjj"), "z3j.csv");
+  DOCTEST_CHECK_EQ(process_file_name("ppZjj"), "z2j.csv");
+  DOCTEST_CHECK_EQ(process_file_name("ppvvj"), "vv1j.csv");
+  DOCTEST_CHECK_EQ(process_file_name("ppevjj"), "w2j.csv");
+  DOCTEST_CHECK_EQ(process_file_name("ppWj"), "w1j.csv");
+  DOCTEST_CHECK_EQ(process_file_name("ppW-j"), "wm1j.csv");
+  DOCTEST_CHECK_EQ(process_file_name("ppW+j"), "wp1j.csv");
+  DOCTEST_CHECK_EQ(process_file_name("ppwmjjj"), "wm3j.csv");
+  DOCTEST_CHECK_EQ(process_file_name("ppwpjjj"), "wp3j.csv");
+  DOCTEST_CHECK_EQ(process_file_name("ppzbbjj"), "zbb2j.csv");
+  DOCTEST_CHECK_EQ(process_file_name("ppttjjjj"), "tt4j.csv");
+  DOCTEST_CHECK_EQ(process_file_name("ppeemumu"), "eemumu0j.csv");
+  DOCTEST_CHECK_EQ(process_file_name("ppeemumujj"), "eemumu2j.csv");
+  DOCTEST_CHECK_EQ(process_file_name("ppeeee"), "eeee0j.csv");
+  DOCTEST_CHECK_EQ(process_file_name("ppeeeejjjjj"), "eeee5j.csv");
+  DOCTEST_CHECK_EQ(process_file_name("eemumu2j.csv"), "eemumu2j.csv");
+  DOCTEST_CHECK_EQ(process_file_name("z6j_max_n_quarks_4.csv"),
+                   "z6j_max_n_quarks_4.csv");
+}
+
+DOCTEST_TEST_CASE("generate from process file (two lepton pairs)")
+{
+  Settings s {settings};
+  s.process_specs = {"ppeemumu"};
+  Process proc {s};
+  DOCTEST_CHECK_EQ(proc.uid(), "eemumu0j");
+  DOCTEST_CHECK_EQ(proc.n_ptcl(), 6);
+  DOCTEST_CHECK_EQ(proc.n_lepton_pairs(), 2);
+}
+
 DOCTEST_TEST_CASE("normalized qcd-only process ID")
 {
   // Processes differing only by an order-preserving quark flavor relabeling

@@ -24,9 +24,15 @@
 #include "unweighter.h"
 #include <limits>
 #include <memory>
+#include <string>
 
 struct Rng;
 class Flavour_process_spec;
+
+// Translate an OpenLoops-like process specifier, e.g. "ppeejjj", into the name
+// of the corresponding process file, e.g. "z3j.csv"; specifiers that do not
+// begin with "pp" are returned unchanged.
+std::string process_file_name(std::string spec);
 
 class Process {
 
