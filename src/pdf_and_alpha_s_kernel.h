@@ -26,6 +26,19 @@ struct Combine_abs_xfx_products {
   void operator()(double& a, double b, double c) { a += Kokkos::abs(b * c); }
 };
 
+// LHAPDF-Kokkos evaluates every event of the batch. Zero-weight events can
+// carry unset x (the initial value 1, the last knot of the PDF grid, for which
+// its interpolator reads out of bounds), so evaluate them at a safe x instead;
+// their PDF values are discarded.
+template<typename event_data, typename x_type>
+KOKKOS_INLINE_FUNCTION
+void fill_pdf_x12(const event_data& evt, int i, const x_type& x1,
+                  const x_type& x2) {
+  const bool skipped {evt.w(i) == 0.0};
+  x1(i) = skipped ? 0.5 : evt.x1(i);
+  x2(i) = skipped ? 0.5 : evt.x2(i);
+}
+
 template<typename event_data, typename xfx_type>
 KOKKOS_INLINE_FUNCTION
 void combine_xfxs(const event_data& evt, int i, const xfx_type& xfx_products) {

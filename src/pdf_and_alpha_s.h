@@ -85,6 +85,8 @@ private:
 
 #if KOKKOS_LHAPDF_FOUND
   mutable Kokkos::View<double*>  xfx_products, abs_xfx_products;
+  /// x1, x2 passed to LHAPDF-Kokkos, see fill_pdf_x12
+  mutable Kokkos::View<double*>  pdf_x1, pdf_x2;
 #else
   mutable std::vector<double> xfx1, xfx2, xfx_products;
 #endif
