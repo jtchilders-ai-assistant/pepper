@@ -22,18 +22,18 @@ large high-fidelity samples are required for these processes,
 and their production takes up most of the event generation computing resources.
 Currently, Pepper can generate events for the following processes:
 
-| Process                        | Initial and final states                                                                    | Base specifier        | Max. additional jets $n$ | Process files without color data[^nocolor]   | $\alpha_{\text{ew}}$ order | $\alpha_\text{s}$ order |
-| ------------------------------ | ------------------------------------------------------------------------------------------- | --------------------- | ------------------------ | -------------------------------------------- | -------------------------- | ----------------------- |
-| Dijet production               | $\text{pp} \to (2 + n)\,\text{jets}$                                                        | ppjj                  | 3 (= ppjjjjj)            | ppjjjjjj                                     | 0                          | 2$\ldots$6              |
-| W-boson production             | $\text{pp} \to (\text{e}^-\bar{\nu}_\text{e}$ or $\text{e}^+\nu_\text{e}) + n\,\text{jets}$ | ppev                  | 5 (= ppevjjjjj)          | ppevjjjjjj, `w6j_max_n_quarks_4.csv`[^maxq] | 2                          | 0$\ldots$6              |
-| W$^-$-boson production         | $\text{pp} \to \text{e}^-\bar{\nu}_\text{e} + n\,\text{jets}$                               | ppwm                  | 5 (= ppwmjjjjj)          | ppwmjjjjjj                                   | 2                          | 0$\ldots$6              |
-| W$^+$-boson production         | $\text{pp} \to \text{e}^+\nu_\text{e} + n\,\text{jets}$                                     | ppwp                  | 5 (= ppwpjjjjj)          | ppwpjjjjjj                                   | 2                          | 0$\ldots$6              |
-| Charged-lepton pair production | $\text{pp} \to \text{e}^+ \text{e}^- + n\,\text{jets}$                                      | ppee                  | 5 (= ppeejjjjj)          | ppeejjjjjj, `z6j_max_n_quarks_4.csv`[^maxq] | 2                          | 0$\ldots$6              |
-| Neutrino pair production       | $\text{pp} \to \nu_\text{e} \, \bar{\nu}_\text{e} + n\,\text{jets}$                         | ppvv                  | 5 (= ppvvjjjjj)          | `vv6j_max_n_quarks_4.csv`[^maxq]            | 2                          | 0$\ldots$6              |
-| Z b$\bar{\text{b}}$ production | $\text{pp} \to \text{e}^+ \text{e}^- \, \text{b}\bar{\text{b}} + n\,\text{jets}$[^zbb]     | ppzbb                 | 4 (= ppzbbjjjj)          |                                              | 2                          | 2$\ldots$6              |
-| ZZ production                  | $\text{pp} \to \text{e}^+ \text{e}^- \mu^+ \mu^- + n\,\text{jets}$                          | ppeemumu              | 5 (= ppeemumujjjjj)      |                                              | 4                          | 0$\ldots$5              |
-| ZZ production                  | $\text{pp} \to \text{e}^+ \text{e}^- \text{e}^+ \text{e}^- + n\,\text{jets}$                | ppeeee                | 5 (= ppeeeejjjjj)        |                                              | 4                          | 0$\ldots$5              |
-| Top-quark pair production      | $\text{pp} \to \mathrm{t}\bar{\mathrm{t}} + n\,\text{jets}$                                 | pptt                  | 4 (= ppttjjjj)           |                                              | 0                          | 2$\ldots$6              |
+| Process                        | Initial and final states                                                                    | Base specifier | Max. additional jets $n$ | Coupling order                                    |
+| ------------------------------ | ------------------------------------------------------------------------------------------- | -------------- | ------------------------ | ------------------------------------------------- |
+| Dijet production               | $\text{pp} \to (2 + n)\,\text{jets}$                                                        | ppjj           | 3                        | $\alpha_\text{s}^{2+n}$                           |
+| W-boson production             | $\text{pp} \to (\text{e}^-\bar{\nu}_\text{e}$ or $\text{e}^+\nu_\text{e}) + n\,\text{jets}$ | ppev           | 5                        | $\alpha_\text{ew}^2 \, \alpha_\text{s}^{n}$       |
+| W$^-$-boson production         | $\text{pp} \to \text{e}^-\bar{\nu}_\text{e} + n\,\text{jets}$                               | ppwm           | 5                        | $\alpha_\text{ew}^2 \, \alpha_\text{s}^{n}$       |
+| W$^+$-boson production         | $\text{pp} \to \text{e}^+\nu_\text{e} + n\,\text{jets}$                                     | ppwp           | 5                        | $\alpha_\text{ew}^2 \, \alpha_\text{s}^{n}$       |
+| Charged-lepton pair production | $\text{pp} \to \text{e}^+ \text{e}^- + n\,\text{jets}$                                      | ppee           | 5                        | $\alpha_\text{ew}^2 \, \alpha_\text{s}^{n}$       |
+| Neutrino pair production       | $\text{pp} \to \nu_\text{e} \, \bar{\nu}_\text{e} + n\,\text{jets}$                         | ppvv           | 5                        | $\alpha_\text{ew}^2 \, \alpha_\text{s}^{n}$       |
+| Z b$\bar{\text{b}}$ production | $\text{pp} \to \text{e}^+ \text{e}^- \, \text{b}\bar{\text{b}} + n\,\text{jets}$[^zbb]     | ppzbb          | 4                        | $\alpha_\text{ew}^2 \, \alpha_\text{s}^{2+n}$     |
+| ZZ production                  | $\text{pp} \to \text{e}^+ \text{e}^- \mu^+ \mu^- + n\,\text{jets}$                          | ppeemumu       | 5                        | $\alpha_\text{ew}^4 \, \alpha_\text{s}^{n}$       |
+| ZZ production                  | $\text{pp} \to \text{e}^+ \text{e}^- \text{e}^+ \text{e}^- + n\,\text{jets}$                | ppeeee         | 5                        | $\alpha_\text{ew}^4 \, \alpha_\text{s}^{n}$       |
+| Top-quark pair production      | $\text{pp} \to \mathrm{t}\bar{\mathrm{t}} + n\,\text{jets}$                                 | pptt           | 4                        | $\alpha_\text{s}^{2+n}$                           |
 
 On request, we can consider to add support for additional processes.
 
@@ -43,13 +43,16 @@ of the runcard (see [](../reference/runcard_options_main.md)),
 or by the `-p|--process` command line option
 (see [](../reference/cmd_line_interface.md)).
 
-Additional `j` characters can be appended to add additional final-state jets.
+Additional `j` characters can be appended to add additional final-state jets,
+e.g. `ppjjjjj` for dijet production with $n = 3$ additional jets.
 The "Max. additional jets" column gives the highest multiplicity
 for which Pepper ships complete process data.
-Some higher multiplicities are shipped in part,
-as listed in the "Process files without color data" column,
+For some processes, the next-higher multiplicity is shipped in part,
 see [](#guide-processes-without-color-data).
-This restriction is purely technical.
+The "Coupling order" column gives the order of the squared matrix element
+in the electroweak and strong couplings
+as a function of the number of additional jets $n$.
+The restriction on the jet multiplicity is purely technical.
 Please [contact us](../about/contact.md)
 if you need to generate events with even higher jet multiplicities,
 and we will try to add the required process data files.
@@ -82,10 +85,19 @@ with `process = ppeemumujj`.
 
 Besides the process files,
 Pepper needs color factor data to evaluate the matrix elements of a process.
-For the processes listed in the "Process files without color data" column above,
+For the following processes with six additional jets,
 Pepper ships the process file only,
 since their color data would considerably increase the size
-of every Pepper installation.
+of every Pepper installation:
+
+- ppjjjjjj, ppevjjjjjj, ppwmjjjjjj, ppwpjjjjjj, ppeejjjjjj
+- `w6j_max_n_quarks_4.csv`, `z6j_max_n_quarks_4.csv`, `vv6j_max_n_quarks_4.csv`:
+  the processes ppevjjjjjj, ppeejjjjjj and ppvvjjjjjj,
+  with the number of quarks limited to four.
+  We can easily add support for the complete processes on demand;
+  if your application requires it,
+  please [get in touch with us](../about/contact.md).
+
 These processes can be selected like any other process.
 At the first run, Pepper then calculates the missing color factors
 with FORM, see the FORM sections of
@@ -175,16 +187,6 @@ Pepper first looks for the file relative to the current working directory,
 and then in its data directory.
 This way, you can also pass your own process files.
 
-
-[^nocolor]: Pepper ships these process files without the corresponding
-color factor data,
-see [](#guide-processes-without-color-data).
-
-[^maxq]: At this multiplicity,
-the number of quarks in the process is limited to four.
-Note that we can easily add support for the complete process on demand.
-If your application requires it,
-please [get in touch with us](../about/contact.md).
 
 [^zbb]: The process data are intended for the four-flavour scheme,
 i.e. with massive b quarks, which are therefore not present
