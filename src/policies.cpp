@@ -83,6 +83,8 @@ std::string to_string(Scale_setter_kind k)
     return "H_TMp^2";
   case Scale_setter_kind::Sherpa_default_hh:
     return "Sherpa_default_hh";
+  case Scale_setter_kind::Sherpa_ttbar:
+    return "Sherpa_ttbar";
   }
   assert(false);
   return "Unknown";
@@ -99,6 +101,7 @@ Scale_setter_kind to_scale_setter_kind(const std::string& s)
   if (s == "H_TM^2")            return Scale_setter_kind::H_TM2;
   if (s == "H_TMp^2")           return Scale_setter_kind::H_TMp2;
   if (s == "Sherpa_default_hh") return Scale_setter_kind::Sherpa_default_hh;
+  if (s == "Sherpa_ttbar")      return Scale_setter_kind::Sherpa_ttbar;
 
   // `H_T^2' predates the hadronic/inclusive split and keeps its old meaning
   if (s == "H_T^2") {

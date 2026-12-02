@@ -39,8 +39,8 @@ using namespace Paths;
 using namespace HighFive;
 
 Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
-                         Rng& rng)
-    : Event_writer {rng},
+                         Rng& _rng)
+    : Event_writer {_rng},
       batch_size {s.batch_size},
       cache_size_target {s.event_cache_size},
       unweighting_disabled {s.unweighting_disabled},
@@ -70,8 +70,8 @@ Hdf5_writer::Hdf5_writer(const std::string& filename, const Settings& s,
 }
 
 Hdf5_writer::Hdf5_writer(HighFive::File& external_file, const Settings& s,
-                         Rng& rng)
-    : Event_writer {rng},
+                         Rng& _rng)
+    : Event_writer {_rng},
       batch_size {s.batch_size},
       cache_size_target {s.event_cache_size},
       unweighting_disabled {s.unweighting_disabled},

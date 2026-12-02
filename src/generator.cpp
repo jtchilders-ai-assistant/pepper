@@ -44,7 +44,8 @@ Generator::Generator(Settings& s)
       should_precalculate_all_external_states {hel_conf.settings().treatment ==
                                                Helicity_treatment::summed},
       evt {proc, hel_conf.settings(), s.batch_size,
-           proc.ps_generator().n_random_numbers()},
+           proc.ps_generator().n_random_numbers(),
+           scale_setter_n_random_numbers(s.scale2)},
       me2_only {s.me2_only},
       scale_setter {create_scale_setter(s.scale2)},
       pdf_and_alpha_s {s},
@@ -169,7 +170,8 @@ void Generator::find_active_helicity_configurations()
   Helicity_configurations _hel_conf {hel_settings, proc.n_ptcl()};
   const int n_events {std::max(HELICITY_BLOCK_SIZE, evt.h.batch_size)};
   Event_handle _evt {proc, hel_settings, n_events,
-                     proc.ps_generator().n_random_numbers()};
+                     proc.ps_generator().n_random_numbers(),
+                     scale_setter_n_random_numbers(settings->scale2)};
 
   const Pepper::Process_treatment proc_treatment {proc.treatment()};
   proc.set_treatment(Process_treatment::summed);
@@ -827,7 +829,21 @@ size_t Generator::fill_lheh5_buffer(HighFive::File& file, size_t n_events)
     proc.ps_generator().reset_rng();
   }
 
-  // Batch loop.
+  VERBOSE("Fill LHEH5 buffer with ", n_events, " events ...");
+
+  // Batch loop. Since this is typically called repeatedly by an external
+  // driver, progress is only reported at verbose level, using single-line
+  // updates that stay readable when the output is interleaved with the
+  // driver's. The target is reached once the per-rank number of non-zero
+  // events, scaled by the number of ranks, reaches n_events, cf.
+  // MC_targets::check, so we report the progress of the main rank against its
+  // share.
+  const bool print_progress {Mpi::is_main_rank() &&
+                             Msg::verbosity >= Msg::Verbosity::verbose};
+  const long n_nonzero_target_per_rank {
+      (static_cast<long>(n_events) + Mpi::n_ranks() - 1) / Mpi::n_ranks()};
+  Progress::Optimisation_observer progress_observer {0, 1.0};
+  progress_observer.start_step();
   Signal_checker signal_checker {
       static_cast<size_t>(std::max(1, 100 / evt.h.batch_size))};
   MC_batch_generation_data batch_gen_data {evt.h.batch_size, mc_targets};
@@ -836,7 +852,15 @@ size_t Generator::fill_lheh5_buffer(HighFive::File& file, size_t n_events)
     generate_batch(batch_gen_data);
     if (batch_gen_data.event_input_depleted)
       break;
+    if (print_progress)
+      progress_observer.print_live_info(
+          batch_gen_data.result, batch_gen_data.result.n_nonzero,
+          n_nonzero_target_per_rank, Mpi::n_ranks() > 1);
   }
+  if (print_progress)
+    progress_observer.print_final_live_info(
+        batch_gen_data.result, batch_gen_data.result.n_nonzero,
+        n_nonzero_target_per_rank, Mpi::n_ranks() > 1);
 
   event_writer->finalise(batch_gen_data.result);
 

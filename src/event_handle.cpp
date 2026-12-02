@@ -22,12 +22,14 @@
 using Pepper::Helicity_treatment;
 
 Event_handle::Event_handle(const Process& proc_group,
-                       const Helicity_settings& hel_settings,
-                       long _batch_size,
-                       int n_phase_space_random_numbers)
+                           const Helicity_settings& hel_settings,
+                           long _batch_size,
+                           int n_phase_space_random_numbers,
+                           int n_scale_random_numbers)
 {
   h.batch_size = _batch_size;
   h.n_phase_space_random_numbers = n_phase_space_random_numbers;
+  h.n_scale_random_numbers = n_scale_random_numbers;
   h.n_active_helicities() = proc_group.max_n_active_helicities();
   h.helicity_treatment = hel_settings.treatment;
   // A helicity block must not span more than one warp, see internal_ptcl().

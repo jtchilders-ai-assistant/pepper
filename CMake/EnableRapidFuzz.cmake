@@ -16,6 +16,12 @@ FetchContent_Declare(
   URL https://github.com/rapidfuzz/rapidfuzz-cpp/archive/refs/tags/v3.3.3.tar.gz
   URL_HASH MD5=28924db699e9e24ad7995d0c98a65a39
   SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/rapidfuzz-3.3.3"
+  PATCH_COMMAND
+    # Apply patch to use posix_memalign for aligned allocations on Apple
+    # platforms. Without it, rapidfuzz includes the x86-only <mm_malloc.h>
+    # whenever libc++ is not used, which breaks e.g. GCC on Apple silicon.
+    sh "${CMAKE_CURRENT_SOURCE_DIR}/CMake/apply-patch-once.sh"
+      "${CMAKE_CURRENT_SOURCE_DIR}/CMake/RapidFuzz-apple-aligned-alloc.patch"
   )
 FetchContent_MakeAvailable(rapidfuzz)
 if(POLICY CMP0135)

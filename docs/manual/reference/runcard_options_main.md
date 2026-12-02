@@ -91,6 +91,7 @@ Available options are:
     - `H_TM^2` (the squared sum of the transverse masses of all final-state
       particles)
     - `Sherpa_default_hh` (Sherpa's default core scale for hadron collisions)
+    - `Sherpa_ttbar` (Sherpa's `TTBar` core scale for top-pair production)
 
   Any of these may be followed by a positive divisor, e.g. `mu2 = H_TM^2/4`.
 
@@ -109,6 +110,42 @@ Available options are:
   > it meant when it was Pepper's only `H_T` scale; a note is printed at
   > startup. Beware that Sherpa's `H_T2` is the *inclusive* sum instead, so the
   > same name denotes different quantities in the two codes.
+
+  `Sherpa_default_hh` reproduces Sherpa's default core scale for hadron
+  collisions. Below, "strong" particles are quarks and gluons; all other
+  particles are electroweak. The scale depends on the multiplicity and on
+  the outgoing particles:
+  - For a $2 \to 1$ process, it uses the squared mass of the outgoing
+    particle, $\mu^2 = p_1^2$.
+  - For a $2 \to 2$ process with two strong outgoing particles, it uses
+    $\mu^2 = -\left(1/\hat{s} + 2/(t_1 + t_2) + 2/(u_1 + u_2)\right)^{-1}/\sqrt{2}$,
+    with $t_1 = -2\,p_a \cdot p_1$, $t_2 = -2\,p_b \cdot p_2$,
+    $u_1 = -2\,p_a \cdot p_2$ and $u_2 = -2\,p_b \cdot p_1$ for the incoming
+    momenta $p_{a,b}$ and the outgoing momenta $p_{1,2}$. For massless
+    particles, this is $\mu^2 = -\left(1/\hat{s} + 1/\hat{t} + 1/\hat{u}\right)^{-1}/\sqrt{2}$.
+  - For a $2 \to 2$ process with two electroweak outgoing particles, it uses
+    $\mu^2 = \hat{s}$.
+  - For a $2 \to 2$ process with one strong and one electroweak outgoing
+    particle, it uses the larger of the squared mass of the electroweak
+    particle and the squared transverse momentum of the strong one,
+    $\mu^2 = \max(p_\text{EW}^2, p_{T,\text{strong}}^2)$.
+  - For higher multiplicities, it uses $\mu^2 = H_T'^2/4$, where $H_T'$ is
+    the sum of the transverse masses of the strong particles plus the
+    transverse mass of the summed electroweak momenta.
+
+  Sherpa's special treatment of Higgs production is not reproduced, as Pepper
+  does not support Higgs production yet.
+
+  `Sherpa_ttbar` reproduces Sherpa's `TTBar` core scale.
+  For a $2 \to 2$ process, it uses $\mu^2 = |t - m^2|$ or $|u - m^2|$
+  for $gg \to Q\bar{Q}$, picked at random with probabilities proportional
+  to the $t$- and $u$-channel contributions to the matrix element,
+  $\mu^2 = |t|$ or $|u|$ for $q\bar{q} \to Q\bar{Q}$ with $q \neq Q$,
+  depending on how the quark lines connect, and the pure-QCD scale
+  of `Sherpa_default_hh` otherwise.
+  For all other multiplicities, it uses $\mu^2 = \hat{s}$.
+  The result does not depend on the order in which the final-state quark
+  and antiquark are given in the process specification.
 
 ## Specialized batch size options
 

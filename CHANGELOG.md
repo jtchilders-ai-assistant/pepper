@@ -20,6 +20,11 @@ as suggested in [Common Changelog](https://common-changelog.org).
 
 ## Unreleased
 
+### Added
+
+- Add Sherpa's top-pair production core scale setter (`TTBar` in Sherpa),
+  available as `mu2 = Sherpa_ttbar`
+
 ### Changed
 
 - The helicity optimisation evaluates all helicity configurations at once,

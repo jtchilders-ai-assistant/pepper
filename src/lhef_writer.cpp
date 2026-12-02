@@ -29,8 +29,8 @@ using namespace Paths;
 using namespace HepMC3;
 
 Lhef_writer::Lhef_writer(const std::string& _filepath, const Settings& s,
-                         Rng& rng)
-    : Event_writer {rng},
+                         Rng& _rng)
+    : Event_writer {_rng},
       unweighting_disabled {s.unweighting_disabled},
       leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
       e_cms {s.e_cms},
@@ -41,8 +41,8 @@ Lhef_writer::Lhef_writer(const std::string& _filepath, const Settings& s,
        path_with_rank_pattern(_filepath), "\"");
 }
 
-Lhef_writer::Lhef_writer(std::ostream& _stream, const Settings& s, Rng& rng)
-    : Event_writer {rng},
+Lhef_writer::Lhef_writer(std::ostream& _stream, const Settings& s, Rng& _rng)
+    : Event_writer {_rng},
       unweighting_disabled {s.unweighting_disabled},
       leading_colour_flow_output_enabled {s.leading_colour_flow_output_enabled},
       e_cms {s.e_cms},

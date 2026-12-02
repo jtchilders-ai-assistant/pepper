@@ -174,12 +174,174 @@ DOCTEST_TEST_CASE("H_T scale setters agree with Sherpa")
   }
 }
 
+// Sherpa's TTBar_Core_Scale (PHASIC++/Scales/TTBar_Core_Scale.C) on a
+// hand-built 2 -> 2 point with m_t = 120: in the CM frame, with sqrt(s) = 400,
+// |p_t| = 160. In Sherpa's (and Pepper's) all-outgoing convention, this gives
+//   s = 2 p0.p1 = 160000,  t = 2 p0.p2 = -28800,  u = 2 p0.p3 = -131200.
+DOCTEST_TEST_CASE("Sherpa_ttbar scale setter")
+{
+  const std::vector<Vec4> momenta {
+      {-200.0, 0.0, 0.0, -200.0},
+      {-200.0, 0.0, 0.0, 200.0},
+      {200.0, 96.0, 0.0, 128.0},
+      {200.0, -96.0, 0.0, -128.0},
+  };
+  const double abs_t {28800.0};
+  const double abs_u {131200.0};
+
+  // The scale setter reads the global top mass, so set it for the duration of
+  // the test and restore it afterwards.
+  struct Top_mass_guard {
+    double old_mass {sm_properties::getInstance().hmass(TOP_QUARK)};
+    explicit Top_mass_guard(double m)
+    {
+      sm_properties::getInstance().set_mass(TOP_QUARK, m);
+    }
+    ~Top_mass_guard()
+    {
+      sm_properties::getInstance().set_mass(TOP_QUARK, old_mass);
+    }
+    Top_mass_guard(const Top_mass_guard&) = delete;
+    Top_mass_guard& operator=(const Top_mass_guard&) = delete;
+    Top_mass_guard(Top_mass_guard&&) = delete;
+    Top_mass_guard& operator=(Top_mass_guard&&) = delete;
+  };
+  const Top_mass_guard top_mass_guard {120.0};
+
+  const auto make_settings = [](const std::string& spec) {
+    Settings s {scale_test_settings()};
+    s.sm_params.masses[TOP_QUARK] = 120.0;
+    s.process_specs = {spec};
+    s.scale2 = Scale_setter_spec {Scale_setter_kind::Sherpa_ttbar, 1.0};
+    return s;
+  };
+
+  const auto set_r_scale = [](Event_handle& evt, double r) {
+    evt.pull_random_numbers_from_device();
+    evt.h.r_scale(0) = r;
+    evt.push_random_numbers_to_device();
+  };
+
+  // Only the canonically ordered processes have cached colour factors, so we
+  // generate those and then relabel the flavours to cover the other orderings;
+  // the scale setter only looks at the momenta and the flavours.
+  const auto generate = [&](const std::string& spec,
+                            const std::vector<Vec4>& p) {
+    Settings s {make_settings(spec)};
+    Generator gen {s};
+    gen.process_group().set_fixed_momenta(p);
+    gen.generate_batches();
+    Event_handle evt {gen.event_data()};
+    evt.pull_momenta_from_device();
+    return evt;
+  };
+  const auto relabel = [](Event_handle& evt, std::vector<Ptcl_num> flavs) {
+    for (int p {0}; p < 4; ++p)
+      evt.h.ptcl(p) = flavs[p];
+    evt.push_particles_to_device();
+  };
+  // Swap the flavours and momenta of the two outgoing particles, which
+  // describes the same physical event in the other ordering. (scale_of
+  // pushes the momenta to the device.)
+  const auto swap_final_state = [](Event_handle& evt) {
+    const Ptcl_num f2 {evt.h.ptcl(2)};
+    evt.h.ptcl(2) = evt.h.ptcl(3);
+    evt.h.ptcl(3) = f2;
+    evt.push_particles_to_device();
+    const Vec4 p2 {evt.h.p(0, 2)};
+    evt.h.set_p(0, 2, evt.h.p(0, 3));
+    evt.h.set_p(0, 3, p2);
+  };
+
+  DOCTEST_SUBCASE("gg -> ttbar picks t or u by their matrix-element weights")
+  {
+    Event_handle evt {generate("g g -> t tb", momenta)};
+
+    // M_t = 0.93343 and M_u = 0.10337. Like Sherpa, choose |t| if
+    // r (M_t + M_u) <= M_t, i.e. r <= 0.90030.
+    set_r_scale(evt, 0.899);
+    DOCTEST_CHECK(scale_of(evt, Scale_setter_kind::Sherpa_ttbar)
+                  == doctest::Approx(abs_t));
+    set_r_scale(evt, 0.901);
+    DOCTEST_CHECK(scale_of(evt, Scale_setter_kind::Sherpa_ttbar)
+                  == doctest::Approx(abs_u));
+    DOCTEST_CHECK(scale_of(evt, Scale_setter_kind::Sherpa_ttbar, 2.0)
+                  == doctest::Approx(abs_u / 2.0));
+
+    // The same event as g g -> tb t gives the same scales. (Sherpa would
+    // only choose |t| for r <= 0.09970 here, but it never sees this ordering
+    // since it sorts the quark before the antiquark.)
+    swap_final_state(evt);
+    set_r_scale(evt, 0.899);
+    DOCTEST_CHECK(scale_of(evt, Scale_setter_kind::Sherpa_ttbar)
+                  == doctest::Approx(abs_t));
+    set_r_scale(evt, 0.901);
+    DOCTEST_CHECK(scale_of(evt, Scale_setter_kind::Sherpa_ttbar)
+                  == doctest::Approx(abs_u));
+  }
+
+  DOCTEST_SUBCASE("qqbar -> ttbar picks t or u by the colour flow")
+  {
+    Event_handle evt {generate("u ub -> t tb", momenta)};
+    // The flavours are all-outgoing, so the incoming u is the ub of leg 0.
+    // |t| connects the incoming quark with the outgoing one.
+    struct Case {
+      std::vector<Ptcl_num> flavs;
+      double expected;
+    };
+    const Ptcl_num u {UP_QUARK};
+    const Ptcl_num t {TOP_QUARK};
+    const std::vector<Case> cases {
+        {{-u, u, t, -t}, abs_t},  // u ub -> t tb
+        {{u, -u, t, -t}, abs_u},  // ub u -> t tb
+        {{-u, u, -t, t}, abs_u},  // u ub -> tb t
+        {{u, -u, -t, t}, abs_t},  // ub u -> tb t
+    };
+    for (const Case& c : cases) {
+      DOCTEST_CAPTURE(c.flavs[0]);
+      DOCTEST_CAPTURE(c.flavs[2]);
+      relabel(evt, c.flavs);
+      DOCTEST_CHECK(scale_of(evt, Scale_setter_kind::Sherpa_ttbar)
+                    == doctest::Approx(c.expected));
+      // The same event with the other final-state ordering
+      swap_final_state(evt);
+      DOCTEST_CHECK(scale_of(evt, Scale_setter_kind::Sherpa_ttbar)
+                    == doctest::Approx(c.expected));
+      swap_final_state(evt);
+    }
+
+    // Equal flavours fall through to the QCD-like default.
+    relabel(evt, {-t, t, t, -t});
+    DOCTEST_CHECK(scale_of(evt, Scale_setter_kind::Sherpa_ttbar)
+                  == doctest::Approx(
+                      scale_of(evt, Scale_setter_kind::Sherpa_default_hh)));
+  }
+
+  DOCTEST_SUBCASE("other 2 -> 2 processes use the QCD-like default")
+  {
+    Event_handle evt {generate("g g -> g g", phase_space_points_n4[0])};
+    const double expected {scale_of(evt, Scale_setter_kind::Sherpa_default_hh)};
+    DOCTEST_CHECK(expected > 0.0);
+    DOCTEST_CHECK(scale_of(evt, Scale_setter_kind::Sherpa_ttbar)
+                  == doctest::Approx(expected));
+  }
+
+  DOCTEST_SUBCASE("higher multiplicities use s-hat")
+  {
+    const auto& point = phase_space_points_gg_ttg[0];
+    Event_handle evt {generate("g g -> t tb g", point)};
+    DOCTEST_CHECK(scale_of(evt, Scale_setter_kind::Sherpa_ttbar)
+                  == doctest::Approx((point[0] + point[1]).abs2()));
+  }
+}
+
 DOCTEST_TEST_CASE("scale setter specs round-trip through their string form")
 {
   const std::vector<std::string> specs {
       "m_Z^2",   "m_W^2",    "m_t^2",          "H_Tp^2",
       "H_TMp^2", "H_TM^2",   "hadronic_H_T^2", "inclusive_H_T^2",
       "m_Z^2/2", "H_TM^2/4", "hadronic_H_T^2/2", "Sherpa_default_hh",
+      "Sherpa_ttbar",
   };
   for (const auto& spec : specs) {
     DOCTEST_CAPTURE(spec);

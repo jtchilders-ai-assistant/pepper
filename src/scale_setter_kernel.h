@@ -174,4 +174,56 @@ void sherpa_default_hh_scale_setter_kernel(const event_data& evt, int i,
   evt.mu2(i) = q * q / 4.0 / divisor;
 }
 
+/// Replicates Sherpa's TTBar_Core_Scale. As in Sherpa's cluster amplitudes,
+/// momenta and flavours are all-outgoing, hence t = t-hat - m^2 etc. m2 is the
+/// squared mass of the outgoing quarks of gg -> QQbar.
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION
+void sherpa_ttbar_scale_setter_kernel(const event_data& evt, int i, double m2,
+                                      double divisor)
+{
+  if (evt.w(i) == 0.0)
+    return;
+  const double s {2.0 * (evt.p(i, 0) * evt.p(i, 1))};
+  // Sherpa returns s-hat for 2 -> n > 2 (and would fail for 2 -> 1).
+  if (evt.n_ptcl != 4) {
+    evt.mu2(i) = s / divisor;
+    return;
+  }
+  const double t {2.0 * (evt.p(i, 0) * evt.p(i, 2))};
+  const double u {2.0 * (evt.p(i, 0) * evt.p(i, 3))};
+  const Ptcl_num f[4] {evt.ptcl(0), evt.ptcl(1), evt.ptcl(2), evt.ptcl(3)};
+  double mu2 {0.0};
+  if (f[0] == GLUON && f[1] == GLUON && is_quark(f[2]) && f[3] == -f[2]) {
+    // gg -> QQbar: choose t or u according to their matrix-element weights
+    const double m_t {Kokkos::abs(
+        1.0 / 6.0 * (t * u - m2 * (4.0 * (m2 + t) + m2 * t / s))
+        / (t * t))};
+    const double m_u {Kokkos::abs(
+        1.0 / 6.0 * (u * t - m2 * (4.0 * (m2 + u) + m2 * u / s))
+        / (u * u))};
+    const double disc {(m_t + m_u) * evt.r_scale(i)};
+    if (is_antiparticle(f[3]))
+      mu2 = Kokkos::abs(disc > m_t ? u : t);  // Q is leg 2, its channel is t
+    else
+      // Sherpa does not swap t <-> u in the last two arguments
+      // of the ternary operator, which is wrong. However, presumably it sorts
+      // flavors anyway, such that the bug is never encountered.
+      mu2 = Kokkos::abs(disc > m_u ? t : u);  // Q is leg 3, its channel is u
+  }
+  else if (is_quark(f[0]) && f[1] == -f[0] && is_quark(f[2]) &&
+           f[3] == -f[2] && Kokkos::abs(f[0]) != Kokkos::abs(f[2])) {
+    // qqbar -> QQbar: choose the channel that connects the quark lines
+    mu2 = Kokkos::abs((is_antiparticle(f[0]) != is_antiparticle(f[2])) ? t : u);
+  }
+  else {
+    // As in the pure-QCD branch of Sherpa_default_hh
+    const double t2 {2.0 * (evt.p(i, 1) * evt.p(i, 3))};
+    const double u2 {2.0 * (evt.p(i, 1) * evt.p(i, 2))};
+    mu2 = -1.0 / (1.0 / s + 2.0 / (t + t2) + 2.0 / (u + u2))
+          / Kokkos::sqrt(2.0);
+  }
+  evt.mu2(i) = mu2 / divisor;
+}
+
 #endif

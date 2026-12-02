@@ -69,7 +69,7 @@ class Event_handle {
 
 public:
   Event_handle(const Process&, const Helicity_settings&, long batch_size,
-             int n_phase_space_random_numbers);
+      int n_phase_space_random_numbers, int n_scale_random_numbers = 0);
   ~Event_handle();
 
   Event_handle(const Event_handle& rhs){device = rhs.device; h = rhs.h; };
@@ -556,6 +556,9 @@ void configure_storage(T& data)
   // Random numbers for leading colour configuration selection
   // TODO: Make this dependent on whether we actually select this
   n_random_numbers++;
+  // Random numbers for the scale setter (appended last, such that the other
+  // columns are unaffected when the scale setter needs none)
+  n_random_numbers += data.n_scale_random_numbers;
   Kokkos::resize(data.r, data.batch_size, n_random_numbers);
   Kokkos::deep_copy(data.r, -1.0);
 
