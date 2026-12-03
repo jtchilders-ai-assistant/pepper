@@ -92,7 +92,7 @@ git ls-files | grep -vE "($ignore_pattern)" | while read -r file; do
         author=${components[0]}
         email=${components[1]}
         year=${components[2]}
-        if [[ $author == "Enrico Bothmann" || $author == "Christian Gütschow" ]] ; then
+        if [[ $author == "Enrico Bothmann" || $author == "Christian Gütschow" || $author == "Cedric Verstege" ]] ; then
             # only add email of authors that gave their consent to sharing their email in the code
             command+=(--copyright "$year $author <$email>")
         else
