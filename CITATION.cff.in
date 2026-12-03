@@ -1,6 +1,10 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite both the article from preferred-citation and the software itself."
 authors:
+  - &bbarbadillo
+    family-names: Fernandez Barbadillo
+    given-names: Beltran
+    orcid: https://orcid.org/0009-0001-1738-7729
   - &ebothmann
     family-names: Bothmann
     given-names: Enrico
@@ -38,6 +42,10 @@ authors:
     family-names: López Zurita
     given-names: Carla Judith
     orcid: https://orcid.org/0009-0007-2875-1198
+  - &yzurstrassen
+    family-names: Zurstrassen
+    given-names: Yann
+    orcid: https://orcid.org/0009-0009-4055-3463
 contact:
   - *ebothmann
 title: "@PROJECT_NAME@"
