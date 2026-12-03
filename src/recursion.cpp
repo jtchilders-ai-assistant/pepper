@@ -4,6 +4,7 @@
 // SPDX-FileCopyrightText: © 2022 Enrico Bothmann <enrico.bothmann@cern.ch>
 // SPDX-FileCopyrightText: © 2023 Max Knobbe
 // SPDX-FileCopyrightText: © 2023 Taylor Childers
+// SPDX-FileCopyrightText: © 2026 Cedric Verstege <cedric.verstege@cern.ch>
 // SPDX-FileContributor: Stefan Höche
 // SPDX-FileContributor: Walter Giele
 //

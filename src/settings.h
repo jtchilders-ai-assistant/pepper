@@ -6,6 +6,7 @@
  * SPDX-FileCopyrightText: © 2023 Max Knobbe
  * SPDX-FileCopyrightText: © 2023 Taylor Childers
  * SPDX-FileCopyrightText: © 2024 Joshua Isaacson
+ * SPDX-FileCopyrightText: © 2026 Cedric Verstege <cedric.verstege@cern.ch>
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */

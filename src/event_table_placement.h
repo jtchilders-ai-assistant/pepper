@@ -1,9 +1,11 @@
-// This file is part of the portable parton-level event generator Pepper.
-// Please respect the MCnet academic usage guidelines, see GUIDELINES.
-//
-// SPDX-FileCopyrightText: © 2026 Cedric Verstege <cedric.verstege@cern.ch>
-//
-// SPDX-License-Identifier: GPL-3.0-or-later
+/*
+ * This file is part of the portable parton-level event generator Pepper.
+ * Please respect the MCnet academic usage guidelines, see GUIDELINES.
+ *
+ * SPDX-FileCopyrightText: © 2026 Cedric Verstege <cedric.verstege@cern.ch>
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 
 #ifndef PEPPER_EVENT_TABLE_PLACEMENT_H
 #define PEPPER_EVENT_TABLE_PLACEMENT_H
