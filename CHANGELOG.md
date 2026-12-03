@@ -18,19 +18,86 @@ As of the version 1.2.0 releases, breaking changes are marked
 as suggested in [Common Changelog](https://common-changelog.org).
 
 
-## Unreleased
+## [1.15.0] - 2026-12-03
 
 ### Added
 
+- Add support for cross-event SIMD vectorization
+  on CPU backends, enabled with the `PEPPER_SIMD_ENABLED`
+  and `Kokkos_ARCH_NATIVE` (or similar) build options
+  (see the "Configuring Kokkos" guide)
+  ([!332](https://gitlab.com/spice-mc/pepper/-/merge_requests/332),
+  [!333](https://gitlab.com/spice-mc/pepper/-/merge_requests/333),
+  [!336](https://gitlab.com/spice-mc/pepper/-/merge_requests/336),
+  [!337](https://gitlab.com/spice-mc/pepper/-/merge_requests/337))
+
 - Add Sherpa's top-pair production core scale setter (`TTBar` in Sherpa),
   available as `mu2 = Sherpa_ttbar`
+  ([ea365e55](https://gitlab.com/spice-mc/pepper/-/commit/ea365e55b87115e7d8d0648d79217e126fa5a9ac),
+  [!349](https://gitlab.com/spice-mc/pepper/-/merge_requests/349))
+
+- Document the `Sherpa_default_hh` scale setter
+  ([14b33dfc](https://gitlab.com/spice-mc/pepper/-/commit/14b33dfc758bfd0fd0df67ddaa330c5094c91296),
+  [!349](https://gitlab.com/spice-mc/pepper/-/merge_requests/349))
+
+- Document the shipped process data in the process guide
+  which processes and multiplicities come with complete process data,
+  which come without color data, how missing color factors are
+  calculated with FORM at first use, and where to download
+  and how to extract the precomputed color data instead
+  ([!353](https://gitlab.com/spice-mc/pepper/-/merge_requests/353))
+
+- Report the progress of `fill_lheh5_buffer` at verbose level,
+  with single-line live updates of the cross section
+  and the number of events filled so far
+  ([cfc04950](https://gitlab.com/spice-mc/pepper/-/commit/cfc049502df9ac2568f2d4d14075b6a17bae8271),
+  [!349](https://gitlab.com/spice-mc/pepper/-/merge_requests/349))
 
 ### Changed
 
-- The helicity optimisation evaluates all helicity configurations at once,
+- Update the process data to version 3.0.0. Its process files for jets
+  and top pairs with jets no longer map flavor channels onto base channels
+  with a different matrix element, which made contributions beyond 2->2
+  scattering inexact with version 2.2.1, and it fixes the color factor
+  of g g -> (colorless) final states. It also adds Z b bbar, Z+6j,
+  W+6j with at most four quarks, Higgs and diphoton process files,
+  and the color factors that were missing for the base set.
+  The six-jet processes are shipped as process files only;
+  their color data are provided as separate tarballs
+  in the same Zenodo record
+  ([f573bf54](https://gitlab.com/spice-mc/pepper/-/commit/f573bf549fdde86e1a5f3a4af4cd62158c2ab7ed),
+  [!351](https://gitlab.com/spice-mc/pepper/-/merge_requests/351))
+
+- Generate random numbers deterministically on GPUs by default,
+  such that runs are reproducible on the same type of device;
+  the setting `[dev] deterministic_random_numbers_on_cuda_enabled` is renamed
+  to `deterministic_random_numbers_enabled` (the old name is still accepted),
+  and setting it to `false` gives slightly faster
+  but non-reproducible generation on GPUs.
+  The non-zero events are also kept in order when copied from the device
+  ([df0ff2d6](https://gitlab.com/spice-mc/pepper/-/commit/df0ff2d6a9406a52ea450003992dfc766e839eed),
+  [b1b444af](https://gitlab.com/spice-mc/pepper/-/commit/b1b444af66ad1ab5651ff6b2f99133c7481b0289),
+  [!329](https://gitlab.com/spice-mc/pepper/-/merge_requests/329))
+
+- Raise the default batch size from 1 to 8, such that SIMD speedups
+  take immediate effect; this changes the random number draw,
+  so runs without an explicit batch size might produce
+  slightly different results
+  ([d47b99c4](https://gitlab.com/spice-mc/pepper/-/commit/d47b99c4a693df6ba12d8b0be5c9670e8e1cb030),
+  [!337](https://gitlab.com/spice-mc/pepper/-/merge_requests/337))
+
+- The helicity optimization evaluates all helicity configurations at once,
   one per helicity block of a full batch, and also disables configurations
   that vanish up to rounding errors (e.g. all-plus gluons); cached helicity
   masks of older versions are no longer used
+  ([3f082cdf](https://gitlab.com/spice-mc/pepper/-/commit/3f082cdfab1478284344777ae9c978e8746d7f4a),
+  [!344](https://gitlab.com/spice-mc/pepper/-/merge_requests/344))
+
+- Bump the embedded Kokkos version from 5.0.0 to 5.0.1, which fixes
+  crashes on the first device allocation of HIP builds for the MI300A
+  with ROCm 7
+  ([3d6884b5](https://gitlab.com/spice-mc/pepper/-/commit/3d6884b556d266a604453eae9d3ea1ca9103cfeb),
+  [!340](https://gitlab.com/spice-mc/pepper/-/merge_requests/340))
 
 - Bump the LHEH5 format version to 2.7.0, which accommodates Sherpa's LHEH5
   output: the `events` data set can have further weight columns after
@@ -41,6 +108,8 @@ as suggested in [Common Changelog](https://common-changelog.org).
   trials of events rejected during unweighting are described.
   The files written by Pepper itself are unchanged, apart from the version
   and the following change.
+  ([680da6c3](https://gitlab.com/spice-mc/pepper/-/commit/680da6c3c5bac7150e9296a250f6939817435346),
+  [!327](https://gitlab.com/spice-mc/pepper/-/merge_requests/327))
 
 - **Breaking:** Flag weighted events with a `weightingStrategy` of -4
   instead of 1, and unweighted events with -3 instead of 3. As for `IDWTUP`
@@ -48,37 +117,201 @@ as suggested in [Common Changelog](https://common-changelog.org).
   weight, which Pepper does not determine for weighted events, and positive
   values promise that all weights are positive, which can never be ruled
   out, e.g. for PDFs with negative values
+  ([2a66f74b](https://gitlab.com/spice-mc/pepper/-/commit/2a66f74b7c3ade3698aa75a5dcc5ff4e2e624704),
+  [!327](https://gitlab.com/spice-mc/pepper/-/merge_requests/327))
 
 - **Breaking:** Rename `LHEH5::lhef_weight_keys` to
   `LHEH5::pepper_weight_keys` and `LHEH5::hdf5_event_keys` to
   `LHEH5::pepper_event_keys` in the public LHEH5 headers, since the weight
   columns after `NOMINAL` are generator-specific, i.e. they are not part of
   the LHEH5 standard
+  ([1cc211b7](https://gitlab.com/spice-mc/pepper/-/commit/1cc211b77c629fe5ee8761fb37a3d436066e0471),
+  [!327](https://gitlab.com/spice-mc/pepper/-/merge_requests/327))
 
 - **Breaking:** Rename `LHEH5::lhef_ctparticle_keys` to
   `LHEH5::hdf5_ctevent_keys` in the public LHEH5 headers, since it returns
   the column names of the `ctevents` dataset, which have no LHEF counterpart
+  ([3a41d46e](https://gitlab.com/spice-mc/pepper/-/commit/3a41d46e26e5ef903eec96e8263bc0eb46f8449f),
+  [!327](https://gitlab.com/spice-mc/pepper/-/merge_requests/327))
 
 ### Fixed
 
-- Select the leading-colour configuration according to the helicity-summed
+- Fix the leading-color flows of mapped flavor channels, which were wrong
+  or invalid e.g. for processes with more than four quarks; process files
+  that map flavor channels other than by a consistent relabeling of quark
+  flavors and lepton generations (or, for pure QCD, by conjugating all
+  quarks) are now rejected with an error
+  ([86c8c473](https://gitlab.com/spice-mc/pepper/-/commit/86c8c473c59a5926b578d557a070034139302ee9),
+  [!351](https://gitlab.com/spice-mc/pepper/-/merge_requests/351))
+
+- Select the leading-color configuration according to the helicity-summed
   weights, instead of those of the last helicity configuration only
+  ([3f082cdf](https://gitlab.com/spice-mc/pepper/-/commit/3f082cdfab1478284344777ae9c978e8746d7f4a),
+  [!344](https://gitlab.com/spice-mc/pepper/-/merge_requests/344))
+
+- Fix `Pepper::Process::me2` with a fixed external current: for summed
+  helicities, a fixed current on a final-state particle was ignored,
+  changing the results for non-parity-symmetric processes
+  (e.g. d db -> e+ e- g), and for batch sizes larger than one,
+  fixed currents were not copied to the device correctly,
+  which could also lead to crashes
+  ([0e940e69](https://gitlab.com/spice-mc/pepper/-/commit/0e940e69917cb450200ec2b96915c020b63f1847),
+  [!335](https://gitlab.com/spice-mc/pepper/-/merge_requests/335))
+
+- Fix the `ppeemumu` and `ppeeee` process specifiers,
+  which failed with a missing process file
+  ([9d96b0d5](https://gitlab.com/spice-mc/pepper/-/commit/9d96b0d5ef0c08db9ca653ea4299e5e102ca62dd),
+  [!354](https://gitlab.com/spice-mc/pepper/-/merge_requests/354))
+
+- Fix a sporadic crash with LHAPDF-Kokkos for zero-weight events,
+  which occurred often e.g. for pp -> ZZ + jets
+  ([7ae6f8f4](https://gitlab.com/spice-mc/pepper/-/commit/7ae6f8f462d5b8a09c837ef72d200bae3d7ed0a4),
+  [!355](https://gitlab.com/spice-mc/pepper/-/merge_requests/355))
+
+- Fix the negative-PDF event count diagnostic with LHAPDF-Kokkos,
+  which only reported the last batch and also counted zero-weight events
+  ([526d490f](https://gitlab.com/spice-mc/pepper/-/commit/526d490ff3069ce6fca9c82e46d02b121402d7d5),
+  [!355](https://gitlab.com/spice-mc/pepper/-/merge_requests/355))
+
+- Fix generating color factors with FORM 5
+  ([9987a6d1](https://gitlab.com/spice-mc/pepper/-/commit/9987a6d11f71adefcbd767386107392f617b2b58),
+  [!352](https://gitlab.com/spice-mc/pepper/-/merge_requests/352))
+
+- Print the final generation progress on the main MPI rank only,
+  instead of once per rank
+  ([2812a86c](https://gitlab.com/spice-mc/pepper/-/commit/2812a86c97a1c2e49cceeb9e759ea7319ff860b6))
+
+- Fix compilation of HIP builds for the MI300A APU
+  ([1f40a84a](https://gitlab.com/spice-mc/pepper/-/commit/1f40a84a537485377dd65998849242d29eb8d331),
+  [!340](https://gitlab.com/spice-mc/pepper/-/merge_requests/340))
+
+- Fix building against Kokkos 5 on macOS
+  ([0e6be5ef](https://gitlab.com/spice-mc/pepper/-/commit/0e6be5efe54212f41d65d0734337708607977e8c),
+  [!343](https://gitlab.com/spice-mc/pepper/-/merge_requests/343))
+
+- Fix building the rapidfuzz dependency with GCC on Apple silicon
+  ([24e4e17b](https://gitlab.com/spice-mc/pepper/-/commit/24e4e17bb987b52b58624b44f2bc3a6256262ff5),
+  [!349](https://gitlab.com/spice-mc/pepper/-/merge_requests/349))
+
+- Fence the reset kernels before stopping their timers, such that the
+  timing diagnostics are correct on asynchronous backends, e.g. CUDA
+  ([b5f38c3d](https://gitlab.com/spice-mc/pepper/-/commit/b5f38c3d3347c550e6a6ec301046f386e182c4ca),
+  [!331](https://gitlab.com/spice-mc/pepper/-/merge_requests/331))
 
 - Write `start = -1` for events without particles, as specified,
   instead of the largest `size_t` value
+  ([01d9f40c](https://gitlab.com/spice-mc/pepper/-/commit/01d9f40c88080305899ad1be02d9d04af1260db2),
+  [!327](https://gitlab.com/spice-mc/pepper/-/merge_requests/327))
 
 - Locate the columns of phase-space point input files by name
+  ([3fc9b433](https://gitlab.com/spice-mc/pepper/-/commit/3fc9b433926b1a50f0f47393ed6bfed753a165ba),
+  [!327](https://gitlab.com/spice-mc/pepper/-/merge_requests/327))
 
 - Only re-use phase-space points from files written by Pepper,
   since other generators, e.g. Sherpa, define `EXTRA__PSWeight` differently
+  ([5184ad8c](https://gitlab.com/spice-mc/pepper/-/commit/5184ad8cdd20549194bc5ed36e84dc12a4b94efb),
+  [!327](https://gitlab.com/spice-mc/pepper/-/merge_requests/327))
 
 - Treat `numRandomNumbers = -1` as not provided when reading files
+  ([dea2b067](https://gitlab.com/spice-mc/pepper/-/commit/dea2b06757cbd9e5cb220cefdc782ac93d27df72),
+  [!327](https://gitlab.com/spice-mc/pepper/-/merge_requests/327))
 
 - Pass on all weight columns in `pepper-h5edit`,
   and name the `ctevents` column attribute `properties`
+  ([5300c8ac](https://gitlab.com/spice-mc/pepper/-/commit/5300c8ac1984683b7d986e13dc0defc94214ea0d),
+  [57598a0e](https://gitlab.com/spice-mc/pepper/-/commit/57598a0e4fd8a48b4dea5d3327c226379f99fd2a),
+  [!327](https://gitlab.com/spice-mc/pepper/-/merge_requests/327))
+
+- Refuse to merge LHEH5 files with different weights in `pepper-h5edit`,
+  and refuse to write LHEH5 events with the wrong number of weight columns,
+  instead of silently truncating or zero-padding the weights
+  ([6470def5](https://gitlab.com/spice-mc/pepper/-/commit/6470def570f19d118108a70fb49dc40b87c3cb37),
+  [2758babc](https://gitlab.com/spice-mc/pepper/-/commit/2758babcbb751b8a08882357edaa1eda54069ca5),
+  [!327](https://gitlab.com/spice-mc/pepper/-/merge_requests/327))
+
+### Performance
+
+- Store the downloaded process data archive in `external/downloads`,
+  such that it is reused across build directories
+  instead of being downloaded again for each of them
+  ([fa719893](https://gitlab.com/spice-mc/pepper/-/commit/fa7198938c08f2f9c3b302c3c74551cc6e52b022),
+  [!346](https://gitlab.com/spice-mc/pepper/-/merge_requests/346))
+
+- Drop a full complex multiplication from the three-gluon vertex,
+  speeding up event generation for processes with gluons by 5-22% on CPUs
+  (depending on the vector instruction set) and 1-2% on GPUs
+  ([cbd69db0](https://gitlab.com/spice-mc/pepper/-/commit/cbd69db0f5fe0d0c83bd3514049132f89ca34a28),
+  [!328](https://gitlab.com/spice-mc/pepper/-/merge_requests/328))
+
+- Fuse multiply-adds in the ggg and gggg vertices and the quark recursion
+  kernels on CPUs, and complex multiply-adds on GPUs
+  ([77c00415](https://gitlab.com/spice-mc/pepper/-/commit/77c00415f59cbd1e9fb55df740f519901dd7449d),
+  [!338](https://gitlab.com/spice-mc/pepper/-/merge_requests/338),
+  [f919bb4a](https://gitlab.com/spice-mc/pepper/-/commit/f919bb4aee7f78f180dc16e5ffd80b82cffedaa1),
+  [!339](https://gitlab.com/spice-mc/pepper/-/merge_requests/339))
+
+- Inline all device code in HIP builds with ROCm versions before 7,
+  speeding up the current computation on the MI300A by up to 1.24x
+  ([f249a1b9](https://gitlab.com/spice-mc/pepper/-/commit/f249a1b9748c71224474b03b859c11eacd0b1cc1),
+  [!340](https://gitlab.com/spice-mc/pepper/-/merge_requests/340))
+
+- Speed up the color sum by summing into a local variable
+  (1.05-1.6x on CPUs, 1.04-1.15x on GPUs), and in SIMD builds
+  dispatch it over SIMD groups (3.7-7.3x with AVX-512
+  for processes with three or more jets)
+  ([9fb6946a](https://gitlab.com/spice-mc/pepper/-/commit/9fb6946aa93236e1d610f3e3504f05a36a556942),
+  [!341](https://gitlab.com/spice-mc/pepper/-/merge_requests/341))
+
+- In SIMD builds, dispatch the recursion kernels over SIMD groups
+  ([aef972e6](https://gitlab.com/spice-mc/pepper/-/commit/aef972e65635bee8f45ad0f853fd3f81d7c80dc7),
+  [!337](https://gitlab.com/spice-mc/pepper/-/merge_requests/337)),
+  skip view reference counting in the SIMD dispatch
+  ([ad1fe09f](https://gitlab.com/spice-mc/pepper/-/commit/ad1fe09f3093207348a70fe1249b49be5118ac8d),
+  [!342](https://gitlab.com/spice-mc/pepper/-/merge_requests/342)),
+  and place the event tables cache-friendly and back them with huge pages
+  ([ceb3bf11](https://gitlab.com/spice-mc/pepper/-/commit/ceb3bf110ce7cc2a0c9c81b05cb333022ce1074f),
+  [5634ff78](https://gitlab.com/spice-mc/pepper/-/commit/5634ff785037cebb691c1ef2c349f023dfafd522),
+  [!348](https://gitlab.com/spice-mc/pepper/-/merge_requests/348))
 
 
-## 1.14.0 (2026-09-02)
+## [1.14.1] - 2026-10-11
+
+### Added
+
+- Add `[events] cache_size` setting to set the events cache size;
+  this is currently only used when writing LHEH5 files
+  ([!326](https://gitlab.com/spice-mc/pepper/-/merge_requests/326))
+
+- Add topic guide on random numbers and reproducibility in the manual
+  ([!325](https://gitlab.com/spice-mc/pepper/-/merge_requests/325))
+
+### Fixed
+
+- Fix dropping of info when shuffling LHEH5 files
+  ([fb57d2a4](https://gitlab.com/spice-mc/pepper/-/commit/fb57d2a4a495d44d81f5066cb93fd9810826a982),
+  [!324](https://gitlab.com/spice-mc/pepper/-/merge_requests/324))
+- Use process-dependent LHEH5 shuffling length
+  ([249a8fad](https://gitlab.com/spice-mc/pepper/-/commit/249a8fad40ef28790c74860936e07210610d4b27),
+  [!324](https://gitlab.com/spice-mc/pepper/-/merge_requests/324))
+- Fix issues with reproducibility across cache states
+  ([!325](https://gitlab.com/spice-mc/pepper/-/merge_requests/325))
+  - Store cache floats at full double precision
+  - Distribute book-kept trials when not writing zero-weight events
+    over a batch reproducibly
+  - Reset the RNG after filling the cache when using `fill_lheh5_buffer`
+- Remove correlation in book-kept trials distribution
+  when using `fill_lheh5_buffer`
+  ([!325](https://gitlab.com/spice-mc/pepper/-/merge_requests/325))
+
+### Performance
+
+- Use a larger event cache default when writing LHEH5 files
+  ([!326](https://gitlab.com/spice-mc/pepper/-/merge_requests/326))
+- Lay out the HDF5 data sets in LHEH5 files in chunks of about a MB
+  ([!326](https://gitlab.com/spice-mc/pepper/-/merge_requests/326))
+
+
+## [1.14.0] - 2026-09-02
 
 ### Added
 
@@ -1648,6 +1881,8 @@ LHC events, with the last building block being the proper symmetrization
 of the initial state.
 
 
+[1.15.0]: https://gitlab.com/spice-mc/pepper/-/compare/1.14.1...1.15.0
+[1.14.1]: https://gitlab.com/spice-mc/pepper/-/compare/1.14.0...1.14.1
 [1.14.0]: https://gitlab.com/spice-mc/pepper/-/compare/1.13.1...1.14.0
 [1.13.1]: https://gitlab.com/spice-mc/pepper/-/compare/1.13.0...1.13.1
 [1.13.0]: https://gitlab.com/spice-mc/pepper/-/compare/1.12.3...1.13.0
