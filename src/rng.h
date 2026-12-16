@@ -91,8 +91,12 @@ public:
     if (ensure_deterministic_generation) {
       // size() is the number of states reset() sized the pool to; each state
       // then always fills the same rows, whatever order the threads run in
+#ifdef KOKKOS_ENABLE_NEXTSILICON
+      const int n_states = Kokkos::DefaultExecutionSpace::concurrency();
+#else
       Kokkos::Experimental::UniqueToken<> token;
       const int n_states = token.size();
+#endif
       Kokkos::parallel_for(
           __func__, n_states, KOKKOS_LAMBDA(const int& id) {
             // acquire the state of the random number generator engine

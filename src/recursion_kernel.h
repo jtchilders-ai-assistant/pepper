@@ -24,7 +24,8 @@
 // Do not inline large kernels into the dispatch loop on the CPU. There they
 // make the loop spill registers for every vertex type, so such a kernel is
 // better kept as a separate function.
-#if defined(__GNUC__) && !defined(__CUDACC__) && !defined(__HIPCC__)
+#if defined(__GNUC__) && !defined(__CUDACC__) && !defined(__HIPCC__) &&         \
+    !defined(__NEXTSILICON__)
 #define PEPPER_HOST_NOINLINE __attribute__((noinline))
 #else
 #define PEPPER_HOST_NOINLINE

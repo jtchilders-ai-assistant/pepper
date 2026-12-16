@@ -92,8 +92,13 @@ void Rng::reset() {
                   trials_seed_offset);
 #if !FORCE_HOST_RNG
   if (ensure_deterministic_generation) {
+#ifdef KOKKOS_ENABLE_NEXTSILICON
+    random_pool = create_random_pool<>(
+        seed_offset, Kokkos::DefaultExecutionSpace::concurrency());
+#else
     Kokkos::Experimental::UniqueToken<> token;
     random_pool = create_random_pool<>(seed_offset, token.size());
+#endif
   } else {
     random_pool = Kokkos::Random_XorShift64_Pool<>(seed_offset);
   }

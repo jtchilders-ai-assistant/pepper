@@ -135,7 +135,8 @@ include(CMake/ConfigureCPack.cmake)
 include(CMake/EnableKokkos.cmake)
 # check if Kokkos is configured to run on a device target or host (CPU) only
 if (Kokkos_ENABLE_CUDA OR Kokkos_ENABLE_HIP OR Kokkos_ENABLE_SYCL
-    OR Kokkos_ENABLE_OPENMPTARGET OR Kokkos_ENABLE_OPENACC)
+    OR Kokkos_ENABLE_OPENMPTARGET OR Kokkos_ENABLE_OPENACC
+    OR Kokkos_ENABLE_NEXTSILICON)
   set(PEPPER_KOKKOS_HOST_ONLY FALSE)
 else()
   set(PEPPER_KOKKOS_HOST_ONLY TRUE)
