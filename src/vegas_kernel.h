@@ -12,10 +12,33 @@
 #ifndef VEGAS_KERNEL_H
 #define VEGAS_KERNEL_H
 
-#include "Kokkos_Core.hpp"
 #include "event_data.h"
 #include "compiler_warning_macros.h"
 #include "kernel_macros.h"
+
+// Only pull in SYCL (and its atomic_ref) when SYCL is actually enabled;
+// otherwise fall back to the Kokkos atomics this header used before.
+// Mirrors the guard in sycl_engine/sycl_context.h.
+#if defined(KOKKOS_ENABLE_SYCL) || defined(SYCL_LANGUAGE_VERSION) || defined(PEPPER_SYCL_ONLY)
+#define PEPPER_VEGAS_KERNEL_HAS_SYCL 1
+#include <sycl/sycl.hpp>
+#else
+#define PEPPER_VEGAS_KERNEL_HAS_SYCL 0
+#include "Kokkos_Core.hpp"
+#endif
+
+// Device-scope relaxed atomic add on Vegas accumulation grids.
+template <typename T>
+inline void pepper_atomic_add(T* addr, T value)
+{
+#if PEPPER_VEGAS_KERNEL_HAS_SYCL
+  sycl::atomic_ref<T, sycl::memory_order_relaxed,
+                   sycl::memory_scope_device> ref(*addr);
+  ref += value;
+#else
+  Kokkos::atomic_add(addr, value);
+#endif
+}
 
 template <typename event_data, typename pxi_type>
 inline void
@@ -126,8 +149,8 @@ add_training_data_kernel(const event_data& evt, const int& i,
       if (evt.r(i,j)<p_xi(j,l)) r=l;
       k=r;
     }
-    Kokkos::atomic_add(&p_d(j,k),v2);
-    Kokkos::atomic_add(&p_hit(j,k),1);
+    pepper_atomic_add(&p_d(j,k), v2);
+    pepper_atomic_add(&p_hit(j,k), 1);
   }
 }
 DEFINE_CUDA_KERNEL_NARGS_6(add_training_data_kernel, const pxi_type&, p_xi, const pd_type&, p_d,
