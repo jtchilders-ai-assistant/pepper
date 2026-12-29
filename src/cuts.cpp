@@ -11,15 +11,9 @@
 
 #include "pepper/config.h"
 
-#include "cuts_kernel.h"
 #include "event_handle.h"
-#include "kernel_macros.h"
 #include "sycl_engine/sycl_cuts.h"
 #include "timing.h"
-
-#if !PEPPER_HAS_NATIVE_SYCL
-#include <Kokkos_Core.hpp>
-#endif
 
 Cuts::Cuts(const Cuts_settings& data)
     : settings_ {data}
@@ -36,7 +30,6 @@ Cuts::~Cuts()
 void Cuts::fill(Event_handle& evt) const
 {
   Timer timer;
-#if PEPPER_HAS_NATIVE_SYCL
   {
     const auto& d = evt.device;
     const Cuts_settings& s = settings_;
@@ -48,12 +41,6 @@ void Cuts::fill(Event_handle& evt) const
         s.pT_min, s.y_max, s.dR_min, s.ll_m2_min, s.ll_m2_max, s.ll_pT_min,
         static_cast<std::size_t>(evt.h.batch_size));
   }
-#else
-  const Kokkos::View<Cuts_settings> data("cuts_data");
-  data() = settings_;
-  RUN_KERNEL(cuts_kernel, evt, data);
-  // In-order SYCL queue: no host fence needed in the hot loop.
-#endif
   kernel_duration += timer.elapsed();
 }
 
