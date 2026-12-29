@@ -247,17 +247,17 @@ void Generator::fill_random_numbers(Event_handle& _evt)
 {
   Kokkos::Profiling::pushRegion(__func__);
   rng.fill(_evt);
-#if !KOKKOS_LHAPDF_FOUND
-  // In case the KOKKOS LHAPDF version is not used, we should fall back to
-  // the CPU LHAPDF version
-  if (Pepper_kokkos::device_id() != -1 && pdf_and_alpha_s.pdf_enabled()) {
-    WARN_ONCE(
-        "Pulling random numbers for flavour process selection from "
-        "device due to missing device implementation. To avoid this, "
-        "configure Pepper with an LHAPDF version featuring device support.");
-    evt.pull_flav_proc_random_numbers_from_device();
+  if constexpr (PEPPER_LHAPDF_DEVICE_ENABLED == 0) {
+    // In case the device-enabled LHAPDF version is not used, we should fall
+    // back to the CPU LHAPDF version
+    if (Pepper_kokkos::device_id() != -1 && pdf_and_alpha_s.pdf_enabled()) {
+      WARN_ONCE(
+          "Pulling random numbers for flavour process selection from "
+          "device due to missing device implementation. To avoid this, "
+          "configure Pepper with an LHAPDF version featuring device support.");
+      evt.pull_flav_proc_random_numbers_from_device();
+    }
   }
-#endif
   Kokkos::Profiling::popRegion();
 }
 

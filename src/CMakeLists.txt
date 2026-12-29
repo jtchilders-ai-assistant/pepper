@@ -220,6 +220,11 @@ endif()
 
 add_library(pepperlib ${PEPPER_LIB_SOURCES})
 
+# Expose the LHAPDF device-capability check under a Pepper-owned name so
+# source files do not need to consume the legacy Kokkos-named config macro.
+target_compile_definitions(pepperlib PUBLIC
+  PEPPER_LHAPDF_DEVICE_ENABLED=$<BOOL:${PEPPER_LHAPDF_DEVICE_ENABLED}>)
+
 target_link_libraries(pepperlib PRIVATE argparse)
 target_link_libraries(pepperlib PRIVATE rapidfuzz::rapidfuzz)
 

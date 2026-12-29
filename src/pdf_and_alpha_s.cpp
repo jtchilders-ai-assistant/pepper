@@ -24,7 +24,7 @@
 #include "utilities.h"
 #include "run_statistics.h"
 
-#if KOKKOS_LHAPDF_FOUND
+#if PEPPER_LHAPDF_DEVICE_ENABLED
 #include "compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
 #include "LHAPDF/KKPDF.h"
@@ -83,7 +83,7 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s)
 #if LHAPDF_FOUND
   if (s.pdfset != "dummy")
     Citations::register_citation("LHAPDF v6", "Buckley:2014ana");
-#if KOKKOS_LHAPDF_FOUND
+#if PEPPER_LHAPDF_DEVICE_ENABLED
   if (s.pdfset == "dummy") {
     ERROR("CUDA runs do not yet support dummy PDFs.");
     std::exit(1);
@@ -148,16 +148,17 @@ void Pdf_and_alpha_s::enable_dummy_pdf()
 
 bool Pdf_and_alpha_s::updates_me2_on_device() const
 {
-#if KOKKOS_LHAPDF_FOUND
-  // If running with LHAPDF Kokkos support,
-  // we will always update ME2 values on the device.
-  return true;
-#endif
-
-  // Otherwise, we might still update ME2 values on the device,
-  // but only if the only thing we have to do
-  // is to apply a constant coupling factor via set_fixed_alpha_s().
-  return (fixed_alpha_s != -1.0 && !_pdf_enabled);
+  if constexpr (device_pdf_enabled()) {
+    // If running with device-enabled LHAPDF,
+    // we will always update ME2 values on the device.
+    return true;
+  }
+  else {
+    // Otherwise, we might still update ME2 values on the device,
+    // but only if the only thing we have to do
+    // is to apply a constant coupling factor via set_fixed_alpha_s().
+    return (fixed_alpha_s != -1.0 && !_pdf_enabled);
+  }
 }
 
 void Pdf_and_alpha_s::update_me2(Event_handle& evt, Process& proc) const
@@ -165,7 +166,7 @@ void Pdf_and_alpha_s::update_me2(Event_handle& evt, Process& proc) const
   Kokkos::Profiling::pushRegion("Pdf_and_alpha_s::update_me2");
   Timer timer;
 
-#if !KOKKOS_LHAPDF_FOUND
+#if !PEPPER_LHAPDF_DEVICE_ENABLED
   // If we update phase-space weights on the host,
   // we need to make sure that we pull all the data needed:
   // - If the phase-space generation happens on-device,
@@ -195,7 +196,7 @@ void Pdf_and_alpha_s::update_me2(Event_handle& evt, Process& proc) const
     update_pdf(evt,proc);
   }
 
-#if !KOKKOS_LHAPDF_FOUND
+#if !PEPPER_LHAPDF_DEVICE_ENABLED
   // If we update phase-space weights on the host,
   // we need to make sure that we push all the data generated.
   // Note that we do not push the `flav_channel` data, because it anyway is only
@@ -231,7 +232,7 @@ void Pdf_and_alpha_s::set_fixed_alpha_s(Event_handle& evt, Process& proc) const
   // calculate a fixed alpha_s once and apply to all events in the batch
   const double fac {
     flav_proc.coupling_factor(alpha_to_g(fixed_alpha_s), g_em)};
-#if KOKKOS_LHAPDF_FOUND
+#if PEPPER_LHAPDF_DEVICE_ENABLED
   evt.apply_me2_prefactor(fac);
 #else
   if (!updates_me2_on_device()) {
@@ -255,7 +256,7 @@ void Pdf_and_alpha_s::update_couplings(Event_handle& evt, Process& proc) const
   assert(false);
 #else
   const auto& flav_proc {proc.current_flavour_process()};
-#if KOKKOS_LHAPDF_FOUND
+#if PEPPER_LHAPDF_DEVICE_ENABLED
   kk_pdf->alphasQ2(evt.device.mu2, evt.device.alpha_s);
   const auto& _g_em {g_em};
   const auto& _n_lepton_pairs {flav_proc.n_lepton_pairs()};
@@ -293,7 +294,7 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
   const int n_ptcl {flav_proc.n_ptcl()};
   const int n_channels {flav_proc.n_channels()};
 
-#if KOKKOS_LHAPDF_FOUND
+#if PEPPER_LHAPDF_DEVICE_ENABLED
 #if PEPPER_HAS_NATIVE_SYCL
   const int batch_size {evt.h.batch_size};
   const size_t cache_size {static_cast<size_t>(n_channels) *

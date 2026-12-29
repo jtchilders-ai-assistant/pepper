@@ -65,6 +65,11 @@ public:
 
 private:
 
+  static constexpr bool device_pdf_enabled() noexcept
+  {
+    return PEPPER_LHAPDF_DEVICE_ENABLED != 0;
+  }
+
   void enable_dummy_pdf();
   void set_fixed_alpha_s(Event_handle& , Process& ) const;
   void update_pdf_weights(Event_handle&, Process&) const;
@@ -85,7 +90,7 @@ private:
   bool should_count_number_of_negative_pdf_products {false};
   mutable int n_negative {0};
 
-#if KOKKOS_LHAPDF_FOUND
+#if PEPPER_LHAPDF_DEVICE_ENABLED
   // TODO: KKPDF should be in LHAPDF namespace
   KKPDF *kk_pdf;
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
@@ -93,7 +98,7 @@ private:
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
 #endif
 
-#if KOKKOS_LHAPDF_FOUND
+#if PEPPER_LHAPDF_DEVICE_ENABLED
   mutable Kokkos::View<double*>  xfx_products, abs_xfx_products;
   /// per-channel |xfx1*xfx2| values cached during the first PDF pass, reused
   /// by the flavour-channel selection pass to avoid a second xfxQ2 evaluation

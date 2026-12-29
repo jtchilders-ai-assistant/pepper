@@ -12,6 +12,10 @@ list(APPEND CMAKE_MESSAGE_CONTEXT "lhapdf")
 
 set(LHAPDF_FOUND FALSE)
 set(KOKKOS_LHAPDF_FOUND FALSE)
+# Pepper-owned source-level feature name.  Keep the legacy variable above for
+# generated-config and downstream compatibility; both describe the same
+# capability and are always assigned together below.
+set(PEPPER_LHAPDF_DEVICE_ENABLED FALSE)
 
 if (NOT PEPPER_LHAPDF_DISABLED)
 
@@ -31,10 +35,11 @@ if (NOT PEPPER_LHAPDF_DISABLED)
         PATHS ${LHAPDF_INCLUDE_DIRS} NO_DEFAULT_PATH)
       if(CUPDF_H_PATH)
         set(KOKKOS_LHAPDF_FOUND TRUE)
+        set(PEPPER_LHAPDF_DEVICE_ENABLED TRUE)
       endif()
     endif()
 
-    if (KOKKOS_LHAPDF_FOUND)
+    if (PEPPER_LHAPDF_DEVICE_ENABLED)
       message(STATUS "This build will use Kokkos-enabled LHAPDF.")
     else()
       message(STATUS "This build will use LHAPDF.")

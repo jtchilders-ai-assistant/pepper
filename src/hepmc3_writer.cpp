@@ -234,13 +234,14 @@ void Hepmc3_writer::write_n(const Event_handle& evt, int n,
         gen_pdf_info->parton_id[p] =
             proc.current_flavour_process().unmapped_ptcl(evt.h.flav_channels(i), p);
       }
-#if KOKKOS_LHAPDF_FOUND
-      WARN_ONCE("The PDF x*f(x) info is not avaible for HepMC writeout when "
-                "CUDA LHAPDF is used.");
-#else
-      gen_pdf_info->xf[0] = evt.h.xfx1(i);
-      gen_pdf_info->xf[1] = evt.h.xfx2(i);
-#endif
+      if constexpr (PEPPER_LHAPDF_DEVICE_ENABLED != 0) {
+        WARN_ONCE("The PDF x*f(x) info is not avaible for HepMC writeout when "
+                  "CUDA LHAPDF is used.");
+      }
+      else {
+        gen_pdf_info->xf[0] = evt.h.xfx1(i);
+        gen_pdf_info->xf[1] = evt.h.xfx2(i);
+      }
       gen_pdf_info->x[0] = evt.h.x1(i);
       gen_pdf_info->x[1] = evt.h.x2(i);
       gen_pdf_info->scale = evt.h.mu2(i);
