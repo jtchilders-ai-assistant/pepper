@@ -108,7 +108,10 @@ void launch_native_local_bg_multi(
   namespace se = pepper::sycl_engine;
   using event_type = std::decay_t<decltype(evt_dev)>;
   using perm_type = std::decay_t<decltype(perm_dev)>;
-  const int wg {64};
+  // Fused-grid occupancy probe: 128 work-items = eight SG16 subgroups.
+  // The 2D launch exposes n_groups times more independent work-groups than
+  // the old per-group launch, so retune geometry on top of proposal-233.
+  const int wg {128};
   const std::size_t n {static_cast<std::size_t>(batch_size)};
   const std::size_t n_padded {(n + wg - 1) / wg * wg};
   const std::size_t n_groups {static_cast<std::size_t>(groups.n_groups)};
