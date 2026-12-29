@@ -17,10 +17,16 @@
 #include "vec4.h"
 #include <cassert>
 
+#if defined(__CUDACC__) || defined(__HIP__) || defined(__HIPCC__)
+#define PEPPER_INLINE_FUNCTION __host__ __device__ inline
+#else
+#define PEPPER_INLINE_FUNCTION inline
+#endif
+
 struct Weyl : std::array<C, 2> {
 
-  KOKKOS_INLINE_FUNCTION Weyl() {};
-  KOKKOS_INLINE_FUNCTION Weyl(Helicity h, const Vec4& p) : representation {h}
+  PEPPER_INLINE_FUNCTION Weyl() {};
+  PEPPER_INLINE_FUNCTION Weyl(Helicity h, const Vec4& p) : representation {h}
   {
     // For h == plus, we have
     //
@@ -71,13 +77,13 @@ struct Weyl : std::array<C, 2> {
     }
   }
 
-  KOKKOS_INLINE_FUNCTION friend C operator*(const Weyl& a, const Weyl& b)
+  PEPPER_INLINE_FUNCTION friend C operator*(const Weyl& a, const Weyl& b)
   {
     assert(a.representation == b.representation);
     return a[0] * b[1] - a[1] * b[0];
   }
 
-  KOKKOS_INLINE_FUNCTION void conjugate()
+  PEPPER_INLINE_FUNCTION void conjugate()
   {
     for (int i {0}; i < 2; ++i)
       (*this)[i] = Complex::conj((*this)[i]);
