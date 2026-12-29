@@ -11,10 +11,10 @@
 
 #include "event_handle.h"
 #include "print.h"
-#include "vegas_kernel.h"
 #include "sycl_engine/sycl_context.h"
 #include "sycl_engine/sycl_vegas.h"
 
+#include <algorithm>
 #include <iostream>
 #include <fstream>
 #include <cmath>
@@ -22,14 +22,16 @@
 Vegas::Vegas(int dim, const Phase_space_settings::Vegas_settings& s)
     : m_nd {s.n_bins_start},
       m_dim {dim},
-      m_alpha {s.alpha},
-      d_p_xi(Kokkos::ViewAllocateWithoutInitializing("p_xi"),m_dim,m_nd),
-      d_d(Kokkos::ViewAllocateWithoutInitializing("d"),m_dim,m_nd),
-      d_hit(Kokkos::ViewAllocateWithoutInitializing("hit"),m_dim,m_nd),
-      h_p_xi(Kokkos::create_mirror_view(d_p_xi)),
-      h_d(Kokkos::create_mirror_view(d_d)),
-      h_hit(Kokkos::create_mirror_view(d_hit))
+      m_alpha {s.alpha}
 {
+  const std::size_t n = static_cast<std::size_t>(m_dim) * static_cast<std::size_t>(m_nd);
+  h_p_xi.assign(n, 1.0);
+  h_d.assign(n, 0.0);
+  h_hit.assign(n, 0.0);
+  auto& q = pepper::sycl_engine::queue();
+  d_p_xi = static_cast<double*>(sycl::malloc_device(n * sizeof(double), q));
+  d_d    = static_cast<double*>(sycl::malloc_device(n * sizeof(double), q));
+  d_hit  = static_cast<double*>(sycl::malloc_device(n * sizeof(double), q));
   if (m_nd == 1)
     return;
   if (s.n_bins_start != s.n_bins_max) {
@@ -41,115 +43,117 @@ Vegas::Vegas(int dim, const Phase_space_settings::Vegas_settings& s)
         "does not support a variable number of bins. The value of "
         "phase_space.vegas.n_bins_max will be ignored.");
   }
-  Kokkos::deep_copy(h_p_xi,1.);
-  Kokkos::deep_copy(h_d,0.);
-  Kokkos::deep_copy(h_hit,0.);
-
   std::vector<double> r(m_nd, 1.0);
-  for (int i = 0; i < m_dim; i++)
-    Rebin(1. / double(m_nd), Kokkos::subview(h_p_xi,i,Kokkos::ALL), r);
+  for (int i = 0; i < m_dim; i++) {
+    std::vector<double> row(m_nd);
+    for (int k = 0; k < m_nd; ++k) row[k] = h_p_xi[L(i, k, m_dim)];
+    Rebin(1. / double(m_nd), row, r);
+    for (int k = 0; k < m_nd; ++k) h_p_xi[L(i, k, m_dim)] = row[k];
+  }
   m_nc = pow(double(m_nd), double(m_dim));
 
   Reset();
 }
 
 
+Vegas::~Vegas()
+{
+  auto& q = pepper::sycl_engine::queue();
+  if (d_p_xi) sycl::free(d_p_xi, q);
+  if (d_d) sycl::free(d_d, q);
+  if (d_hit) sycl::free(d_hit, q);
+  if (d_bin_idx) sycl::free(d_bin_idx, q);
+  d_p_xi = d_d = d_hit = nullptr;
+  d_bin_idx = nullptr;
+}
+
 void Vegas::map_random_numbers(Event_handle& evt)
 {
   if (m_nd == 1)
     return;
-  const auto& p_xi = d_p_xi;
+  const double* p_xi = d_p_xi;
   const auto& nd = m_nd;
   const auto& dim = m_dim;
   const int bs {evt.h.batch_size};
-  if (d_bin_idx.extent(0) != static_cast<size_t>(dim) * bs) {
-    d_bin_idx = Kokkos::View<int*, Kokkos::DefaultExecutionSpace::array_layout,
-                             Kokkos::DefaultExecutionSpace>(
-        "vegas_bin_idx", static_cast<size_t>(dim) * bs);
+  if (d_bin_idx_size != static_cast<size_t>(dim) * static_cast<size_t>(bs)) {
+    auto& q = pepper::sycl_engine::queue();
+    if (d_bin_idx) sycl::free(d_bin_idx, q);
+    d_bin_idx = static_cast<int*>(
+        sycl::malloc_device(static_cast<size_t>(dim) * bs * sizeof(int), q));
+    d_bin_idx_size = static_cast<size_t>(dim) * static_cast<size_t>(bs);
   }
-  int* bin_idx = d_bin_idx.data();
-#if PEPPER_HAS_NATIVE_SYCL
+  int* bin_idx = d_bin_idx;
   pepper::sycl_engine::fence();  // no-op on the shared in-order queue
   pepper::sycl_engine::map_random_numbers_native(
-      evt.device._r.data(), p_xi.data(), evt.h.batch_size, nd, dim, bin_idx);
-  pepper::sycl_engine::fence();  // order native kernel vs subsequent Kokkos kernels
-#else
-  RUN_KERNEL(map_random_numbers_kernel, evt, p_xi, nd, dim, bin_idx);
-  Kokkos::fence(__func__);
-#endif
+      evt.device._r.data(), p_xi, evt.h.batch_size, nd, dim, bin_idx);
+  pepper::sycl_engine::fence();  // order native kernel vs subsequent kernels
 }
 
 void Vegas::fill_weights(Event_handle& evt) const
 {
   if (m_nd == 1)
     return;
-  const auto& p_xi = d_p_xi;
+  const double* p_xi = d_p_xi;
   const auto& nd = m_nd;
   const int& dim = m_dim;
   const auto& nc = m_nc;
   const int* bin_idx =
-      (d_bin_idx.extent(0) == static_cast<size_t>(dim) * evt.h.batch_size)
-          ? d_bin_idx.data()
+      (d_bin_idx_size == static_cast<size_t>(dim) * static_cast<size_t>(evt.h.batch_size))
+          ? d_bin_idx
           : nullptr;
-#if PEPPER_HAS_NATIVE_SYCL
   pepper::sycl_engine::fence();  // no-op on the shared in-order queue
   pepper::sycl_engine::fill_weights_native(
-      evt.device.ps_w.data(), evt.device._r.data(), p_xi.data(),
+      evt.device.ps_w.data(), evt.device._r.data(), p_xi,
       evt.h.batch_size, nd, dim, nc, bin_idx);
-  pepper::sycl_engine::fence();  // order native kernel vs subsequent Kokkos kernels
-#else
-  RUN_KERNEL(fill_weights_kernel, evt, p_xi, nd, dim, nc, bin_idx);
-#endif
+  pepper::sycl_engine::fence();  // order native kernel vs subsequent kernels
 }
 
 void Vegas::add_training_data(Event_handle& evt)
 {
   if (m_nd == 1)
     return;
-  const auto& p_xi = d_p_xi;
-#ifndef PEPPER_HAS_NATIVE_SYCL
-  const auto& d = d_d;
-  const auto& hit = d_hit;
-#endif
+  const double* p_xi = d_p_xi;
   const auto& nd = m_nd;
   const auto& dim = m_dim;
   const int* bin_idx =
-      (d_bin_idx.extent(0) == static_cast<size_t>(dim) * evt.h.batch_size)
-          ? d_bin_idx.data()
+      (d_bin_idx_size == static_cast<size_t>(dim) * static_cast<size_t>(evt.h.batch_size))
+          ? d_bin_idx
           : nullptr;
-#if PEPPER_HAS_NATIVE_SYCL
   pepper::sycl_engine::fence();  // no-op on in-order queue; host sync otherwise
   pepper::sycl_engine::add_training_data_native(
       evt.device.w.data(), evt.device.ps_bias.data(), evt.device._r.data(),
-      d_d.data(), d_hit.data(), p_xi.data(), evt.h.batch_size, nd, dim,
+      d_d, d_hit, p_xi, evt.h.batch_size, nd, dim,
       bin_idx);
-  pepper::sycl_engine::fence();  // order native kernel vs subsequent Kokkos kernels
-#else
-  RUN_KERNEL(add_training_data_kernel, evt, p_xi, d, hit, nd, dim, bin_idx);
-#endif
+  pepper::sycl_engine::fence();  // order native kernel vs subsequent kernels
 }
 
 void Vegas::Push_everything_to_device()
 {
-  Kokkos::deep_copy(d_p_xi,h_p_xi);
-  Kokkos::deep_copy(d_d,h_d);
-  Kokkos::deep_copy(d_hit,h_hit);
+  auto& q = pepper::sycl_engine::queue();
+  const std::size_t bytes = h_p_xi.size() * sizeof(double);
+  q.memcpy(d_p_xi, h_p_xi.data(), bytes);
+  q.memcpy(d_d, h_d.data(), bytes);
+  q.memcpy(d_hit, h_hit.data(), bytes);
+  q.wait();
 }
 
 
 void Vegas::Pull_everything_from_device()
 {
-  Kokkos::deep_copy(h_p_xi,d_p_xi);
-  Kokkos::deep_copy(h_d,d_d);
-  Kokkos::deep_copy(h_hit,d_hit);
+  auto& q = pepper::sycl_engine::queue();
+  const std::size_t bytes = h_p_xi.size() * sizeof(double);
+  q.memcpy(h_p_xi.data(), d_p_xi, bytes);
+  q.memcpy(h_d.data(), d_d, bytes);
+  q.memcpy(h_hit.data(), d_hit, bytes);
+  q.wait();
 }
 
 
 void Vegas::Reset()
 {
-  Kokkos::deep_copy(h_d,0.);
-  Kokkos::deep_copy(h_hit,0.);
-  
+  std::fill(h_d.begin(), h_d.end(), 0.0);
+  std::fill(h_hit.begin(), h_hit.end(), 0.0);
+
   Push_everything_to_device();
 }
 
@@ -172,7 +176,7 @@ void Vegas::optimise()
     // Check if the vegas has been filled properly
     for (int j=0;j<m_dim;++j) {
       for (int i=0;i<m_nd;++i) {
-        total_hits += h_hit(j,i);
+        total_hits += static_cast<int>(h_hit[L(j,i,m_dim)]);
       }
     }
     // If there are not enough points in the grids, we
@@ -183,37 +187,42 @@ void Vegas::optimise()
     else {
       for (int j=0;j<m_dim;++j) {
         for (int i=0;i<m_nd;++i) {
-          if (h_hit(j,i)) h_d(j,i)/=h_hit(j,i);
-          if (h_hit(j,i)<2) h_hit(j,i)=2;
+          if (h_hit[L(j,i,m_dim)]) h_d[L(j,i,m_dim)]/=h_hit[L(j,i,m_dim)];
+          if (h_hit[L(j,i,m_dim)]<2) h_hit[L(j,i,m_dim)]=2;
         }
       }
       double xo,xn,rc;
       std::vector<double> p_dt(m_dim,0.);
       for (int j=0;j<m_dim;j++) {
-        xo=h_d(j,0);
-        xn=h_d(j,1);
-        h_d(j,0)=(xo+xn)/2.0;
-        p_dt[j]=h_d(j,0);
+        xo=h_d[L(j,0,m_dim)];
+        xn=h_d[L(j,1,m_dim)];
+        h_d[L(j,0,m_dim)]=(xo+xn)/2.0;
+        p_dt[j]=h_d[L(j,0,m_dim)];
         for (int i=1;i<m_nd-1;i++) {
           rc=xo+xn;
           xo=xn;
-          xn=h_d(j,i+1);
-          h_d(j,i) = (rc+xn)/3.0;
-          p_dt[j] += h_d(j,i);
+          xn=h_d[L(j,i+1,m_dim)];
+          h_d[L(j,i,m_dim)] = (rc+xn)/3.0;
+          p_dt[j] += h_d[L(j,i,m_dim)];
         }
-        h_d(j,m_nd-1)=(xo+xn)/2.0;
-        p_dt[j] += h_d(j,m_nd-1);
+        h_d[L(j,m_nd-1,m_dim)]=(xo+xn)/2.0;
+        p_dt[j] += h_d[L(j,m_nd-1,m_dim)];
       }
       std::vector<double> p_r(m_nd);
       for (int j=0;j<m_dim;j++) {
         rc=0.0;
         for (int i=0;i<m_nd;i++) {
-          if (h_d(j,i) < p_dt[j]*1.e-10) h_d(j,i)=p_dt[j]*1.e-10;
-          p_r[i]=pow((1.0-h_d(j,i)/p_dt[j])/
-            (log(p_dt[j])-log(h_d(j,i))),m_alpha);
+          if (h_d[L(j,i,m_dim)] < p_dt[j]*1.e-10) h_d[L(j,i,m_dim)]=p_dt[j]*1.e-10;
+          p_r[i]=pow((1.0-h_d[L(j,i,m_dim)]/p_dt[j])/
+            (log(p_dt[j])-log(h_d[L(j,i,m_dim)])),m_alpha);
           rc += p_r[i];
         }
-        Rebin(rc/double(m_nd),Kokkos::subview(h_p_xi,j,Kokkos::ALL),p_r);
+        {
+          std::vector<double> row(m_nd);
+          for (int k = 0; k < m_nd; ++k) row[k] = h_p_xi[L(j,k,m_dim)];
+          Rebin(rc/double(m_nd), row, p_r);
+          for (int k = 0; k < m_nd; ++k) h_p_xi[L(j,k,m_dim)] = row[k];
+        }
       }
     }
   }
@@ -233,14 +242,14 @@ void Vegas::Sync_grids() {
   if(Mpi::is_main_rank()){
     for (int j=0;j<m_dim;++j)
       for (int i=0;i<m_nd;++i)
-        x[j*m_nd+i]=h_p_xi(j,i);
+        x[j*m_nd+i]=h_p_xi[L(j,i,m_dim)];
   }
 
   Mpi::cast_d(x);
 
   for (int j=0;j<m_dim;++j)
     for (int i=0;i<m_nd;++i)
-      h_p_xi(j,i)=x[j*m_nd+i];
+      h_p_xi[L(j,i,m_dim)]=x[j*m_nd+i];
   Push_grid_to_device();
 #endif
 }
@@ -256,7 +265,7 @@ void Vegas::write(const std::string& path_stem)
     ofile<<"(";
     for (int j=0;j<m_nd;j++) {
       if (j!=0) ofile<<",";
-      ofile<<h_p_xi(i,j);
+      ofile<<h_p_xi[L(i,j,m_dim)];
     }
     ofile<<")"<<std::endl;
   }
@@ -280,7 +289,7 @@ void Vegas::read(const std::string& path_stem)
     buffer=buffer.substr(a,b-a);
     for (int j=0;j<m_nd;++j) {
       size_t c=buffer.find(",");
-      h_p_xi(i,j)=strtod(buffer.substr(0,c).c_str(),&err);
+      h_p_xi[L(i,j,m_dim)]=strtod(buffer.substr(0,c).c_str(),&err);
       buffer=buffer.substr(c+1);
     }
   }
@@ -289,7 +298,9 @@ void Vegas::read(const std::string& path_stem)
 }
 
 void Vegas::Push_grid_to_device() {
-  Kokkos::deep_copy(d_p_xi,h_p_xi);
+  auto& q = pepper::sycl_engine::queue();
+  q.memcpy(d_p_xi, h_p_xi.data(), h_p_xi.size() * sizeof(double));
+  q.wait();
 }
 
 std::vector<double> Vegas::Serialize() const
@@ -298,8 +309,8 @@ std::vector<double> Vegas::Serialize() const
 #if MPI_FOUND
   for (int j=0;j<m_dim;++j)
     for (int i=0;i<m_nd;++i) {
-      x[(0*m_dim+j)*m_nd+i]=h_d(j,i);
-      x[(1*m_dim+j)*m_nd+i]=h_hit(j,i);
+      x[(0*m_dim+j)*m_nd+i]=h_d[L(j,i,m_dim)];
+      x[(1*m_dim+j)*m_nd+i]=h_hit[L(j,i,m_dim)];
     }
 #endif
   return x;
@@ -310,8 +321,8 @@ void Vegas::DeSerialize(std::vector<double> &x)
 #if MPI_FOUND
   for (int j=0;j<m_dim;++j)
     for (int i=0;i<m_nd;++i) {
-      h_d(j,i)  =x[(0*m_dim+j)*m_nd+i];
-      h_hit(j,i)=x[(1*m_dim+j)*m_nd+i];
+      h_d[L(j,i,m_dim)]  =x[(0*m_dim+j)*m_nd+i];
+      h_hit[L(j,i,m_dim)]=x[(1*m_dim+j)*m_nd+i];
     }
 #else
   (void)x;

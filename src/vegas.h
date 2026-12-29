@@ -6,7 +6,6 @@
  * SPDX-FileCopyrightText: © 2023 Max Knobbe
  * SPDX-FileCopyrightText: © 2023 Taylor Childers
  * SPDX-FileCopyrightText: © 2024 Joshua Isaacson
- *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
@@ -18,10 +17,16 @@
 
 #include <string>
 #include <vector>
+#include <cstddef>
 
+// Vegas grids live in plain host std::vector storage (LayoutLeft-compatible:
+// element (j, i) at j + i*m_dim) mirrored to raw SYCL USM device buffers
+// allocated on the shared pepper::sycl_engine::queue(). No Kokkos types are
+// used anywhere in this class.
 class Vegas : public Pepper::Phase_space_optimiser {
 public:
   Vegas(int dim, const Phase_space_settings::Vegas_settings&);
+  ~Vegas() override;
 
   void add_training_data(Event_handle&) override;
   void optimise() override;
@@ -41,8 +46,14 @@ private:
   std::vector<double> Serialize() const;
   void DeSerialize(std::vector<double>& x);
 
+  // LayoutLeft-compatible host index: (j, i) -> j + i*m_dim
+  static inline std::size_t L(int j, int i, int ld)
+  {
+    return static_cast<std::size_t>(j) + static_cast<std::size_t>(i) * static_cast<std::size_t>(ld);
+  }
+
   template <typename xi_type>
-  void Rebin(const double rc, const xi_type& xi, const std::vector<double>& p_r)
+  void Rebin(const double rc, xi_type& xi, const std::vector<double>& p_r)
   {
     int i, k = -1;
     double dr = 0., xn = 0., xo = 0.;
@@ -65,16 +76,14 @@ private:
 
   // Scratch: per-(dim,event) Vegas bin index cached by map_random_numbers so
   // fill_weights/add_training_data can skip their O(log m_nd) binary search.
-  mutable Kokkos::View<int*, Kokkos::DefaultExecutionSpace::array_layout,
-                       Kokkos::DefaultExecutionSpace>
-  d_bin_idx;
+  // Raw USM device buffer (nullptr until first map_random_numbers call).
+  mutable int* d_bin_idx {nullptr};
+  mutable std::size_t d_bin_idx_size {0};
 
-  Kokkos::View<double**, Kokkos::DefaultExecutionSpace::array_layout,
-               Kokkos::DefaultExecutionSpace>
-      d_p_xi, d_d, d_hit;
-  Kokkos::View<double**, Kokkos::DefaultExecutionSpace::array_layout,
-               Kokkos::HostSpace>
-      h_p_xi, h_d, h_hit;
+  double* d_p_xi {nullptr};
+  double* d_d {nullptr};
+  double* d_hit {nullptr};
+  std::vector<double> h_p_xi, h_d, h_hit;
 };
 
 #endif
