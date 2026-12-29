@@ -15,20 +15,30 @@
 #include "event_handle.h"
 #include "kernel_macros.h"
 
+#include <cmath>
+#include <sycl/sycl.hpp>
+
+template <typename T>
+inline void pepper_chili_atomic_inc(T* addr)
+{
+  sycl::atomic_ref<T, sycl::memory_order_relaxed,
+                   sycl::memory_scope_device> ref(*addr);
+  ref.fetch_add(1);
+}
+
 template <typename evt_type, typename replacer_data_type>
-KOKKOS_INLINE_FUNCTION void
+inline void
 chili_outlier_filter_kernel(const evt_type& evt, const int& i,
                             const double& e_cms,
                             const bool& diagnostics_enabled,
                             const replacer_data_type& in_data)
 {
-  using Kokkos::atomic_inc;
   auto& data = in_data();
   const int n_ptcl {evt.n_ptcl};
 
   // check if momenta are valid
   for (int p {0}; p < n_ptcl; p++) {
-    if (Kokkos::isnan(evt.e(i, p))) {
+    if (std::isnan(evt.e(i, p))) {
       evt.w(i) = 0.0;
       evt.ps_w(i) = 0.0;
       if (diagnostics_enabled) {
@@ -38,11 +48,11 @@ chili_outlier_filter_kernel(const evt_type& evt, const int& i,
           // the energy becomes NaN (why?) In my opinion, this should be caught
           // within the Chili phase space, instead of relying on an additional
           // filter like this.
-          atomic_inc(&data.n_initial_state_nan_energy);
+          pepper_chili_atomic_inc(&data.n_initial_state_nan_energy);
         }
         else {
           // see https://gitlab.com/spice-mc/Chili/-/issues/5
-          atomic_inc(&data.n_final_state_nan_energy);
+          pepper_chili_atomic_inc(&data.n_final_state_nan_energy);
         }
       }
       return;
@@ -56,7 +66,7 @@ chili_outlier_filter_kernel(const evt_type& evt, const int& i,
     evt.w(i) = 0.0;
     evt.ps_w(i) = 0.0;
     if (diagnostics_enabled) {
-      atomic_inc(&data.n_initial_state_invariant_mass_violation);
+      pepper_chili_atomic_inc(&data.n_initial_state_invariant_mass_violation);
     }
     return;
   }
