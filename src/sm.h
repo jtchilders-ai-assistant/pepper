@@ -186,22 +186,22 @@ struct sm_properties {
   C hg_left_1() const;
   C hg_left_2() const;
 
-  KOKKOS_INLINE_FUNCTION bool active_particle(Ptcl_num p) const
+  inline bool active_particle(Ptcl_num p) const
   {
     return ACTIVE_PARTICLES[std::abs(p)];
   }
 
-  KOKKOS_INLINE_FUNCTION double mass(Ptcl_num p) const
+  inline double mass(Ptcl_num p) const
   {
     return MASSES[std::abs(p)];
   }
 
-  KOKKOS_INLINE_FUNCTION double width(Ptcl_num p) const
+  inline double width(Ptcl_num p) const
   {
     return WIDTHS[std::abs(p)];
   }
 
-  KOKKOS_INLINE_FUNCTION double charge(Ptcl_num p) const
+  inline double charge(Ptcl_num p) const
   {
     if (p < 0)
       return -CHARGES[-p];
@@ -209,19 +209,19 @@ struct sm_properties {
       return CHARGES[p];
   }
 
-  KOKKOS_INLINE_FUNCTION double alpha_em() const {return EW_COUPLINGS[0].real();}
-  KOKKOS_INLINE_FUNCTION double g_em() const {return EW_COUPLINGS[1].real();}
-  KOKKOS_INLINE_FUNCTION C sin2_theta_w() const {return EW_COUPLINGS[2];}
-  KOKKOS_INLINE_FUNCTION C cos2_theta_w() const {return EW_COUPLINGS[3];}
-  KOKKOS_INLINE_FUNCTION C g_right() const {return EW_COUPLINGS[4];}
-  KOKKOS_INLINE_FUNCTION C g_left_1() const {return EW_COUPLINGS[5];}
-  KOKKOS_INLINE_FUNCTION C g_left_2() const {return EW_COUPLINGS[6];}
-  KOKKOS_INLINE_FUNCTION C g_wff() const {return EW_COUPLINGS[7];}
+  inline double alpha_em() const {return EW_COUPLINGS[0].real();}
+  inline double g_em() const {return EW_COUPLINGS[1].real();}
+  inline C sin2_theta_w() const {return EW_COUPLINGS[2];}
+  inline C cos2_theta_w() const {return EW_COUPLINGS[3];}
+  inline C g_right() const {return EW_COUPLINGS[4];}
+  inline C g_left_1() const {return EW_COUPLINGS[5];}
+  inline C g_left_2() const {return EW_COUPLINGS[6];}
+  inline C g_wff() const {return EW_COUPLINGS[7];}
 
-  KOKKOS_INLINE_FUNCTION C stripped_g_right() const { return EW_COUPLINGS[8]; }
-  KOKKOS_INLINE_FUNCTION C stripped_g_left_1() const { return EW_COUPLINGS[9]; }
-  KOKKOS_INLINE_FUNCTION C stripped_g_left_2() const { return EW_COUPLINGS[10]; }
-  KOKKOS_INLINE_FUNCTION C stripped_g_wff() const { return EW_COUPLINGS[11]; }
+  inline C stripped_g_right() const { return EW_COUPLINGS[8]; }
+  inline C stripped_g_left_1() const { return EW_COUPLINGS[9]; }
+  inline C stripped_g_left_2() const { return EW_COUPLINGS[10]; }
+  inline C stripped_g_wff() const { return EW_COUPLINGS[11]; }
 
   inline void set_active(Ptcl_num p, bool a)
   {
@@ -328,54 +328,54 @@ struct sm_properties {
 
 // Query particle properties
 bool is_antiparticle(Ptcl_num) noexcept;
-KOKKOS_INLINE_FUNCTION bool is_quark(Ptcl_num p) noexcept
+inline bool is_quark(Ptcl_num p) noexcept
 {
   const Ptcl_num abs_p {std::abs(p)};
   return (abs_p >= DOWN_QUARK && abs_p <= TOP_QUARK);
 }
-KOKKOS_INLINE_FUNCTION bool is_massless_quark(Ptcl_num p) noexcept
+inline bool is_massless_quark(Ptcl_num p) noexcept
 {
   const Ptcl_num abs_p {std::abs(p)};
   return (abs_p >= DOWN_QUARK && abs_p <= BOTTOM_QUARK);
 }
-KOKKOS_INLINE_FUNCTION bool is_jet(Ptcl_num p) noexcept
+inline bool is_jet(Ptcl_num p) noexcept
 {
   return (is_massless_quark(p) || p == GLUON);
 }
-KOKKOS_INLINE_FUNCTION bool is_lepton(Ptcl_num p) noexcept
+inline bool is_lepton(Ptcl_num p) noexcept
 {
   const Ptcl_num abs_p {std::abs(p)};
   return (abs_p >= ELECTRON && abs_p <= TAU_NEUTRINO);
 }
-KOKKOS_INLINE_FUNCTION bool is_charged_lepton(Ptcl_num p) noexcept
+inline bool is_charged_lepton(Ptcl_num p) noexcept
 {
   const Ptcl_num abs_p {std::abs(p)};
   return (abs_p == ELECTRON) || (abs_p == MUON) || (abs_p == TAUON);
 }
-KOKKOS_INLINE_FUNCTION bool is_neutrino(Ptcl_num p)
+inline bool is_neutrino(Ptcl_num p)
 {
   const Ptcl_num abs_p {std::abs(p)};
   return (abs_p == ELECTRON_NEUTRINO) || (abs_p == MUON_NEUTRINO) ||
          (abs_p == TAU_NEUTRINO);
 }
-KOKKOS_INLINE_FUNCTION bool is_fermion(Ptcl_num p) noexcept
+inline bool is_fermion(Ptcl_num p) noexcept
 {
   return (is_lepton(p) || is_quark(p));
 }
-KOKKOS_INLINE_FUNCTION bool is_boson(Ptcl_num p) noexcept
+inline bool is_boson(Ptcl_num p) noexcept
 {
   return (p == GLUON || p == PHOTON || p == Z || p == PHOTON_AND_Z ||
           std::abs(p) == W);
 }
-KOKKOS_INLINE_FUNCTION bool is_ew_gauge_boson(Ptcl_num p) noexcept
+inline bool is_ew_gauge_boson(Ptcl_num p) noexcept
 {
   return (p == PHOTON || p == Z || p == PHOTON_AND_Z || std::abs(p) == W);
 }
-KOKKOS_INLINE_FUNCTION bool is_neutral_ew_gauge_boson(Ptcl_num p) noexcept
+inline bool is_neutral_ew_gauge_boson(Ptcl_num p) noexcept
 {
   return (p == PHOTON || p == Z || p == PHOTON_AND_Z);
 }
-KOKKOS_INLINE_FUNCTION bool is_charged_ew_gauge_boson(Ptcl_num p) noexcept
+inline bool is_charged_ew_gauge_boson(Ptcl_num p) noexcept
 {
   return (std::abs(p) == W);
 }
@@ -385,7 +385,7 @@ double n_colour_states(Ptcl_num) noexcept;
 double spin(Ptcl_num) noexcept;
 
 // Transform particles
-KOKKOS_INLINE_FUNCTION Ptcl_num antiparticle(Ptcl_num p) noexcept
+inline Ptcl_num antiparticle(Ptcl_num p) noexcept
 {
   if (std::abs(p) == W)
     return -p;
@@ -393,7 +393,7 @@ KOKKOS_INLINE_FUNCTION Ptcl_num antiparticle(Ptcl_num p) noexcept
     return p;
   return -p;
 }
-KOKKOS_INLINE_FUNCTION Ptcl_num su2_partner(Ptcl_num ptcl) noexcept
+inline Ptcl_num su2_partner(Ptcl_num ptcl) noexcept
 {
   int sign = ptcl < 0 ? -1 : 1;
   switch (std::abs(ptcl)) {
@@ -415,7 +415,7 @@ KOKKOS_INLINE_FUNCTION Ptcl_num su2_partner(Ptcl_num ptcl) noexcept
       return ptcl;
   }
 }
-KOKKOS_INLINE_FUNCTION int pdf_id(Ptcl_num p) noexcept
+inline int pdf_id(Ptcl_num p) noexcept
 {
   if (is_quark(p))
     return p + 6;

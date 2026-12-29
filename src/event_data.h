@@ -194,7 +194,7 @@ public:
   int n_external_helicity_states;
   int n_me;
 
-  KOKKOS_INLINE_FUNCTION int auxiliary_photon_current_idx() const { return n_internal_states - 1; }
+  inline int auxiliary_photon_current_idx() const { return n_internal_states - 1; }
 
   // Weights
   Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> w;
@@ -254,81 +254,81 @@ public:
   // Active leading colour configurations
   Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> active_lc_conf_idx;
 
-  KOKKOS_INLINE_FUNCTION double r(const int& evt, const int& i) const
+  inline double r(const int& evt, const int& i) const
   {
     return _r[i * batch_size + evt];
   }
-  KOKKOS_INLINE_FUNCTION double& r(const int& evt, const int& i)
+  inline double& r(const int& evt, const int& i)
   {
     return _r[(i * batch_size) + evt];
   }
-  KOKKOS_INLINE_FUNCTION void set_r(const int& evt, const int& i,
+  inline void set_r(const int& evt, const int& i,
                                     const double& v) const
   {
     _r[i * batch_size + evt] = v;
   }
-  KOKKOS_INLINE_FUNCTION void set_r_idx(const int& idx, const double &v) const
+  inline void set_r_idx(const int& idx, const double &v) const
   {
     _r[idx] = v;
   }
   // Convenience methods to pick the appropriate random number for each purpose.
-  KOKKOS_INLINE_FUNCTION double r_phase_space(int evt, int i) const
+  inline double r_phase_space(int evt, int i) const
   {
     return r(evt, i);
   }
-  KOKKOS_INLINE_FUNCTION double& r_phase_space(int evt, int i)
+  inline double& r_phase_space(int evt, int i)
   {
     return r(evt, i);
   }
-  KOKKOS_INLINE_FUNCTION double r_rambo(const int& evt, const int& p,
+  inline double r_rambo(const int& evt, const int& p,
                                         const int& c) const
   {
     return r(evt, (p - 2) * 4 + c);
   }
-  KOKKOS_INLINE_FUNCTION double r_unweighting(const int& evt) const
+  inline double r_unweighting(const int& evt) const
   {
     return r(evt, n_phase_space_random_numbers);
   }
-  KOKKOS_INLINE_FUNCTION double& r_unweighting(const int& evt)
+  inline double& r_unweighting(const int& evt)
   {
     return r(evt, n_phase_space_random_numbers);
   }
-  KOKKOS_INLINE_FUNCTION double r_flav_proc(const int& evt) const
+  inline double r_flav_proc(const int& evt) const
   {
     return r(evt, n_phase_space_random_numbers + 1);
   }
-  KOKKOS_INLINE_FUNCTION double& r_flav_proc(const int& evt)
+  inline double& r_flav_proc(const int& evt)
   {
     return r(evt, n_phase_space_random_numbers + 1);
   }
-  KOKKOS_INLINE_FUNCTION double r_lc_perm(const int& evt) const
+  inline double r_lc_perm(const int& evt) const
   {
     return r(evt, n_phase_space_random_numbers + 2);
   }
-  KOKKOS_INLINE_FUNCTION double& r_lc_perm(const int& evt)
+  inline double& r_lc_perm(const int& evt)
   {
     return r(evt, n_phase_space_random_numbers + 2);
   }
-  KOKKOS_INLINE_FUNCTION double r_hel(const int& block) const
+  inline double r_hel(const int& block) const
   {
     return r(block, n_phase_space_random_numbers + 3);
   }
-  KOKKOS_INLINE_FUNCTION double& r_hel(const int& block)
+  inline double& r_hel(const int& block)
   {
     return r(block, n_phase_space_random_numbers + 3);
   }
-  KOKKOS_INLINE_FUNCTION void set_r_hel(int block, double v) {
+  inline void set_r_hel(int block, double v) {
     set_r(block, n_phase_space_random_numbers + 3, v);
   }
 
-  KOKKOS_INLINE_FUNCTION Vec4 p(const int& evt, const int& _ptcl) const
+  inline Vec4 p(const int& evt, const int& _ptcl) const
   {
     Vec4 x = {e(evt, _ptcl), px(evt, _ptcl), py(evt, _ptcl), pz(evt, _ptcl)};
     return x;
   }
 
   template <typename T>
-  KOKKOS_INLINE_FUNCTION void set_p(int evt, int _ptcl, const T& v)
+  inline void set_p(int evt, int _ptcl, const T& v)
   {
     e(evt, _ptcl) = v[0];
     px(evt, _ptcl) = v[1];
@@ -336,49 +336,49 @@ public:
     pz(evt, _ptcl) = v[3];
   }
 
-  KOKKOS_INLINE_FUNCTION Vec4 internal_p(const int& evt, const int& i) const
+  inline Vec4 internal_p(const int& evt, const int& i) const
   {
     return {internal_e(evt, i), internal_px(evt, i), internal_py(evt, i),
             internal_pz(evt, i)};
   }
 
-  KOKKOS_INLINE_FUNCTION void internal_e(const int& evt, const int& i,const double& val) const
+  inline void internal_e(const int& evt, const int& i,const double& val) const
   {
     e(evt,n_external_states + i) = val;
   }
-  KOKKOS_INLINE_FUNCTION double internal_e(const int& evt, const int& i) const
+  inline double internal_e(const int& evt, const int& i) const
   {
     return e(evt,n_external_states + i);
   }
 
-  KOKKOS_INLINE_FUNCTION void internal_px(const int& evt, const int& i,const double& val) const
+  inline void internal_px(const int& evt, const int& i,const double& val) const
   {
     px(evt,n_external_states + i) = val;
   }
-  KOKKOS_INLINE_FUNCTION double internal_px(const int& evt, const int& i) const
+  inline double internal_px(const int& evt, const int& i) const
   {
     return px(evt,n_external_states + i);
   }
 
-  KOKKOS_INLINE_FUNCTION void internal_py(const int& evt, const int& i,const double& val) const
+  inline void internal_py(const int& evt, const int& i,const double& val) const
   {
     py(evt,n_external_states + i) = val;
   }
-  KOKKOS_INLINE_FUNCTION double internal_py(const int& evt, const int& i) const
+  inline double internal_py(const int& evt, const int& i) const
   {
     return py(evt,n_external_states + i);
   }
 
-  KOKKOS_INLINE_FUNCTION void internal_pz(const int& evt, const int& i,const double& val) const
+  inline void internal_pz(const int& evt, const int& i,const double& val) const
   {
     pz(evt,n_external_states + i) = val;
   }
-  KOKKOS_INLINE_FUNCTION double internal_pz(const int& evt, const int& i) const
+  inline double internal_pz(const int& evt, const int& i) const
   {
     return pz(evt,n_external_states + i);
   }
 
-  KOKKOS_INLINE_FUNCTION CVec4 c(const int& evt, const int& i, const Helicity helicity = Helicity::unset) const
+  inline CVec4 c(const int& evt, const int& i, const Helicity helicity = Helicity::unset) const
   {
     CVec4 ret;
     ret[0] = c0(evt, i, helicity);
@@ -387,7 +387,7 @@ public:
     ret[3] = c3(evt, i, helicity);
     return ret;
   }
-  KOKKOS_INLINE_FUNCTION CVec4 internal_c(const int& evt, const int& i) const
+  inline CVec4 internal_c(const int& evt, const int& i) const
   {
     CVec4 ret;
     ret[0] = internal_c0(evt, i);
@@ -397,42 +397,42 @@ public:
     return ret;
   }
 
-  KOKKOS_INLINE_FUNCTION C c0(const int& evt, const int& i, Helicity helicity = Helicity::unset) const
+  inline C c0(const int& evt, const int& i, Helicity helicity = Helicity::unset) const
   {
     return _c0(evt,i + ((int(helicity) + 1) % 2) * n_ptcl);
   }
-  KOKKOS_INLINE_FUNCTION void c0(const int& evt, const int& i, Helicity helicity, const C& val) const
+  inline void c0(const int& evt, const int& i, Helicity helicity, const C& val) const
   {
     _c0(evt,i + ((int(helicity) + 1) % 2) * n_ptcl) = val;
   }
 
-  KOKKOS_INLINE_FUNCTION C c1(const int& evt, const int& i, Helicity helicity = Helicity::unset) const
+  inline C c1(const int& evt, const int& i, Helicity helicity = Helicity::unset) const
   {
     return _c1(evt,i + ((int(helicity) + 1) % 2) * n_ptcl);
   }
-  KOKKOS_INLINE_FUNCTION void c1(const int& evt, const int& i, Helicity helicity, const C& val) const
+  inline void c1(const int& evt, const int& i, Helicity helicity, const C& val) const
   {
     _c1(evt,i + ((int(helicity) + 1) % 2) * n_ptcl) = val;
   }
 
-  KOKKOS_INLINE_FUNCTION C c2(const int& evt, const int& i, Helicity helicity = Helicity::unset) const
+  inline C c2(const int& evt, const int& i, Helicity helicity = Helicity::unset) const
   {
     return _c2(evt,i + ((int(helicity) + 1) % 2) * n_ptcl);
   }
-  KOKKOS_INLINE_FUNCTION void c2(const int& evt, const int& i, Helicity helicity, const C& val) const
+  inline void c2(const int& evt, const int& i, Helicity helicity, const C& val) const
   {
     _c2(evt,i + ((int(helicity) + 1) % 2) * n_ptcl) = val;
   }
 
-  KOKKOS_INLINE_FUNCTION C c3(const int& evt, const int& i, Helicity helicity = Helicity::unset) const
+  inline C c3(const int& evt, const int& i, Helicity helicity = Helicity::unset) const
   {
     return _c3(evt,i + ((int(helicity) + 1) % 2) * n_ptcl);
   }
-  KOKKOS_INLINE_FUNCTION void c3(const int& evt, const int& i, Helicity helicity, const C& val) const
+  inline void c3(const int& evt, const int& i, Helicity helicity, const C& val) const
   {
     _c3(evt,i + ((int(helicity) + 1) % 2) * n_ptcl) = val;
   }
-  KOKKOS_INLINE_FUNCTION void set_c(const int& evt, const int& i, const CVec4& c,
+  inline void set_c(const int& evt, const int& i, const CVec4& c,
              Helicity helicity = Helicity::unset) const
   {
     c0(evt, i, helicity, c[0]);
@@ -440,7 +440,7 @@ public:
     c2(evt, i, helicity, c[2]);
     c3(evt, i, helicity, c[3]);
   }
-  KOKKOS_INLINE_FUNCTION void set_internal_c(const int& evt, const int& i, const CVec4& c) const
+  inline void set_internal_c(const int& evt, const int& i, const CVec4& c) const
   {
     internal_c0(evt, i, c[0]);
     internal_c1(evt, i, c[1]);
@@ -448,38 +448,38 @@ public:
     internal_c3(evt, i, c[3]);
   }
 
-  KOKKOS_INLINE_FUNCTION void internal_c0(const int& evt, const int& c,const C& val) const
+  inline void internal_c0(const int& evt, const int& c,const C& val) const
   {
     _c0(evt,n_external_helicity_states + c) = val;
   }
-  KOKKOS_INLINE_FUNCTION C internal_c0(const int& evt, const int& c) const
+  inline C internal_c0(const int& evt, const int& c) const
   {
     return _c0(evt,n_external_helicity_states + c);
   }
   
-  KOKKOS_INLINE_FUNCTION void internal_c1(const int& evt, const int& c,const C& val) const
+  inline void internal_c1(const int& evt, const int& c,const C& val) const
   {
     _c1(evt,n_external_helicity_states + c) = val;
   }
-  KOKKOS_INLINE_FUNCTION C internal_c1(const int& evt, const int& c) const
+  inline C internal_c1(const int& evt, const int& c) const
   {
     return _c1(evt,n_external_helicity_states + c);
   }
   
-  KOKKOS_INLINE_FUNCTION void internal_c2(const int& evt, const int& c,const C& val) const
+  inline void internal_c2(const int& evt, const int& c,const C& val) const
   {
     _c2(evt,n_external_helicity_states + c) = val;
   }
-  KOKKOS_INLINE_FUNCTION C internal_c2(const int& evt, const int& c) const
+  inline C internal_c2(const int& evt, const int& c) const
   {
     return _c2(evt,n_external_helicity_states + c);
   }
   
-  KOKKOS_INLINE_FUNCTION void internal_c3(const int& evt, const int& c,const C& val) const
+  inline void internal_c3(const int& evt, const int& c,const C& val) const
   {
     _c3(evt,n_external_helicity_states + c) = val;
   }
-  KOKKOS_INLINE_FUNCTION C internal_c3(const int& evt, const int& c) const
+  inline C internal_c3(const int& evt, const int& c) const
   {
     return _c3(evt,n_external_helicity_states + c);
   }
@@ -487,76 +487,76 @@ public:
   // Precomputed base offsets (in elements) into the ptcl/hels device views
   // for a given helicity block. Lets the hot plan executor avoid repeating
   // the clamp + active_hel_conf_idx lookup on every access.
-  KOKKOS_INLINE_FUNCTION int internal_base(const int& block) const
+  inline int internal_base(const int& block) const
   {
     const int local_block = Kokkos::min(block, n_helicity_blocks - 1);
     return n_internal_states * active_hel_conf_idx[local_block];
   }
-  KOKKOS_INLINE_FUNCTION void internal_ptcl_at(const int base, const int& p,const Ptcl_num& val) const
+  inline void internal_ptcl_at(const int base, const int& p,const Ptcl_num& val) const
   {
     ptcl[n_external_states + base + p] = val;
   }
-  KOKKOS_INLINE_FUNCTION Ptcl_num internal_ptcl_at(const int base, const int& p) const
+  inline Ptcl_num internal_ptcl_at(const int base, const int& p) const
   {
     return ptcl[n_external_states + base + p];
   }
-  KOKKOS_INLINE_FUNCTION void internal_helicity_at(const int base, const int& p,const Helicity& hel) const
+  inline void internal_helicity_at(const int base, const int& p,const Helicity& hel) const
   {
     hels[base + p] = hel;
   }
-  KOKKOS_INLINE_FUNCTION Helicity internal_helicity_at(const int base, const int& p) const
+  inline Helicity internal_helicity_at(const int base, const int& p) const
   {
     return hels[base + p];
   }
-  KOKKOS_INLINE_FUNCTION void internal_ptcl(const int& block, const int& p,const Ptcl_num& val) const
+  inline void internal_ptcl(const int& block, const int& p,const Ptcl_num& val) const
   {
     const int local_block = Kokkos::min(block, n_helicity_blocks - 1);
     ptcl[n_external_states + n_internal_states * active_hel_conf_idx[local_block] + p] = val;
   }
-  KOKKOS_INLINE_FUNCTION Ptcl_num internal_ptcl(const int& block, const int& p) const
+  inline Ptcl_num internal_ptcl(const int& block, const int& p) const
   {
     const int local_block = Kokkos::min(block, n_helicity_blocks - 1);
     return ptcl[n_external_states + n_internal_states * active_hel_conf_idx[local_block] + p];
   }
-  KOKKOS_INLINE_FUNCTION Ptcl_num internal_ptcl(const int& p) const
+  inline Ptcl_num internal_ptcl(const int& p) const
   {
     return internal_ptcl(0, p);
   }
   
-  KOKKOS_INLINE_FUNCTION Helicity helicity(const int& block, const int& p) const
+  inline Helicity helicity(const int& block, const int& p) const
   {
     const int local_block = Kokkos::min(block, n_helicity_blocks - 1);
     return calculate_helicity(hel_conf_idx[local_block], p);
   }
-  KOKKOS_INLINE_FUNCTION void internal_helicity(const int& block, const int& p,const Helicity& hel) const
+  inline void internal_helicity(const int& block, const int& p,const Helicity& hel) const
   {
     const int local_block = Kokkos::min(block, n_helicity_blocks - 1);
     hels[n_internal_states * active_hel_conf_idx[local_block] + p] = hel;
   }
-  KOKKOS_INLINE_FUNCTION Helicity internal_helicity(const int& block, const int& p) const
+  inline Helicity internal_helicity(const int& block, const int& p) const
   {
     const int local_block = Kokkos::min(block, n_helicity_blocks - 1);
     return hels[n_internal_states * active_hel_conf_idx[local_block] + p];
   }
-  KOKKOS_INLINE_FUNCTION double alt_me_real(const int& evt, const int& perm) const
+  inline double alt_me_real(const int& evt, const int& perm) const
   {
     return me_real(evt,n_perm + perm);
   }
-  KOKKOS_INLINE_FUNCTION void alt_me_real(const int& evt, const int& perm,const double& val) const
+  inline void alt_me_real(const int& evt, const int& perm,const double& val) const
   {
     me_real(evt,n_perm + perm) = val;
   }
 
-  KOKKOS_INLINE_FUNCTION double alt_me_imag(const int& evt, const int& perm) const
+  inline double alt_me_imag(const int& evt, const int& perm) const
   {
     return me_imag(evt,n_perm + perm);
   }
-  KOKKOS_INLINE_FUNCTION void alt_me_imag(const int& evt, const int& perm,const double& val) const
+  inline void alt_me_imag(const int& evt, const int& perm,const double& val) const
   {
     me_imag(evt,n_perm + perm) = val;
   }
 
-  KOKKOS_INLINE_FUNCTION void record_overweight(const double abs_rel_w) const
+  inline void record_overweight(const double abs_rel_w) const
   {
     n_overweight() = n_overweight() + 1;
     max_overweight() = Kokkos::max(max_overweight(), abs_rel_w);

@@ -18,7 +18,7 @@
 #include "kernel_macros.h"
 
 template <typename event_data, typename pxi_type>
-KOKKOS_INLINE_FUNCTION void
+inline void
 map_random_numbers_kernel(const event_data& evt, const int& i,
                           const pxi_type& p_xi, const int& m_nd,
                           const int& m_dim, int* bin_idx)
@@ -43,7 +43,7 @@ map_random_numbers_kernel(const event_data& evt, const int& i,
 DEFINE_CUDA_KERNEL_NARGS_4(map_random_numbers, const pxi_type&, p_xi, const int&, m_nd, const int&, m_dim, int*, bin_idx)
 
 template <typename event_data, typename pxi_type>
-KOKKOS_INLINE_FUNCTION void
+inline void
 fill_weights_kernel(const event_data& evt, const int& i, const pxi_type& p_xi,
                     const int& m_nd, const int& m_dim, const double& m_nc,
                     const int* bin_idx)
@@ -92,7 +92,7 @@ DEFINE_CUDA_KERNEL_NARGS_5(fill_weights_kernel, const pxi_type&, p_xi,
 
 template <typename event_data, typename pxi_type, typename pd_type,
           typename phit_type>
-KOKKOS_INLINE_FUNCTION void
+inline void
 add_training_data_kernel(const event_data& evt, const int& i,
                          const pxi_type& p_xi, const pd_type& p_d,
                          const phit_type& p_hit, const int& m_nd,

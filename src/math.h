@@ -35,7 +35,7 @@ namespace Complex = Kokkos;
 using namespace std::complex_literals;
 namespace Kokkos{
   template<typename T>
-  KOKKOS_INLINE_FUNCTION void swap(T& a, T& b){
+  inline void swap(T& a, T& b){
     auto aa = a;
     a = b;
     b = aa;
@@ -60,9 +60,9 @@ struct Value_with_error {
 };
 
 
-template <typename T> KOKKOS_INLINE_FUNCTION T square(T x) { return x * x; }
+template <typename T> inline T square(T x) { return x * x; }
 
-KOKKOS_INLINE_FUNCTION int factorial(int n) noexcept
+inline int factorial(int n) noexcept
 {
   assert(n >= 0);
   int ret {1};
@@ -93,7 +93,7 @@ std::vector<int> concat_perms(const std::vector<int>& a,
                               const std::vector<int>& c);
 
 template <typename T> struct Squared_multiplies {
-  KOKKOS_INLINE_FUNCTION
+  inline
   T operator()(const T& lhs, const T& rhs) const
   {
     return lhs * lhs * rhs * rhs;

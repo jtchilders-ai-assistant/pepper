@@ -16,7 +16,7 @@
 #include <cassert>
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void update_me2_kernel(const event_data& evt, int i,
+inline void update_me2_kernel(const event_data& evt, int i,
                                             int n_perm,
                                             const Kokkos::View<double*>& colour_factors,
                                             bool cached_summing,
@@ -61,7 +61,7 @@ DEFINE_CUDA_KERNEL_NARGS_4(update_me2_kernel, int, n_perm, const Kokkos::View<do
                            bool, cached_summing, double, prefactor)
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void select_leading_colour_configuration_kernel(
+inline void select_leading_colour_configuration_kernel(
     const event_data& evt, int i, int n_perm,
     const Kokkos::View<int*>& leading_colour_factors_mask, bool cached_summing)
 {

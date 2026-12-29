@@ -414,7 +414,7 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
   if (should_count_number_of_negative_pdf_products) {
     Kokkos::parallel_reduce(
         __func__, _xfx_products.extent(0),
-        KOKKOS_LAMBDA(const int& evt_idx, int& n) {
+        [=](const int& evt_idx, int& n) {
           if (_xfx_products(evt_idx) < 0)
             n++;
         },

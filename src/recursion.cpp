@@ -221,7 +221,7 @@ void BG_recursion::fused_prepare_perform_update(
   Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy(0, batch_size);
   Kokkos::parallel_for(
       "fused_prepare_perform_update_kernel", policy,
-      KOKKOS_LAMBDA(const int& i) {
+      [=](const int& i) {
         if (use_local) {
           if (plan_ops != nullptr) {
             // DROP_PTCL instantiation: ptcl array compiled out (finding-191).

@@ -20,7 +20,7 @@
 // First, we want to define compute kernels that can run on the host or the
 // device like this:
 //
-//    inline void KOKKOS_INLINE_FUNCTION
+//    inline void /* device inline */
 //    some_kernel(KERNEL_EVT_DATA_T& evt, int i, Arg1_Type arg1, ..., ArgN_Type argN)
 //    {
 //      // Do something with evt
@@ -34,7 +34,7 @@
 //  The above is for running a kernel looping/paralellising over events.
 //  There is also the possibility to do that over helicity blocks instead:
 //
-//    inline void KOKKOS_INLINE_FUNCTION
+//    inline void /* device inline */
 //    some_kernel(KERNEL_EVT_DATA_T& evt, int block, Arg1_Type arg1, ..., ArgN_Type argN)
 //    {
 //      // Do something with block
@@ -76,7 +76,7 @@ PEPPER_MSVC_SUPPRESS_WARNING_WITH_PUSH(4206)
     Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy(0, batch_size);  \
     Kokkos::parallel_for(                                                      \
         STR(KERNEL), policy,                                                   \
-        KOKKOS_LAMBDA(const int& i) { KERNEL(_evt, i, ##__VA_ARGS__); });      \
+        [=](const int& i) { KERNEL(_evt, i, ##__VA_ARGS__); });      \
   }
 
 // Now, do the same, but to dispatch over helicity blocks.
@@ -87,7 +87,7 @@ PEPPER_MSVC_SUPPRESS_WARNING_WITH_PUSH(4206)
     Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy(                 \
         0, n_helicity_blocks);                                                 \
     Kokkos::parallel_for(                                                      \
-        STR(KERNEL), policy, KOKKOS_LAMBDA(const int& block) {                 \
+        STR(KERNEL), policy, [=](const int& block) {                 \
           KERNEL(_evt, block, ##__VA_ARGS__);                                  \
         });                                                                    \
   }
