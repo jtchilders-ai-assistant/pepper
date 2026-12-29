@@ -19,7 +19,7 @@
 #include <cmath>
 
 template <typename evt_type, typename cuts_type>
-KOKKOS_INLINE_FUNCTION
+inline
 void cuts_kernel(const evt_type& evt,const int& i,
                         const cuts_type& in_cuts)
 {
@@ -38,7 +38,7 @@ void cuts_kernel(const evt_type& evt,const int& i,
     // the invariant mass cut below.
     if (!is_jet(evt.ptcl(p)))
       continue;
-    evt.y(i, p - 2) = 0.5 * Kokkos::log((evt.e(i, p) + evt.pz(i, p)) /
+    evt.y(i, p - 2) = 0.5 * std::log((evt.e(i, p) + evt.pz(i, p)) /
                                      (evt.e(i, p) - evt.pz(i, p)));
     if (std::abs(evt.y(i, p - 2)) > cuts.y_max) {
       evt.w(i) = 0.0;
@@ -50,14 +50,14 @@ void cuts_kernel(const evt_type& evt,const int& i,
     // do not require this for non-jet particles
     if (!is_jet(evt.ptcl(p)))
       continue;
-    const double pT = Kokkos::sqrt(evt.px(i, p) * evt.px(i, p) +
+    const double pT = std::sqrt(evt.px(i, p) * evt.px(i, p) +
                                 evt.py(i, p) * evt.py(i, p));
     // check transverse momentum
     if (pT < cuts.pT_min) {
       evt.w(i) = 0.0;
       return;
     }
-    evt.phi(i, p - 2) = Kokkos::atan2(evt.py(i, p), evt.px(i, p));
+    evt.phi(i, p - 2) = std::atan2(evt.py(i, p), evt.px(i, p));
   }
 
   // check dR cuts between massless qcd particles
@@ -76,7 +76,7 @@ void cuts_kernel(const evt_type& evt,const int& i,
         dphi += 2.0 * PEPPER_PI;
       else if (dphi > PEPPER_PI)
         dphi -= 2.0 * PEPPER_PI;
-      const double dR = Kokkos::sqrt(dy * dy + dphi * dphi);
+      const double dR = std::sqrt(dy * dy + dphi * dphi);
       if (dR < cuts.dR_min) {
         evt.w(i) = 0.0;
         return;

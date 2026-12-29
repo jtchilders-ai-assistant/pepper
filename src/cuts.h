@@ -14,8 +14,6 @@
 
 #include "settings.h"
 
-#include "Kokkos_Core.hpp"
-
 class Event_handle;
 
 struct Cuts {
@@ -27,8 +25,10 @@ struct Cuts {
   void reset_diagnostics() const { kernel_duration = 0.0; }
 
 private:
-  Kokkos::View<Cuts_settings> d_data;
-  Kokkos::View<Cuts_settings, Kokkos::HostSpace> h_data;
+  // Plain host-side copy of the cut parameters. The native SYCL path reads it
+  // directly on the host; the Kokkos fallback (non-SYCL builds) packs it into
+  // a temporary device view at call time.
+  Cuts_settings settings_ {};
 
   mutable double kernel_duration {0};
 };

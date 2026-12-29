@@ -17,12 +17,13 @@
 #include "sycl_engine/sycl_cuts.h"
 #include "timing.h"
 
+#if !PEPPER_HAS_NATIVE_SYCL
+#include <Kokkos_Core.hpp>
+#endif
+
 Cuts::Cuts(const Cuts_settings& data)
-    : d_data {Kokkos::ViewAllocateWithoutInitializing("cuts_data")},
-      h_data {Kokkos::create_mirror_view(d_data)}
+    : settings_ {data}
 {
-  h_data() = data;
-  Kokkos::deep_copy(d_data, h_data);
 }
 
 Cuts::~Cuts()
@@ -38,7 +39,7 @@ void Cuts::fill(Event_handle& evt) const
 #if PEPPER_HAS_NATIVE_SYCL
   {
     const auto& d = evt.device;
-    const Cuts_settings& s = h_data();
+    const Cuts_settings& s = settings_;
     pepper::sycl_engine::cuts_kernel_native(
         d.w.data(), d.y.data(), d.phi.data(),
         d.e.data(), d.px.data(), d.py.data(), d.pz.data(), d.ptcl.data(),
@@ -48,7 +49,8 @@ void Cuts::fill(Event_handle& evt) const
         static_cast<std::size_t>(evt.h.batch_size));
   }
 #else
-  const auto& data = d_data;
+  const Kokkos::View<Cuts_settings> data("cuts_data");
+  data() = settings_;
   RUN_KERNEL(cuts_kernel, evt, data);
   // In-order SYCL queue: no host fence needed in the hot loop.
 #endif
