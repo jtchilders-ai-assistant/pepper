@@ -215,12 +215,12 @@ KOKKOS_INLINE_FUNCTION void evaluate_ggg_vertex_kernel(const event_data& evt, in
   Vec4 pab {pa + pb};
   CVec4 jc =
       (ja * (pb + pab)) * jb + (ja * jb) * (pa - pb) - (jb * (pa + pab)) * ja;
-  jc *= -1.0;
-
-  evt.internal_c0(i, i3, evt.internal_c0(i, i3) + jc[0]);
-  evt.internal_c1(i, i3, evt.internal_c1(i, i3) + jc[1]);
-  evt.internal_c2(i, i3, evt.internal_c2(i, i3) + jc[2]);
-  evt.internal_c3(i, i3, evt.internal_c3(i, i3) + jc[3]);
+  // Fold the overall minus sign into the accumulation (bitwise identical to
+  // scaling jc by -1.0 first: negation is exact).
+  evt.internal_c0(i, i3, evt.internal_c0(i, i3) - jc[0]);
+  evt.internal_c1(i, i3, evt.internal_c1(i, i3) - jc[1]);
+  evt.internal_c2(i, i3, evt.internal_c2(i, i3) - jc[2]);
+  evt.internal_c3(i, i3, evt.internal_c3(i, i3) - jc[3]);
 
   const int block {i / HELICITY_BLOCK_SIZE};
   const int ibase {evt.internal_base(block)};
@@ -230,19 +230,22 @@ KOKKOS_INLINE_FUNCTION void evaluate_ggg_vertex_kernel(const event_data& evt, in
 
 template <typename event_data>
 KOKKOS_INLINE_FUNCTION void
-evaluate_fvf_vertex_kernel(const event_data& evt, int i, int i1, int i2, int i3,
-                           Ptcl_num p, C coupling)
+evaluate_massless_fermion_vector_vertex_kernel(const event_data& evt, int i,
+                                                int i1, int i2, int i3,
+                                                Ptcl_num p, C coupling)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
   const int ibase {evt.internal_base(block)};
   const Helicity h {evt.internal_helicity_at(ibase, i1)};
 
-  // Obtain fermion spinor `s` and vector-boson 4-vector `j`
+  // Obtain fermion spinor s and vector-boson 4-vector j.
+  // Shared implementation of the massless fermion-vector vertex (Eq. (55)+(57)
+  // of arXiv:0808.3674v1); previously duplicated verbatim as
+  // evaluate_fvf_vertex_kernel and evaluate_massless_qgq_vertex_kernel.
   const C s0 {evt.internal_c0(i, i1)};
   const C s1 {evt.internal_c1(i, i1)};
   CVec4 j {evt.internal_c(i, i2)};
 
-  // Calculate Eq. (55)+(57) of arXiv:0808.3674v1
   const C j_plus {j.p_plus()};
   const C j_minus {j.p_minus()};
   const C j_perp {j[1] + C(0,1) * j[2]};
@@ -277,56 +280,6 @@ evaluate_fvf_vertex_kernel(const event_data& evt, int i, int i1, int i2, int i3,
   evt.internal_c1(i, i3, evt.internal_c1(i, i3) + lower);
 
   evt.internal_helicity_at(ibase, i3, h);
-  evt.internal_ptcl_at(ibase, i3, p);
-}
-
-template<typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_massless_qgq_vertex_kernel(const event_data& evt, int i,
-                                                int i1, int i2, int i3,
-                                                Ptcl_num p, C coupling)
-{
-  const int block {i / HELICITY_BLOCK_SIZE};
-  const int ibase {evt.internal_base(block)};
-  const Helicity h {evt.internal_helicity_at(ibase, i1)};
-
-  // Obtain quark spinor s and gluon 4-vector j
-  const C s0 {evt.internal_c0(i, i1)};
-  const C s1 {evt.internal_c1(i, i1)};
-  CVec4 j {evt.internal_c(i, i2)};
-
-  // Calculate Eq. (55)+(57) of arXiv:0808.3674v1
-  const C j_plus {j.p_plus()};
-  const C j_minus {j.p_minus()};
-  const C j_perp {j[1] + C(0,1) * j[2]};
-  const C j_perp_star {j[1] - C(0,1) * j[2]};
-  C upper, lower;
-  if (p > 0) {
-    // ubar-j vertex
-    if (h == Helicity::plus) {
-      upper = s0 * j_minus - s1 * j_perp;
-      lower = -s0 * j_perp_star + s1 * j_plus;
-    }
-    else {
-      upper = s0 * j_plus + s1 * j_perp;
-      lower = s0 * j_perp_star + s1 * j_minus;
-    }
-  }
-  else {
-    // j-v vertex
-    if (h == Helicity::plus) {
-      upper = s0 * j_plus + s1 * j_perp_star;
-      lower = s0 * j_perp + s1 * j_minus;
-    }
-    else {
-      upper = s0 * j_minus - s1 * j_perp_star;
-      lower = -s0 * j_perp + s1 * j_plus;
-    }
-  }
-  upper *= coupling;
-  lower *= coupling;
-  evt.internal_c0( i, i3, evt.internal_c0( i, i3) + upper);
-  evt.internal_c1( i, i3, evt.internal_c1( i, i3) + lower);
-  evt.internal_helicity_at(ibase, i3, evt.internal_helicity_at(ibase, i1));
   evt.internal_ptcl_at(ibase, i3, p);
 }
 
@@ -848,7 +801,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_fzf_vertex(const event_data& evt, int i,
     coupling = C(0, 1) * (p_charge * smprops.stripped_g_left_1() +
                           weak_isospin * smprops.stripped_g_left_2());
   }
-  evaluate_fvf_vertex_kernel(evt, i, i1, i2, i3, p, coupling);
+  evaluate_massless_fermion_vector_vertex_kernel(evt, i, i1, i2, i3, p, coupling);
 }
 
 template<typename event_data>
@@ -867,7 +820,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_fwf_vertex(const event_data& evt, int i,
   // left-handed current
   const C coupling {C(0, 1) * smprops.stripped_g_wff()};
 
-  evaluate_fvf_vertex_kernel(evt, i, i1, i2, i3, p, coupling);
+  evaluate_massless_fermion_vector_vertex_kernel(evt, i, i1, i2, i3, p, coupling);
   evt.internal_ptcl_at(ibase, i3, su2_partner(p));
 }
 
@@ -912,7 +865,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_fvf_vertex(const event_data& evt, int i, in
     // the same outgoing index.
     const int i2prime {evt.auxiliary_photon_current_idx()};
     coupling *= smprops.charge(std::abs(p1));
-    evaluate_massless_qgq_vertex_kernel(evt, i, i1, i2prime, i3, p1, coupling);
+    evaluate_massless_fermion_vector_vertex_kernel(evt, i, i1, i2prime, i3, p1, coupling);
   }
   else if (p2 == Z) {
     evaluate_fzf_vertex(evt, i, i1, i2, i3, p1, smprops);
@@ -929,7 +882,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_fvf_vertex(const event_data& evt, int i, in
     }
     const double m {smprops.mass(p1)};
     if (m == 0.0) {
-      evaluate_massless_qgq_vertex_kernel(evt, i, i1, i2, i3, p1, coupling);
+      evaluate_massless_fermion_vector_vertex_kernel(evt, i, i1, i2, i3, p1, coupling);
     }
     else {
       evaluate_massive_qgq_vertex_kernel(evt, i, i1, i2, i3, p1, coupling);
@@ -1280,7 +1233,7 @@ KOKKOS_INLINE_FUNCTION void execute_recursion_plan(const event_data& evt,
       // plan_apply_state elided: kernel already stores hel=unset, ptcl=GLUON (identical values)
       break;
     case PLAN_OP_QGQ_MASSLESS:
-      evaluate_massless_qgq_vertex_kernel(evt, i, o.a, o.b, o.c,
+      evaluate_massless_fermion_vector_vertex_kernel(evt, i, o.a, o.b, o.c,
                                           static_cast<Ptcl_num>(o.d),
                                           C(0.0, o.e));
       // plan_apply_state elided: kernel already stores hel(i1), ptcl=p
@@ -1300,7 +1253,7 @@ KOKKOS_INLINE_FUNCTION void execute_recursion_plan(const event_data& evt,
     }
     case PLAN_OP_FWF:
       // Coupling baked into the op; live only (veto resolved at plan time).
-      evaluate_fvf_vertex_kernel(evt, i, o.a, o.b, o.c,
+      evaluate_massless_fermion_vector_vertex_kernel(evt, i, o.a, o.b, o.c,
                                  static_cast<Ptcl_num>(o.d), C(o.e, o.f));
       // plan_apply_state: hel store elided (fvf kernel stores hel=h1);
       // ptcl store kept (su2_partner(p), mirrors reference wrapper).
@@ -1308,7 +1261,7 @@ KOKKOS_INLINE_FUNCTION void execute_recursion_plan(const event_data& evt,
       break;
     case PLAN_OP_FZF:
       // Coupling baked into the op; hel=h1 and ptcl are stored by the fvf kernel.
-      evaluate_fvf_vertex_kernel(evt, i, o.a, o.b, o.c,
+      evaluate_massless_fermion_vector_vertex_kernel(evt, i, o.a, o.b, o.c,
                                  static_cast<Ptcl_num>(o.d), C(o.e, o.f));
       // plan_apply_state elided: kernel stores hel=h1, ptcl=p (as the reference).
       break;
