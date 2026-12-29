@@ -54,7 +54,7 @@ void Colour_summer::update_me2(const Event_handle& evt,
       evt.device.me_imag.data(), evt.device.me_imag.stride(0),
       evt.device.me_imag.stride(1),
       evt.device.me2.data(),
-      cf_data.data(), n_perm, cached_summing, prefactor,
+      cf_data, n_perm, cached_summing, prefactor,
       static_cast<int>(evt.device.w.extent(0)));
   pepper::sycl_engine::fence();
 #else
@@ -78,7 +78,7 @@ void Colour_summer::select_leading_colour_configuration(
       evt.device._r.data(), static_cast<std::size_t>(evt.device.batch_size),
       evt.device.n_phase_space_random_numbers,
       evt.device.active_lc_conf_idx.data(),
-      cf_leading_factors_mask.data(),
+      cf_leading_factors_mask,
       n_perm, cached_summing,
       static_cast<int>(evt.device.w.extent(0)));
   pepper::sycl_engine::fence();
