@@ -22,10 +22,51 @@ PEPPER_SUPPRESS_WARNINGS_POP
 #include "helicity_configurations.h"
 #include "event_data.h"
 #include "vec4.h"
+#include "sycl_engine/sycl_context.h"
 #include "Kokkos_Core.hpp"
 #include <algorithm>
+#include <cstddef>
 #include <memory>
+#include <type_traits>
+#include <utility>
 #include <vector>
+
+// --- USM fast paths for host<->device copies (native SYCL builds only) ----
+// Event_data uses Kokkos::DefaultExecutionSpace::array_layout for both host
+// and device views, so matching views are layout-compatible and contiguous.
+// A single USM memcpy per view is sufficient and avoids Kokkos deep_copy
+// queue/dispatch overhead. Falls back to Kokkos::deep_copy otherwise.
+namespace detail {
+template <typename H, typename D>
+inline void usm_copy(H& dst, const D& src)
+{
+#if PEPPER_HAS_NATIVE_SYCL
+  static_assert(std::is_same<typename H::value_type, typename D::value_type>::value,
+                "host/device view value_type mismatch");
+  std::size_t n = 1;
+  for (int i = 0; i < static_cast<int>(D::rank); ++i) n *= src.extent(i);
+  pepper::sycl_engine::queue().memcpy(dst.data(), src.data(),
+      n * sizeof(typename D::value_type)).wait();
+#else
+  Kokkos::deep_copy(dst, src);
+#endif
+}
+template <typename H, typename D>
+inline void usm_copy_range(H& dst, std::size_t dst_off, const D& src,
+                           std::size_t src_off, std::size_t count)
+{
+#if PEPPER_HAS_NATIVE_SYCL
+  static_assert(std::is_same<typename H::value_type, typename D::value_type>::value,
+                "host/device view value_type mismatch");
+  pepper::sycl_engine::queue().memcpy(dst.data() + dst_off, src.data() + src_off,
+      count * sizeof(typename D::value_type)).wait();
+#else
+  auto d_sub = Kokkos::subview(dst, std::make_pair(dst_off, dst_off + count));
+  auto s_sub = Kokkos::subview(src, std::make_pair(src_off, src_off + count));
+  Kokkos::deep_copy(d_sub, s_sub);
+#endif
+}
+} // namespace detail
 
 #define HELICITY_BLOCK_SIZE 32
 
@@ -114,51 +155,53 @@ public:
     auto range = std::make_pair(
         (h.n_phase_space_random_numbers + 1) * h.batch_size,
         (h.n_phase_space_random_numbers + 2) * h.batch_size);
-    Kokkos::deep_copy(subview(h._r, range), subview(device._r, range));
+    detail::usm_copy_range(h._r, static_cast<std::size_t>(range.first), device._r,
+                          static_cast<std::size_t>(range.first),
+                          static_cast<std::size_t>(range.second - range.first));
   };
 
   void pull_random_numbers_from_device() const
   {
-    Kokkos::deep_copy(h._r, device._r);
+    detail::usm_copy(h._r, device._r);
   };
   void pull_weights_from_device() const
   {
-    Kokkos::deep_copy(h.w, device.w);
+    detail::usm_copy(h.w, device.w);
   };
   void pull_phase_space_weights_from_device() const
   {
-    Kokkos::deep_copy(h.ps_w, device.ps_w);
+    detail::usm_copy(h.ps_w, device.ps_w);
   };
   void pull_x12_from_device() const
   {
-    Kokkos::deep_copy(h.x1, device.x1);
-    Kokkos::deep_copy(h.x2, device.x2);
+    detail::usm_copy(h.x1, device.x1);
+    detail::usm_copy(h.x2, device.x2);
   }
   void pull_scales_from_device() const
   {
-    Kokkos::deep_copy(h.mu2, device.mu2);
+    detail::usm_copy(h.mu2, device.mu2);
   }
   void pull_biases_from_device() const
   {
-    Kokkos::deep_copy(h.ps_bias, device.ps_bias);
+    detail::usm_copy(h.ps_bias, device.ps_bias);
   }
   void pull_alpha_s_from_device() const
   {
-    Kokkos::deep_copy(h.alpha_s, device.alpha_s);
+    detail::usm_copy(h.alpha_s, device.alpha_s);
   }
   void pull_momenta_from_device() const
   {
-    Kokkos::deep_copy(h.e, device.e);
-    Kokkos::deep_copy(h.px, device.px);
-    Kokkos::deep_copy(h.py, device.py);
-    Kokkos::deep_copy(h.pz, device.pz);
+    detail::usm_copy(h.e, device.e);
+    detail::usm_copy(h.px, device.px);
+    detail::usm_copy(h.py, device.py);
+    detail::usm_copy(h.pz, device.pz);
   }
   void pull_internal_momenta_from_device() const
   {
-    Kokkos::deep_copy(h.e, device.e);
-    Kokkos::deep_copy(h.px, device.px);
-    Kokkos::deep_copy(h.py, device.py);
-    Kokkos::deep_copy(h.pz, device.pz);
+    detail::usm_copy(h.e, device.e);
+    detail::usm_copy(h.px, device.px);
+    detail::usm_copy(h.py, device.py);
+    detail::usm_copy(h.pz, device.pz);
   }
   void pull_current_from_device(int c) const
   {
@@ -193,49 +236,49 @@ public:
   }
   void pull_currents_from_device() const
   {
-    Kokkos::deep_copy(h._c0, device._c0);
-    Kokkos::deep_copy(h._c1, device._c1);
-    Kokkos::deep_copy(h._c2, device._c2);
-    Kokkos::deep_copy(h._c3, device._c3);
+    detail::usm_copy(h._c0, device._c0);
+    detail::usm_copy(h._c1, device._c1);
+    detail::usm_copy(h._c2, device._c2);
+    detail::usm_copy(h._c3, device._c3);
   }
-  void pull_me2_from_device() const { Kokkos::deep_copy(h.me2, device.me2); }
+  void pull_me2_from_device() const { detail::usm_copy(h.me2, device.me2); }
   void pull_internal_particles_from_device() const
   {
-    Kokkos::deep_copy(h.ptcl, device.ptcl);
+    detail::usm_copy(h.ptcl, device.ptcl);
   }
   void pull_helicities_from_device() const
   {
-    Kokkos::deep_copy(h.hels, device.hels);
+    detail::usm_copy(h.hels, device.hels);
   }
   void pull_active_helicity_configuration_indexes_from_device() const
   {
-    Kokkos::deep_copy(h.active_hel_conf_idx, device.active_hel_conf_idx);
+    detail::usm_copy(h.active_hel_conf_idx, device.active_hel_conf_idx);
   }
   void pull_flavour_channels() const
   {
-    Kokkos::deep_copy(h.flav_channels, device.flav_channels);
+    detail::usm_copy(h.flav_channels, device.flav_channels);
   }
   void pull_active_lc_conf_from_device() const
   {
-    Kokkos::deep_copy(h.active_lc_conf_idx, device.active_lc_conf_idx);
+    detail::usm_copy(h.active_lc_conf_idx, device.active_lc_conf_idx);
   }
-  void push_random_numbers_to_device() {Kokkos::deep_copy(device._r,h._r);};
-  void push_weights_to_device() {Kokkos::deep_copy(device.w,h.w);};
+  void push_random_numbers_to_device() {detail::usm_copy(device._r,h._r);};
+  void push_weights_to_device() {detail::usm_copy(device.w,h.w);};
   void push_phase_space_weights_to_device() {
-    Kokkos::deep_copy(device.ps_w,h.ps_w);
+    detail::usm_copy(device.ps_w,h.ps_w);
   };
   void push_x12_to_device(){
-    Kokkos::deep_copy(device.x1,h.x1);
-    Kokkos::deep_copy(device.x2,h.x2);
+    detail::usm_copy(device.x1,h.x1);
+    detail::usm_copy(device.x2,h.x2);
   };
   void push_alpha_s_to_device(){
-    Kokkos::deep_copy(device.alpha_s,h.alpha_s);
+    detail::usm_copy(device.alpha_s,h.alpha_s);
   }
   void push_momenta_to_device(){
-    Kokkos::deep_copy(device.e,h.e);
-    Kokkos::deep_copy(device.px,h.px);
-    Kokkos::deep_copy(device.py,h.py);
-    Kokkos::deep_copy(device.pz,h.pz);
+    detail::usm_copy(device.e, h.e);
+    detail::usm_copy(device.px, h.px);
+    detail::usm_copy(device.py, h.py);
+    detail::usm_copy(device.pz, h.pz);
   };
   void push_current_to_device(int c) {
     auto dc0 = Kokkos::subview(
@@ -268,10 +311,10 @@ public:
     Kokkos::deep_copy(dc3, hc3);
   }
   void push_currents_to_device() {
-    Kokkos::deep_copy(device._c0,h._c0);
-    Kokkos::deep_copy(device._c1,h._c1);
-    Kokkos::deep_copy(device._c2,h._c2);
-    Kokkos::deep_copy(device._c3,h._c3);
+    detail::usm_copy(device._c0, h._c0);
+    detail::usm_copy(device._c1, h._c1);
+    detail::usm_copy(device._c2, h._c2);
+    detail::usm_copy(device._c3, h._c3);
   };
   void push_particles_to_device() {
     // Skip redundant re-uploads: the pushed content is compared against the
@@ -282,24 +325,24 @@ public:
         std::equal(pushed_ptcl_cache_.begin(), pushed_ptcl_cache_.end(),
                    h.ptcl.data()))
       return;
-    Kokkos::deep_copy(device.ptcl,h.ptcl);
+    detail::usm_copy(device.ptcl, h.ptcl);
     pushed_ptcl_cache_.assign(h.ptcl.data(), h.ptcl.data() + n);
   };
   void push_me2_to_device() {
-    Kokkos::deep_copy(device.me2,h.me2);
+    detail::usm_copy(device.me2,h.me2);
   };
   void push_internal_particles_to_device() {
     push_particles_to_device();
   };
   void push_helicities_to_device() {
-    Kokkos::deep_copy(device.hels,h.hels);
+    detail::usm_copy(device.hels,h.hels);
   };
   void push_helicity_configurations_to_device() {
-    Kokkos::deep_copy(device.hel_conf_idx,h.hel_conf_idx);
+    detail::usm_copy(device.hel_conf_idx,h.hel_conf_idx);
   };
   void push_active_helicities_to_device() {
-    Kokkos::deep_copy(device.active_hels,h.active_hels);
-    Kokkos::deep_copy(device.n_active_helicities,h.n_active_helicities);
+    detail::usm_copy(device.active_hels, h.active_hels);
+    detail::usm_copy(device.n_active_helicities, h.n_active_helicities);
   };
   void push_active_helicities_to_device(const std::vector<int>& acthel) {
     // All per-flavour-channel masks push into the same device-side views;
@@ -312,14 +355,19 @@ public:
     if (static_cast<std::size_t>(device.active_hels.extent(0)) < need)
       Kokkos::resize(device.active_hels, need);
     if (need > 0) {
+#if PEPPER_HAS_NATIVE_SYCL
+      pepper::sycl_engine::queue().memcpy(device.active_hels.data(),
+          acthel.data(), need * sizeof(int)).wait();
+#else
       auto sub = Kokkos::subview(device.active_hels,
                                  Kokkos::pair<std::size_t, std::size_t> {0, need});
       Kokkos::View<int const*, Kokkos::HostSpace> h_active_hels(acthel.data(), need);
       Kokkos::deep_copy(sub, h_active_hels);
+#endif
     }
     h.active_hels = Kokkos::create_mirror_view(Kokkos::HostSpace(), device.active_hels);
     h.n_active_helicities() = static_cast<int>(need);
-    Kokkos::deep_copy(device.n_active_helicities, h.n_active_helicities);
+    detail::usm_copy(device.n_active_helicities, h.n_active_helicities);
     pushed_active_hels_ = acthel;
     pushed_active_hels_valid_ = true;
   };
@@ -330,7 +378,7 @@ public:
                    pushed_hel_sel_weights_cache_.end(),
                    h.hel_selection_weights.data()))
       return;
-    Kokkos::deep_copy(device.hel_selection_weights,h.hel_selection_weights);
+    detail::usm_copy(device.hel_selection_weights,h.hel_selection_weights);
     pushed_hel_sel_weights_cache_.assign(h.hel_selection_weights.data(),
                                          h.hel_selection_weights.data() + n);
   };

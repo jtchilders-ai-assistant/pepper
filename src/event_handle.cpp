@@ -191,6 +191,11 @@ void Event_handle::copy_buffer_1d(const buffer_type& dev_buffer,const host_type&
   // dev_buffer: this is the buffer where non-zero values have been copied
   // host_obj: this is the original host-side event data object
 
+#if PEPPER_HAS_NATIVE_SYCL
+  // 1D views are contiguous; copy the first num_nonzero elements directly.
+  pepper::sycl_engine::queue().memcpy(host_obj.data(), dev_buffer.data(),
+      static_cast<std::size_t>(num_nonzero) * sizeof(T)).wait();
+#else
   // make subview of the host-side object in to which the reduced device side buffer will be copied
   const auto reduced_host = Kokkos::subview(host_obj,Kokkos::make_pair(0,num_nonzero));
   // create a host-side memory-space compatible view to which the device-side buffer will be copied
@@ -199,6 +204,7 @@ void Event_handle::copy_buffer_1d(const buffer_type& dev_buffer,const host_type&
   Kokkos::deep_copy(Kokkos::DefaultExecutionSpace(), tmp,  dev_buffer);
   // copy on the host-side which maps the memory counting properly
   Kokkos::deep_copy(reduced_host,  tmp);
+#endif
 }
 
 void Event_handle::xs_sum_xs2_sum_n_nonzero(double& sum, double& sum2,
