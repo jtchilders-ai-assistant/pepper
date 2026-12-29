@@ -121,7 +121,7 @@ private:
   void perform_colour_sum(Event_handle&, Helicity_configurations&);
   double prefactor() const;
 public:
-  int fill_momenta_and_apply_cuts(Event_handle&);
+  int fill_momenta_and_apply_cuts(Event_handle&, bool defer_count = false);
 private:
   void report_run_statistics(const MC_batch_generation_data&,
                              const Progress::Event_generation_observer&) const;

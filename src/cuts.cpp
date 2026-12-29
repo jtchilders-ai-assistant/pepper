@@ -64,3 +64,33 @@ int Cuts::fill_and_count(Event_handle& evt) const
   return evt.n_nonzero();
 #endif
 }
+
+void Cuts::fill_and_count_async(Event_handle& evt) const
+{
+#if PEPPER_HAS_NATIVE_SYCL
+  Timer timer;
+  const auto& d = evt.device;
+  const Cuts_settings& s = settings_;
+  pepper::sycl_engine::cuts_kernel_native_count_async(
+      d.w.data(), d.y.data(), d.phi.data(),
+      d.e.data(), d.px.data(), d.py.data(), d.pz.data(), d.ptcl.data(),
+      d.e.stride(0), d.e.stride(1), d.y.stride(0), d.y.stride(1),
+      evt.h.n_ptcl,
+      s.pT_min, s.y_max, s.dR_min, s.ll_m2_min, s.ll_m2_max, s.ll_pT_min,
+      static_cast<std::size_t>(evt.h.batch_size));
+  kernel_duration += timer.elapsed();
+#else
+  // No enqueue-only count path without native SYCL; preserve semantics.
+  fill(evt);
+  deferred_n_nonzero_ = evt.n_nonzero();
+#endif
+}
+
+int Cuts::deferred_n_nonzero() const
+{
+#if PEPPER_HAS_NATIVE_SYCL
+  return pepper::sycl_engine::cuts_kernel_native_count_read();
+#else
+  return deferred_n_nonzero_;
+#endif
+}

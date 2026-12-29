@@ -26,6 +26,13 @@ struct Cuts {
   // to fill() followed by Event_handle::n_nonzero().
   int fill_and_count(Event_handle&) const;
 
+  // Enqueue-only variant of fill_and_count() for the native SYCL path. The
+  // exact post-cut count is read later with deferred_n_nonzero(), after a
+  // blocking queue operation. On non-native builds this remains synchronous
+  // and deferred_n_nonzero() simply returns the stored count.
+  void fill_and_count_async(Event_handle&) const;
+  int deferred_n_nonzero() const;
+
   void reset_diagnostics() const { kernel_duration = 0.0; }
 
 private:
@@ -35,6 +42,7 @@ private:
   Cuts_settings settings_ {};
 
   mutable double kernel_duration {0};
+  mutable int deferred_n_nonzero_ {0};
 };
 
 #endif

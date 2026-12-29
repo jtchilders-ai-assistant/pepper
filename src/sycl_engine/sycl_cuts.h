@@ -253,37 +253,51 @@ inline void apply_cuts_for_count(double* w, double* y, double* phi,
 
 } // namespace detail_cuts
 
-// Fused cuts + non-zero event count. Replaces the cuts launch followed by
-// Event_handle::n_nonzero() (a second single-work-group reduction and host
-// synchronization) with one launch. Each work-group reduces its exact integer
-// count into a persistent USM-shared array; the host sums the per-group counts
-// in group order. The count semantics are exactly `w[i] != 0.0`.
-inline int cuts_kernel_native_count(double* w, double* y, double* phi,
-                                    const double* e, const double* px,
-                                    const double* py, const double* pz,
-                                    const int* ptcl,
-                                    std::size_t e_s0, std::size_t e_s1,
-                                    std::size_t y_s0, std::size_t y_s1,
-                                    int n_ptcl,
-                                    double pT_min, double y_max, double dR_min,
-                                    double ll_m2_min, double ll_m2_max,
-                                    double ll_pT_min,
-                                    std::size_t batch_size)
+// Persistent storage for the cuts-kernel per-work-group non-zero counts.
+// The async path writes this on the device; the host sums it only after a
+// later blocking operation on the same in-order queue has completed.
+struct Cut_count_buffer {
+  int* groups {nullptr};
+  std::size_t capacity {0};
+  std::size_t n_groups {0};
+};
+
+inline Cut_count_buffer& cut_count_buffer()
+{
+  static Cut_count_buffer buffer;
+  return buffer;
+}
+
+// Enqueue-only fused cuts + non-zero count. Each work-group reduces its exact
+// integer count into the persistent USM-shared array. No host wait is done
+// here; call cuts_kernel_native_count_read() after the next blocking queue
+// operation. Count semantics are exactly `w[i] != 0.0`.
+inline void cuts_kernel_native_count_async(double* w, double* y, double* phi,
+                                           const double* e, const double* px,
+                                           const double* py, const double* pz,
+                                           const int* ptcl,
+                                           std::size_t e_s0, std::size_t e_s1,
+                                           std::size_t y_s0, std::size_t y_s1,
+                                           int n_ptcl,
+                                           double pT_min, double y_max,
+                                           double dR_min, double ll_m2_min,
+                                           double ll_m2_max, double ll_pT_min,
+                                           std::size_t batch_size)
 {
   if (batch_size == 0)
-    return 0;
+    return;
   constexpr std::size_t kGroup = 256;
   const std::size_t n_groups = (batch_size + kGroup - 1) / kGroup;
   auto& q = queue();
-  static int* group_counts = nullptr;
-  static std::size_t group_capacity = 0;
-  if (n_groups > group_capacity) {
-    if (group_counts != nullptr)
-      sycl::free(group_counts, q);
-    group_counts = sycl::malloc_shared<int>(n_groups, q);
-    group_capacity = n_groups;
+  auto& buffer = cut_count_buffer();
+  if (n_groups > buffer.capacity) {
+    if (buffer.groups != nullptr)
+      sycl::free(buffer.groups, q);
+    buffer.groups = sycl::malloc_shared<int>(n_groups, q);
+    buffer.capacity = n_groups;
   }
-  int* counts = group_counts;
+  buffer.n_groups = n_groups;
+  int* counts = buffer.groups;
   fence();  // no-op on in-order queue; host sync otherwise
   q.parallel_for(
       sycl::nd_range<1>(sycl::range<1>(n_groups * kGroup),
@@ -302,13 +316,40 @@ inline int cuts_kernel_native_count(double* w, double* y, double* phi,
         if (it.get_local_linear_id() == 0)
           counts[it.get_group_linear_id()] = group_total;
       });
+}
+
+// Read the per-group counts after a blocking wait on the in-order queue.
+inline int cuts_kernel_native_count_read()
+{
+  const auto& buffer = cut_count_buffer();
+  int total = 0;
+  for (std::size_t g = 0; g < buffer.n_groups; ++g)
+    total += buffer.groups[g];
+  return total;
+}
+
+// Synchronous wrapper: one cuts launch and one host synchronization.
+inline int cuts_kernel_native_count(double* w, double* y, double* phi,
+                                    const double* e, const double* px,
+                                    const double* py, const double* pz,
+                                    const int* ptcl,
+                                    std::size_t e_s0, std::size_t e_s1,
+                                    std::size_t y_s0, std::size_t y_s1,
+                                    int n_ptcl,
+                                    double pT_min, double y_max, double dR_min,
+                                    double ll_m2_min, double ll_m2_max,
+                                    double ll_pT_min,
+                                    std::size_t batch_size)
+{
+  if (batch_size == 0)
+    return 0;
+  cuts_kernel_native_count_async(
+      w, y, phi, e, px, py, pz, ptcl, e_s0, e_s1, y_s0, y_s1, n_ptcl,
+      pT_min, y_max, dR_min, ll_m2_min, ll_m2_max, ll_pT_min, batch_size);
   // The host consumes the per-group counts, so device completion must be
   // visible here (an in-order queue alone does not synchronize the host).
-  q.wait_and_throw();
-  int total = 0;
-  for (std::size_t g = 0; g < n_groups; ++g)
-    total += counts[g];
-  return total;
+  queue().wait_and_throw();
+  return cuts_kernel_native_count_read();
 }
 
 #endif // PEPPER_HAS_NATIVE_SYCL

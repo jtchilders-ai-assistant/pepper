@@ -25,6 +25,7 @@
 #include "timing.h"
 #include <fstream>
 #include <iomanip>
+#include <cstdlib>
 
 using Pepper::Helicity_treatment;
 using Pepper::Process_treatment;
@@ -260,7 +261,8 @@ void Generator::fill_random_numbers(Event_handle& _evt)
   Kokkos::Profiling::popRegion();
 }
 
-int Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
+int Generator::fill_momenta_and_apply_cuts(Event_handle& _evt,
+                                           bool defer_count)
 {
   Kokkos::Profiling::pushRegion(__func__);
   Timer timer;
@@ -281,7 +283,12 @@ int Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
   }
   // The native cuts kernel also produces the exact post-cut non-zero count,
   // eliminating the separate count_nonzero reduction and its host round-trip.
-  const int n_nonzero = cuts.fill_and_count(_evt);
+  int n_nonzero {0};
+  if (defer_count) {
+    cuts.fill_and_count_async(_evt);
+  } else {
+    n_nonzero = cuts.fill_and_count(_evt);
+  }
   if (proc.ps_generator().allows_phase_space_biasing()) {
     // It is important that this happens only after the Chili outliers
     // have been removed to make sure that potential NaNs
@@ -759,6 +766,20 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
 
   int n_passed {0}, n_nonzero {0};
 
+  // On the native SYCL path the cuts kernel can leave its exact post-cut
+  // count in device-visible memory. Large batches virtually always contain
+  // at least one surviving event, so avoid a blocking host readback just to
+  // decide whether to run the matrix-element pipeline. The count is consumed
+  // after the end-of-iteration fused reduction's single blocking wait.
+  static const bool deferred_cut_count_disabled {
+      std::getenv("PEPPER_DISABLE_DEFERRED_CUT_COUNT") != nullptr};
+#if PEPPER_HAS_NATIVE_SYCL
+  const bool defer_cut_count {
+      !deferred_cut_count_disabled && batch_size >= 256};
+#else
+  const bool defer_cut_count {false};
+#endif
+
   for (proc.reset(); proc.advance(evt, rng);) {
 
     // Give the event reader a chance to set phase-space weights. When it
@@ -772,9 +793,9 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
       evt.reset_weights_and_phase_space_weights();
     }
 
-    n_passed = fill_momenta_and_apply_cuts(evt);
+    n_passed = fill_momenta_and_apply_cuts(evt, defer_cut_count);
     n_nonzero = n_passed;
-    if (n_passed != 0) {
+    if (defer_cut_count || n_passed != 0) {
       evaluate_points(evt);
     }
     if (proc.unweighter().enabled()) {
@@ -800,6 +821,10 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
       double xs1 {0.0}, xs2 {0.0};
       int nz {0};
       evt.xs_sum_xs2_sum_n_nonzero(xs1, xs2, nz);
+      // fused_weight_sums() has just completed its blocking readback, so the
+      // post-cut count written earlier on the in-order queue is now visible.
+      if (defer_cut_count)
+        n_passed = cuts.deferred_n_nonzero();
       batch_gen_data.result.sum += xs1;
       batch_gen_data.result.sum2 += xs2;
       // Preserve mainline semantics exactly: n_nonzero is only re-read
@@ -807,6 +832,8 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
       // keeps the post-cut count captured right after fill_momenta_and_apply_cuts.
       if (unweight_enabled)
         n_nonzero = nz;
+      else if (defer_cut_count)
+        n_nonzero = n_passed;
     }
     Kokkos::Profiling::popRegion();
   }
