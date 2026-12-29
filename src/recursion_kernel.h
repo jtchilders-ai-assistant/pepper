@@ -964,23 +964,29 @@ inline void accumulate_matrix_element_cached(
   const int block {i / HELICITY_BLOCK_SIZE};
   const int ibase {evt.internal_base(block)};
   const int last_idx {evt.n_ptcl * (evt.n_ptcl - 1) / 2 - 1};
-  const Helicity last_h {evt.internal_helicity_at(ibase, last_idx)};
-
-  const CVec4 ja {evt.internal_c(i, last_idx)};
-  const CVec4 jb_minus {evt.c(i, final_idx, Helicity::minus)};
-  const CVec4 jb_plus {evt.c(i, final_idx, Helicity::plus)};
   C me_minus {0.0, 0.0};
   C me_plus {0.0, 0.0};
   if (pb != GLUON) {
+    const Helicity last_h {evt.internal_helicity_at(ibase, last_idx)};
     if (smprops.mass(pb) == 0.0) {
+      // A massless fermion current has only two non-zero components, and the
+      // helicity gate selects exactly one of the two external helicities.
+      // Load just those two complex components instead of two full CVec4s.
+      const C ja0 {evt.internal_c0(i, last_idx)};
+      const C ja1 {evt.internal_c1(i, last_idx)};
       if (Helicity::minus != last_h) {
-        me_minus = ja[0] * jb_minus[0] + ja[1] * jb_minus[1];
+        me_minus = ja0 * evt.c0(i, final_idx, Helicity::minus)
+                 + ja1 * evt.c1(i, final_idx, Helicity::minus);
       }
       else {
-        me_plus = ja[0] * jb_plus[0] + ja[1] * jb_plus[1];
+        me_plus = ja0 * evt.c0(i, final_idx, Helicity::plus)
+                + ja1 * evt.c1(i, final_idx, Helicity::plus);
       }
     }
     else {
+      const CVec4 ja {evt.internal_c(i, last_idx)};
+      const CVec4 jb_minus {evt.c(i, final_idx, Helicity::minus)};
+      const CVec4 jb_plus {evt.c(i, final_idx, Helicity::plus)};
       me_plus = ja[0] * jb_plus[0] + ja[1] * jb_plus[1] +
                 ja[2] * jb_plus[2] + ja[3] * jb_plus[3];
       me_minus = ja[0] * jb_minus[0] + ja[1] * jb_minus[1] +
@@ -988,6 +994,85 @@ inline void accumulate_matrix_element_cached(
     }
   }
   else {
+    const CVec4 ja {evt.internal_c(i, last_idx)};
+    const CVec4 jb_minus {evt.c(i, final_idx, Helicity::minus)};
+    const CVec4 jb_plus {evt.c(i, final_idx, Helicity::plus)};
+    me_plus = ja * jb_plus;
+    me_minus = ja * jb_minus;
+  }
+  acc_re = acc_re + perm_sign * me_plus.real();
+  acc_im = acc_im + perm_sign * me_plus.imag();
+  acc_alt_re = acc_alt_re + perm_sign * me_minus.real();
+  acc_alt_im = acc_alt_im + perm_sign * me_minus.imag();
+}
+
+// Cached-summing accumulation using the external state already cached in
+// registers by load_local_external_state().  In summed-helicity mode
+// ext.c[final_idx] holds the current for ext.hel[final_idx], so at most the
+// opposite helicity has to be fetched from global memory.  For a massless
+// final fermion the helicity gate needs only one helicity and only c0/c1.
+// All arithmetic and accumulation ordering is identical to
+// accumulate_matrix_element_cached().
+template <int N, typename event_data>
+inline void accumulate_matrix_element_cached_from_external(
+    const event_data& evt, int i, double perm_sign,
+    int final_idx, Ptcl_num pb, const Local_external_state<N>& ext,
+    const sm_properties& smprops,
+    double& acc_re, double& acc_im, double& acc_alt_re, double& acc_alt_im)
+{
+  const int block {i / HELICITY_BLOCK_SIZE};
+  const int ibase {evt.internal_base(block)};
+  const int last_idx {evt.n_ptcl * (evt.n_ptcl - 1) / 2 - 1};
+  C me_minus {0.0, 0.0};
+  C me_plus {0.0, 0.0};
+  if (pb != GLUON) {
+    const Helicity last_h {evt.internal_helicity_at(ibase, last_idx)};
+    if (smprops.mass(pb) == 0.0) {
+      const C ja0 {evt.internal_c0(i, last_idx)};
+      const C ja1 {evt.internal_c1(i, last_idx)};
+      if (Helicity::minus != last_h) {
+        if (ext.hel[final_idx] == Helicity::minus) {
+          me_minus = ja0 * ext.c[final_idx][0]
+                   + ja1 * ext.c[final_idx][1];
+        }
+        else {
+          me_minus = ja0 * evt.c0(i, final_idx, Helicity::minus)
+                   + ja1 * evt.c1(i, final_idx, Helicity::minus);
+        }
+      }
+      else {
+        if (ext.hel[final_idx] == Helicity::plus) {
+          me_plus = ja0 * ext.c[final_idx][0]
+                  + ja1 * ext.c[final_idx][1];
+        }
+        else {
+          me_plus = ja0 * evt.c0(i, final_idx, Helicity::plus)
+                  + ja1 * evt.c1(i, final_idx, Helicity::plus);
+        }
+      }
+    }
+    else {
+      const CVec4 ja {evt.internal_c(i, last_idx)};
+      CVec4 jb_minus {ext.c[final_idx]};
+      CVec4 jb_plus {ext.c[final_idx]};
+      if (ext.hel[final_idx] != Helicity::minus)
+        jb_minus = evt.c(i, final_idx, Helicity::minus);
+      if (ext.hel[final_idx] != Helicity::plus)
+        jb_plus = evt.c(i, final_idx, Helicity::plus);
+      me_plus = ja[0] * jb_plus[0] + ja[1] * jb_plus[1] +
+                ja[2] * jb_plus[2] + ja[3] * jb_plus[3];
+      me_minus = ja[0] * jb_minus[0] + ja[1] * jb_minus[1] +
+                 ja[2] * jb_minus[2] + ja[3] * jb_minus[3];
+    }
+  }
+  else {
+    const CVec4 ja {evt.internal_c(i, last_idx)};
+    CVec4 jb_minus {ext.c[final_idx]};
+    CVec4 jb_plus {ext.c[final_idx]};
+    if (ext.hel[final_idx] != Helicity::minus)
+      jb_minus = evt.c(i, final_idx, Helicity::minus);
+    if (ext.hel[final_idx] != Helicity::plus)
+      jb_plus = evt.c(i, final_idx, Helicity::plus);
     me_plus = ja * jb_plus;
     me_minus = ja * jb_minus;
   }
@@ -1736,9 +1821,9 @@ inline void fused_prepare_perform_update_local_cached_body(
     }
 
     if (cached_summing) {
-      accumulate_matrix_element_cached(loc, loc.i, perm_sign, final_idx, pb,
-                                       smprops, acc_re, acc_im, acc_alt_re,
-                                       acc_alt_im);
+      accumulate_matrix_element_cached_from_external<N>(
+          loc, loc.i, perm_sign, final_idx, pb, ext, smprops,
+          acc_re, acc_im, acc_alt_re, acc_alt_im);
     }
     else {
       accumulate_matrix_element_from_external<N>(
