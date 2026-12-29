@@ -29,6 +29,7 @@
 
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -225,20 +226,18 @@ public:
     launch(x, x, q2, fo, n);
   }
 
-  // Evaluate all requested flavours for both hadrons in one launch.
-  // pids/out1/out2 are host arrays of length n_slots (n_slots <= 13).
+  // Evaluate the selected Pepper cache slots for both hadrons in one launch.
+  // `packed_slots` stores up to 13 four-bit (slot + 1) entries, terminated by
+  // zero.  Slot s corresponds to cache plane s and LHAPDF id
+  // (s == 6) ? 21 : s - 6, so neither pid nor output-pointer arrays need to be
+  // passed into the device kernel.  Keeping the descriptor in scalar registers
+  // avoids the private-array spills caused by dynamically indexed pointer
+  // arrays in the original fused launcher.
   void xfxQ2_fused(const double* x1, const double* x2, const double* q2,
-                   const int* pids, double* const* out1,
-                   double* const* out2, int n_slots, int n) const
+                   std::uint64_t packed_slots, double* out1, double* out2,
+                   int n) const
   {
-    pdf_grid_detail::Flavour_outputs fo {};
-    fo.n = n_slots;
-    for (int k = 0; k < n_slots; ++k) {
-      fo.pid[k] = pids[k];
-      fo.out1[k] = out1[k];
-      fo.out2[k] = out2[k];
-    }
-    launch(x1, x2, q2, fo, n);
+    launch_fused(x1, x2, q2, packed_slots, out1, out2, n);
   }
 
   // Native transcription of KKInterpolator::_alphas.
@@ -292,6 +291,99 @@ private:
     T* dev = sycl::malloc_device<T>(host.size(), q);
     q.memcpy(dev, host.data(), host.size() * sizeof(T));
     return dev;
+  }
+
+  // Fused multi-slot launcher.  The flavour descriptor is a packed scalar and
+  // cache output addresses are affine in the slot number, so the compiler can
+  // keep the whole per-event state in registers.
+  void launch_fused(const double* x1, const double* x2, const double* q2,
+                    std::uint64_t packed_slots, double* out1, double* out2,
+                    int n) const
+  {
+    using namespace pdf_grid_detail;
+    Device_grid g {d_xknots_, d_q2knots_, d_coeffs_, d_lookup_, nx_, nq_, np_};
+    const std::size_t stride = static_cast<std::size_t>(n);
+    queue().parallel_for(
+        sycl::range<1>(static_cast<std::size_t>(n)), [=](sycl::id<1> idx) {
+          const int i = static_cast<int>(idx[0]);
+          const double logq2 = sycl::log(q2[i]);
+          const bool q2_ok = !(logq2 < g.q2knots[0] ||
+                               logq2 > g.q2knots[g.nq - 1]);
+          std::size_t iq2 = 0;
+          double dlogq_0 = 0.0;
+          double dlogq_1 = 0.0;
+          double dlogq_2 = 0.0;
+          double tlogq = 0.0;
+          bool lower = false;
+          bool upper = false;
+          if (q2_ok) {
+            iq2 = binary_search(logq2, g.q2knots, g.nq - 2);
+            dlogq_1 = g.q2knots[iq2 + 1] - g.q2knots[iq2];
+            tlogq = (logq2 - g.q2knots[iq2]) / dlogq_1;
+            upper = ((iq2 + 1 == g.nq - 1) ||
+                     (g.q2knots[iq2 + 1] == g.q2knots[iq2 + 2]));
+            lower = ((iq2 == 0) || (g.q2knots[iq2] == g.q2knots[iq2 - 1]));
+            if (!lower)
+              dlogq_0 = 1.0 / (g.q2knots[iq2] - g.q2knots[iq2 - 1]);
+            if (!upper)
+              dlogq_2 = 1.0 / (g.q2knots[iq2 + 2] - g.q2knots[iq2 + 1]);
+          }
+
+          const double logx1 = sycl::log(x1[i]);
+          const bool x1_ok = !(logx1 < g.xknots[0] ||
+                               logx1 > g.xknots[g.nx - 1]);
+          std::size_t ix1 = 0;
+          double tlogx1 = 0.0;
+          if (x1_ok) {
+            ix1 = binary_search(logx1, g.xknots, g.nx - 2);
+            const double dlogx_1 = g.xknots[ix1 + 1] - g.xknots[ix1];
+            tlogx1 = (logx1 - g.xknots[ix1]) / dlogx_1;
+          }
+
+          const double logx2 = sycl::log(x2[i]);
+          const bool x2_ok = !(logx2 < g.xknots[0] ||
+                               logx2 > g.xknots[g.nx - 1]);
+          std::size_t ix2 = 0;
+          double tlogx2 = 0.0;
+          if (x2_ok) {
+            ix2 = binary_search(logx2, g.xknots, g.nx - 2);
+            const double dlogx_1 = g.xknots[ix2 + 1] - g.xknots[ix2];
+            tlogx2 = (logx2 - g.xknots[ix2]) / dlogx_1;
+          }
+
+          std::uint64_t remaining = packed_slots;
+          while (remaining != 0) {
+            const int slot = static_cast<int>(remaining & 0xfu) - 1;
+            remaining >>= 4;
+            const int id = g.lookup[slot];
+            double* const out1_slot = out1 + static_cast<std::size_t>(slot) * stride;
+            double* const out2_slot = out2 + static_cast<std::size_t>(slot) * stride;
+            if (id == -1 || !q2_ok) {
+              out1_slot[i] = 0.0;
+              out2_slot[i] = 0.0;
+              continue;
+            }
+            const std::size_t uid = static_cast<std::size_t>(id);
+            if (!x1_ok) {
+              out1_slot[i] = 0.0;
+            } else {
+              const double vl = x_cubic(g, tlogx1, ix1, iq2, uid);
+              const double vh = x_cubic(g, tlogx1, ix1, iq2 + 1, uid);
+              out1_slot[i] = q2_interpolate(
+                  g, tlogq, dlogq_0, dlogq_1, dlogq_2, iq2, lower, upper,
+                  vl, vh, tlogx1, ix1, uid);
+            }
+            if (!x2_ok) {
+              out2_slot[i] = 0.0;
+            } else {
+              const double vl = x_cubic(g, tlogx2, ix2, iq2, uid);
+              const double vh = x_cubic(g, tlogx2, ix2, iq2 + 1, uid);
+              out2_slot[i] = q2_interpolate(
+                  g, tlogq, dlogq_0, dlogq_1, dlogq_2, iq2, lower, upper,
+                  vl, vh, tlogx2, ix2, uid);
+            }
+          }
+        });
   }
 
   void launch(const double* x1, const double* x2, const double* q2,

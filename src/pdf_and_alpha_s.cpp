@@ -350,27 +350,23 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
     static_cast<size_t>(evt.device.n_phase_space_random_numbers + 1) *
         static_cast<size_t>(batch_size)};
   if (flavours_supported) {
-    int pids[13];
-    double* out1[13];
-    double* out2[13];
+    // Four bits per selected slot (value = slot + 1); the zero terminator is
+    // implicit after the highest selected slot.  Slot s already encodes the
+    // LHAPDF flavour, so the device side needs no pid/pointer lookup arrays.
+    std::uint64_t packed_slots {0};
     int n_slots {0};
     for (int slot {0}; slot < 13; ++slot) {
       if (!slot_used[slot])
         continue;
-      pids[n_slots] = (slot == 6) ? 21 : slot - 6;
-      out1[n_slots] = xfx_cache1.data() +
-                      static_cast<size_t>(slot) *
-                          static_cast<size_t>(batch_size);
-      out2[n_slots] = xfx_cache2.data() +
-                      static_cast<size_t>(slot) *
-                          static_cast<size_t>(batch_size);
+      packed_slots |= static_cast<std::uint64_t>(slot + 1)
+                      << (4 * n_slots);
       ++n_slots;
     }
     // One native launch evaluates every used flavour for both beams: the
     // Q^2 cell search and Hermite basis are shared across flavours and x1/x2.
     sycl_pdf->xfxQ2_fused(evt.device.x1.data(), evt.device.x2.data(),
-                          evt.device.mu2.data(), pids, out1, out2, n_slots,
-                          batch_size);
+                          evt.device.mu2.data(), packed_slots,
+                          xfx_cache1.data(), xfx_cache2.data(), batch_size);
     if (n_channels > 0 &&
         n_channels <= pepper::sycl_engine::PdfChannelMap::max_channels) {
       // One launch for all channel accumulations and the apply/selection
