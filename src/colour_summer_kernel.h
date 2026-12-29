@@ -15,10 +15,10 @@
 #include "kernel_macros.h"
 #include <cassert>
 
-template<typename event_data>
+template<typename event_data, typename ColourFactorsView>
 inline void update_me2_kernel(const event_data& evt, int i,
-                                            int n_perm,
-                                            const Kokkos::View<double*>& colour_factors,
+                              int n_perm,
+                              const ColourFactorsView& colour_factors,
                                             bool cached_summing,
                                             double prefactor)
 {
@@ -57,13 +57,13 @@ inline void update_me2_kernel(const event_data& evt, int i,
   }
   evt.me2(i) = me2_total;
 }
-DEFINE_CUDA_KERNEL_NARGS_4(update_me2_kernel, int, n_perm, const Kokkos::View<double*>&, c,
+DEFINE_CUDA_KERNEL_NARGS_4(update_me2_kernel, int, n_perm, const double*, c,
                            bool, cached_summing, double, prefactor)
 
-template<typename event_data>
+template<typename event_data, typename LeadingColourMaskView>
 inline void select_leading_colour_configuration_kernel(
     const event_data& evt, int i, int n_perm,
-    const Kokkos::View<int*>& leading_colour_factors_mask, bool cached_summing)
+    const LeadingColourMaskView& leading_colour_factors_mask, bool cached_summing)
 {
   if (evt.w(i) == 0.0)
     return;
@@ -102,7 +102,7 @@ inline void select_leading_colour_configuration_kernel(
   evt.active_lc_conf_idx(i) = active_perm;
 }
 DEFINE_CUDA_KERNEL_NARGS_3(select_leading_colour_configuration_kernel, int,
-                           n_perm, const Kokkos::View<double*>&, leading_colour_factors_mask,
+                           n_perm, const int*, leading_colour_factors_mask,
                            bool, cached_summing)
 
 #endif
