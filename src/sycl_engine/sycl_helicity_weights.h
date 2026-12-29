@@ -1,6 +1,7 @@
 #pragma once
 
 #include "sycl_context.h"
+#include "sycl_launch_geometry.h"
 
 #include <cstddef>
 
@@ -19,9 +20,11 @@ inline void update_helicity_weights(double* w, double* me2,
                                     const int batch_size)
 {
   auto& q = queue();
-  q.parallel_for(sycl::range<1>(static_cast<std::size_t>(batch_size)),
-                 [=](sycl::id<1> idx) {
-    const int i = static_cast<int>(idx[0]);
+  q.parallel_for(wg64_nd_range(static_cast<std::size_t>(batch_size)),
+                 [=](sycl::nd_item<1> item) {
+    const std::size_t i = item.get_global_linear_id();
+    if (i >= static_cast<std::size_t>(batch_size))
+      return;
     if (w[i] == 0.0)
       return;
     const int block = i / HELICITY_BLOCK_SIZE_NATIVE;

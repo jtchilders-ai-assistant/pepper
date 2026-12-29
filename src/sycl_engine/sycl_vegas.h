@@ -1,6 +1,7 @@
 #pragma once
 
 #include "sycl_context.h"
+#include "sycl_launch_geometry.h"
 
 #include <cstddef>
 
@@ -16,9 +17,11 @@ inline void map_random_numbers_native(double* r, const double* p_xi,
                                       const int m_dim, int* bin_idx)
 {
   auto& q = queue();
-  q.parallel_for(sycl::range<1>(static_cast<std::size_t>(batch_size)),
-                 [=](sycl::id<1> idx) {
-    const int i = static_cast<int>(idx[0]);
+  q.parallel_for(wg64_nd_range(static_cast<std::size_t>(batch_size)),
+                 [=](sycl::nd_item<1> item) {
+    const std::size_t i = item.get_global_linear_id();
+    if (i >= static_cast<std::size_t>(batch_size))
+      return;
     for (int j = 0; j < m_dim; ++j) {
       const double xx = r[static_cast<std::size_t>(j) * batch_size + i] *
                         static_cast<double>(m_nd);
@@ -53,9 +56,11 @@ inline void add_training_data_native(const double* w, const double* ps_bias,
                                      const int* bin_idx)
 {
   auto& q = queue();
-  q.parallel_for(sycl::range<1>(static_cast<std::size_t>(batch_size)),
-                 [=](sycl::id<1> idx) {
-    const int i = static_cast<int>(idx[0]);
+  q.parallel_for(wg64_nd_range(static_cast<std::size_t>(batch_size)),
+                 [=](sycl::nd_item<1> item) {
+    const std::size_t i = item.get_global_linear_id();
+    if (i >= static_cast<std::size_t>(batch_size))
+      return;
     const double v2 = static_cast<double>(w[i] * ps_bias[i]) *
                       static_cast<double>(w[i] * ps_bias[i]);
     for (int j = 0; j < m_dim; ++j) {
@@ -115,9 +120,11 @@ inline void fill_weights_native(double* ps_w, const double* r,
                                 const double m_nc, const int* bin_idx)
 {
   auto& q = queue();
-  q.parallel_for(sycl::range<1>(static_cast<std::size_t>(batch_size)),
-                 [=](sycl::id<1> idx) {
-    const int i = static_cast<int>(idx[0]);
+  q.parallel_for(wg64_nd_range(static_cast<std::size_t>(batch_size)),
+                 [=](sycl::nd_item<1> item) {
+    const std::size_t i = item.get_global_linear_id();
+    if (i >= static_cast<std::size_t>(batch_size))
+      return;
     double w = ps_w[i] * m_nc;
     for (int j = 0; j < m_dim; ++j) {
       const double rj = r[static_cast<std::size_t>(j) * batch_size + i];

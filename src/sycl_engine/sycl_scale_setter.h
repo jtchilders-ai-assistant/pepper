@@ -7,6 +7,7 @@
 // pepper::sycl_engine::queue().
 
 #include "sycl_context.h"
+#include "sycl_launch_geometry.h"
 
 #include <cstddef>
 
@@ -79,8 +80,10 @@ inline void htp_scale_setter(const double* e, std::size_t e0, std::size_t e1,
   if (batch_size == 0)
     return;
   fence();  // no-op on in-order queue; host sync otherwise
-  queue().parallel_for(sycl::range<1>(batch_size), [=](sycl::id<1> idx) {
-    const std::size_t i = idx[0];
+  queue().parallel_for(wg64_nd_range(batch_size), [=](sycl::nd_item<1> item) {
+    const std::size_t i = item.get_global_linear_id();
+    if (i >= batch_size)
+      return;
     if (w[i] == 0.0)
       return;
     const double h_tp = detail_scale_setter::htp_from(e, e0, e1,
@@ -105,8 +108,10 @@ inline void ht2_2_scale_setter(const double* px, std::size_t x0, std::size_t x1,
   if (batch_size == 0)
     return;
   fence();  // no-op on in-order queue; host sync otherwise
-  queue().parallel_for(sycl::range<1>(batch_size), [=](sycl::id<1> idx) {
-    const std::size_t i = idx[0];
+  queue().parallel_for(wg64_nd_range(batch_size), [=](sycl::nd_item<1> item) {
+    const std::size_t i = item.get_global_linear_id();
+    if (i >= batch_size)
+      return;
     if (w[i] == 0.0)
       return;
     double h_tp {0.0};
@@ -133,8 +138,10 @@ inline void htm2_2_scale_setter(const double* e, std::size_t e0, std::size_t e1,
   if (batch_size == 0)
     return;
   fence();  // no-op on in-order queue; host sync otherwise
-  queue().parallel_for(sycl::range<1>(batch_size), [=](sycl::id<1> idx) {
-    const std::size_t i = idx[0];
+  queue().parallel_for(wg64_nd_range(batch_size), [=](sycl::nd_item<1> item) {
+    const std::size_t i = item.get_global_linear_id();
+    if (i >= batch_size)
+      return;
     if (w[i] == 0.0)
       return;
     double h_tm {0.0};
@@ -159,8 +166,11 @@ inline void fixed_scale_setter(double* mu2, std::size_t batch_size,
   if (batch_size == 0)
     return;
   fence();  // no-op on the shared in-order queue
-  queue().parallel_for(sycl::range<1>(batch_size), [=](sycl::id<1> idx) {
-    mu2[idx[0]] = mu2_val;
+  queue().parallel_for(wg64_nd_range(batch_size), [=](sycl::nd_item<1> item) {
+    const std::size_t i = item.get_global_linear_id();
+    if (i >= batch_size)
+      return;
+    mu2[i] = mu2_val;
   });
   fence();
 }

@@ -8,6 +8,7 @@
 // influence the physics weights).
 
 #include "sycl_context.h"
+#include "sycl_launch_geometry.h"
 
 #include <cstddef>
 
@@ -27,9 +28,11 @@ inline void unweight(double* w, const double* ps_bias, const double* r_unw,
   // Order any prior Kokkos work before this native launch.
   fence();  // no-op on in-order queue; host sync otherwise
   queue().parallel_for(
-      sycl::range<1>(batch_size),
-      [=](sycl::id<1> idx) {
-        const std::size_t i = idx[0];
+      wg64_nd_range(batch_size),
+      [=](sycl::nd_item<1> item) {
+        const std::size_t i = item.get_global_linear_id();
+        if (i >= batch_size)
+          return;
         if (w[i] == 0.0) {
           return;
         }

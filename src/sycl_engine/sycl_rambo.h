@@ -5,6 +5,7 @@
 // pointers, LayoutLeft assumed (index = p * stride(1) + i * stride(0)).
 
 #include "sycl_context.h"
+#include "sycl_launch_geometry.h"
 #include "../math.h"  // PEPPER_PI, PEPPER_PI_2
 #include <cmath>
 #include <cstddef>
@@ -30,9 +31,12 @@ inline void massless_rambo_fill_p_and_do_first_ps_w_update(
     const double* x1, const double* x2, const double* r,
     int n_ptcl, double e_cms, int batch_size)
 {
-  queue().parallel_for(sycl::range<1>(static_cast<std::size_t>(batch_size)),
-                       [=](sycl::id<1> idx) {
-    const int i = static_cast<int>(idx[0]);
+  queue().parallel_for(wg64_nd_range(static_cast<std::size_t>(batch_size)),
+                       [=](sycl::nd_item<1> item) {
+    const std::size_t gi = item.get_global_linear_id();
+    if (gi >= static_cast<std::size_t>(batch_size))
+      return;
+    const int i = static_cast<int>(gi);
     const double x1_i = x1[i];
     const double x2_i = x2[i];
     // Incoming particles
@@ -110,9 +114,12 @@ inline void massless_rambo_do_second_ps_w_update(
     double* ps_w, const double* w, const double* x1, const double* x2,
     int n_ptcl, double e_cms, int batch_size)
 {
-  queue().parallel_for(sycl::range<1>(static_cast<std::size_t>(batch_size)),
-                       [=](sycl::id<1> idx) {
-    const int i = static_cast<int>(idx[0]);
+  queue().parallel_for(wg64_nd_range(static_cast<std::size_t>(batch_size)),
+                       [=](sycl::nd_item<1> item) {
+    const std::size_t gi = item.get_global_linear_id();
+    if (gi >= static_cast<std::size_t>(batch_size))
+      return;
+    const int i = static_cast<int>(gi);
     if (w[i] == 0.0)
       return;
     const int n = n_ptcl;
@@ -138,9 +145,12 @@ inline void mass_dresser_transform_momenta(
     double e_cms, double chi_start, double accuracy, int itmax,
     int n_ptcl, int batch_size)
 {
-  queue().parallel_for(sycl::range<1>(static_cast<std::size_t>(batch_size)),
-                       [=](sycl::id<1> idx) {
-    const int i = static_cast<int>(idx[0]);
+  queue().parallel_for(wg64_nd_range(static_cast<std::size_t>(batch_size)),
+                       [=](sycl::nd_item<1> item) {
+    const std::size_t gi = item.get_global_linear_id();
+    if (gi >= static_cast<std::size_t>(batch_size))
+      return;
+    const int i = static_cast<int>(gi);
     // Transform initial-state momenta
     const int p0 = ptcl[0];
     const int p1 = ptcl[1];
@@ -199,9 +209,12 @@ inline void mass_dresser_update_ps_w(
     const double* pz, std::size_t pz0, std::size_t pz1,
     double e_cms, int n_ptcl, int batch_size)
 {
-  queue().parallel_for(sycl::range<1>(static_cast<std::size_t>(batch_size)),
-                       [=](sycl::id<1> idx) {
-    const int i = static_cast<int>(idx[0]);
+  queue().parallel_for(wg64_nd_range(static_cast<std::size_t>(batch_size)),
+                       [=](sycl::nd_item<1> item) {
+    const std::size_t gi = item.get_global_linear_id();
+    if (gi >= static_cast<std::size_t>(batch_size))
+      return;
+    const int i = static_cast<int>(gi);
     if (w[i] == 0.0)
       return;
     // Eq. (4.11) in CPC 40 (1986) 359-373

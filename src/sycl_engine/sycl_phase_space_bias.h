@@ -7,6 +7,7 @@
 // bitwise-identical.
 
 #include "sycl_context.h"
+#include "sycl_launch_geometry.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -44,8 +45,10 @@ inline void vpt_phase_space_bias(const double* e, std::size_t e0, std::size_t e1
   if (batch_size == 0)
     return;
   fence();  // no-op on in-order queue; host sync otherwise
-  queue().parallel_for(sycl::range<1>(batch_size), [=](sycl::id<1> idx) {
-    const std::size_t i = idx[0];
+  queue().parallel_for(wg64_nd_range(batch_size), [=](sycl::nd_item<1> item) {
+    const std::size_t i = item.get_global_linear_id();
+    if (i >= batch_size)
+      return;
     if (w[i] == 0.0) {
       ps_bias[i] = 0.0;
       return;
@@ -81,8 +84,10 @@ inline void max_htp_vpt_phase_space_bias(const double* e, std::size_t e0, std::s
   if (batch_size == 0)
     return;
   fence();  // no-op on in-order queue; host sync otherwise
-  queue().parallel_for(sycl::range<1>(batch_size), [=](sycl::id<1> idx) {
-    const std::size_t i = idx[0];
+  queue().parallel_for(wg64_nd_range(batch_size), [=](sycl::nd_item<1> item) {
+    const std::size_t i = item.get_global_linear_id();
+    if (i >= batch_size)
+      return;
     if (w[i] == 0.0) {
       ps_bias[i] = 0.0;
       return;
@@ -127,8 +132,10 @@ inline void max_htp_ttpt_phase_space_bias(const double* e, std::size_t e0, std::
     return;
   (void)e; (void)e0; (void)e1; (void)pz; (void)z0; (void)z1;
   fence();  // no-op on in-order queue; host sync otherwise
-  queue().parallel_for(sycl::range<1>(batch_size), [=](sycl::id<1> idx) {
-    const std::size_t i = idx[0];
+  queue().parallel_for(wg64_nd_range(batch_size), [=](sycl::nd_item<1> item) {
+    const std::size_t i = item.get_global_linear_id();
+    if (i >= batch_size)
+      return;
     if (w[i] == 0.0) {
       ps_bias[i] = 0.0;
       return;
