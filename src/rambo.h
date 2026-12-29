@@ -12,7 +12,6 @@
 #ifndef PEPPER_MASSLESS_RAMBO_H
 #define PEPPER_MASSLESS_RAMBO_H
 
-#include "Kokkos_Core.hpp"
 #include "phase_space.h"
 
 class Massless_rambo : public Phase_space_generator {
@@ -33,6 +32,10 @@ namespace detail {
     int itmax {6};
     double chi_start;
     double accuracy;
+    // Allow the (legacy, non-SYCL) fallback kernels to keep calling
+    // `data()` on the argument, as they did for the Kokkos::View this
+    // struct replaces.
+    const Mass_dresser_data& operator()() const { return *this; }
   };
 }
 
@@ -44,8 +47,7 @@ public:
   void update_ps_w(Event_handle&) const;
 
 private:
-  Kokkos::View<detail::Mass_dresser_data> d_data;
-  Kokkos::View<detail::Mass_dresser_data,Kokkos::HostSpace> h_data;
+  detail::Mass_dresser_data d_data;
 };
 
 class Rambo : public Phase_space_generator {
