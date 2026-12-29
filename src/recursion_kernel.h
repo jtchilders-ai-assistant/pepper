@@ -128,6 +128,122 @@ DEFINE_CUDA_KERNEL_NARGS_5(prepare_currents_kernel, const int&, perm_idx,
                            const Permutations_t&, perm, const int&, perm_size,
                            const sm_properties&, smprops)
 
+// The external state of one event is invariant across all QCD groups and all
+// QED permutations of a Fused_qcd_group_set. Keep it in per-work-item storage
+// so the permutation loops only read local state. The copy/sum order below is
+// identical to prepare_momenta_kernel/prepare_currents_kernel; only redundant
+// global loads are removed.
+template <int N>
+struct Local_external_state {
+  Vec4 p[N];
+  CVec4 c[N];
+  Helicity hel[N];
+  Ptcl_num ptcl[N];
+  bool massless[N];
+};
+
+template <int N, typename event_data>
+inline void load_local_external_state(
+    const event_data& evt, int i, const bool should_resolve_helicity,
+    const sm_properties& smprops, Local_external_state<N>& ext)
+{
+  const int block {i / HELICITY_BLOCK_SIZE};
+#pragma unroll
+  for (int k {0}; k < N; ++k) {
+    ext.p[k] = Vec4 {evt.e(i, k), evt.px(i, k), evt.py(i, k), evt.pz(i, k)};
+    ext.hel[k] = evt.helicity(block, k);
+    ext.ptcl[k] = evt.ptcl(k);
+    ext.massless[k] = (smprops.mass(ext.ptcl[k]) == 0.0);
+    const Helicity h_for_access {should_resolve_helicity ? ext.hel[k]
+                                                         : Helicity::unset};
+    if (ext.ptcl[k] == GLUON) {
+      ext.c[k] = evt.c(i, k, h_for_access);
+    }
+    else {
+      ext.c[k][0] = evt.c0(i, k, h_for_access);
+      ext.c[k][1] = evt.c1(i, k, h_for_access);
+      if (ext.massless[k]) {
+        ext.c[k][2] = C(0.0, 0.0);
+        ext.c[k][3] = C(0.0, 0.0);
+      }
+      else {
+        ext.c[k][2] = evt.c2(i, k, h_for_access);
+        ext.c[k][3] = evt.c3(i, k, h_for_access);
+      }
+    }
+  }
+}
+
+template <int N, typename Permutations_t, typename LocalState>
+inline void prepare_momenta_local_cached(
+    LocalState& loc, int i, int perm_idx,
+    const Permutations_t& perm, const int& perm_size,
+    const Local_external_state<N>& ext, const std::uint64_t* mom_mask)
+{
+#pragma unroll
+  for (int to {0}; to < N - 1; ++to) {
+    const int from {perm[perm_idx * perm_size + (to + 1)]};
+    loc.internal_e(i, to, ext.p[from][0]);
+    loc.internal_px(i, to, ext.p[from][1]);
+    loc.internal_py(i, to, ext.p[from][2]);
+    loc.internal_pz(i, to, ext.p[from][3]);
+  }
+  const std::uint64_t mom_mask_v {mom_mask ? mom_mask[perm_idx]
+                                           : ~std::uint64_t {0}};
+  for (int diag {0}, from2 {1}, to {N - 1}; diag < N - 2; ++diag) {
+    for (int from1 {0}; from1 < N - 2 - diag; from1++, from2++, to++) {
+      if ((mom_mask_v >> to) & 1ull) {
+        loc.internal_e(i, to,
+                       loc.internal_e(i, from1) + loc.internal_e(i, from2));
+        loc.internal_px(i, to,
+                        loc.internal_px(i, from1) + loc.internal_px(i, from2));
+        loc.internal_py(i, to,
+                        loc.internal_py(i, from1) + loc.internal_py(i, from2));
+        loc.internal_pz(i, to,
+                        loc.internal_pz(i, from1) + loc.internal_pz(i, from2));
+      }
+    }
+    from2++;
+  }
+}
+
+template <int N, typename Permutations_t, typename LocalState>
+inline void prepare_currents_local_cached(
+    LocalState& loc, int i, int perm_idx,
+    const Permutations_t& perm, const int& perm_size,
+    const Local_external_state<N>& ext, const std::uint64_t* cur_mask)
+{
+  const int block {loc.block};
+  const int ibase {loc.internal_base(block)};
+  const std::uint64_t cur_mask_v {cur_mask ? cur_mask[perm_idx]
+                                           : ~std::uint64_t {0}};
+#pragma unroll
+  for (int to {0}; to < N - 1; ++to) {
+    if (cur_mask && !((cur_mask_v >> to) & 1ull))
+      continue;
+    const int from {perm[perm_idx * perm_size + (to + 1)]};
+    const Helicity hel {ext.hel[from]};
+    loc.internal_helicity_at(ibase, to, hel);
+    const Ptcl_num ptcl {ext.ptcl[from]};
+    loc.internal_ptcl_at(ibase, to, ptcl);
+    if (ptcl == GLUON) {
+      loc.set_internal_c(i, to, ext.c[from]);
+    }
+    else {
+      loc.internal_c0(i, to, ext.c[from][0]);
+      loc.internal_c1(i, to, ext.c[from][1]);
+      if (ext.massless[from]) {
+        loc.internal_c2(i, to, C(0.0, 0.0));
+        loc.internal_c3(i, to, C(0.0, 0.0));
+      }
+      else {
+        loc.internal_c2(i, to, ext.c[from][2]);
+        loc.internal_c3(i, to, ext.c[from][3]);
+      }
+    }
+  }
+}
+
 template <typename event_data>
 inline void
 reset_internal_currents_kernel(const event_data& evt, const int& i)
@@ -1395,16 +1511,12 @@ inline void fused_prepare_perform_update_kernel(
   }
 }
 
-// Local-state variant of fused_prepare_perform_update_kernel. All internal
-// recursion state (internal momenta, currents, particle ids, helicities)
-// lives in a fixed-size per-thread LocalRecursionState instead of the global
-// scratch views; external inputs and the final matrix element still go
-// through the global views. Operation order is identical to
-// fused_prepare_perform_update_kernel, so results are bitwise identical.
-// Only instantiated for N == 7 (ppeejjj); falls back to the global path for
-// other multiplicities.
-template <int N, typename Permutations_t, typename event_data, bool DROP_PTCL = false>
-inline void fused_prepare_perform_update_local_kernel(
+// Cached-external-state body for one QCD group. All QCD groups and QED
+// permutations of an event share the same external state, so the caller loads
+// it once and passes it in. The LocalRecursionState metadata and the plan's
+// helicity-configuration index are also invariant across the QED loop.
+template <int N, typename Permutations_t, typename event_data, bool DROP_PTCL>
+inline void fused_prepare_perform_update_local_cached_body(
     const event_data& evt, int i, const Fused_qcd_group& group,
     const Permutations_t& perm, const int& perm_size,
     const bool& should_resolve_helicity,
@@ -1413,14 +1525,13 @@ inline void fused_prepare_perform_update_local_kernel(
     const sm_properties& smprops,
     const Plan_op* plan_ops, const std::int32_t* plan_offsets,
     const int plan_n_hel_conf, const std::uint64_t* mom_mask,
-    const std::uint64_t* cur_mask = nullptr)
+    const std::uint64_t* cur_mask, const Local_external_state<N>& ext,
+    const int local_block, const int hel_conf)
 {
-  if (evt.w(i) == 0.0)
-    return;
-
   const int qcd_perm_idx {group.qcd_perm_idx};
   const double perm_sign {group.perm_sign};
   const int n_qed {group.qed_end - group.qed_begin};
+  const int n_states {evt.n_internal_states};
 
   // Accumulate this QED group's matrix-element contributions in registers and
   // store the me/alt-me slots once at the end of the group, instead of a
@@ -1437,16 +1548,11 @@ inline void fused_prepare_perform_update_local_kernel(
     }
   }
 
-  for (int q {0}; q < n_qed; ++q) {
-  const int perm_idx {group.qed_begin + q};
-  const int final_idx {perm[perm_idx * perm_size]};
-  const Ptcl_num pb {evt.ptcl(final_idx)};
-
   LocalRecursionState<N, event_data, DROP_PTCL> loc;
   loc.g = &evt;
   loc.i = i;
   loc.block = i / HELICITY_BLOCK_SIZE;
-  loc.n_internal_states = evt.n_internal_states;
+  loc.n_internal_states = n_states;
   loc.batch_size = evt.batch_size;
   loc.n_helicity_blocks = evt.n_helicity_blocks;
   // Plan mode never reads internal_ptcl (finding-191): the DROP_PTCL
@@ -1454,54 +1560,61 @@ inline void fused_prepare_perform_update_local_kernel(
   // flag additionally suppresses stores in the mixed instantiation.
   loc.drop_ptcl = DROP_PTCL || (plan_ops != nullptr);
 
-  if constexpr (!DROP_PTCL) {
-    if (!loc.drop_ptcl) {
-      constexpr auto _NO_PTCL = NO_PTCL;
-      const int n_states = evt.n_internal_states;
+  for (int q {0}; q < n_qed; ++q) {
+    const int perm_idx {group.qed_begin + q};
+    const int final_idx {perm[perm_idx * perm_size]};
+    const Ptcl_num pb {ext.ptcl[final_idx]};
+
+    if constexpr (!DROP_PTCL) {
+      if (!loc.drop_ptcl) {
+        constexpr auto _NO_PTCL = NO_PTCL;
 #pragma unroll
-      for (int to {N - 1}; to < LocalRecursionState<N, event_data, DROP_PTCL>::kSlots; ++to) {
-        if (to >= n_states) break;
-        loc.ptcl_arr[to] = _NO_PTCL;
+        for (int to {N - 1};
+             to < LocalRecursionState<N, event_data, DROP_PTCL>::kSlots; ++to) {
+          if (to >= n_states)
+            break;
+          loc.ptcl_arr[to] = _NO_PTCL;
+        }
       }
     }
-  }
 
-  prepare_momenta_kernel(loc, loc.i, perm_idx, perm, perm_size, mom_mask);
-  prepare_currents_kernel(loc, loc.i, perm_idx, should_resolve_helicity, perm,
-                          perm_size, smprops, cur_mask);
+    prepare_momenta_local_cached<N>(loc, loc.i, perm_idx, perm, perm_size,
+                                    ext, mom_mask);
+    prepare_currents_local_cached<N>(loc, loc.i, perm_idx, perm, perm_size,
+                                     ext, cur_mask);
 
-  const int n_states_c = loc.n_internal_states;
 #pragma unroll
-  for (int to {N - 1}; to < LocalRecursionState<N, event_data, DROP_PTCL>::kSlots; ++to) {
-    if (to >= n_states_c) break;
-    loc.internal_c0(loc.i, to, C(0.0, 0.0));
-    loc.internal_c1(loc.i, to, C(0.0, 0.0));
-    loc.internal_c2(loc.i, to, C(0.0, 0.0));
-    loc.internal_c3(loc.i, to, C(0.0, 0.0));
-  }
+    for (int to {N - 1};
+         to < LocalRecursionState<N, event_data, DROP_PTCL>::kSlots; ++to) {
+      if (to >= n_states)
+        break;
+      loc.internal_c0(loc.i, to, C(0.0, 0.0));
+      loc.internal_c1(loc.i, to, C(0.0, 0.0));
+      loc.internal_c2(loc.i, to, C(0.0, 0.0));
+      loc.internal_c3(loc.i, to, C(0.0, 0.0));
+    }
 
-  if (plan_ops != nullptr) {
-    const int block {loc.block};
-    const int local_block {plan_clamp_block(block, evt.n_helicity_blocks)};
-    const int hel_raw {evt.hel_conf_idx(local_block)};
-    const int hel_conf {hel_raw < 0 ? 0 : (hel_raw >= plan_n_hel_conf ? plan_n_hel_conf - 1 : hel_raw)};
-    const int plan_idx {perm_idx * plan_n_hel_conf + hel_conf};
-    const std::int32_t begin {plan_offsets[plan_idx]};
-    const std::int32_t end {plan_offsets[plan_idx + 1]};
-    execute_recursion_plan(loc, loc.i, local_block, plan_ops + begin, end - begin, smprops);
-  } else {
-    perform_kernel(loc, loc.i, active_neutral_gauge_boson,
-                   smprops);
-  }
+    if (plan_ops != nullptr) {
+      const int plan_idx {perm_idx * plan_n_hel_conf + hel_conf};
+      const std::int32_t begin {plan_offsets[plan_idx]};
+      const std::int32_t end {plan_offsets[plan_idx + 1]};
+      execute_recursion_plan(loc, loc.i, local_block, plan_ops + begin,
+                             end - begin, smprops);
+    }
+    else {
+      perform_kernel(loc, loc.i, active_neutral_gauge_boson, smprops);
+    }
 
-  if (cached_summing) {
-    accumulate_matrix_element_cached(loc, loc.i, perm_sign, final_idx, pb,
-                                     smprops, acc_re, acc_im, acc_alt_re,
-                                     acc_alt_im);
-  } else {
-    accumulate_matrix_element(loc, loc.i, perm_sign, final_idx, pb,
-                              should_resolve_helicity, smprops, acc_re, acc_im);
-  }
+    if (cached_summing) {
+      accumulate_matrix_element_cached(loc, loc.i, perm_sign, final_idx, pb,
+                                       smprops, acc_re, acc_im, acc_alt_re,
+                                       acc_alt_im);
+    }
+    else {
+      accumulate_matrix_element(loc, loc.i, perm_sign, final_idx, pb,
+                                should_resolve_helicity, smprops, acc_re,
+                                acc_im);
+    }
   }  // end qed group loop
 
   evt.me_real(i, qcd_perm_idx) = acc_re;
@@ -1510,6 +1623,45 @@ inline void fused_prepare_perform_update_local_kernel(
     evt.alt_me_real(i, qcd_perm_idx, acc_alt_re);
     evt.alt_me_imag(i, qcd_perm_idx, acc_alt_im);
   }
+}
+
+// Single-group entry point: preserve the existing call interface while also
+// removing redundant external loads across the group's QED permutations.
+template <int N, typename Permutations_t, typename event_data, bool DROP_PTCL = false>
+inline void fused_prepare_perform_update_local_kernel(
+    const event_data& evt, int i, const Fused_qcd_group& group,
+    const Permutations_t& perm, const int& perm_size,
+    const bool& should_resolve_helicity,
+    const Ptcl_num& active_neutral_gauge_boson,
+    const bool& cached_summing,
+    const sm_properties& smprops,
+    const Plan_op* plan_ops, const std::int32_t* plan_offsets,
+    const int plan_n_hel_conf, const std::uint64_t* mom_mask,
+    const std::uint64_t* cur_mask = nullptr)
+{
+  if (evt.w(i) == 0.0)
+    return;
+
+  Local_external_state<N> ext;
+  load_local_external_state<N>(evt, i, should_resolve_helicity, smprops, ext);
+
+  const int block {i / HELICITY_BLOCK_SIZE};
+  const int local_block {plan_clamp_block(block, evt.n_helicity_blocks)};
+  int hel_conf {0};
+  if (plan_ops != nullptr) {
+    const int hel_raw {evt.hel_conf_idx(local_block)};
+    hel_conf = hel_raw < 0
+                   ? 0
+                   : (hel_raw >= plan_n_hel_conf ? plan_n_hel_conf - 1
+                                                 : hel_raw);
+  }
+
+  fused_prepare_perform_update_local_cached_body<N, Permutations_t, event_data,
+                                                  DROP_PTCL>(
+      evt, i, group, perm, perm_size, should_resolve_helicity,
+      active_neutral_gauge_boson, cached_summing, smprops, plan_ops,
+      plan_offsets, plan_n_hel_conf, mom_mask, cur_mask, ext, local_block,
+      hel_conf);
 }
 
 #endif
