@@ -13,7 +13,6 @@
 #define PEPPER_RECURSION_H
 
 #include "math.h"
-#include "Kokkos_Core.hpp"
 #include "print.h"
 #include "sm.h"
 #include <memory>
@@ -81,7 +80,7 @@ private:
   mutable double update_me_duration {0};
 };
 
-KOKKOS_INLINE_FUNCTION int index(int k, int l, int n)
+inline int index(int k, int l, int n)
 {
   const int m = l - k + 1;
   return n * (m - 1) + k - (m * (m - 1)) / 2;
