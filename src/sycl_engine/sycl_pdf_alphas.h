@@ -41,6 +41,87 @@ inline void pdf_combine_xfxs(double* xfx_prods, double* abs_xfx_prods,
                  });
 }
 
+// Compile-time capacity for the register-resident per-channel |xfx1*xfx2|
+// cache used by the fused PDF tail below.  The ppeejjj production channels
+// need three entries; larger channel multiplicities use the generic path.
+struct PdfChannelMap {
+  static constexpr int max_channels = 8;
+  int n_channels;
+  int slot1[max_channels];
+  int slot2[max_channels];
+};
+
+// Fused channel accumulation + apply + flavour-channel selection.
+//
+// The old native sequence launched one pdf_combine_xfxs kernel per channel
+// (writing xfx_prods, abs_xfx_prods and a per-channel abs cache) followed by
+// pdf_apply_and_select_flavour (re-reading that cache).  This kernel performs
+// the same channel loop in one work-item, keeps the per-channel |xfx1*xfx2|
+// values in private registers, and consumes them immediately for the flavour
+// scan.  It therefore removes n_channels kernel launches and the HBM
+// write+read round trip of abs_xfx_per_channel per event.
+//
+// Arithmetic is deliberately kept in the original order: channel 0 assigns
+// the accumulators, channels 1..N-1 add in increasing channel order, and the
+// flavour scan subtracts the cached absolute products in the same order.
+// For events with w == 0, only the product outputs are written; me2 and
+// flav_channels are left untouched exactly as in the old apply kernel.
+inline void pdf_fused_tail(
+    double* xfx_prods, double* abs_xfx_prods,
+    const double* xfx_cache1, const double* xfx_cache2,
+    PdfChannelMap channels, double* me2, const double* x1, const double* x2,
+    const double* w, const double* r_flav_proc, int* flav_channels,
+    int batch_size)
+{
+  sycl::queue& q = queue();
+  q.parallel_for(sycl::range<1>(static_cast<size_t>(batch_size)),
+                 [=](sycl::id<1> i) {
+                   const int k = i[0];
+                   const int n_channels = channels.n_channels;
+                   double abs_cache[PdfChannelMap::max_channels];
+
+                   double xfx_sum = xfx_cache1[static_cast<size_t>(
+                                        channels.slot1[0]) *
+                                        batch_size +
+                                    k] *
+                                   xfx_cache2[static_cast<size_t>(
+                                        channels.slot2[0]) *
+                                        batch_size +
+                                    k];
+                   double abs_sum = sycl::fabs(xfx_sum);
+                   abs_cache[0] = abs_sum;
+                   for (int j = 1; j < n_channels; ++j) {
+                     const double a =
+                         xfx_cache1[static_cast<size_t>(channels.slot1[j]) *
+                                        batch_size +
+                                    k] *
+                         xfx_cache2[static_cast<size_t>(channels.slot2[j]) *
+                                        batch_size +
+                                    k];
+                     const double aa = sycl::fabs(a);
+                     abs_cache[j] = aa;
+                     xfx_sum += a;
+                     abs_sum += aa;
+                   }
+                   xfx_prods[k] = xfx_sum;
+                   abs_xfx_prods[k] = abs_sum;
+
+                   if (w[k] == 0.0)
+                     return;
+                   me2[k] *= xfx_sum / (x1[k] * x1[k] * x2[k] * x2[k]);
+                   double acc = abs_sum * r_flav_proc[k];
+                   int selected = -1;
+                   for (int j = 0; j < n_channels; ++j) {
+                     acc -= abs_cache[j];
+                     if (acc < 0.0) {
+                       selected = j;
+                       break;
+                     }
+                   }
+                   flav_channels[k] = selected;
+                 });
+}
+
 // Fused apply + flavour-channel selection.
 // For events with w != 0.0:
 //   me2[i]          *= xfx_prods[i] / (x1[i]^2 * x2[i]^2)   (same op order as before)

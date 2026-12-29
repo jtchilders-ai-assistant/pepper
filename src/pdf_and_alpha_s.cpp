@@ -327,6 +327,10 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
       }
     }
   }
+  const double* r_flav_proc_row {
+    evt.device._r.data() +
+    static_cast<size_t>(evt.device.n_phase_space_random_numbers + 1) *
+        static_cast<size_t>(batch_size)};
   if (flavours_supported) {
     for (int slot {0}; slot < 13; ++slot) {
       if (!slot_used[slot])
@@ -342,17 +346,39 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
       kk_pdf->xfxQ2(evt.device.x1, evt.device.mu2, slice1, pid);
       kk_pdf->xfxQ2(evt.device.x2, evt.device.mu2, slice2, pid);
     }
-    for (int j {0}; j < n_channels; ++j) {
-      const auto f1 = flav_proc[j * n_ptcl];
-      const auto f2 = flav_proc[j * n_ptcl + 1];
-      const int s1 {slot_of(f1)};
-      const int s2 {slot_of(f2)};
-      const int cache_offset {j * batch_size};
-      pepper::sycl_engine::pdf_combine_xfxs(
-          xfx_ptr, abs_xfx_ptr, abs_xfx_per_channel.data() + cache_offset,
-          xfx_cache1.data() + static_cast<size_t>(s1) * batch_size,
-          xfx_cache2.data() + static_cast<size_t>(s2) * batch_size,
-          batch_size, j == 0);
+    if (n_channels > 0 &&
+        n_channels <= pepper::sycl_engine::PdfChannelMap::max_channels) {
+      // One launch for all channel accumulations and the apply/selection
+      // tail; the per-channel absolute products stay in registers.
+      pepper::sycl_engine::PdfChannelMap channel_map;
+      channel_map.n_channels = n_channels;
+      for (int j {0}; j < n_channels; ++j) {
+        channel_map.slot1[j] = slot_of(flav_proc[j * n_ptcl]);
+        channel_map.slot2[j] = slot_of(flav_proc[j * n_ptcl + 1]);
+      }
+      pepper::sycl_engine::pdf_fused_tail(
+          xfx_ptr, abs_xfx_ptr, xfx_cache1.data(), xfx_cache2.data(),
+          channel_map, evt.device.me2.data(), evt.device.x1.data(),
+          evt.device.x2.data(), evt.device.w.data(), r_flav_proc_row,
+          evt.device.flav_channels.data(), batch_size);
+    } else {
+      for (int j {0}; j < n_channels; ++j) {
+        const auto f1 = flav_proc[j * n_ptcl];
+        const auto f2 = flav_proc[j * n_ptcl + 1];
+        const int s1 {slot_of(f1)};
+        const int s2 {slot_of(f2)};
+        const int cache_offset {j * batch_size};
+        pepper::sycl_engine::pdf_combine_xfxs(
+            xfx_ptr, abs_xfx_ptr, abs_xfx_per_channel.data() + cache_offset,
+            xfx_cache1.data() + static_cast<size_t>(s1) * batch_size,
+            xfx_cache2.data() + static_cast<size_t>(s2) * batch_size,
+            batch_size, j == 0);
+      }
+      pepper::sycl_engine::pdf_apply_and_select_flavour(
+          evt.device.me2.data(), abs_xfx_ptr, xfx_ptr, evt.device.x1.data(),
+          evt.device.x2.data(), evt.device.w.data(), r_flav_proc_row,
+          abs_xfx_per_channel.data(), n_channels,
+          evt.device.flav_channels.data(), batch_size);
     }
   } else {
     for (int j {0}; j < n_channels; ++j) {
@@ -368,15 +394,12 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
     }
   }
 
-  const double* r_flav_proc_row {
-      evt.device._r.data() +
-      static_cast<size_t>(evt.device.n_phase_space_random_numbers + 1) *
-          static_cast<size_t>(batch_size)};
-  pepper::sycl_engine::pdf_apply_and_select_flavour(
-      evt.device.me2.data(), abs_xfx_ptr, xfx_ptr, evt.device.x1.data(),
-      evt.device.x2.data(), evt.device.w.data(), r_flav_proc_row,
-      abs_xfx_per_channel.data(), n_channels, evt.device.flav_channels.data(),
-      batch_size);
+  if (!flavours_supported)
+    pepper::sycl_engine::pdf_apply_and_select_flavour(
+        evt.device.me2.data(), abs_xfx_ptr, xfx_ptr, evt.device.x1.data(),
+        evt.device.x2.data(), evt.device.w.data(), r_flav_proc_row,
+        abs_xfx_per_channel.data(), n_channels,
+        evt.device.flav_channels.data(), batch_size);
   pepper::sycl_engine::fence();  // no-op on in-order queue; host sync otherwise
 
   if (should_count_number_of_negative_pdf_products) {
