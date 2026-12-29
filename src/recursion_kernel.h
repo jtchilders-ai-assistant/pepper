@@ -23,7 +23,7 @@
 #include "sm.h"
 
 template <typename Permutations_t, typename event_data>
-KOKKOS_INLINE_FUNCTION void
+inline void
 prepare_momenta_kernel(const event_data& evt, int i, int perm_idx,
                        const Permutations_t& perm, const int& perm_size,
                        const std::uint64_t* mom_mask = nullptr)
@@ -67,7 +67,7 @@ DEFINE_CUDA_KERNEL_NARGS_3(prepare_momenta_kernel, int, perm_idx,
                            const Permutations_t&, perm, const int&, perm_size)
 
 template<typename Permutations_t, typename event_data>
-KOKKOS_INLINE_FUNCTION void
+inline void
 prepare_currents_kernel(const event_data& evt, const int& i,const int& perm_idx,
                         const bool& should_resolve_helicity,
                         const Permutations_t& perm,
@@ -129,7 +129,7 @@ DEFINE_CUDA_KERNEL_NARGS_5(prepare_currents_kernel, const int&, perm_idx,
                            const sm_properties&, smprops)
 
 template <typename event_data>
-KOKKOS_INLINE_FUNCTION void
+inline void
 reset_internal_currents_kernel(const event_data& evt, const int& i)
 {
   if (evt.w(i) == 0.0)
@@ -145,7 +145,7 @@ reset_internal_currents_kernel(const event_data& evt, const int& i)
 DEFINE_CUDA_KERNEL_NARGS_0(reset_internal_currents_kernel)
 
 template <typename event_data>
-KOKKOS_INLINE_FUNCTION void
+inline void
 reset_internal_particles_kernel(const event_data& evt, const int& b)
 {
   constexpr auto _NO_PTCL = NO_PTCL;
@@ -164,7 +164,7 @@ DEFINE_CUDA_KERNEL_NARGS_0(reset_internal_particles_kernel)
 // disjoint slots and keep the same per-thread evaluation order, so results
 // are bitwise identical to running the four kernels back to back.
 template <typename Permutations_t, typename event_data>
-KOKKOS_INLINE_FUNCTION void prepare_and_reset_kernel(
+inline void prepare_and_reset_kernel(
     const event_data& evt, int i, int perm_idx,
     const bool& should_resolve_helicity,
     const Permutations_t& perm, const int& perm_size,
@@ -203,7 +203,7 @@ DEFINE_CUDA_KERNEL_NARGS_5(prepare_and_reset_kernel, int, perm_idx,
                            const sm_properties&, smprops)
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_ggg_vertex_kernel(const event_data& evt, int i, int i1,
+inline void evaluate_ggg_vertex_kernel(const event_data& evt, int i, int i1,
                                        int i2, int i3)
 {
   CVec4 ja {evt.internal_c(i, i1)};
@@ -229,7 +229,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_ggg_vertex_kernel(const event_data& evt, in
 }
 
 template <typename event_data>
-KOKKOS_INLINE_FUNCTION void
+inline void
 evaluate_massless_fermion_vector_vertex_kernel(const event_data& evt, int i,
                                                 int i1, int i2, int i3,
                                                 Ptcl_num p, C coupling)
@@ -284,7 +284,7 @@ evaluate_massless_fermion_vector_vertex_kernel(const event_data& evt, int i,
 }
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_massive_qgq_vertex_kernel(const event_data& evt, int i,
+inline void evaluate_massive_qgq_vertex_kernel(const event_data& evt, int i,
                                                int i1, int i2, int i3,
                                                Ptcl_num p, C coupling)
 {
@@ -323,7 +323,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_qgq_vertex_kernel(const event_data&
 }
 
 template <typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_ffv_vertex_kernel(const event_data& evt,
+inline void evaluate_ffv_vertex_kernel(const event_data& evt,
                                                        int i, int i1, int i2,
                                                        int i3, C coupling)
 {
@@ -368,7 +368,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_ffv_vertex_kernel(const event_data& evt,
 }
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_massless_ffv_vertex_kernel(const event_data& evt, int i,
+inline void evaluate_massless_ffv_vertex_kernel(const event_data& evt, int i,
                                                 int i1, int i2, int i3,
                                                 Ptcl_num p3)
 {
@@ -412,7 +412,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_ffv_vertex_kernel(const event_data
 }
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_massive_ffv_vertex_kernel(const event_data& evt, int i,
+inline void evaluate_massive_ffv_vertex_kernel(const event_data& evt, int i,
                                                int i1, int i2, int i3, Ptcl_num p3)
 {
   const CVec4 u {evt.internal_c(i, i1)};
@@ -449,7 +449,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_ffv_vertex_kernel(const event_data&
 }
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_gggg_vertex_kernel(const event_data& evt, int i, int i1,
+inline void evaluate_gggg_vertex_kernel(const event_data& evt, int i, int i1,
                                         int i2, int i3, int i4)
 {
   CVec4 ja {evt.internal_c(i, i1)};
@@ -473,7 +473,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_gggg_vertex_kernel(const event_data& evt, i
 }
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_massless_boson_propagator_kernel(const event_data& evt,
+inline void evaluate_massless_boson_propagator_kernel(const event_data& evt,
                                                                       int i, int i1,
                                                                       int i1prime
 )
@@ -490,7 +490,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_boson_propagator_kernel(const even
 }
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_massless_boson_propagator_kernel(const event_data& evt,
+inline void evaluate_massless_boson_propagator_kernel(const event_data& evt,
                                                                       int i, int i1)
 {
   evaluate_massless_boson_propagator_kernel(evt, i, i1, i1);
@@ -498,7 +498,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_boson_propagator_kernel(const even
 
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_massive_boson_propagator_kernel(const event_data& evt,
+inline void evaluate_massive_boson_propagator_kernel(const event_data& evt,
                                                      int i, int i1,
                                                      C complex_mass2)
 {
@@ -511,7 +511,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_boson_propagator_kernel(const event
 }
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_massless_quark_propagator_kernel(const event_data& evt,
+inline void evaluate_massless_quark_propagator_kernel(const event_data& evt,
                                                       int i, int i1, Ptcl_num p)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
@@ -556,7 +556,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_quark_propagator_kernel(const even
 }
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_massive_quark_propagator_kernel(const event_data& evt,
+inline void evaluate_massive_quark_propagator_kernel(const event_data& evt,
                                                      int i, int i1, Ptcl_num p,
                                                      C complex_mass2)
 {
@@ -586,7 +586,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_quark_propagator_kernel(const event
 }
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void update_matrix_element_kernel(const event_data& evt, int i,
+inline void update_matrix_element_kernel(const event_data& evt, int i,
                                          int qcd_perm_idx, double perm_sign,
                                          int final_idx, Ptcl_num pb,
                                          bool should_resolve_helicity,
@@ -639,7 +639,7 @@ DEFINE_CUDA_KERNEL_NARGS_5(update_matrix_element_kernel, int, qcd_perm_idx,
                            bool, should_resolve_helicity)
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void update_matrix_element_with_cached_summing_kernel(
+inline void update_matrix_element_with_cached_summing_kernel(
     const event_data& evt, int i, int qcd_perm_idx, double perm_sign,
     int final_idx, Ptcl_num pb,
     const sm_properties& smprops, bool first_qed = false)
@@ -700,7 +700,7 @@ DEFINE_CUDA_KERNEL_NARGS_5(update_matrix_element_with_cached_summing_kernel,
 // The summation order (left-to-right over the group) is unchanged, so results
 // are bitwise identical to the store-per-permutation version.
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void accumulate_matrix_element(
+inline void accumulate_matrix_element(
     const event_data& evt, int i, double perm_sign,
     int final_idx, Ptcl_num pb,
     bool should_resolve_helicity,
@@ -738,7 +738,7 @@ KOKKOS_INLINE_FUNCTION void accumulate_matrix_element(
 }
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void accumulate_matrix_element_cached(
+inline void accumulate_matrix_element_cached(
     const event_data& evt, int i, double perm_sign,
     int final_idx, Ptcl_num pb,
     const sm_properties& smprops,
@@ -781,7 +781,7 @@ KOKKOS_INLINE_FUNCTION void accumulate_matrix_element_cached(
 }
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_fzf_vertex(const event_data& evt, int i,
+inline void evaluate_fzf_vertex(const event_data& evt, int i,
                                               int i1, int i2, int i3,
                                               Ptcl_num p,
                                               const sm_properties& smprops)
@@ -805,7 +805,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_fzf_vertex(const event_data& evt, int i,
 }
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_fwf_vertex(const event_data& evt, int i,
+inline void evaluate_fwf_vertex(const event_data& evt, int i,
                                               int i1, int i2, int i3,
                                               Ptcl_num p,
                                               const sm_properties& smprops)
@@ -825,7 +825,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_fwf_vertex(const event_data& evt, int i,
 }
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_fvf_vertex(const event_data& evt, int i, int i1, int i2,
+inline void evaluate_fvf_vertex(const event_data& evt, int i, int i1, int i2,
                                 int i3, Ptcl_num p1, Ptcl_num p2,
                                 const sm_properties& smprops)
 {
@@ -891,7 +891,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_fvf_vertex(const event_data& evt, int i, in
 }
 
 template <typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_ffz_vertex(const event_data& evt, int i,
+inline void evaluate_ffz_vertex(const event_data& evt, int i,
                                                 int i1, int i2, int i3,
                                                 double charge,
                                                 double weak_isospin,
@@ -922,7 +922,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_ffz_vertex(const event_data& evt, int i,
 }
 
 template <typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_ffw_vertex(const event_data& evt, int i,
+inline void evaluate_ffw_vertex(const event_data& evt, int i,
                                                 int i1, int i2, int i3,
                                                 const sm_properties& smprops)
 { 
@@ -942,7 +942,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_ffw_vertex(const event_data& evt, int i,
 }
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_massless_ffv_vertex(const event_data& evt,
+inline void evaluate_massless_ffv_vertex(const event_data& evt,
                                                        int i, int i1, int i2,
                                                        int i3, Ptcl_num p3)
 {
@@ -959,7 +959,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_ffv_vertex(const event_data& evt,
 }
 
 template <typename event_data>
-KOKKOS_INLINE_FUNCTION void
+inline void
 evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
                     Ptcl_num p1, Ptcl_num p2,
                     Ptcl_num active_neutral_gauge_boson,
@@ -1042,7 +1042,7 @@ evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
 }
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_3_vertex(const event_data& evt, int i, int i1, int i2,
+inline void evaluate_3_vertex(const event_data& evt, int i, int i1, int i2,
                               int i3, const Ptcl_num active_neutral_gauge_boson,
                               const sm_properties& smprops)
 {
@@ -1069,7 +1069,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_3_vertex(const event_data& evt, int i, int 
 }
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_4_vertex(const event_data& evt, int i,
+inline void evaluate_4_vertex(const event_data& evt, int i,
                                             int i1, int i2, int i3, int i4)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
@@ -1085,7 +1085,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_4_vertex(const event_data& evt, int i,
 }
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void evaluate_propagator(const event_data& evt, int i,
+inline void evaluate_propagator(const event_data& evt, int i,
                                               int i1,
                                               const sm_properties& smprops)
 {
@@ -1118,7 +1118,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_propagator(const event_data& evt, int i,
 }
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void perform_kernel(const event_data& evt, const int& i,
+inline void perform_kernel(const event_data& evt, const int& i,
                            const Ptcl_num& active_neutral_gauge_boson,
                            const sm_properties& smprops)
 {
@@ -1165,13 +1165,13 @@ DEFINE_CUDA_KERNEL_NARGS_2(perform_kernel, Ptcl_num, active_neutral_gauge_boson,
 // Applies a propagator for the given (already resolved) particle type.
 // Clamp a helicity-block index to the device-side hel_conf_idx allocation
 // (1 for non-sampled treatments, n_helicity_blocks for sampled).
-KOKKOS_INLINE_FUNCTION int plan_clamp_block(const int block, const int n_helicity_blocks)
+inline int plan_clamp_block(const int block, const int n_helicity_blocks)
 {
   return block < n_helicity_blocks ? block : (n_helicity_blocks - 1);
 }
 
 template <typename event_data>
-KOKKOS_INLINE_FUNCTION void apply_propagator_plan_kernel(const event_data& evt,
+inline void apply_propagator_plan_kernel(const event_data& evt,
                                                          const int i,
                                                          const int i1,
                                                          const Ptcl_num p_in,
@@ -1199,7 +1199,7 @@ KOKKOS_INLINE_FUNCTION void apply_propagator_plan_kernel(const event_data& evt,
 }
 
 template <typename event_data>
-KOKKOS_INLINE_FUNCTION void plan_apply_state(const event_data& evt,
+inline void plan_apply_state(const event_data& evt,
                                              const int base,
                                              const int slot,
                                              const std::int32_t g,
@@ -1212,7 +1212,7 @@ KOKKOS_INLINE_FUNCTION void plan_apply_state(const event_data& evt,
 }
 
 template <typename event_data>
-KOKKOS_INLINE_FUNCTION void execute_recursion_plan(const event_data& evt,
+inline void execute_recursion_plan(const event_data& evt,
                                                    const int i,
                                                    const int block,
                                                    const Plan_op* ops,
@@ -1307,7 +1307,7 @@ KOKKOS_INLINE_FUNCTION void execute_recursion_plan(const event_data& evt,
 // Results are identical to running prepare_and_reset_kernel, perform_kernel
 // and the update_matrix_element*_kernel back to back.
 template <typename Permutations_t, typename event_data>
-KOKKOS_INLINE_FUNCTION void fused_prepare_perform_update_kernel(
+inline void fused_prepare_perform_update_kernel(
     const event_data& evt, int i, const Fused_qed_group& group, int qcd_perm_idx,
     const Permutations_t& perm, const int& perm_size,
     const bool& should_resolve_helicity,
@@ -1401,7 +1401,7 @@ KOKKOS_INLINE_FUNCTION void fused_prepare_perform_update_kernel(
 // Only instantiated for N == 7 (ppeejjj); falls back to the global path for
 // other multiplicities.
 template <int N, typename Permutations_t, typename event_data, bool DROP_PTCL = false>
-KOKKOS_INLINE_FUNCTION void fused_prepare_perform_update_local_kernel(
+inline void fused_prepare_perform_update_local_kernel(
     const event_data& evt, int i, const Fused_qed_group& group, int qcd_perm_idx,
     const Permutations_t& perm, const int& perm_size,
     const bool& should_resolve_helicity,
