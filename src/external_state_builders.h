@@ -18,6 +18,24 @@
 #include "weyl.h"
 
 
+// The fixed auxiliary vector below has k^+ = 1 and k_perp = (1+i)/sqrt(2).
+// Keep the normalisation behind a noinline call: this avoids the generic Weyl
+// square-root/branch constructor while preventing the optimiser from folding
+// the constants into (and reassociating) the complex products below.  The
+// latter is required for bitwise agreement with the original constructor.
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((noinline))
+#endif
+static Weyl polarisation_auxiliary_weyl(Helicity h)
+{
+  Weyl k;
+  k.representation = h;
+  k[0] = C {1.0, 0.0};
+  k[1] = (h == Helicity::plus) ? C {M_SQRT1_2, M_SQRT1_2}
+                              : C {M_SQRT1_2, -M_SQRT1_2};
+  return k;
+}
+
 // This corresponds to Eq. (36) in arXiv:0808.3674, evaluating the spinor scalar
 // product using the Weyl--van-der-Waerden--Formalism as laid down in
 // arXiv:hep-ph/9805445 (using a different Gamma matrices convention!)
@@ -29,12 +47,10 @@
 inline
 CVec4 build_massless_polarisation_vector(const Vec4& p, Helicity h)
 {
-  // TODO: On device these should live in global memory
   // Auxiliary vector k used to build polarisation vectors.
   // These correspond to the k^\pm defined in arXiv:0808.3674.
-  const Vec4 k {1.0, M_SQRT1_2, M_SQRT1_2, 0.0};
-  const Weyl k_plus {Helicity::plus, k};
-  const Weyl k_minus {Helicity::minus, k};
+  const Weyl k_plus {polarisation_auxiliary_weyl(Helicity::plus)};
+  const Weyl k_minus {polarisation_auxiliary_weyl(Helicity::minus)};
 
   if (h == Helicity::plus) {
     Weyl weyl {Helicity::minus, p};
