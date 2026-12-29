@@ -489,7 +489,8 @@ public:
   // the clamp + active_hel_conf_idx lookup on every access.
   inline int internal_base(const int& block) const
   {
-    const int local_block = Kokkos::min(block, n_helicity_blocks - 1);
+    const int local_block =
+        block < n_helicity_blocks - 1 ? block : n_helicity_blocks - 1;
     return n_internal_states * active_hel_conf_idx[local_block];
   }
   inline void internal_ptcl_at(const int base, const int& p,const Ptcl_num& val) const
@@ -510,12 +511,14 @@ public:
   }
   inline void internal_ptcl(const int& block, const int& p,const Ptcl_num& val) const
   {
-    const int local_block = Kokkos::min(block, n_helicity_blocks - 1);
+    const int local_block =
+        block < n_helicity_blocks - 1 ? block : n_helicity_blocks - 1;
     ptcl[n_external_states + n_internal_states * active_hel_conf_idx[local_block] + p] = val;
   }
   inline Ptcl_num internal_ptcl(const int& block, const int& p) const
   {
-    const int local_block = Kokkos::min(block, n_helicity_blocks - 1);
+    const int local_block =
+        block < n_helicity_blocks - 1 ? block : n_helicity_blocks - 1;
     return ptcl[n_external_states + n_internal_states * active_hel_conf_idx[local_block] + p];
   }
   inline Ptcl_num internal_ptcl(const int& p) const
@@ -525,17 +528,20 @@ public:
   
   inline Helicity helicity(const int& block, const int& p) const
   {
-    const int local_block = Kokkos::min(block, n_helicity_blocks - 1);
+    const int local_block =
+        block < n_helicity_blocks - 1 ? block : n_helicity_blocks - 1;
     return calculate_helicity(hel_conf_idx[local_block], p);
   }
   inline void internal_helicity(const int& block, const int& p,const Helicity& hel) const
   {
-    const int local_block = Kokkos::min(block, n_helicity_blocks - 1);
+    const int local_block =
+        block < n_helicity_blocks - 1 ? block : n_helicity_blocks - 1;
     hels[n_internal_states * active_hel_conf_idx[local_block] + p] = hel;
   }
   inline Helicity internal_helicity(const int& block, const int& p) const
   {
-    const int local_block = Kokkos::min(block, n_helicity_blocks - 1);
+    const int local_block =
+        block < n_helicity_blocks - 1 ? block : n_helicity_blocks - 1;
     return hels[n_internal_states * active_hel_conf_idx[local_block] + p];
   }
   inline double alt_me_real(const int& evt, const int& perm) const
@@ -559,7 +565,8 @@ public:
   inline void record_overweight(const double abs_rel_w) const
   {
     n_overweight() = n_overweight() + 1;
-    max_overweight() = Kokkos::max(max_overweight(), abs_rel_w);
+    const double old_max = max_overweight();
+    max_overweight() = old_max > abs_rel_w ? old_max : abs_rel_w;
   }
 };
 
