@@ -59,6 +59,11 @@ Device_capabilities query_device()
    return cap;
 }
 
+bool is_standalone_queue()
+{
+   return false;
+}
+
 #endif
 
 } // namespace pepper::sycl_engine

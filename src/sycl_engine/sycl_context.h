@@ -30,6 +30,8 @@ struct Device_capabilities {
 sycl::queue& queue();
 void fence();
 Device_capabilities query_device();
+bool is_standalone_queue();
+inline constexpr int SYCL_BUFFER_VERSION = 1;
 #endif
 
 } // namespace pepper::sycl_engine

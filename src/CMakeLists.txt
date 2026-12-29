@@ -178,6 +178,7 @@ set(PEPPER_LIB_SOURCES
   weyl.h
   sycl_engine/sycl_context.h
   sycl_engine/sycl_context.cpp
+  sycl_engine/sycl_buffer.h
   sycl_engine/sycl_aosoa.h
   sycl_engine/sycl_bg_recursion.h
   sycl_engine/sycl_colour_summer.h
