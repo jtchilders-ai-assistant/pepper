@@ -12,22 +12,22 @@
 #ifndef PDF_AND_ALPHA_S_KERNEL_H
 #define PDF_AND_ALPHA_S_KERNEL_H
 
-#include "Kokkos_Core.hpp"
+#include <cmath>
 #include "event_data.h"
 #include "kernel_macros.h"
 
 struct Combine_xfx_products {
-  KOKKOS_INLINE_FUNCTION
+  inline
   void operator()(double& a, double b, double c) { a += b * c; }
 };
 
 struct Combine_abs_xfx_products {
-  KOKKOS_INLINE_FUNCTION
-  void operator()(double& a, double b, double c) { a += Kokkos::abs(b * c); }
+  inline
+  void operator()(double& a, double b, double c) { a += std::abs(b * c); }
 };
 
 template<typename event_data, typename xfx_type>
-KOKKOS_INLINE_FUNCTION
+inline
 void combine_xfxs(const event_data& evt, int i, const xfx_type& xfx_products,
                   const int& is_first_channel) {
   if (is_first_channel) {
@@ -41,22 +41,22 @@ DEFINE_CUDA_KERNEL_NARGS_2(combine_xfxs, double*, xfx_products,
                            const int&, is_first_channel)
 
 template<typename event_data, typename xfx_type>
-KOKKOS_INLINE_FUNCTION
+inline
 void combine_abs_xfxs(const event_data& evt, int i,
                       const xfx_type& abs_xfx_products) {
-  abs_xfx_products(i) += Kokkos::abs(evt.xfx1(i)*evt.xfx2(i));
+  abs_xfx_products(i) += std::abs(evt.xfx1(i)*evt.xfx2(i));
 }
 DEFINE_CUDA_KERNEL_NARGS_1(combine_abs_xfxs, double*, abs_xfx_products)
 
 
 template<typename event_data, typename abs_xfx_type>
-KOKKOS_INLINE_FUNCTION
+inline
 void combine_abs_xfxs_cached(const event_data& evt, int i,
                              abs_xfx_type& abs_xfx_prods,
                              const Kokkos::View<double*>& abs_xfx_cache,
                              const int& cache_offset,
                              const int& is_first_channel) {
-  const double a {Kokkos::abs(evt.xfx1(i) * evt.xfx2(i))};
+  const double a {std::abs(evt.xfx1(i) * evt.xfx2(i))};
   abs_xfx_cache(cache_offset + i) = a;
   if (is_first_channel) {
     abs_xfx_prods(i) = a;
@@ -67,7 +67,7 @@ void combine_abs_xfxs_cached(const event_data& evt, int i,
 DEFINE_CUDA_KERNEL_NARGS_4(combine_abs_xfxs_cached, double*, abs_xfx_prods, const Kokkos::View<double*>&, abs_xfx_cache, int, cache_offset, int, is_first_channel)
 
 template<typename event_data, typename xfx_type, typename abs_xfx_type>
-KOKKOS_INLINE_FUNCTION
+inline
 void apply_pdf_to_me2_and_prepare_flavour_channel_selection(
       const event_data& evt, int i,
       const xfx_type& xfx_prods,
@@ -87,12 +87,12 @@ DEFINE_CUDA_KERNEL_NARGS_2(
     xfx_prods, double*, abs_xfx_prods)
 
 template<typename event_data, typename abs_xfx_type>
-KOKKOS_INLINE_FUNCTION
+inline
 void flavour_channel_selection_kernel(const event_data& evt, int i,
                                       abs_xfx_type& abs_xfx_prods, int channel_idx)
 {
   if (evt.w(i) != 0.0 && evt.flav_channels(i) == -1) {
-    abs_xfx_prods(i) -= Kokkos::abs(evt.xfx1(i) * evt.xfx2(i));
+    abs_xfx_prods(i) -= std::abs(evt.xfx1(i) * evt.xfx2(i));
     if (abs_xfx_prods[i] < 0.0) {
       evt.flav_channels(i) = channel_idx;
     }
@@ -102,7 +102,7 @@ DEFINE_CUDA_KERNEL_NARGS_2(flavour_channel_selection_kernel, double*, xfx_prods,
                            int, channel_idx)
 
 template<typename event_data, typename abs_xfx_type>
-KOKKOS_INLINE_FUNCTION
+inline
 void flavour_channel_selection_cached_kernel(const event_data& evt, int i,
                                              abs_xfx_type& abs_xfx_prods,
                                              const Kokkos::View<double*>& abs_xfx_cache,
@@ -121,7 +121,7 @@ DEFINE_CUDA_KERNEL_NARGS_4(flavour_channel_selection_cached_kernel, double*, xfx
                            int, cache_offset, int, channel_idx)
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION
+inline
 void compute_coupling_factor_kernel(const event_data& evt, int i,
                                     const double g_em, const int _n_lepton_pairs)
 {
@@ -129,9 +129,9 @@ void compute_coupling_factor_kernel(const event_data& evt, int i,
     return;
 
   // directly taken from Flavour_process::coupling_factor
-  const double g_s {Kokkos::sqrt(4.0 * PEPPER_PI * evt.alpha_s(i))};
-  const double fac1 {Kokkos::pow(g_s, 2 * (evt.n_ptcl - 2 * _n_lepton_pairs) - 4)};
-  const double fac {fac1*Kokkos::pow(g_em, 4 * _n_lepton_pairs)};
+  const double g_s {std::sqrt(4.0 * PEPPER_PI * evt.alpha_s(i))};
+  const double fac1 {std::pow(g_s, 2 * (evt.n_ptcl - 2 * _n_lepton_pairs) - 4)};
+  const double fac {fac1*std::pow(g_em, 4 * _n_lepton_pairs)};
 
   evt.me2(i) *= fac;
 }
@@ -139,7 +139,7 @@ DEFINE_CUDA_KERNEL_NARGS_2(compute_coupling_factor_kernel, const double, g_em,
                            const int, _n_lepton_pairs)
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION
+inline
 void reset_flavour_channel(const event_data& evt, int i)
 {
   evt.flav_channels(i) = -1;
