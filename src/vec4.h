@@ -20,6 +20,13 @@
 #include <cmath>
 #include <ostream>
 
+#ifndef KOKKOS_INLINE_FUNCTION
+#define KOKKOS_INLINE_FUNCTION inline
+#endif
+#ifndef KOKKOS_FUNCTION
+#define KOKKOS_FUNCTION inline
+#endif
+
 struct Vec4 : std::array<double, 4> {
   KOKKOS_INLINE_FUNCTION 
   Vec3 vec3() const { return {(*this)[1], (*this)[2], (*this)[3]}; }
@@ -43,10 +50,10 @@ struct Vec4 : std::array<double, 4> {
   double signed_abs() const
   {
     const double _abs2 {abs2()};
-    return (_abs2 < 0.0 ? -1.0 : 1.0) * Kokkos::sqrt(Kokkos::abs(_abs2));
+    return (_abs2 < 0.0 ? -1.0 : 1.0) * std::sqrt(std::abs(_abs2));
   };
   KOKKOS_INLINE_FUNCTION 
-  double abs() const { return Kokkos::sqrt(abs2()); };
+  double abs() const { return std::sqrt(abs2()); };
   KOKKOS_INLINE_FUNCTION 
   double abs2() const { return (*this) * (*this); };
   KOKKOS_INLINE_FUNCTION 
@@ -54,34 +61,34 @@ struct Vec4 : std::array<double, 4> {
   KOKKOS_INLINE_FUNCTION 
   double p_minus() const { return (*this)[0] - (*this)[3]; }
   KOKKOS_INLINE_FUNCTION 
-  double p_perp() const { return Kokkos::sqrt(p_perp2()); };
+  double p_perp() const { return std::sqrt(p_perp2()); };
   KOKKOS_INLINE_FUNCTION 
   double p_perp2() const {
     return (*this)[1] * (*this)[1] + (*this)[2] * (*this)[2];
   }
   KOKKOS_INLINE_FUNCTION 
-  double m_perp() const { return Kokkos::sqrt(m_perp2()); };
+  double m_perp() const { return std::sqrt(m_perp2()); };
   KOKKOS_INLINE_FUNCTION 
   double m_perp2() const {
     return p_plus() * p_minus();
   }
   KOKKOS_INLINE_FUNCTION
   double y() const {
-    return 0.5*Kokkos::log(p_plus()/p_minus());
+    return 0.5*std::log(p_plus()/p_minus());
   }
   KOKKOS_INLINE_FUNCTION
   double cosPhi() const {
     if(p_perp()==0) return 0.;
-    return Kokkos::max(Kokkos::min((*this)[1]/p_perp(),1.0),-1.0);
+    return std::max(std::min((*this)[1]/p_perp(),1.0),-1.0);
   }
   KOKKOS_INLINE_FUNCTION
   double phi() const {
-    if((*this)[2]>0.) return Kokkos::acos(cosPhi());
-    else return -Kokkos::acos(cosPhi());
+    if((*this)[2]>0.) return std::acos(cosPhi());
+    else return -std::acos(cosPhi());
   }
   KOKKOS_INLINE_FUNCTION
   double vec3_abs() const {
-    return Kokkos::sqrt(vec3_abs2());
+    return std::sqrt(vec3_abs2());
   }
   KOKKOS_INLINE_FUNCTION
   double vec3_abs2() const {
