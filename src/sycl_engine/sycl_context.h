@@ -1,15 +1,20 @@
 #pragma once
 
-#include <Kokkos_Core.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <string>
 
-#if defined(KOKKOS_ENABLE_SYCL) || defined(SYCL_LANGUAGE_VERSION)
+#if defined(KOKKOS_ENABLE_SYCL) || defined(SYCL_LANGUAGE_VERSION) || defined(PEPPER_SYCL_ONLY)
 #include <sycl/sycl.hpp>
 #define PEPPER_HAS_NATIVE_SYCL 1
 #else
 #define PEPPER_HAS_NATIVE_SYCL 0
+#endif
+
+#ifdef PEPPER_SYCL_ONLY
+// Standalone build: no Kokkos headers needed
+#else
+#include <Kokkos_Core.hpp>
 #endif
 
 namespace pepper::sycl_engine {
@@ -31,7 +36,8 @@ sycl::queue& queue();
 void fence();
 Device_capabilities query_device();
 bool is_standalone_queue();
-inline constexpr int SYCL_BUFFER_VERSION = 1;
+inline constexpr int SYCL_BUFFER_VERSION = 2;
+inline constexpr bool SYCL_STANDALONE_SUPPORTED = true;
 #endif
 
 } // namespace pepper::sycl_engine
