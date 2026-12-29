@@ -149,6 +149,13 @@ void Event_handle::pull_nonzero_events_from_device() {
   filter_nonzero_events_duration += timer.elapsed();
   timer.reset();
 
+#if PEPPER_HAS_NATIVE_SYCL
+  // On an out-of-order queue, make the compaction writes visible before the
+  // direct device-to-host copies below. This is a no-op on the in-order
+  // Kokkos/standalone queues used by the native engine.
+  pepper::sycl_engine::fence();
+#endif
+
   // 4. create a subview of the host-side objects and copy the device-side buffers into them
   // const auto h_me2 = Kokkos::subview(h.me2,Kokkos::make_pair(0,num_nonzero));
   // Kokkos::deep_copy(h_me2,d_buffer_me2);
@@ -166,6 +173,12 @@ void Event_handle::pull_nonzero_events_from_device() {
   copy_buffer_2d<double>(d_buffer_py,h.py,num_nonzero);
   copy_buffer_2d<double>(d_buffer_pz,h.pz,num_nonzero);
 
+#if PEPPER_HAS_NATIVE_SYCL
+  // All copies above are enqueued on the shared in-order queue; a single
+  // wait drains them together instead of one blocking wait per 1-D/2-D view.
+  pepper::sycl_engine::queue().wait_and_throw();
+#endif
+
   pull_nonzero_events_duration += timer.elapsed();
 
   Kokkos::Profiling::popRegion();
@@ -176,6 +189,21 @@ void Event_handle::copy_buffer_2d(const buffer_type& dev_buffer,const host_type&
   // dev_buffer: this is the buffer where non-zero values have been copied
   // host_obj: this is the original host-side event data object
 
+#if PEPPER_HAS_NATIVE_SYCL
+  // Both views use DefaultExecutionSpace::array_layout (LayoutLeft on SYCL),
+  // so each particle column is a contiguous run of extent(0) elements.
+  // Copy only the num_nonzero rows of each column directly into the host
+  // view; no temporary host allocation and no second host-side deep_copy.
+  // The caller drains the in-order queue once after all copies.
+  const std::size_t rows {static_cast<std::size_t>(num_nonzero)};
+  const std::size_t cols {dev_buffer.extent(1)};
+  auto& q = pepper::sycl_engine::queue();
+  for (std::size_t j {0}; j < cols; ++j) {
+    q.memcpy(host_obj.data() + j * host_obj.stride(1),
+             dev_buffer.data() + j * dev_buffer.stride(1),
+             rows * sizeof(T));
+  }
+#else
   // make subview of the host-side object in to which the reduced device side buffer will be copied
   const auto reduced_host = Kokkos::subview(host_obj,Kokkos::make_pair(0,num_nonzero),Kokkos::ALL);
   // create a host-side memory-space compatible view to which the device-side buffer will be copied
@@ -184,6 +212,7 @@ void Event_handle::copy_buffer_2d(const buffer_type& dev_buffer,const host_type&
   Kokkos::deep_copy(Kokkos::DefaultExecutionSpace(), tmp,  dev_buffer);
   // copy on the host-side which maps the memory counting properly
   Kokkos::deep_copy(reduced_host,  tmp);
+#endif
 }
 
 template<typename T, typename buffer_type,typename host_type>
@@ -193,8 +222,10 @@ void Event_handle::copy_buffer_1d(const buffer_type& dev_buffer,const host_type&
 
 #if PEPPER_HAS_NATIVE_SYCL
   // 1D views are contiguous; copy the first num_nonzero elements directly.
+  // Enqueue only; pull_nonzero_events_from_device() drains the in-order
+  // queue once after all 1D/2D copies.
   pepper::sycl_engine::queue().memcpy(host_obj.data(), dev_buffer.data(),
-      static_cast<std::size_t>(num_nonzero) * sizeof(T)).wait();
+      static_cast<std::size_t>(num_nonzero) * sizeof(T));
 #else
   // make subview of the host-side object in to which the reduced device side buffer will be copied
   const auto reduced_host = Kokkos::subview(host_obj,Kokkos::make_pair(0,num_nonzero));
