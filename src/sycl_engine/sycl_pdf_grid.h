@@ -105,6 +105,61 @@ inline double interpolate_cubic(double T, double VL, double VDL, double VH,
   return p0 + m0 + p1 + m1;
 }
 
+// Flavour-independent coordinate powers and Hermite basis, hoisted out of the
+// all-flavour loop.  The expressions are intentionally the same as in
+// interpolate_cubic(), so the result is bitwise identical.
+inline std::size_t coeff_index(std::size_t ix, std::size_t iq2, std::size_t id,
+                               const Device_grid& g);
+
+inline double x_cubic_with_powers(const Device_grid& g, double x, double x2,
+                                  double x3, std::size_t ix, std::size_t iq2,
+                                  std::size_t id)
+{
+  const double* c = g.coeffs + coeff_index(ix, iq2, id, g);
+  return c[0] * x3 + c[1] * x2 + c[2] * x + c[3];
+}
+
+inline void hermite_weights(double T, double& w0, double& w1, double& w2,
+                            double& w3)
+{
+  const double t2 = T * T;
+  const double t3 = t2 * T;
+  w0 = 2 * t3 - 3 * t2 + 1;
+  w1 = t3 - 2 * t2 + T;
+  w2 = -2 * t3 + 3 * t2;
+  w3 = t3 - t2;
+}
+
+// Q^2 Hermite interpolation with the basis weights precomputed once per event.
+inline double q2_interpolate_with_weights(
+    const Device_grid& g, double dlogq_0, double dlogq_1, double dlogq_2,
+    std::size_t iq2, bool lower, bool upper, double vl, double vh,
+    double w0, double w1, double w2, double w3, double tlogx, double x2,
+    double x3, std::size_t ix, std::size_t id)
+{
+  double vdl;
+  double vdh;
+  if (lower) {
+    vdl = (vh - vl);
+    const double vhh =
+        x_cubic_with_powers(g, tlogx, x2, x3, ix, iq2 + 2, id);
+    vdh = (vdl + (vhh - vh) * dlogq_1 * dlogq_2) * 0.5;
+  } else if (upper) {
+    vdh = (vh - vl);
+    const double vll =
+        x_cubic_with_powers(g, tlogx, x2, x3, ix, iq2 - 1, id);
+    vdl = (vdh + (vl - vll) * dlogq_1 * dlogq_0) * 0.5;
+  } else {
+    const double vll =
+        x_cubic_with_powers(g, tlogx, x2, x3, ix, iq2 - 1, id);
+    vdl = ((vh - vl) + (vl - vll) * dlogq_1 * dlogq_0) * 0.5;
+    const double vhh =
+        x_cubic_with_powers(g, tlogx, x2, x3, ix, iq2 + 2, id);
+    vdh = ((vh - vl) + (vhh - vh) * dlogq_1 * dlogq_2) * 0.5;
+  }
+  return w0 * vl + w1 * vdl + w2 * vh + w3 * vdh;
+}
+
 inline std::size_t coeff_index(std::size_t ix, std::size_t iq2, std::size_t id,
                                const Device_grid& g)
 {
@@ -328,6 +383,8 @@ private:
             if (!upper)
               dlogq_2 = 1.0 / (g.q2knots[iq2 + 2] - g.q2knots[iq2 + 1]);
           }
+          double qw0, qw1, qw2, qw3;
+          hermite_weights(tlogq, qw0, qw1, qw2, qw3);
 
           const double logx1 = sycl::log(x1[i]);
           const bool x1_ok = !(logx1 < g.xknots[0] ||
@@ -339,6 +396,8 @@ private:
             const double dlogx_1 = g.xknots[ix1 + 1] - g.xknots[ix1];
             tlogx1 = (logx1 - g.xknots[ix1]) / dlogx_1;
           }
+          const double x1_2 = tlogx1 * tlogx1;
+          const double x1_3 = x1_2 * tlogx1;
 
           const double logx2 = sycl::log(x2[i]);
           const bool x2_ok = !(logx2 < g.xknots[0] ||
@@ -350,6 +409,8 @@ private:
             const double dlogx_1 = g.xknots[ix2 + 1] - g.xknots[ix2];
             tlogx2 = (logx2 - g.xknots[ix2]) / dlogx_1;
           }
+          const double x2_2 = tlogx2 * tlogx2;
+          const double x2_3 = x2_2 * tlogx2;
 
           std::uint64_t remaining = packed_slots;
           while (remaining != 0) {
@@ -367,20 +428,24 @@ private:
             if (!x1_ok) {
               out1_slot[i] = 0.0;
             } else {
-              const double vl = x_cubic(g, tlogx1, ix1, iq2, uid);
-              const double vh = x_cubic(g, tlogx1, ix1, iq2 + 1, uid);
-              out1_slot[i] = q2_interpolate(
-                  g, tlogq, dlogq_0, dlogq_1, dlogq_2, iq2, lower, upper,
-                  vl, vh, tlogx1, ix1, uid);
+              const double vl =
+                  x_cubic_with_powers(g, tlogx1, x1_2, x1_3, ix1, iq2, uid);
+              const double vh = x_cubic_with_powers(g, tlogx1, x1_2, x1_3,
+                                                    ix1, iq2 + 1, uid);
+              out1_slot[i] = q2_interpolate_with_weights(
+                  g, dlogq_0, dlogq_1, dlogq_2, iq2, lower, upper, vl, vh,
+                  qw0, qw1, qw2, qw3, tlogx1, x1_2, x1_3, ix1, uid);
             }
             if (!x2_ok) {
               out2_slot[i] = 0.0;
             } else {
-              const double vl = x_cubic(g, tlogx2, ix2, iq2, uid);
-              const double vh = x_cubic(g, tlogx2, ix2, iq2 + 1, uid);
-              out2_slot[i] = q2_interpolate(
-                  g, tlogq, dlogq_0, dlogq_1, dlogq_2, iq2, lower, upper,
-                  vl, vh, tlogx2, ix2, uid);
+              const double vl =
+                  x_cubic_with_powers(g, tlogx2, x2_2, x2_3, ix2, iq2, uid);
+              const double vh = x_cubic_with_powers(g, tlogx2, x2_2, x2_3,
+                                                    ix2, iq2 + 1, uid);
+              out2_slot[i] = q2_interpolate_with_weights(
+                  g, dlogq_0, dlogq_1, dlogq_2, iq2, lower, upper, vl, vh,
+                  qw0, qw1, qw2, qw3, tlogx2, x2_2, x2_3, ix2, uid);
             }
           }
         });
