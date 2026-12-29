@@ -19,13 +19,23 @@ KOKKOS_INLINE_FUNCTION int ri(double r, int min, int max)
 }
 
 
-void Rng::fill(Event_handle& evt)
+void Rng::fill(Event_handle& evt, bool reset_weights)
 {
 #if !FORCE_HOST_RNG
-  fill_d(evt.device._r);
+  fill_d(evt.device._r,
+         reset_weights ? evt.device.w.data() : nullptr,
+         reset_weights ? evt.device.ps_w.data() : nullptr,
+         static_cast<std::size_t>(evt.h.batch_size));
 #else
-  fill_d(evt.host._r);
+  fill_d(evt.h._r,
+         reset_weights ? evt.h.w.data() : nullptr,
+         reset_weights ? evt.h.ps_w.data() : nullptr,
+         static_cast<std::size_t>(evt.h.batch_size));
   evt.push_random_numbers_to_device();
+  if (reset_weights) {
+    evt.push_weights_to_device();
+    evt.push_phase_space_weights_to_device();
+  }
 #endif
 }
 

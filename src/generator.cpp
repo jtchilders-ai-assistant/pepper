@@ -243,10 +243,10 @@ void Generator::find_active_helicity_configurations()
   Kokkos::Profiling::popRegion();
 }
 
-void Generator::fill_random_numbers(Event_handle& _evt)
+void Generator::fill_random_numbers(Event_handle& _evt, bool reset_weights)
 {
   Kokkos::Profiling::pushRegion(__func__);
-  rng.fill(_evt);
+  rng.fill(_evt, reset_weights);
   if constexpr (PEPPER_LHAPDF_DEVICE_ENABLED == 0) {
     // In case the device-enabled LHAPDF version is not used, we should fall
     // back to the CPU LHAPDF version
@@ -753,7 +753,9 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
     // If the RNG is not enabled, we do not fill random numbers. This is 
     // necessary when we fill the event handle with random numbers from the
     // Python interface, e.g. when using Pyper.
-    fill_random_numbers(evt);
+    // The RNG kernel also initializes w and ps_w, so the common native path
+    // below can skip the separate reset launch.
+    fill_random_numbers(evt, true);
   }
 
   // give the event reader a chance to overwrite random numbers (note that
@@ -793,6 +795,7 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
       !(diagnostics & Diagnostic::nan_events);
 #endif
 
+  bool first_process_iteration {true};
   for (proc.reset(); proc.advance(evt, rng);) {
 
     // Give the event reader a chance to set phase-space weights. When it
@@ -802,9 +805,13 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
         event_reader.read_phase_space_weights_if_available(evt);
     if (ps_weights_from_reader) {
       evt.reset_weights();
-    } else {
+    } else if (!rng_enabled || !first_process_iteration) {
       evt.reset_weights_and_phase_space_weights();
     }
+    // When rng_enabled is true, Rng::fill(..., true) already initialized
+    // both weight arrays in the random-number launch for the first process
+    // iteration. Summed process treatments still reset on later iterations.
+    first_process_iteration = false;
 
     n_passed = fill_momenta_and_apply_cuts(evt, defer_cut_count);
     n_nonzero = n_passed;

@@ -19,6 +19,7 @@
 #include "settings.h"
 #include "timing.h"
 
+#include <cstddef>
 #include <random>
 
 #if !FORCE_HOST_RNG
@@ -36,8 +37,11 @@ public:
   Rng(const Settings&);
   ~Rng();
 
-  // fill random number storage on the host or device
-  void fill(Event_handle&);
+  // Fill random number storage on the host or device. If reset_weights is
+  // true, the same launch also initializes w and ps_w to 1.0 (the first
+  // n_weights entries), which lets the batch loop elide the separate
+  // reset_weights_and_phase_space_weights kernel.
+  void fill(Event_handle&, bool reset_weights = false);
 
   // generate random number in [0.0, 1.0) on the host
   double d();
@@ -47,7 +51,9 @@ public:
   void reset_diagnostics() const { fill_d_duration = 0.0; }
 
   // helper function for fill()
-  template <typename T> void fill_d(T& v)
+  template <typename T>
+  void fill_d(T& v, double* w = nullptr, double* ps_w = nullptr,
+              std::size_t n_weights = 0)
   {
     Timer timer;
     const size_t n = v.extent(0);
@@ -62,6 +68,10 @@ public:
             // acquire the state of the random number generator engine
             auto generator = rp.get_state(id);
             v[i] = generator.drand();
+            if (w != nullptr && static_cast<std::size_t>(i) < n_weights) {
+              w[i] = 1.0;
+              ps_w[i] = 1.0;
+            }
             // do not forget to release the state of the engine
             rp.free_state(generator);
             // also release the token ID
@@ -77,6 +87,10 @@ public:
             // acquire the state of the random number generator engine
             auto generator = rp.get_state();
             v[i] = generator.drand();
+            if (w != nullptr && static_cast<std::size_t>(i) < n_weights) {
+              w[i] = 1.0;
+              ps_w[i] = 1.0;
+            }
             // do not forget to release the state of the engine
             rp.free_state(generator);
           });
@@ -86,6 +100,10 @@ public:
 #else
     for (size_t i {0}; i < n; ++i) {
       v[i] = d();
+      if (w != nullptr && i < n_weights) {
+        w[i] = 1.0;
+        ps_w[i] = 1.0;
+      }
     }
 #endif
     fill_d_duration += timer.elapsed();

@@ -60,7 +60,7 @@ public:
   Process& process_group() { return proc; }
   Helicity_configurations& helicity_configurations() { return hel_conf; }
 
-  void fill_random_numbers(Event_handle&);
+  void fill_random_numbers(Event_handle&, bool reset_weights = false);
 
   /// generate a phase-space point and return external momenta
   std::vector<Pepper::Vec4> generate_momenta();
