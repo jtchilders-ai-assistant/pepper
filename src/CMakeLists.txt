@@ -73,6 +73,7 @@ set(PEPPER_LIB_SOURCES
   debug_writer.cpp
   debug_writer.h
   event_data.h
+  event_storage.h
   event_handle.cpp
   event_handle.h
   event_reader.cpp

@@ -21,6 +21,7 @@
 #include "sm.h"
 #include "vec4.h"
 #include "cvec4.h"
+#include "event_storage.h"
 #include <type_traits>
 
 template <typename MemSpace> 
@@ -29,47 +30,47 @@ class Event_data {
 public:
   Event_data():
       n_active_helicities("n_active_helicities"),
-      w(Kokkos::ViewAllocateWithoutInitializing("w"),0),
-      ps_w(Kokkos::ViewAllocateWithoutInitializing("ps_w"),0),
+      w(Event_view_alloc("w"),0),
+      ps_w(Event_view_alloc("ps_w"),0),
       n_overweight("n_overweight"),
-      max_overweight(Kokkos::ViewAllocateWithoutInitializing("max_overweight")),
-      _r(Kokkos::ViewAllocateWithoutInitializing("r"),0),
+      max_overweight(Event_view_alloc("max_overweight")),
+      _r(Event_view_alloc("r"),0),
 
-      e(Kokkos::ViewAllocateWithoutInitializing("e"),0,0),
-      px(Kokkos::ViewAllocateWithoutInitializing("px"),0,0),
-      py(Kokkos::ViewAllocateWithoutInitializing("py"),0,0),
-      pz(Kokkos::ViewAllocateWithoutInitializing("pz"),0,0),
+      e(Event_view_alloc("e"),0,0),
+      px(Event_view_alloc("px"),0,0),
+      py(Event_view_alloc("py"),0,0),
+      pz(Event_view_alloc("pz"),0,0),
 
-      x1(Kokkos::ViewAllocateWithoutInitializing("x1"),0),
-      x2(Kokkos::ViewAllocateWithoutInitializing("x2"),0),
+      x1(Event_view_alloc("x1"),0),
+      x2(Event_view_alloc("x2"),0),
 
-      mu2(Kokkos::ViewAllocateWithoutInitializing("mu2"),0),
-      ps_bias(Kokkos::ViewAllocateWithoutInitializing("ps_bias"),0),
-      alpha_s(Kokkos::ViewAllocateWithoutInitializing("alpha_s"),0),
+      mu2(Event_view_alloc("mu2"),0),
+      ps_bias(Event_view_alloc("ps_bias"),0),
+      alpha_s(Event_view_alloc("alpha_s"),0),
 
-      y(Kokkos::ViewAllocateWithoutInitializing("y"),0,0),
-      phi(Kokkos::ViewAllocateWithoutInitializing("phi"),0,0),
+      y(Event_view_alloc("y"),0,0),
+      phi(Event_view_alloc("phi"),0,0),
 
-      _c0(Kokkos::ViewAllocateWithoutInitializing("c0"),0,0),
-      _c1(Kokkos::ViewAllocateWithoutInitializing("c1"),0,0),
-      _c2(Kokkos::ViewAllocateWithoutInitializing("c2"),0,0),
-      _c3(Kokkos::ViewAllocateWithoutInitializing("c3"),0,0),
+      _c0(Event_view_alloc("c0"),0,0),
+      _c1(Event_view_alloc("c1"),0,0),
+      _c2(Event_view_alloc("c2"),0,0),
+      _c3(Event_view_alloc("c3"),0,0),
 
-      ptcl(Kokkos::ViewAllocateWithoutInitializing("ptcl"),0),
-      hels(Kokkos::ViewAllocateWithoutInitializing("hels"),0),
-      hel_conf_idx(Kokkos::ViewAllocateWithoutInitializing("hel_conf_idx"),0),
-      active_hel_conf_idx(Kokkos::ViewAllocateWithoutInitializing("active_hel_conf_idx"),0),
-      active_hels(Kokkos::ViewAllocateWithoutInitializing("active_hels"),0),
-      hel_selection_weights(Kokkos::ViewAllocateWithoutInitializing("hel_selection_weights"),0),
+      ptcl(Event_view_alloc("ptcl"),0),
+      hels(Event_view_alloc("hels"),0),
+      hel_conf_idx(Event_view_alloc("hel_conf_idx"),0),
+      active_hel_conf_idx(Event_view_alloc("active_hel_conf_idx"),0),
+      active_hels(Event_view_alloc("active_hels"),0),
+      hel_selection_weights(Event_view_alloc("hel_selection_weights"),0),
 
-      me_real(Kokkos::ViewAllocateWithoutInitializing("me_real"),0,0),
-      me_imag(Kokkos::ViewAllocateWithoutInitializing("me_imag"),0,0),
-      me2(Kokkos::ViewAllocateWithoutInitializing("me2"),0),
-      flav_channels(Kokkos::ViewAllocateWithoutInitializing("flav_channels"),0),
-      active_lc_conf_idx(Kokkos::ViewAllocateWithoutInitializing("active_lc_conf_idx"),0)
+      me_real(Event_view_alloc("me_real"),0,0),
+      me_imag(Event_view_alloc("me_imag"),0,0),
+      me2(Event_view_alloc("me2"),0),
+      flav_channels(Event_view_alloc("flav_channels"),0),
+      active_lc_conf_idx(Event_view_alloc("active_lc_conf_idx"),0)
 
   {
-    Kokkos::deep_copy(max_overweight,1.0);
+    event_fill(max_overweight,1.0);
   };
 
   // copy constructor for like-memory spaces
@@ -79,7 +80,7 @@ public:
       batch_size(lhs.batch_size),
       n_phase_space_random_numbers(lhs.n_phase_space_random_numbers),
       n_helicity_blocks(lhs.n_helicity_blocks),
-      n_active_helicities(Kokkos::create_mirror_view(lhs.n_active_helicities)),
+      n_active_helicities(event_mirror_view(lhs.n_active_helicities)),
       n_ptcl(lhs.n_ptcl),
       n_perm(lhs.n_perm),
       n_internal_states(lhs.n_internal_states),
@@ -87,44 +88,44 @@ public:
       n_external_helicity_states(lhs.n_external_helicity_states),
       n_me(lhs.n_me),
       
-      w(Kokkos::create_mirror_view(lhs.w)),
-      ps_w(Kokkos::create_mirror_view(lhs.ps_w)),
-      n_overweight(Kokkos::create_mirror_view(lhs.n_overweight)),
-      max_overweight(Kokkos::create_mirror_view(lhs.max_overweight)),
-      _r(Kokkos::create_mirror_view(lhs._r)),
+      w(event_mirror_view(lhs.w)),
+      ps_w(event_mirror_view(lhs.ps_w)),
+      n_overweight(event_mirror_view(lhs.n_overweight)),
+      max_overweight(event_mirror_view(lhs.max_overweight)),
+      _r(event_mirror_view(lhs._r)),
 
-      e(Kokkos::create_mirror_view(lhs.e)),
-      px(Kokkos::create_mirror_view(lhs.px)),
-      py(Kokkos::create_mirror_view(lhs.py)),
-      pz(Kokkos::create_mirror_view(lhs.pz)),
+      e(event_mirror_view(lhs.e)),
+      px(event_mirror_view(lhs.px)),
+      py(event_mirror_view(lhs.py)),
+      pz(event_mirror_view(lhs.pz)),
 
-      x1(Kokkos::create_mirror_view(lhs.x1)),
-      x2(Kokkos::create_mirror_view(lhs.x2)),
+      x1(event_mirror_view(lhs.x1)),
+      x2(event_mirror_view(lhs.x2)),
 
-      mu2(Kokkos::create_mirror_view(lhs.mu2)),
-      ps_bias(Kokkos::create_mirror_view(lhs.ps_bias)),
-      alpha_s(Kokkos::create_mirror_view(alpha_s)),
+      mu2(event_mirror_view(lhs.mu2)),
+      ps_bias(event_mirror_view(lhs.ps_bias)),
+      alpha_s(event_mirror_view(alpha_s)),
 
-      y(Kokkos::create_mirror_view(lhs.y)),
-      phi(Kokkos::create_mirror_view(lhs.phi)),
+      y(event_mirror_view(lhs.y)),
+      phi(event_mirror_view(lhs.phi)),
 
-      _c0(Kokkos::create_mirror_view(lhs.c0)),
-      _c1(Kokkos::create_mirror_view(lhs.c1)),
-      _c2(Kokkos::create_mirror_view(lhs.c2)),
-      _c3(Kokkos::create_mirror_view(lhs.c3)),
+      _c0(event_mirror_view(lhs.c0)),
+      _c1(event_mirror_view(lhs.c1)),
+      _c2(event_mirror_view(lhs.c2)),
+      _c3(event_mirror_view(lhs.c3)),
 
-      ptcl(Kokkos::create_mirror_view(lhs.ptcl)),
-      hels(Kokkos::create_mirror_view(lhs.hels)),
-      hel_conf_idx(Kokkos::create_mirror_view(lhs.hel_conf_idx)),
-      active_hel_conf_idx(Kokkos::create_mirror_view(lhs.active_hel_conf_idx)),
-      active_hels(Kokkos::create_mirror_view(lhs.active_hels)),
-      hel_selection_weights(Kokkos::create_mirror_view(lhs.hel_selection_weights)),
+      ptcl(event_mirror_view(lhs.ptcl)),
+      hels(event_mirror_view(lhs.hels)),
+      hel_conf_idx(event_mirror_view(lhs.hel_conf_idx)),
+      active_hel_conf_idx(event_mirror_view(lhs.active_hel_conf_idx)),
+      active_hels(event_mirror_view(lhs.active_hels)),
+      hel_selection_weights(event_mirror_view(lhs.hel_selection_weights)),
 
-      me_real(Kokkos::create_mirror_view(lhs.me_real)),
-      me_imag(Kokkos::create_mirror_view(lhs.me_imag)),
-      me2(Kokkos::create_mirror_view(lhs.me2)),
-      flav_channels(Kokkos::create_mirror_view(lhs.flav_channels)),
-      active_lc_conf_idx(Kokkos::create_mirror_view(lhs.active_lc_conf_idx))
+      me_real(event_mirror_view(lhs.me_real)),
+      me_imag(event_mirror_view(lhs.me_imag)),
+      me2(event_mirror_view(lhs.me2)),
+      flav_channels(event_mirror_view(lhs.flav_channels)),
+      active_lc_conf_idx(event_mirror_view(lhs.active_lc_conf_idx))
       {};
 
   // copy constructor for unlike-memory spaces
@@ -134,59 +135,59 @@ public:
       batch_size(lhs.batch_size),
       n_phase_space_random_numbers(lhs.n_phase_space_random_numbers),
       n_helicity_blocks(lhs.n_helicity_blocks),
-      n_active_helicities(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.n_active_helicities)),
+      n_active_helicities(event_mirror_copy<MemSpace>(lhs.n_active_helicities)),
       n_ptcl(lhs.n_ptcl),
       n_perm(lhs.n_perm),
       n_internal_states(lhs.n_internal_states),
       n_external_states(lhs.n_external_states),
       n_external_helicity_states(lhs.n_external_helicity_states),
       n_me(lhs.n_me),
-      w(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.w)),
-      ps_w(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.ps_w)),
+      w(event_mirror_copy<MemSpace>(lhs.w)),
+      ps_w(event_mirror_copy<MemSpace>(lhs.ps_w)),
       n_overweight("n_overweight"),
-      max_overweight(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.max_overweight)),
-      _r(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs._r)),
+      max_overweight(event_mirror_copy<MemSpace>(lhs.max_overweight)),
+      _r(event_mirror_copy<MemSpace>(lhs._r)),
 
-      e(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.e)),
-      px(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.px)),
-      py(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.py)),
-      pz(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.pz)),
+      e(event_mirror_copy<MemSpace>(lhs.e)),
+      px(event_mirror_copy<MemSpace>(lhs.px)),
+      py(event_mirror_copy<MemSpace>(lhs.py)),
+      pz(event_mirror_copy<MemSpace>(lhs.pz)),
 
-      x1(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.x1)),
-      x2(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.x2)),
+      x1(event_mirror_copy<MemSpace>(lhs.x1)),
+      x2(event_mirror_copy<MemSpace>(lhs.x2)),
 
-      xfx1(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.xfx1)),
-      xfx2(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.xfx2)),
+      xfx1(event_mirror_copy<MemSpace>(lhs.xfx1)),
+      xfx2(event_mirror_copy<MemSpace>(lhs.xfx2)),
 
-      mu2(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.mu2)),
-      ps_bias(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.ps_bias)),
-      alpha_s(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.alpha_s)),
+      mu2(event_mirror_copy<MemSpace>(lhs.mu2)),
+      ps_bias(event_mirror_copy<MemSpace>(lhs.ps_bias)),
+      alpha_s(event_mirror_copy<MemSpace>(lhs.alpha_s)),
 
-      y(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.y)),
-      phi(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.phi)),
+      y(event_mirror_copy<MemSpace>(lhs.y)),
+      phi(event_mirror_copy<MemSpace>(lhs.phi)),
 
-      _c0(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs._c0)),
-      _c1(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs._c1)),
-      _c2(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs._c2)),
-      _c3(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs._c3)),
+      _c0(event_mirror_copy<MemSpace>(lhs._c0)),
+      _c1(event_mirror_copy<MemSpace>(lhs._c1)),
+      _c2(event_mirror_copy<MemSpace>(lhs._c2)),
+      _c3(event_mirror_copy<MemSpace>(lhs._c3)),
 
-      ptcl(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.ptcl)),
-      hels(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.hels)),
-      hel_conf_idx(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.hel_conf_idx)),
-      active_hel_conf_idx(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.active_hel_conf_idx)),
-      active_hels(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.active_hels)),
-      hel_selection_weights(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.hel_selection_weights)),
+      ptcl(event_mirror_copy<MemSpace>(lhs.ptcl)),
+      hels(event_mirror_copy<MemSpace>(lhs.hels)),
+      hel_conf_idx(event_mirror_copy<MemSpace>(lhs.hel_conf_idx)),
+      active_hel_conf_idx(event_mirror_copy<MemSpace>(lhs.active_hel_conf_idx)),
+      active_hels(event_mirror_copy<MemSpace>(lhs.active_hels)),
+      hel_selection_weights(event_mirror_copy<MemSpace>(lhs.hel_selection_weights)),
 
-      me_real(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.me_real)),
-      me_imag(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.me_imag)),
-      me2(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.me2)),
-      flav_channels(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.flav_channels)),
-      active_lc_conf_idx(Kokkos::create_mirror_view_and_copy(MemSpace(),lhs.active_lc_conf_idx)) {};
+      me_real(event_mirror_copy<MemSpace>(lhs.me_real)),
+      me_imag(event_mirror_copy<MemSpace>(lhs.me_imag)),
+      me2(event_mirror_copy<MemSpace>(lhs.me2)),
+      flav_channels(event_mirror_copy<MemSpace>(lhs.flav_channels)),
+      active_lc_conf_idx(event_mirror_copy<MemSpace>(lhs.active_lc_conf_idx)) {};
 
   int batch_size;
   int n_phase_space_random_numbers;
   int n_helicity_blocks;
-  Kokkos::View<int,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> n_active_helicities;
+  Event_view<int, MemSpace> n_active_helicities;
   int n_ptcl;
   int n_perm;
   int n_internal_states;
@@ -197,62 +198,62 @@ public:
   inline int auxiliary_photon_current_idx() const { return n_internal_states - 1; }
 
   // Weights
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> w;
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> ps_w;
-  Kokkos::View<int,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> n_overweight;
-  Kokkos::View<double,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> max_overweight;
+  Event_view<double*, MemSpace> w;
+  Event_view<double*, MemSpace> ps_w;
+  Event_view<int, MemSpace> n_overweight;
+  Event_view<double, MemSpace> max_overweight;
 
   // Random numbers
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> _r;
+  Event_view<double*, MemSpace> _r;
 
   // Momenta
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> e;
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> px;
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> py;
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> pz;
+  Event_view<double**, MemSpace> e;
+  Event_view<double**, MemSpace> px;
+  Event_view<double**, MemSpace> py;
+  Event_view<double**, MemSpace> pz;
 
   // Longitudinal momentum fractions and x_i f(x_i, Q^2) products
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> x1;
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> x2;
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> xfx1;
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> xfx2;
+  Event_view<double*, MemSpace> x1;
+  Event_view<double*, MemSpace> x2;
+  Event_view<double*, MemSpace> xfx1;
+  Event_view<double*, MemSpace> xfx2;
 
   // Scale factors
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> mu2;
+  Event_view<double*, MemSpace> mu2;
 
   // Phase space biasing factors
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> ps_bias;
+  Event_view<double*, MemSpace> ps_bias;
 
   // Dynamic coupling factors
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> alpha_s;
+  Event_view<double*, MemSpace> alpha_s;
   // Rapidities and azimuthal angles of final-state particles
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> y;
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> phi;
+  Event_view<double**, MemSpace> y;
+  Event_view<double**, MemSpace> phi;
 
   // Currents
-  Kokkos::View<C**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> _c0;
-  Kokkos::View<C**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> _c1;
-  Kokkos::View<C**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> _c2;
-  Kokkos::View<C**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> _c3;
+  Event_view<C**, MemSpace> _c0;
+  Event_view<C**, MemSpace> _c1;
+  Event_view<C**, MemSpace> _c2;
+  Event_view<C**, MemSpace> _c3;
 
   // Particle types and helicities
-  Kokkos::View<Ptcl_num*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> ptcl;
-  Kokkos::View<Helicity*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> hels;
-  Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> hel_conf_idx;
-  Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> active_hel_conf_idx;
-  Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> active_hels;
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> hel_selection_weights;
+  Event_view<Ptcl_num*, MemSpace> ptcl;
+  Event_view<Helicity*, MemSpace> hels;
+  Event_view<int*, MemSpace> hel_conf_idx;
+  Event_view<int*, MemSpace> active_hel_conf_idx;
+  Event_view<int*, MemSpace> active_hels;
+  Event_view<double*, MemSpace> hel_selection_weights;
 
   // Matrix elements
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> me_real;
-  Kokkos::View<double**,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> me_imag;
-  Kokkos::View<double*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> me2;
+  Event_view<double**, MemSpace> me_real;
+  Event_view<double**, MemSpace> me_imag;
+  Event_view<double*, MemSpace> me2;
 
   // Flavour channels
-  Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> flav_channels;
+  Event_view<int*, MemSpace> flav_channels;
 
   // Active leading colour configurations
-  Kokkos::View<int*,Kokkos::DefaultExecutionSpace::array_layout,MemSpace> active_lc_conf_idx;
+  Event_view<int*, MemSpace> active_lc_conf_idx;
 
   inline double r(const int& evt, const int& i) const
   {

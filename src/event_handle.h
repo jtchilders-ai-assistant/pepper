@@ -66,6 +66,52 @@ inline void usm_copy_range(H& dst, std::size_t dst_off, const D& src,
   Kokkos::deep_copy(d_sub, s_sub);
 #endif
 }
+
+// Host-side scalar fill for Event_data host views. These views live in
+// Kokkos::HostSpace, so no device dispatch is needed (and none is allowed on
+// the native path, where the host must not enqueue work for a plain fill).
+template <typename V>
+inline void host_fill(V& view, const typename V::value_type& value)
+{
+  std::size_t n {1};
+  for (int i {0}; i < static_cast<int>(V::rank); ++i)
+    n *= view.extent(i);
+  if (n == 0)
+    return;
+  std::fill(view.data(), view.data() + n, value);
+}
+
+// Copy the column slab [j0, j1) of two LayoutLeft-compatible 2-D views.
+// Matches Kokkos::subview(view, Kokkos::ALL, pair(j0, j1)) semantics while
+// using a single contiguous USM memcpy when the slab is densely packed.
+template <typename H, typename D>
+inline void usm_copy_columns(H& dst, const D& src, std::size_t j0,
+                             std::size_t j1)
+{
+#if PEPPER_HAS_NATIVE_SYCL
+  static_assert(std::is_same<typename H::value_type, typename D::value_type>::value,
+                "host/device view value_type mismatch");
+  const std::size_t n0 {src.extent(0)};
+  const std::size_t dst_stride {dst.stride(1)};
+  const std::size_t src_stride {src.stride(1)};
+  auto& queue {pepper::sycl_engine::queue()};
+  if (dst_stride == n0 && src_stride == n0) {
+    queue.memcpy(dst.data() + j0 * n0, src.data() + j0 * n0,
+                 n0 * (j1 - j0) * sizeof(typename D::value_type));
+  }
+  else {
+    for (std::size_t j {j0}; j < j1; ++j)
+      queue.memcpy(dst.data() + j * dst_stride,
+                   src.data() + j * src_stride,
+                   n0 * sizeof(typename D::value_type));
+  }
+  queue.wait();
+#else
+  auto d_sub = Kokkos::subview(dst, Kokkos::ALL, std::make_pair(j0, j1));
+  auto s_sub = Kokkos::subview(src, Kokkos::ALL, std::make_pair(j0, j1));
+  Kokkos::deep_copy(d_sub, s_sub);
+#endif
+}
 } // namespace detail
 
 #define HELICITY_BLOCK_SIZE 32
@@ -125,8 +171,14 @@ public:
 
 
   void set_fixed_alpha_s(double val){
-    Kokkos::deep_copy(h.alpha_s,val);
+    detail::host_fill(h.alpha_s, val);
+#if PEPPER_HAS_NATIVE_SYCL
+    if (device.alpha_s.extent(0) != 0)
+      pepper::sycl_engine::queue().fill(device.alpha_s.data(), val,
+          static_cast<std::size_t>(device.alpha_s.extent(0)));
+#else
     Kokkos::deep_copy(device.alpha_s,val);
+#endif
   }
 
   void debug_w(const int& evt) const;
@@ -205,34 +257,12 @@ public:
   }
   void pull_current_from_device(int c) const
   {
-    auto dc0 = Kokkos::subview(
-        device._c0, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    auto hc0 = Kokkos::subview(
-        h._c0, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    Kokkos::deep_copy(hc0, dc0);
-    auto dc1 = Kokkos::subview(
-        device._c1, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    auto hc1 = Kokkos::subview(
-        h._c1, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    Kokkos::deep_copy(hc1, dc1);
-    auto dc2 = Kokkos::subview(
-        device._c2, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    auto hc2 = Kokkos::subview(
-        h._c2, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    Kokkos::deep_copy(hc2, dc2);
-    auto dc3 = Kokkos::subview(
-        device._c3, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    auto hc3 = Kokkos::subview(
-        h._c3, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    Kokkos::deep_copy(hc3, dc3);
+    const std::size_t j0 {static_cast<std::size_t>(c * h.batch_size)};
+    const std::size_t j1 {static_cast<std::size_t>((c + 1) * h.batch_size)};
+    detail::usm_copy_columns(h._c0, device._c0, j0, j1);
+    detail::usm_copy_columns(h._c1, device._c1, j0, j1);
+    detail::usm_copy_columns(h._c2, device._c2, j0, j1);
+    detail::usm_copy_columns(h._c3, device._c3, j0, j1);
   }
   void pull_currents_from_device() const
   {
@@ -281,34 +311,12 @@ public:
     detail::usm_copy(device.pz, h.pz);
   };
   void push_current_to_device(int c) {
-    auto dc0 = Kokkos::subview(
-        device._c0, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    auto hc0 = Kokkos::subview(
-        h._c0, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    Kokkos::deep_copy(dc0, hc0);
-    auto dc1 = Kokkos::subview(
-        device._c1, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    auto hc1 = Kokkos::subview(
-        h._c1, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    Kokkos::deep_copy(dc1, hc1);
-    auto dc2 = Kokkos::subview(
-        device._c2, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    auto hc2 = Kokkos::subview(
-        h._c2, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    Kokkos::deep_copy(dc2, hc2);
-    auto dc3 = Kokkos::subview(
-        device._c3, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    auto hc3 = Kokkos::subview(
-        h._c3, Kokkos::ALL,
-        std::make_pair(c * h.batch_size, (c + 1) * h.batch_size));
-    Kokkos::deep_copy(dc3, hc3);
+    const std::size_t j0 {static_cast<std::size_t>(c * h.batch_size)};
+    const std::size_t j1 {static_cast<std::size_t>((c + 1) * h.batch_size)};
+    detail::usm_copy_columns(device._c0, h._c0, j0, j1);
+    detail::usm_copy_columns(device._c1, h._c1, j0, j1);
+    detail::usm_copy_columns(device._c2, h._c2, j0, j1);
+    detail::usm_copy_columns(device._c3, h._c3, j0, j1);
   }
   void push_currents_to_device() {
     detail::usm_copy(device._c0, h._c0);
@@ -411,7 +419,7 @@ namespace detail {
 template<typename view_type>
 void resize_and_init_1d(view_type& view,const int& size,const double init){
   Kokkos::resize(view,size);
-  Kokkos::deep_copy(view,init);
+  host_fill(view, static_cast<typename view_type::value_type>(init));
 }
 
 template <typename T>
@@ -472,16 +480,16 @@ void configure_momentum_storage(T& data)
 {
   Kokkos::resize(data.e,
       data.batch_size, (data.n_internal_states + data.n_external_states));
-  Kokkos::deep_copy(data.e,0.0);
+  host_fill(data.e, 0.0);
   Kokkos::resize(data.px,
       data.batch_size, (data.n_internal_states + data.n_external_states));
-  Kokkos::deep_copy(data.px,0.0);
+  host_fill(data.px, 0.0);
   Kokkos::resize(data.py,
       data.batch_size, (data.n_internal_states + data.n_external_states));
-  Kokkos::deep_copy(data.py,0.0);
+  host_fill(data.py, 0.0);
   Kokkos::resize(data.pz,
       data.batch_size, (data.n_internal_states + data.n_external_states));
-  Kokkos::deep_copy(data.pz,0.0);
+  host_fill(data.pz, 0.0);
 }
 
 template <typename T>
@@ -514,9 +522,9 @@ template <typename T> void configure_current_storage(T& data)
 template <typename T> void configure_me_storage(T& data)
 {
   Kokkos::resize(data.me_real,data.batch_size,data.n_me);
-  Kokkos::deep_copy(data.me_real,0.0);
+  host_fill(data.me_real, 0.0);
   Kokkos::resize(data.me_imag,data.batch_size,data.n_me);
-  Kokkos::deep_copy(data.me_imag,0.0);
+  host_fill(data.me_imag, 0.0);
 }
 
 template <typename T>
