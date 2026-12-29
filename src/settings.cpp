@@ -15,7 +15,7 @@
 #include "paths.h"
 #include "system.h"
 #include "utilities.h"
-#include "kokkos.h"
+#include "device_query.h"
 
 #include <filesystem>
 #include <mini/ini.h>
@@ -37,7 +37,7 @@ Settings::Settings()
 
 void Settings::resolve_device_specific_settings()
 {
-  if (Pepper_kokkos::device_id() == -1)
+  if (!pepper_running_on_gpu())
   {
     if (cpu_batch_size != -1)
       batch_size = cpu_batch_size;
