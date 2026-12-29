@@ -570,4 +570,16 @@ public:
   }
 };
 
+// Event_data is a bundle of Kokkos::View handles plus scalars. A kernel
+// argument copy is a shallow handle copy (the same semantics Kokkos uses when
+// it passes functors by value), so it is safe to treat it as device copyable
+// for the purposes of SYCL kernel capture checks.
+#include "sycl_engine/sycl_context.h"
+#if PEPPER_HAS_NATIVE_SYCL
+namespace sycl {
+template <typename MemSpace>
+struct is_device_copyable<Event_data<MemSpace>> : std::true_type {};
+} // namespace sycl
+#endif
+
 #endif
