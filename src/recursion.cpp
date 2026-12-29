@@ -110,17 +110,61 @@ void launch_native_local_bg_multi(
   namespace se = pepper::sycl_engine;
   using event_type = std::decay_t<decltype(evt_dev)>;
   using perm_type = std::decay_t<decltype(perm_dev)>;
-  // Fused-grid occupancy probe: 32 work-items = two SG16 subgroups.
-  // The 2D launch exposes n_groups times more independent work-groups than
-  // the old per-group launch, so retune geometry on top of proposal-233.
-  const int wg {32};
   const std::size_t n {static_cast<std::size_t>(batch_size)};
-  const std::size_t n_padded {(n + wg - 1) / wg * wg};
   const std::size_t n_groups {static_cast<std::size_t>(groups.n_groups)};
-  // One launch for the whole batch: dimension 0 is the event, dimension 1
-  // selects the QCD group. Each work-item executes exactly the same
-  // operation sequence as the former per-group launch, so results stay
-  // bitwise identical while launch count drops by n_groups.
+  // The external state is invariant across all QCD groups of an event.  For
+  // the usual 2..8 groups, let one work-group span the whole group dimension
+  // and stage that state once per event in SLM.  Each of the 16 event lanes
+  // then services every group, so all groups read the same SLM entry.  This
+  // removes (n_groups-1)/n_groups of the external-state global loads and, more
+  // importantly, avoids keeping n_groups private copies live in registers.
+  // The per-work-item operation order is unchanged.
+  if (n_groups > 1 && n_groups <= 8) {
+    constexpr int wg {16};
+    const std::size_t n_padded {(n + wg - 1) / wg * wg};
+    se::queue().submit([&](sycl::handler& cgh) {
+      sycl::local_accessor<Local_external_state<N>, 1> ext_mem(
+          sycl::range<1>(static_cast<std::size_t>(wg)), cgh);
+      cgh.parallel_for(
+          sycl::nd_range<2>(sycl::range<2>(n_padded, n_groups),
+                            sycl::range<2>(wg, n_groups)),
+          [=](sycl::nd_item<2> it) [[sycl::reqd_sub_group_size(16)]] {
+            const int i {static_cast<int>(it.get_global_id(0))};
+            const int lid {static_cast<int>(it.get_local_id(0))};
+            const bool active {i < batch_size && evt_dev.w(i) != 0.0};
+            if (it.get_local_id(1) == 0 && active)
+              load_local_external_state<N>(evt_dev, i,
+                                           should_resolve_helicity,
+                                           smprops_dev, ext_mem[lid]);
+            sycl::group_barrier(it.get_group());
+            if (!active)
+              return;
+            const int g {static_cast<int>(it.get_global_id(1))};
+            const Fused_qcd_group group {groups.groups[g]};
+            if (plan_ops != nullptr) {
+              fused_prepare_perform_update_local_cached_entry<
+                  N, perm_type, event_type, true>(
+                  evt_dev, i, group, perm_dev, perm_size,
+                  should_resolve_helicity, active_neutral_gauge_boson,
+                  cached_summing, smprops_dev, plan_ops, plan_constants,
+                  plan_offsets, plan_n_hel_conf, mom_mask, cur_mask,
+                  ext_mem[lid]);
+            } else {
+              fused_prepare_perform_update_local_cached_entry<
+                  N, perm_type, event_type>(
+                  evt_dev, i, group, perm_dev, perm_size,
+                  should_resolve_helicity, active_neutral_gauge_boson,
+                  cached_summing, smprops_dev, plan_ops, plan_constants,
+                  plan_offsets, plan_n_hel_conf, mom_mask, cur_mask,
+                  ext_mem[lid]);
+            }
+          });
+    });
+    return;
+  }
+  // Fallback for one group or more groups than fit the 1024-work-item limit.
+  constexpr int wg {32};
+  const std::size_t n_padded {(n + wg - 1) / wg * wg};
   se::queue().parallel_for(
       sycl::nd_range<2>(sycl::range<2>(n_padded, n_groups),
                         sycl::range<2>(wg, 1)),
@@ -135,12 +179,14 @@ void launch_native_local_bg_multi(
               N, perm_type, event_type, true>(
               evt_dev, i, group, perm_dev, perm_size, should_resolve_helicity,
               active_neutral_gauge_boson, cached_summing, smprops_dev,
-              plan_ops, plan_constants, plan_offsets, plan_n_hel_conf, mom_mask, cur_mask);
+              plan_ops, plan_constants, plan_offsets, plan_n_hel_conf, mom_mask,
+              cur_mask);
         } else {
           fused_prepare_perform_update_local_kernel<N, perm_type, event_type>(
               evt_dev, i, group, perm_dev, perm_size, should_resolve_helicity,
               active_neutral_gauge_boson, cached_summing, smprops_dev,
-              plan_ops, plan_constants, plan_offsets, plan_n_hel_conf, mom_mask, cur_mask);
+              plan_ops, plan_constants, plan_offsets, plan_n_hel_conf, mom_mask,
+              cur_mask);
         }
       });
 }

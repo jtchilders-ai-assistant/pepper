@@ -1754,6 +1754,41 @@ inline void fused_prepare_perform_update_local_cached_body(
   }
 }
 
+// Entry point for a caller-provided external state.  The external state is
+// invariant across all QCD groups of an event, so a work-group that spans the
+// group dimension can stage it once per event in SLM and share it.
+template <int N, typename Permutations_t, typename event_data, bool DROP_PTCL = false>
+inline void fused_prepare_perform_update_local_cached_entry(
+    const event_data& evt, int i, const Fused_qcd_group& group,
+    const Permutations_t& perm, const int& perm_size,
+    const bool& should_resolve_helicity,
+    const Ptcl_num& active_neutral_gauge_boson,
+    const bool& cached_summing,
+    const sm_properties& smprops,
+    const Plan_op_packed* plan_ops, const Plan_constant* plan_constants,
+    const std::int32_t* plan_offsets,
+    const int plan_n_hel_conf, const std::uint64_t* mom_mask,
+    const std::uint64_t* cur_mask, const Local_external_state<N>& ext)
+{
+  const int block {i / HELICITY_BLOCK_SIZE};
+  const int local_block {plan_clamp_block(block, evt.n_helicity_blocks)};
+  int hel_conf {0};
+  if (plan_ops != nullptr) {
+    const int hel_raw {evt.hel_conf_idx(local_block)};
+    hel_conf = hel_raw < 0
+                   ? 0
+                   : (hel_raw >= plan_n_hel_conf ? plan_n_hel_conf - 1
+                                                 : hel_raw);
+  }
+
+  fused_prepare_perform_update_local_cached_body<N, Permutations_t, event_data,
+                                                 DROP_PTCL>(
+      evt, i, group, perm, perm_size, should_resolve_helicity,
+      active_neutral_gauge_boson, cached_summing, smprops, plan_ops,
+      plan_constants, plan_offsets, plan_n_hel_conf, mom_mask, cur_mask, ext,
+      local_block, hel_conf);
+}
+
 // Single-group entry point: preserve the existing call interface while also
 // removing redundant external loads across the group's QED permutations.
 template <int N, typename Permutations_t, typename event_data, bool DROP_PTCL = false>
@@ -1775,23 +1810,11 @@ inline void fused_prepare_perform_update_local_kernel(
   Local_external_state<N> ext;
   load_local_external_state<N>(evt, i, should_resolve_helicity, smprops, ext);
 
-  const int block {i / HELICITY_BLOCK_SIZE};
-  const int local_block {plan_clamp_block(block, evt.n_helicity_blocks)};
-  int hel_conf {0};
-  if (plan_ops != nullptr) {
-    const int hel_raw {evt.hel_conf_idx(local_block)};
-    hel_conf = hel_raw < 0
-                   ? 0
-                   : (hel_raw >= plan_n_hel_conf ? plan_n_hel_conf - 1
-                                                 : hel_raw);
-  }
-
-  fused_prepare_perform_update_local_cached_body<N, Permutations_t, event_data,
+  fused_prepare_perform_update_local_cached_entry<N, Permutations_t, event_data,
                                                   DROP_PTCL>(
       evt, i, group, perm, perm_size, should_resolve_helicity,
       active_neutral_gauge_boson, cached_summing, smprops, plan_ops,
-      plan_constants, plan_offsets, plan_n_hel_conf, mom_mask, cur_mask, ext,
-      local_block, hel_conf);
+      plan_constants, plan_offsets, plan_n_hel_conf, mom_mask, cur_mask, ext);
 }
 
 #endif
