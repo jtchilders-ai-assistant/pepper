@@ -1397,87 +1397,115 @@ inline void plan_apply_state(const event_data& evt,
 
 template <typename event_data>
 inline void execute_recursion_plan(const event_data& evt,
-                                                   const int i,
-                                                   const int block,
-                                                   const Plan_op* ops,
-                                                   const int n_ops,
-                                                   const sm_properties& smprops)
+                                   const int i,
+                                   const int block,
+                                   const Plan_op_packed* ops,
+                                   const int n_ops,
+                                   const Plan_constant* constants,
+                                   const sm_properties& smprops)
 {
   (void) smprops; // all couplings/masses are baked into the ops at plan build time
   const int base {evt.internal_base(block)};
   for (int t = 0; t < n_ops; ++t) {
-    const Plan_op& o = ops[t];
-    switch (static_cast<Plan_op_code>(o.code)) {
+    const std::uint64_t w {ops[t].word};
+    switch (static_cast<Plan_op_code>(plan_unpack_code(w))) {
     case PLAN_OP_GGG:
-      evaluate_ggg_vertex_kernel(evt, i, o.a, o.b, o.c);
+      evaluate_ggg_vertex_kernel(evt, i, plan_unpack_a(w), plan_unpack_b(w),
+                                 plan_unpack_c(w));
       // plan_apply_state elided: kernel already stores hel=unset, ptcl=GLUON (identical values)
       break;
     case PLAN_OP_GGGG:
-      evaluate_gggg_vertex_kernel(evt, i, o.a, o.b, o.c, o.d);
+      evaluate_gggg_vertex_kernel(evt, i, plan_unpack_a(w), plan_unpack_b(w),
+                                  plan_unpack_c(w), plan_unpack_d(w));
       // plan_apply_state elided: kernel already stores hel=unset, ptcl=GLUON (identical values)
       break;
-    case PLAN_OP_QGQ_MASSLESS:
-      evaluate_massless_fermion_vector_vertex_kernel(evt, i, o.a, o.b, o.c,
-                                          static_cast<Ptcl_num>(o.d),
-                                          C(0.0, o.e));
+    case PLAN_OP_QGQ_MASSLESS: {
+      const Plan_constant k {constants[plan_unpack_constant_index(w)]};
+      evaluate_massless_fermion_vector_vertex_kernel(
+          evt, i, plan_unpack_a(w), plan_unpack_b(w), plan_unpack_c(w),
+          static_cast<Ptcl_num>(plan_unpack_d(w)), C(0.0, k.e));
       // plan_apply_state elided: kernel already stores hel(i1), ptcl=p
       break;
-    case PLAN_OP_QGQ_MASSIVE:
-      evaluate_massive_qgq_vertex_kernel(evt, i, o.a, o.b, o.c,
-                                         static_cast<Ptcl_num>(o.d),
-                                         C(0.0, o.e));
+    }
+    case PLAN_OP_QGQ_MASSIVE: {
+      const Plan_constant k {constants[plan_unpack_constant_index(w)]};
+      evaluate_massive_qgq_vertex_kernel(
+          evt, i, plan_unpack_a(w), plan_unpack_b(w), plan_unpack_c(w),
+          static_cast<Ptcl_num>(plan_unpack_d(w)), C(0.0, k.e));
       // plan_apply_state elided: kernel already stores hel=unset, ptcl=p
       break;
+    }
     case PLAN_OP_FFZ: {
-      // Coupling baked into the op at plan build time (coupling = C(e, f)).
-      evaluate_ffv_vertex_kernel(evt, i, o.a, o.b, o.c, C(o.e, o.f));
+      // Coupling baked into the plan's constant table (coupling = C(e, f)).
+      const Plan_constant k {constants[plan_unpack_constant_index(w)]};
+      evaluate_ffv_vertex_kernel(evt, i, plan_unpack_a(w), plan_unpack_b(w),
+                                 plan_unpack_c(w), C(k.e, k.f));
       // evaluate_ffv_vertex_kernel already stores hel=unset; ptcl stored here.
-      plan_apply_state(evt, base, o.c, PLAN_SKIP, o.h);
+      plan_apply_state(evt, base, plan_unpack_c(w), PLAN_SKIP,
+                       plan_unpack_h(w));
       break;
     }
-    case PLAN_OP_FWF:
+    case PLAN_OP_FWF: {
       // Coupling baked into the op; live only (veto resolved at plan time).
-      evaluate_massless_fermion_vector_vertex_kernel(evt, i, o.a, o.b, o.c,
-                                 static_cast<Ptcl_num>(o.d), C(o.e, o.f));
+      const Plan_constant k {constants[plan_unpack_constant_index(w)]};
+      evaluate_massless_fermion_vector_vertex_kernel(
+          evt, i, plan_unpack_a(w), plan_unpack_b(w), plan_unpack_c(w),
+          static_cast<Ptcl_num>(plan_unpack_d(w)), C(k.e, k.f));
       // plan_apply_state: hel store elided (fvf kernel stores hel=h1);
       // ptcl store kept (su2_partner(p), mirrors reference wrapper).
-      plan_apply_state(evt, base, o.c, PLAN_SKIP, o.h);
+      plan_apply_state(evt, base, plan_unpack_c(w), PLAN_SKIP,
+                       plan_unpack_h(w));
       break;
-    case PLAN_OP_FZF:
+    }
+    case PLAN_OP_FZF: {
       // Coupling baked into the op; hel=h1 and ptcl are stored by the fvf kernel.
-      evaluate_massless_fermion_vector_vertex_kernel(evt, i, o.a, o.b, o.c,
-                                 static_cast<Ptcl_num>(o.d), C(o.e, o.f));
+      const Plan_constant k {constants[plan_unpack_constant_index(w)]};
+      evaluate_massless_fermion_vector_vertex_kernel(
+          evt, i, plan_unpack_a(w), plan_unpack_b(w), plan_unpack_c(w),
+          static_cast<Ptcl_num>(plan_unpack_d(w)), C(k.e, k.f));
       // plan_apply_state elided: kernel stores hel=h1, ptcl=p (as the reference).
       break;
-    case PLAN_OP_FFW:
+    }
+    case PLAN_OP_FFW: {
       // Coupling baked into the op; veto resolved at plan time.
-      evaluate_ffv_vertex_kernel(evt, i, o.a, o.b, o.c, C(o.e, o.f));
+      const Plan_constant k {constants[plan_unpack_constant_index(w)]};
+      evaluate_ffv_vertex_kernel(evt, i, plan_unpack_a(w), plan_unpack_b(w),
+                                 plan_unpack_c(w), C(k.e, k.f));
       // hel store elided (ffv kernel writes hel=unset); ptcl store kept:
       // no device code writes ptcl=±W in the plan path (mirrors reference wrapper behavior).
-      plan_apply_state(evt, base, o.c, PLAN_SKIP, o.h);
+      plan_apply_state(evt, base, plan_unpack_c(w), PLAN_SKIP,
+                       plan_unpack_h(w));
       break;
+    }
     case PLAN_OP_FFV_MASSLESS:
       // The h1==h2 veto is resolved at plan time; call the kernel directly.
-      evaluate_massless_ffv_vertex_kernel(evt, i, o.a, o.b, o.c,
-                                          static_cast<Ptcl_num>(o.d));
+      evaluate_massless_ffv_vertex_kernel(
+          evt, i, plan_unpack_a(w), plan_unpack_b(w), plan_unpack_c(w),
+          static_cast<Ptcl_num>(plan_unpack_d(w)));
       // plan_apply_state elided: kernel already stores hel=unset, ptcl=p3
       break;
     case PLAN_OP_FFV_MASSIVE:
-      evaluate_massive_ffv_vertex_kernel(evt, i, o.a, o.b, o.c,
-                                         static_cast<Ptcl_num>(o.d));
+      evaluate_massive_ffv_vertex_kernel(
+          evt, i, plan_unpack_a(w), plan_unpack_b(w), plan_unpack_c(w),
+          static_cast<Ptcl_num>(plan_unpack_d(w)));
       // plan_apply_state elided: kernel already stores hel=unset, ptcl=p3
       break;
-    case PLAN_OP_PROP:
-      apply_propagator_plan_kernel(evt, i, o.a, static_cast<Ptcl_num>(o.d),
-                                   o.e, o.f);
+    case PLAN_OP_PROP: {
+      const Plan_constant k {constants[plan_unpack_constant_index(w)]};
+      apply_propagator_plan_kernel(evt, i, plan_unpack_a(w),
+                                   static_cast<Ptcl_num>(plan_unpack_d(w)),
+                                   k.e, k.f);
       // plan_apply_state elided: PLAN_SKIP/PLAN_SKIP no-op
       break;
+    }
     case PLAN_OP_AUX_PROP:
-      evaluate_massless_boson_propagator_kernel(evt, i, o.a, o.b);
+      evaluate_massless_boson_propagator_kernel(evt, i, plan_unpack_a(w),
+                                                plan_unpack_b(w));
       // plan_apply_state elided: PLAN_SKIP/PLAN_SKIP no-op
       break;
     case PLAN_OP_SET_STATE:
-      plan_apply_state(evt, base, o.a, o.g, o.h);
+      plan_apply_state(evt, base, plan_unpack_a(w), plan_unpack_g(w),
+                       plan_unpack_h(w));
       break;
     }
   }
@@ -1498,7 +1526,8 @@ inline void fused_prepare_perform_update_kernel(
     const Ptcl_num& active_neutral_gauge_boson,
     const bool& cached_summing,
     const sm_properties& smprops,
-    const Plan_op* plan_ops, const std::int32_t* plan_offsets,
+    const Plan_op_packed* plan_ops, const Plan_constant* plan_constants,
+    const std::int32_t* plan_offsets,
     const int plan_n_hel_conf, const std::uint64_t* mom_mask,
     const std::uint64_t* cur_mask = nullptr)
 {
@@ -1556,7 +1585,8 @@ inline void fused_prepare_perform_update_kernel(
     const int plan_idx {perm_idx * plan_n_hel_conf + hel_conf};
     const std::int32_t begin {plan_offsets[plan_idx]};
     const std::int32_t end {plan_offsets[plan_idx + 1]};
-    execute_recursion_plan(evt, i, local_block, plan_ops + begin, end - begin, smprops);
+    execute_recursion_plan(evt, i, local_block, plan_ops + begin, end - begin,
+                         plan_constants, smprops);
   } else {
     perform_kernel(evt, i, active_neutral_gauge_boson,
                    smprops);
@@ -1591,7 +1621,8 @@ inline void fused_prepare_perform_update_local_cached_body(
     const Ptcl_num& active_neutral_gauge_boson,
     const bool& cached_summing,
     const sm_properties& smprops,
-    const Plan_op* plan_ops, const std::int32_t* plan_offsets,
+    const Plan_op_packed* plan_ops, const Plan_constant* plan_constants,
+    const std::int32_t* plan_offsets,
     const int plan_n_hel_conf, const std::uint64_t* mom_mask,
     const std::uint64_t* cur_mask, const Local_external_state<N>& ext,
     const int local_block, const int hel_conf)
@@ -1665,7 +1696,7 @@ inline void fused_prepare_perform_update_local_cached_body(
       const std::int32_t begin {plan_offsets[plan_idx]};
       const std::int32_t end {plan_offsets[plan_idx + 1]};
       execute_recursion_plan(loc, loc.i, local_block, plan_ops + begin,
-                             end - begin, smprops);
+                             end - begin, plan_constants, smprops);
     }
     else {
       perform_kernel(loc, loc.i, active_neutral_gauge_boson, smprops);
@@ -1701,7 +1732,8 @@ inline void fused_prepare_perform_update_local_kernel(
     const Ptcl_num& active_neutral_gauge_boson,
     const bool& cached_summing,
     const sm_properties& smprops,
-    const Plan_op* plan_ops, const std::int32_t* plan_offsets,
+    const Plan_op_packed* plan_ops, const Plan_constant* plan_constants,
+    const std::int32_t* plan_offsets,
     const int plan_n_hel_conf, const std::uint64_t* mom_mask,
     const std::uint64_t* cur_mask = nullptr)
 {
@@ -1726,8 +1758,8 @@ inline void fused_prepare_perform_update_local_kernel(
                                                   DROP_PTCL>(
       evt, i, group, perm, perm_size, should_resolve_helicity,
       active_neutral_gauge_boson, cached_summing, smprops, plan_ops,
-      plan_offsets, plan_n_hel_conf, mom_mask, cur_mask, ext, local_block,
-      hel_conf);
+      plan_constants, plan_offsets, plan_n_hel_conf, mom_mask, cur_mask, ext,
+      local_block, hel_conf);
 }
 
 #endif

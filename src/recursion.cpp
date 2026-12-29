@@ -57,7 +57,8 @@ void launch_native_local_bg(
     const Perm_dev& perm_dev, int perm_size,
     bool should_resolve_helicity, Ptcl_num active_neutral_gauge_boson,
     bool cached_summing, const sm_properties& smprops_dev,
-    const Plan_op* plan_ops, const std::int32_t* plan_offsets,
+    const Plan_op_packed* plan_ops, const Plan_constant* plan_constants,
+    const std::int32_t* plan_offsets,
     int plan_n_hel_conf, const std::uint64_t* mom_mask,
     const std::uint64_t* cur_mask)
 {
@@ -83,12 +84,12 @@ void launch_native_local_bg(
               evt_dev, i, group, perm_dev, perm_size,
               should_resolve_helicity, active_neutral_gauge_boson,
               cached_summing, smprops_dev, plan_ops,
-              plan_offsets, plan_n_hel_conf, mom_mask, cur_mask);
+              plan_constants, plan_offsets, plan_n_hel_conf, mom_mask, cur_mask);
         } else {
           fused_prepare_perform_update_local_kernel<N, perm_type, event_type>(
               evt_dev, i, group, perm_dev, perm_size,
               should_resolve_helicity, active_neutral_gauge_boson,
-              cached_summing, smprops_dev, plan_ops, plan_offsets,
+              cached_summing, smprops_dev, plan_ops, plan_constants, plan_offsets,
               plan_n_hel_conf, mom_mask, cur_mask);
         }
       });
@@ -101,9 +102,10 @@ void launch_native_local_bg_multi(
     const Fused_qcd_group_set& groups, const Perm_dev& perm_dev,
     int perm_size, bool should_resolve_helicity,
     Ptcl_num active_neutral_gauge_boson, bool cached_summing,
-    const sm_properties& smprops_dev, const Plan_op* plan_ops,
-    const std::int32_t* plan_offsets, int plan_n_hel_conf,
-    const std::uint64_t* mom_mask, const std::uint64_t* cur_mask)
+    const sm_properties& smprops_dev, const Plan_op_packed* plan_ops,
+    const Plan_constant* plan_constants, const std::int32_t* plan_offsets,
+    int plan_n_hel_conf, const std::uint64_t* mom_mask,
+    const std::uint64_t* cur_mask)
 {
   namespace se = pepper::sycl_engine;
   using event_type = std::decay_t<decltype(evt_dev)>;
@@ -133,12 +135,12 @@ void launch_native_local_bg_multi(
               N, perm_type, event_type, true>(
               evt_dev, i, group, perm_dev, perm_size, should_resolve_helicity,
               active_neutral_gauge_boson, cached_summing, smprops_dev,
-              plan_ops, plan_offsets, plan_n_hel_conf, mom_mask, cur_mask);
+              plan_ops, plan_constants, plan_offsets, plan_n_hel_conf, mom_mask, cur_mask);
         } else {
           fused_prepare_perform_update_local_kernel<N, perm_type, event_type>(
               evt_dev, i, group, perm_dev, perm_size, should_resolve_helicity,
               active_neutral_gauge_boson, cached_summing, smprops_dev,
-              plan_ops, plan_offsets, plan_n_hel_conf, mom_mask, cur_mask);
+              plan_ops, plan_constants, plan_offsets, plan_n_hel_conf, mom_mask, cur_mask);
         }
       });
 }
@@ -221,7 +223,8 @@ void BG_recursion::reset_internal_currents(Event_handle& evt)
 namespace {
 
 struct Bg_plan_ptrs {
-  const Plan_op* ops {nullptr};
+  const Plan_op_packed* ops {nullptr};
+  const Plan_constant* constants {nullptr};
   const std::int32_t* offsets {nullptr};
   const std::uint64_t* mom_mask {nullptr};
   const std::uint64_t* cur_mask {nullptr};
@@ -248,6 +251,7 @@ Bg_plan_ptrs bg_plan_ptrs_for(Event_handle& evt, const Permutations& perm,
       /*min_column*/0);
   if (store != nullptr) {
     ptrs.ops = store->ops;
+    ptrs.constants = store->constants;
     ptrs.offsets = store->offsets;
     ptrs.n_hel_conf = store->n_hel_conf;
     ptrs.mom_mask = store->mom_mask;
@@ -319,35 +323,35 @@ void BG_recursion::fused_prepare_perform_update(
         launch_native_local_bg<4>(
             evt_dev, batch_size, group, perm_dev, perm_size,
             should_resolve_helicity, _active_neutral_gauge_boson,
-            cached_summing, smprops_dev, plan.ops, plan.offsets,
+            cached_summing, smprops_dev, plan.ops, plan.constants, plan.offsets,
             plan.n_hel_conf, plan.mom_mask, plan.cur_mask);
         break;
       case 5:
         launch_native_local_bg<5>(
             evt_dev, batch_size, group, perm_dev, perm_size,
             should_resolve_helicity, _active_neutral_gauge_boson,
-            cached_summing, smprops_dev, plan.ops, plan.offsets,
+            cached_summing, smprops_dev, plan.ops, plan.constants, plan.offsets,
             plan.n_hel_conf, plan.mom_mask, plan.cur_mask);
         break;
       case 6:
         launch_native_local_bg<6>(
             evt_dev, batch_size, group, perm_dev, perm_size,
             should_resolve_helicity, _active_neutral_gauge_boson,
-            cached_summing, smprops_dev, plan.ops, plan.offsets,
+            cached_summing, smprops_dev, plan.ops, plan.constants, plan.offsets,
             plan.n_hel_conf, plan.mom_mask, plan.cur_mask);
         break;
       case 7:
         launch_native_local_bg<7>(
             evt_dev, batch_size, group, perm_dev, perm_size,
             should_resolve_helicity, _active_neutral_gauge_boson,
-            cached_summing, smprops_dev, plan.ops, plan.offsets,
+            cached_summing, smprops_dev, plan.ops, plan.constants, plan.offsets,
             plan.n_hel_conf, plan.mom_mask, plan.cur_mask);
         break;
       case 8:
         launch_native_local_bg<8>(
             evt_dev, batch_size, group, perm_dev, perm_size,
             should_resolve_helicity, _active_neutral_gauge_boson,
-            cached_summing, smprops_dev, plan.ops, plan.offsets,
+            cached_summing, smprops_dev, plan.ops, plan.constants, plan.offsets,
             plan.n_hel_conf, plan.mom_mask, plan.cur_mask);
         break;
       default:
@@ -376,14 +380,14 @@ void BG_recursion::fused_prepare_perform_update(
                   evt_dev, i, group, perm_dev, perm_size,
                   should_resolve_helicity, _active_neutral_gauge_boson,
                   cached_summing, smprops_dev,
-                  plan.ops, plan.offsets, plan.n_hel_conf, plan.mom_mask,
+                  plan.ops, plan.constants, plan.offsets, plan.n_hel_conf, plan.mom_mask,
                   plan.cur_mask);
             } else {
               fused_prepare_perform_update_local_kernel<7>(
                   evt_dev, i, group, perm_dev, perm_size,
                   should_resolve_helicity, _active_neutral_gauge_boson,
                   cached_summing, smprops_dev,
-                  plan.ops, plan.offsets, plan.n_hel_conf, plan.mom_mask,
+                  plan.ops, plan.constants, plan.offsets, plan.n_hel_conf, plan.mom_mask,
                   plan.cur_mask);
             }
           } else {
@@ -391,7 +395,7 @@ void BG_recursion::fused_prepare_perform_update(
                 evt_dev, i, group, perm_dev, perm_size,
                 should_resolve_helicity, _active_neutral_gauge_boson,
                 cached_summing, smprops_dev,
-                plan.ops, plan.offsets, plan.n_hel_conf, plan.mom_mask,
+                plan.ops, plan.constants, plan.offsets, plan.n_hel_conf, plan.mom_mask,
                 plan.cur_mask);
           }
         });
@@ -408,20 +412,20 @@ void BG_recursion::fused_prepare_perform_update(
             fused_prepare_perform_update_local_kernel<7, std::decay_t<decltype(_perm)>, std::decay_t<decltype(_evt)>, true>(
                 _evt, i, group, _perm, perm_size, should_resolve_helicity,
                 _active_neutral_gauge_boson, cached_summing, smprops,
-                plan.ops, plan.offsets, plan.n_hel_conf, plan.mom_mask,
+                plan.ops, plan.constants, plan.offsets, plan.n_hel_conf, plan.mom_mask,
                 plan.cur_mask);
           } else {
             fused_prepare_perform_update_local_kernel<7>(
                 _evt, i, group, _perm, perm_size, should_resolve_helicity,
                 _active_neutral_gauge_boson, cached_summing, smprops,
-                plan.ops, plan.offsets, plan.n_hel_conf, plan.mom_mask,
+                plan.ops, plan.constants, plan.offsets, plan.n_hel_conf, plan.mom_mask,
                 plan.cur_mask);
           }
         } else {
           fused_prepare_perform_update_kernel(
               _evt, i, group, _perm, perm_size, should_resolve_helicity,
               _active_neutral_gauge_boson, cached_summing, smprops,
-              plan.ops, plan.offsets, plan.n_hel_conf, plan.mom_mask,
+              plan.ops, plan.constants, plan.offsets, plan.n_hel_conf, plan.mom_mask,
               plan.cur_mask);
         }
       });
@@ -459,7 +463,8 @@ void BG_recursion::fused_prepare_perform_update_multi(
                                         perm_size, should_resolve_helicity,
                                         _active_neutral_gauge_boson,
                                         cached_summing, smprops_dev, plan.ops,
-                                        plan.offsets, plan.n_hel_conf,
+                                        plan.constants, plan.offsets,
+                                        plan.n_hel_conf,
                                         plan.mom_mask, plan.cur_mask);
         break;
       case 5:
@@ -467,7 +472,8 @@ void BG_recursion::fused_prepare_perform_update_multi(
                                         perm_size, should_resolve_helicity,
                                         _active_neutral_gauge_boson,
                                         cached_summing, smprops_dev, plan.ops,
-                                        plan.offsets, plan.n_hel_conf,
+                                        plan.constants, plan.offsets,
+                                        plan.n_hel_conf,
                                         plan.mom_mask, plan.cur_mask);
         break;
       case 6:
@@ -475,7 +481,8 @@ void BG_recursion::fused_prepare_perform_update_multi(
                                         perm_size, should_resolve_helicity,
                                         _active_neutral_gauge_boson,
                                         cached_summing, smprops_dev, plan.ops,
-                                        plan.offsets, plan.n_hel_conf,
+                                        plan.constants, plan.offsets,
+                                        plan.n_hel_conf,
                                         plan.mom_mask, plan.cur_mask);
         break;
       case 7:
@@ -483,7 +490,8 @@ void BG_recursion::fused_prepare_perform_update_multi(
                                         perm_size, should_resolve_helicity,
                                         _active_neutral_gauge_boson,
                                         cached_summing, smprops_dev, plan.ops,
-                                        plan.offsets, plan.n_hel_conf,
+                                        plan.constants, plan.offsets,
+                                        plan.n_hel_conf,
                                         plan.mom_mask, plan.cur_mask);
         break;
       case 8:
@@ -491,7 +499,8 @@ void BG_recursion::fused_prepare_perform_update_multi(
                                         perm_size, should_resolve_helicity,
                                         _active_neutral_gauge_boson,
                                         cached_summing, smprops_dev, plan.ops,
-                                        plan.offsets, plan.n_hel_conf,
+                                        plan.constants, plan.offsets,
+                                        plan.n_hel_conf,
                                         plan.mom_mask, plan.cur_mask);
         break;
       default:

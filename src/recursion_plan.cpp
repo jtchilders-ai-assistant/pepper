@@ -52,6 +52,74 @@ struct Emit {
   }
 };
 
+bool plan_op_uses_constants(std::int32_t code)
+{
+  switch (static_cast<Plan_op_code>(code)) {
+    case PLAN_OP_QGQ_MASSLESS:
+    case PLAN_OP_QGQ_MASSIVE:
+    case PLAN_OP_FFZ:
+    case PLAN_OP_FWF:
+    case PLAN_OP_FZF:
+    case PLAN_OP_FFW:
+    case PLAN_OP_PROP:
+      return true;
+    default:
+      return false;
+  }
+}
+
+std::uint64_t plan_double_bits(double x)
+{
+  std::uint64_t u;
+  std::memcpy(&u, &x, sizeof(u));
+  return u;
+}
+
+// Pack the static operands into the 8-byte device representation. Returns
+// false for an out-of-range operand; the caller then leaves ops == nullptr so
+// the reference kernel is used, preserving correctness for any future process
+// whose state space outgrows the compact encoding.
+bool pack_plan_op(const Plan_op& o, std::uint32_t constant_index,
+                  Plan_op_packed& packed)
+{
+  if (o.code < 0 || o.code > 15)
+    return false;
+  if (o.a < 0 || o.a > 127 || o.b < 0 || o.b > 127 || o.c < 0 || o.c > 127)
+    return false;
+  if (o.d < -128 || o.d > 127)
+    return false;
+  if (constant_index >= (std::uint32_t{1} << 21))
+    return false;
+
+  std::uint32_t g;
+  if (o.g == PLAN_SKIP)
+    g = 3;
+  else if (o.g >= -1 && o.g <= 1)
+    g = static_cast<std::uint32_t>(o.g + 1);
+  else
+    return false;
+
+  std::uint32_t h;
+  if (o.h == PLAN_SKIP)
+    h = 0x80;
+  else if (o.h > -128 && o.h <= 127)
+    h = static_cast<std::uint32_t>(static_cast<std::uint8_t>(
+        static_cast<std::int8_t>(o.h)));
+  else
+    return false;
+
+  packed.word = (static_cast<std::uint64_t>(o.code) & 0xFull) |
+                (static_cast<std::uint64_t>(o.a) << 4) |
+                (static_cast<std::uint64_t>(o.b) << 11) |
+                (static_cast<std::uint64_t>(o.c) << 18) |
+                (static_cast<std::uint64_t>(static_cast<std::uint8_t>(
+                     static_cast<std::int8_t>(o.d))) << 25) |
+                (static_cast<std::uint64_t>(g) << 33) |
+                (static_cast<std::uint64_t>(h) << 35) |
+                (static_cast<std::uint64_t>(constant_index) << 43);
+  return true;
+}
+
 // Exact copies of the index helpers from recursion.h (kept verbatim).
 inline int index_of(int k, int l, int n)
 {
@@ -478,6 +546,7 @@ struct Plan_builder {
 
 Recursion_plan_store::~Recursion_plan_store() {
   if (ops) sycl::free(ops, pepper::sycl_engine::queue());
+  if (constants) sycl::free(constants, pepper::sycl_engine::queue());
   if (offsets) sycl::free(offsets, pepper::sycl_engine::queue());
   if (mom_mask) sycl::free(mom_mask, pepper::sycl_engine::queue());
   if (cur_mask) sycl::free(cur_mask, pepper::sycl_engine::queue());
@@ -654,6 +723,40 @@ recursion_plan_build(const std::vector<Ptcl_num>& ext_ptcl,
     masks[p] = mask;
     cur_masks[p] = cmask;
   }
+  // Build the compact device op stream and its exact (bit-preserving)
+  // constant pool. If any operand is not representable, leave ops == nullptr
+  // so the caller falls back to the reference recursion.
+  std::vector<Plan_op_packed> packed_ops;
+  std::vector<Plan_constant> constants;
+  bool pack_ok {n_internal <= 128 && flat.size() < (std::size_t{1} << 21)};
+  if (pack_ok) {
+    packed_ops.reserve(flat.size());
+    constants.push_back(Plan_constant{0.0, 0.0});
+    std::map<std::pair<std::uint64_t, std::uint64_t>, std::uint32_t> constant_ids;
+    constant_ids.emplace(
+        std::make_pair(plan_double_bits(0.0), plan_double_bits(0.0)), 0);
+    for (const Plan_op& o : flat) {
+      std::uint32_t constant_index {0};
+      if (plan_op_uses_constants(o.code)) {
+        const auto key = std::make_pair(plan_double_bits(o.e), plan_double_bits(o.f));
+        auto it = constant_ids.find(key);
+        if (it == constant_ids.end()) {
+          constant_index = static_cast<std::uint32_t>(constants.size());
+          constant_ids.emplace(key, constant_index);
+          constants.push_back(Plan_constant{o.e, o.f});
+        } else {
+          constant_index = it->second;
+        }
+      }
+      Plan_op_packed packed;
+      if (!pack_plan_op(o, constant_index, packed)) {
+        pack_ok = false;
+        break;
+      }
+      packed_ops.push_back(packed);
+    }
+  }
+
   {
     auto& q = pepper::sycl_engine::queue();
     if (!masks.empty()) {
@@ -666,10 +769,16 @@ recursion_plan_build(const std::vector<Ptcl_num>& ext_ptcl,
       store->n_cur_mask = cur_masks.size();
       q.memcpy(store->cur_mask, cur_masks.data(), cur_masks.size() * sizeof(std::uint64_t)).wait();
     }
-    if (!flat.empty()) {
-      store->ops = sycl::malloc_device<Plan_op>(flat.size(), q);
-      store->n_ops = flat.size();
-      q.memcpy(store->ops, flat.data(), flat.size() * sizeof(Plan_op)).wait();
+    if (pack_ok && !packed_ops.empty()) {
+      store->ops = sycl::malloc_device<Plan_op_packed>(packed_ops.size(), q);
+      store->n_ops = packed_ops.size();
+      q.memcpy(store->ops, packed_ops.data(),
+               packed_ops.size() * sizeof(Plan_op_packed)).wait();
+      store->constants =
+          sycl::malloc_device<Plan_constant>(constants.size(), q);
+      store->n_constants = constants.size();
+      q.memcpy(store->constants, constants.data(),
+               constants.size() * sizeof(Plan_constant)).wait();
     }
     if (!offsets.empty()) {
       store->offsets = sycl::malloc_device<std::int32_t>(offsets.size(), q);

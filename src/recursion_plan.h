@@ -74,6 +74,52 @@ struct Plan_op {
   std::int32_t g, h;
 };
 
+// Device-side compact form of Plan_op.  The plan is static per flavour
+// channel and is re-read by every event of every batch, so shrinking the op
+// stream is a direct L1/L2 bandwidth optimisation.  Operand slots (<= 46 for
+// n_ptcl <= 10), particle ids and the small helicity/side-effect alphabet fit
+// in bytes; the two doubles are deduplicated into a per-plan constant table.
+//
+// Bit layout of Plan_op_packed::word:
+//   [ 0.. 3] code (4 bits)
+//   [ 4..10] a (7 bits)        [11..17] b (7 bits)   [18..24] c (7 bits)
+//   [25..32] d (int8)          [33..34] g (2-bit encoded)
+//   [35..42] h (int8, -128 == PLAN_SKIP)
+//   [43..63] constant-table index (21 bits)
+struct Plan_op_packed {
+  std::uint64_t word;
+};
+static_assert(sizeof(Plan_op_packed) == 8, "compact plan op must be 8 bytes");
+
+struct Plan_constant {
+  double e, f;
+};
+
+inline int plan_unpack_code(std::uint64_t w) { return static_cast<int>(w & 0xFull); }
+inline int plan_unpack_a(std::uint64_t w) { return static_cast<int>((w >> 4) & 0x7Full); }
+inline int plan_unpack_b(std::uint64_t w) { return static_cast<int>((w >> 11) & 0x7Full); }
+inline int plan_unpack_c(std::uint64_t w) { return static_cast<int>((w >> 18) & 0x7Full); }
+inline int plan_unpack_d(std::uint64_t w)
+{
+  return static_cast<int>(static_cast<std::int8_t>((w >> 25) & 0xFFull));
+}
+inline int plan_unpack_g(std::uint64_t w)
+{
+  const std::uint32_t v {static_cast<std::uint32_t>((w >> 33) & 0x3ull)};
+  return v == 3 ? std::numeric_limits<std::int32_t>::min()
+                : static_cast<int>(v) - 1;
+}
+inline int plan_unpack_h(std::uint64_t w)
+{
+  const std::uint32_t v {static_cast<std::uint32_t>((w >> 35) & 0xFFull)};
+  return v == 0x80 ? std::numeric_limits<std::int32_t>::min()
+                   : static_cast<int>(static_cast<std::int8_t>(v));
+}
+inline std::uint32_t plan_unpack_constant_index(std::uint64_t w)
+{
+  return static_cast<std::uint32_t>(w >> 43);
+}
+
 inline constexpr std::int32_t PLAN_SKIP = std::numeric_limits<std::int32_t>::min();
 
 enum Plan_op_code : std::int32_t {
@@ -93,8 +139,10 @@ enum Plan_op_code : std::int32_t {
 };
 
 struct Recursion_plan_store {
-  Plan_op* ops {nullptr};
+  Plan_op_packed* ops {nullptr};
   std::size_t n_ops {0};
+  Plan_constant* constants {nullptr};
+  std::size_t n_constants {0};
   std::int32_t* offsets {nullptr};
   std::size_t n_offsets {0};
   std::uint64_t* mom_mask {nullptr};
