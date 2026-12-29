@@ -17,9 +17,6 @@
 #include "compiler_warning_macros.h"
 
 #include "sycl_engine/sycl_context.h"
-#if !PEPPER_HAS_NATIVE_SYCL
-#include <Kokkos_Core.hpp>
-#endif
 
 #define GLUE(a, b) a##b
 #define PREPEND_D(KERNEL) GLUE(d_, KERNEL)
@@ -29,7 +26,6 @@
 PEPPER_CLANG_SUPPRESS_WARNING_WITH_PUSH("-Wgnu-zero-variadic-macro-arguments")
 PEPPER_GCC_SUPPRESS_WARNING_WITH_PUSH("-Wpedantic")
 PEPPER_MSVC_SUPPRESS_WARNING_WITH_PUSH(4206)
-#if PEPPER_HAS_NATIVE_SYCL
 #define RUN_KERNEL(KERNEL, EVT, ...)                                           \
   {                                                                            \
     const int batch_size {EVT.h.batch_size};                                   \
@@ -53,29 +49,6 @@ PEPPER_MSVC_SUPPRESS_WARNING_WITH_PUSH(4206)
           KERNEL(_evt, block, ##__VA_ARGS__);                                  \
         });                                                                    \
   }
-#else
-#define RUN_KERNEL(KERNEL, EVT, ...)                                           \
-  {                                                                            \
-    const int batch_size {EVT.h.batch_size};                                   \
-    const auto& _evt = EVT.device;                                             \
-    Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy(0, batch_size);  \
-    Kokkos::parallel_for(                                                      \
-        STR(KERNEL), policy,                                                   \
-        [=](const int& i) { KERNEL(_evt, i, ##__VA_ARGS__); });      \
-  }
-
-#define RUN_HELICITY_BLOCK_KERNEL(KERNEL, EVT, ...)                            \
-  {                                                                            \
-    const int n_helicity_blocks {EVT.h.n_helicity_blocks};                     \
-    const auto& _evt = EVT.device;                                             \
-    Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy(                 \
-        0, n_helicity_blocks);                                                 \
-    Kokkos::parallel_for(                                                      \
-        STR(KERNEL), policy, [=](const int& block) {                 \
-          KERNEL(_evt, block, ##__VA_ARGS__);                                  \
-        });                                                                    \
-  }
-#endif
 
 #define DEFINE_CUDA_KERNEL_NARGS_0(KERNEL)
 #define DEFINE_CUDA_KERNEL_NARGS_1(KERNEL, ARG1_T, ARG1)
