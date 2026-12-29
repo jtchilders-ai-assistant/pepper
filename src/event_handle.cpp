@@ -242,223 +242,114 @@ void Event_handle::xs_sum_xs2_sum_n_nonzero(double& sum, double& sum2,
                                              int& n_nonzero) const
 {
   const auto& devdata = device;
-#if PEPPER_HAS_NATIVE_SYCL
   pepper::sycl_engine::fused_weight_sums(
       devdata.w.data(), static_cast<std::size_t>(devdata.w.extent(0)),
       sum, sum2, n_nonzero);
-  return;
-#else
-  // Single kernel + single device->host copy for the three reductions.
-  // Atomic accumulation order is non-deterministic but the tolerance gate
-  // (1e-12 relative) is far above double roundoff for ~1024-event batches.
-  Kokkos::View<double[3]> d("xs_sums_fused");
-  Kokkos::deep_copy(d, 0.0);
-  const int n = static_cast<int>(devdata.w.extent(0));
-  Kokkos::parallel_for(
-      "xs_sums_fused", Kokkos::RangePolicy<>(0, n),
-      [=](const int i) {
-        const double w = devdata.w(i);
-        if (w != 0.0) {
-          Kokkos::atomic_add(&d(0), w);
-          Kokkos::atomic_add(&d(1), w * w);
-          Kokkos::atomic_add(&d(2), 1.0);
-        }
-      });
-  Kokkos::View<double[3], Kokkos::HostSpace> h("xs_sums_fused_host");
-  Kokkos::deep_copy(h, d);
-  sum = h(0);
-  sum2 = h(1);
-  n_nonzero = static_cast<int>(h(2));
-#endif
 }
 
 double Event_handle::xs_sum() const
 {
+  // Reuse the fused native reduction; only the linear sum is needed here.
   double sum {0.0};
-  const auto& devdata = device;
-  Kokkos::parallel_reduce(
-      __func__, devdata.w.extent(0),
-      [=](const int& i, double& local_sum) {
-        local_sum += devdata.w(i);
-      },
-      sum);
+  double sum2 {0.0};
+  int n_nonzero {0};
+  pepper::sycl_engine::fused_weight_sums(
+      device.w.data(), static_cast<std::size_t>(device.w.extent(0)),
+      sum, sum2, n_nonzero);
   return sum;
 }
 
 double Event_handle::xs2_sum() const
 {
+  // Reuse the fused native reduction; only the squared sum is needed here.
   double sum {0.0};
-  const auto& devdata = device;
-  Kokkos::parallel_reduce(
-      __func__, devdata.w.extent(0),
-      [=](const int& i, double& local_sum) {
-        local_sum += devdata.w(i) * devdata.w(i);
-      },
-      sum);
-  return sum;
+  double sum2 {0.0};
+  int n_nonzero {0};
+  pepper::sycl_engine::fused_weight_sums(
+      device.w.data(), static_cast<std::size_t>(device.w.extent(0)),
+      sum, sum2, n_nonzero);
+  return sum2;
 }
 
 int Event_handle::n_nonzero() const
 {
   const auto& devdata = device;
-#if PEPPER_HAS_NATIVE_SYCL
   return pepper::sycl_engine::count_nonzero(
       devdata.w.data(), static_cast<std::size_t>(devdata.w.extent(0)));
-#else
-  int num_nonzero = 0;
-  Kokkos::parallel_reduce(__func__,devdata.w.extent(0), [=](const int& evt_idx, int& sum) {
-    if(devdata.w(evt_idx) != 0) sum++;
-  },num_nonzero);
-  return num_nonzero;
-#endif
 }
 
 int Event_handle::n_nan() const
 {
   const auto& devdata = device;
-#if PEPPER_HAS_NATIVE_SYCL
   return pepper::sycl_engine::count_nan(
       devdata.w.data(), devdata.me2.data(),
       static_cast<std::size_t>(devdata.w.extent(0)));
-#else
-  int num_nan = 0;
-  Kokkos::parallel_reduce(__func__,devdata.w.extent(0), [=](const int& evt_idx, int& sum) {
-    if(std::isnan(devdata.w(evt_idx)*devdata.me2(evt_idx))) sum++;
-  },num_nan);
-  return num_nan;
-#endif
 }
 
 int Event_handle::n_negative() const
 {
   const auto& devdata = device;
-#if PEPPER_HAS_NATIVE_SYCL
   return pepper::sycl_engine::count_negative(
       devdata.w.data(), devdata.me2.data(),
       static_cast<std::size_t>(devdata.w.extent(0)));
-#else
-  int num_negative = 0;
-  Kokkos::parallel_reduce(__func__,devdata.w.extent(0), [=](const int& evt_idx, int& sum) {
-    if(devdata.w(evt_idx)*devdata.me2(evt_idx) < 0) sum++;
-  },num_negative);
-  return num_negative;
-#endif
 }
 
 void Event_handle::reset_weights()
 {
   const auto& devdata = device;
-#if PEPPER_HAS_NATIVE_SYCL
   pepper::sycl_engine::reset_weights(
       devdata.w.data(), static_cast<std::size_t>(devdata.w.extent(0)));
-  return;
-#else
-  Kokkos::parallel_for(__func__,device.w.extent(0),[=](const int& evt_idx){
-    devdata.w(evt_idx) = 1.0;
-  });
-#endif
 }
 
 void Event_handle::apply_weight_prefactor(double fac)
 {
   const auto& devdata = device;
-#if PEPPER_HAS_NATIVE_SYCL
   pepper::sycl_engine::apply_weight_prefactor(
       devdata.w.data(), static_cast<std::size_t>(devdata.w.extent(0)), fac);
-  return;
-#else
-  Kokkos::parallel_for(__func__,device.w.extent(0),[=](const int& evt_idx){
-    devdata.w(evt_idx) *= fac;
-  });
-#endif
 }
 
 void Event_handle::reset_phase_space_weights()
 {
   const auto& devdata = device;
-#if PEPPER_HAS_NATIVE_SYCL
   pepper::sycl_engine::reset_phase_space_weights(
       devdata.ps_w.data(), static_cast<std::size_t>(devdata.ps_w.extent(0)));
-  return;
-#else
-  Kokkos::parallel_for(
-      __func__, device.ps_w.extent(0),
-      [=](const int& evt_idx) { devdata.ps_w(evt_idx) = 1.0; });
-#endif
 }
 
 void Event_handle::reset_weights_and_phase_space_weights()
 {
-#if PEPPER_HAS_NATIVE_SYCL
   pepper::sycl_engine::reset_weights_and_phase_space(
       device.w.data(), device.ps_w.data(),
       static_cast<std::size_t>(device.w.extent(0)));
-#else
-  reset_weights();
-  reset_phase_space_weights();
-#endif
 }
 
 void Event_handle::multiply_weights_by_phase_space_weights()
 {
   const auto& devdata = device;
-#if PEPPER_HAS_NATIVE_SYCL
   pepper::sycl_engine::multiply_weights_by_phase_space_weights(
       devdata.w.data(), devdata.ps_w.data(),
       static_cast<std::size_t>(devdata.w.extent(0)));
-  return;
-#else
-  Kokkos::parallel_for(
-      __func__, device.w.extent(0), [=](const int& evt_idx) {
-        devdata.w(evt_idx) *= devdata.ps_w(evt_idx);
-      });
-#endif
 }
 
 void Event_handle::apply_me2_prefactor(double fac)
 {
   const auto& devdata = device;
-#if PEPPER_HAS_NATIVE_SYCL
   pepper::sycl_engine::apply_me2_prefactor(
       devdata.me2.data(), static_cast<std::size_t>(devdata.me2.extent(0)), fac);
-  return;
-#else
-  Kokkos::parallel_for(
-      __func__, device.me2.extent(0),
-      [=](const int& evt_idx) { devdata.me2(evt_idx) *= fac; });
-#endif
 }
 
 void Event_handle::multiply_weights_by_me2()
 {
   const auto& devdata = device;
-#if PEPPER_HAS_NATIVE_SYCL
   pepper::sycl_engine::multiply_weights_by_me2(
       devdata.w.data(), devdata.me2.data(),
       static_cast<std::size_t>(devdata.w.extent(0)));
-  return;
-#else
-  Kokkos::parallel_for(
-      __func__, device.w.extent(0), [=](const int& evt_idx) {
-        devdata.w(evt_idx) *= devdata.me2(evt_idx);
-      });
-#endif
 }
 
 void Event_handle::multiply_weights_by_phase_space_weights_and_me2()
 {
-#if PEPPER_HAS_NATIVE_SYCL
   pepper::sycl_engine::multiply_weights_by_phase_space_weights_and_me2(
       device.w.data(), device.ps_w.data(), device.me2.data(),
       static_cast<std::size_t>(device.w.extent(0)));
-  return;
-#else
-  const auto& devdata = device;
-  Kokkos::parallel_for(
-      __func__, device.w.extent(0), [=](const int& evt_idx) {
-        devdata.w(evt_idx) *= devdata.ps_w(evt_idx) * devdata.me2(evt_idx);
-      });
-#endif
 }
 
 void Event_handle::debug_w(const int& evt) const
