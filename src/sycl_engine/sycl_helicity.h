@@ -136,7 +136,9 @@ inline void construct_external_state_fused(
 // tests and output layouts are identical to the three separate native kernels
 // this replaces.  Tiles are divisors of the helicity block and sized so the
 // (event,particle) map fills one 64-lane work-group, preserving the occupancy
-// of the standalone 2-D external-state launch.
+// of the standalone 2-D external-state launch.  The tile is mapped as a 2-D
+// nd-range, with the event index on dimension 0, so the hot body does not need
+// runtime integer div/mod to recover (event,particle) from a linear lane id.
 inline void sampled_helicity_scale_external_state_fused(
     const double* r, std::size_t batch_size, int r_hel_col,
     const double* hel_selection_weights, int n_active_helicities,
@@ -171,16 +173,23 @@ inline void sampled_helicity_scale_external_state_fused(
   const std::size_t n_tiles =
       (batch_size + static_cast<std::size_t>(tile_events) - 1) /
       static_cast<std::size_t>(tile_events);
+  // Dimension 0 is the event within a tile, dimension 1 the particle.  The
+  // tile_events search above guarantees local_p >= n_ptcl except for the
+  // n_ptcl > 64 fallback, whose particle loop simply strides by local_p.
+  const int local_p = static_cast<int>(kWorkGroup) / tile_events;
   fence();
   auto& q = queue();
   q.submit([&](sycl::handler& h) {
     sycl::local_accessor<int, 1> selected_conf(sycl::range<1>(1), h);
     h.parallel_for(
-        sycl::nd_range<1>(sycl::range<1>(n_tiles * kWorkGroup),
-                          sycl::range<1>(kWorkGroup)),
-        [=](sycl::nd_item<1> it) [[sycl::reqd_sub_group_size(32)]] {
+        sycl::nd_range<2>(
+            sycl::range<2>(n_tiles * static_cast<std::size_t>(tile_events),
+                           static_cast<std::size_t>(local_p)),
+            sycl::range<2>(static_cast<std::size_t>(tile_events),
+                           static_cast<std::size_t>(local_p))),
+        [=](sycl::nd_item<2> it) [[sycl::reqd_sub_group_size(32)]] {
           const int tile = static_cast<int>(it.get_group(0));
-          const int tid = static_cast<int>(it.get_local_id(0));
+          const int tid = static_cast<int>(it.get_local_linear_id());
           const int first_event = tile * tile_events;
           if (first_event >= static_cast<int>(batch_size))
             return;
@@ -220,16 +229,14 @@ inline void sampled_helicity_scale_external_state_fused(
           it.barrier(sycl::access::fence_space::local_space);
           const int conf = selected_conf[0];
 
-          const int events_this_tile =
-              sycl::min(tile_events,
-                        static_cast<int>(batch_size) - first_event);
-          const int items = events_this_tile * n_ptcl;
-          for (int linear = tid; linear < items;
-               linear += static_cast<int>(kWorkGroup)) {
-            // Keep the event index fastest-varying, matching the 2-D
-            // event-coalesced external-state launch.
-            const int i = first_event + linear % events_this_tile;
-            const int p = linear / events_this_tile;
+          const int i = first_event + static_cast<int>(it.get_local_id(0));
+          for (int p = static_cast<int>(it.get_local_id(1)); p < n_ptcl;
+               p += local_p) {
+            // All lanes reached the barrier above; only the stores/scale for
+            // the valid (event,particle) pairs of a partial final tile are
+            // skipped here.
+            if (i >= static_cast<int>(batch_size))
+              break;
             const int pt {ptcl[p]};
             const Helicity physics_helicity = calculate_helicity(conf, p);
             const std::size_t po =
