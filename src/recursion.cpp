@@ -183,7 +183,11 @@ void BG_recursion::fused_prepare_perform_update(
     auto evt_dev = evt.device;   // non-const copies: SYCL device-copyable
     auto perm_dev = perm.h_or_d();
     auto smprops_dev = sm_properties::getInstance();
-    const int wg {128};
+    // Occupancy probe: 64 work-items = four SG16 subgroups per work-group.
+    // Smaller groups give the PVC scheduler finer-grained latency hiding for
+    // the register-heavy N=7 local recursion; paired timing decides whether
+    // this beats the previous fixed 128-wide geometry.
+    const int wg {64};
     const std::size_t n {static_cast<std::size_t>(batch_size)};
     const std::size_t n_padded {(n + wg - 1) / wg * wg};
     se::queue().parallel_for(
