@@ -56,3 +56,24 @@ void Cuts::fill(Event_handle& evt) const
 #endif
   kernel_duration += timer.elapsed();
 }
+
+int Cuts::fill_and_count(Event_handle& evt) const
+{
+#if PEPPER_HAS_NATIVE_SYCL
+  Timer timer;
+  const auto& d = evt.device;
+  const Cuts_settings& s = settings_;
+  const int n_nonzero = pepper::sycl_engine::cuts_kernel_native_count(
+      d.w.data(), d.y.data(), d.phi.data(),
+      d.e.data(), d.px.data(), d.py.data(), d.pz.data(), d.ptcl.data(),
+      d.e.stride(0), d.e.stride(1), d.y.stride(0), d.y.stride(1),
+      evt.h.n_ptcl,
+      s.pT_min, s.y_max, s.dR_min, s.ll_m2_min, s.ll_m2_max, s.ll_pT_min,
+      static_cast<std::size_t>(evt.h.batch_size));
+  kernel_duration += timer.elapsed();
+  return n_nonzero;
+#else
+  fill(evt);
+  return evt.n_nonzero();
+#endif
+}

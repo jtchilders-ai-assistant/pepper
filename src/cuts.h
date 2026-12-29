@@ -21,6 +21,10 @@ struct Cuts {
   ~Cuts();
 
   void fill(Event_handle&) const;
+  // Native SYCL fast path: apply cuts and return the number of events with
+  // w != 0 using the same kernel launch. On non-SYCL builds this falls back
+  // to fill() followed by Event_handle::n_nonzero().
+  int fill_and_count(Event_handle&) const;
 
   void reset_diagnostics() const { kernel_duration = 0.0; }
 

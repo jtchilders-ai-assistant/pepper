@@ -173,8 +173,8 @@ void Generator::find_active_helicity_configurations()
     // of our process. Hence let's fill it and check cuts once for all of them.
     proc.reset();
     proc.advance(_evt, rng);
-    fill_momenta_and_apply_cuts(_evt);
-    if (_evt.n_nonzero() == 0) {
+    const int n_passed = fill_momenta_and_apply_cuts(_evt);
+    if (n_passed == 0) {
       b--;
       continue;
     }
@@ -260,7 +260,7 @@ void Generator::fill_random_numbers(Event_handle& _evt)
   Kokkos::Profiling::popRegion();
 }
 
-void Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
+int Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
 {
   Kokkos::Profiling::pushRegion(__func__);
   Timer timer;
@@ -279,7 +279,9 @@ void Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
   if (proc.ps_generator().requires_chili_outlier_filter()) {
     chili_outlier_filter.run(_evt);
   }
-  cuts.fill(_evt);
+  // The native cuts kernel also produces the exact post-cut non-zero count,
+  // eliminating the separate count_nonzero reduction and its host round-trip.
+  const int n_nonzero = cuts.fill_and_count(_evt);
   if (proc.ps_generator().allows_phase_space_biasing()) {
     // It is important that this happens only after the Chili outliers
     // have been removed to make sure that potential NaNs
@@ -288,6 +290,7 @@ void Generator::fill_momenta_and_apply_cuts(Event_handle& _evt)
   }
   phase_space_duration += timer.elapsed();
   Kokkos::Profiling::popRegion();
+  return n_nonzero;
 }
 
 void Generator::report_run_statistics(
@@ -398,8 +401,7 @@ void Generator::optimise_event_generation()
 
       for (proc.reset(); proc.advance(evt, rng);) {
         evt.reset_weights_and_phase_space_weights();
-        fill_momenta_and_apply_cuts(evt);
-        int n_passed = evt.n_nonzero();
+        const int n_passed = fill_momenta_and_apply_cuts(evt);
         // TODO: Add shortcut in case there are zero events that passed the cuts.
         if (n_passed != 0) {
           evaluate_points(evt);
@@ -527,8 +529,7 @@ void Generator::setup_and_optimise_event_unweighting()
 
       for (proc.reset(); proc.advance(evt, rng);) {
         evt.reset_weights_and_phase_space_weights();
-        fill_momenta_and_apply_cuts(evt);
-        int n_passed = evt.n_nonzero();
+        const int n_passed = fill_momenta_and_apply_cuts(evt);
         if (n_passed != 0) {
           evaluate_points(evt);
         }
@@ -771,8 +772,7 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
       evt.reset_weights_and_phase_space_weights();
     }
 
-    fill_momenta_and_apply_cuts(evt);
-    n_passed = evt.n_nonzero();
+    n_passed = fill_momenta_and_apply_cuts(evt);
     n_nonzero = n_passed;
     if (n_passed != 0) {
       evaluate_points(evt);
@@ -944,8 +944,7 @@ double Generator::me2(const std::vector<Pepper::Vec4>& p)
   evt.push_weights_to_device();
 
   proc.reset_me2(evt);
-  cuts.fill(evt);
-  const int n_passed = evt.n_nonzero();
+  const int n_passed = cuts.fill_and_count(evt);
   if (n_passed != 0) {
     for (proc.reset(); proc.advance(evt, rng);) {
       scale_setter->fill_scales(evt);
@@ -985,8 +984,7 @@ double Generator::me2(const std::vector<Pepper::Vec4>& p,
                               fixed_external_current);
 
   proc.reset_me2(evt);
-  cuts.fill(evt);
-  const int n_passed = evt.n_nonzero();
+  const int n_passed = cuts.fill_and_count(evt);
   if (n_passed != 0) {
     for (proc.reset(); proc.advance(evt, rng);) {
       scale_setter->fill_scales(evt);
@@ -1049,8 +1047,7 @@ double Generator::me2(const std::vector<Pepper::Random_number_sets>& sets,
 
   // calculate the squared matrix element
   proc.reset_me2(evt);
-  cuts.fill(evt);
-  const int n_passed = evt.n_nonzero();
+  const int n_passed = cuts.fill_and_count(evt);
   if (n_passed != 0) {
     proc.ps_generator().do_second_ps_w_update(evt);
     for (proc.reset(); proc.advance(evt, rng);) {
