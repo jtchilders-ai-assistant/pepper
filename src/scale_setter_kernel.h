@@ -17,14 +17,14 @@
 #include "kernel_macros.h"
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void fixed_scale_setter_kernel(const event_data& evt, int i, double mu2)
+inline void fixed_scale_setter_kernel(const event_data& evt, int i, double mu2)
 {
   evt.mu2(i) = mu2;
 }
 DEFINE_CUDA_KERNEL_NARGS_1(fixed_scale_setter_kernel, double, mu2)
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void htp2_scale_setter_kernel(const event_data& evt, int i)
+inline void htp2_scale_setter_kernel(const event_data& evt, int i)
 {
   if (evt.w(i) == 0.0)
     return;
@@ -42,7 +42,7 @@ KOKKOS_INLINE_FUNCTION void htp2_scale_setter_kernel(const event_data& evt, int 
 DEFINE_CUDA_KERNEL_NARGS_0(htp2_scale_setter_kernel)
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION
+inline
 void htp2_2_scale_setter_kernel(const event_data& evt, int i)
 {
   if (evt.w(i) == 0.0)
@@ -61,7 +61,7 @@ void htp2_2_scale_setter_kernel(const event_data& evt, int i)
 DEFINE_CUDA_KERNEL_NARGS_0(htp2_2_scale_setter_kernel)
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION
+inline
 void ht2_2_scale_setter_kernel(const event_data& evt, int i)
 {
   if (evt.w(i) == 0.0)
@@ -76,7 +76,7 @@ void ht2_2_scale_setter_kernel(const event_data& evt, int i)
 DEFINE_CUDA_KERNEL_NARGS_0(ht2_2_scale_setter_kernel)
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION
+inline
 void htm2_2_scale_setter_kernel(const event_data& evt, int i)
 {
   if (evt.w(i) == 0.0)

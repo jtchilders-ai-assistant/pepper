@@ -24,7 +24,7 @@
 #include <cassert>
 
 template<typename event_type>
-KOKKOS_INLINE_FUNCTION void
+inline void
 set_random_helicities_kernel(event_type& evt, int b)
 {
   int active_hel_conf_idx = -1;
@@ -44,7 +44,7 @@ set_random_helicities_kernel(event_type& evt, int b)
 DEFINE_CUDA_KERNEL_NARGS_0(set_random_helicities_kernel);
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void
+inline void
 construct_external_state_kernel(const event_data& evt, int i, int p,
                                 Ptcl_num ptcl, Helicity storage_helicity,
                                 const sm_properties& smprop)

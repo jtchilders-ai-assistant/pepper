@@ -16,7 +16,7 @@
 #include "kernel_macros.h"
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION void unweight_kernel(const event_data& evt, int i,
+inline void unweight_kernel(const event_data& evt, int i,
                                           double w_max)
 {
   if (evt.w(i) == 0.0) {

@@ -19,7 +19,7 @@
 #include <vector>
 
 template<typename event_type,typename data_type>
-KOKKOS_INLINE_FUNCTION void
+inline void
 mass_dresser_transform_momenta_kernel(const event_type& evt, int i,
                                       const data_type& in_data,
                                       const sm_properties& smprop)
@@ -76,7 +76,7 @@ DEFINE_CUDA_KERNEL_NARGS_2(mass_dresser_transform_momenta_kernel,
                            const sm_properties&, smprop)
 
 template <typename event_type, typename data_type>
-KOKKOS_INLINE_FUNCTION void
+inline void
 mass_dresser_update_ps_w_kernel(const event_type& evt, int i,
                                 const data_type& in_data)
 {

@@ -16,7 +16,7 @@
 #include "vec4.h"
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION
+inline
 void vpt_phase_space_bias(event_data& evt, int i)
 {
   if(evt.w(i) == 0.0) {
@@ -33,7 +33,7 @@ void vpt_phase_space_bias(event_data& evt, int i)
 DEFINE_CUDA_KERNEL_NARGS_0(vpt_phase_space_bias)
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION
+inline
 void max_htp_vpt_phase_space_bias(event_data& evt, int i)
 {
   if(evt.w(i) == 0.0) {
@@ -57,7 +57,7 @@ void max_htp_vpt_phase_space_bias(event_data& evt, int i)
 DEFINE_CUDA_KERNEL_NARGS_0(max_htp_vpt_phase_space_bias)
 
 template<typename event_data>
-KOKKOS_INLINE_FUNCTION
+inline
 void max_htp_ttpt_phase_space_bias(event_data& evt, int i)
 {
   if(evt.w(i) == 0.0) {
@@ -68,7 +68,7 @@ void max_htp_ttpt_phase_space_bias(event_data& evt, int i)
   double tt_pt {0.0};
   const int n_ptcl {evt.n_ptcl};
   for (int p {2}; p < n_ptcl; p++) {
-    if (Kokkos::abs(evt.ptcl(p)) == TOP_QUARK) {
+    if (std::abs(evt.ptcl(p)) == TOP_QUARK) {
       tt_pt += evt.p(i, p).p_perp();
     }
     else {

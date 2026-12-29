@@ -16,7 +16,7 @@
 #include "kernel_macros.h"
 
 template <typename event_type>
-KOKKOS_INLINE_FUNCTION void
+inline void
 update_helicity_weights_kernel(const event_type& evt, int i)
 {
   if (evt.w(i) == 0.0)

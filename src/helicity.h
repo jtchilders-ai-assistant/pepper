@@ -11,7 +11,6 @@
 #ifndef PEPPER_HELICITY_H
 #define PEPPER_HELICITY_H
 
-#include "Kokkos_Core.hpp"
 
 #include <cassert>
 #include <iosfwd>
@@ -23,13 +22,13 @@
 enum class Helicity { unset = -1, plus = 1, minus = 0};
 std::ostream& operator<<(std::ostream& os, Helicity);
 
-KOKKOS_INLINE_FUNCTION Helicity flip_helicity(Helicity h)
+inline Helicity flip_helicity(Helicity h)
 {
   assert(h == Helicity::plus || h == Helicity::minus);
   return static_cast<Helicity>(!static_cast<int>(h));
 }
 
-KOKKOS_INLINE_FUNCTION Helicity calculate_helicity(int conf_idx, int ptcl_idx)
+inline Helicity calculate_helicity(int conf_idx, int ptcl_idx)
 {
   auto h = static_cast<Helicity>((conf_idx & (1 << ptcl_idx)) >> ptcl_idx);
   if (ptcl_idx < 2)

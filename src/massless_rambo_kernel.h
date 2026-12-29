@@ -18,7 +18,7 @@
 #include "vec4.h"
 
 template <typename event_data>
-KOKKOS_INLINE_FUNCTION void
+inline void
 massless_rambo_fill_p_and_do_first_ps_w_update_kernel(const event_data& evt,
                                                       int i, double e_cms)
 {
@@ -80,7 +80,7 @@ DEFINE_CUDA_KERNEL_NARGS_1(
     massless_rambo_fill_p_and_do_first_ps_w_update_kernel, double, e_cms)
 
 template <typename event_data>
-KOKKOS_INLINE_FUNCTION void
+inline void
 massless_rambo_do_second_ps_w_update_kernel(const event_data& evt, int i,
                                             double e_cms)
 {

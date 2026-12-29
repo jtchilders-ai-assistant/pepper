@@ -26,7 +26,7 @@
 // which uses the same convention as arXiv:0808.3674.
 // Note also that this and all expressions in weyl.h are equivalent to the
 // implementation in Sherpa in METOOLS::Polarization_Tools and ATOOLS::Spinor.
-KOKKOS_INLINE_FUNCTION
+inline
 CVec4 build_massless_polarisation_vector(const Vec4& p, Helicity h)
 {
   // TODO: On device these should live in global memory
@@ -48,7 +48,7 @@ CVec4 build_massless_polarisation_vector(const Vec4& p, Helicity h)
 
 // This is equivalent to the implementation in Sherpa in METOOLS::C_Spinor.C
 // for the massless case.
-KOKKOS_INLINE_FUNCTION
+inline
 Weyl build_massless_spinor(const Vec4& p, Helicity h, int ptcl)
 {
   // NOTE: In an all-outgoing convention, we can only have v_h or \bar{u}_h spinors.
@@ -82,7 +82,7 @@ Weyl build_massless_spinor(const Vec4& p, Helicity h, int ptcl)
   return spinor;
 }
 
-KOKKOS_INLINE_FUNCTION
+inline
 CVec4 build_massive_spinor(const Vec4& p, Helicity h, int ptcl)
 {
   const Vec4 p_hat {(p[0] < 0 ? -1.0 : 1.0) * p.vec3().abs(), p[1], p[2], p[3]};
