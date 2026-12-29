@@ -13,8 +13,15 @@
 #include "pepper/config.h"
 
 #include "diagnostics.h"
-#include "Kokkos_Core.hpp"
 #include <cstddef>
+
+#if defined(KOKKOS_ENABLE_SYCL) || defined(SYCL_LANGUAGE_VERSION) || defined(PEPPER_SYCL_ONLY)
+#include <sycl/sycl.hpp>
+#define PEPPER_HAS_NATIVE_SYCL 1
+#else
+#define PEPPER_HAS_NATIVE_SYCL 0
+#include <Kokkos_Core.hpp>
+#endif
 
 class Event_handle;
 
@@ -44,11 +51,16 @@ private:
   double e_cms {0.0};
   bool diagnostic_counters_enabled {false};
   mutable double kernel_duration {0};
+#if PEPPER_HAS_NATIVE_SYCL
+  mutable detail::Chili_outlier_filter_diagnostic_counters* device_counters {nullptr};
+  mutable detail::Chili_outlier_filter_diagnostic_counters* host_counters {nullptr};
+#else
   mutable Kokkos::View<detail::Chili_outlier_filter_diagnostic_counters>
       device_counters;
   mutable Kokkos::View<detail::Chili_outlier_filter_diagnostic_counters,
                        Kokkos::HostSpace>
       host_counters;
+#endif
 };
 
 #endif
