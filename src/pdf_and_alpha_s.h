@@ -15,6 +15,7 @@
 #include "event_handle.h"
 #include "print.h"
 #include "settings.h"
+#include "sycl_engine/sycl_buffer.h"
 #include "sycl_engine/sycl_context.h"
 #include "timing.h"
 
@@ -99,15 +100,23 @@ private:
 #if PEPPER_HAS_NATIVE_SYCL
   // Native SYCL log-cubic PDF grid (replaces KKPDF on SYCL builds).
   std::unique_ptr<pepper::sycl_engine::Pdf_grid> sycl_pdf;
-#endif
+#else
   // TODO: KKPDF should be in LHAPDF namespace
   KKPDF* kk_pdf {nullptr};
+#endif
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
 #elif LHAPDF_FOUND
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
 #endif
 
 #if PEPPER_LHAPDF_DEVICE_ENABLED
+#if PEPPER_HAS_NATIVE_SYCL
+  // USM-backed per-event/product/cache buffers on the standalone engine queue.
+  mutable pepper::sycl_engine::DeviceBuffer1D<double>
+      xfx_products, abs_xfx_products;
+  mutable pepper::sycl_engine::DeviceBuffer1D<double> abs_xfx_per_channel;
+  mutable pepper::sycl_engine::DeviceBuffer1D<double> xfx_cache1, xfx_cache2;
+#else
   mutable Kokkos::View<double*>  xfx_products, abs_xfx_products;
   /// per-channel |xfx1*xfx2| values cached during the first PDF pass, reused
   /// by the flavour-channel selection pass to avoid a second xfxQ2 evaluation
@@ -118,6 +127,7 @@ private:
   mutable Kokkos::View<double*, Kokkos::DefaultExecutionSpace::array_layout,
                        Kokkos::DefaultExecutionSpace::memory_space>
       xfx_cache1, xfx_cache2;
+#endif
 #else
   mutable std::vector<double> xfx1, xfx2, xfx_products;
 #endif

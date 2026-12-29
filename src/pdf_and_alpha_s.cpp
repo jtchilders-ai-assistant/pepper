@@ -99,8 +99,13 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s)
   kk_pdf = new KKPDF(s.pdfset, s.pdfmember);
 #endif
   gridpdf  = std::make_unique<LHAPDF::GridPDF>(s.pdfset, s.pdfmember);
+#if PEPPER_HAS_NATIVE_SYCL
+  xfx_products.allocate(static_cast<std::size_t>(s.batch_size));
+  abs_xfx_products.allocate(static_cast<std::size_t>(s.batch_size));
+#else
   Kokkos::resize(Kokkos::WithoutInitializing, xfx_products, s.batch_size);
   Kokkos::resize(Kokkos::WithoutInitializing, abs_xfx_products, s.batch_size);
+#endif
 #else
   xfx1.resize(13);
   xfx2.resize(13);
@@ -315,9 +320,9 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
 #if PEPPER_HAS_NATIVE_SYCL
   const int batch_size {evt.h.batch_size};
   const size_t cache_size {static_cast<size_t>(n_channels) *
-                           static_cast<size_t>(batch_size)};
+                            static_cast<size_t>(batch_size)};
   if (abs_xfx_per_channel.extent(0) != cache_size)
-    Kokkos::resize(Kokkos::WithoutInitializing, abs_xfx_per_channel, cache_size);
+    abs_xfx_per_channel.allocate(cache_size);
   // Native SYCL fused path: no deep_copy zero fills needed (first channel assigns).
   double* xfx_ptr {xfx_products.data()};
   double* abs_xfx_ptr {abs_xfx_products.data()};
@@ -329,8 +334,8 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
   // bitwise identical to per-channel xfxQ2 calls.
   const size_t flavour_cache_size {13ull * static_cast<size_t>(batch_size)};
   if (xfx_cache1.extent(0) != flavour_cache_size) {
-    Kokkos::resize(Kokkos::WithoutInitializing, xfx_cache1, flavour_cache_size);
-    Kokkos::resize(Kokkos::WithoutInitializing, xfx_cache2, flavour_cache_size);
+    xfx_cache1.allocate(flavour_cache_size);
+    xfx_cache2.allocate(flavour_cache_size);
   }
   const auto slot_of = [](const int pid) { return (pid == 21) ? 6 : pid + 6; };
   bool flavours_supported {true};
