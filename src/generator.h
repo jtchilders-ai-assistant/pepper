@@ -117,7 +117,7 @@ private:
   /// Must be called after warm-up, because the event generation efficiencies
   /// must be known.
   void ensure_mc_targets_compatibility();
-  void evaluate_points(Event_handle&);
+  void evaluate_points(Event_handle&, bool defer_final_weight = false);
   void perform_colour_sum(Event_handle&, Helicity_configurations&);
   double prefactor() const;
 public:

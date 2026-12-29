@@ -166,6 +166,100 @@ inline void fused_weight_sums(const double* w, std::size_t n, double& sum,
   n_nonzero = static_cast<int>(c);
 }
 
+// Fused final-weight pipeline: apply w *= ps_w * me2, optionally unweight,
+// and reduce sum(w), sum(w*w), count(w != 0) in one launch. The per-event
+// operation order matches multiply_weights_by_phase_space_weights_and_me2()
+// followed by unweight(); the per-thread strided partials and the fixed host
+// accumulation order are identical to fused_weight_sums(), so the results are
+// bitwise equivalent while two launches and one global w round-trip are
+// eliminated. Exactly-zero input weights are preserved (and need no store
+// back), which keeps the speculative all-cut batch path (deferred post-cut
+// count) exact even if a later stage left non-finite ps_w/me2 in those lanes.
+// Rebased onto the post-external-state-cache mainline (proposal-380).
+inline void finalize_weights_unweight_sums(
+    double* w, const double* ps_w, const double* me2,
+    const double* ps_bias, const double* r_unw, bool unweight_enabled,
+    double w_max, int* n_overweight, double* max_overweight,
+    std::size_t n, double& sum, double& sum2, int& n_nonzero)
+{
+  constexpr std::size_t T = 256;
+  if (n == 0) {
+    sum = 0.0;
+    sum2 = 0.0;
+    n_nonzero = 0;
+    return;
+  }
+  fence();  // no-op on in-order queue; host sync otherwise
+  auto& q = queue();
+  static double* partials_buf = nullptr;
+  static double host_partials[3 * T];
+  if (partials_buf == nullptr) {
+    partials_buf = sycl::malloc_device<double>(3 * T, q);
+  }
+  double* partials = partials_buf;
+  q.parallel_for(
+      sycl::nd_range<1>(sycl::range<1>(T), sycl::range<1>(T)),
+      [=](sycl::nd_item<1> it) {
+        const std::size_t tid = it.get_local_id(0);
+        double s = 0.0, s2 = 0.0, c = 0.0;
+        for (std::size_t i = tid; i < n; i += T) {
+          double wi = w[i];
+          if (wi == 0.0) {
+            continue;
+          }
+          wi *= ps_w[i] * me2[i];
+          if (unweight_enabled) {
+            double rel_w {wi * ps_bias[i] / w_max};
+            const double sign {rel_w < 0.0 ? -1.0 : 1.0};
+            rel_w = rel_w < 0.0 ? -rel_w : rel_w;
+            if (rel_w > 1.0) {
+              if (n_overweight != nullptr) {
+                sycl::atomic_ref<int, sycl::memory_order_relaxed,
+                                 sycl::memory_scope_device>
+                    ctr(*n_overweight);
+                ctr.fetch_add(1);
+              }
+              if (max_overweight != nullptr) {
+                sycl::atomic_ref<double, sycl::memory_order_relaxed,
+                                 sycl::memory_scope_device>
+                    mx(*max_overweight);
+                double old {mx.load()};
+                while (old < rel_w) {
+                  if (mx.compare_exchange_strong(old, rel_w))
+                    break;
+                }
+              }
+            }
+            if (r_unw[i] < rel_w) {
+              wi = sign * (rel_w > 1.0 ? rel_w : 1.0) * w_max / ps_bias[i];
+            }
+            else {
+              wi = 0.0;
+            }
+          }
+          w[i] = wi;
+          if (wi != 0.0) {
+            s += wi;
+            s2 += wi * wi;
+            c += 1.0;
+          }
+        }
+        partials[tid] = s;
+        partials[T + tid] = s2;
+        partials[2 * T + tid] = c;
+      });
+  q.memcpy(host_partials, partials, 3 * T * sizeof(double)).wait();
+  double s = 0.0, s2 = 0.0, c = 0.0;
+  for (std::size_t t = 0; t < T; ++t) {
+    s += host_partials[t];
+    s2 += host_partials[T + t];
+    c += host_partials[2 * T + t];
+  }
+  sum = s;
+  sum2 = s2;
+  n_nonzero = static_cast<int>(c);
+}
+
 // Native SYCL equivalent of Event_handle::apply_weight_prefactor(): w *= fac.
 inline void apply_weight_prefactor(double* w, std::size_t n, double fac)
 {

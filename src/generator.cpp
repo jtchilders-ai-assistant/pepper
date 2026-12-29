@@ -779,6 +779,19 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
 #else
   const bool defer_cut_count {false};
 #endif
+  // Native SYCL can fold the final weight multiply, unweighting and the
+  // xs/xs2/nonzero reduction into one launch. Keep the separate path when
+  // diagnostics inspect w after unweighting, since those diagnostics run
+  // before the fused reduction.
+  bool fuse_final_tail {false};
+#if PEPPER_HAS_NATIVE_SYCL
+  static const bool tail_fusion_disabled {
+      std::getenv("PEPPER_DISABLE_TAIL_FUSION") != nullptr};
+  fuse_final_tail =
+      !tail_fusion_disabled &&
+      !(diagnostics & Diagnostic::negative_events) &&
+      !(diagnostics & Diagnostic::nan_events);
+#endif
 
   for (proc.reset(); proc.advance(evt, rng);) {
 
@@ -796,9 +809,9 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
     n_passed = fill_momenta_and_apply_cuts(evt, defer_cut_count);
     n_nonzero = n_passed;
     if (defer_cut_count || n_passed != 0) {
-      evaluate_points(evt);
+      evaluate_points(evt, fuse_final_tail);
     }
-    if (proc.unweighter().enabled()) {
+    if (!fuse_final_tail && proc.unweighter().enabled()) {
       Kokkos::Profiling::pushRegion("unweight");
       proc.unweighter().unweight(evt);
       // n_nonzero is recomputed together with xs_sum/xs2_sum below in a
@@ -820,9 +833,14 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
     {
       double xs1 {0.0}, xs2 {0.0};
       int nz {0};
-      evt.xs_sum_xs2_sum_n_nonzero(xs1, xs2, nz);
-      // fused_weight_sums() has just completed its blocking readback, so the
-      // post-cut count written earlier on the in-order queue is now visible.
+      if (fuse_final_tail) {
+        proc.unweighter().finalize_weights_and_sums(evt, xs1, xs2, nz);
+      }
+      else {
+        evt.xs_sum_xs2_sum_n_nonzero(xs1, xs2, nz);
+      }
+      // The fused reduction's blocking readback also publishes the post-cut
+      // count written earlier on the in-order queue.
       if (defer_cut_count)
         n_passed = cuts.deferred_n_nonzero();
       batch_gen_data.result.sum += xs1;
@@ -1121,7 +1139,8 @@ void Generator::ensure_mc_targets_compatibility()
   }
 }
 
-void Generator::evaluate_points(Event_handle& _evt)
+void Generator::evaluate_points(Event_handle& _evt,
+                               const bool defer_final_weight)
 {
   Kokkos::Profiling::pushRegion(__func__);
 
@@ -1196,8 +1215,10 @@ void Generator::evaluate_points(Event_handle& _evt)
     _evt.push_me2_to_device();
   }
 
-  // Multiply event weights with phase-space and ME2 results
-  _evt.multiply_weights_by_phase_space_weights_and_me2();
+  // Multiply event weights with phase-space and ME2 results. The native
+  // generation hot path can defer this into the fused final reduction.
+  if (!defer_final_weight)
+    _evt.multiply_weights_by_phase_space_weights_and_me2();
 
   Kokkos::Profiling::popRegion(); // end __func__
 }

@@ -18,6 +18,10 @@ struct Unweighter {
 
   Unweighter() {}
   void unweight(Event_handle&) const;
+  // Native SYCL fused tail: apply the final phase-space/ME2 weight, then
+  // unweight if enabled, and reduce sum/sum2/nonzero in one launch.
+  void finalize_weights_and_sums(Event_handle&, double& sum, double& sum2,
+                                 int& n_nonzero) const;
   bool enabled() const { return w_max > 0.0; }
 
   // For a negative or zero w_max, unweight() does nothing.
