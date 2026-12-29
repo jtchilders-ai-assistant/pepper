@@ -169,20 +169,25 @@ inline void fused_weight_sums(const double* w, std::size_t n, double& sum,
 // Fused final-weight pipeline: apply w *= ps_w * me2, optionally unweight,
 // and reduce sum(w), sum(w*w), count(w != 0) in one launch. The per-event
 // operation order matches multiply_weights_by_phase_space_weights_and_me2()
-// followed by unweight(); the per-thread strided partials and the fixed host
-// accumulation order are identical to fused_weight_sums(), so the results are
-// bitwise equivalent while two launches and one global w round-trip are
-// eliminated. Exactly-zero input weights are preserved (and need no store
-// back), which keeps the speculative all-cut batch path (deferred post-cut
-// count) exact even if a later stage left non-finite ps_w/me2 in those lanes.
-// Rebased onto the post-external-state-cache mainline (proposal-380).
+// followed by unweight(); exactly-zero input weights are preserved (and need
+// no store back), which keeps the speculative all-cut batch path exact even
+// if a later stage left non-finite ps_w/me2 in those lanes.
+//
+// Reduction geometry: the original kernel used only 256 work-items for the
+// whole batch (36 serial strided iterations at batch_size=9216) and copied
+// 3*256 partials (6 KiB) back to the host.  Use up to 4096 work-items so the
+// batch is covered with one to three elements per lane, reduce inside each
+// 256-lane work-group, and copy back only 3 values per work-group (at most
+// 384 B).  Per-event arithmetic is unchanged; only the reduction tree shape
+// differs, which is far below the 1e-12 physics tolerance.
 inline void finalize_weights_unweight_sums(
     double* w, const double* ps_w, const double* me2,
     const double* ps_bias, const double* r_unw, bool unweight_enabled,
     double w_max, int* n_overweight, double* max_overweight,
     std::size_t n, double& sum, double& sum2, int& n_nonzero)
 {
-  constexpr std::size_t T = 256;
+  constexpr std::size_t WG = 256;
+  constexpr std::size_t MAX_WG = 16;
   if (n == 0) {
     sum = 0.0;
     sum2 = 0.0;
@@ -191,18 +196,24 @@ inline void finalize_weights_unweight_sums(
   }
   fence();  // no-op on in-order queue; host sync otherwise
   auto& q = queue();
+  const std::size_t n_wg {(n + WG - 1) / WG < MAX_WG
+                              ? (n + WG - 1) / WG
+                              : MAX_WG};
+  const std::size_t global {n_wg * WG};
   static double* partials_buf = nullptr;
-  static double host_partials[3 * T];
+  static double host_partials[3 * MAX_WG];
   if (partials_buf == nullptr) {
-    partials_buf = sycl::malloc_device<double>(3 * T, q);
+    partials_buf = sycl::malloc_device<double>(3 * MAX_WG, q);
   }
   double* partials = partials_buf;
   q.parallel_for(
-      sycl::nd_range<1>(sycl::range<1>(T), sycl::range<1>(T)),
+      sycl::nd_range<1>(sycl::range<1>(global), sycl::range<1>(WG)),
       [=](sycl::nd_item<1> it) {
         const std::size_t tid = it.get_local_id(0);
+        const std::size_t gid = it.get_global_id(0);
+        const std::size_t stride = it.get_global_range(0);
         double s = 0.0, s2 = 0.0, c = 0.0;
-        for (std::size_t i = tid; i < n; i += T) {
+        for (std::size_t i = gid; i < n; i += stride) {
           double wi = w[i];
           if (wi == 0.0) {
             continue;
@@ -244,16 +255,23 @@ inline void finalize_weights_unweight_sums(
             c += 1.0;
           }
         }
-        partials[tid] = s;
-        partials[T + tid] = s2;
-        partials[2 * T + tid] = c;
+        const auto group = it.get_group();
+        s = sycl::reduce_over_group(group, s, sycl::plus<double>());
+        s2 = sycl::reduce_over_group(group, s2, sycl::plus<double>());
+        c = sycl::reduce_over_group(group, c, sycl::plus<double>());
+        if (tid == 0) {
+          const std::size_t wg = it.get_group(0);
+          partials[wg] = s;
+          partials[n_wg + wg] = s2;
+          partials[2 * n_wg + wg] = c;
+        }
       });
-  q.memcpy(host_partials, partials, 3 * T * sizeof(double)).wait();
+  q.memcpy(host_partials, partials, 3 * n_wg * sizeof(double)).wait();
   double s = 0.0, s2 = 0.0, c = 0.0;
-  for (std::size_t t = 0; t < T; ++t) {
+  for (std::size_t t = 0; t < n_wg; ++t) {
     s += host_partials[t];
-    s2 += host_partials[T + t];
-    c += host_partials[2 * T + t];
+    s2 += host_partials[n_wg + t];
+    c += host_partials[2 * n_wg + t];
   }
   sum = s;
   sum2 = s2;
