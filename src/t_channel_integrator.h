@@ -15,7 +15,6 @@
 
 #include "pepper/config.h"
 
-#include "Kokkos_Core.hpp"
 
 #include "phase_space.h"
 #include "settings.h"
@@ -34,7 +33,7 @@ namespace fs = std::filesystem;
 class T_channel : public Phase_space_generator {
 public:
   T_channel(const Flavour_process&, const Settings&);
-  ~T_channel() override {};
+  ~T_channel() override;
 
   void fill_p_and_do_first_ps_w_update(Event_handle&) const override;
   void do_second_ps_w_update(Event_handle&) const override;
@@ -69,12 +68,13 @@ private:
   Ptcl_num resonance;
   mutable std::unique_ptr<Pepper::Phase_space_optimiser> optimiser;
   bool should_bias_phase_space {false};
-  Kokkos::View<Cuts_settings> d_data;
-  Kokkos::View<Cuts_settings, Kokkos::HostSpace> h_data;
-  Kokkos::View<double*> d_etmin;
+  Cuts_settings h_cuts_data;
+  double ll_m2_min_cached {0.0};
+  double* d_etmin {nullptr};
+  double* d_ms {nullptr};
+  std::size_t n_etms {0};
   std::unique_ptr<Phase_space_manipulator> biaser;
   std::vector<double> etmin;
-  Kokkos::View<double*> d_ms;
   std::vector<double> ms;
 };
 

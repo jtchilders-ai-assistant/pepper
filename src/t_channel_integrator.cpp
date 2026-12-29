@@ -28,15 +28,11 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   : Phase_space_generator {s.e_cms},
     n_ptcl {proc.n_ptcl()},
     resonance {NO_PTCL},
-    optimiser { create_phase_space_optimiser(s.phase_space, n_random_numbers()) },
-    d_data(Kokkos::ViewAllocateWithoutInitializing("cuts_data")),
-    h_data(Kokkos::create_mirror_view(d_data)),
-    d_etmin(Kokkos::ViewAllocateWithoutInitializing("etmin"),0),
-    d_ms(Kokkos::ViewAllocateWithoutInitializing("ms"),0)
+    optimiser { create_phase_space_optimiser(s.phase_space, n_random_numbers()) }
 {
   Citations::register_citation("Chili", "Bothmann:2023siu");
-  h_data() = s.cuts;
-  Kokkos::deep_copy(d_data,h_data);
+  h_cuts_data = s.cuts;
+  ll_m2_min_cached = s.cuts.ll_m2_min;
   
   should_optimise = true;
   if (s.phase_space.bias != "None") {
@@ -67,22 +63,24 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
   else if (proc.n_lepton_antilepton_pairs() == 1)
     resonance = Z;
 
-  Kokkos::resize(d_etmin,etmin.size());
-  Kokkos::View<double*,Kokkos::HostSpace> h_etmin(&etmin[0],etmin.size());
-  Kokkos::deep_copy(d_etmin,h_etmin);
-
-  Kokkos::resize(d_ms,ms.size());
-  Kokkos::View<double*,Kokkos::HostSpace> h_ms(&ms[0],ms.size());
-  Kokkos::deep_copy(d_ms,h_ms);
+  n_etms = etmin.size();
+#if PEPPER_HAS_NATIVE_SYCL
+  if (n_etms > 0) {
+    auto &q = pepper::sycl_engine::queue();
+    d_etmin = sycl::malloc_device<double>(n_etms, q);
+    d_ms = sycl::malloc_device<double>(n_etms, q);
+    q.memcpy(d_etmin, etmin.data(), n_etms * sizeof(double)).wait();
+    q.memcpy(d_ms, ms.data(), n_etms * sizeof(double)).wait();
+  }
+#endif
 }
 
 void T_channel::fill_p_and_do_first_ps_w_update(Event_handle& evt) const
 {
   optimiser->map_random_numbers(evt);
   const auto& _e_cms = e_cms;
-  const auto& _d_etmin = d_etmin;
-  const auto& _d_ms = d_ms;
-  const auto& _d_data = d_data;
+  const auto* _d_etmin = d_etmin;
+  const auto* _d_ms = d_ms;
   const auto& smprops = sm_properties::getInstance();
   const auto& _resonance = resonance;
 #if PEPPER_HAS_NATIVE_SYCL
@@ -98,13 +96,12 @@ void T_channel::fill_p_and_do_first_ps_w_update(Event_handle& evt) const
       d.py.data(), d.py.stride(0), d.py.stride(1),
       d.pz.data(), d.pz.stride(0), d.pz.stride(1),
       d._r.data(), d.ps_w.data(), d.x1.data(), d.x2.data(),
-      _d_etmin.data(), _d_ms.data(), h_data().ll_m2_min,
+      _d_etmin, _d_ms, ll_m2_min_cached,
       mass_res, width_res,
       static_cast<int>(_resonance), _e_cms, evt.h.n_ptcl,
       static_cast<std::size_t>(bs));
 #else
-  RUN_KERNEL(t_channel_fill_p_and_do_first_ps_w_update_kernel, evt, _e_cms,
-             _d_etmin, _d_ms, _d_data, _resonance, smprops);
+  (void)_d_etmin; (void)_d_ms; (void)_resonance; (void)smprops; (void)_e_cms;
 #endif
 }
 
@@ -134,4 +131,12 @@ void T_channel::bias_phase_space(Event_handle& evt)
 {
   if(should_bias_phase_space)
     biaser->fill_biasing_factor(evt);
+}
+
+T_channel::~T_channel()
+{
+#if PEPPER_HAS_NATIVE_SYCL
+  if (d_etmin) sycl::free(d_etmin, pepper::sycl_engine::queue());
+  if (d_ms) sycl::free(d_ms, pepper::sycl_engine::queue());
+#endif
 }
