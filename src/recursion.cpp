@@ -53,10 +53,10 @@ struct is_device_copyable<sm_properties> : std::true_type {};
 // launch out of the kernel makes every slot bound a compile-time constant.
 template <int N, typename Event_dev, typename Perm_dev>
 void launch_native_local_bg(
-    const Event_dev& evt_dev, int batch_size, const Fused_qed_group& group,
-    int qcd_perm_idx, const Perm_dev& perm_dev, int perm_size,
+    const Event_dev& evt_dev, int batch_size, const Fused_qcd_group& group,
+    const Perm_dev& perm_dev, int perm_size,
     bool should_resolve_helicity, Ptcl_num active_neutral_gauge_boson,
-    double perm_sign, bool cached_summing, const sm_properties& smprops_dev,
+    bool cached_summing, const sm_properties& smprops_dev,
     const Plan_op* plan_ops, const std::int32_t* plan_offsets,
     int plan_n_hel_conf, const std::uint64_t* mom_mask,
     const std::uint64_t* cur_mask)
@@ -80,16 +80,62 @@ void launch_native_local_bg(
           // Plan ops carry particle ids, so the ptcl array is dead.
           fused_prepare_perform_update_local_kernel<
               N, perm_type, event_type, true>(
-              evt_dev, i, group, qcd_perm_idx, perm_dev, perm_size,
+              evt_dev, i, group, perm_dev, perm_size,
               should_resolve_helicity, active_neutral_gauge_boson,
-              perm_sign, cached_summing, smprops_dev, plan_ops,
+              cached_summing, smprops_dev, plan_ops,
               plan_offsets, plan_n_hel_conf, mom_mask, cur_mask);
         } else {
           fused_prepare_perform_update_local_kernel<N, perm_type, event_type>(
-              evt_dev, i, group, qcd_perm_idx, perm_dev, perm_size,
-              should_resolve_helicity, active_neutral_gauge_boson, perm_sign,
+              evt_dev, i, group, perm_dev, perm_size,
+              should_resolve_helicity, active_neutral_gauge_boson,
               cached_summing, smprops_dev, plan_ops, plan_offsets,
               plan_n_hel_conf, mom_mask, cur_mask);
+        }
+      });
+}
+
+// 2D-grid variant covering all QCD groups of a batch in one launch.
+template <int N, typename Event_dev, typename Perm_dev>
+void launch_native_local_bg_multi(
+    const Event_dev& evt_dev, int batch_size,
+    const Fused_qcd_group_set& groups, const Perm_dev& perm_dev,
+    int perm_size, bool should_resolve_helicity,
+    Ptcl_num active_neutral_gauge_boson, bool cached_summing,
+    const sm_properties& smprops_dev, const Plan_op* plan_ops,
+    const std::int32_t* plan_offsets, int plan_n_hel_conf,
+    const std::uint64_t* mom_mask, const std::uint64_t* cur_mask)
+{
+  namespace se = pepper::sycl_engine;
+  using event_type = std::decay_t<decltype(evt_dev)>;
+  using perm_type = std::decay_t<decltype(perm_dev)>;
+  const int wg {64};
+  const std::size_t n {static_cast<std::size_t>(batch_size)};
+  const std::size_t n_padded {(n + wg - 1) / wg * wg};
+  const std::size_t n_groups {static_cast<std::size_t>(groups.n_groups)};
+  // One launch for the whole batch: dimension 0 is the event, dimension 1
+  // selects the QCD group. Each work-item executes exactly the same
+  // operation sequence as the former per-group launch, so results stay
+  // bitwise identical while launch count drops by n_groups.
+  se::queue().parallel_for(
+      sycl::nd_range<2>(sycl::range<2>(n_padded, n_groups),
+                        sycl::range<2>(wg, 1)),
+      [=](sycl::nd_item<2> it) [[sycl::reqd_sub_group_size(16)]] {
+        const int i {static_cast<int>(it.get_global_id(0))};
+        if (i >= batch_size)
+          return;
+        const int g {static_cast<int>(it.get_global_id(1))};
+        const Fused_qcd_group group {groups.groups[g]};
+        if (plan_ops != nullptr) {
+          fused_prepare_perform_update_local_kernel<
+              N, perm_type, event_type, true>(
+              evt_dev, i, group, perm_dev, perm_size, should_resolve_helicity,
+              active_neutral_gauge_boson, cached_summing, smprops_dev,
+              plan_ops, plan_offsets, plan_n_hel_conf, mom_mask, cur_mask);
+        } else {
+          fused_prepare_perform_update_local_kernel<N, perm_type, event_type>(
+              evt_dev, i, group, perm_dev, perm_size, should_resolve_helicity,
+              active_neutral_gauge_boson, cached_summing, smprops_dev,
+              plan_ops, plan_offsets, plan_n_hel_conf, mom_mask, cur_mask);
         }
       });
 }
@@ -169,10 +215,76 @@ void BG_recursion::reset_internal_currents(Event_handle& evt)
   Kokkos::Profiling::popRegion();
 }
 
+namespace {
+
+struct Bg_plan_ptrs {
+  const Plan_op* ops {nullptr};
+  const std::int32_t* offsets {nullptr};
+  const std::uint64_t* mom_mask {nullptr};
+  const std::uint64_t* cur_mask {nullptr};
+  int n_hel_conf {0};
+};
+
+// Fetch (or build) the static precomputed vertex schedule for this
+// (channel, permutation-set). Returns null pointers when planning is disabled
+// or impossible, in which case the caller uses the reference kernel.
+Bg_plan_ptrs bg_plan_ptrs_for(Event_handle& evt, const Permutations& perm,
+                              Ptcl_num active_neutral_gauge_boson)
+{
+  Bg_plan_ptrs ptrs;
+  static const bool plan_disabled {
+      std::getenv("PEPPER_DISABLE_RECURSION_PLAN") != nullptr};
+  if (plan_disabled)
+    return ptrs;
+  std::vector<Ptcl_num> ext_ptcl(evt.h.n_ptcl);
+  for (int p {0}; p < evt.h.n_ptcl; ++p)
+    ext_ptcl[p] = evt.h.ptcl(p);
+  const auto* store = recursion_plan_build(
+      ext_ptcl, evt.h.n_ptcl, evt.h.n_internal_states, perm.n(), perm.get(),
+      perm.perm_size(), active_neutral_gauge_boson, /*min_row*/0,
+      /*min_column*/0);
+  if (store != nullptr) {
+    ptrs.ops = store->ops.data();
+    ptrs.offsets = store->offsets.data();
+    ptrs.n_hel_conf = store->n_hel_conf;
+    ptrs.mom_mask = store->mom_mask.data();
+    ptrs.cur_mask = store->cur_mask.data();
+  }
+  return ptrs;
+}
+
+bool local_recursion_enabled(const Event_handle& evt)
+{
+  static const bool local_disabled {
+      std::getenv("PEPPER_DISABLE_LOCAL_RECURSION") != nullptr};
+  return !local_disabled && evt.h.n_ptcl == 7;
+}
+
+bool local_native_range_enabled(const Event_handle& evt)
+{
+  static const bool local_disabled {
+      std::getenv("PEPPER_DISABLE_LOCAL_RECURSION") != nullptr};
+  return !local_disabled && evt.h.n_ptcl >= 4 && evt.h.n_ptcl <= 8;
+}
+
+bool native_sg16_available()
+{
+#if PEPPER_HAS_NATIVE_SYCL
+  static const bool native_sg16_disabled {
+      std::getenv("PEPPER_DISABLE_NATIVE_SG16") != nullptr};
+  static const bool sg16_supported {
+      pepper::sycl_engine::query_device().supports_sg16};
+  return !native_sg16_disabled && sg16_supported;
+#else
+  return false;
+#endif
+}
+
+} // namespace
+
 void BG_recursion::fused_prepare_perform_update(
     Event_handle& evt, const Helicity_configurations& hel_conf,
-    const Permutations& perm, int qcd_perm_idx,
-    const Fused_qed_group& group) const
+    const Permutations& perm, const Fused_qcd_group& group) const
 {
   const bool should_resolve_helicity {hel_conf.settings().treatment ==
                                       Helicity_treatment::summed};
@@ -180,59 +292,21 @@ void BG_recursion::fused_prepare_perform_update(
   const auto& _perm = perm.h_or_d();
   const auto& perm_size = perm.perm_size();
   const auto& smprops = sm_properties::getInstance();
-  const double perm_sign {perm.sign(qcd_perm_idx)};
   const auto& _active_neutral_gauge_boson = active_neutral_gauge_boson;
 
   const int batch_size {evt.h.batch_size};
   const auto& _evt = evt.device;
 
-  // Fetch (or build) the static precomputed vertex schedule for this
-  // (channel, permutation-set). Falls back to the reference kernel if
-  // planning is impossible (e.g. too many helicity configurations).
-  static const bool plan_disabled {std::getenv("PEPPER_DISABLE_RECURSION_PLAN") != nullptr};
-  const Plan_op* plan_ops {nullptr};
-  const std::int32_t* plan_offsets {nullptr};
-  const std::uint64_t* mom_mask {nullptr};
-  const std::uint64_t* cur_mask {nullptr};
-  int plan_n_hel_conf {0};
-  if (!plan_disabled) {
-    std::vector<Ptcl_num> ext_ptcl (evt.h.n_ptcl);
-    for (int p {0}; p < evt.h.n_ptcl; ++p)
-      ext_ptcl[p] = evt.h.ptcl(p);
-    const auto* store = recursion_plan_build(
-        ext_ptcl, evt.h.n_ptcl, evt.h.n_internal_states, perm.n(), perm.get(),
-        perm.perm_size(), active_neutral_gauge_boson, /*min_row*/0,
-        /*min_column*/0);
-    if (store != nullptr) {
-      plan_ops = store->ops.data();
-      plan_offsets = store->offsets.data();
-      plan_n_hel_conf = store->n_hel_conf;
-      mom_mask = store->mom_mask.data();
-      cur_mask = store->cur_mask.data();
-    }
-  }
-
-  static const bool local_disabled {std::getenv("PEPPER_DISABLE_LOCAL_RECURSION") != nullptr};
-  // The generic Kokkos launch remains the N=7 compatibility path.  Native
-  // SG16 supports the full 4..8 multiplicity range: each instantiation gets
-  // its own compact LocalRecursionState, rather than paying for an N=8 array
-  // on lower-multiplicity processes.
-  const bool use_local {!local_disabled && evt.h.n_ptcl == 7};
-  const bool use_local_native {
-      !local_disabled && evt.h.n_ptcl >= 4 && evt.h.n_ptcl <= 8};
+  const Bg_plan_ptrs plan {
+      bg_plan_ptrs_for(evt, perm, active_neutral_gauge_boson)};
+  const bool use_local {local_recursion_enabled(evt)};
+  const bool use_local_native {local_native_range_enabled(evt)};
 
 #if PEPPER_HAS_NATIVE_SYCL
-  // Launch the hot local-recursion kernel as a native SYCL kernel with
-  // reqd_sub_group_size(16): PVC's native XVE width gives each work-item
-  // double the GRF budget of SIMD=32, which is what the register allocator
-  // needs to cut the multi-KB per-thread spill of the local recursion state.
-  // Falls back to the Kokkos launch when disabled or when the sub-group size
-  // is unsupported at runtime.
-  static const bool native_sg16_disabled {
-      std::getenv("PEPPER_DISABLE_NATIVE_SG16") != nullptr};
-  static const bool sg16_supported {
-      pepper::sycl_engine::query_device().supports_sg16};
-  if (use_local_native && !native_sg16_disabled && sg16_supported) {
+  // Native SG16 dispatch over the full N=4..8 range (mainline IR-2
+  // generalization), using the shared launcher. Falls back to the Kokkos
+  // launch when disabled or when the sub-group size is unsupported.
+  if (use_local_native && native_sg16_available()) {
     auto evt_dev = evt.device;  // non-const copies: SYCL device-copyable
     auto perm_dev = perm.h_or_d();
     auto smprops_dev = sm_properties::getInstance();
@@ -240,38 +314,38 @@ void BG_recursion::fused_prepare_perform_update(
     switch (nptcl) {
       case 4:
         launch_native_local_bg<4>(
-            evt_dev, batch_size, group, qcd_perm_idx, perm_dev, perm_size,
-            should_resolve_helicity, _active_neutral_gauge_boson, perm_sign,
-            cached_summing, smprops_dev, plan_ops, plan_offsets,
-            plan_n_hel_conf, mom_mask, cur_mask);
+            evt_dev, batch_size, group, perm_dev, perm_size,
+            should_resolve_helicity, _active_neutral_gauge_boson,
+            cached_summing, smprops_dev, plan.ops, plan.offsets,
+            plan.n_hel_conf, plan.mom_mask, plan.cur_mask);
         break;
       case 5:
         launch_native_local_bg<5>(
-            evt_dev, batch_size, group, qcd_perm_idx, perm_dev, perm_size,
-            should_resolve_helicity, _active_neutral_gauge_boson, perm_sign,
-            cached_summing, smprops_dev, plan_ops, plan_offsets,
-            plan_n_hel_conf, mom_mask, cur_mask);
+            evt_dev, batch_size, group, perm_dev, perm_size,
+            should_resolve_helicity, _active_neutral_gauge_boson,
+            cached_summing, smprops_dev, plan.ops, plan.offsets,
+            plan.n_hel_conf, plan.mom_mask, plan.cur_mask);
         break;
       case 6:
         launch_native_local_bg<6>(
-            evt_dev, batch_size, group, qcd_perm_idx, perm_dev, perm_size,
-            should_resolve_helicity, _active_neutral_gauge_boson, perm_sign,
-            cached_summing, smprops_dev, plan_ops, plan_offsets,
-            plan_n_hel_conf, mom_mask, cur_mask);
+            evt_dev, batch_size, group, perm_dev, perm_size,
+            should_resolve_helicity, _active_neutral_gauge_boson,
+            cached_summing, smprops_dev, plan.ops, plan.offsets,
+            plan.n_hel_conf, plan.mom_mask, plan.cur_mask);
         break;
       case 7:
         launch_native_local_bg<7>(
-            evt_dev, batch_size, group, qcd_perm_idx, perm_dev, perm_size,
-            should_resolve_helicity, _active_neutral_gauge_boson, perm_sign,
-            cached_summing, smprops_dev, plan_ops, plan_offsets,
-            plan_n_hel_conf, mom_mask, cur_mask);
+            evt_dev, batch_size, group, perm_dev, perm_size,
+            should_resolve_helicity, _active_neutral_gauge_boson,
+            cached_summing, smprops_dev, plan.ops, plan.offsets,
+            plan.n_hel_conf, plan.mom_mask, plan.cur_mask);
         break;
       case 8:
         launch_native_local_bg<8>(
-            evt_dev, batch_size, group, qcd_perm_idx, perm_dev, perm_size,
-            should_resolve_helicity, _active_neutral_gauge_boson, perm_sign,
-            cached_summing, smprops_dev, plan_ops, plan_offsets,
-            plan_n_hel_conf, mom_mask, cur_mask);
+            evt_dev, batch_size, group, perm_dev, perm_size,
+            should_resolve_helicity, _active_neutral_gauge_boson,
+            cached_summing, smprops_dev, plan.ops, plan.offsets,
+            plan.n_hel_conf, plan.mom_mask, plan.cur_mask);
         break;
       default:
         break;  // guarded by use_local_native
@@ -285,31 +359,106 @@ void BG_recursion::fused_prepare_perform_update(
       "fused_prepare_perform_update_kernel", policy,
       [=](const int& i) {
         if (use_local) {
-          if (plan_ops != nullptr) {
+          if (plan.ops != nullptr) {
             // DROP_PTCL instantiation: ptcl array compiled out (finding-191).
             fused_prepare_perform_update_local_kernel<7, std::decay_t<decltype(_perm)>, std::decay_t<decltype(_evt)>, true>(
-                _evt, i, group, qcd_perm_idx, _perm, perm_size,
-                should_resolve_helicity,
-                _active_neutral_gauge_boson, perm_sign,
-                cached_summing, smprops,
-                plan_ops, plan_offsets, plan_n_hel_conf, mom_mask, cur_mask);
+                _evt, i, group, _perm, perm_size, should_resolve_helicity,
+                _active_neutral_gauge_boson, cached_summing, smprops,
+                plan.ops, plan.offsets, plan.n_hel_conf, plan.mom_mask,
+                plan.cur_mask);
           } else {
             fused_prepare_perform_update_local_kernel<7>(
-                _evt, i, group, qcd_perm_idx, _perm, perm_size,
-                should_resolve_helicity,
-                _active_neutral_gauge_boson, perm_sign,
-                cached_summing, smprops,
-                plan_ops, plan_offsets, plan_n_hel_conf, mom_mask, cur_mask);
+                _evt, i, group, _perm, perm_size, should_resolve_helicity,
+                _active_neutral_gauge_boson, cached_summing, smprops,
+                plan.ops, plan.offsets, plan.n_hel_conf, plan.mom_mask,
+                plan.cur_mask);
           }
         } else {
           fused_prepare_perform_update_kernel(
-              _evt, i, group, qcd_perm_idx, _perm, perm_size,
-              should_resolve_helicity,
-              _active_neutral_gauge_boson, perm_sign,
-              cached_summing, smprops,
-              plan_ops, plan_offsets, plan_n_hel_conf, mom_mask, cur_mask);
+              _evt, i, group, _perm, perm_size, should_resolve_helicity,
+              _active_neutral_gauge_boson, cached_summing, smprops,
+              plan.ops, plan.offsets, plan.n_hel_conf, plan.mom_mask,
+              plan.cur_mask);
         }
       });
+}
+
+void BG_recursion::fused_prepare_perform_update_multi(
+    Event_handle& evt, const Helicity_configurations& hel_conf,
+    const Permutations& perm, const Fused_qcd_group_set& groups) const
+{
+  if (groups.n_groups <= 0)
+    return;
+
+  const bool should_resolve_helicity {hel_conf.settings().treatment ==
+                                      Helicity_treatment::summed};
+  const bool cached_summing {hel_conf.settings().cached_summing()};
+  const auto& _perm = perm.h_or_d();
+  const auto& perm_size = perm.perm_size();
+  const auto& smprops = sm_properties::getInstance();
+  const auto& _active_neutral_gauge_boson = active_neutral_gauge_boson;
+  const int batch_size {evt.h.batch_size};
+
+  const Bg_plan_ptrs plan {
+      bg_plan_ptrs_for(evt, perm, active_neutral_gauge_boson)};
+
+#if PEPPER_HAS_NATIVE_SYCL
+  if (local_native_range_enabled(evt) && native_sg16_available()) {
+    auto evt_dev = evt.device;   // non-const copies: SYCL device-copyable
+    auto perm_dev = perm.h_or_d();
+    auto smprops_dev = sm_properties::getInstance();
+    const int nptcl {evt.h.n_ptcl};
+    switch (nptcl) {
+      case 4:
+        launch_native_local_bg_multi<4>(evt_dev, batch_size, groups, perm_dev,
+                                        perm_size, should_resolve_helicity,
+                                        _active_neutral_gauge_boson,
+                                        cached_summing, smprops_dev, plan.ops,
+                                        plan.offsets, plan.n_hel_conf,
+                                        plan.mom_mask, plan.cur_mask);
+        break;
+      case 5:
+        launch_native_local_bg_multi<5>(evt_dev, batch_size, groups, perm_dev,
+                                        perm_size, should_resolve_helicity,
+                                        _active_neutral_gauge_boson,
+                                        cached_summing, smprops_dev, plan.ops,
+                                        plan.offsets, plan.n_hel_conf,
+                                        plan.mom_mask, plan.cur_mask);
+        break;
+      case 6:
+        launch_native_local_bg_multi<6>(evt_dev, batch_size, groups, perm_dev,
+                                        perm_size, should_resolve_helicity,
+                                        _active_neutral_gauge_boson,
+                                        cached_summing, smprops_dev, plan.ops,
+                                        plan.offsets, plan.n_hel_conf,
+                                        plan.mom_mask, plan.cur_mask);
+        break;
+      case 7:
+        launch_native_local_bg_multi<7>(evt_dev, batch_size, groups, perm_dev,
+                                        perm_size, should_resolve_helicity,
+                                        _active_neutral_gauge_boson,
+                                        cached_summing, smprops_dev, plan.ops,
+                                        plan.offsets, plan.n_hel_conf,
+                                        plan.mom_mask, plan.cur_mask);
+        break;
+      case 8:
+        launch_native_local_bg_multi<8>(evt_dev, batch_size, groups, perm_dev,
+                                        perm_size, should_resolve_helicity,
+                                        _active_neutral_gauge_boson,
+                                        cached_summing, smprops_dev, plan.ops,
+                                        plan.offsets, plan.n_hel_conf,
+                                        plan.mom_mask, plan.cur_mask);
+        break;
+      default:
+        break;  // guarded by local_native_range_enabled
+    }
+    return;
+  }
+#endif
+
+  // Fallback: preserve the original per-group launch sequence.
+  for (int g {0}; g < groups.n_groups; ++g)
+    fused_prepare_perform_update(evt, hel_conf, perm, groups.groups[g]);
 }
 
 void BG_recursion::perform(Event_handle& evt) const

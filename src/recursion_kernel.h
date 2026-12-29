@@ -1308,11 +1308,10 @@ inline void execute_recursion_plan(const event_data& evt,
 // and the update_matrix_element*_kernel back to back.
 template <typename Permutations_t, typename event_data>
 inline void fused_prepare_perform_update_kernel(
-    const event_data& evt, int i, const Fused_qed_group& group, int qcd_perm_idx,
+    const event_data& evt, int i, const Fused_qcd_group& group,
     const Permutations_t& perm, const int& perm_size,
     const bool& should_resolve_helicity,
     const Ptcl_num& active_neutral_gauge_boson,
-    const double& perm_sign,
     const bool& cached_summing,
     const sm_properties& smprops,
     const Plan_op* plan_ops, const std::int32_t* plan_offsets,
@@ -1321,6 +1320,10 @@ inline void fused_prepare_perform_update_kernel(
 {
   if (evt.w(i) == 0.0)
     return;
+
+  const int qcd_perm_idx {group.qcd_perm_idx};
+  const double perm_sign {group.perm_sign};
+  const int n_qed {group.qed_end - group.qed_begin};
 
   // Accumulate this QED group's matrix-element contributions in registers and
   // store the me/alt-me slots once at the end of the group, instead of a
@@ -1337,10 +1340,10 @@ inline void fused_prepare_perform_update_kernel(
     }
   }
 
-  for (int q {0}; q < group.n; ++q) {
-  const int perm_idx {group.perm_idx[q]};
-  const int final_idx {group.final_idx[q]};
-  const Ptcl_num pb {group.pb[q]};
+  for (int q {0}; q < n_qed; ++q) {
+  const int perm_idx {group.qed_begin + q};
+  const int final_idx {perm(perm_idx * perm_size)};
+  const Ptcl_num pb {evt.ptcl(final_idx)};
 
   {
     constexpr auto _NO_PTCL = NO_PTCL;
@@ -1402,11 +1405,10 @@ inline void fused_prepare_perform_update_kernel(
 // other multiplicities.
 template <int N, typename Permutations_t, typename event_data, bool DROP_PTCL = false>
 inline void fused_prepare_perform_update_local_kernel(
-    const event_data& evt, int i, const Fused_qed_group& group, int qcd_perm_idx,
+    const event_data& evt, int i, const Fused_qcd_group& group,
     const Permutations_t& perm, const int& perm_size,
     const bool& should_resolve_helicity,
     const Ptcl_num& active_neutral_gauge_boson,
-    const double& perm_sign,
     const bool& cached_summing,
     const sm_properties& smprops,
     const Plan_op* plan_ops, const std::int32_t* plan_offsets,
@@ -1415,6 +1417,10 @@ inline void fused_prepare_perform_update_local_kernel(
 {
   if (evt.w(i) == 0.0)
     return;
+
+  const int qcd_perm_idx {group.qcd_perm_idx};
+  const double perm_sign {group.perm_sign};
+  const int n_qed {group.qed_end - group.qed_begin};
 
   // Accumulate this QED group's matrix-element contributions in registers and
   // store the me/alt-me slots once at the end of the group, instead of a
@@ -1431,10 +1437,10 @@ inline void fused_prepare_perform_update_local_kernel(
     }
   }
 
-  for (int q {0}; q < group.n; ++q) {
-  const int perm_idx {group.perm_idx[q]};
-  const int final_idx {group.final_idx[q]};
-  const Ptcl_num pb {group.pb[q]};
+  for (int q {0}; q < n_qed; ++q) {
+  const int perm_idx {group.qed_begin + q};
+  const int final_idx {perm(perm_idx * perm_size)};
+  const Ptcl_num pb {evt.ptcl(final_idx)};
 
   LocalRecursionState<N, event_data, DROP_PTCL> loc;
   loc.g = &evt;

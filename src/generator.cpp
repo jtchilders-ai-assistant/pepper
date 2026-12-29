@@ -1183,20 +1183,51 @@ void Generator::perform_colour_sum(Event_handle& _evt,
   // ME slots are overwritten (not accumulated) by the first QED permutation
   // of each QCD slot inside the fused kernel, so no pre-zeroing launch is
   // needed here; see update_matrix_element_kernel(first_qed).
+  // Build the compact launch descriptors for the whole batch. The QED
+  // permutation indices are contiguous across QCD groups, so a descriptor
+  // only needs [qed_begin, qed_end); final_idx and pb are derived in-kernel
+  // from the permutation view and the event particle ids. One descriptor per
+  // QCD group covers all of its QED permutations sequentially in a single
+  // work-item, which is exactly the old chunked accumulation order (the
+  // intermediate acc_re/acc_im register values are identical), so no
+  // cross-work-item dependency exists even for large QED groups.
+  Fused_qcd_group_set group_set;
+  bool group_overflow {false};
   for (int qcd_perm_idx {0}, perm_idx {0};
        qcd_perm_idx < proc.permutations().n_qcd(); ++qcd_perm_idx) {
     const int n_qed {proc.permutations().n_qed(qcd_perm_idx)};
-    for (int base {0}; base < n_qed; base += Fused_qed_group::kMaxQed) {
-      Fused_qed_group group;
-      group.n = (n_qed - base) < Fused_qed_group::kMaxQed ? (n_qed - base) : Fused_qed_group::kMaxQed;
-      group.qed_base = base;
-      for (int q {0}; q < group.n; ++q, ++perm_idx) {
-        group.perm_idx[q] = perm_idx;
-        group.final_idx[q] = proc.permutations().get_final(perm_idx);
-        group.pb[q] = _evt.h.ptcl(group.final_idx[q]);
-      }
-      bg.fused_prepare_perform_update(_evt, _hel_conf, proc.permutations(),
-                                      qcd_perm_idx, group);
+    if (group_set.n_groups >= Fused_qcd_group_set::kMaxGroups) {
+      group_overflow = true;
+      break;
+    }
+    Fused_qcd_group& group {group_set.groups[group_set.n_groups++]};
+    group.qcd_perm_idx = qcd_perm_idx;
+    group.qed_begin = perm_idx;
+    group.qed_end = perm_idx + n_qed;
+    group.qed_base = 0;
+    group.perm_sign = proc.permutations().sign(qcd_perm_idx);
+    perm_idx += n_qed;
+  }
+
+  if (!group_overflow) {
+    // One native launch for all QCD groups of this batch.
+    bg.fused_prepare_perform_update_multi(_evt, _hel_conf,
+                                          proc.permutations(), group_set);
+  } else {
+    // Descriptor capacity exceeded (very large multiplicity): preserve the
+    // original per-group launch sequence exactly.
+    for (int qcd_perm_idx {0}, perm_idx {0};
+         qcd_perm_idx < proc.permutations().n_qcd(); ++qcd_perm_idx) {
+      const int n_qed {proc.permutations().n_qed(qcd_perm_idx)};
+      Fused_qcd_group group;
+      group.qcd_perm_idx = qcd_perm_idx;
+      group.qed_begin = perm_idx;
+      group.qed_end = perm_idx + n_qed;
+      group.qed_base = 0;
+      group.perm_sign = proc.permutations().sign(qcd_perm_idx);
+      perm_idx += n_qed;
+      bg.fused_prepare_perform_update(_evt, _hel_conf,
+                                      proc.permutations(), group);
     }
   }
   Timer timer_me2;

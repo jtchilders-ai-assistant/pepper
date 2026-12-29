@@ -21,19 +21,28 @@ class Event_handle;
 class Permutations;
 class Helicity_configurations;
 
-// Per-QCD-permutation group of QED permutations, passed by value to the
-// fused kernel so all QED permutations of one QCD slot run inside a single
-// launch (sequential per thread -> bitwise-identical operation order to
-// separate launches, dramatically fewer kernel launches).
-struct Fused_qed_group {
-  static constexpr int kMaxQed = 16;
-  int perm_idx[kMaxQed];
-  int final_idx[kMaxQed];
-  Ptcl_num pb[kMaxQed];
-  int n {0};
-  // Global index of the first entry within the QCD group; keeps first_qed
-  // semantics correct when a large QED group is chunked into multiple launches.
+// Compact descriptor for one fused BG-recursion launch unit: a contiguous
+// range of QED permutations [qed_begin, qed_end) belonging to one QCD
+// permutation. The per-permutation final-state index and particle id are
+// derived inside the kernel from the (already device-resident) permutation
+// view and the event's particle ids, so no per-QED arrays are passed through
+// kernel arguments. qed_base preserves the first_qed accumulation semantics
+// when a large QED group is split into several descriptors.
+struct Fused_qcd_group {
+  int qcd_perm_idx {0};
+  int qed_begin {0};
+  int qed_end {0};
   int qed_base {0};
+  double perm_sign {1.0};
+};
+
+// All launch units of one batch. kMaxGroups covers the ppeejjj hot channel
+// (n_qcd <= 6, one QED chunk each); larger channels fall back to the
+// per-group launch path.
+struct Fused_qcd_group_set {
+  static constexpr int kMaxGroups = 16;
+  int n_groups {0};
+  Fused_qcd_group groups[kMaxGroups];
 };
 
 class BG_recursion {
@@ -46,8 +55,15 @@ public:
   // QCD-permutation group (all QED permutations of the group run sequentially
   // inside the kernel; bitwise identical results, fewer launches).
   void fused_prepare_perform_update(Event_handle&, const Helicity_configurations&,
-                                    const Permutations&, int qcd_perm_idx,
-                                    const Fused_qed_group& group) const;
+                                    const Permutations&,
+                                    const Fused_qcd_group& group) const;
+  // Single-launch variant covering all QCD groups / QED chunks of a batch.
+  // The native SYCL path maps (event, group) onto a 2D nd-range, eliminating
+  // the per-group launch overhead. Falls back to per-group launches when the
+  // native local-recursion path is unavailable or the descriptor set is full.
+  void fused_prepare_perform_update_multi(
+      Event_handle&, const Helicity_configurations&, const Permutations&,
+      const Fused_qcd_group_set& groups) const;
   // Reset all currents to zero and mark them for re-calculation.
   void reset_internal_currents(Event_handle&);
   void perform(Event_handle&) const;
