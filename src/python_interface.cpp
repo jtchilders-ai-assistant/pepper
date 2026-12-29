@@ -23,6 +23,7 @@
 #include "run_statistics.h"
 #include "settings.h"
 #include "settings_reader.h"
+#include "sycl_engine/sycl_context.h"
 #include "timing.h"
 
 #include <pybind11/pybind11.h>
@@ -144,6 +145,23 @@ struct Pyper::Impl {
     evt_data.w = output_view;
 
     gen->fill_random_numbers(gen->event_data());
+#if PEPPER_HAS_NATIVE_SYCL
+    auto& queue = pepper::sycl_engine::queue();
+    double* r_ptr = evt_data._r.data();
+    const double* input_ptr = rans_ptr;
+    const int n_mom = phase_space_rand_numbers * batch_size;
+    queue.parallel_for(sycl::range<1>(n_mom), [=](sycl::id<1> idx) {
+      const int i = idx[0];
+      r_ptr[i] = input_ptr[i];
+    });
+
+    const int n_hel = evt_data.n_helicity_blocks;
+    const int dst_base = (phase_space_rand_numbers + 3) * batch_size;
+    queue.parallel_for(sycl::range<1>(n_hel), [=](sycl::id<1> idx) {
+      const int i = idx[0];
+      r_ptr[dst_base + i] = input_ptr[n_mom + i];
+    });
+#else
     Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy_mom(
         0, phase_space_rand_numbers * batch_size);
     Kokkos::parallel_for(
@@ -160,6 +178,7 @@ struct Pyper::Impl {
           int dst_idx = (phase_space_rand_numbers + 3) * batch_size + iblock;
           evt_data.set_r_idx(dst_idx, input_view(src_idx));
         });
+#endif
     // In-order queue: no host fence needed before generate_batch.
 
     rng_time += timer.elapsed();
