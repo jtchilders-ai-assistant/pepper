@@ -174,22 +174,55 @@ inline void load_local_external_state(
   }
 }
 
+// Accumulate the final current contraction using the external state that is
+// already cached per work-item. This is algebraically and bitwise identical
+// to accumulate_matrix_element() for the non-cached-summing path, but avoids
+// re-reading the final external helicity, current, and mass from global
+// memory for every QED permutation.
+template <int N, typename event_data>
+inline void accumulate_matrix_element_from_external(
+    const event_data& evt, int i, double perm_sign,
+    int final_idx, Ptcl_num pb, const Local_external_state<N>& ext,
+    double& acc_re, double& acc_im)
+{
+  const int block {i / HELICITY_BLOCK_SIZE};
+  const int ibase {evt.internal_base(block)};
+  const int last_idx {evt.n_ptcl * (evt.n_ptcl - 1) / 2 - 1};
+  const Helicity last_h {evt.internal_helicity_at(ibase, last_idx)};
+  const CVec4 ja {evt.internal_c(i, last_idx)};
+  const CVec4 jb {ext.c[final_idx]};
+  C me {0.0};
+  if (pb != GLUON) {
+    if (ext.massless[final_idx]) {
+      if (ext.hel[final_idx] != last_h)
+        me = ja[0] * jb[0] + ja[1] * jb[1];
+    }
+    else {
+      me = ja[0] * jb[0] + ja[1] * jb[1] + ja[2] * jb[2] + ja[3] * jb[3];
+    }
+  }
+  else {
+    me = ja * jb;
+  }
+  acc_re = acc_re + perm_sign * me.real();
+  acc_im = acc_im + perm_sign * me.imag();
+}
+
 template <int N, typename Permutations_t, typename LocalState>
 inline void prepare_momenta_local_cached(
     LocalState& loc, int i, int perm_idx,
     const Permutations_t& perm, const int& perm_size,
     const Local_external_state<N>& ext, const std::uint64_t* mom_mask)
 {
-#pragma unroll
-  for (int to {0}; to < N - 1; ++to) {
-    const int from {perm[perm_idx * perm_size + (to + 1)]};
-    loc.internal_e(i, to, ext.p[from][0]);
-    loc.internal_px(i, to, ext.p[from][1]);
-    loc.internal_py(i, to, ext.p[from][2]);
-    loc.internal_pz(i, to, ext.p[from][3]);
-  }
   const std::uint64_t mom_mask_v {mom_mask ? mom_mask[perm_idx]
                                            : ~std::uint64_t {0}};
+#pragma unroll
+  for (int to {0}; to < N - 1; ++to) {
+    if (mom_mask && !((mom_mask_v >> to) & 1ull))
+      continue;
+    const int from {perm[perm_idx * perm_size + (to + 1)]};
+    loc.p_arr[to] = ext.p[from];
+  }
   for (int diag {0}, from2 {1}, to {N - 1}; diag < N - 2; ++diag) {
     for (int from1 {0}; from1 < N - 2 - diag; from1++, from2++, to++) {
       if ((mom_mask_v >> to) & 1ull) {
@@ -1708,9 +1741,8 @@ inline void fused_prepare_perform_update_local_cached_body(
                                        acc_alt_im);
     }
     else {
-      accumulate_matrix_element(loc, loc.i, perm_sign, final_idx, pb,
-                                should_resolve_helicity, smprops, acc_re,
-                                acc_im);
+      accumulate_matrix_element_from_external<N>(
+          loc, loc.i, perm_sign, final_idx, pb, ext, acc_re, acc_im);
     }
   }  // end qed group loop
 
