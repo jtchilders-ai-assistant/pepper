@@ -13,6 +13,7 @@
 
 #include "sycl_engine/sycl_pdf_alphas.h"
 #include "sycl_engine/sycl_context.h"
+#include "sycl_engine/sycl_pdf_grid.h"
 
 #include "citations.h"
 #include "diagnostics.h"
@@ -27,7 +28,9 @@
 #if PEPPER_LHAPDF_DEVICE_ENABLED
 #include "compiler_warning_macros.h"
 PEPPER_SUPPRESS_COMMON_WARNINGS_PUSH
+#if !PEPPER_HAS_NATIVE_SYCL
 #include "LHAPDF/KKPDF.h"
+#endif
 PEPPER_SUPPRESS_WARNINGS_POP
 #include "pdf_and_alpha_s_kernel.h"
 #endif
@@ -89,7 +92,12 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s)
     std::exit(1);
   }
   LHAPDF::setVerbosity(0);
+#if PEPPER_HAS_NATIVE_SYCL
+  sycl_pdf = std::make_unique<pepper::sycl_engine::Pdf_grid>(s.pdfset,
+                                                             s.pdfmember);
+#else
   kk_pdf = new KKPDF(s.pdfset, s.pdfmember);
+#endif
   gridpdf  = std::make_unique<LHAPDF::GridPDF>(s.pdfset, s.pdfmember);
   Kokkos::resize(Kokkos::WithoutInitializing, xfx_products, s.batch_size);
   Kokkos::resize(Kokkos::WithoutInitializing, abs_xfx_products, s.batch_size);
@@ -133,6 +141,10 @@ Pdf_and_alpha_s::~Pdf_and_alpha_s()
   if (should_count_number_of_negative_pdf_products) {
     Run_statistics::register_occurences("Negative-PDF events", n_negative);
   }
+#if PEPPER_LHAPDF_DEVICE_ENABLED && !PEPPER_HAS_NATIVE_SYCL
+  delete kk_pdf;
+  kk_pdf = nullptr;
+#endif
 }
 
 void Pdf_and_alpha_s::enable_dummy_pdf()
@@ -257,7 +269,12 @@ void Pdf_and_alpha_s::update_couplings(Event_handle& evt, Process& proc) const
 #else
   const auto& flav_proc {proc.current_flavour_process()};
 #if PEPPER_LHAPDF_DEVICE_ENABLED
+#if PEPPER_HAS_NATIVE_SYCL
+  sycl_pdf->alphasQ2(evt.device.mu2.data(), evt.device.alpha_s.data(),
+                     static_cast<int>(evt.device.mu2.extent(0)));
+#else
   kk_pdf->alphasQ2(evt.device.mu2, evt.device.alpha_s);
+#endif
   const auto& _g_em {g_em};
   const auto& _n_lepton_pairs {flav_proc.n_lepton_pairs()};
 #if PEPPER_HAS_NATIVE_SYCL
@@ -333,20 +350,27 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
     static_cast<size_t>(evt.device.n_phase_space_random_numbers + 1) *
         static_cast<size_t>(batch_size)};
   if (flavours_supported) {
+    int pids[13];
+    double* out1[13];
+    double* out2[13];
+    int n_slots {0};
     for (int slot {0}; slot < 13; ++slot) {
       if (!slot_used[slot])
         continue;
-      const int pid {(slot == 6) ? 21 : slot - 6};
-      const size_t offset {static_cast<size_t>(slot) *
-                           static_cast<size_t>(batch_size)};
-      using DevVec = Kokkos::View<double*,
-                                  Kokkos::DefaultExecutionSpace::array_layout,
-                                  Kokkos::DefaultExecutionSpace::memory_space>;
-      DevVec slice1(xfx_cache1.data() + offset, batch_size);
-      DevVec slice2(xfx_cache2.data() + offset, batch_size);
-      kk_pdf->xfxQ2(evt.device.x1, evt.device.mu2, slice1, pid);
-      kk_pdf->xfxQ2(evt.device.x2, evt.device.mu2, slice2, pid);
+      pids[n_slots] = (slot == 6) ? 21 : slot - 6;
+      out1[n_slots] = xfx_cache1.data() +
+                      static_cast<size_t>(slot) *
+                          static_cast<size_t>(batch_size);
+      out2[n_slots] = xfx_cache2.data() +
+                      static_cast<size_t>(slot) *
+                          static_cast<size_t>(batch_size);
+      ++n_slots;
     }
+    // One native launch evaluates every used flavour for both beams: the
+    // Q^2 cell search and Hermite basis are shared across flavours and x1/x2.
+    sycl_pdf->xfxQ2_fused(evt.device.x1.data(), evt.device.x2.data(),
+                          evt.device.mu2.data(), pids, out1, out2, n_slots,
+                          batch_size);
     if (n_channels > 0 &&
         n_channels <= pepper::sycl_engine::PdfChannelMap::max_channels) {
       // One launch for all channel accumulations and the apply/selection
@@ -385,8 +409,10 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
     for (int j {0}; j < n_channels; ++j) {
       const auto f1 = flav_proc[j * n_ptcl];
       const auto f2 = flav_proc[j * n_ptcl + 1];
-      kk_pdf->xfxQ2(evt.device.x1, evt.device.mu2, evt.device.xfx1, f1);
-      kk_pdf->xfxQ2(evt.device.x2, evt.device.mu2, evt.device.xfx2, f2);
+      sycl_pdf->xfxQ2(evt.device.x1.data(), evt.device.mu2.data(),
+                    evt.device.xfx1.data(), f1, batch_size);
+      sycl_pdf->xfxQ2(evt.device.x2.data(), evt.device.mu2.data(),
+                      evt.device.xfx2.data(), f2, batch_size);
       const int cache_offset {j * batch_size};
       pepper::sycl_engine::pdf_combine_xfxs(
           xfx_ptr, abs_xfx_ptr, abs_xfx_per_channel.data() + cache_offset,

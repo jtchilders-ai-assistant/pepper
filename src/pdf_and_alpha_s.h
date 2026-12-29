@@ -15,6 +15,7 @@
 #include "event_handle.h"
 #include "print.h"
 #include "settings.h"
+#include "sycl_engine/sycl_context.h"
 #include "timing.h"
 
 // LHAPDF
@@ -32,6 +33,10 @@ PEPPER_SUPPRESS_WARNINGS_POP
 
 class Process;
 class KKPDF;
+
+namespace pepper::sycl_engine {
+class Pdf_grid;
+}
 
 void validate_and_sync_particle_properties_with_pdf_info(const Settings&);
 
@@ -91,8 +96,12 @@ private:
   mutable int n_negative {0};
 
 #if PEPPER_LHAPDF_DEVICE_ENABLED
+#if PEPPER_HAS_NATIVE_SYCL
+  // Native SYCL log-cubic PDF grid (replaces KKPDF on SYCL builds).
+  std::unique_ptr<pepper::sycl_engine::Pdf_grid> sycl_pdf;
+#endif
   // TODO: KKPDF should be in LHAPDF namespace
-  KKPDF *kk_pdf;
+  KKPDF* kk_pdf {nullptr};
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
 #elif LHAPDF_FOUND
   std::unique_ptr<LHAPDF::GridPDF> gridpdf;
