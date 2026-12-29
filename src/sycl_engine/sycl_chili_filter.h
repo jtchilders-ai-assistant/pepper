@@ -35,30 +35,33 @@ inline void chili_outlier_filter(const double* e, std::size_t e0, std::size_t e1
   fence();  // no-op on in-order queue; host sync otherwise
   queue().parallel_for(sycl::range<1>(batch_size), [=](sycl::id<1> idx) {
     const std::size_t i = idx[0];
-    double e_first[2] {0.0, 0.0};
-    for (int p {0}; p < n_ptcl; ++p) {
+    // The first two entries are initial-state particles. Load their energies
+    // up front so the subsequent final-state NaN scan starts at p=2.
+    const double e0v {e[i * e0 + static_cast<std::size_t>(0) * e1]};
+    const double e1v {e[i * e0 + static_cast<std::size_t>(1) * e1]};
+    if (sycl::isnan(e0v) || sycl::isnan(e1v)) {
+      w[i] = 0.0;
+      ps_w[i] = 0.0;
+      if (diagnostics_enabled && counters != nullptr) {
+        sycl::atomic_ref<int, sycl::memory_order_relaxed,
+                         sycl::memory_scope_device> c(counters->n_initial_state_nan_energy);
+        c.fetch_add(1);
+      }
+      return;
+    }
+    for (int p {2}; p < n_ptcl; ++p) {
       const double pe {e[i * e0 + static_cast<std::size_t>(p) * e1]};
-      if (p < 2)
-        e_first[p] = pe;
       if (sycl::isnan(pe)) {
         w[i] = 0.0;
         ps_w[i] = 0.0;
         if (diagnostics_enabled && counters != nullptr) {
-          if (p < 2) {
-            sycl::atomic_ref<int, sycl::memory_order_relaxed,
-                             sycl::memory_scope_device> c(counters->n_initial_state_nan_energy);
-            c.fetch_add(1);
-          } else {
-            sycl::atomic_ref<int, sycl::memory_order_relaxed,
-                             sycl::memory_scope_device> c(counters->n_final_state_nan_energy);
-            c.fetch_add(1);
-          }
+          sycl::atomic_ref<int, sycl::memory_order_relaxed,
+                           sycl::memory_scope_device> c(counters->n_final_state_nan_energy);
+          c.fetch_add(1);
         }
         return;
       }
     }
-    const double e0v {e_first[0]};
-    const double e1v {e_first[1]};
     const double px0 {px[i * x0 + 0 * x1]};
     const double px1 {px[i * x0 + 1 * x1]};
     const double py0 {py[i * y0 + 0 * y1]};
