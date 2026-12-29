@@ -20,6 +20,8 @@
 // operand values as in the reference implementation.
 
 #include "recursion_plan.h"
+#include "sycl_engine/sycl_context.h"
+#include <sycl/sycl.hpp>
 
 #include <cstring>
 #include <limits>
@@ -473,6 +475,14 @@ struct Plan_builder {
 
 } // namespace
 
+
+Recursion_plan_store::~Recursion_plan_store() {
+  if (ops) sycl::free(ops, pepper::sycl_engine::queue());
+  if (offsets) sycl::free(offsets, pepper::sycl_engine::queue());
+  if (mom_mask) sycl::free(mom_mask, pepper::sycl_engine::queue());
+  if (cur_mask) sycl::free(cur_mask, pepper::sycl_engine::queue());
+}
+
 const Recursion_plan_store*
 recursion_plan_build(const std::vector<Ptcl_num>& ext_ptcl,
                      int n_ptcl,
@@ -644,28 +654,29 @@ recursion_plan_build(const std::vector<Ptcl_num>& ext_ptcl,
     masks[p] = mask;
     cur_masks[p] = cmask;
   }
-  store->mom_mask = Kokkos::View<std::uint64_t*, Kokkos::DefaultExecutionSpace>(
-      "recursion_plan_mom_mask", masks.size());
-  Kokkos::deep_copy(store->mom_mask,
-                    Kokkos::View<const std::uint64_t*, Kokkos::HostSpace>(
-                        masks.data(), masks.size()));
-  store->cur_mask = Kokkos::View<std::uint64_t*, Kokkos::DefaultExecutionSpace>(
-      "recursion_plan_cur_mask", cur_masks.size());
-  Kokkos::deep_copy(store->cur_mask,
-                    Kokkos::View<const std::uint64_t*, Kokkos::HostSpace>(
-                        cur_masks.data(), cur_masks.size()));
-
-  store->ops = Kokkos::View<Plan_op*, Kokkos::DefaultExecutionSpace>(
-      "recursion_plan_ops", flat.size());
-  store->offsets = Kokkos::View<std::int32_t*, Kokkos::DefaultExecutionSpace>(
-      "recursion_plan_offsets", offsets.size());
-  if (!flat.empty())
-    Kokkos::deep_copy(store->ops,
-                      Kokkos::View<const Plan_op*, Kokkos::HostSpace>(
-                          flat.data(), flat.size()));
-  Kokkos::deep_copy(store->offsets,
-                    Kokkos::View<const std::int32_t*, Kokkos::HostSpace>(
-                        offsets.data(), offsets.size()));
+  {
+    auto& q = pepper::sycl_engine::queue();
+    if (!masks.empty()) {
+      store->mom_mask = sycl::malloc_device<std::uint64_t>(masks.size(), q);
+      store->n_mom_mask = masks.size();
+      q.memcpy(store->mom_mask, masks.data(), masks.size() * sizeof(std::uint64_t)).wait();
+    }
+    if (!cur_masks.empty()) {
+      store->cur_mask = sycl::malloc_device<std::uint64_t>(cur_masks.size(), q);
+      store->n_cur_mask = cur_masks.size();
+      q.memcpy(store->cur_mask, cur_masks.data(), cur_masks.size() * sizeof(std::uint64_t)).wait();
+    }
+    if (!flat.empty()) {
+      store->ops = sycl::malloc_device<Plan_op>(flat.size(), q);
+      store->n_ops = flat.size();
+      q.memcpy(store->ops, flat.data(), flat.size() * sizeof(Plan_op)).wait();
+    }
+    if (!offsets.empty()) {
+      store->offsets = sycl::malloc_device<std::int32_t>(offsets.size(), q);
+      store->n_offsets = offsets.size();
+      q.memcpy(store->offsets, offsets.data(), offsets.size() * sizeof(std::int32_t)).wait();
+    }
+  }
   store->valid = true;
 
   Recursion_plan_store* raw = store.get();

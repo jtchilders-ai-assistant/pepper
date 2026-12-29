@@ -93,20 +93,22 @@ enum Plan_op_code : std::int32_t {
 };
 
 struct Recursion_plan_store {
-  // Flat device storage.
-  Kokkos::View<Plan_op*, Kokkos::DefaultExecutionSpace> ops;
-  Kokkos::View<std::int32_t*, Kokkos::DefaultExecutionSpace> offsets; // size n_perm * n_hel_conf + 1
-  // Per-permutation bitmask of internal momentum slots read by the plan
-  // (transitively closed over the sum dependencies). Bit s set <=> slot s
-  // must be computed. All-ones when n_internal_states > 64.
-  Kokkos::View<std::uint64_t*, Kokkos::DefaultExecutionSpace> mom_mask; // size n_perm
-  // Per-permutation bitmask of internal current slots read by at least one
-  // op of the plan (no transitive closure: currents are not sums of slots).
-  // Bit s <=> some op reads slot s's current. All-ones when n_internal_states > 64.
-  Kokkos::View<std::uint64_t*, Kokkos::DefaultExecutionSpace> cur_mask; // size n_perm
+  Plan_op* ops {nullptr};
+  std::size_t n_ops {0};
+  std::int32_t* offsets {nullptr};
+  std::size_t n_offsets {0};
+  std::uint64_t* mom_mask {nullptr};
+  std::size_t n_mom_mask {0};
+  std::uint64_t* cur_mask {nullptr};
+  std::size_t n_cur_mask {0};
   int n_hel_conf {0};
   int n_perm {0};
   bool valid {false};
+
+  Recursion_plan_store() = default;
+  Recursion_plan_store(const Recursion_plan_store&) = delete;
+  Recursion_plan_store& operator=(const Recursion_plan_store&) = delete;
+  ~Recursion_plan_store();
 };
 
 // Build (once) the plan store for the given external particle list.

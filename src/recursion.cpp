@@ -247,11 +247,11 @@ Bg_plan_ptrs bg_plan_ptrs_for(Event_handle& evt, const Permutations& perm,
       perm.perm_size(), active_neutral_gauge_boson, /*min_row*/0,
       /*min_column*/0);
   if (store != nullptr) {
-    ptrs.ops = store->ops.data();
-    ptrs.offsets = store->offsets.data();
+    ptrs.ops = store->ops;
+    ptrs.offsets = store->offsets;
     ptrs.n_hel_conf = store->n_hel_conf;
-    ptrs.mom_mask = store->mom_mask.data();
-    ptrs.cur_mask = store->cur_mask.data();
+    ptrs.mom_mask = store->mom_mask;
+    ptrs.cur_mask = store->cur_mask;
   }
   return ptrs;
 }
