@@ -10,7 +10,7 @@
 #ifndef PEPPER_KOKKOS_H
 #define PEPPER_KOKKOS_H
 
-#include "Kokkos_Core.hpp"
+#include <iosfwd>
 
 struct Settings;
 
@@ -18,6 +18,7 @@ namespace Pepper_kokkos {
 
 void initialise_and_register_finalise(const Settings&, int& argc, char* argv[]);
 void print_configuration(std::ostream&);
+int device_id();
 
 } // namespace Pepper_kokkos
 

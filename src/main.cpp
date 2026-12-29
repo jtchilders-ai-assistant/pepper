@@ -78,8 +78,8 @@ int run_pepper(int argc, char* argv[])
     STATUS("Prepare parallel execution ...");
     Mpi::print_configuration(std::cerr);
     Pepper_kokkos::print_configuration(std::cerr);
-    if (Kokkos::device_id() != -1)
-      INFO("Kokkos device: #", Kokkos::device_id());
+    if (Pepper_kokkos::device_id() != -1)
+      INFO("Device: #", Pepper_kokkos::device_id());
     VERBOSE("Done");
     VERBOSE("");
   }

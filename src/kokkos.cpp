@@ -9,6 +9,17 @@
 #include "settings.h"
 #include "system.h"
 #include <iostream>
+#include <cstdlib>
+#include <cstring>
+
+#ifdef PEPPER_SYCL_ONLY
+namespace Pepper_kokkos {
+void initialise_and_register_finalise(const Settings&, int&, char*[]) {}
+void print_configuration(std::ostream& os) { os << "Pepper configuration:\n -> SYCL-only build (standalone queue)\n"; }
+int device_id() { return -1; }
+} // namespace Pepper_kokkos
+#else
+#include "Kokkos_Core.hpp"
 
 namespace Pepper_kokkos {
 
@@ -41,7 +52,7 @@ void initialise_and_register_finalise(const Settings& s, int& argc, char* argv[]
 
 void print_configuration(std::ostream& os)
 {
-  os << "Kokkos configuration:\n";
+  os << "Pepper configuration:\n";
   std::stringstream kokkos_config_stream;
   Kokkos::DefaultExecutionSpace {}.print_configuration(kokkos_config_stream);
   kokkos_config_stream.seekg(0, std::ios::beg);
@@ -59,4 +70,6 @@ void print_configuration(std::ostream& os)
   }
 }
 
+int device_id() { return Kokkos::device_id(); }
 } // namespace Pepper_kokkos
+#endif
