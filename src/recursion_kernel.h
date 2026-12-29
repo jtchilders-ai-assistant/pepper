@@ -1749,6 +1749,7 @@ inline void fused_prepare_perform_update_local_cached_body(
   const double perm_sign {group.perm_sign};
   const int n_qed {group.qed_end - group.qed_begin};
   const int n_states {evt.n_internal_states};
+  constexpr int final_current {N * (N - 1) / 2 - 1};
 
   // Accumulate this QED group's matrix-element contributions in registers and
   // store the me/alt-me slots once at the end of the group, instead of a
@@ -1781,6 +1782,8 @@ inline void fused_prepare_perform_update_local_cached_body(
     const int perm_idx {group.qed_begin + q};
     const int final_idx {perm[perm_idx * perm_size]};
     const Ptcl_num pb {ext.ptcl[final_idx]};
+    const std::uint64_t cur_mask_v {cur_mask ? cur_mask[perm_idx]
+                                             : ~std::uint64_t {0}};
 
     if constexpr (!DROP_PTCL) {
       if (!loc.drop_ptcl) {
@@ -1798,11 +1801,18 @@ inline void fused_prepare_perform_update_local_cached_body(
     prepare_local_inputs_cached<N>(loc, loc.i, perm_idx, perm, perm_size,
                                  ext, mom_mask, cur_mask);
 
+    // Only currents that a plan op can read need a defined zero initial
+    // value. The final current is contracted directly by
+    // accumulate_matrix_element*, so it must always be initialised even when
+    // it is not an input of another plan op (the auxiliary photon slot, when
+    // present, is already in cur_mask via PLAN_OP_AUX_PROP).
 #pragma unroll
     for (int to {N - 1};
          to < LocalRecursionState<N, event_data, DROP_PTCL>::kSlots; ++to) {
       if (to >= n_states)
         break;
+      if (to != final_current && cur_mask && !((cur_mask_v >> to) & 1ull))
+        continue;
       loc.internal_c0(loc.i, to, C(0.0, 0.0));
       loc.internal_c1(loc.i, to, C(0.0, 0.0));
       loc.internal_c2(loc.i, to, C(0.0, 0.0));
