@@ -62,8 +62,8 @@ struct LocalRecursionState {
   // the helicity-block base used by the global views is 0 here. These mirror
   // the internal_base / internal_ptcl_at / internal_helicity_at accessors of
   // Event_data so the shared vertex/propagator kernels compile against both.
-  KOKKOS_INLINE_FUNCTION int internal_base(const int&) const { return 0; }
-  KOKKOS_INLINE_FUNCTION void internal_ptcl_at(const int, const int& p,
+  inline int internal_base(const int&) const { return 0; }
+  inline void internal_ptcl_at(const int, const int& p,
                                                const Ptcl_num& val) const
   {
     if constexpr (!DROP_PTCL) {
@@ -72,7 +72,7 @@ struct LocalRecursionState {
       (void) p; (void) val;
     }
   }
-  KOKKOS_INLINE_FUNCTION Ptcl_num internal_ptcl_at(const int, const int& p) const
+  inline Ptcl_num internal_ptcl_at(const int, const int& p) const
   {
     if constexpr (DROP_PTCL) {
       (void) p;
@@ -81,65 +81,65 @@ struct LocalRecursionState {
       return ptcl_arr[p];
     }
   }
-  KOKKOS_INLINE_FUNCTION void internal_helicity_at(const int, const int& p,
+  inline void internal_helicity_at(const int, const int& p,
                                                    const Helicity& hel) const
   {
     hel_arr[p] = hel;
   }
-  KOKKOS_INLINE_FUNCTION Helicity internal_helicity_at(const int, const int& p) const
+  inline Helicity internal_helicity_at(const int, const int& p) const
   {
     return hel_arr[p];
   }
 
-  KOKKOS_INLINE_FUNCTION int auxiliary_photon_current_idx() const
+  inline int auxiliary_photon_current_idx() const
   {
     return n_internal_states - 1;
   }
 
   // --- weights ---------------------------------------------------------
-  KOKKOS_INLINE_FUNCTION double w(const int& evt_) const { return g->w(evt_); }
+  inline double w(const int& evt_) const { return g->w(evt_); }
 
   // --- external momenta (global, read only) ----------------------------
-  KOKKOS_INLINE_FUNCTION double e(const int& evt_, const int& idx) const { return g->e(evt_, idx); }
-  KOKKOS_INLINE_FUNCTION double px(const int& evt_, const int& idx) const { return g->px(evt_, idx); }
-  KOKKOS_INLINE_FUNCTION double py(const int& evt_, const int& idx) const { return g->py(evt_, idx); }
-  KOKKOS_INLINE_FUNCTION double pz(const int& evt_, const int& idx) const { return g->pz(evt_, idx); }
+  inline double e(const int& evt_, const int& idx) const { return g->e(evt_, idx); }
+  inline double px(const int& evt_, const int& idx) const { return g->px(evt_, idx); }
+  inline double py(const int& evt_, const int& idx) const { return g->py(evt_, idx); }
+  inline double pz(const int& evt_, const int& idx) const { return g->pz(evt_, idx); }
 
   // --- internal momenta (local) ----------------------------------------
-  KOKKOS_INLINE_FUNCTION void internal_e(const int&, const int& idx, const double& val) const { p_arr[idx][0] = val; }
-  KOKKOS_INLINE_FUNCTION double internal_e(const int&, const int& idx) const { return p_arr[idx][0]; }
-  KOKKOS_INLINE_FUNCTION void internal_px(const int&, const int& idx, const double& val) const { p_arr[idx][1] = val; }
-  KOKKOS_INLINE_FUNCTION double internal_px(const int&, const int& idx) const { return p_arr[idx][1]; }
-  KOKKOS_INLINE_FUNCTION void internal_py(const int&, const int& idx, const double& val) const { p_arr[idx][2] = val; }
-  KOKKOS_INLINE_FUNCTION double internal_py(const int&, const int& idx) const { return p_arr[idx][2]; }
-  KOKKOS_INLINE_FUNCTION void internal_pz(const int&, const int& idx, const double& val) const { p_arr[idx][3] = val; }
-  KOKKOS_INLINE_FUNCTION double internal_pz(const int&, const int& idx) const { return p_arr[idx][3]; }
-  KOKKOS_INLINE_FUNCTION Vec4 internal_p(const int&, const int& idx) const { return p_arr[idx]; }
+  inline void internal_e(const int&, const int& idx, const double& val) const { p_arr[idx][0] = val; }
+  inline double internal_e(const int&, const int& idx) const { return p_arr[idx][0]; }
+  inline void internal_px(const int&, const int& idx, const double& val) const { p_arr[idx][1] = val; }
+  inline double internal_px(const int&, const int& idx) const { return p_arr[idx][1]; }
+  inline void internal_py(const int&, const int& idx, const double& val) const { p_arr[idx][2] = val; }
+  inline double internal_py(const int&, const int& idx) const { return p_arr[idx][2]; }
+  inline void internal_pz(const int&, const int& idx, const double& val) const { p_arr[idx][3] = val; }
+  inline double internal_pz(const int&, const int& idx) const { return p_arr[idx][3]; }
+  inline Vec4 internal_p(const int&, const int& idx) const { return p_arr[idx]; }
 
   // --- external currents (global, read only) ---------------------------
-  KOKKOS_INLINE_FUNCTION C c0(const int& evt_, const int& idx, Helicity helicity = Helicity::unset) const { return g->c0(evt_, idx, helicity); }
-  KOKKOS_INLINE_FUNCTION C c1(const int& evt_, const int& idx, Helicity helicity = Helicity::unset) const { return g->c1(evt_, idx, helicity); }
-  KOKKOS_INLINE_FUNCTION C c2(const int& evt_, const int& idx, Helicity helicity = Helicity::unset) const { return g->c2(evt_, idx, helicity); }
-  KOKKOS_INLINE_FUNCTION C c3(const int& evt_, const int& idx, Helicity helicity = Helicity::unset) const { return g->c3(evt_, idx, helicity); }
-  KOKKOS_INLINE_FUNCTION CVec4 c(const int& evt_, const int& idx, Helicity helicity = Helicity::unset) const { return g->c(evt_, idx, helicity); }
+  inline C c0(const int& evt_, const int& idx, Helicity helicity = Helicity::unset) const { return g->c0(evt_, idx, helicity); }
+  inline C c1(const int& evt_, const int& idx, Helicity helicity = Helicity::unset) const { return g->c1(evt_, idx, helicity); }
+  inline C c2(const int& evt_, const int& idx, Helicity helicity = Helicity::unset) const { return g->c2(evt_, idx, helicity); }
+  inline C c3(const int& evt_, const int& idx, Helicity helicity = Helicity::unset) const { return g->c3(evt_, idx, helicity); }
+  inline CVec4 c(const int& evt_, const int& idx, Helicity helicity = Helicity::unset) const { return g->c(evt_, idx, helicity); }
 
   // --- internal currents (local) ----------------------------------------
-  KOKKOS_INLINE_FUNCTION void internal_c0(const int&, const int& idx, const C& val) const { c_arr[idx][0] = val; }
-  KOKKOS_INLINE_FUNCTION C internal_c0(const int&, const int& idx) const { return c_arr[idx][0]; }
-  KOKKOS_INLINE_FUNCTION void internal_c1(const int&, const int& idx, const C& val) const { c_arr[idx][1] = val; }
-  KOKKOS_INLINE_FUNCTION C internal_c1(const int&, const int& idx) const { return c_arr[idx][1]; }
-  KOKKOS_INLINE_FUNCTION void internal_c2(const int&, const int& idx, const C& val) const { c_arr[idx][2] = val; }
-  KOKKOS_INLINE_FUNCTION C internal_c2(const int&, const int& idx) const { return c_arr[idx][2]; }
-  KOKKOS_INLINE_FUNCTION void internal_c3(const int&, const int& idx, const C& val) const { c_arr[idx][3] = val; }
-  KOKKOS_INLINE_FUNCTION C internal_c3(const int&, const int& idx) const { return c_arr[idx][3]; }
-  KOKKOS_INLINE_FUNCTION CVec4 internal_c(const int&, const int& idx) const { return c_arr[idx]; }
-  KOKKOS_INLINE_FUNCTION void set_internal_c(const int&, const int& idx, const CVec4& val) const { c_arr[idx] = val; }
+  inline void internal_c0(const int&, const int& idx, const C& val) const { c_arr[idx][0] = val; }
+  inline C internal_c0(const int&, const int& idx) const { return c_arr[idx][0]; }
+  inline void internal_c1(const int&, const int& idx, const C& val) const { c_arr[idx][1] = val; }
+  inline C internal_c1(const int&, const int& idx) const { return c_arr[idx][1]; }
+  inline void internal_c2(const int&, const int& idx, const C& val) const { c_arr[idx][2] = val; }
+  inline C internal_c2(const int&, const int& idx) const { return c_arr[idx][2]; }
+  inline void internal_c3(const int&, const int& idx, const C& val) const { c_arr[idx][3] = val; }
+  inline C internal_c3(const int&, const int& idx) const { return c_arr[idx][3]; }
+  inline CVec4 internal_c(const int&, const int& idx) const { return c_arr[idx]; }
+  inline void set_internal_c(const int&, const int& idx, const CVec4& val) const { c_arr[idx] = val; }
 
   // --- particle types ----------------------------------------------------
   // Global external particle types (read only); called as evt.ptcl(idx).
-  KOKKOS_INLINE_FUNCTION Ptcl_num ptcl(const int& idx) const { return g->ptcl(idx); }
+  inline Ptcl_num ptcl(const int& idx) const { return g->ptcl(idx); }
 
-  KOKKOS_INLINE_FUNCTION void internal_ptcl(const int&, const int& idx, const Ptcl_num& val) const
+  inline void internal_ptcl(const int&, const int& idx, const Ptcl_num& val) const
   {
     if constexpr (!DROP_PTCL) {
       if (!drop_ptcl) ptcl_arr[idx] = val;
@@ -147,21 +147,21 @@ struct LocalRecursionState {
       (void) idx; (void) val;
     }
   }
-  KOKKOS_INLINE_FUNCTION Ptcl_num internal_ptcl(const int&, const int& idx) const { return internal_ptcl_at(0, idx); }
-  KOKKOS_INLINE_FUNCTION Ptcl_num internal_ptcl(const int& idx) const { return internal_ptcl_at(0, idx); }
+  inline Ptcl_num internal_ptcl(const int&, const int& idx) const { return internal_ptcl_at(0, idx); }
+  inline Ptcl_num internal_ptcl(const int& idx) const { return internal_ptcl_at(0, idx); }
 
   // --- helicities --------------------------------------------------------
-  KOKKOS_INLINE_FUNCTION Helicity helicity(const int& blk, const int& idx) const { return g->helicity(blk, idx); }
-  KOKKOS_INLINE_FUNCTION void internal_helicity(const int&, const int& idx, const Helicity& val) const { hel_arr[idx] = val; }
-  KOKKOS_INLINE_FUNCTION Helicity internal_helicity(const int&, const int& idx) const { return hel_arr[idx]; }
+  inline Helicity helicity(const int& blk, const int& idx) const { return g->helicity(blk, idx); }
+  inline void internal_helicity(const int&, const int& idx, const Helicity& val) const { hel_arr[idx] = val; }
+  inline Helicity internal_helicity(const int&, const int& idx) const { return hel_arr[idx]; }
 
   // --- matrix elements (global output) -----------------------------------
-  KOKKOS_INLINE_FUNCTION double& me_real(const int& evt_, const int& perm) const { return g->me_real(evt_, perm); }
-  KOKKOS_INLINE_FUNCTION double& me_imag(const int& evt_, const int& perm) const { return g->me_imag(evt_, perm); }
-  KOKKOS_INLINE_FUNCTION double alt_me_real(const int& evt_, const int& perm) const { return g->alt_me_real(evt_, perm); }
-  KOKKOS_INLINE_FUNCTION void alt_me_real(const int& evt_, const int& perm, const double& val) const { g->alt_me_real(evt_, perm, val); }
-  KOKKOS_INLINE_FUNCTION double alt_me_imag(const int& evt_, const int& perm) const { return g->alt_me_imag(evt_, perm); }
-  KOKKOS_INLINE_FUNCTION void alt_me_imag(const int& evt_, const int& perm, const double& val) const { g->alt_me_imag(evt_, perm, val); }
+  inline double& me_real(const int& evt_, const int& perm) const { return g->me_real(evt_, perm); }
+  inline double& me_imag(const int& evt_, const int& perm) const { return g->me_imag(evt_, perm); }
+  inline double alt_me_real(const int& evt_, const int& perm) const { return g->alt_me_real(evt_, perm); }
+  inline void alt_me_real(const int& evt_, const int& perm, const double& val) const { g->alt_me_real(evt_, perm, val); }
+  inline double alt_me_imag(const int& evt_, const int& perm) const { return g->alt_me_imag(evt_, perm); }
+  inline void alt_me_imag(const int& evt_, const int& perm, const double& val) const { g->alt_me_imag(evt_, perm, val); }
 };
 
 #endif
