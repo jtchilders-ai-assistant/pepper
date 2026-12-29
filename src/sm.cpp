@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <iostream>
 #include <iterator>
+#include <memory>
 #include <sstream>
 
 bool sm_properties::instanceFlag = false;
@@ -144,7 +145,7 @@ void sm_properties::configure(const Settings& s)
       // corresponds to Eq. (5.59) arXiv:1804.10017,
       // and to the Sherpa 3 default choice (GMU_CMS_AQED_CONVENTION = 0).
       alpha_QED = (PEPPER_SQRT2 * s.sm_params.GF / PEPPER_PI *
-                   Kokkos::abs(muW2 * sin2_theta_w));
+                   abs(muW2 * sin2_theta_w));
       break;
     case Gmu_cms_alpha_qed_convention::sherpa2:
       // The following choice for the QED coupling corresponds
@@ -214,99 +215,150 @@ void sm_properties::configure(const Settings& s)
   set_width(W, w_width);
 }
 
-Kokkos::View<bool*> sm_properties::make_active_particles()
+namespace {
+
+constexpr int SM_ARRAY_SIZE {LAST_PTCL + 1};
+
+#if PEPPER_HAS_NATIVE_SYCL
+template <typename T>
+using Sm_buffer = pepper::sycl_engine::DualBuffer1D<T>;
+#else
+// Host-only fallback for non-SYCL builds. The native-SYCL mission path uses
+// DualBuffer1D above; keeping a plain host allocation here preserves the
+// original serial/CPU behaviour without reintroducing an execution-space
+// dependency.
+template <typename T>
+class Sm_buffer {
+public:
+  explicit Sm_buffer(std::size_t n) : size_(n), data_(new T[n]()) {}
+  T* host_data() const { return data_.get(); }
+  T* device_data() const { return data_.get(); }
+  pepper::sycl_engine::HostView1D<T> host_view() const
+  {
+    return {data_.get(), size_};
+  }
+  pepper::sycl_engine::DeviceView1D<T> device_view() const
+  {
+    return {data_.get(), size_};
+  }
+  void sync_h2d() {}
+  std::size_t size_ {0};
+
+private:
+  std::unique_ptr<T[]> data_;
+};
+#endif
+
+struct Sm_storage {
+  Sm_buffer<bool> active;
+  Sm_buffer<double> masses;
+  Sm_buffer<double> widths;
+  Sm_buffer<double> charges;
+  Sm_buffer<C> ew_couplings;
+
+  Sm_storage()
+      : active(SM_ARRAY_SIZE),
+        masses(SM_ARRAY_SIZE),
+        widths(SM_ARRAY_SIZE),
+        charges(SM_ARRAY_SIZE),
+        ew_couplings(SM_ARRAY_SIZE)
+  {
+    bool* h_active = active.host_data();
+    for (int i {0}; i < SM_ARRAY_SIZE; ++i)
+      h_active[i] = true;
+
+    double* h_masses = masses.host_data();
+    h_masses[TOP_QUARK] = 173.21;
+    h_masses[Z] = 91.1876;
+    h_masses[W] = 80.379;
+
+    // NOTE: This choice for the top quark has been made for testing purposes,
+    // where top quarks appear as external states. Reconsider if this makes
+    // sense as a default.
+    double* h_widths = widths.host_data();
+    h_widths[TOP_QUARK] = 0.0;
+    h_widths[Z] = 2.4952;
+    h_widths[W] = 2.085;
+
+    double* h_charges = charges.host_data();
+    h_charges[DOWN_QUARK] = -1.0 / 3.0;
+    h_charges[UP_QUARK] = 2.0 / 3.0;
+    h_charges[STRANGE_QUARK] = -1.0 / 3.0;
+    h_charges[CHARM_QUARK] = 2.0 / 3.0;
+    h_charges[BOTTOM_QUARK] = -1.0 / 3.0;
+    h_charges[TOP_QUARK] = 2.0 / 3.0;
+    h_charges[ELECTRON] = -1.0;
+    h_charges[MUON] = -1.0;
+    h_charges[TAUON] = -1.0;
+    h_charges[W] = 1.0;
+
+    C* h_couplings = ew_couplings.host_data();
+    const double alpha_em {1.0 / 128.802223295};
+    const double g_em {sqrt(4.0 * PEPPER_PI * alpha_em)};
+    const double sin2_theta_w {0.23155};
+    const double cos2_theta_w {1.0 - 0.23155};
+
+    // Neutral EW vertices
+    const double g_right {1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * g_em};
+    const double g_left_1 {-1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * g_em};
+    const double g_left_2 {1.0 / (sqrt(cos2_theta_w) * sqrt(sin2_theta_w)) * g_em};
+
+    // Charged EW vertices
+    const double g_wff {PEPPER_SQRT1_2 / sqrt(sin2_theta_w) * g_em};
+
+    h_couplings[0] = alpha_em;
+    h_couplings[1] = g_em;
+    h_couplings[2] = sin2_theta_w;
+    h_couplings[3] = cos2_theta_w;
+    h_couplings[4] = g_right;
+    h_couplings[5] = g_left_1;
+    h_couplings[6] = g_left_2;
+    h_couplings[7] = g_wff;
+
+    h_couplings[8] = g_right / g_em;
+    h_couplings[9] = g_left_1 / g_em;
+    h_couplings[10] = g_left_2 / g_em;
+    h_couplings[11] = g_wff / g_em;
+
+    active.sync_h2d();
+    masses.sync_h2d();
+    widths.sync_h2d();
+    charges.sync_h2d();
+    ew_couplings.sync_h2d();
+  }
+};
+
+Sm_storage& sm_storage_instance()
 {
-  Kokkos::View<bool*> active_ptcl(
-      Kokkos::ViewAllocateWithoutInitializing("active_ptcl"), LAST_PTCL + 1);
-  Kokkos::View<bool*, Kokkos::HostSpace> h_active_ptcl("h_active_ptcl", LAST_PTCL + 1);
-  for ( int i {0}; i<LAST_PTCL+1; ++i)
-    h_active_ptcl[i] = true;
-  Kokkos::deep_copy(active_ptcl, h_active_ptcl);
-  return active_ptcl;
+  static Sm_storage storage;
+  return storage;
 }
 
-Kokkos::View<double*> sm_properties::make_masses()
+} // namespace
+
+sm_properties::sm_properties()
+    : ACTIVE_PARTICLES(sm_storage_instance().active.device_view()),
+      MASSES(sm_storage_instance().masses.device_view()),
+      WIDTHS(sm_storage_instance().widths.device_view()),
+      CHARGES(sm_storage_instance().charges.device_view()),
+      EW_COUPLINGS(sm_storage_instance().ew_couplings.device_view()),
+      H_ACTIVE_PARTICLES(sm_storage_instance().active.host_view()),
+      H_MASSES(sm_storage_instance().masses.host_view()),
+      H_WIDTHS(sm_storage_instance().widths.host_view()),
+      H_CHARGES(sm_storage_instance().charges.host_view()),
+      H_EW_COUPLINGS(sm_storage_instance().ew_couplings.host_view())
+{}
+
+void sm_properties::sync_active_particles()
 {
-  Kokkos::View<double*> masses(
-      Kokkos::ViewAllocateWithoutInitializing("masses"), LAST_PTCL + 1);
-  Kokkos::View<double*, Kokkos::HostSpace> h_masses("h_masses", LAST_PTCL + 1);
-  h_masses[TOP_QUARK] = 173.21;
-  h_masses[Z] = 91.1876;
-  h_masses[W] = 80.379;
-  Kokkos::deep_copy(masses, h_masses);
-  return masses;
+  sm_storage_instance().active.sync_h2d();
 }
-
-Kokkos::View<double*> sm_properties::make_widths()
+void sm_properties::sync_masses() { sm_storage_instance().masses.sync_h2d(); }
+void sm_properties::sync_widths() { sm_storage_instance().widths.sync_h2d(); }
+void sm_properties::sync_charges() { sm_storage_instance().charges.sync_h2d(); }
+void sm_properties::sync_ew_couplings()
 {
-  Kokkos::View<double*> widths(
-      Kokkos::ViewAllocateWithoutInitializing("widths"), LAST_PTCL + 1);
-  Kokkos::View<double*, Kokkos::HostSpace> h_widths("h_widths", LAST_PTCL + 1);
-  // NOTE: This choice for the top quark has been made for testing purposes,
-  // where top quarks appear as external states. Reconsider if this makes sense
-  // as a default.
-  h_widths[TOP_QUARK] = 0.0;
-  h_widths[Z] = 2.4952;
-  h_widths[W] = 2.085;
-  Kokkos::deep_copy(widths, h_widths);
-  return widths;
-}
-
-Kokkos::View<double*> sm_properties::make_charges()
-{
-  Kokkos::View<double*> charges(
-      Kokkos::ViewAllocateWithoutInitializing("charges"), LAST_PTCL + 1);
-  Kokkos::View<double*, Kokkos::HostSpace> h_charges("h_charges",
-                                                     LAST_PTCL + 1);
-  h_charges[DOWN_QUARK] = -1.0 / 3.0;
-  h_charges[UP_QUARK] = 2.0 / 3.0;
-  h_charges[STRANGE_QUARK] = -1.0 / 3.0;
-  h_charges[CHARM_QUARK] = 2.0 / 3.0;
-  h_charges[BOTTOM_QUARK] = -1.0 / 3.0;
-  h_charges[TOP_QUARK] = 2.0 / 3.0;
-  h_charges[ELECTRON] = -1.0;
-  h_charges[MUON] = -1.0;
-  h_charges[TAUON] = -1.0;
-  h_charges[W] = 1.0;
-  Kokkos::deep_copy(charges, h_charges);
-  return charges;
-}
-
-Kokkos::View<C*> sm_properties::make_ew_couplings()
-{
-  Kokkos::View<C*> couplings(
-      Kokkos::ViewAllocateWithoutInitializing("couplings"), LAST_PTCL + 1);
-  Kokkos::View<C*, Kokkos::HostSpace> h_couplings("h_couplings", LAST_PTCL + 1);
-
-  const double alpha_em {1.0 / 128.802223295};
-  const double g_em {sqrt(4.0 * PEPPER_PI * alpha_em)};
-  const double sin2_theta_w {0.23155};
-  const double cos2_theta_w {1.0 - 0.23155};
-
-  // Neutral EW vertices
-  const double g_right {1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * g_em};
-  const double g_left_1 {-1.0 / sqrt(cos2_theta_w) * sqrt(sin2_theta_w) * g_em};
-  const double g_left_2 {1.0 / (sqrt(cos2_theta_w) * sqrt(sin2_theta_w)) * g_em};
-
-  // Charged EW vertices
-  const double g_wff {PEPPER_SQRT1_2 / sqrt(sin2_theta_w) * g_em};
-
-  h_couplings[0] = alpha_em;
-  h_couplings[1] = g_em;
-  h_couplings[2] = sin2_theta_w;
-  h_couplings[3] = cos2_theta_w;
-  h_couplings[4] = g_right;
-  h_couplings[5] = g_left_1;
-  h_couplings[6] = g_left_2;
-  h_couplings[7] = g_wff;
-
-  h_couplings[8] = g_right / g_em;
-  h_couplings[9] = g_left_1 / g_em;
-  h_couplings[10] = g_left_2 / g_em;
-  h_couplings[11] = g_wff / g_em;
-
-  Kokkos::deep_copy(couplings,h_couplings);
-  return couplings;
+  sm_storage_instance().ew_couplings.sync_h2d();
 }
 
 bool sm_properties::hactive_particle(Ptcl_num p) const

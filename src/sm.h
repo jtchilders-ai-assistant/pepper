@@ -18,9 +18,9 @@
 
 #include "pepper/config.h"
 
-#include "Kokkos_Core.hpp"
 #include "math.h"
 #include "print.h"
+#include "sycl_engine/sycl_buffer.h"
 
 struct Settings;
 
@@ -125,19 +125,27 @@ struct Particle_combiner {
 
 
 struct sm_properties {
-  using array_type = Kokkos::DefaultExecutionSpace::array_layout;
-  using device_space = Kokkos::DefaultExecutionSpace::memory_space;
-  using host_space = Kokkos::HostSpace;
-  Kokkos::View<bool*,array_type,device_space> ACTIVE_PARTICLES;
-  Kokkos::View<double*,array_type,device_space> MASSES;
-  Kokkos::View<double*,array_type,device_space> WIDTHS;
-  Kokkos::View<double*,array_type,device_space> CHARGES;
-  Kokkos::View<C*,array_type,device_space> EW_COUPLINGS;
-  Kokkos::View<bool*,array_type,host_space> H_ACTIVE_PARTICLES;
-  Kokkos::View<double*,array_type,host_space> H_MASSES;
-  Kokkos::View<double*,array_type,host_space> H_WIDTHS;
-  Kokkos::View<double*,array_type,host_space> H_CHARGES;
-  Kokkos::View<C*,array_type,host_space> H_EW_COUPLINGS;
+  using Device_bool_view = pepper::sycl_engine::DeviceView1D<bool>;
+  using Device_double_view = pepper::sycl_engine::DeviceView1D<double>;
+  using Device_complex_view = pepper::sycl_engine::DeviceView1D<C>;
+  using Host_bool_view = pepper::sycl_engine::HostView1D<bool>;
+  using Host_double_view = pepper::sycl_engine::HostView1D<double>;
+  using Host_complex_view = pepper::sycl_engine::HostView1D<C>;
+
+  // Non-owning, trivially copyable USM views. The allocations and their host
+  // mirrors live in a process-lifetime storage object in sm.cpp, so copying
+  // sm_properties into a kernel is exactly as safe as copying the old Views.
+  Device_bool_view ACTIVE_PARTICLES;
+  Device_double_view MASSES;
+  Device_double_view WIDTHS;
+  Device_double_view CHARGES;
+  Device_complex_view EW_COUPLINGS;
+  Host_bool_view H_ACTIVE_PARTICLES;
+  Host_double_view H_MASSES;
+  Host_double_view H_WIDTHS;
+  Host_double_view H_CHARGES;
+  Host_complex_view H_EW_COUPLINGS;
+
   static bool instanceFlag;
   static sm_properties *single;
   static sm_properties& getInstance()
@@ -151,28 +159,14 @@ struct sm_properties {
       return *single;
     }
   }
-  sm_properties()
-      : ACTIVE_PARTICLES(make_active_particles()),
-        MASSES(make_masses()),
-        WIDTHS(make_widths()),
-        CHARGES(make_charges()),
-        EW_COUPLINGS(make_ew_couplings()),
-        H_ACTIVE_PARTICLES(Kokkos::create_mirror_view_and_copy(
-            Kokkos::HostSpace(), ACTIVE_PARTICLES)),
-        H_MASSES(
-            Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), MASSES)),
-        H_WIDTHS(
-            Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), WIDTHS)),
-        H_CHARGES(
-            Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), CHARGES)),
-        H_EW_COUPLINGS(Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(),
-                                                           EW_COUPLINGS)) {};
+  sm_properties();
 
-  Kokkos::View<bool*> make_active_particles();
-  Kokkos::View<double*> make_masses();
-  Kokkos::View<double*> make_widths();
-  Kokkos::View<double*> make_charges();
-  Kokkos::View<C*> make_ew_couplings();
+  // Push a modified host mirror to the device (configuration-time only).
+  void sync_active_particles();
+  void sync_masses();
+  void sync_widths();
+  void sync_charges();
+  void sync_ew_couplings();
 
   bool hactive_particle(Ptcl_num p) const;
   double hmass(Ptcl_num p) const;
@@ -227,100 +221,100 @@ struct sm_properties {
   {
     INFO(" -> ", string_from_particle(p), " active = ", a);
     H_ACTIVE_PARTICLES[std::abs(p)] = a;
-    Kokkos::deep_copy(ACTIVE_PARTICLES, H_ACTIVE_PARTICLES);
+    sync_active_particles();
   }
 
   inline void set_mass(Ptcl_num p, double m)
   {
     INFO(" -> ", string_from_particle(p), " mass = ", m);
     H_MASSES[std::abs(p)] = m;
-    Kokkos::deep_copy(MASSES, H_MASSES);
+    sync_masses();
   }
 
   inline void set_width(Ptcl_num p, double w)
   {
     INFO(" -> ", string_from_particle(p), " width = ", w);
     H_WIDTHS[std::abs(p)] = w;
-    Kokkos::deep_copy(WIDTHS, H_WIDTHS);
+    sync_widths();
   }
 
   inline void set_charge(Ptcl_num p, double c)
   {
     INFO(" -> ", string_from_particle(p), " charge = ", c);
     H_CHARGES[std::abs(p)] = c;
-    Kokkos::deep_copy(CHARGES, H_CHARGES);
+    sync_charges();
   }
 
   inline void set_alpha_em(const double val)
   {
     H_EW_COUPLINGS[0] = val;
-    Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
+    sync_ew_couplings();
   }
 
  inline void set_g_em(const double val)
   {
     H_EW_COUPLINGS[1] = val;
-    Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
+    sync_ew_couplings();
   }
 
   inline void set_sin2_theta_w(const C val)
   {
     H_EW_COUPLINGS[2] = val;
-    Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
+    sync_ew_couplings();
   }
 
   inline void set_cos2_theta_w(const C val)
   {
     H_EW_COUPLINGS[3] = val;
-    Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
+    sync_ew_couplings();
   }
 
   inline void set_g_right(const C val)
   {
     H_EW_COUPLINGS[4] = val;
-    Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
+    sync_ew_couplings();
   }
 
   inline void set_g_left_1(const C val)
   {
     H_EW_COUPLINGS[5] = val;
-    Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
+    sync_ew_couplings();
   }
 
   inline void set_g_left_2(const C val)
   {
     H_EW_COUPLINGS[6] = val;
-    Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
+    sync_ew_couplings();
   }
 
   inline void set_g_wff(const C val)
   {
     H_EW_COUPLINGS[7] = val;
-    Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
+    sync_ew_couplings();
   }
 
   inline void set_stripped_g_right(const C val)
   {
     H_EW_COUPLINGS[8] = val;
-    Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
+    sync_ew_couplings();
   }
 
   inline void set_stripped_g_left_1(const C val)
   {
     H_EW_COUPLINGS[9] = val;
-    Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
+    sync_ew_couplings();
   }
 
   inline void set_stripped_g_left_2(const C val)
   {
     H_EW_COUPLINGS[10] = val;
-    Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
+    sync_ew_couplings();
   }
 
   inline void set_stripped_g_wff(const C val)
   {
     H_EW_COUPLINGS[11] = val;
-    Kokkos::deep_copy(EW_COUPLINGS, H_EW_COUPLINGS);
+    sync_ew_couplings();
   }
 
   void configure(const Settings&);
