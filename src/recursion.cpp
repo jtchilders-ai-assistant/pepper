@@ -354,6 +354,47 @@ void BG_recursion::fused_prepare_perform_update(
   }
 #endif
 
+#if PEPPER_HAS_NATIVE_SYCL
+  // Native SYCL fallback (non-SG16 / non-local / locally disabled paths):
+  // same launch shape as the Kokkos fallback, on the shared in-order queue.
+  {
+    namespace se = pepper::sycl_engine;
+    auto evt_dev = evt.device;              // non-const copies: SYCL device-copyable
+    auto perm_dev = perm.h_or_d();
+    const auto smprops_dev = smprops;
+    se::queue().parallel_for(
+        sycl::range<1>(static_cast<std::size_t>(batch_size)),
+        [=](sycl::id<1> idx) {
+          const int i {static_cast<int>(idx[0])};
+          if (use_local) {
+            if (plan.ops != nullptr) {
+              // DROP_PTCL instantiation: ptcl array compiled out (finding-191).
+              fused_prepare_perform_update_local_kernel<7, std::decay_t<decltype(perm_dev)>, std::decay_t<decltype(evt_dev)>, true>(
+                  evt_dev, i, group, perm_dev, perm_size,
+                  should_resolve_helicity, _active_neutral_gauge_boson,
+                  cached_summing, smprops_dev,
+                  plan.ops, plan.offsets, plan.n_hel_conf, plan.mom_mask,
+                  plan.cur_mask);
+            } else {
+              fused_prepare_perform_update_local_kernel<7>(
+                  evt_dev, i, group, perm_dev, perm_size,
+                  should_resolve_helicity, _active_neutral_gauge_boson,
+                  cached_summing, smprops_dev,
+                  plan.ops, plan.offsets, plan.n_hel_conf, plan.mom_mask,
+                  plan.cur_mask);
+            }
+          } else {
+            fused_prepare_perform_update_kernel(
+                evt_dev, i, group, perm_dev, perm_size,
+                should_resolve_helicity, _active_neutral_gauge_boson,
+                cached_summing, smprops_dev,
+                plan.ops, plan.offsets, plan.n_hel_conf, plan.mom_mask,
+                plan.cur_mask);
+          }
+        });
+    return;
+  }
+#else
   Kokkos::RangePolicy<Kokkos::DefaultExecutionSpace> policy(0, batch_size);
   Kokkos::parallel_for(
       "fused_prepare_perform_update_kernel", policy,
@@ -381,6 +422,7 @@ void BG_recursion::fused_prepare_perform_update(
               plan.cur_mask);
         }
       });
+#endif
 }
 
 void BG_recursion::fused_prepare_perform_update_multi(
