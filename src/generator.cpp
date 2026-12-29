@@ -19,6 +19,7 @@
 #include "process_integrator.h"
 #include "run_statistics.h"
 #include "settings.h"
+#include "kokkos.h"
 #include "signal.h"
 #include "shuffle_z_direction.h"
 #include "timing.h"
@@ -63,7 +64,7 @@ void Generator::initialise_event_output(const Settings& s)
     evt.add_required_nonzero_event_data_components(
         Event_data_component::leading_colour_configuration);
   if (event_writer->prints_random_number_information()) {
-    if (Kokkos::device_id() != -1) {
+    if (Pepper_kokkos::device_id() != -1) {
       if (!s.unweighting_disabled) {
         ERROR("Random number output is not yet supported for unweighted "
               "event generation on CUDA devices.");
@@ -248,7 +249,7 @@ void Generator::fill_random_numbers(Event_handle& _evt)
 #if !KOKKOS_LHAPDF_FOUND
   // In case the KOKKOS LHAPDF version is not used, we should fall back to
   // the CPU LHAPDF version
-  if (Kokkos::device_id() != -1 && pdf_and_alpha_s.pdf_enabled()) {
+  if (Pepper_kokkos::device_id() != -1 && pdf_and_alpha_s.pdf_enabled()) {
     WARN_ONCE(
         "Pulling random numbers for flavour process selection from "
         "device due to missing device implementation. To avoid this, "

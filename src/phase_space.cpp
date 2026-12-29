@@ -17,6 +17,7 @@
 #include "t_channel_integrator.h"
 #include "settings.h"
 #include "utilities.h"
+#include "kokkos.h"
 #include <stdexcept>
 
 #if Chili_FOUND
@@ -47,7 +48,7 @@ create_phase_space_generator(const Settings& s, const Flavour_process& proc)
     CHECK_WARN_ONCE(s.phase_space.bias == "None",
                     "The external Chili library does not support phase-space "
                     "biasing. Will disable biasing.");
-    CHECK_WARN_ONCE(Kokkos::device_id() == -1,
+    CHECK_WARN_ONCE(Pepper_kokkos::device_id() == -1,
                     "The external Chili library does not support GPU "
                     "processing. Event generation might be "
                     "slow. Consider using the internal \"Basic Chili\" "

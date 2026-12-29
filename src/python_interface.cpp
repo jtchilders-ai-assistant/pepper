@@ -66,8 +66,8 @@ struct Pyper::Impl {
       STATUS("Prepare parallel execution ...");
       Mpi::print_configuration(std::cerr);
       Pepper_kokkos::print_configuration(std::cerr);
-      if (Kokkos::device_id() != -1)
-        INFO("Kokkos device: #", Kokkos::device_id());
+      if (Pepper_kokkos::device_id() != -1)
+        INFO("Kokkos device: #", Pepper_kokkos::device_id());
       VERBOSE("Done");
       VERBOSE("");
     }
