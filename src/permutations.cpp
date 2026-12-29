@@ -16,14 +16,50 @@
 #include "print.h"
 #include "sm.h"
 
+#include "sycl_engine/sycl_context.h"
+
 #include <algorithm>
 #include <cassert>
 #include <numeric>
 #include <stack>
 
+Permutations::~Permutations()
+{
+  if (d_permutations) {
+    sycl::free(d_permutations, pepper::sycl_engine::queue());
+    d_permutations = nullptr;
+  }
+}
+
+Permutations::Permutations(Permutations&& other) noexcept
+  : n_perm(other.n_perm), n_qcdperm(other.n_qcdperm), _perm_size(other._perm_size),
+    qed_permutation_counts(std::move(other.qed_permutation_counts)),
+    permutations(std::move(other.permutations)), signs(std::move(other.signs)),
+    d_permutations(other.d_permutations)
+{
+  other.d_permutations = nullptr;
+}
+
+Permutations& Permutations::operator=(Permutations&& other) noexcept
+{
+  if (this != &other) {
+    if (d_permutations) {
+      sycl::free(d_permutations, pepper::sycl_engine::queue());
+    }
+    n_perm = other.n_perm;
+    n_qcdperm = other.n_qcdperm;
+    _perm_size = other._perm_size;
+    qed_permutation_counts = std::move(other.qed_permutation_counts);
+    permutations = std::move(other.permutations);
+    signs = std::move(other.signs);
+    d_permutations = other.d_permutations;
+    other.d_permutations = nullptr;
+  }
+  return *this;
+}
+
 Permutations::Permutations(const Flavour_process& proc):
-    _perm_size {proc.n_ptcl()},
-    d_permutations(Kokkos::ViewAllocateWithoutInitializing("d_permutations"),0)
+    _perm_size {proc.n_ptcl()}
 {
   Melia_dyck_words dyck_words {proc};
 
@@ -100,9 +136,16 @@ Permutations::Permutations(const Flavour_process& proc):
   } // end permutation loop
   n_qcdperm = signs.size();
 
-  Kokkos::resize(d_permutations,permutations.size());
-  Kokkos::View<int*,Kokkos::HostSpace> h_p(&permutations[0],permutations.size());
-  Kokkos::deep_copy(d_permutations,h_p);
+  auto& q = pepper::sycl_engine::queue();
+  if (d_permutations) {
+    sycl::free(d_permutations, q);
+    d_permutations = nullptr;
+  }
+  d_permutations = static_cast<int*>(
+      sycl::malloc_device(permutations.size() * sizeof(int), q));
+  q.memcpy(d_permutations, permutations.data(),
+           permutations.size() * sizeof(int));
+  q.wait();
 }
 
 void Permutations::append_full_permutations_for_melia_permuation(

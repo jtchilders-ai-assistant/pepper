@@ -16,7 +16,6 @@
 
 #include <numeric>
 #include <vector>
-#include "Kokkos_Core.hpp"
 
 class Flavour_process;
 
@@ -51,7 +50,15 @@ public:
   std::vector<int> mapped_qcd_permutation_for_flavour_process(
       const Flavour_process&, int flav_channel, int perm_idx) const;
 
-  const Kokkos::View<int*>& h_or_d() const { return d_permutations; };
+  // Raw USM device buffer holding the permutation table (LayoutLeft-free,
+  // flat 1-D). nullptr until the table has been built on the device.
+  const int* h_or_d() const { return d_permutations; }
+
+  ~Permutations();
+  Permutations(const Permutations&) = delete;
+  Permutations& operator=(const Permutations&) = delete;
+  Permutations(Permutations&& other) noexcept;
+  Permutations& operator=(Permutations&& other) noexcept;
 
 private:
   void append_full_permutations_for_melia_permuation(
@@ -70,7 +77,8 @@ private:
   std::vector<int> permutations;
   std::vector<double> signs;
 
-  Kokkos::View<int*> d_permutations;
+  // Raw USM device buffer (nullptr until built); freed in ~Permutations().
+  int* d_permutations {nullptr};
 };
 
 std::vector<int> flavour_base_dyck(const Flavour_process&,

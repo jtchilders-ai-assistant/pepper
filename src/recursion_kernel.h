@@ -35,7 +35,7 @@ prepare_momenta_kernel(const event_data& evt, int i, int perm_idx,
   // to the permutation, leaving out the momentum of the particle which takes
   // part in the final contraction only. Then calculate all partial sums.
   for (int to {0}; to < evt.n_ptcl - 1; ++to) {
-    const int from {perm(perm_idx * perm_size + (to + 1))};
+    const int from {perm[perm_idx * perm_size + (to + 1)]};
     evt.internal_e(i, to, evt.e(i, from));
     evt.internal_px(i, to, evt.px(i, from));
     evt.internal_py(i, to, evt.py(i, from));
@@ -93,7 +93,7 @@ prepare_currents_kernel(const event_data& evt, const int& i,const int& perm_idx,
   for (int to {0}; to < evt.n_ptcl - 1; ++to) {
     if (cur_mask && !((cur_mask_v >> to) & 1ull))
       continue;
-    const int from {perm(perm_idx * perm_size + (to + 1))};
+    const int from {perm[perm_idx * perm_size + (to + 1)]};
     const Helicity hel {evt.helicity(block, from)};
     evt.internal_helicity_at(ibase, to, hel);
     Helicity h_for_access {hel};
@@ -1342,7 +1342,7 @@ inline void fused_prepare_perform_update_kernel(
 
   for (int q {0}; q < n_qed; ++q) {
   const int perm_idx {group.qed_begin + q};
-  const int final_idx {perm(perm_idx * perm_size)};
+  const int final_idx {perm[perm_idx * perm_size]};
   const Ptcl_num pb {evt.ptcl(final_idx)};
 
   {
@@ -1439,7 +1439,7 @@ inline void fused_prepare_perform_update_local_kernel(
 
   for (int q {0}; q < n_qed; ++q) {
   const int perm_idx {group.qed_begin + q};
-  const int final_idx {perm(perm_idx * perm_size)};
+  const int final_idx {perm[perm_idx * perm_size]};
   const Ptcl_num pb {evt.ptcl(final_idx)};
 
   LocalRecursionState<N, event_data, DROP_PTCL> loc;
