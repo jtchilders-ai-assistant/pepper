@@ -244,6 +244,74 @@ inline void prepare_currents_local_cached(
   }
 }
 
+// Fused form of prepare_momenta_local_cached() +
+// prepare_currents_local_cached().  Both source loops walk the same N-1
+// permuted external slots, so sharing the permutation lookup and the unrolled
+// loop removes one index load and one loop per slot.  The momentum and
+// current arrays are independent, and the momentum-sum recurrence still runs
+// after all external copies in exactly the original order, so the local state
+// is bitwise identical to the two separate calls.
+template <int N, typename Permutations_t, typename LocalState>
+inline void prepare_local_inputs_cached(
+    LocalState& loc, int i, int perm_idx,
+    const Permutations_t& perm, const int& perm_size,
+    const Local_external_state<N>& ext, const std::uint64_t* mom_mask,
+    const std::uint64_t* cur_mask)
+{
+  const int block {loc.block};
+  const int ibase {loc.internal_base(block)};
+  const std::uint64_t cur_mask_v {cur_mask ? cur_mask[perm_idx]
+                                           : ~std::uint64_t {0}};
+#pragma unroll
+  for (int to {0}; to < N - 1; ++to) {
+    const int from {perm[perm_idx * perm_size + (to + 1)]};
+    loc.internal_e(i, to, ext.p[from][0]);
+    loc.internal_px(i, to, ext.p[from][1]);
+    loc.internal_py(i, to, ext.p[from][2]);
+    loc.internal_pz(i, to, ext.p[from][3]);
+
+    if (cur_mask && !((cur_mask_v >> to) & 1ull))
+      continue;
+    const Helicity hel {ext.hel[from]};
+    loc.internal_helicity_at(ibase, to, hel);
+    const Ptcl_num ptcl {ext.ptcl[from]};
+    loc.internal_ptcl_at(ibase, to, ptcl);
+    if (ptcl == GLUON) {
+      loc.set_internal_c(i, to, ext.c[from]);
+    }
+    else {
+      loc.internal_c0(i, to, ext.c[from][0]);
+      loc.internal_c1(i, to, ext.c[from][1]);
+      if (ext.massless[from]) {
+        loc.internal_c2(i, to, C(0.0, 0.0));
+        loc.internal_c3(i, to, C(0.0, 0.0));
+      }
+      else {
+        loc.internal_c2(i, to, ext.c[from][2]);
+        loc.internal_c3(i, to, ext.c[from][3]);
+      }
+    }
+  }
+
+  const std::uint64_t mom_mask_v {mom_mask ? mom_mask[perm_idx]
+                                           : ~std::uint64_t {0}};
+  for (int diag {0}, from2 {1}, to {N - 1}; diag < N - 2; ++diag) {
+    for (int from1 {0}; from1 < N - 2 - diag; from1++, from2++, to++) {
+      if ((mom_mask_v >> to) & 1ull) {
+        loc.internal_e(i, to,
+                       loc.internal_e(i, from1) + loc.internal_e(i, from2));
+        loc.internal_px(i, to,
+                        loc.internal_px(i, from1) + loc.internal_px(i, from2));
+        loc.internal_py(i, to,
+                        loc.internal_py(i, from1) + loc.internal_py(i, from2));
+        loc.internal_pz(i, to,
+                        loc.internal_pz(i, from1) + loc.internal_pz(i, from2));
+      }
+    }
+    from2++;
+  }
+}
+
 template <typename event_data>
 inline void
 reset_internal_currents_kernel(const event_data& evt, const int& i)
@@ -1578,10 +1646,8 @@ inline void fused_prepare_perform_update_local_cached_body(
       }
     }
 
-    prepare_momenta_local_cached<N>(loc, loc.i, perm_idx, perm, perm_size,
-                                    ext, mom_mask);
-    prepare_currents_local_cached<N>(loc, loc.i, perm_idx, perm, perm_size,
-                                     ext, cur_mask);
+    prepare_local_inputs_cached<N>(loc, loc.i, perm_idx, perm, perm_size,
+                                 ext, mom_mask, cur_mask);
 
 #pragma unroll
     for (int to {N - 1};
