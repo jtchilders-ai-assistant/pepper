@@ -111,9 +111,15 @@ inline void fused_weight_sums(const double* w, std::size_t n, double& sum,
   }
   fence();  // no-op on in-order queue; host sync otherwise
   auto& q = queue();
+  // Keep the per-thread partials in device HBM and transfer them with one
+  // contiguous DMA instead of having the host read 3*T USM-shared locations
+  // individually.  The reduction below retains the exact original association
+  // order, so sum/sum2/n_nonzero stay bitwise identical to the previous native
+  // host-reduction path.
   static double* partials_buf = nullptr;
+  static double host_partials[3 * T];
   if (partials_buf == nullptr) {
-    partials_buf = sycl::malloc_shared<double>(3 * T, q);
+    partials_buf = sycl::malloc_device<double>(3 * T, q);
   }
   double* partials = partials_buf;
   q.parallel_for(sycl::nd_range<1>(sycl::range<1>(T), sycl::range<1>(T)),
@@ -132,15 +138,16 @@ inline void fused_weight_sums(const double* w, std::size_t n, double& sum,
     partials[T + tid] = s2;
     partials[2 * T + tid] = c;
   });
-  // Make the device-side writes of partials[] visible to the host before
-  // the host reduction below: fence() is a no-op on in-order queues and does
-  // NOT synchronize the host with device completion (cf. count_nonzero).
-  queue().wait_and_throw();
+  // The shared queue is in-order, so the blocking memcpy starts after the
+  // reduction kernel and its wait() publishes the values to the host.  This
+  // replaces 768 host-side USM reads with one 6 KiB DMA transfer while keeping
+  // the exact same per-thread partials and host accumulation order.
+  q.memcpy(host_partials, partials, 3 * T * sizeof(double)).wait();
   double s = 0.0, s2 = 0.0, c = 0.0;
   for (std::size_t t = 0; t < T; ++t) {
-    s += partials[t];
-    s2 += partials[T + t];
-    c += partials[2 * T + t];
+    s += host_partials[t];
+    s2 += host_partials[T + t];
+    c += host_partials[2 * T + t];
   }
   sum = s;
   sum2 = s2;
