@@ -1,11 +1,12 @@
 #pragma once
 
-// Fused native SYCL replacements for Pepper's tiny per-batch Kokkos elementwise
+// Fused native SYCL replacements for Pepper's tiny per-batch elementwise
 // kernels. These launch a single kernel instead of one launch per weight array,
 // cutting host-side launch overhead in the hot batch loop. The arithmetic is
-// bitwise-identical to the original Kokkos kernels (same operation order).
+// bitwise-identical to the original kernels (same operation order).
 
 #include "sycl_context.h"
+#include "sycl_launch_geometry.h"
 
 #include <cstddef>
 #include <cmath>
@@ -16,26 +17,28 @@ namespace pepper::sycl_engine {
 
 // Fused equivalent of Event_handle::reset_weights() +
 // Event_handle::reset_phase_space_weights(): sets w[i] = 1 and ps_w[i] = 1 in a
-// single launch. Bitwise-identical to two separate Kokkos kernels.
+// single launch. Bitwise-identical to two separate kernels.
 inline void reset_weights_and_phase_space(double* w, double* ps_w,
                                           std::size_t n)
 {
   if (n == 0)
     return;
-  // Order prior Kokkos kernels (e.g. RNG fill) before this native launch.
+  // Order prior kernels (e.g. RNG fill) before this native launch.
   fence();  // no-op on in-order queue; host sync otherwise
-  queue().parallel_for(sycl::range<1>(n), [=](sycl::id<1> idx) {
-    const std::size_t i = idx[0];
+  queue().parallel_for(wg64_nd_range(n), [=](sycl::nd_item<1> it) {
+    const std::size_t i = it.get_global_id(0);
+    if (i >= n)
+      return;
     w[i] = 1.0;
     ps_w[i] = 1.0;
   });
-  // Order this native launch before subsequent Kokkos kernels.
+  // Order this native launch before subsequent kernels.
   fence();
 }
 
 // Native SYCL version of Event_handle::multiply_weights_by_phase_space_weights_and_me2().
-// Same operation order (w *= ps_w * me2) as the Kokkos kernel, so the result is
-// bitwise-identical; avoids the Kokkos dispatch overhead.
+// Same operation order (w *= ps_w * me2) as the original kernel, so the result
+// is bitwise-identical; avoids the legacy dispatch overhead.
 inline void multiply_weights_by_phase_space_weights_and_me2(double* w,
                                                             const double* ps_w,
                                                             const double* me2,
@@ -44,8 +47,10 @@ inline void multiply_weights_by_phase_space_weights_and_me2(double* w,
   if (n == 0)
     return;
   fence();  // no-op on in-order queue; host sync otherwise
-  queue().parallel_for(sycl::range<1>(n), [=](sycl::id<1> idx) {
-    const std::size_t i = idx[0];
+  queue().parallel_for(wg64_nd_range(n), [=](sycl::nd_item<1> it) {
+    const std::size_t i = it.get_global_id(0);
+    if (i >= n)
+      return;
     w[i] *= ps_w[i] * me2[i];
   });
   fence();
@@ -57,8 +62,11 @@ inline void apply_me2_prefactor(double* me2, std::size_t n, double fac)
   if (n == 0)
     return;
   fence();  // no-op on in-order queue; host sync otherwise
-  queue().parallel_for(sycl::range<1>(n), [=](sycl::id<1> idx) {
-    me2[idx[0]] *= fac;
+  queue().parallel_for(wg64_nd_range(n), [=](sycl::nd_item<1> it) {
+    const std::size_t i = it.get_global_id(0);
+    if (i >= n)
+      return;
+    me2[i] *= fac;
   });
   fence();
 }
@@ -69,23 +77,27 @@ inline void multiply_weights_by_me2(double* w, const double* me2, std::size_t n)
   if (n == 0)
     return;
   fence();  // no-op on in-order queue; host sync otherwise
-  queue().parallel_for(sycl::range<1>(n), [=](sycl::id<1> idx) {
-    const std::size_t i = idx[0];
+  queue().parallel_for(wg64_nd_range(n), [=](sycl::nd_item<1> it) {
+    const std::size_t i = it.get_global_id(0);
+    if (i >= n)
+      return;
     w[i] *= me2[i];
   });
   fence();
 }
 
 // Native SYCL equivalent of Event_handle::multiply_weights_by_phase_space_weights():
-// w *= ps_w. (Same operation order as the Kokkos kernel.)
+// w *= ps_w. (Same operation order as the original kernel.)
 inline void multiply_weights_by_phase_space_weights(double* w, const double* ps_w,
                                                     std::size_t n)
 {
   if (n == 0)
     return;
   fence();  // no-op on in-order queue; host sync otherwise
-  queue().parallel_for(sycl::range<1>(n), [=](sycl::id<1> idx) {
-    const std::size_t i = idx[0];
+  queue().parallel_for(wg64_nd_range(n), [=](sycl::nd_item<1> it) {
+    const std::size_t i = it.get_global_id(0);
+    if (i >= n)
+      return;
     w[i] *= ps_w[i];
   });
   fence();
@@ -160,8 +172,11 @@ inline void apply_weight_prefactor(double* w, std::size_t n, double fac)
   if (n == 0)
     return;
   fence();  // no-op on in-order queue; host sync otherwise
-  queue().parallel_for(sycl::range<1>(n), [=](sycl::id<1> idx) {
-    w[idx[0]] *= fac;
+  queue().parallel_for(wg64_nd_range(n), [=](sycl::nd_item<1> it) {
+    const std::size_t i = it.get_global_id(0);
+    if (i >= n)
+      return;
+    w[i] *= fac;
   });
   fence();
 }
@@ -245,8 +260,11 @@ inline void reset_weights(double* w, std::size_t n)
   if (n == 0)
     return;
   fence();  // no-op on in-order queue; host sync otherwise
-  queue().parallel_for(sycl::range<1>(n), [=](sycl::id<1> idx) {
-    w[idx[0]] = 1.0;
+  queue().parallel_for(wg64_nd_range(n), [=](sycl::nd_item<1> it) {
+    const std::size_t i = it.get_global_id(0);
+    if (i >= n)
+      return;
+    w[i] = 1.0;
   });
   fence();
 }
@@ -258,8 +276,11 @@ inline void reset_phase_space_weights(double* ps_w, std::size_t n)
   if (n == 0)
     return;
   fence();  // no-op on in-order queue; host sync otherwise
-  queue().parallel_for(sycl::range<1>(n), [=](sycl::id<1> idx) {
-    ps_w[idx[0]] = 1.0;
+  queue().parallel_for(wg64_nd_range(n), [=](sycl::nd_item<1> it) {
+    const std::size_t i = it.get_global_id(0);
+    if (i >= n)
+      return;
+    ps_w[i] = 1.0;
   });
   fence();
 }
