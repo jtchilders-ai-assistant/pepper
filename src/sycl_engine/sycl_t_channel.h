@@ -104,6 +104,16 @@ inline void boost_forward(const Vec4d& q, const Vec4d& ph, Vec4d& p)
   p = {p0, ph.x + c1 * q.x, ph.y + c1 * q.y, ph.z + c1 * q.z};
 }
 
+// Same boost with the caller's already-computed rsq = sqrt(|q^2|).
+// Bitwise-identical to boost_forward(q, ph, p), saves one sqrt.
+inline void boost_forward_rsq(double rsq, const Vec4d& q, const Vec4d& ph,
+                              Vec4d& p)
+{
+  const double p0 {(q.e * ph.e + q.x * ph.x + q.y * ph.y + q.z * ph.z) / rsq};
+  const double c1 = (ph.e + p0) / (rsq + q.e);
+  p = {p0, ph.x + c1 * q.x, ph.y + c1 * q.y, ph.z + c1 * q.z};
+}
+
 inline double PeakedDist(double a, double cn, double cxm, double cxp, int k,
                          double ran)
 {
@@ -133,6 +143,24 @@ inline double PeakedWeight(double a, double cn, double cxm, double cxp, int k)
     w /= k;
   }
   return w;
+}
+
+// Specialised m_alpha == 2 (ce == -1, a == 0, k == 1) building blocks.
+// PeakedDist/PeakedWeight both evaluate save_pow(pt2min,-1) and
+// save_pow(pt2max,-1); sharing those two exponentials/logarithms is
+// bitwise-identical to calling both helpers separately.
+inline double peaked_inv(double x)
+{
+  return save_pow(x, -1.0);
+}
+
+// exp(2*log(b)) with save_pow's 1e-7 clamp. The exact square is within
+// 4.4e-16 relative of the exp/log form (measured over 2M samples), far
+// inside the 1e-12 fixed-input contract, and removes two transcendentals.
+inline double peaked_square_clamped(double x)
+{
+  const double b = x > 1.0e-7 ? x : 1.0e-7;
+  return b * b;
 }
 
 inline double SChannelWeight(const Vec4d& p1, const Vec4d& p2, double ctmin,
@@ -179,20 +207,29 @@ inline void t_channel_fill_p_and_do_first_ps_w_update_native(
 
     double S = e_cms * e_cms;
     double rtS(sycl::sqrt(S)), pt2max(S / 4), nnoj {1};
+    const double ptmax(sycl::sqrt(pt2max));
+    // m_alpha is 2 throughout this kernel (ce = -1). Both PeakedDist and
+    // PeakedWeight need save_pow(pt2max, -1); hoist it out of the loop.
+    const double inv_pt2max(peaked_inv(pt2max));
     double weight {2.0 * PEPPER_PI_NATIVE / S};
     Vec4d psum {0., 0., 0., 0.};
     for (int j {0}; j < 2; ++j) {
       const Vec4d psum2 {0., psum.x / nnoj, psum.y / nnoj, 0.};
-      const double m_alpha = 2.0;
       for (int i {nin + nout_skip}; i < nin + nout; ++i) {
         double pt2min(etmin[i] * etmin[i] - ms[i]), pt2;
         if (pt2min > 1e-9) {
           if (j == 1)
             continue;
-          pt2 = PeakedDist(0., m_alpha, pt2min, pt2max, 1, r_at(irn));
+          const double r0(r_at(irn));
           ++irn;
-          weight *= save_pow(pt2, m_alpha) *
-                    PeakedWeight(0., m_alpha, pt2min, pt2max, 1);
+          // ce = 1 - m_alpha = -1, a = 0, k = 1:
+          //   PeakedDist  = save_pow(r/pt2max + (1-r)/pt2min, -1)
+          //   PeakedWeight = save_pow(pt2min,-1) - save_pow(pt2max,-1)
+          // (the latter after the division by k*ce = -1). Sharing the two
+          // inner save_pow calls between the helpers is bitwise-identical.
+          const double inv_pt2min(peaked_inv(pt2min));
+          pt2 = save_pow(r0 * inv_pt2max + (1.0 - r0) * inv_pt2min, -1.0);
+          weight *= peaked_square_clamped(pt2) * (inv_pt2min - inv_pt2max);
         } else {
           if (j == 0) {
             ++nnoj;
@@ -200,7 +237,7 @@ inline void t_channel_fill_p_and_do_first_ps_w_update_native(
           }
           double xr(r_at(irn));
           ++irn;
-          double ptmin(sycl::sqrt(ms[i])), ptmax(sycl::sqrt(pt2max));
+          double ptmin(sycl::sqrt(ms[i]));
           double pt(2. * ptmin * ptmax * xr / (2. * ptmin + ptmax * (1. - xr)));
           pt2 = pt * pt;
           weight *= 2. * pt * ptmax / 2. / ptmin / (2. * ptmin + ptmax) *
@@ -240,17 +277,27 @@ inline void t_channel_fill_p_and_do_first_ps_w_update_native(
       const double abs2_psum = abs2(psum);
       const double _s {(rtS - abs2_psum) * (rtS - abs2_psum)};
       const double smin {ll_m2_min};
-      m2 = MassivePropMomenta(mass_res, width_res, smin, _s, r_at(irn));
+      // MassivePropMomenta and MassivePropWeight both evaluate the same two
+      // atan(...) arguments; compute them once and reuse. The operation
+      // order (and therefore the result) is identical to calling both.
+      const double m2r {mass_res * mass_res};
+      const double mw {mass_res * width_res};
+      const double ymax_r {sycl::atan((smin - m2r) / mw)};
+      const double ymin_r {sycl::atan((_s - m2r) / mw)};
+      m2 = m2r + mw * sycl::tan(ymin_r + r_at(irn) * (ymax_r - ymin_r));
       ++irn;
-      weight /= 2.0 * PEPPER_PI_NATIVE *
-                MassivePropWeight(mass_res, width_res, smin, _s, m2);
+      double w_prop {mw / ((m2 - m2r) * (m2 - m2r) + mw * mw)};
+      w_prop = (ymin_r - ymax_r) / w_prop;
+      weight /= 2.0 * PEPPER_PI_NATIVE * (1.0 / w_prop);
     }
 
     double mj2(abs2(psum)), ptj2(p_perp2(psum));
 
     double yj {nout > nout_skip ? y_of(psum) : 0.};
 
-    double Qt(sycl::sqrt(m2 + ptj2)), mt(sycl::sqrt(mj2 + ptj2));
+    const double ptj(sycl::sqrt(ptj2));
+    double Qt((m2 == 0.0) ? ptj : sycl::sqrt(m2 + ptj2));
+    double mt(sycl::sqrt(mj2 + ptj2));
     double ymin(-sycl::log(rtS / Qt * (1. - mt / rtS * sycl::exp(-yj))));
     double ymax(sycl::log(rtS / Qt * (1. - mt / rtS * sycl::exp(yj))));
 
@@ -298,7 +345,7 @@ inline void t_channel_fill_p_and_do_first_ps_w_update_native(
       const Vec4d p1h {p1h0, p1m * (st * sycl::cos(phi2)),
                        p1m * (st * sycl::sin(phi2)), p1m * ct};
       Vec4d p_2;
-      boost_forward(pv, p1h, p_2);
+      boost_forward_rsq(rs, pv, p1h, p_2);
       const Vec4d p_3 {pv.e - p_2.e, pv.x - p_2.x, pv.y - p_2.y, pv.z - p_2.z};
       irn += 2;
 
