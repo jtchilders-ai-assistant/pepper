@@ -16,6 +16,7 @@
 #include "permutations.h"
 #include "print.h"
 #include "flavour_process.h"
+#include "scale_setter.h"
 #include "timing.h"
 #include "weyl.h"
 #include <array>
@@ -133,6 +134,42 @@ bool Helicity_configurations::advance(Event_handle& evt,
   }
   assert(false);
   return false;
+}
+
+bool Helicity_configurations::advance_fused_sampled(
+    Event_handle& evt, const Helicity_configurations_mask&,
+    Scale_fusion_kind scale_kind, double fixed_mu2)
+{
+  if (needs_reset)
+    return false;
+#if PEPPER_HAS_NATIVE_SYCL
+  assert(can_fuse_sampled_state());
+  const auto& d = evt.device;
+  const auto& smprop = sm_properties::getInstance();
+  pepper::sycl_engine::sampled_helicity_scale_external_state_fused(
+      d._r.data(), static_cast<std::size_t>(d.batch_size),
+      d.n_phase_space_random_numbers + 3,
+      d.hel_selection_weights.data(), evt.h.n_active_helicities(),
+      d.active_hels.data(), d.hel_conf_idx.data(),
+      d.active_hel_conf_idx.data(), d.n_helicity_blocks,
+      HELICITY_BLOCK_SIZE,
+      d.e.data(), d.px.data(), d.py.data(), d.pz.data(),
+      static_cast<std::size_t>(d.e.stride(0)),
+      static_cast<std::size_t>(d.e.stride(1)), d.ptcl.data(),
+      smprop.MASSES.data(), d.n_ptcl, d._c0.data(), d._c1.data(),
+      d._c2.data(), d._c3.data(),
+      static_cast<std::size_t>(d._c0.stride(0)),
+      static_cast<std::size_t>(d._c0.stride(1)), scale_kind, d.w.data(),
+      d.mu2.data(), fixed_mu2);
+  needs_reset = true;
+  return true;
+#else
+  (void)evt;
+  (void)scale_kind;
+  (void)fixed_mu2;
+  assert(false);
+  return false;
+#endif
 }
 
 double Helicity_configurations::sampling_factor(int n_active) const

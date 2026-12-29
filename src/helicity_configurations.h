@@ -58,6 +58,8 @@ class Event_handle;
 class Permutations;
 class Flavour_process;
 
+enum class Scale_fusion_kind;
+
 class Helicity_configurations {
 
 public:
@@ -68,6 +70,20 @@ public:
 
   void reset(Event_handle&);
   bool advance(Event_handle&, const Helicity_configurations_mask&);
+
+  /// True when the sampled-helicity draw can be fused with external-state
+  /// construction (native fast path only; fixed external currents need the
+  /// generic path).
+  bool can_fuse_sampled_state() const
+  {
+    return _settings.treatment == Pepper::Helicity_treatment::sampled &&
+           fixed_pol_vec_idx < 0;
+  }
+
+  /// Sampled-mode fused replacement for advance() +
+  /// precalculate_external_states() + Scale_setter::fill_scales().
+  bool advance_fused_sampled(Event_handle&, const Helicity_configurations_mask&,
+                             Scale_fusion_kind, double fixed_mu2);
 
   void precalculate_all_external_states(Event_handle&) const;
   void precalculate_external_states(Event_handle&) const;

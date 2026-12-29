@@ -1144,8 +1144,25 @@ void Generator::evaluate_points(Event_handle& _evt,
 {
   Kokkos::Profiling::pushRegion(__func__);
 
+  Scale_fusion_kind scale_kind = Scale_fusion_kind::none;
+  bool fuse_sampled_state = false;
+#if PEPPER_HAS_NATIVE_SYCL
+  scale_kind = scale_setter->native_fusion_kind();
+  // Sampled mode evaluates one external-state set per process group.  Fuse
+  // its helicity draw and scale into the external-state launch.  Host-only
+  // phase space, host-side PDF updates and precompute-all modes keep the
+  // original sequence.
+  fuse_sampled_state =
+      !should_precalculate_all_external_states &&
+      hel_conf.can_fuse_sampled_state() &&
+      scale_kind != Scale_fusion_kind::none &&
+      !proc.ps_generator().is_host_only() &&
+      pdf_and_alpha_s.updates_me2_on_device();
+#endif
+
   Kokkos::Profiling::pushRegion("fill_scales");
-  scale_setter->fill_scales(_evt);
+  if (!fuse_sampled_state)
+    scale_setter->fill_scales(_evt);
   Kokkos::Profiling::popRegion();
 
   // Host-only phase space or PDF evaluation might need the weights
@@ -1187,13 +1204,26 @@ void Generator::evaluate_points(Event_handle& _evt,
   // Before computing new matrix elements we reset the old ones.
   proc.reset_me2(_evt);
 
-  for (hel_conf.reset(_evt); hel_conf.advance(_evt, proc.helicity_mask());) {
-
-    if (!should_precalculate_all_external_states) {
+  hel_conf.reset(_evt);
+  while (true) {
+    bool active = false;
+    if (fuse_sampled_state) {
       Kokkos::Profiling::pushRegion("precalculate_external_states");
-      hel_conf.precalculate_external_states(_evt);
+      active = hel_conf.advance_fused_sampled(
+          _evt, proc.helicity_mask(), scale_kind,
+          scale_setter->fixed_mu2());
       Kokkos::Profiling::popRegion();
     }
+    else {
+      active = hel_conf.advance(_evt, proc.helicity_mask());
+      if (active && !should_precalculate_all_external_states) {
+        Kokkos::Profiling::pushRegion("precalculate_external_states");
+        hel_conf.precalculate_external_states(_evt);
+        Kokkos::Profiling::popRegion();
+      }
+    }
+    if (!active)
+      break;
 
     perform_colour_sum(_evt, hel_conf);
   }
