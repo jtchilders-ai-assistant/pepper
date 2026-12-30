@@ -164,4 +164,84 @@ struct LocalRecursionState {
   inline void alt_me_imag(const int& evt_, const int& perm, const double& val) const { g->alt_me_imag(evt_, perm, val); }
 };
 
+// Lightweight per-thread metadata wrapper for the global fallback path
+// (fused_prepare_perform_update_kernel when N >= 9 or when both
+// LocalRecursionState and recursion_plan are disabled). Momenta and currents
+// remain in global Event_data storage, while internal particle IDs and
+// internal helicities stay strictly thread-private to eliminate cross-workgroup
+// data races on shared Event_data::ptcl / Event_data::hels arrays.
+template <typename GlobalEvt>
+struct LocalMetaRecursionState {
+   static constexpr int kMaxSlots = 67;  // supports up to N = 12 (12*11/2 + 1)
+
+   const GlobalEvt* g;
+   int n_ptcl;
+   int n_internal_states;
+   int batch_size;
+   int n_helicity_blocks;
+
+   mutable Ptcl_num ptcl_arr[kMaxSlots];
+   mutable Helicity hel_arr[kMaxSlots];
+
+   inline int internal_base(const int&) const { return 0; }
+   inline void internal_ptcl_at(const int, const int& p,
+                                const Ptcl_num& val) const { ptcl_arr[p] = val; }
+   inline Ptcl_num internal_ptcl_at(const int, const int& p) const { return ptcl_arr[p]; }
+   inline void internal_helicity_at(const int, const int& p,
+                                    const Helicity& hel) const { hel_arr[p] = hel; }
+   inline Helicity internal_helicity_at(const int, const int& p) const { return hel_arr[p]; }
+
+   inline int auxiliary_photon_current_idx() const { return g->auxiliary_photon_current_idx(); }
+   inline double w(const int& evt_) const { return g->w(evt_); }
+   inline int hel_conf_idx(const int& blk) const { return g->hel_conf_idx(blk); }
+
+   inline double e(const int& evt_, const int& idx) const { return g->e(evt_, idx); }
+   inline double px(const int& evt_, const int& idx) const { return g->px(evt_, idx); }
+   inline double py(const int& evt_, const int& idx) const { return g->py(evt_, idx); }
+   inline double pz(const int& evt_, const int& idx) const { return g->pz(evt_, idx); }
+
+   inline void internal_e(const int& evt_, const int& idx, const double& val) const { g->internal_e(evt_, idx, val); }
+   inline double internal_e(const int& evt_, const int& idx) const { return g->internal_e(evt_, idx); }
+   inline void internal_px(const int& evt_, const int& idx, const double& val) const { g->internal_px(evt_, idx, val); }
+   inline double internal_px(const int& evt_, const int& idx) const { return g->internal_px(evt_, idx); }
+   inline void internal_py(const int& evt_, const int& idx, const double& val) const { g->internal_py(evt_, idx, val); }
+   inline double internal_py(const int& evt_, const int& idx) const { return g->internal_py(evt_, idx); }
+   inline void internal_pz(const int& evt_, const int& idx, const double& val) const { g->internal_pz(evt_, idx, val); }
+   inline double internal_pz(const int& evt_, const int& idx) const { return g->internal_pz(evt_, idx); }
+   inline Vec4 internal_p(const int& evt_, const int& idx) const { return g->internal_p(evt_, idx); }
+
+   inline C c0(const int& evt_, const int& idx, Helicity helicity = Helicity::unset) const { return g->c0(evt_, idx, helicity); }
+   inline C c1(const int& evt_, const int& idx, Helicity helicity = Helicity::unset) const { return g->c1(evt_, idx, helicity); }
+   inline C c2(const int& evt_, const int& idx, Helicity helicity = Helicity::unset) const { return g->c2(evt_, idx, helicity); }
+   inline C c3(const int& evt_, const int& idx, Helicity helicity = Helicity::unset) const { return g->c3(evt_, idx, helicity); }
+   inline CVec4 c(const int& evt_, const int& idx, Helicity helicity = Helicity::unset) const { return g->c(evt_, idx, helicity); }
+
+   inline void internal_c0(const int& evt_, const int& idx, const C& val) const { g->internal_c0(evt_, idx, val); }
+   inline C internal_c0(const int& evt_, const int& idx) const { return g->internal_c0(evt_, idx); }
+   inline void internal_c1(const int& evt_, const int& idx, const C& val) const { g->internal_c1(evt_, idx, val); }
+   inline C internal_c1(const int& evt_, const int& idx) const { return g->internal_c1(evt_, idx); }
+   inline void internal_c2(const int& evt_, const int& idx, const C& val) const { g->internal_c2(evt_, idx, val); }
+   inline C internal_c2(const int& evt_, const int& idx) const { return g->internal_c2(evt_, idx); }
+   inline void internal_c3(const int& evt_, const int& idx, const C& val) const { g->internal_c3(evt_, idx, val); }
+   inline C internal_c3(const int& evt_, const int& idx) const { return g->internal_c3(evt_, idx); }
+   inline CVec4 internal_c(const int& evt_, const int& idx) const { return g->internal_c(evt_, idx); }
+   inline void set_internal_c(const int& evt_, const int& idx, const CVec4& val) const { g->set_internal_c(evt_, idx, val); }
+
+   inline Ptcl_num ptcl(const int& idx) const { return g->ptcl(idx); }
+   inline void internal_ptcl(const int&, const int& idx, const Ptcl_num& val) const { ptcl_arr[idx] = val; }
+   inline Ptcl_num internal_ptcl(const int&, const int& idx) const { return ptcl_arr[idx]; }
+   inline Ptcl_num internal_ptcl(const int& idx) const { return ptcl_arr[idx]; }
+
+   inline Helicity helicity(const int& blk, const int& idx) const { return g->helicity(blk, idx); }
+   inline void internal_helicity(const int&, const int& idx, const Helicity& val) const { hel_arr[idx] = val; }
+   inline Helicity internal_helicity(const int&, const int& idx) const { return hel_arr[idx]; }
+
+   inline double& me_real(const int& evt_, const int& perm) const { return g->me_real(evt_, perm); }
+   inline double& me_imag(const int& evt_, const int& perm) const { return g->me_imag(evt_, perm); }
+   inline double alt_me_real(const int& evt_, const int& perm) const { return g->alt_me_real(evt_, perm); }
+   inline void alt_me_real(const int& evt_, const int& perm, const double& val) const { g->alt_me_real(evt_, perm, val); }
+   inline double alt_me_imag(const int& evt_, const int& perm) const { return g->alt_me_imag(evt_, perm); }
+   inline void alt_me_imag(const int& evt_, const int& perm, const double& val) const { g->alt_me_imag(evt_, perm, val); }
+};
+
 #endif

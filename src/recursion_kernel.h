@@ -449,7 +449,8 @@ template <typename event_data>
 inline void
 evaluate_massless_fermion_vector_vertex_kernel(const event_data& evt, int i,
                                                 int i1, int i2, int i3,
-                                                Ptcl_num p, C coupling)
+                                                Ptcl_num p, C coupling,
+                                                Ptcl_num p_out)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
   const int ibase {evt.internal_base(block)};
@@ -497,7 +498,17 @@ evaluate_massless_fermion_vector_vertex_kernel(const event_data& evt, int i,
   evt.internal_c1(i, i3, evt.internal_c1(i, i3) + lower);
 
   evt.internal_helicity_at(ibase, i3, h);
-  evt.internal_ptcl_at(ibase, i3, p);
+  evt.internal_ptcl_at(ibase, i3, p_out);
+}
+
+template <typename event_data>
+inline void
+evaluate_massless_fermion_vector_vertex_kernel(const event_data& evt, int i,
+                                                int i1, int i2, int i3,
+                                                Ptcl_num p, C coupling)
+{
+   evaluate_massless_fermion_vector_vertex_kernel(evt, i, i1, i2, i3, p,
+                                                  coupling, p);
 }
 
 template<typename event_data>
@@ -1122,8 +1133,11 @@ inline void evaluate_fwf_vertex(const event_data& evt, int i,
   // left-handed current
   const C coupling {C(0, 1) * smprops.stripped_g_wff()};
 
-  evaluate_massless_fermion_vector_vertex_kernel(evt, i, i1, i2, i3, p, coupling);
-  evt.internal_ptcl_at(ibase, i3, su2_partner(p));
+  // Write su2_partner(p) directly in a single store; avoids the transient
+  // wrong-flavour write (p -> su2_partner(p)) that races across work-groups
+  // whenever internal_ptcl is shared.
+  evaluate_massless_fermion_vector_vertex_kernel(evt, i, i1, i2, i3, p,
+                                                 coupling, su2_partner(p));
 }
 
 template<typename event_data>
@@ -1198,14 +1212,12 @@ inline void evaluate_ffz_vertex(const event_data& evt, int i,
                                                 double charge,
                                                 double weak_isospin,
                                                 const sm_properties& smprops)
-{ 
-  constexpr auto _NO_PTCL = NO_PTCL;
+{
   const int block {i / HELICITY_BLOCK_SIZE};
   const int ibase {evt.internal_base(block)};
   const Helicity h1 {evt.internal_helicity_at(ibase, i1)};
   const Helicity h2 {evt.internal_helicity_at(ibase, i2)};
   if (h1 == h2) {
-    evt.internal_ptcl_at(ibase, i3, _NO_PTCL);
     return;
   }
 
@@ -1233,8 +1245,6 @@ inline void evaluate_ffw_vertex(const event_data& evt, int i,
   const Helicity h1 {evt.internal_helicity_at(ibase, i1)};
   const Helicity h2 {evt.internal_helicity_at(ibase, i2)};
   if (h1 == h2 || h1 == Helicity::plus) {
-    constexpr Ptcl_num d_NO_PTCL {NO_PTCL};
-    evt.internal_ptcl_at(ibase, i3, d_NO_PTCL);
     return;
   }
 
@@ -1248,13 +1258,11 @@ inline void evaluate_massless_ffv_vertex(const event_data& evt,
                                                        int i, int i1, int i2,
                                                        int i3, Ptcl_num p3)
 {
-  constexpr Ptcl_num d_NO_PTCL {NO_PTCL};
   const int block {i / HELICITY_BLOCK_SIZE};
   const int ibase {evt.internal_base(block)};
   const Helicity h1 {evt.internal_helicity_at(ibase, i1)};
   const Helicity h2 {evt.internal_helicity_at(ibase, i2)};
   if (h1 == h2) {
-    evt.internal_ptcl_at(ibase, i3, d_NO_PTCL);
     return;
   }
   evaluate_massless_ffv_vertex_kernel(evt, i, i1, i2, i3, p3);
@@ -1307,30 +1315,30 @@ evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
     }
   }
   else if (p3 == d_Z) {
-    if (is_neutrino(p1)) {
-      evaluate_ffz_vertex(evt, i, i1, i2, i3, 0.0, 0.5, smprops);
-    }
-    else {
-      evaluate_ffz_vertex(evt, i, i1, i2, i3, -1.0, -0.5, smprops);
-    }
-
-    // We break the logic here and set the particle type here instead of in the
-    // lowest level vertex. The reason is a race condition when the lowest level
-    // vertex sets the particle type to Z and the code above sets the same
-    // particle to PHOTON_AND_Z. For more details cf:
-    //   https://gitlab.com/spice-mc/pepper/-/issues/24
-    // or the corresponding MR.
     const int block {i / HELICITY_BLOCK_SIZE};
     const int ibase {evt.internal_base(block)};
-    evt.internal_ptcl_at(ibase, i3, d_Z);
-
+    const Helicity h1 {evt.internal_helicity_at(ibase, i1)};
+    const Helicity h2 {evt.internal_helicity_at(ibase, i2)};
+    if (h1 != h2) {
+      if (is_neutrino(p1)) {
+        evaluate_ffz_vertex(evt, i, i1, i2, i3, 0.0, 0.5, smprops);
+      }
+      else {
+        evaluate_ffz_vertex(evt, i, i1, i2, i3, -1.0, -0.5, smprops);
+      }
+      evt.internal_ptcl_at(ibase, i3, d_Z);
+    }
   }
   else if (p3 == d_W) {
-    evaluate_ffw_vertex(evt, i, i1, i2, i3, smprops);
     const int block {i / HELICITY_BLOCK_SIZE};
     const int ibase {evt.internal_base(block)};
-    const double charge {smprops.charge(p1) + smprops.charge(p2)};
-    evt.internal_ptcl_at(ibase, i3, (charge > 0.0) ? d_W : -d_W);
+    const Helicity h1 {evt.internal_helicity_at(ibase, i1)};
+    const Helicity h2 {evt.internal_helicity_at(ibase, i2)};
+    if (h1 != h2 && h1 != Helicity::plus) {
+      evaluate_ffw_vertex(evt, i, i1, i2, i3, smprops);
+      const double charge {smprops.charge(p1) + smprops.charge(p2)};
+      evt.internal_ptcl_at(ibase, i3, (charge > 0.0) ? d_W : -d_W);
+    }
   }
   else {
     const double m {smprops.mass(p1)};
@@ -1565,14 +1573,13 @@ inline void execute_recursion_plan(const event_data& evt,
     }
     case PLAN_OP_FWF: {
       // Coupling baked into the op; live only (veto resolved at plan time).
+      // Pass su2_partner(p) (= plan_unpack_h(w)) directly as p_out to avoid
+      // the transient double-write to internal_ptcl.
       const Plan_constant k {constants[plan_unpack_constant_index(w)]};
       evaluate_massless_fermion_vector_vertex_kernel(
           evt, i, plan_unpack_a(w), plan_unpack_b(w), plan_unpack_c(w),
-          static_cast<Ptcl_num>(plan_unpack_d(w)), C(k.e, k.f));
-      // plan_apply_state: hel store elided (fvf kernel stores hel=h1);
-      // ptcl store kept (su2_partner(p), mirrors reference wrapper).
-      plan_apply_state(evt, base, plan_unpack_c(w), PLAN_SKIP,
-                       plan_unpack_h(w));
+          static_cast<Ptcl_num>(plan_unpack_d(w)), C(k.e, k.f),
+          static_cast<Ptcl_num>(plan_unpack_h(w)));
       break;
     }
     case PLAN_OP_FZF: {
@@ -1671,51 +1678,106 @@ inline void fused_prepare_perform_update_kernel(
     }
   }
 
+  // Keep internal particle IDs and helicities in thread-private storage
+  // whenever n_internal_states fits (N <= 12) so the global fallback path
+  // never races across work-groups on shared Event_data::ptcl / hels arrays
+  // across QED iterations or recursion diagonals.
+  const bool use_local_meta {
+      evt.n_internal_states <= LocalMetaRecursionState<event_data>::kMaxSlots};
+  LocalMetaRecursionState<event_data> meta;
+  if (use_local_meta) {
+     meta.g = &evt;
+     meta.n_ptcl = evt.n_ptcl;
+     meta.n_internal_states = evt.n_internal_states;
+     meta.batch_size = evt.batch_size;
+     meta.n_helicity_blocks = evt.n_helicity_blocks;
+  }
+
   for (int q {0}; q < n_qed; ++q) {
   const int perm_idx {group.qed_begin + q};
   const int final_idx {perm[perm_idx * perm_size]};
   const Ptcl_num pb {evt.ptcl(final_idx)};
 
-  {
-    constexpr auto _NO_PTCL = NO_PTCL;
-    const int ibase_self {evt.internal_base(i / HELICITY_BLOCK_SIZE)};
-    for (int to {evt.n_ptcl - 1}; to < evt.n_ptcl * (evt.n_ptcl - 1) / 2; ++to) {
-      evt.internal_ptcl_at(ibase_self, to, _NO_PTCL);
-    }
-  }
+  if (use_local_meta) {
+     constexpr auto _NO_PTCL = NO_PTCL;
+     for (int to {evt.n_ptcl - 1}; to < evt.n_ptcl * (evt.n_ptcl - 1) / 2; ++to) {
+        meta.ptcl_arr[to] = _NO_PTCL;
+     }
 
-  prepare_momenta_kernel(evt, i, perm_idx, perm, perm_size, mom_mask);
-  prepare_currents_kernel(evt, i, perm_idx, should_resolve_helicity, perm,
-                          perm_size, smprops, cur_mask);
+     prepare_momenta_kernel(meta, i, perm_idx, perm, perm_size, mom_mask);
+     prepare_currents_kernel(meta, i, perm_idx, should_resolve_helicity, perm,
+                             perm_size, smprops, cur_mask);
 
-  for (int to {evt.n_ptcl - 1}; to < evt.n_internal_states; ++to) {
-    evt.internal_c0(i, to, 0.0);
-    evt.internal_c1(i, to, 0.0);
-    evt.internal_c2(i, to, 0.0);
-    evt.internal_c3(i, to, 0.0);
-  }
+     for (int to {evt.n_ptcl - 1}; to < evt.n_internal_states; ++to) {
+        meta.internal_c0(i, to, 0.0);
+        meta.internal_c1(i, to, 0.0);
+        meta.internal_c2(i, to, 0.0);
+        meta.internal_c3(i, to, 0.0);
+     }
 
-  if (plan_ops != nullptr) {
-    const int block {i / HELICITY_BLOCK_SIZE};
-    const int local_block {plan_clamp_block(block, evt.n_helicity_blocks)};
-    const int hel_raw {evt.hel_conf_idx(local_block)};
-    const int hel_conf {hel_raw < 0 ? 0 : (hel_raw >= plan_n_hel_conf ? plan_n_hel_conf - 1 : hel_raw)};
-    const int plan_idx {perm_idx * plan_n_hel_conf + hel_conf};
-    const std::int32_t begin {plan_offsets[plan_idx]};
-    const std::int32_t end {plan_offsets[plan_idx + 1]};
-    execute_recursion_plan(evt, i, local_block, plan_ops + begin, end - begin,
-                         plan_constants, smprops);
+     if (plan_ops != nullptr) {
+        const int block {i / HELICITY_BLOCK_SIZE};
+        const int local_block {plan_clamp_block(block, evt.n_helicity_blocks)};
+        const int hel_raw {evt.hel_conf_idx(local_block)};
+        const int hel_conf {hel_raw < 0 ? 0 : (hel_raw >= plan_n_hel_conf ? plan_n_hel_conf - 1 : hel_raw)};
+        const int plan_idx {perm_idx * plan_n_hel_conf + hel_conf};
+        const std::int32_t begin {plan_offsets[plan_idx]};
+        const std::int32_t end {plan_offsets[plan_idx + 1]};
+        execute_recursion_plan(meta, i, local_block, plan_ops + begin, end - begin,
+                               plan_constants, smprops);
+     } else {
+        perform_kernel(meta, i, active_neutral_gauge_boson, smprops);
+     }
+
+     if (cached_summing) {
+        accumulate_matrix_element_cached(meta, i, perm_sign, final_idx, pb, smprops,
+                                         acc_re, acc_im, acc_alt_re, acc_alt_im);
+     } else {
+        accumulate_matrix_element(meta, i, perm_sign, final_idx, pb,
+                                  should_resolve_helicity, smprops, acc_re, acc_im);
+     }
   } else {
-    perform_kernel(evt, i, active_neutral_gauge_boson,
-                   smprops);
-  }
+     {
+       constexpr auto _NO_PTCL = NO_PTCL;
+       const int ibase_self {evt.internal_base(i / HELICITY_BLOCK_SIZE)};
+       for (int to {evt.n_ptcl - 1}; to < evt.n_ptcl * (evt.n_ptcl - 1) / 2; ++to) {
+         evt.internal_ptcl_at(ibase_self, to, _NO_PTCL);
+       }
+     }
 
-  if (cached_summing) {
-    accumulate_matrix_element_cached(evt, i, perm_sign, final_idx, pb, smprops,
-                                     acc_re, acc_im, acc_alt_re, acc_alt_im);
-  } else {
-    accumulate_matrix_element(evt, i, perm_sign, final_idx, pb,
-                              should_resolve_helicity, smprops, acc_re, acc_im);
+     prepare_momenta_kernel(evt, i, perm_idx, perm, perm_size, mom_mask);
+     prepare_currents_kernel(evt, i, perm_idx, should_resolve_helicity, perm,
+                             perm_size, smprops, cur_mask);
+
+     for (int to {evt.n_ptcl - 1}; to < evt.n_internal_states; ++to) {
+       evt.internal_c0(i, to, 0.0);
+       evt.internal_c1(i, to, 0.0);
+       evt.internal_c2(i, to, 0.0);
+       evt.internal_c3(i, to, 0.0);
+     }
+
+     if (plan_ops != nullptr) {
+       const int block {i / HELICITY_BLOCK_SIZE};
+       const int local_block {plan_clamp_block(block, evt.n_helicity_blocks)};
+       const int hel_raw {evt.hel_conf_idx(local_block)};
+       const int hel_conf {hel_raw < 0 ? 0 : (hel_raw >= plan_n_hel_conf ? plan_n_hel_conf - 1 : hel_raw)};
+       const int plan_idx {perm_idx * plan_n_hel_conf + hel_conf};
+       const std::int32_t begin {plan_offsets[plan_idx]};
+       const std::int32_t end {plan_offsets[plan_idx + 1]};
+       execute_recursion_plan(evt, i, local_block, plan_ops + begin, end - begin,
+                            plan_constants, smprops);
+     } else {
+       perform_kernel(evt, i, active_neutral_gauge_boson,
+                      smprops);
+     }
+
+     if (cached_summing) {
+       accumulate_matrix_element_cached(evt, i, perm_sign, final_idx, pb, smprops,
+                                        acc_re, acc_im, acc_alt_re, acc_alt_im);
+     } else {
+       accumulate_matrix_element(evt, i, perm_sign, final_idx, pb,
+                                 should_resolve_helicity, smprops, acc_re, acc_im);
+     }
   }
   }  // end qed group loop
 
