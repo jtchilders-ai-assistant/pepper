@@ -207,7 +207,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_ggg_vertex_kernel(const event_data& evt, in
 template <typename event_data>
 KOKKOS_INLINE_FUNCTION void
 evaluate_fvf_vertex_kernel(const event_data& evt, int i, int i1, int i2, int i3,
-                           Ptcl_num p, C coupling)
+                           Ptcl_num p, C coupling, Ptcl_num p_out)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
   const Helicity h {evt.internal_helicity(block, i1)};
@@ -252,7 +252,15 @@ evaluate_fvf_vertex_kernel(const event_data& evt, int i, int i1, int i2, int i3,
   evt.internal_c1(i, i3, evt.internal_c1(i, i3) + lower);
 
   evt.internal_helicity(block, i3, h);
-  evt.internal_ptcl(block, i3, p);
+  evt.internal_ptcl(block, i3, p_out);
+}
+
+template <typename event_data>
+KOKKOS_INLINE_FUNCTION void
+evaluate_fvf_vertex_kernel(const event_data& evt, int i, int i1, int i2, int i3,
+                           Ptcl_num p, C coupling)
+{
+   evaluate_fvf_vertex_kernel(evt, i, i1, i2, i3, p, coupling, p);
 }
 
 template<typename event_data>
@@ -728,8 +736,11 @@ KOKKOS_INLINE_FUNCTION void evaluate_fwf_vertex(const event_data& evt, int i,
   // left-handed current
   const C coupling {C(0, 1) * smprops.stripped_g_wff()};
 
-  evaluate_fvf_vertex_kernel(evt, i, i1, i2, i3, p, coupling);
-  evt.internal_ptcl(block, i3, su2_partner(p));
+  // Pass su2_partner(p) directly so internal_ptcl(block, i3) is written once
+  // with the outgoing flavour instead of transiently writing `p` and then
+  // overwriting with `su2_partner(p)` (which races across work-groups sharing
+  // active_hel_conf_idx, cf. https://gitlab.com/spice-mc/pepper/-/issues/24).
+  evaluate_fvf_vertex_kernel(evt, i, i1, i2, i3, p, coupling, su2_partner(p));
 }
 
 template<typename event_data>
@@ -804,13 +815,11 @@ KOKKOS_INLINE_FUNCTION void evaluate_ffz_vertex(const event_data& evt, int i,
                                                 double charge,
                                                 double weak_isospin,
                                                 const sm_properties& smprops)
-{ 
-  constexpr auto _NO_PTCL = NO_PTCL;
+{
   const int block {i / HELICITY_BLOCK_SIZE};
   const Helicity h1 {evt.internal_helicity(block, i1)};
   const Helicity h2 {evt.internal_helicity(block, i2)};
   if (h1 == h2) {
-    evt.internal_ptcl(block, i3, _NO_PTCL);
     return;
   }
 
@@ -837,8 +846,6 @@ KOKKOS_INLINE_FUNCTION void evaluate_ffw_vertex(const event_data& evt, int i,
   const Helicity h1 {evt.internal_helicity(block, i1)};
   const Helicity h2 {evt.internal_helicity(block, i2)};
   if (h1 == h2 || h1 == Helicity::plus) {
-    constexpr Ptcl_num d_NO_PTCL {NO_PTCL};
-    evt.internal_ptcl(block, i3, d_NO_PTCL);
     return;
   }
 
@@ -852,12 +859,10 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_ffv_vertex(const event_data& evt,
                                                        int i, int i1, int i2,
                                                        int i3, Ptcl_num p3)
 {
-  constexpr Ptcl_num d_NO_PTCL {NO_PTCL};
   const int block {i / HELICITY_BLOCK_SIZE};
   const Helicity h1 {evt.internal_helicity(block, i1)};
   const Helicity h2 {evt.internal_helicity(block, i2)};
   if (h1 == h2) {
-    evt.internal_ptcl(block, i3, d_NO_PTCL);
     return;
   }
   evaluate_massless_ffv_vertex_kernel(evt, i, i1, i2, i3, p3);
@@ -909,28 +914,29 @@ evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
     }
   }
   else if (p3 == d_Z) {
-    if (is_neutrino(p1)) {
-      evaluate_ffz_vertex(evt, i, i1, i2, i3, 0.0, 0.5, smprops);
-    }
-    else {
-      evaluate_ffz_vertex(evt, i, i1, i2, i3, -1.0, -0.5, smprops);
-    }
-
-    // We break the logic here and set the particle type here instead of in the
-    // lowest level vertex. The reason is a race condition when the lowest level
-    // vertex sets the particle type to Z and the code above sets the same
-    // particle to PHOTON_AND_Z. For more details cf:
-    //   https://gitlab.com/spice-mc/pepper/-/issues/24
-    // or the corresponding MR.
     const int block {i / HELICITY_BLOCK_SIZE};
-    evt.internal_ptcl(block, i3, d_Z);
-
+    const Helicity h1 {evt.internal_helicity(block, i1)};
+    const Helicity h2 {evt.internal_helicity(block, i2)};
+    if (h1 != h2) {
+      if (is_neutrino(p1)) {
+        evaluate_ffz_vertex(evt, i, i1, i2, i3, 0.0, 0.5, smprops);
+      }
+      else {
+        evaluate_ffz_vertex(evt, i, i1, i2, i3, -1.0, -0.5, smprops);
+      }
+      // Set particle type once here (see https://gitlab.com/spice-mc/pepper/-/issues/24).
+      evt.internal_ptcl(block, i3, d_Z);
+    }
   }
   else if (p3 == d_W) {
-    evaluate_ffw_vertex(evt, i, i1, i2, i3, smprops);
     const int block {i / HELICITY_BLOCK_SIZE};
-    const double charge {smprops.charge(p1) + smprops.charge(p2)};
-    evt.internal_ptcl(block, i3, (charge > 0.0) ? d_W : -d_W);
+    const Helicity h1 {evt.internal_helicity(block, i1)};
+    const Helicity h2 {evt.internal_helicity(block, i2)};
+    if (h1 != h2 && h1 != Helicity::plus) {
+      evaluate_ffw_vertex(evt, i, i1, i2, i3, smprops);
+      const double charge {smprops.charge(p1) + smprops.charge(p2)};
+      evt.internal_ptcl(block, i3, (charge > 0.0) ? d_W : -d_W);
+    }
   }
   else {
     const double m {smprops.mass(p1)};
