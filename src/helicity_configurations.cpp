@@ -9,7 +9,9 @@
 
 #include "helicity_configurations.h"
 #include "event_handle.h"
+#include "sycl_engine/sycl_small_kernels.h"
 #include "helicity_configurations_kernel.h"
+#include "sycl_engine/sycl_helicity.h"
 #include "helicity_configurations_mask.h"
 #include "permutations.h"
 #include "print.h"
@@ -105,7 +107,20 @@ bool Helicity_configurations::advance(Event_handle& evt,
     }
   }
   case Helicity_treatment::sampled: {
+#if PEPPER_HAS_NATIVE_SYCL
+    {
+      const auto& d = evt.device;
+      pepper::sycl_engine::set_random_helicities(
+          d._r.data(), static_cast<std::size_t>(d.batch_size),
+          d.n_phase_space_random_numbers + 3,
+          d.hel_selection_weights.data(), evt.h.n_active_helicities(),
+          d.active_hels.data(), d.hel_conf_idx.data(),
+          d.active_hel_conf_idx.data(),
+          static_cast<std::size_t>(d.n_helicity_blocks));
+    }
+#else
     RUN_HELICITY_BLOCK_KERNEL(set_random_helicities_kernel, evt);
+#endif
     needs_reset = true;
     return true;
   }
@@ -148,6 +163,24 @@ void Helicity_configurations::construct_external_state(Event_handle& evt,
   Timer timer;
   const int n_ptcl = evt.h.n_ptcl;
   const auto& smprop = sm_properties::getInstance();
+#if PEPPER_HAS_NATIVE_SYCL
+  // Fast path: no fixed polarisation vector -> launch a single fused native
+  // SYCL kernel instead of one Kokkos kernel per particle.
+  if (fixed_pol_vec_idx < 0) {
+    const auto& dev = evt.device;
+    pepper::sycl_engine::construct_external_state_fused(
+        dev.e.data(), dev.px.data(), dev.py.data(), dev.pz.data(),
+        static_cast<std::size_t>(dev.e.stride(0)),
+        static_cast<std::size_t>(dev.e.stride(1)), dev.ptcl.data(),
+        smprop.MASSES.data(), dev.hel_conf_idx.data(), dev.n_helicity_blocks,
+        n_ptcl, evt.h.batch_size, HELICITY_BLOCK_SIZE,
+        static_cast<int>(helicity), dev._c0.data(), dev._c1.data(),
+        dev._c2.data(), dev._c3.data(),
+        static_cast<std::size_t>(dev._c0.stride(0)),
+        static_cast<std::size_t>(dev._c0.stride(1)));
+    return;
+  }
+#endif
   for (int p {0}; p < n_ptcl; ++p) {
     if (p == fixed_pol_vec_idx) {
       for (int i {0}; i < evt.h.batch_size; i++)

@@ -11,6 +11,7 @@
 #include "event_handle.h"
 #include "kernel_macros.h"
 #include "run_statistics.h"
+#include "sycl_engine/sycl_chili_filter.h"
 #include "timing.h"
 
 Chili_outlier_filter::Chili_outlier_filter(double _e_cms,
@@ -57,8 +58,26 @@ void Chili_outlier_filter::run(Event_handle& evt) const
   const auto& _e_cms = e_cms;
   const auto& _diagnostics_enabled = diagnostic_counters_enabled;
   const auto& data = device_counters;
+#if PEPPER_HAS_NATIVE_SYCL
+  const auto& d = evt.device;
+  static_assert(sizeof(detail::Chili_outlier_filter_diagnostic_counters) ==
+                sizeof(pepper::sycl_engine::Chili_outlier_filter_counters),
+                "counter layout mismatch");
+  pepper::sycl_engine::chili_outlier_filter(
+      d.e.data(), d.e.stride(0), d.e.stride(1),
+      d.px.data(), d.px.stride(0), d.px.stride(1),
+      d.py.data(), d.py.stride(0), d.py.stride(1),
+      d.pz.data(), d.pz.stride(0), d.pz.stride(1),
+      d.w.data(), d.ps_w.data(),
+      evt.h.n_ptcl, _e_cms, _diagnostics_enabled,
+      reinterpret_cast<pepper::sycl_engine::Chili_outlier_filter_counters*>(
+          data.data()),
+      static_cast<std::size_t>(evt.h.batch_size));
+  pepper::sycl_engine::fence();  // no-op on in-order queue; host sync otherwise
+#else
   RUN_KERNEL(chili_outlier_filter_kernel, evt, _e_cms, _diagnostics_enabled, data);
   Kokkos::fence(__func__);
+#endif
   kernel_duration += timer.elapsed();
 }
 

@@ -15,6 +15,7 @@
 #include "flavour_process_spec.h"
 #include "paths.h"
 #include "process_kernel.h"
+#include "sycl_engine/sycl_helicity_weights.h"
 #include "rng.h"
 #include "settings.h"
 #include "utilities.h"
@@ -552,7 +553,16 @@ void Process::update_iter_weights(double summed_weight, double ps_bias)
 
 void Process::update_helicity_weights(Event_handle& evt) const
 {
+#if PEPPER_HAS_NATIVE_SYCL
+  const auto& dev = evt.device;
+  pepper::sycl_engine::update_helicity_weights(
+      dev.w.data(), dev.me2.data(), dev.active_hel_conf_idx.data(),
+      dev.hel_selection_weights.data(), dev.n_active_helicities.data(),
+      static_cast<int>(dev.w.extent(0)));
+  return;
+#else
   RUN_KERNEL(update_helicity_weights_kernel, evt);
+#endif
 }
 
 void Process::add_helicity_training_data_to_flavour_process(int helicity,

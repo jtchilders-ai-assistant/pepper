@@ -22,12 +22,33 @@ class Event_handle;
 class Permutations;
 class Helicity_configurations;
 
+// Per-QCD-permutation group of QED permutations, passed by value to the
+// fused kernel so all QED permutations of one QCD slot run inside a single
+// launch (sequential per thread -> bitwise-identical operation order to
+// separate launches, dramatically fewer kernel launches).
+struct Fused_qed_group {
+  static constexpr int kMaxQed = 16;
+  int perm_idx[kMaxQed];
+  int final_idx[kMaxQed];
+  Ptcl_num pb[kMaxQed];
+  int n {0};
+  // Global index of the first entry within the QCD group; keeps first_qed
+  // semantics correct when a large QED group is chunked into multiple launches.
+  int qed_base {0};
+};
+
 class BG_recursion {
 public:
   BG_recursion();
   ~BG_recursion();
   void prepare(Event_handle&, const Helicity_configurations&,
                const Permutations&,const int& perm_idx) const;
+  // Fused reset+prepare+perform+update in a single kernel launch per
+  // QCD-permutation group (all QED permutations of the group run sequentially
+  // inside the kernel; bitwise identical results, fewer launches).
+  void fused_prepare_perform_update(Event_handle&, const Helicity_configurations&,
+                                    const Permutations&, int qcd_perm_idx,
+                                    const Fused_qed_group& group) const;
   // Reset all currents to zero and mark them for re-calculation.
   void reset_internal_currents(Event_handle&);
   void perform(Event_handle&) const;
@@ -51,11 +72,6 @@ private:
   // The neutral gauge boson used to combine lepton-antilepton pairs.
   Ptcl_num active_neutral_gauge_boson;
 
-  // These are used to restrict the currents that have to be re-calculated in
-  // the recursion. Everything else is read-only.
-  int min_row {0};
-  int min_column {0};
-
   mutable double prepare_momenta_duration {0};
   mutable double prepare_currents_duration {0};
   mutable double reset_internal_currents_duration {0};
@@ -72,23 +88,6 @@ KOKKOS_INLINE_FUNCTION int index(int k, int l, int n)
   // Alternate form (with double--int-conversions and double division, and
   // therefore not very efficient):
   // return (m-1)*(n-m/2.) + k;
-}
-
-KOKKOS_INLINE_FUNCTION int row(int k, int n)
-{
-  return (n - 1) - k - 1;
-}
-
-KOKKOS_INLINE_FUNCTION int column(int m, int k)
-{
-  return k + m;
-}
-
-KOKKOS_INLINE_FUNCTION bool is_readonly(int m, int k, int n, int min_row,
-                                      int min_column)
-{
-  return ((min_row != 0 && row(k, n) < min_row) ||
-          (min_column != 0 && column(m, k) < min_column));
 }
 
 #endif

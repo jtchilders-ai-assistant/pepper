@@ -160,7 +160,7 @@ struct Pyper::Impl {
           int dst_idx = (phase_space_rand_numbers + 3) * batch_size + iblock;
           evt_data.set_r_idx(dst_idx, input_view(src_idx));
         });
-    Kokkos::fence();
+    // In-order queue: no host fence needed before generate_batch.
 
     rng_time += timer.elapsed();
 

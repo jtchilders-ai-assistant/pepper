@@ -63,6 +63,12 @@ private:
   int m_nd, m_dim;
   double m_alpha, m_nc;
 
+  // Scratch: per-(dim,event) Vegas bin index cached by map_random_numbers so
+  // fill_weights/add_training_data can skip their O(log m_nd) binary search.
+  mutable Kokkos::View<int*, Kokkos::DefaultExecutionSpace::array_layout,
+                       Kokkos::DefaultExecutionSpace>
+  d_bin_idx;
+
   Kokkos::View<double**, Kokkos::DefaultExecutionSpace::array_layout,
                Kokkos::DefaultExecutionSpace>
       d_p_xi, d_d, d_hit;

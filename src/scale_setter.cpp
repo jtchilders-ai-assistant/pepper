@@ -12,6 +12,7 @@
 #include "math.h"
 #include "scale_setter_kernel.h"
 #include "sm.h"
+#include "sycl_engine/sycl_scale_setter.h"
 
 
 /// Scale setter factory function {{{
@@ -50,7 +51,13 @@ Fixed_scale_setter::Fixed_scale_setter(double _mu2) : mu2 {_mu2} {}
 void Fixed_scale_setter::fill_scales(Event_handle& evt) const
 {
   const auto& _mu2 = mu2;
+#if PEPPER_HAS_NATIVE_SYCL
+  pepper::sycl_engine::fixed_scale_setter(evt.device.mu2.data(),
+                                          static_cast<std::size_t>(evt.h.batch_size),
+                                          _mu2);
+#else
   RUN_KERNEL(fixed_scale_setter_kernel, evt, _mu2);
+#endif
 }
 
 
@@ -58,7 +65,18 @@ void Fixed_scale_setter::fill_scales(Event_handle& evt) const
 
 void Htp2_scale_setter::fill_scales(Event_handle& evt) const
 {
+#if PEPPER_HAS_NATIVE_SYCL
+  const auto& d = evt.device;
+  pepper::sycl_engine::htp_scale_setter(
+      d.e.data(), d.e.stride(0), d.e.stride(1),
+      d.px.data(), d.px.stride(0), d.px.stride(1),
+      d.py.data(), d.py.stride(0), d.py.stride(1),
+      d.pz.data(), d.pz.stride(0), d.pz.stride(1),
+      d.ptcl.data(), d.w.data(), d.mu2.data(),
+      evt.h.n_ptcl, static_cast<std::size_t>(evt.h.batch_size), false);
+#else
   RUN_KERNEL(htp2_scale_setter_kernel, evt);
+#endif
 }
 
 /// H_Tp^2/2 scale setter implementation {{{
@@ -66,7 +84,18 @@ void Htp2_scale_setter::fill_scales(Event_handle& evt) const
 
 void Htp2_2_scale_setter::fill_scales(Event_handle& evt) const
 {
+#if PEPPER_HAS_NATIVE_SYCL
+  const auto& d = evt.device;
+  pepper::sycl_engine::htp_scale_setter(
+      d.e.data(), d.e.stride(0), d.e.stride(1),
+      d.px.data(), d.px.stride(0), d.px.stride(1),
+      d.py.data(), d.py.stride(0), d.py.stride(1),
+      d.pz.data(), d.pz.stride(0), d.pz.stride(1),
+      d.ptcl.data(), d.w.data(), d.mu2.data(),
+      evt.h.n_ptcl, static_cast<std::size_t>(evt.h.batch_size), true);
+#else
   RUN_KERNEL(htp2_2_scale_setter_kernel, evt);
+#endif
 }
 
 /// H_T^2/2 scale setter implementation {{{
@@ -74,7 +103,16 @@ void Htp2_2_scale_setter::fill_scales(Event_handle& evt) const
 
 void Ht2_2_scale_setter::fill_scales(Event_handle& evt) const
 {
+#if PEPPER_HAS_NATIVE_SYCL
+  const auto& d = evt.device;
+  pepper::sycl_engine::ht2_2_scale_setter(
+      d.px.data(), d.px.stride(0), d.px.stride(1),
+      d.py.data(), d.py.stride(0), d.py.stride(1),
+      d.w.data(), d.mu2.data(),
+      evt.h.n_ptcl, static_cast<std::size_t>(evt.h.batch_size));
+#else
   RUN_KERNEL(ht2_2_scale_setter_kernel, evt);
+#endif
 }
 
 
@@ -82,5 +120,16 @@ void Ht2_2_scale_setter::fill_scales(Event_handle& evt) const
 
 void Htm2_2_scale_setter::fill_scales(Event_handle& evt) const
 {
+#if PEPPER_HAS_NATIVE_SYCL
+  const auto& d = evt.device;
+  pepper::sycl_engine::htm2_2_scale_setter(
+      d.e.data(), d.e.stride(0), d.e.stride(1),
+      d.px.data(), d.px.stride(0), d.px.stride(1),
+      d.py.data(), d.py.stride(0), d.py.stride(1),
+      d.pz.data(), d.pz.stride(0), d.pz.stride(1),
+      d.w.data(), d.mu2.data(),
+      evt.h.n_ptcl, static_cast<std::size_t>(evt.h.batch_size));
+#else
   RUN_KERNEL(htm2_2_scale_setter_kernel, evt);
+#endif
 }

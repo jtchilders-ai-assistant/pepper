@@ -141,6 +141,8 @@ set(PEPPER_LIB_SOURCES
   recursion_kernel.h
   recursion.cpp
   recursion.h
+  recursion_plan.cpp
+  recursion_plan.h
   rng.cpp
   rng.h
   run_statistics.cpp
@@ -174,6 +176,17 @@ set(PEPPER_LIB_SOURCES
   vegas.cpp
   vegas.h
   weyl.h
+  sycl_engine/sycl_context.h
+  sycl_engine/sycl_context.cpp
+  sycl_engine/sycl_aosoa.h
+  sycl_engine/sycl_bg_recursion.h
+  sycl_engine/sycl_colour_summer.h
+  sycl_engine/sycl_pdf_alphas.h
+  sycl_engine/sycl_chili_cuts.h
+  sycl_engine/sycl_pipeline.h
+  sycl_engine/sycl_vegas.h
+  sycl_engine/sycl_small_kernels.h
+  sycl_engine/sycl_t_channel.h
 )
 
 if (HepMC3_FOUND)

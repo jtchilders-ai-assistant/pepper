@@ -11,6 +11,9 @@
 
 #include "pepper/config.h"
 
+#include "sycl_engine/sycl_pdf_alphas.h"
+#include "sycl_engine/sycl_context.h"
+
 #include "citations.h"
 #include "diagnostics.h"
 #include "event_handle.h"
@@ -256,8 +259,15 @@ void Pdf_and_alpha_s::update_couplings(Event_handle& evt, Process& proc) const
   kk_pdf->alphasQ2(evt.device.mu2, evt.device.alpha_s);
   const auto& _g_em {g_em};
   const auto& _n_lepton_pairs {flav_proc.n_lepton_pairs()};
+#if PEPPER_HAS_NATIVE_SYCL
+  pepper::sycl_engine::apply_coupling_factor(
+      evt.device.me2.data(), evt.device.alpha_s.data(), evt.device.w.data(),
+      evt.n_ptcl(), _g_em, _n_lepton_pairs,
+      static_cast<int>(evt.device.w.extent(0)));
+#else
   RUN_KERNEL(compute_coupling_factor_kernel, evt, _g_em, _n_lepton_pairs);
-  Kokkos::fence();
+#endif
+  // In-order queue: host does not read results before a synchronizing call.
 #else
   for (int i {0}; i < evt.h.batch_size; ++i) {
     if (evt.h.w(i) == 0.0)
@@ -284,8 +294,102 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
   const int n_channels {flav_proc.n_channels()};
 
 #if KOKKOS_LHAPDF_FOUND
-  Kokkos::deep_copy(xfx_products,0.0);
-  Kokkos::deep_copy(abs_xfx_products,0.0);
+#if PEPPER_HAS_NATIVE_SYCL
+  const int batch_size {evt.h.batch_size};
+  const size_t cache_size {static_cast<size_t>(n_channels) *
+                           static_cast<size_t>(batch_size)};
+  if (abs_xfx_per_channel.extent(0) != cache_size)
+    Kokkos::resize(Kokkos::WithoutInitializing, abs_xfx_per_channel, cache_size);
+  // Native SYCL fused path: no deep_copy zero fills needed (first channel assigns).
+  double* xfx_ptr {xfx_products.data()};
+  double* abs_xfx_ptr {abs_xfx_products.data()};
+  // Evaluate each unique flavour in any channel only once per batch and cache
+  // the per-flavour grids (slot layout: [pid+6] with the gluon at slot 6,
+  // matching the xfx slot convention used elsewhere in Pepper). Channels then
+  // read the cached slices instead of re-interpolating the same (pid, x, mu2)
+  // for every channel; identical kernel math per slice, so results are
+  // bitwise identical to per-channel xfxQ2 calls.
+  const size_t flavour_cache_size {13ull * static_cast<size_t>(batch_size)};
+  if (xfx_cache1.extent(0) != flavour_cache_size) {
+    Kokkos::resize(Kokkos::WithoutInitializing, xfx_cache1, flavour_cache_size);
+    Kokkos::resize(Kokkos::WithoutInitializing, xfx_cache2, flavour_cache_size);
+  }
+  const auto slot_of = [](const int pid) { return (pid == 21) ? 6 : pid + 6; };
+  bool flavours_supported {true};
+  bool slot_used[13] = {};
+  for (int j {0}; j < n_channels; ++j) {
+    for (int s {0}; s < 2; ++s) {
+      const int pid {flav_proc[j * n_ptcl + s]};
+      if ((pid >= -6 && pid <= 6 && pid != 0) || pid == 21) {
+        slot_used[slot_of(pid)] = true;
+      } else {
+        flavours_supported = false;
+      }
+    }
+  }
+  if (flavours_supported) {
+    for (int slot {0}; slot < 13; ++slot) {
+      if (!slot_used[slot])
+        continue;
+      const int pid {(slot == 6) ? 21 : slot - 6};
+      const size_t offset {static_cast<size_t>(slot) *
+                           static_cast<size_t>(batch_size)};
+      using DevVec = Kokkos::View<double*,
+                                  Kokkos::DefaultExecutionSpace::array_layout,
+                                  Kokkos::DefaultExecutionSpace::memory_space>;
+      DevVec slice1(xfx_cache1.data() + offset, batch_size);
+      DevVec slice2(xfx_cache2.data() + offset, batch_size);
+      kk_pdf->xfxQ2(evt.device.x1, evt.device.mu2, slice1, pid);
+      kk_pdf->xfxQ2(evt.device.x2, evt.device.mu2, slice2, pid);
+    }
+    for (int j {0}; j < n_channels; ++j) {
+      const auto f1 = flav_proc[j * n_ptcl];
+      const auto f2 = flav_proc[j * n_ptcl + 1];
+      const int s1 {slot_of(f1)};
+      const int s2 {slot_of(f2)};
+      const int cache_offset {j * batch_size};
+      pepper::sycl_engine::pdf_combine_xfxs(
+          xfx_ptr, abs_xfx_ptr, abs_xfx_per_channel.data() + cache_offset,
+          xfx_cache1.data() + static_cast<size_t>(s1) * batch_size,
+          xfx_cache2.data() + static_cast<size_t>(s2) * batch_size,
+          batch_size, j == 0);
+    }
+  } else {
+    for (int j {0}; j < n_channels; ++j) {
+      const auto f1 = flav_proc[j * n_ptcl];
+      const auto f2 = flav_proc[j * n_ptcl + 1];
+      kk_pdf->xfxQ2(evt.device.x1, evt.device.mu2, evt.device.xfx1, f1);
+      kk_pdf->xfxQ2(evt.device.x2, evt.device.mu2, evt.device.xfx2, f2);
+      const int cache_offset {j * batch_size};
+      pepper::sycl_engine::pdf_combine_xfxs(
+          xfx_ptr, abs_xfx_ptr, abs_xfx_per_channel.data() + cache_offset,
+          evt.device.xfx1.data(), evt.device.xfx2.data(), batch_size,
+          j == 0);
+    }
+  }
+
+  const double* r_flav_proc_row {
+      evt.device._r.data() +
+      static_cast<size_t>(evt.device.n_phase_space_random_numbers + 1) *
+          static_cast<size_t>(batch_size)};
+  pepper::sycl_engine::pdf_apply_and_select_flavour(
+      evt.device.me2.data(), abs_xfx_ptr, xfx_ptr, evt.device.x1.data(),
+      evt.device.x2.data(), evt.device.w.data(), r_flav_proc_row,
+      abs_xfx_per_channel.data(), n_channels, evt.device.flav_channels.data(),
+      batch_size);
+  pepper::sycl_engine::fence();  // no-op on in-order queue; host sync otherwise
+
+  if (should_count_number_of_negative_pdf_products) {
+    n_negative += pepper::sycl_engine::count_negative_xfx(
+        xfx_products.data(), static_cast<std::size_t>(xfx_products.extent(0)));
+  }
+#else
+  // No pre-zeroing: the first channel's kernel initializes the products.
+  const int batch_size {evt.h.batch_size};
+  const size_t cache_size {static_cast<size_t>(n_channels) *
+                           static_cast<size_t>(batch_size)};
+  if (abs_xfx_per_channel.extent(0) != cache_size)
+    Kokkos::resize(Kokkos::WithoutInitializing, abs_xfx_per_channel, cache_size);
   for (int j {0}; j < n_channels; ++j) {
     const auto f1 = flav_proc[j * n_ptcl];
     const auto f2 = flav_proc[j * n_ptcl + 1];
@@ -293,15 +397,19 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
     kk_pdf->xfxQ2(evt.device.x2, evt.device.mu2, evt.device.xfx2, f2);
     const auto& _xfx_products {xfx_products};
     const auto& _abs_xfx_products {abs_xfx_products};
-    RUN_KERNEL(combine_xfxs, evt, _xfx_products);
-    RUN_KERNEL(combine_abs_xfxs, evt, _abs_xfx_products);
+    const auto& _abs_xfx_cache {abs_xfx_per_channel};
+    const int cache_offset {j * batch_size};
+    const int is_first_channel {j == 0 ? 1 : 0};
+    RUN_KERNEL(combine_xfxs, evt, _xfx_products, is_first_channel);
+    RUN_KERNEL(combine_abs_xfxs_cached, evt, _abs_xfx_products, _abs_xfx_cache,
+               cache_offset, is_first_channel);
   }
 
   const auto& _xfx_products {xfx_products};
   const auto& _abs_xfx_products {abs_xfx_products};
   RUN_KERNEL(apply_pdf_to_me2_and_prepare_flavour_channel_selection, evt,
              _xfx_products, _abs_xfx_products);
-  Kokkos::fence();
+  // In-order queue: the optional parallel_reduce below synchronizes itself.
 
   if (should_count_number_of_negative_pdf_products) {
     Kokkos::parallel_reduce(
@@ -314,17 +422,17 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
   }
 
   for (int j {0}; j < n_channels; ++j) {
-    const auto f1 = flav_proc[j * n_ptcl];
-    const auto f2 = flav_proc[j * n_ptcl + 1];
-    kk_pdf->xfxQ2(evt.device.x1, evt.device.mu2, evt.device.xfx1, f1);
-    kk_pdf->xfxQ2(evt.device.x2, evt.device.mu2, evt.device.xfx2, f2);
-
-    // calculate xfx_products[i] -= xfx1[i] * xfx2[i], until it is <= 0.0; at
-    // that point, we select the channel
+    // reuse the per-channel |xfx1*xfx2| cached during the accumulation pass
+    // instead of re-evaluating the PDFs
     const auto& _ab_xfx_products {abs_xfx_products};
-    RUN_KERNEL(flavour_channel_selection_kernel, evt, _ab_xfx_products, j);
-    Kokkos::fence();
+    const auto& _abs_xfx_cache {abs_xfx_per_channel};
+    const int cache_offset {j * batch_size};
+    RUN_KERNEL(flavour_channel_selection_cached_kernel, evt, _ab_xfx_products,
+               _abs_xfx_cache, cache_offset, j);
   }
+  // In-order queue: host reads device data only via synchronizing copies
+  // (pull_me2_from_device / parallel_reduce), so no host fence is needed.
+#endif // PEPPER_HAS_NATIVE_SYCL
 #else
 
   xfx_products.resize(n_channels);

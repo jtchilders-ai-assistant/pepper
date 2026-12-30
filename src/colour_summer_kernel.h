@@ -25,6 +25,7 @@ KOKKOS_INLINE_FUNCTION void update_me2_kernel(const event_data& evt, int i,
   if (evt.w(i) == 0.0)
     return;
 
+  double me2_total {evt.me2(i)};
   int coulor_counter {0};
   for (int i1 {0}; i1 < n_perm; ++i1) {
     for (int i2 {i1}; i2 < n_perm; ++i2) {
@@ -50,10 +51,11 @@ KOKKOS_INLINE_FUNCTION void update_me2_kernel(const event_data& evt, int i,
               2.0 * evt.alt_me_imag(i, i1) * evt.alt_me_imag(i, i2) * c;
         }
       }
-      evt.me2(i) += prefactor * me2;
+      me2_total += prefactor * me2;
       coulor_counter++;
     }
   }
+  evt.me2(i) = me2_total;
 }
 DEFINE_CUDA_KERNEL_NARGS_4(update_me2_kernel, int, n_perm, const Kokkos::View<double*>&, c,
                            bool, cached_summing, double, prefactor)

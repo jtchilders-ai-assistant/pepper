@@ -12,6 +12,8 @@
 #include "event_handle.h"
 #include "print.h"
 #include "vegas_kernel.h"
+#include "sycl_engine/sycl_context.h"
+#include "sycl_engine/sycl_vegas.h"
 
 #include <iostream>
 #include <fstream>
@@ -59,8 +61,22 @@ void Vegas::map_random_numbers(Event_handle& evt)
   const auto& p_xi = d_p_xi;
   const auto& nd = m_nd;
   const auto& dim = m_dim;
-  RUN_KERNEL(map_random_numbers_kernel, evt, p_xi, nd, dim);
+  const int bs {evt.h.batch_size};
+  if (d_bin_idx.extent(0) != static_cast<size_t>(dim) * bs) {
+    d_bin_idx = Kokkos::View<int*, Kokkos::DefaultExecutionSpace::array_layout,
+                             Kokkos::DefaultExecutionSpace>(
+        "vegas_bin_idx", static_cast<size_t>(dim) * bs);
+  }
+  int* bin_idx = d_bin_idx.data();
+#if PEPPER_HAS_NATIVE_SYCL
+  pepper::sycl_engine::fence();  // no-op on the shared in-order queue
+  pepper::sycl_engine::map_random_numbers_native(
+      evt.device._r.data(), p_xi.data(), evt.h.batch_size, nd, dim, bin_idx);
+  pepper::sycl_engine::fence();  // order native kernel vs subsequent Kokkos kernels
+#else
+  RUN_KERNEL(map_random_numbers_kernel, evt, p_xi, nd, dim, bin_idx);
   Kokkos::fence(__func__);
+#endif
 }
 
 void Vegas::fill_weights(Event_handle& evt) const
@@ -69,9 +85,21 @@ void Vegas::fill_weights(Event_handle& evt) const
     return;
   const auto& p_xi = d_p_xi;
   const auto& nd = m_nd;
-  const auto& dim = m_dim;
+  const int& dim = m_dim;
   const auto& nc = m_nc;
-  RUN_KERNEL(fill_weights_kernel, evt, p_xi, nd, dim, nc);
+  const int* bin_idx =
+      (d_bin_idx.extent(0) == static_cast<size_t>(dim) * evt.h.batch_size)
+          ? d_bin_idx.data()
+          : nullptr;
+#if PEPPER_HAS_NATIVE_SYCL
+  pepper::sycl_engine::fence();  // no-op on the shared in-order queue
+  pepper::sycl_engine::fill_weights_native(
+      evt.device.ps_w.data(), evt.device._r.data(), p_xi.data(),
+      evt.h.batch_size, nd, dim, nc, bin_idx);
+  pepper::sycl_engine::fence();  // order native kernel vs subsequent Kokkos kernels
+#else
+  RUN_KERNEL(fill_weights_kernel, evt, p_xi, nd, dim, nc, bin_idx);
+#endif
 }
 
 void Vegas::add_training_data(Event_handle& evt)
@@ -79,11 +107,26 @@ void Vegas::add_training_data(Event_handle& evt)
   if (m_nd == 1)
     return;
   const auto& p_xi = d_p_xi;
+#ifndef PEPPER_HAS_NATIVE_SYCL
   const auto& d = d_d;
   const auto& hit = d_hit;
+#endif
   const auto& nd = m_nd;
   const auto& dim = m_dim;
-  RUN_KERNEL(add_training_data_kernel, evt, p_xi, d, hit, nd, dim);
+  const int* bin_idx =
+      (d_bin_idx.extent(0) == static_cast<size_t>(dim) * evt.h.batch_size)
+          ? d_bin_idx.data()
+          : nullptr;
+#if PEPPER_HAS_NATIVE_SYCL
+  pepper::sycl_engine::fence();  // no-op on in-order queue; host sync otherwise
+  pepper::sycl_engine::add_training_data_native(
+      evt.device.w.data(), evt.device.ps_bias.data(), evt.device._r.data(),
+      d_d.data(), d_hit.data(), p_xi.data(), evt.h.batch_size, nd, dim,
+      bin_idx);
+  pepper::sycl_engine::fence();  // order native kernel vs subsequent Kokkos kernels
+#else
+  RUN_KERNEL(add_training_data_kernel, evt, p_xi, d, hit, nd, dim, bin_idx);
+#endif
 }
 
 void Vegas::Push_everything_to_device()

@@ -396,8 +396,7 @@ void Generator::optimise_event_generation()
       fill_random_numbers(evt);
 
       for (proc.reset(); proc.advance(evt, rng);) {
-        evt.reset_weights();
-        evt.reset_phase_space_weights();
+        evt.reset_weights_and_phase_space_weights();
         fill_momenta_and_apply_cuts(evt);
         int n_passed = evt.n_nonzero();
         // TODO: Add shortcut in case there are zero events that passed the cuts.
@@ -526,8 +525,7 @@ void Generator::setup_and_optimise_event_unweighting()
       fill_random_numbers(evt);
 
       for (proc.reset(); proc.advance(evt, rng);) {
-        evt.reset_weights();
-        evt.reset_phase_space_weights();
+        evt.reset_weights_and_phase_space_weights();
         fill_momenta_and_apply_cuts(evt);
         int n_passed = evt.n_nonzero();
         if (n_passed != 0) {
@@ -761,12 +759,16 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
 
   for (proc.reset(); proc.advance(evt, rng);) {
 
-    evt.reset_weights();
-
-    // Give the event reader a chance to set phase-space weights,
-    // otherwise reset them.
-    if (!event_reader.read_phase_space_weights_if_available(evt))
-      evt.reset_phase_space_weights();
+    // Give the event reader a chance to set phase-space weights. When it
+    // does not (the common case), reset both weight arrays with a single
+    // fused native kernel instead of two separate launches.
+    const bool ps_weights_from_reader =
+        event_reader.read_phase_space_weights_if_available(evt);
+    if (ps_weights_from_reader) {
+      evt.reset_weights();
+    } else {
+      evt.reset_weights_and_phase_space_weights();
+    }
 
     fill_momenta_and_apply_cuts(evt);
     n_passed = evt.n_nonzero();
@@ -777,9 +779,11 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
     if (proc.unweighter().enabled()) {
       Kokkos::Profiling::pushRegion("unweight");
       proc.unweighter().unweight(evt);
-      n_nonzero = evt.n_nonzero();
+      // n_nonzero is recomputed together with xs_sum/xs2_sum below in a
+      // single fused reduction, so no separate sync is needed here.
       Kokkos::Profiling::popRegion();
     }
+    const bool unweight_enabled = proc.unweighter().enabled();
 
     // Update no. of negative and NaN events
     // TODO: consider to add these to batch_gen_data and rename init/finalise io -> init/finalise batch event generation
@@ -788,10 +792,21 @@ void Generator::generate_batch(MC_batch_generation_data& batch_gen_data)
     if (diagnostics & Diagnostic::nan_events)
       n_nan += evt.n_nan();
 
-    // Update running Monte-Carlo sums
+    // Update running Monte-Carlo sums (fused single-kernel reduction,
+    // one host<->device sync instead of three)
     Kokkos::Profiling::pushRegion("xs_sum");
-    batch_gen_data.result.sum += evt.xs_sum();
-    batch_gen_data.result.sum2 += evt.xs2_sum();
+    {
+      double xs1 {0.0}, xs2 {0.0};
+      int nz {0};
+      evt.xs_sum_xs2_sum_n_nonzero(xs1, xs2, nz);
+      batch_gen_data.result.sum += xs1;
+      batch_gen_data.result.sum2 += xs2;
+      // Preserve mainline semantics exactly: n_nonzero is only re-read
+      // after unweighting when the unweighter is enabled; otherwise it
+      // keeps the post-cut count captured right after fill_momenta_and_apply_cuts.
+      if (unweight_enabled)
+        n_nonzero = nz;
+    }
     Kokkos::Profiling::popRegion();
   }
 
@@ -1025,11 +1040,10 @@ double Generator::me2(const std::vector<Pepper::Random_number_sets>& sets,
   }
   evt.push_random_numbers_to_device();
 
-  evt.reset_weights();
+  evt.reset_weights_and_phase_space_weights();
 
   // map the random numbers to momenta and take
   // the corresponding phase-space weight into account
-  evt.reset_phase_space_weights();
   proc.ps_generator().fill_p_and_do_first_ps_w_update(evt);
 
   // calculate the squared matrix element
@@ -1168,17 +1182,23 @@ void Generator::perform_colour_sum(Event_handle& _evt,
 {
   Kokkos::Profiling::pushRegion("Generator::perform_colour_sum");
   Timer timer;
+  // ME slots are overwritten (not accumulated) by the first QED permutation
+  // of each QCD slot inside the fused kernel, so no pre-zeroing launch is
+  // needed here; see update_matrix_element_kernel(first_qed).
   for (int qcd_perm_idx {0}, perm_idx {0};
        qcd_perm_idx < proc.permutations().n_qcd(); ++qcd_perm_idx) {
-    bg.reset_matrix_elements(_evt, _hel_conf, qcd_perm_idx);
-    for (int qed_perm_idx {0};
-         qed_perm_idx < proc.permutations().n_qed(qcd_perm_idx);
-         ++qed_perm_idx, ++perm_idx) {
-      bg.prepare(_evt, _hel_conf, proc.permutations(), perm_idx);
-      bg.reset_internal_currents(_evt);
-      bg.perform(_evt);
-      bg.update_matrix_elements(_evt, _hel_conf, proc.permutations(), perm_idx,
-                                qcd_perm_idx);
+    const int n_qed {proc.permutations().n_qed(qcd_perm_idx)};
+    for (int base {0}; base < n_qed; base += Fused_qed_group::kMaxQed) {
+      Fused_qed_group group;
+      group.n = (n_qed - base) < Fused_qed_group::kMaxQed ? (n_qed - base) : Fused_qed_group::kMaxQed;
+      group.qed_base = base;
+      for (int q {0}; q < group.n; ++q, ++perm_idx) {
+        group.perm_idx[q] = perm_idx;
+        group.final_idx[q] = proc.permutations().get_final(perm_idx);
+        group.pb[q] = _evt.h.ptcl(group.final_idx[q]);
+      }
+      bg.fused_prepare_perform_update(_evt, _hel_conf, proc.permutations(),
+                                      qcd_perm_idx, group);
     }
   }
   Timer timer_me2;

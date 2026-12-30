@@ -9,6 +9,7 @@
 #include "phase_space_manipulator.h"
 #include "event_handle.h"
 #include "phase_space_manipulator_kernel.h"
+#include "sycl_engine/sycl_phase_space_bias.h"
 #include "utilities.h"
 
 /// Phase space biasing factory function {{{
@@ -49,15 +50,48 @@ create_phase_space_manipulator(std::string_view spec)
 
 void Vpt_phase_space_biaser::fill_biasing_factor(Event_handle& evt) const
 {
+#if PEPPER_HAS_NATIVE_SYCL
+  const auto& d = evt.device;
+  pepper::sycl_engine::vpt_phase_space_bias(
+      d.e.data(), d.e.stride(0), d.e.stride(1),
+      d.px.data(), d.px.stride(0), d.px.stride(1),
+      d.py.data(), d.py.stride(0), d.py.stride(1),
+      d.pz.data(), d.pz.stride(0), d.pz.stride(1),
+      d.ptcl.data(), d.w.data(), d.ps_bias.data(),
+      evt.h.n_ptcl, static_cast<std::size_t>(evt.h.batch_size));
+#else
   RUN_KERNEL(vpt_phase_space_bias, evt);
+#endif
 }
 
 void Max_htp_vpt_phase_space_biaser::fill_biasing_factor(Event_handle& evt) const
 {
+#if PEPPER_HAS_NATIVE_SYCL
+  const auto& d = evt.device;
+  pepper::sycl_engine::max_htp_vpt_phase_space_bias(
+      d.e.data(), d.e.stride(0), d.e.stride(1),
+      d.px.data(), d.px.stride(0), d.px.stride(1),
+      d.py.data(), d.py.stride(0), d.py.stride(1),
+      d.pz.data(), d.pz.stride(0), d.pz.stride(1),
+      d.ptcl.data(), d.w.data(), d.ps_bias.data(),
+      evt.h.n_ptcl, static_cast<std::size_t>(evt.h.batch_size));
+#else
   RUN_KERNEL(max_htp_vpt_phase_space_bias, evt);
+#endif
 }
 
 void Max_htp_ttpt_phase_space_biaser::fill_biasing_factor(Event_handle& evt) const
 {
+#if PEPPER_HAS_NATIVE_SYCL
+  const auto& d = evt.device;
+  pepper::sycl_engine::max_htp_ttpt_phase_space_bias(
+      d.e.data(), d.e.stride(0), d.e.stride(1),
+      d.px.data(), d.px.stride(0), d.px.stride(1),
+      d.py.data(), d.py.stride(0), d.py.stride(1),
+      d.pz.data(), d.pz.stride(0), d.pz.stride(1),
+      d.ptcl.data(), d.w.data(), d.ps_bias.data(),
+      evt.h.n_ptcl, static_cast<std::size_t>(evt.h.batch_size));
+#else
   RUN_KERNEL(max_htp_ttpt_phase_space_bias, evt);
+#endif
 }

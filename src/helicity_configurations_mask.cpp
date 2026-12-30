@@ -15,17 +15,16 @@
 void Helicity_configurations_mask::update(Event_handle& evt) const
 {
   std::vector<int> acthel;
+  acthel.reserve(mask.size());
   for (size_t i {0}; i < mask.size(); i++) {
     if (mask[i]) {
       acthel.push_back(i);
     }
   }
-  Kokkos::View<int const*,Kokkos::HostSpace> h_active_hels(&acthel[0],acthel.size());
-  Kokkos::resize(evt.device.active_hels,acthel.size());
-  Kokkos::deep_copy(evt.device.active_hels,h_active_hels);
-  evt.h.active_hels = Kokkos::create_mirror_view(Kokkos::HostSpace(),evt.device.active_hels);
-  evt.h.n_active_helicities() = (mask.size() - n_disabled);
-  Kokkos::deep_copy(evt.device.n_active_helicities,evt.h.n_active_helicities);
+  // The skip logic lives in Event_handle (shared across all per-channel
+  // masks pushing to the same device views); it re-uploads only when the
+  // resolved active set changes.
+  evt.push_active_helicities_to_device(acthel);
 }
 
 void Helicity_configurations_mask::debug_enabled_helicities(

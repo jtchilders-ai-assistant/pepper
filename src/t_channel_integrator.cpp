@@ -18,6 +18,7 @@
 #include "print.h"
 #include "timing.h"
 #include "t_channel_kernel.h"
+#include "sycl_engine/sycl_t_channel.h"
 #include "vegas.h"
 #include "utilities.h"
 
@@ -78,15 +79,33 @@ T_channel::T_channel(const Flavour_process& proc, const Settings& s)
 void T_channel::fill_p_and_do_first_ps_w_update(Event_handle& evt) const
 {
   optimiser->map_random_numbers(evt);
-  Kokkos::fence(__func__);
   const auto& _e_cms = e_cms;
   const auto& _d_etmin = d_etmin;
   const auto& _d_ms = d_ms;
   const auto& _d_data = d_data;
   const auto& smprops = sm_properties::getInstance();
   const auto& _resonance = resonance;
+#if PEPPER_HAS_NATIVE_SYCL
+  const auto& d = evt.device;
+  const int bs = static_cast<int>(evt.h.batch_size);
+  const int abs_res = _resonance < 0 ? -static_cast<int>(_resonance)
+                                     : static_cast<int>(_resonance);
+  const double mass_res = (_resonance != 0) ? smprops.H_MASSES[abs_res] : 0.0;
+  const double width_res = (_resonance != 0) ? smprops.H_WIDTHS[abs_res] : 0.0;
+  pepper::sycl_engine::t_channel_fill_p_and_do_first_ps_w_update_native(
+      d.e.data(), d.e.stride(0), d.e.stride(1),
+      d.px.data(), d.px.stride(0), d.px.stride(1),
+      d.py.data(), d.py.stride(0), d.py.stride(1),
+      d.pz.data(), d.pz.stride(0), d.pz.stride(1),
+      d._r.data(), d.ps_w.data(), d.x1.data(), d.x2.data(),
+      _d_etmin.data(), _d_ms.data(), h_data().ll_m2_min,
+      mass_res, width_res,
+      static_cast<int>(_resonance), _e_cms, evt.h.n_ptcl,
+      static_cast<std::size_t>(bs));
+#else
   RUN_KERNEL(t_channel_fill_p_and_do_first_ps_w_update_kernel, evt, _e_cms,
              _d_etmin, _d_ms, _d_data, _resonance, smprops);
+#endif
 }
 
 void T_channel::add_training_data(Event_handle& evt)
@@ -103,7 +122,6 @@ void T_channel::do_second_ps_w_update(Event_handle& evt) const
 {
   Kokkos::Profiling::pushRegion("T_channel::update_weights");
   optimiser->fill_weights(evt);
-  Kokkos::fence("T_channel::update_weights");
   Kokkos::Profiling::popRegion();
 }
 

@@ -14,6 +14,8 @@
 #include "mass_dresser_kernel.h"
 #include "massless_rambo_kernel.h"
 #include "flavour_process.h"
+#include "sycl_engine/sycl_rambo.h"
+#include "sycl_engine/sycl_context.h"
 
 #include <array>
 
@@ -42,7 +44,8 @@ void Rambo::fill_p_and_do_first_ps_w_update(Event_handle& evt) const
     if (is_massive_case)
       mass_dresser.transform_momenta(evt);
   }
-  Kokkos::fence("Rambo::fill_p_and_do_first_ps_w_update");
+  // No host-side fence: the default Kokkos/SYCL queue is in-order, so
+  // subsequently enqueued work observes these writes without a host sync.
 }
 
 void Rambo::do_second_ps_w_update(Event_handle& evt) const
@@ -75,14 +78,32 @@ Massless_rambo::Massless_rambo(const Flavour_process& proc, double _e_cms)
 void Massless_rambo::fill_p_and_do_first_ps_w_update(Event_handle& evt) const
 {
   const auto& _e_cms = e_cms;
+#if PEPPER_HAS_NATIVE_SYCL
+  const auto& d = evt.device;
+  pepper::sycl_engine::massless_rambo_fill_p_and_do_first_ps_w_update(
+      d.e.data(), d.e.stride(0), d.e.stride(1),
+      d.px.data(), d.px.stride(0), d.px.stride(1),
+      d.py.data(), d.py.stride(0), d.py.stride(1),
+      d.pz.data(), d.pz.stride(0), d.pz.stride(1),
+      d.x1.data(), d.x2.data(), d._r.data(),
+      _n_ptcl, _e_cms, static_cast<int>(d.e.extent(0)));
+#else
   RUN_KERNEL(massless_rambo_fill_p_and_do_first_ps_w_update_kernel, evt,
              _e_cms);
+#endif
 }
 
 void Massless_rambo::do_second_ps_w_update(Event_handle& evt) const
 {
   const auto& _e_cms = e_cms;
+#if PEPPER_HAS_NATIVE_SYCL
+  const auto& d = evt.device;
+  pepper::sycl_engine::massless_rambo_do_second_ps_w_update(
+      d.ps_w.data(), d.w.data(), d.x1.data(), d.x2.data(),
+      _n_ptcl, _e_cms, static_cast<int>(d.ps_w.extent(0)));
+#else
   RUN_KERNEL(massless_rambo_do_second_ps_w_update_kernel, evt, _e_cms);
+#endif
 }
 
 Mass_dresser::Mass_dresser(const Flavour_process& proc, double e_cms):
@@ -103,11 +124,35 @@ void Mass_dresser::transform_momenta(Event_handle& evt) const
 {
   const auto& dd = d_data;
   const auto& smprop = sm_properties::getInstance();
+#if PEPPER_HAS_NATIVE_SYCL
+  const auto& d = evt.device;
+  pepper::sycl_engine::mass_dresser_transform_momenta(
+      d.e.data(), d.e.stride(0), d.e.stride(1),
+      d.px.data(), d.px.stride(0), d.px.stride(1),
+      d.py.data(), d.py.stride(0), d.py.stride(1),
+      d.pz.data(), d.pz.stride(0), d.pz.stride(1),
+      d.y.data(), d.y.stride(0), d.y.stride(1),
+      d.ptcl.data(), smprop.MASSES.data(),
+      dd().e_cms, dd().chi_start, dd().accuracy, dd().itmax,
+      d.n_ptcl, static_cast<int>(d.e.extent(0)));
+#else
   RUN_KERNEL(mass_dresser_transform_momenta_kernel, evt, dd, smprop);
+#endif
 }
 
 void Mass_dresser::update_ps_w(Event_handle& evt) const
 {
   const auto& dd = d_data;
+#if PEPPER_HAS_NATIVE_SYCL
+  const auto& d = evt.device;
+  pepper::sycl_engine::mass_dresser_update_ps_w(
+      d.ps_w.data(), d.w.data(),
+      d.e.data(), d.e.stride(0), d.e.stride(1),
+      d.px.data(), d.px.stride(0), d.px.stride(1),
+      d.py.data(), d.py.stride(0), d.py.stride(1),
+      d.pz.data(), d.pz.stride(0), d.pz.stride(1),
+      dd().e_cms, d.n_ptcl, static_cast<int>(d.e.extent(0)));
+#else
   RUN_KERNEL(mass_dresser_update_ps_w_kernel, evt, dd);
+#endif
 }

@@ -54,7 +54,7 @@ void Rng::reset() {
   random_pool = Kokkos::Random_XorShift64_Pool<>(seed_offset);
   if (ensure_deterministic_generation) {
     Kokkos::Experimental::UniqueToken<> token;
-    random_pool.init(seed_offset, token.size());
+    random_pool = Kokkos::Random_XorShift64_Pool<>(seed_offset, token.size());
   }
 #endif
 }

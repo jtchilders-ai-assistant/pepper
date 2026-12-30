@@ -25,6 +25,7 @@ PEPPER_SUPPRESS_WARNINGS_POP
 #include "Kokkos_Core.hpp"
 #include <algorithm>
 #include <memory>
+#include <vector>
 
 #define HELICITY_BLOCK_SIZE 32
 
@@ -62,6 +63,9 @@ public:
 
   double xs_sum() const;
   double xs2_sum() const;
+  // Fused replacement for xs_sum()+xs2_sum()+n_nonzero(): a single kernel
+  // launch and a single host<->device sync instead of three.
+  void xs_sum_xs2_sum_n_nonzero(double& sum, double& sum2, int& n_nonzero) const;
 
   int n_nonzero() const;
   int n_nan() const;
@@ -69,6 +73,7 @@ public:
   void reset_weights();
   void apply_weight_prefactor(double);
   void reset_phase_space_weights();
+  void reset_weights_and_phase_space_weights();
   void multiply_weights_by_phase_space_weights();
   void apply_me2_prefactor(double);
   void multiply_weights_by_me2();
@@ -77,8 +82,6 @@ public:
   int flav_channel(const int& evt) const { return h.flav_channels[evt]; }
   void set_flav_channel(const int& evt, const int& i) { h.flav_channels[evt] = i; }
 
-  void reset_me(int perm);
-  void reset_alt_me(int perm);
 
   void set_fixed_alpha_s(double val){
     Kokkos::deep_copy(h.alpha_s,val);
@@ -271,13 +274,22 @@ public:
     Kokkos::deep_copy(device._c3,h._c3);
   };
   void push_particles_to_device() {
+    // Skip redundant re-uploads: the pushed content is compared against the
+    // last upload, so identical re-pushes (e.g. the per-batch flavour-channel
+    // cycle in Process::advance) become host-only no-ops.
+    const int n {static_cast<int>(h.ptcl.extent(0))};
+    if (pushed_ptcl_cache_.size() == static_cast<size_t>(n) &&
+        std::equal(pushed_ptcl_cache_.begin(), pushed_ptcl_cache_.end(),
+                   h.ptcl.data()))
+      return;
     Kokkos::deep_copy(device.ptcl,h.ptcl);
+    pushed_ptcl_cache_.assign(h.ptcl.data(), h.ptcl.data() + n);
   };
   void push_me2_to_device() {
     Kokkos::deep_copy(device.me2,h.me2);
   };
   void push_internal_particles_to_device() {
-    Kokkos::deep_copy(device.ptcl,h.ptcl);
+    push_particles_to_device();
   };
   void push_helicities_to_device() {
     Kokkos::deep_copy(device.hels,h.hels);
@@ -289,8 +301,38 @@ public:
     Kokkos::deep_copy(device.active_hels,h.active_hels);
     Kokkos::deep_copy(device.n_active_helicities,h.n_active_helicities);
   };
+  void push_active_helicities_to_device(const std::vector<int>& acthel) {
+    // All per-flavour-channel masks push into the same device-side views;
+    // cache the last-pushed content here so a repeat push of an unchanged
+    // configuration is a no-op. The device view is grown on demand but never
+    // shrunk, so alternating channel configurations don't realloc.
+    if (pushed_active_hels_valid_ && pushed_active_hels_ == acthel)
+      return;
+    const std::size_t need {acthel.size()};
+    if (static_cast<std::size_t>(device.active_hels.extent(0)) < need)
+      Kokkos::resize(device.active_hels, need);
+    if (need > 0) {
+      auto sub = Kokkos::subview(device.active_hels,
+                                 Kokkos::pair<std::size_t, std::size_t> {0, need});
+      Kokkos::View<int const*, Kokkos::HostSpace> h_active_hels(acthel.data(), need);
+      Kokkos::deep_copy(sub, h_active_hels);
+    }
+    h.active_hels = Kokkos::create_mirror_view(Kokkos::HostSpace(), device.active_hels);
+    h.n_active_helicities() = static_cast<int>(need);
+    Kokkos::deep_copy(device.n_active_helicities, h.n_active_helicities);
+    pushed_active_hels_ = acthel;
+    pushed_active_hels_valid_ = true;
+  };
   void push_helicity_selection_weights_to_device() {
+    const int n {static_cast<int>(h.hel_selection_weights.extent(0))};
+    if (pushed_hel_sel_weights_cache_.size() == static_cast<size_t>(n) &&
+        std::equal(pushed_hel_sel_weights_cache_.begin(),
+                   pushed_hel_sel_weights_cache_.end(),
+                   h.hel_selection_weights.data()))
+      return;
     Kokkos::deep_copy(device.hel_selection_weights,h.hel_selection_weights);
+    pushed_hel_sel_weights_cache_.assign(h.hel_selection_weights.data(),
+                                         h.hel_selection_weights.data() + n);
   };
 
   int proc_idx {0};
@@ -307,6 +349,13 @@ public:
 private:
   mutable double filter_nonzero_events_duration {0.0};
   mutable double pull_nonzero_events_duration {0.0};
+  // Caches of the last content pushed to the device by the push_*_to_device
+  // paths above; used to skip redundant synchronous H2D copies when the host
+  // data is unchanged (e.g. per-batch flavour-channel cycling).
+  mutable std::vector<int> pushed_ptcl_cache_;
+  mutable std::vector<double> pushed_hel_sel_weights_cache_;
+  mutable std::vector<int> pushed_active_hels_;
+  mutable bool pushed_active_hels_valid_ {false};
 };
 
 namespace detail {

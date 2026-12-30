@@ -484,6 +484,30 @@ public:
     return _c3(evt,n_external_helicity_states + c);
   }
 
+  // Precomputed base offsets (in elements) into the ptcl/hels device views
+  // for a given helicity block. Lets the hot plan executor avoid repeating
+  // the clamp + active_hel_conf_idx lookup on every access.
+  KOKKOS_INLINE_FUNCTION int internal_base(const int& block) const
+  {
+    const int local_block = Kokkos::min(block, n_helicity_blocks - 1);
+    return n_internal_states * active_hel_conf_idx[local_block];
+  }
+  KOKKOS_INLINE_FUNCTION void internal_ptcl_at(const int base, const int& p,const Ptcl_num& val) const
+  {
+    ptcl[n_external_states + base + p] = val;
+  }
+  KOKKOS_INLINE_FUNCTION Ptcl_num internal_ptcl_at(const int base, const int& p) const
+  {
+    return ptcl[n_external_states + base + p];
+  }
+  KOKKOS_INLINE_FUNCTION void internal_helicity_at(const int base, const int& p,const Helicity& hel) const
+  {
+    hels[base + p] = hel;
+  }
+  KOKKOS_INLINE_FUNCTION Helicity internal_helicity_at(const int base, const int& p) const
+  {
+    return hels[base + p];
+  }
   KOKKOS_INLINE_FUNCTION void internal_ptcl(const int& block, const int& p,const Ptcl_num& val) const
   {
     const int local_block = Kokkos::min(block, n_helicity_blocks - 1);

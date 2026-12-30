@@ -81,7 +81,8 @@ public:
             rp.free_state(generator);
           });
     }
-    Kokkos::fence("Rng::fill_d");
+    // No host fence: kernels and the consumers of _r are enqueued on the
+    // same in-order queue, so no host-device synchronization is needed here.
 #else
     for (size_t i {0}; i < n; ++i) {
       v[i] = d();

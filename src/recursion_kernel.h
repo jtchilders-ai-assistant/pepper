@@ -15,15 +15,18 @@
 #include "event_handle.h"
 #include "helicity.h"
 #include "kernel_macros.h"
+#include "local_recursion.h"
 #include "math.h"
 #include "permutations.h"
 #include "recursion.h"
+#include "recursion_plan.h"
 #include "sm.h"
 
 template <typename Permutations_t, typename event_data>
 KOKKOS_INLINE_FUNCTION void
 prepare_momenta_kernel(const event_data& evt, int i, int perm_idx,
-                       const Permutations_t& perm, const int& perm_size)
+                       const Permutations_t& perm, const int& perm_size,
+                       const std::uint64_t* mom_mask = nullptr)
 {
   if (evt.w(i) == 0.0)
     return;
@@ -40,15 +43,22 @@ prepare_momenta_kernel(const event_data& evt, int i, int perm_idx,
   }
 
   // Calculate internal momenta sums.
+  // If a per-permutation bitmask of needed slots is provided (derived from
+  // the static vertex schedule), skip slots nothing reads. Slots not needed
+  // here are guaranteed not to be inputs of any needed slot (the mask is
+  // transitively closed), so skipping them is transparent.
+  const std::uint64_t mom_mask_v {mom_mask ? mom_mask[perm_idx] : ~std::uint64_t{0}};
   for (int diag {0}, from2 {1}, to {evt.n_ptcl - 1}; diag < evt.n_ptcl - 2; ++diag) {
     // diag gives the diagonal of the "current matrix", with 0 being the main
     // diagonal, 1 the first side diagonal, etc.
     // Pick first index from main diagonal.
     for (int from1 {0}; from1 < evt.n_ptcl - 2 - diag; from1++, from2++, to++) {
-      evt.internal_e(i, to, evt.internal_e(i, from1) + evt.internal_e(i, from2));
-      evt.internal_px(i, to, evt.internal_px(i, from1) + evt.internal_px(i, from2));
-      evt.internal_py(i, to, evt.internal_py(i, from1) + evt.internal_py(i, from2));
-      evt.internal_pz(i, to, evt.internal_pz(i, from1) + evt.internal_pz(i, from2));
+      if ((mom_mask_v >> to) & 1ull) {
+        evt.internal_e(i, to, evt.internal_e(i, from1) + evt.internal_e(i, from2));
+        evt.internal_px(i, to, evt.internal_px(i, from1) + evt.internal_px(i, from2));
+        evt.internal_py(i, to, evt.internal_py(i, from1) + evt.internal_py(i, from2));
+        evt.internal_pz(i, to, evt.internal_pz(i, from1) + evt.internal_pz(i, from2));
+      }
     }
     from2++;
   }
@@ -62,7 +72,8 @@ prepare_currents_kernel(const event_data& evt, const int& i,const int& perm_idx,
                         const bool& should_resolve_helicity,
                         const Permutations_t& perm,
                         const int& perm_size,
-                        const sm_properties& smprops)
+                        const sm_properties& smprops,
+                        const std::uint64_t* cur_mask = nullptr)
 {
   if (evt.w(i) == 0.0)
     return;
@@ -74,17 +85,24 @@ prepare_currents_kernel(const event_data& evt, const int& i,const int& perm_idx,
   // summing, we must copy the correct state according to the current helicity
   // configuration. Also copy the particle type.
   const int block {i / HELICITY_BLOCK_SIZE};
+  const int ibase {evt.internal_base(block)};
+  // If a per-permutation current-slot mask is provided (plan mode), skip
+  // copying helicity/ptcl/current data for slots no op of this permutation
+  // ever reads. Slots skipped here are guaranteed dead for this permutation.
+  const std::uint64_t cur_mask_v {cur_mask ? cur_mask[perm_idx] : ~std::uint64_t{0}};
   for (int to {0}; to < evt.n_ptcl - 1; ++to) {
+    if (cur_mask && !((cur_mask_v >> to) & 1ull))
+      continue;
     const int from {perm(perm_idx * perm_size + (to + 1))};
     const Helicity hel {evt.helicity(block, from)};
-    evt.internal_helicity(block, to, hel);
+    evt.internal_helicity_at(ibase, to, hel);
     Helicity h_for_access {hel};
     if (!should_resolve_helicity) {
       // To access currents with sampled helicities, we need to use unset.
       h_for_access = Helicity::unset;
     }
     const Ptcl_num ptcl {evt.ptcl(from)};
-    evt.internal_ptcl(block, to, ptcl);
+    evt.internal_ptcl_at(ibase, to, ptcl);
     if (ptcl == GLUON) {
       evt.set_internal_c(i, to, evt.c(i, from, h_for_access));
     }
@@ -137,47 +155,52 @@ reset_internal_particles_kernel(const event_data& evt, const int& b)
 }
 DEFINE_CUDA_KERNEL_NARGS_0(reset_internal_particles_kernel)
 
-template<typename event_data>
-KOKKOS_INLINE_FUNCTION void reset_internal_currents_kernel(const event_data& evt, int i,
-                                           int min_row, int min_column)
+// Fused per-permutation kernel: copies external momenta/currents into the
+// internal slots, zeroes the internal currents, and marks the internal
+// particle slots as unset. This is exactly the work of prepare_momenta_kernel,
+// prepare_currents_kernel, reset_internal_currents_kernel (zeroed slots
+// >= n_ptcl - 1) and reset_internal_particles_kernel (over all helicity
+// blocks), gathered into a single launch. The individual steps touch
+// disjoint slots and keep the same per-thread evaluation order, so results
+// are bitwise identical to running the four kernels back to back.
+template <typename Permutations_t, typename event_data>
+KOKKOS_INLINE_FUNCTION void prepare_and_reset_kernel(
+    const event_data& evt, int i, int perm_idx,
+    const bool& should_resolve_helicity,
+    const Permutations_t& perm, const int& perm_size,
+    const sm_properties& smprops)
 {
+  // Mirror reset_internal_particles_kernel (helicity-block kernel): zero the
+  // internal particle slots for every helicity block, independent of the
+  // event weight. Threads stride over blocks with the grid size.
+  {
+    constexpr auto _NO_PTCL = NO_PTCL;
+    for (int b {i}; b < evt.n_helicity_blocks; b += evt.batch_size) {
+      for (int to {evt.n_ptcl - 1}; to < evt.n_ptcl * (evt.n_ptcl - 1) / 2; ++to) {
+        evt.internal_ptcl(b, to, _NO_PTCL);
+      }
+    }
+  }
+
   if (evt.w(i) == 0.0)
     return;
-  
-  // Iterate diagonals of the current matrix.
-  for (int m {1}; m < evt.n_ptcl; m++) {
 
-    // Iterate entries on the mth diagonal.
-    for (int k {0}; k < evt.n_ptcl - m - 1; k++) {
-      if (is_readonly(m, k, evt.n_ptcl, min_row, min_column))
-        continue;
-      const int current {index(k, k + m, evt.n_ptcl)};
-      evt.internal_c0(i, current, 0.0);
-      evt.internal_c1(i, current, 0.0);
-      evt.internal_c2(i, current, 0.0);
-      evt.internal_c3(i, current, 0.0);
-    }
+  prepare_momenta_kernel(evt, i, perm_idx, perm, perm_size);
+  prepare_currents_kernel(evt, i, perm_idx, should_resolve_helicity, perm,
+                          perm_size, smprops);
+
+  // Mirror reset_internal_currents_kernel (zeroed slots >= n_ptcl - 1).
+  for (int to {evt.n_ptcl - 1}; to < evt.n_internal_states; ++to) {
+    evt.internal_c0(i, to, 0.0);
+    evt.internal_c1(i, to, 0.0);
+    evt.internal_c2(i, to, 0.0);
+    evt.internal_c3(i, to, 0.0);
   }
 }
-DEFINE_CUDA_KERNEL_NARGS_2(reset_internal_currents_kernel, int, min_row, int,
-                           min_column)
-
-template<typename event_data>
-KOKKOS_INLINE_FUNCTION void reset_internal_particles_kernel(const event_data& evt, const int& b,
-                                            int min_row, int min_column)
-{
-  constexpr auto _NO_PTCL = NO_PTCL;
-  for (int m {1}; m < evt.n_ptcl; m++) {
-    for (int k {0}; k < evt.n_ptcl - m - 1; k++) {
-      if (is_readonly(m, k, evt.n_ptcl, min_row, min_column))
-        continue;
-      const int current {index(k, k + m, evt.n_ptcl)};
-      evt.internal_ptcl(b, current, _NO_PTCL);
-    }
-  }
-}
-DEFINE_CUDA_KERNEL_NARGS_2(reset_internal_particles_kernel, int, min_row, int,
-                           min_column)
+DEFINE_CUDA_KERNEL_NARGS_5(prepare_and_reset_kernel, int, perm_idx,
+                           const bool&, should_resolve_helicity,
+                           const Permutations_t&, perm, const int&, perm_size,
+                           const sm_properties&, smprops)
 
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION void evaluate_ggg_vertex_kernel(const event_data& evt, int i, int i1,
@@ -200,8 +223,9 @@ KOKKOS_INLINE_FUNCTION void evaluate_ggg_vertex_kernel(const event_data& evt, in
   evt.internal_c3(i, i3, evt.internal_c3(i, i3) + jc[3]);
 
   const int block {i / HELICITY_BLOCK_SIZE};
-  evt.internal_helicity(block, i3, Helicity::unset);
-  evt.internal_ptcl(block, i3, _GLUON);
+  const int ibase {evt.internal_base(block)};
+  evt.internal_helicity_at(ibase, i3, Helicity::unset);
+  evt.internal_ptcl_at(ibase, i3, _GLUON);
 }
 
 template <typename event_data>
@@ -210,7 +234,8 @@ evaluate_fvf_vertex_kernel(const event_data& evt, int i, int i1, int i2, int i3,
                            Ptcl_num p, C coupling)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
-  const Helicity h {evt.internal_helicity(block, i1)};
+  const int ibase {evt.internal_base(block)};
+  const Helicity h {evt.internal_helicity_at(ibase, i1)};
 
   // Obtain fermion spinor `s` and vector-boson 4-vector `j`
   const C s0 {evt.internal_c0(i, i1)};
@@ -251,8 +276,8 @@ evaluate_fvf_vertex_kernel(const event_data& evt, int i, int i1, int i2, int i3,
   evt.internal_c0(i, i3, evt.internal_c0(i, i3) + upper);
   evt.internal_c1(i, i3, evt.internal_c1(i, i3) + lower);
 
-  evt.internal_helicity(block, i3, h);
-  evt.internal_ptcl(block, i3, p);
+  evt.internal_helicity_at(ibase, i3, h);
+  evt.internal_ptcl_at(ibase, i3, p);
 }
 
 template<typename event_data>
@@ -261,7 +286,8 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_qgq_vertex_kernel(const event_data
                                                 Ptcl_num p, C coupling)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
-  const Helicity h {evt.internal_helicity(block, i1)};
+  const int ibase {evt.internal_base(block)};
+  const Helicity h {evt.internal_helicity_at(ibase, i1)};
 
   // Obtain quark spinor s and gluon 4-vector j
   const C s0 {evt.internal_c0(i, i1)};
@@ -300,8 +326,8 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_qgq_vertex_kernel(const event_data
   lower *= coupling;
   evt.internal_c0( i, i3, evt.internal_c0( i, i3) + upper);
   evt.internal_c1( i, i3, evt.internal_c1( i, i3) + lower);
-  evt.internal_helicity( block, i3, evt.internal_helicity(block, i1));
-  evt.internal_ptcl( block, i3, p);
+  evt.internal_helicity_at(ibase, i3, evt.internal_helicity_at(ibase, i1));
+  evt.internal_ptcl_at(ibase, i3, p);
 }
 
 template<typename event_data>
@@ -338,8 +364,9 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_qgq_vertex_kernel(const event_data&
   evt.internal_c3(i, i3, evt.internal_c3(i, i3) + s_new[3]);
 
   const int block {i / HELICITY_BLOCK_SIZE};
-  evt.internal_helicity(block, i3, Helicity::unset);
-  evt.internal_ptcl(block, i3, p);
+  const int ibase {evt.internal_base(block)};
+  evt.internal_helicity_at(ibase, i3, Helicity::unset);
+  evt.internal_ptcl_at(ibase, i3, p);
 }
 
 template <typename event_data>
@@ -348,7 +375,8 @@ KOKKOS_INLINE_FUNCTION void evaluate_ffv_vertex_kernel(const event_data& evt,
                                                        int i3, C coupling)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
-  const Helicity h1 {evt.internal_helicity(block, i1)};
+  const int ibase {evt.internal_base(block)};
+  const Helicity h1 {evt.internal_helicity_at(ibase, i1)};
 
   const C u0 {evt.internal_c0(i, i1)};
   const C u1 {evt.internal_c1(i, i1)};
@@ -383,7 +411,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_ffv_vertex_kernel(const event_data& evt,
   evt.internal_c2(i, i3, evt.internal_c2(i, i3) + j[2]);
   evt.internal_c3(i, i3, evt.internal_c3(i, i3) + j[3]);
 
-  evt.internal_helicity(block, i3, Helicity::unset);
+  evt.internal_helicity_at(ibase, i3, Helicity::unset);
 }
 
 template<typename event_data>
@@ -392,7 +420,8 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_ffv_vertex_kernel(const event_data
                                                 Ptcl_num p3)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
-  const Helicity h1 {evt.internal_helicity(block, i1)};
+  const int ibase {evt.internal_base(block)};
+  const Helicity h1 {evt.internal_helicity_at(ibase, i1)};
 
   const C u0 {evt.internal_c0(i, i1)};
   const C u1 {evt.internal_c1(i, i1)};
@@ -425,8 +454,8 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_ffv_vertex_kernel(const event_data
   evt.internal_c2(i, i3, evt.internal_c2(i, i3) + j[2]);
   evt.internal_c3(i, i3, evt.internal_c3(i, i3) + j[3]);
 
-  evt.internal_helicity(block, i3, Helicity::unset);
-  evt.internal_ptcl(block, i3, p3);
+  evt.internal_helicity_at(ibase, i3, Helicity::unset);
+  evt.internal_ptcl_at(ibase, i3, p3);
 }
 
 template<typename event_data>
@@ -461,8 +490,9 @@ KOKKOS_INLINE_FUNCTION void evaluate_massive_ffv_vertex_kernel(const event_data&
   evt.internal_c3(i, i3, evt.internal_c3(i, i3) + j[3]);
 
   const int block {i / HELICITY_BLOCK_SIZE};
-  evt.internal_helicity(block, i3, Helicity::unset);
-  evt.internal_ptcl(block, i3, p3);
+  const int ibase {evt.internal_base(block)};
+  evt.internal_helicity_at(ibase, i3, Helicity::unset);
+  evt.internal_ptcl_at(ibase, i3, p3);
 }
 
 template<typename event_data>
@@ -484,8 +514,9 @@ KOKKOS_INLINE_FUNCTION void evaluate_gggg_vertex_kernel(const event_data& evt, i
 
   constexpr auto _GLUON = GLUON;
   const int block {i / HELICITY_BLOCK_SIZE};
-  evt.internal_helicity(block, i4, Helicity::unset);
-  evt.internal_ptcl(block, i4, _GLUON);
+  const int ibase {evt.internal_base(block)};
+  evt.internal_helicity_at(ibase, i4, Helicity::unset);
+  evt.internal_ptcl_at(ibase, i4, _GLUON);
 }
 
 template<typename event_data>
@@ -531,7 +562,8 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_quark_propagator_kernel(const even
                                                       int i, int i1, Ptcl_num p)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
-  const Helicity h {evt.internal_helicity(block, i1)};
+  const int ibase {evt.internal_base(block)};
+  const Helicity h {evt.internal_helicity_at(ibase, i1)};
 
   const Vec4 mom {evt.internal_p(i, i1)};
   const C prefac {C(0,1) / mom.abs2()};
@@ -605,12 +637,14 @@ KOKKOS_INLINE_FUNCTION void update_matrix_element_kernel(const event_data& evt, 
                                          int qcd_perm_idx, double perm_sign,
                                          int final_idx, Ptcl_num pb,
                                          bool should_resolve_helicity,
-                                         const sm_properties& smprops)
+                                         const sm_properties& smprops,
+                                         bool first_qed = false)
 {
   if (evt.w(i) == 0.0)
     return;
 
   const int block {i / HELICITY_BLOCK_SIZE};
+  const int ibase {evt.internal_base(block)};
   const Helicity final_h {evt.helicity(block, final_idx)};
   Helicity h_for_access {final_h};
   if (!should_resolve_helicity) {
@@ -619,7 +653,7 @@ KOKKOS_INLINE_FUNCTION void update_matrix_element_kernel(const event_data& evt, 
   }
 
   const int last_idx {evt.n_ptcl * (evt.n_ptcl - 1) / 2 - 1};
-  const Helicity last_h {evt.internal_helicity(block, last_idx)};
+  const Helicity last_h {evt.internal_helicity_at(ibase, last_idx)};
 
   const CVec4 ja {evt.internal_c(i, last_idx)};
   const CVec4 jb {evt.c(i, final_idx, h_for_access)};
@@ -636,8 +670,16 @@ KOKKOS_INLINE_FUNCTION void update_matrix_element_kernel(const event_data& evt, 
   else {
     me = ja * jb;
   }
-  evt.me_real(i, qcd_perm_idx) = evt.me_real(i, qcd_perm_idx) + perm_sign * me.real();
-  evt.me_imag(i, qcd_perm_idx) = evt.me_imag(i, qcd_perm_idx) + perm_sign * me.imag();
+  if (first_qed) {
+    // First QED permutation for this QCD slot in this colour sum: overwrite
+    // instead of accumulating onto zero-initialised memory (bitwise identical
+    // to 0.0 + x, except -0.0 vs +0.0 which compares equal).
+    evt.me_real(i, qcd_perm_idx) = perm_sign * me.real() + 0.0;
+    evt.me_imag(i, qcd_perm_idx) = perm_sign * me.imag() + 0.0;
+  } else {
+    evt.me_real(i, qcd_perm_idx) = evt.me_real(i, qcd_perm_idx) + perm_sign * me.real();
+    evt.me_imag(i, qcd_perm_idx) = evt.me_imag(i, qcd_perm_idx) + perm_sign * me.imag();
+  }
 }
 DEFINE_CUDA_KERNEL_NARGS_5(update_matrix_element_kernel, int, qcd_perm_idx,
                            double, perm_sign, int, final_idx, Ptcl_num, pb,
@@ -647,14 +689,15 @@ template<typename event_data>
 KOKKOS_INLINE_FUNCTION void update_matrix_element_with_cached_summing_kernel(
     const event_data& evt, int i, int qcd_perm_idx, double perm_sign,
     int final_idx, Ptcl_num pb,
-    const sm_properties& smprops)
+    const sm_properties& smprops, bool first_qed = false)
 {
   if (evt.w(i) == 0.0)
     return;
 
   const int block {i / HELICITY_BLOCK_SIZE};
+  const int ibase {evt.internal_base(block)};
   const int last_idx {evt.n_ptcl * (evt.n_ptcl - 1) / 2 - 1};
-  const Helicity last_h {evt.internal_helicity(block, last_idx)};
+  const Helicity last_h {evt.internal_helicity_at(ibase, last_idx)};
 
   const CVec4 ja {evt.internal_c(i, last_idx)};
   const CVec4 jb_minus {evt.c(i, final_idx, Helicity::minus)};
@@ -681,14 +724,108 @@ KOKKOS_INLINE_FUNCTION void update_matrix_element_with_cached_summing_kernel(
     me_plus = ja * jb_plus;
     me_minus = ja * jb_minus;
   }
-  evt.me_real(i, qcd_perm_idx) = (evt.me_real(i, qcd_perm_idx) + perm_sign * me_plus.real());
-  evt.me_imag(i, qcd_perm_idx) = (evt.me_imag(i, qcd_perm_idx) + perm_sign * me_plus.imag());
-  evt.alt_me_real(i, qcd_perm_idx, evt.alt_me_real(i, qcd_perm_idx) + perm_sign * me_minus.real());
-  evt.alt_me_imag(i, qcd_perm_idx, evt.alt_me_imag(i, qcd_perm_idx) + perm_sign * me_minus.imag());
+  if (first_qed) {
+    evt.me_real(i, qcd_perm_idx) = perm_sign * me_plus.real() + 0.0;
+    evt.me_imag(i, qcd_perm_idx) = perm_sign * me_plus.imag() + 0.0;
+    evt.alt_me_real(i, qcd_perm_idx, perm_sign * me_minus.real() + 0.0);
+    evt.alt_me_imag(i, qcd_perm_idx, perm_sign * me_minus.imag() + 0.0);
+  } else {
+    evt.me_real(i, qcd_perm_idx) = (evt.me_real(i, qcd_perm_idx) + perm_sign * me_plus.real());
+    evt.me_imag(i, qcd_perm_idx) = (evt.me_imag(i, qcd_perm_idx) + perm_sign * me_plus.imag());
+    evt.alt_me_real(i, qcd_perm_idx, evt.alt_me_real(i, qcd_perm_idx) + perm_sign * me_minus.real());
+    evt.alt_me_imag(i, qcd_perm_idx, evt.alt_me_imag(i, qcd_perm_idx) + perm_sign * me_minus.imag());
+  }
 }
 DEFINE_CUDA_KERNEL_NARGS_5(update_matrix_element_with_cached_summing_kernel,
                            int, qcd_perm_idx, double, perm_sign, int, final_idx,
                            Ptcl_num, pb, const sm_properties&, smprops)
+
+// Register-accumulating variants of the two update kernels above. Used inside
+// the fused QED-group kernel: instead of a global read-modify-write of the
+// me_real/me_imag/(alt) slots for every QED permutation, permutations accumulate
+// into local doubles and the slots are stored once at the end of the group.
+// The summation order (left-to-right over the group) is unchanged, so results
+// are bitwise identical to the store-per-permutation version.
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void accumulate_matrix_element(
+    const event_data& evt, int i, double perm_sign,
+    int final_idx, Ptcl_num pb,
+    bool should_resolve_helicity,
+    const sm_properties& smprops,
+    double& acc_re, double& acc_im)
+{
+  const int block {i / HELICITY_BLOCK_SIZE};
+  const int ibase {evt.internal_base(block)};
+  const Helicity final_h {evt.helicity(block, final_idx)};
+  Helicity h_for_access {final_h};
+  if (!should_resolve_helicity) {
+    h_for_access = Helicity::unset;
+  }
+
+  const int last_idx {evt.n_ptcl * (evt.n_ptcl - 1) / 2 - 1};
+  const Helicity last_h {evt.internal_helicity_at(ibase, last_idx)};
+
+  const CVec4 ja {evt.internal_c(i, last_idx)};
+  const CVec4 jb {evt.c(i, final_idx, h_for_access)};
+  C me {0.0};
+  if (pb != GLUON) {
+    if (smprops.mass(pb) == 0.0) {
+      if (final_h != last_h)
+        me = ja[0] * jb[0] + ja[1] * jb[1];
+    }
+    else {
+      me = ja[0] * jb[0] + ja[1] * jb[1] + ja[2] * jb[2] + ja[3] * jb[3];
+    }
+  }
+  else {
+    me = ja * jb;
+  }
+  acc_re = acc_re + perm_sign * me.real();
+  acc_im = acc_im + perm_sign * me.imag();
+}
+
+template<typename event_data>
+KOKKOS_INLINE_FUNCTION void accumulate_matrix_element_cached(
+    const event_data& evt, int i, double perm_sign,
+    int final_idx, Ptcl_num pb,
+    const sm_properties& smprops,
+    double& acc_re, double& acc_im, double& acc_alt_re, double& acc_alt_im)
+{
+  const int block {i / HELICITY_BLOCK_SIZE};
+  const int ibase {evt.internal_base(block)};
+  const int last_idx {evt.n_ptcl * (evt.n_ptcl - 1) / 2 - 1};
+  const Helicity last_h {evt.internal_helicity_at(ibase, last_idx)};
+
+  const CVec4 ja {evt.internal_c(i, last_idx)};
+  const CVec4 jb_minus {evt.c(i, final_idx, Helicity::minus)};
+  const CVec4 jb_plus {evt.c(i, final_idx, Helicity::plus)};
+  C me_minus {0.0, 0.0};
+  C me_plus {0.0, 0.0};
+  if (pb != GLUON) {
+    if (smprops.mass(pb) == 0.0) {
+      if (Helicity::minus != last_h) {
+        me_minus = ja[0] * jb_minus[0] + ja[1] * jb_minus[1];
+      }
+      else {
+        me_plus = ja[0] * jb_plus[0] + ja[1] * jb_plus[1];
+      }
+    }
+    else {
+      me_plus = ja[0] * jb_plus[0] + ja[1] * jb_plus[1] +
+                ja[2] * jb_plus[2] + ja[3] * jb_plus[3];
+      me_minus = ja[0] * jb_minus[0] + ja[1] * jb_minus[1] +
+                 ja[2] * jb_minus[2] + ja[3] * jb_minus[3];
+    }
+  }
+  else {
+    me_plus = ja * jb_plus;
+    me_minus = ja * jb_minus;
+  }
+  acc_re = acc_re + perm_sign * me_plus.real();
+  acc_im = acc_im + perm_sign * me_plus.imag();
+  acc_alt_re = acc_alt_re + perm_sign * me_minus.real();
+  acc_alt_im = acc_alt_im + perm_sign * me_minus.imag();
+}
 
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION void evaluate_fzf_vertex(const event_data& evt, int i,
@@ -697,7 +834,8 @@ KOKKOS_INLINE_FUNCTION void evaluate_fzf_vertex(const event_data& evt, int i,
                                               const sm_properties& smprops)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
-  const Helicity hel {evt.internal_helicity(block, i1)};
+  const int ibase {evt.internal_base(block)};
+  const Helicity hel {evt.internal_helicity_at(ibase, i1)};
   const double p_charge {smprops.charge(std::abs(p))};
   C coupling;
   if ((p > 0) ^ (hel == Helicity::minus)) {
@@ -720,7 +858,8 @@ KOKKOS_INLINE_FUNCTION void evaluate_fwf_vertex(const event_data& evt, int i,
                                               const sm_properties& smprops)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
-  const Helicity hel {evt.internal_helicity(block, i1)};
+  const int ibase {evt.internal_base(block)};
+  const Helicity hel {evt.internal_helicity_at(ibase, i1)};
   if ((p > 0) ^ (hel == Helicity::minus)) {
     // right-handed current
     return;
@@ -729,7 +868,7 @@ KOKKOS_INLINE_FUNCTION void evaluate_fwf_vertex(const event_data& evt, int i,
   const C coupling {C(0, 1) * smprops.stripped_g_wff()};
 
   evaluate_fvf_vertex_kernel(evt, i, i1, i2, i3, p, coupling);
-  evt.internal_ptcl(block, i3, su2_partner(p));
+  evt.internal_ptcl_at(ibase, i3, su2_partner(p));
 }
 
 template<typename event_data>
@@ -807,10 +946,11 @@ KOKKOS_INLINE_FUNCTION void evaluate_ffz_vertex(const event_data& evt, int i,
 { 
   constexpr auto _NO_PTCL = NO_PTCL;
   const int block {i / HELICITY_BLOCK_SIZE};
-  const Helicity h1 {evt.internal_helicity(block, i1)};
-  const Helicity h2 {evt.internal_helicity(block, i2)};
+  const int ibase {evt.internal_base(block)};
+  const Helicity h1 {evt.internal_helicity_at(ibase, i1)};
+  const Helicity h2 {evt.internal_helicity_at(ibase, i2)};
   if (h1 == h2) {
-    evt.internal_ptcl(block, i3, _NO_PTCL);
+    evt.internal_ptcl_at(ibase, i3, _NO_PTCL);
     return;
   }
 
@@ -834,11 +974,12 @@ KOKKOS_INLINE_FUNCTION void evaluate_ffw_vertex(const event_data& evt, int i,
                                                 const sm_properties& smprops)
 { 
   const int block {i / HELICITY_BLOCK_SIZE};
-  const Helicity h1 {evt.internal_helicity(block, i1)};
-  const Helicity h2 {evt.internal_helicity(block, i2)};
+  const int ibase {evt.internal_base(block)};
+  const Helicity h1 {evt.internal_helicity_at(ibase, i1)};
+  const Helicity h2 {evt.internal_helicity_at(ibase, i2)};
   if (h1 == h2 || h1 == Helicity::plus) {
     constexpr Ptcl_num d_NO_PTCL {NO_PTCL};
-    evt.internal_ptcl(block, i3, d_NO_PTCL);
+    evt.internal_ptcl_at(ibase, i3, d_NO_PTCL);
     return;
   }
 
@@ -854,10 +995,11 @@ KOKKOS_INLINE_FUNCTION void evaluate_massless_ffv_vertex(const event_data& evt,
 {
   constexpr Ptcl_num d_NO_PTCL {NO_PTCL};
   const int block {i / HELICITY_BLOCK_SIZE};
-  const Helicity h1 {evt.internal_helicity(block, i1)};
-  const Helicity h2 {evt.internal_helicity(block, i2)};
+  const int ibase {evt.internal_base(block)};
+  const Helicity h1 {evt.internal_helicity_at(ibase, i1)};
+  const Helicity h2 {evt.internal_helicity_at(ibase, i2)};
   if (h1 == h2) {
-    evt.internal_ptcl(block, i3, d_NO_PTCL);
+    evt.internal_ptcl_at(ibase, i3, d_NO_PTCL);
     return;
   }
   evaluate_massless_ffv_vertex_kernel(evt, i, i1, i2, i3, p3);
@@ -890,11 +1032,12 @@ evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
     // We use the standard i3 current to evaluate the Z vertex; the Z propagator
     // will be added as usual after calculating all vertices.
     const int block {i / HELICITY_BLOCK_SIZE};
-    const Helicity h1 {evt.internal_helicity(block, i1)};
-    const Helicity h2 {evt.internal_helicity(block, i2)};
+    const int ibase {evt.internal_base(block)};
+    const Helicity h1 {evt.internal_helicity_at(ibase, i1)};
+    const Helicity h2 {evt.internal_helicity_at(ibase, i2)};
     if (h1 != h2) {
       evaluate_ffz_vertex(evt, i, i1, i2, i3, -1.0, -0.5, smprops);
-      evt.internal_ptcl(block, i3, d_PHOTON_AND_Z);
+      evt.internal_ptcl_at(ibase, i3, d_PHOTON_AND_Z);
 
       // We use the auxiliary i3prime current to evaluate the photon vertex; as
       // this auxiliary storage is outside the normal recursion, we have to add
@@ -905,7 +1048,7 @@ evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
       evaluate_massless_ffv_vertex(evt, i, i1, i2, i3prime, PHOTON);
       evaluate_massless_boson_propagator_kernel(evt, i, i3, i3prime);
     } else {
-      evt.internal_ptcl(block, i3, d_NO_PTCL);
+      evt.internal_ptcl_at(ibase, i3, d_NO_PTCL);
     }
   }
   else if (p3 == d_Z) {
@@ -923,14 +1066,16 @@ evaluate_ffv_vertex(const event_data& evt, int i, int i1, int i2, int i3,
     //   https://gitlab.com/spice-mc/pepper/-/issues/24
     // or the corresponding MR.
     const int block {i / HELICITY_BLOCK_SIZE};
-    evt.internal_ptcl(block, i3, d_Z);
+    const int ibase {evt.internal_base(block)};
+    evt.internal_ptcl_at(ibase, i3, d_Z);
 
   }
   else if (p3 == d_W) {
     evaluate_ffw_vertex(evt, i, i1, i2, i3, smprops);
     const int block {i / HELICITY_BLOCK_SIZE};
+    const int ibase {evt.internal_base(block)};
     const double charge {smprops.charge(p1) + smprops.charge(p2)};
-    evt.internal_ptcl(block, i3, (charge > 0.0) ? d_W : -d_W);
+    evt.internal_ptcl_at(ibase, i3, (charge > 0.0) ? d_W : -d_W);
   }
   else {
     const double m {smprops.mass(p1)};
@@ -949,8 +1094,9 @@ KOKKOS_INLINE_FUNCTION void evaluate_3_vertex(const event_data& evt, int i, int 
                               const sm_properties& smprops)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
-  Ptcl_num p1 {evt.internal_ptcl(block, i1)};
-  Ptcl_num p2 {evt.internal_ptcl(block, i2)};
+  const int ibase {evt.internal_base(block)};
+  Ptcl_num p1 {evt.internal_ptcl_at(ibase, i1)};
+  Ptcl_num p2 {evt.internal_ptcl_at(ibase, i2)};
 
   if (p1 == GLUON && p2 == GLUON) {
     evaluate_ggg_vertex_kernel(evt, i, i1, i2, i3);
@@ -974,9 +1120,10 @@ KOKKOS_INLINE_FUNCTION void evaluate_4_vertex(const event_data& evt, int i,
                                             int i1, int i2, int i3, int i4)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
-  const Ptcl_num p1 {evt.internal_ptcl(block, i1)};
-  const Ptcl_num p2 {evt.internal_ptcl(block, i2)};
-  const Ptcl_num p3 {evt.internal_ptcl(block, i3)};
+  const int ibase {evt.internal_base(block)};
+  const Ptcl_num p1 {evt.internal_ptcl_at(ibase, i1)};
+  const Ptcl_num p2 {evt.internal_ptcl_at(ibase, i2)};
+  const Ptcl_num p3 {evt.internal_ptcl_at(ibase, i3)};
 
   if (p1 == GLUON && p2 == GLUON && p3 == GLUON) {
     // Gluon-gluon-gluon vertex
@@ -990,7 +1137,8 @@ KOKKOS_INLINE_FUNCTION void evaluate_propagator(const event_data& evt, int i,
                                               const sm_properties& smprops)
 {
   const int block {i / HELICITY_BLOCK_SIZE};
-  Ptcl_num p {evt.internal_ptcl(block, i1)};
+  const int ibase {evt.internal_base(block)};
+  Ptcl_num p {evt.internal_ptcl_at(ibase, i1)};
   if (p == PHOTON_AND_Z)
     // For the photon/Z case, the photon ffv * propagator term is already
     // evaluated together in evaluate_ffv_vertex and written to an auxiliary
@@ -1018,22 +1166,19 @@ KOKKOS_INLINE_FUNCTION void evaluate_propagator(const event_data& evt, int i,
 
 template<typename event_data>
 KOKKOS_INLINE_FUNCTION void perform_kernel(const event_data& evt, const int& i,
-                           const int& min_row,
-                           const int& min_column, const Ptcl_num& active_neutral_gauge_boson,
+                           const Ptcl_num& active_neutral_gauge_boson,
                            const sm_properties& smprops)
 {
   if (evt.w(i) == 0.0)
     return;
 
+  const int block {i / HELICITY_BLOCK_SIZE};
+  const int ibase {evt.internal_base(block)};
   // Iterate diagonals of the current matrix.
   for (int m {1}; m < evt.n_ptcl; m++) {
 
     // Iterate entries on the mth diagonal.
     for (int k {0}; k < evt.n_ptcl - m - 1; k++) {
-
-      // Ignore currents that should be left intact.
-      if (is_readonly(m, k, evt.n_ptcl, min_row, min_column))
-        continue;
 
       const int current {index(k, k + m, evt.n_ptcl)};
 
@@ -1042,24 +1187,370 @@ KOKKOS_INLINE_FUNCTION void perform_kernel(const event_data& evt, const int& i,
         const int idx1 {index(k, i1, evt.n_ptcl)};
         evaluate_3_vertex(evt, i, idx1, index(i1 + 1, k + m, evt.n_ptcl),
                           current, active_neutral_gauge_boson, smprops);
-        
-        // Iterate possible four vertices.
+
+        // Iterate possible four vertices. The four-gluon vertex requires idx1
+        // to be a gluon; skip the inner loop otherwise (bitwise identical).
+        if (evt.internal_ptcl_at(ibase, idx1) != GLUON)
+          continue;
         for (int i2 {i1 + 1}; i2 < k + m; i2++) {
           evaluate_4_vertex(evt, i, idx1, index(i1 + 1, i2, evt.n_ptcl),
                             index(i2 + 1, k + m, evt.n_ptcl), current);
         }
       }
-
-      const int block {i / HELICITY_BLOCK_SIZE};
-      if (evt.internal_ptcl(block, current) == NO_PTCL)
+      if (evt.internal_ptcl_at(ibase, current) == NO_PTCL)
         continue;
       if (m < evt.n_ptcl - 2)
         evaluate_propagator(evt, i, current, smprops);
     }
   }
 }
-DEFINE_CUDA_KERNEL_NARGS_4(perform_kernel, int, min_row, int, min_column,
-                           Ptcl_num, active_neutral_gauge_boson,
+DEFINE_CUDA_KERNEL_NARGS_2(perform_kernel, Ptcl_num, active_neutral_gauge_boson,
                            const sm_properties&, smprops)
+
+// ---------------------------------------------------------------------------
+// Precomputed static plan execution (see recursion_plan.h/.cpp).
+// Applies a propagator for the given (already resolved) particle type.
+// Clamp a helicity-block index to the device-side hel_conf_idx allocation
+// (1 for non-sampled treatments, n_helicity_blocks for sampled).
+KOKKOS_INLINE_FUNCTION int plan_clamp_block(const int block, const int n_helicity_blocks)
+{
+  return block < n_helicity_blocks ? block : (n_helicity_blocks - 1);
+}
+
+template <typename event_data>
+KOKKOS_INLINE_FUNCTION void apply_propagator_plan_kernel(const event_data& evt,
+                                                         const int i,
+                                                         const int i1,
+                                                         const Ptcl_num p_in,
+                                                         const double cm2_re,
+                                                         const double cm2_im)
+{
+  Ptcl_num p {p_in};
+  if (cm2_re == 0.0 && cm2_im == 0.0) {
+    if (is_boson(p)) {
+      evaluate_massless_boson_propagator_kernel(evt, i, i1);
+    }
+    else {
+      evaluate_massless_quark_propagator_kernel(evt, i, i1, p);
+    }
+  }
+  else {
+    const C complex_mass2 {cm2_re, cm2_im};
+    if (is_boson(p)) {
+      evaluate_massive_boson_propagator_kernel(evt, i, i1, complex_mass2);
+    }
+    else {
+      evaluate_massive_quark_propagator_kernel(evt, i, i1, p, complex_mass2);
+    }
+  }
+}
+
+template <typename event_data>
+KOKKOS_INLINE_FUNCTION void plan_apply_state(const event_data& evt,
+                                             const int base,
+                                             const int slot,
+                                             const std::int32_t g,
+                                             const std::int32_t h)
+{
+  if (g != PLAN_SKIP)
+    evt.internal_helicity_at(base, slot, static_cast<Helicity>(g));
+  if (h != PLAN_SKIP)
+    evt.internal_ptcl_at(base, slot, static_cast<Ptcl_num>(h));
+}
+
+template <typename event_data>
+KOKKOS_INLINE_FUNCTION void execute_recursion_plan(const event_data& evt,
+                                                   const int i,
+                                                   const int block,
+                                                   const Plan_op* ops,
+                                                   const int n_ops,
+                                                   const sm_properties& smprops)
+{
+  (void) smprops; // all couplings/masses are baked into the ops at plan build time
+  const int base {evt.internal_base(block)};
+  for (int t = 0; t < n_ops; ++t) {
+    const Plan_op& o = ops[t];
+    switch (static_cast<Plan_op_code>(o.code)) {
+    case PLAN_OP_GGG:
+      evaluate_ggg_vertex_kernel(evt, i, o.a, o.b, o.c);
+      // plan_apply_state elided: kernel already stores hel=unset, ptcl=GLUON (identical values)
+      break;
+    case PLAN_OP_GGGG:
+      evaluate_gggg_vertex_kernel(evt, i, o.a, o.b, o.c, o.d);
+      // plan_apply_state elided: kernel already stores hel=unset, ptcl=GLUON (identical values)
+      break;
+    case PLAN_OP_QGQ_MASSLESS:
+      evaluate_massless_qgq_vertex_kernel(evt, i, o.a, o.b, o.c,
+                                          static_cast<Ptcl_num>(o.d),
+                                          C(0.0, o.e));
+      // plan_apply_state elided: kernel already stores hel(i1), ptcl=p
+      break;
+    case PLAN_OP_QGQ_MASSIVE:
+      evaluate_massive_qgq_vertex_kernel(evt, i, o.a, o.b, o.c,
+                                         static_cast<Ptcl_num>(o.d),
+                                         C(0.0, o.e));
+      // plan_apply_state elided: kernel already stores hel=unset, ptcl=p
+      break;
+    case PLAN_OP_FFZ: {
+      // Coupling baked into the op at plan build time (coupling = C(e, f)).
+      evaluate_ffv_vertex_kernel(evt, i, o.a, o.b, o.c, C(o.e, o.f));
+      // evaluate_ffv_vertex_kernel already stores hel=unset; ptcl stored here.
+      plan_apply_state(evt, base, o.c, PLAN_SKIP, o.h);
+      break;
+    }
+    case PLAN_OP_FWF:
+      // Coupling baked into the op; live only (veto resolved at plan time).
+      evaluate_fvf_vertex_kernel(evt, i, o.a, o.b, o.c,
+                                 static_cast<Ptcl_num>(o.d), C(o.e, o.f));
+      // plan_apply_state: hel store elided (fvf kernel stores hel=h1);
+      // ptcl store kept (su2_partner(p), mirrors reference wrapper).
+      plan_apply_state(evt, base, o.c, PLAN_SKIP, o.h);
+      break;
+    case PLAN_OP_FZF:
+      // Coupling baked into the op; hel=h1 and ptcl are stored by the fvf kernel.
+      evaluate_fvf_vertex_kernel(evt, i, o.a, o.b, o.c,
+                                 static_cast<Ptcl_num>(o.d), C(o.e, o.f));
+      // plan_apply_state elided: kernel stores hel=h1, ptcl=p (as the reference).
+      break;
+    case PLAN_OP_FFW:
+      // Coupling baked into the op; veto resolved at plan time.
+      evaluate_ffv_vertex_kernel(evt, i, o.a, o.b, o.c, C(o.e, o.f));
+      // hel store elided (ffv kernel writes hel=unset); ptcl store kept:
+      // no device code writes ptcl=±W in the plan path (mirrors reference wrapper behavior).
+      plan_apply_state(evt, base, o.c, PLAN_SKIP, o.h);
+      break;
+    case PLAN_OP_FFV_MASSLESS:
+      // The h1==h2 veto is resolved at plan time; call the kernel directly.
+      evaluate_massless_ffv_vertex_kernel(evt, i, o.a, o.b, o.c,
+                                          static_cast<Ptcl_num>(o.d));
+      // plan_apply_state elided: kernel already stores hel=unset, ptcl=p3
+      break;
+    case PLAN_OP_FFV_MASSIVE:
+      evaluate_massive_ffv_vertex_kernel(evt, i, o.a, o.b, o.c,
+                                         static_cast<Ptcl_num>(o.d));
+      // plan_apply_state elided: kernel already stores hel=unset, ptcl=p3
+      break;
+    case PLAN_OP_PROP:
+      apply_propagator_plan_kernel(evt, i, o.a, static_cast<Ptcl_num>(o.d),
+                                   o.e, o.f);
+      // plan_apply_state elided: PLAN_SKIP/PLAN_SKIP no-op
+      break;
+    case PLAN_OP_AUX_PROP:
+      evaluate_massless_boson_propagator_kernel(evt, i, o.a, o.b);
+      // plan_apply_state elided: PLAN_SKIP/PLAN_SKIP no-op
+      break;
+    case PLAN_OP_SET_STATE:
+      plan_apply_state(evt, base, o.a, o.g, o.h);
+      break;
+    }
+  }
+}
+
+// Fused per-event kernel: reset + prepare + perform + update_matrix_elements
+// in a single launch. The internal_ptcl reset is done redundantly per
+// thread for the thread's own helicity block (all lanes of a block write the
+// same NO_PTCL values to the same slots), so each thread's subsequent reads
+// are ordered after its own writes without any grid-wide synchronisation.
+// Results are identical to running prepare_and_reset_kernel, perform_kernel
+// and the update_matrix_element*_kernel back to back.
+template <typename Permutations_t, typename event_data>
+KOKKOS_INLINE_FUNCTION void fused_prepare_perform_update_kernel(
+    const event_data& evt, int i, const Fused_qed_group& group, int qcd_perm_idx,
+    const Permutations_t& perm, const int& perm_size,
+    const bool& should_resolve_helicity,
+    const Ptcl_num& active_neutral_gauge_boson,
+    const double& perm_sign,
+    const bool& cached_summing,
+    const sm_properties& smprops,
+    const Plan_op* plan_ops, const std::int32_t* plan_offsets,
+    const int plan_n_hel_conf, const std::uint64_t* mom_mask,
+    const std::uint64_t* cur_mask = nullptr)
+{
+  if (evt.w(i) == 0.0)
+    return;
+
+  // Accumulate this QED group's matrix-element contributions in registers and
+  // store the me/alt-me slots once at the end of the group, instead of a
+  // global read-modify-write per permutation. Summation order is unchanged,
+  // so results are bitwise identical (chunks with qed_base != 0 start from
+  // the slot value, preserving the original left-to-right order).
+  double acc_re {0.0}, acc_im {0.0}, acc_alt_re {0.0}, acc_alt_im {0.0};
+  if (group.qed_base != 0) {
+    acc_re = evt.me_real(i, qcd_perm_idx);
+    acc_im = evt.me_imag(i, qcd_perm_idx);
+    if (cached_summing) {
+      acc_alt_re = evt.alt_me_real(i, qcd_perm_idx);
+      acc_alt_im = evt.alt_me_imag(i, qcd_perm_idx);
+    }
+  }
+
+  for (int q {0}; q < group.n; ++q) {
+  const int perm_idx {group.perm_idx[q]};
+  const int final_idx {group.final_idx[q]};
+  const Ptcl_num pb {group.pb[q]};
+
+  {
+    constexpr auto _NO_PTCL = NO_PTCL;
+    const int ibase_self {evt.internal_base(i / HELICITY_BLOCK_SIZE)};
+    for (int to {evt.n_ptcl - 1}; to < evt.n_ptcl * (evt.n_ptcl - 1) / 2; ++to) {
+      evt.internal_ptcl_at(ibase_self, to, _NO_PTCL);
+    }
+  }
+
+  prepare_momenta_kernel(evt, i, perm_idx, perm, perm_size, mom_mask);
+  prepare_currents_kernel(evt, i, perm_idx, should_resolve_helicity, perm,
+                          perm_size, smprops, cur_mask);
+
+  for (int to {evt.n_ptcl - 1}; to < evt.n_internal_states; ++to) {
+    evt.internal_c0(i, to, 0.0);
+    evt.internal_c1(i, to, 0.0);
+    evt.internal_c2(i, to, 0.0);
+    evt.internal_c3(i, to, 0.0);
+  }
+
+  if (plan_ops != nullptr) {
+    const int block {i / HELICITY_BLOCK_SIZE};
+    const int local_block {plan_clamp_block(block, evt.n_helicity_blocks)};
+    const int hel_raw {evt.hel_conf_idx(local_block)};
+    const int hel_conf {hel_raw < 0 ? 0 : (hel_raw >= plan_n_hel_conf ? plan_n_hel_conf - 1 : hel_raw)};
+    const int plan_idx {perm_idx * plan_n_hel_conf + hel_conf};
+    const std::int32_t begin {plan_offsets[plan_idx]};
+    const std::int32_t end {plan_offsets[plan_idx + 1]};
+    execute_recursion_plan(evt, i, local_block, plan_ops + begin, end - begin, smprops);
+  } else {
+    perform_kernel(evt, i, active_neutral_gauge_boson,
+                   smprops);
+  }
+
+  if (cached_summing) {
+    accumulate_matrix_element_cached(evt, i, perm_sign, final_idx, pb, smprops,
+                                     acc_re, acc_im, acc_alt_re, acc_alt_im);
+  } else {
+    accumulate_matrix_element(evt, i, perm_sign, final_idx, pb,
+                              should_resolve_helicity, smprops, acc_re, acc_im);
+  }
+  }  // end qed group loop
+
+  evt.me_real(i, qcd_perm_idx) = acc_re;
+  evt.me_imag(i, qcd_perm_idx) = acc_im;
+  if (cached_summing) {
+    evt.alt_me_real(i, qcd_perm_idx, acc_alt_re);
+    evt.alt_me_imag(i, qcd_perm_idx, acc_alt_im);
+  }
+}
+
+// Local-state variant of fused_prepare_perform_update_kernel. All internal
+// recursion state (internal momenta, currents, particle ids, helicities)
+// lives in a fixed-size per-thread LocalRecursionState instead of the global
+// scratch views; external inputs and the final matrix element still go
+// through the global views. Operation order is identical to
+// fused_prepare_perform_update_kernel, so results are bitwise identical.
+// Only instantiated for N == 7 (ppeejjj); falls back to the global path for
+// other multiplicities.
+template <int N, typename Permutations_t, typename event_data, bool DROP_PTCL = false>
+KOKKOS_INLINE_FUNCTION void fused_prepare_perform_update_local_kernel(
+    const event_data& evt, int i, const Fused_qed_group& group, int qcd_perm_idx,
+    const Permutations_t& perm, const int& perm_size,
+    const bool& should_resolve_helicity,
+    const Ptcl_num& active_neutral_gauge_boson,
+    const double& perm_sign,
+    const bool& cached_summing,
+    const sm_properties& smprops,
+    const Plan_op* plan_ops, const std::int32_t* plan_offsets,
+    const int plan_n_hel_conf, const std::uint64_t* mom_mask,
+    const std::uint64_t* cur_mask = nullptr)
+{
+  if (evt.w(i) == 0.0)
+    return;
+
+  // Accumulate this QED group's matrix-element contributions in registers and
+  // store the me/alt-me slots once at the end of the group, instead of a
+  // global read-modify-write per permutation. Summation order is unchanged,
+  // so results are bitwise identical (chunks with qed_base != 0 start from
+  // the slot value, preserving the original left-to-right order).
+  double acc_re {0.0}, acc_im {0.0}, acc_alt_re {0.0}, acc_alt_im {0.0};
+  if (group.qed_base != 0) {
+    acc_re = evt.me_real(i, qcd_perm_idx);
+    acc_im = evt.me_imag(i, qcd_perm_idx);
+    if (cached_summing) {
+      acc_alt_re = evt.alt_me_real(i, qcd_perm_idx);
+      acc_alt_im = evt.alt_me_imag(i, qcd_perm_idx);
+    }
+  }
+
+  for (int q {0}; q < group.n; ++q) {
+  const int perm_idx {group.perm_idx[q]};
+  const int final_idx {group.final_idx[q]};
+  const Ptcl_num pb {group.pb[q]};
+
+  LocalRecursionState<N, event_data, DROP_PTCL> loc;
+  loc.g = &evt;
+  loc.i = i;
+  loc.block = i / HELICITY_BLOCK_SIZE;
+  loc.n_internal_states = evt.n_internal_states;
+  loc.batch_size = evt.batch_size;
+  loc.n_helicity_blocks = evt.n_helicity_blocks;
+  // Plan mode never reads internal_ptcl (finding-191): the DROP_PTCL
+  // template instantiation compiles the ptcl array out entirely; the runtime
+  // flag additionally suppresses stores in the mixed instantiation.
+  loc.drop_ptcl = DROP_PTCL || (plan_ops != nullptr);
+
+  if constexpr (!DROP_PTCL) {
+    if (!loc.drop_ptcl) {
+      constexpr auto _NO_PTCL = NO_PTCL;
+      const int n_states = evt.n_internal_states;
+#pragma unroll
+      for (int to {N - 1}; to < LocalRecursionState<N, event_data, DROP_PTCL>::kSlots; ++to) {
+        if (to >= n_states) break;
+        loc.ptcl_arr[to] = _NO_PTCL;
+      }
+    }
+  }
+
+  prepare_momenta_kernel(loc, loc.i, perm_idx, perm, perm_size, mom_mask);
+  prepare_currents_kernel(loc, loc.i, perm_idx, should_resolve_helicity, perm,
+                          perm_size, smprops, cur_mask);
+
+  const int n_states_c = loc.n_internal_states;
+#pragma unroll
+  for (int to {N - 1}; to < LocalRecursionState<N, event_data, DROP_PTCL>::kSlots; ++to) {
+    if (to >= n_states_c) break;
+    loc.internal_c0(loc.i, to, C(0.0, 0.0));
+    loc.internal_c1(loc.i, to, C(0.0, 0.0));
+    loc.internal_c2(loc.i, to, C(0.0, 0.0));
+    loc.internal_c3(loc.i, to, C(0.0, 0.0));
+  }
+
+  if (plan_ops != nullptr) {
+    const int block {loc.block};
+    const int local_block {plan_clamp_block(block, evt.n_helicity_blocks)};
+    const int hel_raw {evt.hel_conf_idx(local_block)};
+    const int hel_conf {hel_raw < 0 ? 0 : (hel_raw >= plan_n_hel_conf ? plan_n_hel_conf - 1 : hel_raw)};
+    const int plan_idx {perm_idx * plan_n_hel_conf + hel_conf};
+    const std::int32_t begin {plan_offsets[plan_idx]};
+    const std::int32_t end {plan_offsets[plan_idx + 1]};
+    execute_recursion_plan(loc, loc.i, local_block, plan_ops + begin, end - begin, smprops);
+  } else {
+    perform_kernel(loc, loc.i, active_neutral_gauge_boson,
+                   smprops);
+  }
+
+  if (cached_summing) {
+    accumulate_matrix_element_cached(loc, loc.i, perm_sign, final_idx, pb,
+                                     smprops, acc_re, acc_im, acc_alt_re,
+                                     acc_alt_im);
+  } else {
+    accumulate_matrix_element(loc, loc.i, perm_sign, final_idx, pb,
+                              should_resolve_helicity, smprops, acc_re, acc_im);
+  }
+  }  // end qed group loop
+
+  evt.me_real(i, qcd_perm_idx) = acc_re;
+  evt.me_imag(i, qcd_perm_idx) = acc_im;
+  if (cached_summing) {
+    evt.alt_me_real(i, qcd_perm_idx, acc_alt_re);
+    evt.alt_me_imag(i, qcd_perm_idx, acc_alt_im);
+  }
+}
 
 #endif

@@ -95,6 +95,15 @@ private:
 
 #if KOKKOS_LHAPDF_FOUND
   mutable Kokkos::View<double*>  xfx_products, abs_xfx_products;
+  /// per-channel |xfx1*xfx2| values cached during the first PDF pass, reused
+  /// by the flavour-channel selection pass to avoid a second xfxQ2 evaluation
+  mutable Kokkos::View<double*>  abs_xfx_per_channel;
+  /// per-flavour xfx slices (slot layout: [pid+6], gluon at slot 6), filled
+  /// once per batch and shared across all flavour channels. Same view type as
+  /// the device xfx1/xfx2 views consumed by KKPDF::xfxQ2.
+  mutable Kokkos::View<double*, Kokkos::DefaultExecutionSpace::array_layout,
+                       Kokkos::DefaultExecutionSpace::memory_space>
+      xfx_cache1, xfx_cache2;
 #else
   mutable std::vector<double> xfx1, xfx2, xfx_products;
 #endif
