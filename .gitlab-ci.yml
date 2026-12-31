@@ -1,0 +1,684 @@
+# This file is part of the portable parton-level event generator Pepper.
+# Please respect the MCnet academic usage guidelines, see GUIDELINES.
+#
+# SPDX-FileCopyrightText: © 2023 Enrico Bothmann <enrico.bothmann@cern.ch>
+# SPDX-FileCopyrightText: © 2025 Carla Lopez
+# SPDX-FileCopyrightText: © 2025 Christian Gütschow <chris.g@cern.ch>
+# SPDX-FileCopyrightText: © 2025 Max Knobbe
+# SPDX-FileCopyrightText: © 2026 Cedric Verstege <cedric.verstege@cern.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+### General CI settings {{{
+
+stages:
+  - build
+  - test
+  - release
+  - deploy
+
+# In merge request pipelines, a "CI-only: <keywords>" trailer line in the
+# message of the MR's head commit restricts the pipeline to the jobs of the
+# given configurations, e.g. "CI-only: cuda" or "CI-only: base, mpi". Each
+# keyword selects a build job together with its test job (if any):
+#   base, simd, coverage, macos, macos-simd, mpi, cuda, pyper, docs,
+#   container-base, container-cuda
+# Without the trailer, and in pipelines other than MR pipelines, all jobs run
+# as usual.
+#
+# in general, run pipelines for merge requests, tags,
+# and the default branches main and native
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == 'native'
+
+### Reusable snippets {{{
+
+# Refresh the apt package index robustly. By default, apt-get update only
+# warns when it cannot fetch an index (e.g. because a mirror is unreachable)
+# and exits successfully; the subsequent apt-get install then fails with
+# misleading "Unable to locate package" errors. Instead, detect failed fetches
+# from apt's output (APT::Update::Error-Mode=any would do this too, but needs
+# apt >= 2.1.16, which the Ubuntu 20.04 image of build-mpi lacks), and retry
+# the update a few times with a pause, to ride out transient mirror outages.
+# Acquire::Retries makes apt itself retry failed downloads, including those of
+# the subsequent apt-get install.
+.apt-update:
+  before_script:
+    - echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80-ci-retries
+    - |
+      for attempt in 1 2 3; do
+        if (set -o pipefail; apt-get update 2>&1 | tee /tmp/apt-update.log) &&
+           ! grep -qE '^[WE]: (Failed to fetch|Some index files failed)' /tmp/apt-update.log; then
+          break
+        fi
+        if [[ $attempt -eq 3 ]]; then
+          echo "apt-get update failed (attempt $attempt of 3), giving up" >&2
+          exit 1
+        fi
+        echo "apt-get update failed (attempt $attempt of 3), retrying in 30 s"
+        sleep 30
+      done
+
+# Skip the job if the head commit of an MR selects jobs via a "CI-only:"
+# trailer (see the workflow section above) without naming this job's
+# configuration. Jobs using this rule must also extend one of the .select-*
+# templates below, which sets JOB_SELECT_PATTERN to a regex matching the
+# job's keyword within the trailer line. The line must start with "CI-only:",
+# and keywords are separated by spaces and/or commas.
+.ci-only:
+  rules:
+    - if: >-
+        $CI_PIPELINE_SOURCE == 'merge_request_event' &&
+        $CI_COMMIT_MESSAGE =~ /(^|\n)CI-only:/ &&
+        $CI_COMMIT_MESSAGE !~ $JOB_SELECT_PATTERN
+      when: never
+
+# Configuration keywords for "CI-only:" trailers, one template per keyword.
+# GitLab does not expand variables within regexes, so each template needs its
+# complete pattern.
+.select-base:
+  variables:
+    JOB_SELECT_PATTERN: '/(^|\n)CI-only:([^\n]*[ ,])? *base([ ,\n]|$)/'
+.select-simd:
+  variables:
+    JOB_SELECT_PATTERN: '/(^|\n)CI-only:([^\n]*[ ,])? *simd([ ,\n]|$)/'
+.select-coverage:
+  variables:
+    JOB_SELECT_PATTERN: '/(^|\n)CI-only:([^\n]*[ ,])? *coverage([ ,\n]|$)/'
+.select-macos:
+  variables:
+    JOB_SELECT_PATTERN: '/(^|\n)CI-only:([^\n]*[ ,])? *macos([ ,\n]|$)/'
+.select-macos-simd:
+  variables:
+    JOB_SELECT_PATTERN: '/(^|\n)CI-only:([^\n]*[ ,])? *macos-simd([ ,\n]|$)/'
+.select-mpi:
+  variables:
+    JOB_SELECT_PATTERN: '/(^|\n)CI-only:([^\n]*[ ,])? *mpi([ ,\n]|$)/'
+.select-cuda:
+  variables:
+    JOB_SELECT_PATTERN: '/(^|\n)CI-only:([^\n]*[ ,])? *cuda([ ,\n]|$)/'
+.select-pyper:
+  variables:
+    JOB_SELECT_PATTERN: '/(^|\n)CI-only:([^\n]*[ ,])? *pyper([ ,\n]|$)/'
+.select-docs:
+  variables:
+    JOB_SELECT_PATTERN: '/(^|\n)CI-only:([^\n]*[ ,])? *docs([ ,\n]|$)/'
+.select-container-base:
+  variables:
+    JOB_SELECT_PATTERN: '/(^|\n)CI-only:([^\n]*[ ,])? *container-base([ ,\n]|$)/'
+.select-container-cuda:
+  variables:
+    JOB_SELECT_PATTERN: '/(^|\n)CI-only:([^\n]*[ ,])? *container-cuda([ ,\n]|$)/'
+
+### Build and deploy documentation {{{
+
+jupyter-build:
+  extends: .select-docs
+  stage: build
+  image: python:slim
+  script:
+    - !reference [.apt-update, before_script]
+    - apt-get -y install doxygen graphviz
+    - pip install -U -r docs/manual/requirements.txt
+    - jupyter-book clean docs/manual
+    - jupyter-book build docs/manual
+  artifacts:
+    paths:
+      - docs/manual/_build/
+    expire_in: 1 week
+  rules:
+    - !reference [.ci-only, rules]
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes:
+        - docs/manual/**/*
+    # run the build step not only on the main branch, but also in MR pipelines
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+      changes:
+        - docs/manual/**/*
+
+pages:
+  stage: deploy
+  image: busybox:latest
+  script:
+    - mv docs/manual/_build/html public
+  artifacts:
+    paths:
+      - public
+  needs: ["jupyter-build"]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes:
+        - docs/manual/**/*
+
+
+### Build pepper {{{
+
+# This hidden job is not run itself, but defines the base configuration for the
+# build jobs below.
+.build:
+  stage: build
+  rules:
+    - !reference [.ci-only, rules]
+    - when: on_success
+  tags:
+    - saas-linux-medium-amd64
+  before_script:
+    - export CCACHE_BASEDIR="$PWD/build-cache-$BUILD_NAME"
+    - export CCACHE_DIR="$PWD/build-cache-$BUILD_NAME/ccache"
+    - export CCACHE_COMPILERCHECK=content
+    - ccache --zero-stats || true
+    - ccache --show-stats || true
+  script:
+    - export KOKKOS_HOME="$PWD/kokkos-install"
+    - export Pepper_ROOT="$PWD/install"
+    # first build Kokkos
+    - git clone -b 4.7.01 --depth 1 https://github.com/kokkos/kokkos.git
+    - >
+      cmake -S kokkos -B kokkos-build
+      -DCMAKE_BUILD_TYPE=Release
+      -DCMAKE_INSTALL_PREFIX="$KOKKOS_HOME"
+      -DCMAKE_CXX_STANDARD=17
+      -DKokkos_ENABLE_OPENMP=OFF
+      -DKokkos_ARCH_NATIVE=OFF
+      $KOKKOS_FLAGS $EXTRA_FLAGS
+    - cmake --build kokkos-build --parallel $(nproc) --target install
+    - export CMAKE_PREFIX_PATH="$KOKKOS_HOME/lib64/cmake/Kokkos:$CMAKE_PREFIX_PATH"
+    - export CPATH="$KOKKOS_HOME/include:$CPATH"
+    - export PATH="$KOKKOS_HOME/bin:$PATH"
+    - export LD_LIBRARY_PATH="$KOKKOS_HOME/lib64:$LD_LIBRARY_PATH"
+    # now build Pepper
+    - >
+      cmake -S . -B build
+      -DCMAKE_BUILD_TYPE=Release
+      -DCMAKE_INSTALL_PREFIX="$Pepper_ROOT"
+      $EXTRA_FLAGS $COVERAGE
+    - cmake --build build --parallel $(nproc) --target install
+    - >
+      if [[ "x$COVERAGE" != "x" ]]; then
+        ctest --test-dir build --parallel $(nproc) \
+              --output-on-failure --timeout 10800
+        cmake --build build --parallel $(nproc) --target coverage
+        lcov --summary ./build/tests/coverage.info
+        MSG=$(./build/tests/mkreport)
+        MR_ID=$(git ls-remote origin | grep "${CI_COMMIT_SHORT_SHA}.*merge-requests" | grep -o "merge-requests/.*" | cut -d "/" -f 2) || true
+        if [[ "x$MR_ID" != "x" ]]; then
+          curl --request POST \
+               "https://gitlab.com/api/v4/projects/${CI_PROJECT_ID}/merge_requests/${MR_ID}/notes" \
+               --header "PRIVATE-TOKEN: ${CI_PRIVATE_TOKEN}" \
+               --header "Content-Type: application/json" \
+               --data "{ \"body\": \"${MSG}\" }" --silent -o /dev/null
+        fi
+      else
+        # lastly, build the C++ API examples
+        cd examples/using-cpp-bindings
+        cmake -S . -B build -DCMAKE_BUILD_TYPE=Release $EXTRA_FLAGS
+        cmake --build build --parallel $(nproc)
+      fi
+  after_script:
+    - export CCACHE_DIR="$PWD/build-cache-$BUILD_NAME/ccache"
+    - ccache --show-stats
+  coverage: '/^\s*lines\.+: (\d+\.\d+)%/'
+  artifacts:
+    paths:
+      - build
+      - install
+      - examples/using-cpp-bindings/build
+      - examples/external-random-numbers-and-weights
+    expire_in: 1 week
+  cache:
+    - key: build-cache-$BUILD_NAME
+      paths:
+        - build-cache-$BUILD_NAME
+        - external
+
+# Build Pepper's base configuration, without any external dependencies.
+build-base:
+  extends: [.build, .select-base]
+  image: gcc
+  before_script:
+    - !reference [.apt-update, before_script]
+    - apt-get -y install cmake ccache libhdf5-dev python3-h5py
+    - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
+    - !reference [.build, before_script]
+  variables:
+    BUILD_NAME: "base"
+
+# Print the runner's CPU and fail if it lacks SIMD support.
+# Test on AVX2 (x86-64-v3) as a representative SIMD instruction set,
+# which is supported by all modern x86-64 CPUs.
+.check-avx2:
+  before_script:
+    - lscpu
+    - grep -qw avx2 /proc/cpuinfo || { echo "Runner CPU lacks AVX2"; exit 1; }
+
+# Build Pepper's experimental host SIMD configuration for AVX2.
+# Kokkos has no AVX2 or x86-64-v3 option, so use Haswell (HSW), the
+# oldest AVX2 target, for the widest compatibility.
+build-simd:
+  extends: [.build, .select-simd]
+  image: gcc
+  before_script:
+    - !reference [.check-avx2, before_script]
+    - !reference [.apt-update, before_script]
+    - apt-get -y install cmake ccache libhdf5-dev python3-h5py
+    - export KOKKOS_FLAGS="-DKokkos_ARCH_HSW=ON"
+    - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DPEPPER_SIMD_ENABLED=ON"
+    - !reference [.build, before_script]
+  variables:
+    BUILD_NAME: "simd"
+
+# Same, but for unit-test coverage reporting. This is the only job that tests
+# the HepMC3 and LHEF output, because HepMC3 is not available from the package
+# managers of most other images.
+build-coverage:
+  extends: [.build, .select-coverage]
+  image:
+    name: registry.gitlab.com/spice-mc/pepper:1-10-1
+    entrypoint: [""]
+  before_script:
+    - >
+      dnf install -y
+      gcc g++ git ccache cmake openmpi-devel patch lhapdf-devel lcov
+      HepMC3-devel zlib-devel
+    - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
+    - !reference [.build, before_script]
+  variables:
+    BUILD_NAME: "coverage"
+    COVERAGE: -DPEPPER_ENABLE_COVERAGE=1 -DPEPPER_ENABLE_INTEGRATION=0
+  artifacts:
+    paths:
+      - build/tests/coverage.info
+      - build/tests/coverage.json
+      - build/tests/html
+
+
+# Same, but on a macOS runner
+build-macos:
+  extends: [.build, .select-macos]
+  tags:
+    - saas-macos-medium-m1
+  before_script:
+    - brew install cmake ccache hdf5
+    - pip install h5py
+    - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
+    - !reference [.build, before_script]
+  variables:
+    BUILD_NAME: "macos"
+    # reduce build time by disabling automatic Homebrew updates
+    HOMEBREW_NO_AUTO_UPDATE: 1
+    HOMEBREW_NO_INSTALL_CLEANUP: 1
+
+# Build Pepper with SIMD on ARM (Apple M) chips. Kokkos has no flag for
+# Apple M, so use Kokkos_ARCH_ARMV81.
+build-macos-simd:
+  extends: [build-macos, .select-macos-simd]
+  before_script:
+    - sysctl -n machdep.cpu.brand_string
+    - sysctl hw.cachelinesize hw.pagesize
+    - brew install cmake ccache hdf5
+    - pip install h5py
+    - export KOKKOS_FLAGS="-DKokkos_ARCH_ARMV81=ON"
+    - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DPEPPER_SIMD_ENABLED=ON"
+    - !reference [.build, before_script]
+  variables:
+    BUILD_NAME: "macos-simd"
+
+# Build Pepper with OpenMPI available.
+build-mpi:
+  extends: [.build, .select-mpi]
+  image: p7113/openmpi4.1.0-ubuntu20.04:v1
+  before_script:
+    # Install tools
+    - !reference [.apt-update, before_script]
+    - apt-get -y install wget ccache libhdf5-mpi-dev
+    # Make a modern CMake available
+    - wget https://github.com/Kitware/CMake/releases/download/v3.28.1/cmake-3.28.1-linux-x86_64.sh -O cmake-install.sh
+    - echo "ada6a46be9da5f8cbeb00b9523ffe45ee6b36172eb81aaa5bdc6a2a8231b677c  cmake-install.sh" | sha256sum --check --status
+    - sh cmake-install.sh --skip-license --prefix=/usr/local
+    - rm cmake-install.sh
+    - export PATH="/usr/local/bin:$PATH"
+    # Set up environment
+    - export CC=mpicc
+    - export HDF5_MPI="ON"
+    # Install HDF5 python package
+    - pip install h5py
+    # Continue setting up environment
+    - export EXTRA_FLAGS="-DCMAKE_CXX_COMPILER_LAUNCHER=ccache"
+    # Run before-script of .build
+    - !reference [.build, before_script]
+  variables:
+    BUILD_NAME: "mpi"
+
+# Build Pepper with CUDA available. This job only compiles for the target
+# architecture (given explicitly via Kokkos_ARCH_TURING75, with
+# Kokkos_ARCH_NATIVE=OFF), and never executes any of the built code, so it
+# does not need a GPU and runs on a regular runner. Only the test-cuda job
+# below requires an actual GPU.
+build-cuda:
+  extends: [.build, .select-cuda]
+  image: nvcr.io/nvidia/cuda:12.3.1-devel-ubuntu22.04
+  before_script:
+    # Install tools
+    - !reference [.apt-update, before_script]
+    - apt-get -y install wget git ccache python3 libhdf5-dev python3-h5py
+    # Make a modern CMake available
+    - wget https://github.com/Kitware/CMake/releases/download/v3.28.1/cmake-3.28.1-linux-x86_64.sh -O cmake-install.sh
+    - echo "ada6a46be9da5f8cbeb00b9523ffe45ee6b36172eb81aaa5bdc6a2a8231b677c  cmake-install.sh" | sha256sum --check --status
+    - sh cmake-install.sh --skip-license --prefix=/usr/local
+    - rm cmake-install.sh
+    - export PATH="/usr/local/bin:$PATH"
+    # Set up environment
+    - export KOKKOS_FLAGS="-DKokkos_ENABLE_CUDA=ON -DKokkos_ARCH_TURING75=ON"
+    - export EXTRA_FLAGS="-DKokkos_ENABLE_CUDA_LAMBDA=On -DKokkos_ENABLE_CUDA_CONSTEXPR=On"
+    # Run before-script of .build
+    - !reference [.build, before_script]
+  variables:
+    BUILD_NAME: "cuda"
+    # using GET_SOURCES_ATTEMPTS is a workaround as cloning failed randomly
+    # in the past for this job with the error message:
+    #   fatal: unable to access 'https://gitlab.com/spice-mc/pepper.git/':
+    #   Could not resolve host: gitlab.com
+    GET_SOURCES_ATTEMPTS: 3
+  # if all source-fetching attempts fail (e.g. because DNS resolution is
+  # broken for the lifetime of the runner VM), retry the whole job, which
+  # provisions a new VM
+  retry: 2
+
+build-pyper:
+  extends: [.build, .select-pyper]
+  image: python:slim
+  before_script:
+    - !reference [.apt-update, before_script]
+    - apt-get -y install git cmake ccache libhdf5-dev gcc g++ make libopenmpi-dev openmpi-bin
+    - export EXTRA_FLAGS="-DCMAKE_POSITION_INDEPENDENT_CODE=On"
+    - python -m venv pyper_env
+    - source ./pyper_env/bin/activate
+    - pip install pybind11[global] setuptools
+    - !reference [.build, before_script]
+  variables:
+    BUILD_NAME: "pyper"
+
+### Test pepper {{{
+
+.test:
+  stage: test
+  rules:
+    - !reference [.ci-only, rules]
+    - when: on_success
+  tags:
+    - saas-linux-medium-amd64
+  script:
+    - Pepper_ROOT="$PWD/install"
+    # Link Pepper's data directory to where it is during a build,
+    # because tests expect to find it there. We could also mark it
+    # as an artifact in the build job, but using a link uses less storage.
+    # The build job records the (versioned) path for us, so that we do not
+    # have to keep the data version in sync with CMake/FetchProcessData.cmake.
+    - PEPPER_BUILD_PROCDATADIR=$(cat build/process_data_dir.txt)
+    - mkdir -p "$(dirname "$PEPPER_BUILD_PROCDATADIR")"
+    - ln -sfn "$Pepper_ROOT/share/pepper/data" "$PEPPER_BUILD_PROCDATADIR"
+    # With everything in place, we can run the tests
+    - ctest --test-dir build --parallel $(nproc) \
+            --output-on-failure --timeout 10800
+    # Run the |ME|^2 examples
+    - ./examples/using-cpp-bindings/build/me2
+    - ./examples/using-cpp-bindings/build/minimal_me2_with_fixed_polarisation_vector
+    - ./examples/using-cpp-bindings/build/me2_batch
+    # also check partial batches and a batch spanning all points
+    - ./examples/using-cpp-bindings/build/me2_batch --pepper-batch-size 1
+    - ./examples/using-cpp-bindings/build/me2_batch --pepper-batch-size 64
+    - ./examples/using-cpp-bindings/build/weight_from_random_numbers --pepper-helicity-summing
+    - ./examples/using-cpp-bindings/build/weight_from_random_numbers --pepper-helicity-sampling
+    # Run the external random numbers example, checking with h5diff
+    # that the input random numbers are the same as the output random numbers.
+    - cd ./examples/external-random-numbers-and-weights
+    - $PYTHON generate_input_datasets.py
+    - $Pepper_ROOT/bin/pepper
+    - h5diff -p 1e-12 -v random_numbers.hdf5 pepper_events.hdf5 /randomNumbers
+  artifacts:
+    paths:
+      - build/Testing/Temporary/LastTest.log
+      - build/tests/unit_tests/gggg_event_generation.debug
+      - build/tests/unit_tests/gggg_event_generation.hdf5
+    when: always
+
+test-base:
+  extends: [.test, .select-base]
+  image: gcc
+  needs:
+    - job: build-base
+  before_script:
+    - !reference [.apt-update, before_script]
+    - apt-get -y install cmake python3 libhdf5-dev h5utils python3-h5py
+  variables:
+    PYTHON: python3
+
+test-simd:
+  extends: [.test, .select-simd]
+  image: gcc
+  needs:
+    - job: build-simd
+  before_script:
+    - !reference [.check-avx2, before_script]
+    - !reference [.apt-update, before_script]
+    - apt-get -y install cmake python3 libhdf5-dev h5utils python3-h5py
+  variables:
+    PYTHON: python3
+
+test-pyper:
+  extends: .select-pyper
+  image: python:slim
+  rules:
+    - !reference [.ci-only, rules]
+    - when: on_success
+  needs:
+    - job: build-pyper
+  before_script:
+    - !reference [.apt-update, before_script]
+    - apt-get -y install git cmake ccache libhdf5-dev gcc g++ make libopenmpi-dev openmpi-bin
+    - export Pepper_ROOT="$PWD/install"
+    - python -m venv pyper_env
+    - source ./pyper_env/bin/activate
+    - pip install pybind11[global] numpy pytest setuptools
+    - export PYTHONPATH=$Pepper_ROOT/$(python -c "from distutils import sysconfig as sc; print(sc.get_python_lib(prefix='', plat_specific=True))")
+  script:
+    - pytest
+  variables:
+    PYTHON: python3
+  
+test-macos:
+  extends: [.test, .select-macos]
+  tags:
+    - saas-macos-medium-m1
+  needs:
+    - job: build-macos
+  before_script:
+    - brew install cmake llvm hdf5
+    - pip install h5py
+    - export LDFLAGS="-L/opt/homebrew/opt/llvm/lib"
+  variables:
+    # reduce build time by disabling automatic Homebrew updates
+    HOMEBREW_NO_AUTO_UPDATE: 1
+    HOMEBREW_NO_INSTALL_CLEANUP: 1
+    PYTHON: python
+
+test-macos-simd:
+  extends: [test-macos, .select-macos-simd]
+  needs:
+    - job: build-macos-simd
+
+test-cuda:
+  extends: [.test, .select-cuda]
+  tags:
+    - saas-linux-medium-amd64-gpu-standard
+  image: nvcr.io/nvidia/cuda:12.3.1-devel-ubuntu22.04
+  needs:
+    - job: build-cuda
+  before_script:
+    # Display information about the available GPU and driver. On a freshly
+    # provisioned runner VM, the NVIDIA driver is sometimes not injected into
+    # the container, in which case nvidia-smi fails; give it a few attempts
+    # before giving up. Do not continue without a working GPU, as the tests
+    # would then silently run on the CPU only.
+    - |
+      for attempt in 1 2 3; do
+        if nvidia-smi; then
+          gpu_available=yes
+          break
+        fi
+        echo "nvidia-smi failed (attempt $attempt of 3)"
+        if [[ $attempt -lt 3 ]]; then
+          sleep 10
+        fi
+      done
+      if [[ "${gpu_available:-no}" != "yes" ]]; then
+        echo "No usable GPU on this runner, giving up" >&2
+        exit 1
+      fi
+    - !reference [.apt-update, before_script]
+    - apt-get -y install cmake python3 libhdf5-dev h5utils python3-h5py
+  variables:
+    PYTHON: python3
+    # using GET_SOURCES_ATTEMPTS is a workaround as cloning failed randomly
+    # in the past for this job with the error message:
+    #   fatal: unable to access 'https://gitlab.com/spice-mc/pepper.git/':
+    #   Could not resolve host: gitlab.com
+    GET_SOURCES_ATTEMPTS: 3
+  # if all source-fetching attempts fail (e.g. because DNS resolution is
+  # broken for the lifetime of the runner VM), retry the whole job, which
+  # provisions a new VM
+  retry: 2
+
+
+# Sync coverage script
+sync_coverage:
+  stage: deploy
+  before_script:
+    - git config --global user.name "CInnamon (CI bot)"
+    - git config --global user.email "pepper-support@cern.ch"
+  script:
+    - echo "Syncing coverage reference"
+    - cp build/tests/coverage.json tests/coverage.json
+    - ref_diff=$(git diff tests/coverage.json)
+    - echo $ref_diff
+    - |
+      if [[ ! -z "${ref_diff}" ]]; then
+        git add -f tests/coverage.json
+        git commit -m "coverage-reference update [skip ci]"
+        git push "https://gitlab-ci-token:${CI_PRIVATE_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" HEAD:$CI_COMMIT_REF_NAME
+      fi
+  needs:
+    - job: build-coverage
+  rules:
+    - if: '$CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH || $CI_COMMIT_REF_NAME == "native"'
+
+
+### Build Docker container and push it to the registry {{{
+
+# TODO: currently, we build an extra Docker container, as a separate pipeline;
+# eventually, we should it merge it with the above build-test pipeline
+
+# general settings for the container jobs below
+.container:
+  variables:
+    # Use TLS https://docs.gitlab.com/ee/ci/docker/using_docker_build.html#tls-enabled
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: "/certs"
+    CONTAINER_TEST_IMAGE: ${CI_REGISTRY_IMAGE}:$CI_COMMIT_REF_SLUG
+    CONTAINER_RELEASE_IMAGE: ${CI_REGISTRY_IMAGE}:native-latest
+    CONTAINER_TEST_IMAGE_CUDA: ${CI_REGISTRY_IMAGE}:${CI_COMMIT_REF_SLUG}-cuda
+    CONTAINER_RELEASE_IMAGE_CUDA: ${CI_REGISTRY_IMAGE}:native-cuda-latest
+
+.container-with-login:
+  extends: .container
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
+
+.build-container:
+  extends: .container-with-login
+  rules:
+    - !reference [.ci-only, rules]
+    - when: on_success
+  stage: build
+  image: docker:20.10.16
+  services:
+    - docker:20.10.16-dind
+
+.test-container:
+  extends: .container
+  rules:
+    - !reference [.ci-only, rules]
+    - when: on_success
+  stage: test
+  image:
+    entrypoint: [""]
+
+.release-container:
+  extends: .build-container
+  stage: release
+  rules:
+    - if: $CI_COMMIT_BRANCH == "native"
+
+build-container-base:
+  extends: [.build-container, .select-container-base]
+  script:
+    - docker build --pull -t $CONTAINER_TEST_IMAGE -f docker/alma9-mpi .
+    - docker push $CONTAINER_TEST_IMAGE
+
+test-container-base:
+  extends: [.test-container, .select-container-base]
+  image:
+    name: $CONTAINER_TEST_IMAGE
+  script:
+    - pepper -p g_g__g_g -b 1 -n 100
+  needs:
+    - job: build-container-base
+
+release-container-base:
+  extends: .release-container
+  script:
+    - docker pull $CONTAINER_TEST_IMAGE
+    - docker tag $CONTAINER_TEST_IMAGE $CONTAINER_RELEASE_IMAGE
+    - docker push $CONTAINER_RELEASE_IMAGE
+  needs:
+    - job: test-container-base
+
+build-container-cuda:
+  extends: [.build-container, .select-container-cuda]
+  tags:
+    - saas-linux-large-amd64
+  script:
+    - docker build --pull -t $CONTAINER_TEST_IMAGE_CUDA -f docker/rockylinux9-mpi-cuda .
+    - docker push $CONTAINER_TEST_IMAGE_CUDA
+
+test-container-cuda:
+  extends: [.test-container, .select-container-cuda]
+  tags:
+    - saas-linux-medium-amd64-gpu-standard
+  image:
+    name: $CONTAINER_TEST_IMAGE_CUDA
+  script:
+    - pepper -p g_g__g_g -b 2304 -n 100
+  needs:
+    - job: build-container-cuda
+  variables:
+    # workaround for transient DNS failures on freshly provisioned GPU
+    # runner VMs, cf. the build-cuda and test-cuda jobs
+    GET_SOURCES_ATTEMPTS: 3
+  # if all source-fetching attempts fail (e.g. because DNS resolution is
+  # broken for the lifetime of the runner VM), retry the whole job, which
+  # provisions a new VM
+  retry: 2
+
+release-container-cuda:
+  extends: .release-container
+  script:
+    - docker pull $CONTAINER_TEST_IMAGE_CUDA
+    - docker tag $CONTAINER_TEST_IMAGE_CUDA $CONTAINER_RELEASE_IMAGE_CUDA
+    - docker push $CONTAINER_RELEASE_IMAGE_CUDA
+  needs:
+    - job: test-container-cuda

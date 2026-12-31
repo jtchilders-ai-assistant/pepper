@@ -1,0 +1,14 @@
+diff --git a/ATOOLS/Phys/Blob.C b/ATOOLS/Phys/Blob.C
+index 95cc21072..4524fa7d5 100644
+--- a/ATOOLS/Phys/Blob.C
++++ b/ATOOLS/Phys/Blob.C
+@@ -67,7 +67,9 @@ namespace ATOOLS {
+       ostr<<"Data_Container:"<<std::endl;
+       for (String_BlobDataBase_Map::const_iterator it=bl.m_datacontainer.begin();
+           it!=bl.m_datacontainer.end(); ++it) {
++       auto p = ostr.precision(18);
+        ostr<<"   * "<<it->first<<" ("<<*(it->second)<<")"<<std::endl;
++       ostr.precision(p);
+       }
+     }
+     ostr.setf(flags);

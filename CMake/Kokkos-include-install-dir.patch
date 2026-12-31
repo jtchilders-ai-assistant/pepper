@@ -1,0 +1,13 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 987b8b8..11e5ef3 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -229,7 +229,7 @@ set(KOKKOS_COMPONENT_LIBRARIES kokkoscore kokkoscontainers kokkosalgorithms kokk
+ set_property(GLOBAL PROPERTY KOKKOS_INT_LIBRARIES kokkos ${KOKKOS_COMPONENT_LIBRARIES})
+ 
+ if(HAS_PARENT)
+-  set(KOKKOS_HEADER_DIR "include/kokkos")
++  set(KOKKOS_HEADER_DIR "${CMAKE_INSTALL_INCLUDEDIR}")
+   set(KOKKOS_IS_SUBDIRECTORY TRUE)
+ else()
+   set(KOKKOS_HEADER_DIR "${CMAKE_INSTALL_INCLUDEDIR}")

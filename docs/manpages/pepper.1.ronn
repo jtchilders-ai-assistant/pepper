@@ -1,0 +1,240 @@
+pepper(1) -- efficiently generate simulated parton-level events
+===============================================================
+
+## SYNOPSIS
+
+`pepper` (-h | --help)  
+`pepper` (-v | --version)  
+`pepper` --cite  
+`pepper` [(-q | --quiet) | (-V | --verbose) | (-d | --debug)]
+         [--color <auto | always | never> | --force-color | --no-color]
+         [(-p | --process) <process>]
+         [(-b | --batch-size) <batch_size>]
+         [(-n | --n-batches) <number_of_batches>]
+         [(-N | --n-events) <number_of_nonzero_events>]
+         [(-S | --rel-stddev) <rel_stddev>]
+         [(-D | --device-id) <device_id>]
+         [(-s | --seed) <seed>]
+         [(-e | --collision-energy) <energy>]
+         [--helicity-summing | --helicity-sampling]
+         [--helicity-summing-options <options>]
+         [-Q | --output-disabled]
+         [(-l | --lhef) | (-o | --output)]
+         [-z | --zero-weight-output-enabled]
+         [-w | --unweighting-disabled]
+         [--particle-output-disabled]
+         [--leading-color-flow-output-disabled]
+         [--random-number-output-disabled]
+         [(-P | --psi) <phasespace_integrator>]
+         [<ini-file>]  
+
+## DESCRIPTION
+
+pepper(1) is a portable program that generates parton-level events at a
+high-energy physics collider such as the LHC.
+
+The event generation settings can be provided by an ini file
+(defaults to "pepper.ini", if it exists), from standard input,
+or via command-line arguments, with the latter taking precedence.
+
+How events are written out depends on the selected event output format.
+For formats that allow streaming, such as HepMC or LHEF, the default is
+to write events to standard output, if no event output file is specified.
+For formats that do now allow streaming, such as HDF5, events can only
+be written to an event output file.
+
+## OPTIONS
+
+### POSITIONAL OPTIONS
+
+* <ini-file>:
+  Use the options given in <ini-file>.
+  It must use pepper(1)'s ini file format.
+  Options given on the command line take higher precedence,
+  overriding corresponding options in <ini-file>.
+  Defaults to "pepper.ini", if it exists.
+
+### MAIN OPTIONS
+
+* `-h`, `--help`:
+  Display short help message and exit.
+
+* `-v`, `--version`:
+  Display version information and exit.
+
+* `--cite`:
+  Display citation information and exit.
+
+* `-p`, `--process` <process>:
+  Generate events for the given <process>. This can be a single partonic
+  channel (e.g., "d u -> d u") a comma-separated list of partonic channels
+  (e.g., "d u -> d u, d c -> d c"), or a process specification
+  (e.g., "ppjj" or "ppzjjj").
+
+* `-b`, `--batch-size` <batch_size>:
+  Set the number of events per batch.
+  This is only relevant for tuning the performance,
+  especially on a device with a high degree of parallelism (e.g., GPU).
+  Defaults to "1".
+
+* `-n`, `--n-batches` <number_of_batches>:
+  Set the minimum number of event batches to generate.
+  pepper(1) generates at least <batch_size> times <number_of_batches>
+  trial events. The number of nonzero events depends
+  on the phase-space efficiency and the unweighting efficiency.
+  Can be combined with `--n-events` and `--rel-stddev`
+  to set various event generation targets that must all be met.
+  Defaults to "0".
+
+* `-N`, `--n-events` <number_of_events>:
+  Set the minimum number of (nonzero) events to generate.
+  Can be combined with `--n-batches` and `--rel-stddev`
+  to set various event generation targets that must all be met.
+  Defaults to "0".
+
+* `-S`, `--rel-stddev` <rel_stddev>:
+  Set the maximum relative standard deviation target for the event generation.
+  Can be combined with `--n-batches` and `--n-events`
+  to set various event generation targets that must all be met.
+  Defaults to "none" (i.e., no standard deviation target).
+
+* `-q`, `--quiet`:
+  Set quiet mode, suppressing most output.
+  
+* `-V`, `--verbose`:
+  Set verbose mode, displaying additional nonessential information.
+
+* `-d`, `--debug`:
+  Set debug mode, displaying additional nonessential and debugging information.
+
+* `--color` <mode>:
+  Set when to enable the use of colors in the output.
+  The specified mode can be "auto", "always" or "never".
+  When "auto" is used, Pepper uses a heuristic to decide
+  whether colors are enabled. The modes "always" and "never" are equivalent
+  to using `--force-color` and `--no-color`, respectively.
+  Defaults to "auto". The default is ignored if `--force-color`
+  or `--no-color` is used.
+
+* `--force-color`:
+  Always enable the use of colors in the output.
+
+* `--no-color`:
+  Always disable the use of colors in the output.
+
+* `-D`, `--device-id` <device_id>:
+  Select the GPU with the given <device_id>.
+  This is ignored when pepper(1) is configured without GPU support.
+  Defaults to "0".
+
+* `-s`, `--seed` <seed>:
+  Set the random seed for the Monte-Carlo simulation.
+
+* `-e`, `--collision-energy` <energy>:
+  Set the collision energy in GeV. Each incoming beam/particle
+  will carry half of the given value.
+
+* `--helicity-summing`:
+  Use helicity summing instead of helicity sampling.
+
+* `-O`, `--helicity-summing-options` <options>:
+  Set options for helicity summing.
+  This is ignored if `--helicity-summing` is not used.
+  <options> can be the letters "c", "p" or a combination of both.
+  Using "c" enabled cached helicity summing.
+  Using "p" enables using parity symmetry; this is only valid
+  for processes that preserve this symmetry,
+  and will be ignored for processes that do not preserve it.
+  Defaults to "".
+
+* `--helicity-sampling`:
+  Use helicity sampling.
+
+### EVENT GENERATION OPTIONS
+
+* `-Q`, `--output-disabled`:
+  Disable event output.
+
+* `-l`, `--lhef`:
+  Use LHEF instead of HepMC3 formatted event output. This is ignored when
+  specifying `-o|--output <file>`. In this case, the used format depends on the
+  extension of `<file>`.
+
+* `-o`, `--output` <file>:
+  Set event output path. The output format is automatically set to match the
+  file extension. When `-o pepper_events.hepmc3.gz` is used, pepper(1) will
+  write events in the (compressed) HepMC3 format. The allowed extensions are
+  `.hepmc3[.gz]`, `.lhef[.gz]`, `.hdf5` and `.debug`. For some formats,
+  pepper(1) must have been configured to support them.
+
+* `-z`, `--zero-weight-output-enabled`:
+  Enable outputting events with a zero weight. Without this setting,
+  zero-weight events are omitted in the output, but are instead accounted for
+  via the number of trials information in the nonzero-weight events.
+
+* `-w`, `--unweighting-disabled`:
+  Disable unweighting events prior to outputting them.
+
+* `--particle-output-disabled`:
+  Disable particle output.
+
+* `--leading-color-flow-output-disabled`:
+  Disable leading color flow information output.
+
+* `--random-number-output-disabled`:
+  Disable random number output.
+
+### PHASESPACE OPTIONS
+
+* `-P`, `--psi` <phasespace_integrator>:
+  Select phase-space integrator.
+  Defaults to "Rambo".
+
+## EXIT STATUS
+
+The `pepper` program exits 0 on success, and >0 if an error occurs.
+
+## ENVIRONMENT
+
+The following environment variables affect the execution of pepper(1):
+
+* NO_COLOR | PEPPER_NO_COLOR:
+  If either of these is set to "1", pepper(1) will not use color in its output,
+  unless explicitly told so by the use of the `--color=always`
+  or, alternatively, the `--force-color` option.
+* TERM:
+  If this is set to "dumb", pepper(1) will not use color in its output,
+  unless explicitly told so by the use of the `--color=always`
+  or, alternatively, the `--force-color` option.
+* PEPPER_DATA_PATH:
+  The search path used by pepper(1) to find color factor files.
+* PEPPER_CATCH_ALL_EXCEPTIONS:
+  If this is set to "1", pepper(1) will always catch all exceptions.
+  If this is instead set to "0", pepper(1) will not attempt to catch
+  all exceptions, which can be helpful for debugging crashes.
+  The default behavior is option "1" for release builds
+  (i.e., with NDEBUG set), or option "0" for debug builds.
+* PEPPER_TMPDIR:
+  If set, pepper(1) uses this directory for temporary files,
+  instead of an auto-generated temporary directory.
+  The directory is created if it does not exist.
+  This is mainly useful for development purposes,
+  in case the temporary files need to be easy to find and inspect.
+
+## EXAMPLES
+
+Generate 1000 gluon scattering events:
+
+      $ pepper -p "g g -> g g" -N 1000
+
+## REPORTING BUGS
+
+Bugs and requests can be reported via the project’s
+[GitLab issue page](https://gitlab.com/spice-mc/pepper/-/issues).
+
+## SEE ALSO
+
+Sherpa(1)
+
+For more information on pepper(1),
+also see its [online manual](https://spice-mc.gitlab.io/pepper/intro.html).

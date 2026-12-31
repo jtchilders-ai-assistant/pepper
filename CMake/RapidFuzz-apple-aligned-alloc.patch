@@ -1,0 +1,33 @@
+--- a/rapidfuzz/details/common.hpp
++++ b/rapidfuzz/details/common.hpp
+@@ -9,10 +9,6 @@
+ #include <rapidfuzz/details/type_traits.hpp>
+ #include <rapidfuzz/details/types.hpp>
+ 
+-#if defined(__APPLE__) && !defined(_LIBCPP_HAS_C11_FEATURES)
+-#    include <mm_malloc.h>
+-#endif
+-
+ namespace rapidfuzz {
+ namespace detail {
+ 
+@@ -72,9 +68,7 @@
+ {
+ #if defined(_WIN32)
+     return _aligned_malloc(size, alignment);
+-#elif defined(__APPLE__) && !defined(_LIBCPP_HAS_C11_FEATURES)
+-    return _mm_malloc(size, alignment);
+-#elif defined(__ANDROID__) && __ANDROID_API__ > 16
++#elif defined(__APPLE__) || (defined(__ANDROID__) && __ANDROID_API__ > 16)
+     void* ptr = nullptr;
+     return posix_memalign(&ptr, alignment, size) ? nullptr : ptr;
+ #else
+@@ -86,8 +80,6 @@
+ {
+ #if defined(_WIN32)
+     _aligned_free(ptr);
+-#elif defined(__APPLE__) && !defined(_LIBCPP_HAS_C11_FEATURES)
+-    _mm_free(ptr);
+ #else
+     free(ptr);
+ #endif

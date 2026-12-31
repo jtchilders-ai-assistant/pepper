@@ -1,0 +1,68 @@
+# This file is part of the portable parton-level event generator Pepper.
+# Please respect the MCnet academic usage guidelines, see GUIDELINES.
+#
+# SPDX-FileCopyrightText: © 2022 Enrico Bothmann <enrico.bothmann@cern.ch>
+# SPDX-FileCopyrightText: © 2023 Max Knobbe
+# SPDX-FileCopyrightText: © 2024 Joshua Isaacson
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+list(APPEND CMAKE_MESSAGE_CONTEXT "hdf5")
+
+if (NOT PEPPER_HDF5_DISABLED)
+
+  set(HDF5_PREFER_PARALLEL true)
+  find_package(HDF5 QUIET)
+
+  if (HDF5_FOUND)
+
+    message(STATUS "This build will use HDF5 support.")
+
+    # make HighFive available
+    if(POLICY CMP0135)
+      cmake_policy(PUSH)
+      cmake_policy(SET CMP0135 NEW)
+    endif()
+    FetchContent_Declare(
+      highfive
+      URL https://github.com/highfive-devs/highfive/archive/refs/tags/v3.2.0.tar.gz
+      URL_HASH MD5=ebcf6589b3a768696505c5a981f69f58
+      SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/highfive-3.2.0"
+      )
+    # WORKAROUND: Use the following instead of FetchContent_MakeAvailable,
+    # because EXCLUDE_FROM_ALL needs to be added via an explicit call to
+    # add_subdirectory before CMake 3.28 (which we do not require yet).
+    # See https://stackoverflow.com/questions/65527126/disable-install-for-fetchcontent
+    FetchContent_GetProperties(highfive)
+    if(NOT highfive_POPULATED)
+      if(POLICY CMP0169)
+        # suppress deprecation warning for FetchContent_Populate;
+        # CMake 3.28 (see discussion above) is quite new (2023-12-06),
+        # so we should wait a bit longer until it's more widely available
+        cmake_policy(PUSH)
+        cmake_policy(SET CMP0169 OLD)
+      endif()
+      FetchContent_Populate(highfive)
+      if(POLICY CMP0169)
+        cmake_policy(POP)
+      endif()
+      add_subdirectory(${highfive_SOURCE_DIR} ${highfive_BINARY_DIR} EXCLUDE_FROM_ALL)
+    endif()
+    if(POLICY CMP0135)
+      cmake_policy(POP)
+    endif()
+
+  else()
+
+    message(STATUS "This build will not use HDF5 (not found).")
+
+  endif()
+
+else()
+
+  message(STATUS "This build will not use HDF5 support (disabled by user).")
+  set(HDF5_FOUND 0)
+
+endif()
+
+list(POP_BACK CMAKE_MESSAGE_CONTEXT)

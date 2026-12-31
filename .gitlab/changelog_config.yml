@@ -1,0 +1,34 @@
+# This file is part of the portable parton-level event generator Pepper.
+# Please respect the MCnet academic usage guidelines, see GUIDELINES.
+#
+# SPDX-FileCopyrightText: © 2025 Enrico Bothmann <enrico.bothmann@cern.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+---
+categories:
+  added: Added
+  fixed: Fixed
+  changed: Changed
+  deprecated: Deprecated
+  removed: Removed
+  performance: Performance
+  other: Other
+
+template: |
+  {% if categories %}
+  {% each categories %}
+  ### {{ title }}
+
+  {% each entries %}
+  - {{ title }} \
+  ([{{ commit.reference }}]({{ commit.web_url }})\
+  {% if author.credit %} by {{ author.reference }}{% end %}\
+  {% if merge_request %}, [{{ merge_request.reference }}]({{ merge_request.web_url }}){% end %})
+
+  {% end %}
+
+  {% end %}
+  {% else %}
+  No changes.
+  {% end %}
