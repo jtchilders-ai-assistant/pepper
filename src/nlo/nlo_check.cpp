@@ -175,6 +175,101 @@ struct Laurent {
   double re[3], im[3]; // [eps^0, eps^-1, eps^-2]
 };
 
+constexpr double PI = 3.14159265358979323846264338327950288;
+constexpr double C_F = 4.0 / 3.0;
+
+// Quark vector form factor (qcdloop-kokkos TR+BB) interfered with the Born
+// amplitude, plus the universal Catani-Seymour I(epsilon) insertion for a
+// single q qbar colour dipole.  All returned coefficients are real parts in
+// units of B * alpha_s/(2 pi) * C_F; the qcdloop c_Gamma prefactor is kept
+// consistently in V and I.  For both e+e- -> q qbar (final-final) and
+// d dbar -> e+e- (initial-initial) the timelike form factor is identical and
+// the pole parts of I are the same; the finite I below is the CS 2-parton
+// insertion with (mu^2/s)^eps expanded using the real logarithm
+// Lr = ln(mu^2/s).
+struct FormFactorResult {
+  double born, v2, v1, v0, i2, i1, i0, vi, pole2, pole1;
+};
+
+FormFactorResult form_factor_vi(double s, double mu_r, double alpha_s)
+{
+  Kokkos::View<Kokkos::complex<double>*[3]> res_bub("ff_bub", 1);
+  Kokkos::View<Kokkos::complex<double>*[3]> res_tri("ff_tri", 1);
+  Kokkos::View<double*> mu2v("ff_mu2", 1);
+  Kokkos::View<double*[2]> bub_m("ff_bub_m", 1);
+  Kokkos::View<double*[1]> bub_p("ff_bub_p", 1);
+  Kokkos::View<double*[3]> tri_m("ff_tri_m", 1);
+  Kokkos::View<double*[3]> tri_p("ff_tri_p", 1);
+  auto h_mu2 = Kokkos::create_mirror_view(mu2v);
+  auto h_bm = Kokkos::create_mirror_view(bub_m);
+  auto h_bp = Kokkos::create_mirror_view(bub_p);
+  auto h_tm = Kokkos::create_mirror_view(tri_m);
+  auto h_tp = Kokkos::create_mirror_view(tri_p);
+  h_mu2(0) = mu_r * mu_r;
+  h_bm(0, 0) = 0.0; h_bm(0, 1) = 0.0; h_bp(0, 0) = s;
+  h_tm(0, 0) = 0.0; h_tm(0, 1) = 0.0; h_tm(0, 2) = 0.0;
+  h_tp(0, 0) = 0.0; h_tp(0, 1) = 0.0; h_tp(0, 2) = s;
+  Kokkos::deep_copy(mu2v, h_mu2);
+  Kokkos::deep_copy(bub_m, h_bm);
+  Kokkos::deep_copy(bub_p, h_bp);
+  Kokkos::deep_copy(tri_m, h_tm);
+  Kokkos::deep_copy(tri_p, h_tp);
+  Kokkos::parallel_for("nlo_form_factor", 1, KOKKOS_LAMBDA(int) {
+    ql::BB(res_bub, mu2v, bub_m, bub_p, 0);
+    ql::TR(res_tri, mu2v, tri_m, tri_p, 0);
+  });
+  Kokkos::fence();
+  auto h_b = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), res_bub);
+  auto h_t = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), res_tri);
+
+  const double Lr = std::log(mu_r * mu_r / s);
+  const double as2pi = alpha_s / (2.0 * PI);
+  const double born = 1.0;
+  FormFactorResult r{};
+  r.born = born;
+  // -2 s I_3 - 3 I_2 - 2, taking the real part (2 Re <M0|M1>).
+  r.v2 = born * as2pi * C_F * (-2.0 * s * h_t(0, 2).real() - 3.0 * h_b(0, 2).real());
+  r.v1 = born * as2pi * C_F * (-2.0 * s * h_t(0, 1).real() - 3.0 * h_b(0, 1).real());
+  r.v0 = born * as2pi * C_F * (-2.0 * s * h_t(0, 0).real() - 3.0 * h_b(0, 0).real() - 2.0);
+  r.i2 = born * as2pi * C_F * 2.0;
+  r.i1 = born * as2pi * C_F * (3.0 + 2.0 * Lr);
+  r.i0 = born * as2pi * C_F * (10.0 - PI * PI + 3.0 * Lr + Lr * Lr);
+  r.vi = r.v0 + r.i0;
+  r.pole2 = std::abs(r.v2 + r.i2) / std::max(std::abs(r.v2), std::abs(r.i2));
+  r.pole1 = std::abs(r.v1 + r.i1) / std::max(std::abs(r.v1), std::abs(r.i1));
+  return r;
+}
+
+std::string form_factor_json(const FormFactorResult& r)
+{
+  std::ostringstream os;
+  os << "{\"born\": " << fmt(r.born)
+     << ", \"v_eps2\": " << fmt(r.v2)
+     << ", \"v_eps1\": " << fmt(r.v1)
+     << ", \"v_fin\": " << fmt(r.v0)
+     << ", \"i_eps2\": " << fmt(r.i2)
+     << ", \"i_eps1\": " << fmt(r.i1)
+     << ", \"i_fin\": " << fmt(r.i0)
+     << ", \"vi_fin\": " << fmt(r.vi)
+     << ", \"rel_pole_err_eps2\": " << fmt(r.pole2)
+     << ", \"rel_pole_err_eps1\": " << fmt(r.pole1) << "}";
+  return os.str();
+}
+
+// Exact massless e+e- -> q qbar g tree matrix element (photon channel), in
+// units of B * alpha_s/(2 pi) * C_F, with x_i = 2 E_i/sqrt(s).
+double real_ee3j(double x1, double x2)
+{
+  return (x1 * x1 + x2 * x2) / ((1.0 - x1) * (1.0 - x2));
+}
+
+// Catani-Seymour final-final dipole for a qg emitter with qbar spectator
+// (and its qbar-g crossed partner).  z is the emitter momentum fraction.
+double cs_dipole(double y, double z)
+{
+  return (1.0 / y) * (1.0 + z * z) / (1.0 - z);
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -257,9 +352,77 @@ int main(int argc, char** argv) {
       return 0;
     }
 
+    if (mode == "vi-ee2j" || mode == "vi-dy") {
+      std::string input((std::istreambuf_iterator<char>(std::cin)),
+                        std::istreambuf_iterator<char>());
+      double s = 91.1876 * 91.1876, mu_r = 91.1876, alpha_s = 0.118;
+      if (input.find_first_not_of(" \t\r\n") != std::string::npos) {
+        Json root = JsonParser(input).parse();
+        s = getNum(root, "s", s);
+        mu_r = getNum(root, "mu_r", mu_r);
+        alpha_s = getNum(root, "alpha_s", alpha_s);
+      }
+      const FormFactorResult r = form_factor_vi(s, mu_r, alpha_s);
+      std::cout << form_factor_json(r) << "\n";
+      Kokkos::finalize();
+      return 0;
+    }
+
+    if (mode == "dipole-ee3j") {
+      std::string input((std::istreambuf_iterator<char>(std::cin)),
+                        std::istreambuf_iterator<char>());
+      double s = 91.1876 * 91.1876;
+      std::vector<double> y_values = {1e-3, 1e-5, 1e-7};
+      if (input.find_first_not_of(" \t\r\n") != std::string::npos) {
+        Json root = JsonParser(input).parse();
+        s = getNum(root, "s", s);
+        if (const Json* yv = root.find("y_values"))
+          if (const auto* a = yv->arr()) {
+            y_values.clear();
+            for (const auto& x : *a) y_values.push_back(x.num(1e-3));
+          }
+      }
+      std::ostringstream os;
+      os << "{\"rel_diff_list\": [";
+      for (size_t k = 0; k < y_values.size(); ++k) {
+        const double y = y_values[k];
+        // Symmetric q||g configuration: x1 = x3 = (1+y)/2, x2 = 1-y.
+        const double x1 = 0.5 * (1.0 + y);
+        const double x2 = 1.0 - y;
+        const double x3 = 0.5 * (1.0 + y);
+        const double sqrts = std::sqrt(s);
+        const double E1 = 0.5 * x1 * sqrts;
+        const double E3 = 0.5 * x3 * sqrts;
+        const double cos_th = 1.0 - 2.0 * y / (x1 * x3);
+        const double sin_th = std::sqrt(std::max(0.0, 1.0 - cos_th * cos_th));
+        const double p1[4] = {E1, 0.0, 0.0, E1};
+        const double p3[4] = {E3, E3 * sin_th, 0.0, E3 * cos_th};
+        const double p2[4] = {sqrts - E1 - E3, -p3[1], -p3[2], -E1 - p3[3]};
+        auto dot = [](const double a[4], const double b[4]) {
+          return a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3];
+        };
+        const double s_qg = 2.0 * dot(p1, p3);
+        const double s_qbarg = 2.0 * dot(p2, p3);
+        const double y1 = s_qg / s;
+        const double y2 = s_qbarg / s;
+        const double z1 = x1 / (x1 + x3);
+        const double z2 = x2 / (x2 + x3);
+        const double R = real_ee3j(x1, x2);
+        const double D = cs_dipole(y1, z1) + cs_dipole(y2, z2);
+        const double rel = std::abs(R - D) / R;
+        if (k) os << ", ";
+        os << fmt(rel);
+      }
+      os << "]}";
+      std::cout << os.str() << "\n";
+      Kokkos::finalize();
+      return 0;
+    }
+
     if (mode != "qcdloop") {
       std::cerr << "pepper_nlo_check: mode '" << mode
-                << "' not implemented in this build (only 'qcdloop' and 'bench-qcdloop')\n";
+                << "' not implemented in this build (only 'qcdloop', "
+                   "'bench-qcdloop', 'vi-ee2j', 'vi-dy' and 'dipole-ee3j')\n";
       Kokkos::finalize();
       return 2;
     }

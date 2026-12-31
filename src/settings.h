@@ -227,6 +227,18 @@ struct Settings {
   // selector settings
   Cuts_settings cuts;
 
+  // NLO settings
+  struct NLOSettings {
+    bool enabled {false};
+    std::string mode {"full"}; // full | born | vi | real
+    double mu_r_factor {1.0};
+    double mu_f_factor {1.0};
+    template <class Archive> void serialize(Archive& ar)
+    {
+      ar(enabled, mode, mu_r_factor, mu_f_factor);
+    }
+  } nlo;
+
   // other settings
   std::filesystem::path data_path;
 
@@ -284,6 +296,8 @@ struct Settings {
        pdfmember,
        // selector settings
        cuts,
+       // NLO settings
+       nlo,
        // other settings
        data_path
     );

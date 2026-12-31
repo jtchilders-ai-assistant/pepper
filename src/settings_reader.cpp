@@ -830,6 +830,23 @@ void Settings_reader::read(Settings& s, int argc, char** argv, const std::string
                 section, key, s_key.checked_main_keys());
         }
 
+        else if (section_key.equals("nlo")) {
+          Settings_key s_key {key};
+          if (s_key.equals("enabled"))
+            s.nlo.enabled = stob(value);
+          else if (s_key.equals("mode")) {
+            if (value != "full" && value != "born" && value != "vi" && value != "real")
+              throw std::invalid_argument("Unknown [nlo] mode \"" + value + "\" (expected full|born|vi|real)");
+            s.nlo.mode = value;
+          } else if (s_key.equals("mu_r_factor"))
+            s.nlo.mu_r_factor = std::stod(value);
+          else if (s_key.equals("mu_f_factor"))
+            s.nlo.mu_f_factor = std::stod(value);
+          else
+            throw_unknown_setting_exception(
+                section, key, s_key.checked_main_keys());
+        }
+
         else {
           throw_unknown_setting_section_exception(
               section, section_key.checked_main_keys());
