@@ -309,6 +309,10 @@ int main(int argc, char** argv) {
     }
 
     if (mode == "bench-qcdloop") {
+      // Keep all Kokkos views inside an inner scope: they must be
+      // deallocated before Kokkos::finalize(), otherwise Kokkos aborts
+      // ("allocation ... is being deallocated after Kokkos::finalize").
+      {
       const int N = static_cast<int>(nBench);
       Kokkos::View<Kokkos::complex<double>*[3]> res("res", N);
       Kokkos::View<double*> mu2("mu2", N);
@@ -387,6 +391,7 @@ int main(int argc, char** argv) {
                 << ", \"wall_seconds_min\": " << fmt(t_min)
                 << ", \"wall_seconds_max\": " << fmt(t_max)
                 << ", \"checksum\": " << fmt(checksum) << "}\n";
+      }
       Kokkos::finalize();
       return 0;
     }
