@@ -296,6 +296,15 @@ if((CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME) AND BUILD_TESTING)
   add_subdirectory(tests)
 endif()
 
+# pepper_nlo_check: standalone GPU check binary for the qcdloop-kokkos
+# one-loop integrals and (later) the NLO verification harness.
+add_executable(pepper_nlo_check src/nlo/nlo_check.cpp)
+target_compile_features(pepper_nlo_check PRIVATE cxx_std_17)
+target_include_directories(pepper_nlo_check PRIVATE
+  ${PROJECT_SOURCE_DIR}/third_party/qcdloop-kokkos/src/qcdloop)
+target_link_libraries(pepper_nlo_check PRIVATE pepperlib Kokkos::kokkos)
+install(TARGETS pepper_nlo_check RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+
 # Install targets
 install(TARGETS pepper DESTINATION bin)
 install(TARGETS pepperlib EXPORT PepperTargets

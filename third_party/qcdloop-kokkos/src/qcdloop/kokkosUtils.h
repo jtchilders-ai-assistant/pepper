@@ -11,11 +11,14 @@
 #include <inttypes.h>
 #include "kokkosMaths_wrapper.h"
 
+#include <cstdint>
+#include <cstdio>
+
 namespace ql
 {
     // complex is defined in kokkosMaths.h
 
-    void printDoubleBits(double x)
+    inline void printDoubleBits(double x)
     {
         // We'll copy the double bits into a 64-bit integer.
         // A union is a common trick, or we can use memcpy.
