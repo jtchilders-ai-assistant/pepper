@@ -28,6 +28,7 @@ set(PEPPER_TEST_SOURCES
   permutations.cpp
   matrix_elements.cpp
   me2_batch.cpp
+  nlo_ee3j.cpp
   phase_space_manipulator.cpp
   process.cpp
   progress.cpp

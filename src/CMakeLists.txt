@@ -91,6 +91,8 @@ set(PEPPER_LIB_SOURCES
   event_store.h
   monte_carlo.cpp
   monte_carlo.h
+  nlo/ee3j_insertion.h
+  nlo/ee3j_kinematics.h
   mpi.cpp
   mpi.h
   paths.cpp
