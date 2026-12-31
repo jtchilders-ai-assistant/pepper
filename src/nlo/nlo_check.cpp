@@ -27,6 +27,7 @@
 #include "bubbleGPU.h"
 #include "triangleGPU.h"
 #include "boxGPU.h"
+#include "vi_dy.h"
 
 #include <chrono>
 #include <cmath>
@@ -186,6 +187,24 @@ int main(int argc, char** argv) {
 
   Kokkos::initialize(argc, argv);
   {
+    if (mode == "vi-dy") {
+      std::string input((std::istreambuf_iterator<char>(std::cin)),
+                        std::istreambuf_iterator<char>());
+      double s = 91.1876 * 91.1876;
+      double mu_r = 91.1876;
+      double alpha_s = 0.118;
+      if (input.find_first_not_of(" \t\r\n") != std::string::npos) {
+        Json root = JsonParser(input).parse();
+        s = getNum(root, "s", s);
+        mu_r = getNum(root, "mu_r", mu_r);
+        alpha_s = getNum(root, "alpha_s", alpha_s);
+      }
+      const auto result = pepper::nlo::evaluate_vi_dy(s, mu_r, alpha_s);
+      std::cout << pepper::nlo::vi_dy_json(result) << "\n";
+      Kokkos::finalize();
+      return 0;
+    }
+
     if (mode == "bench-qcdloop") {
       const int N = static_cast<int>(nBench);
       Kokkos::View<Kokkos::complex<double>*[3]> res("res", N);
