@@ -16,6 +16,7 @@
 #include "helicity_configurations_mask.h"
 #include "math.h"
 #include "mpi.h"
+#include "nlo/nlo_engine.h"
 #include "print.h"
 #include "process_integrator.h"
 #include "run_statistics.h"
@@ -29,6 +30,7 @@
 #include <highfive/H5File.hpp>
 #endif
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <fstream>
 #include <iomanip>
@@ -61,6 +63,7 @@ Generator::Generator(Settings& s)
     n_batches_per_pool = std::max(s.n_batches_per_pool, 1L);
   event_pool_memory = static_cast<size_t>(std::max(s.event_pool_memory, 0L));
   bg.configure_neutral_gauge_boson(proc.n_lepton_pairs());
+  initialise_nlo(s);
 
   if (s.batch_size > 0 && !mc_targets.are_trivial())
     initialise_event_output(s);
@@ -75,6 +78,50 @@ void Generator::initialise_event_output(const Settings& s)
   if (!event_writer)
     return;
   declare_required_event_data_components(*event_writer, s);
+}
+
+void Generator::initialise_nlo(const Settings& s)
+{
+  if (!s.nlo.enabled)
+    return;
+
+  auto compact = [](std::string text) {
+    text.erase(std::remove_if(text.begin(), text.end(), [](unsigned char c) {
+                 return std::isspace(c) != 0;
+               }),
+               text.end());
+    std::transform(text.begin(), text.end(), text.begin(),
+                   [](unsigned char c) { return std::tolower(c); });
+    return text;
+  };
+  bool is_ee_to_ddbar = false;
+  for (const auto& spec : s.process_specs) {
+    const std::string p = compact(spec);
+    if (p == "e+e-->ddb" || p == "e+e-->ddbar")
+      is_ee_to_ddbar = true;
+  }
+  if (!is_ee_to_ddbar)
+    return;
+
+  if (s.nlo.mode == "born") {
+    nlo_weight_factor = 1.0;
+    return;
+  }
+  if (s.fixed_alpha_s <= 0.0) {
+    WARN("The e+e- -> d db NLO correction currently requires a fixed "
+         "alpha_s; leaving this run at LO.");
+    return;
+  }
+
+  const double s_hat = s.e_cms * s.e_cms;
+  const double mu2 = scale_setter->is_fixed() ? scale_setter->fixed_mu2()
+                                              : s_hat;
+  const double mu_r = std::sqrt(mu2) * s.nlo.mu_r_factor;
+  nlo_weight_factor = pepper::nlo::ee2j_weight_factor(
+      s_hat, mu_r, s.fixed_alpha_s, s.nlo.mode);
+  INFO("NLO e+e- -> d db: mode = ", s.nlo.mode, ", alpha_s = ",
+       s.fixed_alpha_s, ", mu_r = ", mu_r,
+       " GeV, inclusive weight factor = ", nlo_weight_factor);
 }
 
 void Generator::declare_required_event_data_components(
@@ -1664,6 +1711,7 @@ double Generator::prefactor() const
   prefac *= proc.final_state_symmetry_factor();
   prefac *= proc.sampling_factor();
   prefac *= hel_conf.sampling_factor(proc.n_active_helicities());
+  prefac *= nlo_weight_factor;
   if (!me2_only) {
     prefac *= proc.ps_generator().flux_factor();
     prefac *= 3.89379656e8; // conversion from natural units to GeV

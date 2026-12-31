@@ -93,6 +93,8 @@ set(PEPPER_LIB_SOURCES
   monte_carlo.h
   nlo/ee3j_insertion.h
   nlo/ee3j_kinematics.h
+  nlo/nlo_engine.cpp
+  nlo/nlo_engine.h
   mpi.cpp
   mpi.h
   paths.cpp
@@ -193,6 +195,11 @@ target_sources(pepperlib PRIVATE ${PEPPER_LIB_SOURCES})
 # we can avoid to expose it to consumers of pepperlib.
 target_include_directories(pepperlib PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/cereal>)
+
+# qcdloop-kokkos is header-only; make its headers available to the NLO
+# kernels compiled into pepperlib.
+target_include_directories(pepperlib PRIVATE
+  ${PROJECT_SOURCE_DIR}/third_party/qcdloop-kokkos/src/qcdloop)
 
 if (HDF5_FOUND)
   target_sources(lheh5_labels PRIVATE lheh5_labels.cpp)

@@ -150,6 +150,11 @@ private:
 
   // initialisation helpers
   void initialise_event_output(const Settings&);
+  /// Set the constant inclusive e+e- -> q qbar NLO weight correction when
+  /// [nlo] is enabled and the process is supported.  All other processes are
+  /// left untouched so that dedicated NLO process implementations can be
+  /// added independently.
+  void initialise_nlo(const Settings&);
   /// Register the host-side event-data components that the given writer
   /// consumes, and derive the batch-completion requirement from it. Must be
   /// called for *every* writer that is installed as `event_writer`, including
@@ -211,6 +216,9 @@ private:
   Event_handle evt;
   BG_recursion bg;
   bool me2_only;
+  /// Multiplicative B+V+I+(R-D) correction for e+e- -> q qbar.  Exactly 1
+  /// unless [nlo] is enabled for a supported process.
+  double nlo_weight_factor {1.0};
   std::unique_ptr<Event_writer> event_writer;
   std::unique_ptr<Scale_setter> scale_setter;
 
