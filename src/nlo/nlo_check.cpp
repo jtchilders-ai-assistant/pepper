@@ -32,6 +32,7 @@
 #include "triangleGPU.h"
 #include "boxGPU.h"
 #include "vi_dy.h"
+#include "dy_splitting_kernels_gpu.h"
 
 #include <chrono>
 #include <cmath>
@@ -561,7 +562,15 @@ int main(int argc, char** argv) {
     std::cout << "{\"bubble\": " << dump(res_bub)
               << ", \"triangle_1m\": " << dump(res_tri)
               << ", \"box_0m\": " << dump(res_b0)
-              << ", \"box_1m\": " << dump(res_b1) << "}\n";
+              << ", \"box_1m\": " << dump(res_b1);
+    const auto split = pepper::nlo::evaluate_splitting_gpu_selftest();
+    std::cout << ", \"splitting_selftest\": "
+              << pepper::nlo::splitting_gpu_result_json(split) << "}\n";
+    if (!split.passed) {
+      std::cerr << "DGLAP splitting-kernel GPU self-test failed\n";
+      Kokkos::finalize();
+      return 3;
+    }
   }
   Kokkos::finalize();
   return 0;

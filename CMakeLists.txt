@@ -305,6 +305,18 @@ target_include_directories(pepper_nlo_check PRIVATE
 target_link_libraries(pepper_nlo_check PRIVATE pepperlib Kokkos::kokkos)
 install(TARGETS pepper_nlo_check RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
+# Collinear-counterterm splitting kernels: a host analytic test target and a
+# GPU self-test translation unit linked into pepper_nlo_check.  The host test
+# is intentionally unconditional because the operator build uses
+# BUILD_TESTING=OFF; it is small and does not link Kokkos.
+add_executable(pepper_nlo_splitting_host_test
+  src/nlo/dy_splitting_kernels_host_test.cpp)
+target_compile_features(pepper_nlo_splitting_host_test PRIVATE cxx_std_17)
+target_compile_definitions(pepper_nlo_splitting_host_test PRIVATE
+  PEPPER_NLO_SPLITTING_HOST_ONLY)
+target_sources(pepper_nlo_check PRIVATE
+  src/nlo/dy_splitting_kernels_gpu.cpp)
+
 # Install targets
 install(TARGETS pepper DESTINATION bin)
 install(TARGETS pepperlib EXPORT PepperTargets
