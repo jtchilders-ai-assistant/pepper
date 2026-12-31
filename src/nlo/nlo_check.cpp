@@ -19,9 +19,13 @@
 //        Output: {"bubble": [[re,im]x3], "triangle_1m": [...],
 //                 "box_0m": [...], "box_1m": [...]}
 //        Index 0/1/2 == eps^0 / eps^-1 / eps^-2 Laurent coefficients.
-//   --mode bench-qcdloop --n N
+//   --mode bench-qcdloop --n N [--reps R]
 //                        Benchmark batched BB+TR+BO evaluation on N points;
-//                        prints {"n": N, "wall_seconds": x, "points_per_second": y}
+//                        one untimed warm-up pass plus R timed repetitions
+//                        (default 3); prints {"n": N, "wall_seconds": median,
+//                        "points_per_second": ..., "reps": R,
+//                        "wall_seconds_min": ..., "wall_seconds_max": ...,
+//                        "checksum": <sum |Re|+|Im| over all results>}
 
 #include <Kokkos_Core.hpp>
 #include "bubbleGPU.h"
@@ -33,6 +37,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <algorithm>
 #include <array>
 #include <stdexcept>
 #include <iostream>
@@ -275,10 +280,13 @@ double cs_dipole(double y, double z)
 int main(int argc, char** argv) {
   std::string mode = "qcdloop";
   long nBench = 262144;
+  int nReps = 3;
   for (int i = 1; i < argc; ++i) {
     if (std::string(argv[i]) == "--mode" && i + 1 < argc) mode = argv[++i];
     else if (std::string(argv[i]) == "--n" && i + 1 < argc) nBench = std::atol(argv[++i]);
+    else if (std::string(argv[i]) == "--reps" && i + 1 < argc) nReps = std::atoi(argv[++i]);
   }
+  if (nReps < 1) nReps = 1;
 
   Kokkos::initialize(argc, argv);
   {
@@ -337,17 +345,48 @@ int main(int argc, char** argv) {
       Kokkos::deep_copy(pb, h_pb);
 
       Kokkos::fence();
-      auto t0 = std::chrono::steady_clock::now();
-      Kokkos::parallel_for("bench_qcdloop", Kokkos::RangePolicy<>(0, N), KOKKOS_LAMBDA(int i) {
-        ql::BB(res, mu2, m2, s, i);
-        ql::TR(res, mu2, mt, pt, i);
-        ql::BO(res, mu2, mb, pb, i);
-      });
-      Kokkos::fence();
-      auto t1 = std::chrono::steady_clock::now();
-      double secs = std::chrono::duration<double>(t1 - t0).count();
-      std::cout << "{\"n\": " << N << ", \"wall_seconds\": " << fmt(secs)
-                << ", \"points_per_second\": " << fmt(N / secs) << "}\n";
+      // One untimed warm-up repetition (kernel/module load,
+      // instruction-cache and clock ramp), then nReps timed repetitions.
+      auto run_once = [&]() {
+        Kokkos::parallel_for("bench_qcdloop", Kokkos::RangePolicy<>(0, N), KOKKOS_LAMBDA(int i) {
+          ql::BB(res, mu2, m2, s, i);
+          ql::TR(res, mu2, mt, pt, i);
+          ql::BO(res, mu2, mb, pb, i);
+        });
+        Kokkos::fence();
+      };
+      run_once();
+
+      std::vector<double> times;
+      times.reserve(static_cast<size_t>(nReps));
+      for (int rep = 0; rep < nReps; ++rep) {
+        const auto t0 = std::chrono::steady_clock::now();
+        run_once();
+        const auto t1 = std::chrono::steady_clock::now();
+        times.push_back(std::chrono::duration<double>(t1 - t0).count());
+      }
+      std::vector<double> sorted = times;
+      std::sort(sorted.begin(), sorted.end());
+      const double t_min = sorted.front();
+      const double t_max = sorted.back();
+      const double t_med = (nReps % 2 == 1) ? sorted[nReps / 2]
+                                            : 0.5 * (sorted[nReps / 2 - 1] + sorted[nReps / 2]);
+
+      // Checksum of all results so a no-op or mislaunched kernel cannot
+      // masquerade as a fast benchmark. Deterministic for fixed inputs.
+      double checksum = 0.0;
+      {
+        auto h_res = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), res);
+        for (int i = 0; i < N; ++i)
+          for (int j = 0; j < 3; ++j)
+            checksum += std::abs(h_res(i, j).real()) + std::abs(h_res(i, j).imag());
+      }
+      std::cout << "{\"n\": " << N << ", \"wall_seconds\": " << fmt(t_med)
+                << ", \"points_per_second\": " << fmt(N / t_med)
+                << ", \"reps\": " << nReps
+                << ", \"wall_seconds_min\": " << fmt(t_min)
+                << ", \"wall_seconds_max\": " << fmt(t_max)
+                << ", \"checksum\": " << fmt(checksum) << "}\n";
       Kokkos::finalize();
       return 0;
     }
