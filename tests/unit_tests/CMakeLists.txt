@@ -29,6 +29,7 @@ set(PEPPER_TEST_SOURCES
   matrix_elements.cpp
   me2_batch.cpp
   nlo_ee3j.cpp
+  nlo_real_phase_space.cpp
   phase_space_manipulator.cpp
   process.cpp
   progress.cpp

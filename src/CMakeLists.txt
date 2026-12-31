@@ -95,6 +95,8 @@ set(PEPPER_LIB_SOURCES
   nlo/ee3j_kinematics.h
   nlo/nlo_engine.cpp
   nlo/nlo_engine.h
+  nlo/real_phase_space.cpp
+  nlo/real_phase_space.h
   mpi.cpp
   mpi.h
   paths.cpp
