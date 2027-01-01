@@ -31,6 +31,7 @@
 #include "bubbleGPU.h"
 #include "triangleGPU.h"
 #include "boxGPU.h"
+#include "nlo_engine.h"
 #include "vi_dy.h"
 #include "dy_splitting_kernels_gpu.h"
 #include "dy_real_audit.h"
@@ -182,9 +183,6 @@ struct Laurent {
   double re[3], im[3]; // [eps^0, eps^-1, eps^-2]
 };
 
-constexpr double PI = 3.14159265358979323846264338327950288;
-constexpr double C_F = 4.0 / 3.0;
-
 // Quark vector form factor (qcdloop-kokkos TR+BB) interfered with the Born
 // amplitude, plus the universal Catani-Seymour I(epsilon) insertion for a
 // single q qbar colour dipole.  All returned coefficients are real parts in
@@ -200,51 +198,23 @@ struct FormFactorResult {
 
 FormFactorResult form_factor_vi(double s, double mu_r, double alpha_s)
 {
-  Kokkos::View<Kokkos::complex<double>*[3]> res_bub("ff_bub", 1);
-  Kokkos::View<Kokkos::complex<double>*[3]> res_tri("ff_tri", 1);
-  Kokkos::View<double*> mu2v("ff_mu2", 1);
-  Kokkos::View<double*[2]> bub_m("ff_bub_m", 1);
-  Kokkos::View<double*[1]> bub_p("ff_bub_p", 1);
-  Kokkos::View<double*[3]> tri_m("ff_tri_m", 1);
-  Kokkos::View<double*[3]> tri_p("ff_tri_p", 1);
-  auto h_mu2 = Kokkos::create_mirror_view(mu2v);
-  auto h_bm = Kokkos::create_mirror_view(bub_m);
-  auto h_bp = Kokkos::create_mirror_view(bub_p);
-  auto h_tm = Kokkos::create_mirror_view(tri_m);
-  auto h_tp = Kokkos::create_mirror_view(tri_p);
-  h_mu2(0) = mu_r * mu_r;
-  h_bm(0, 0) = 0.0; h_bm(0, 1) = 0.0; h_bp(0, 0) = s;
-  h_tm(0, 0) = 0.0; h_tm(0, 1) = 0.0; h_tm(0, 2) = 0.0;
-  h_tp(0, 0) = 0.0; h_tp(0, 1) = 0.0; h_tp(0, 2) = s;
-  Kokkos::deep_copy(mu2v, h_mu2);
-  Kokkos::deep_copy(bub_m, h_bm);
-  Kokkos::deep_copy(bub_p, h_bp);
-  Kokkos::deep_copy(tri_m, h_tm);
-  Kokkos::deep_copy(tri_p, h_tp);
-  Kokkos::parallel_for("nlo_form_factor", 1, KOKKOS_LAMBDA(int) {
-    ql::BB(res_bub, mu2v, bub_m, bub_p, 0);
-    ql::TR(res_tri, mu2v, tri_m, tri_p, 0);
-  });
-  Kokkos::fence();
-  auto h_b = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), res_bub);
-  auto h_t = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), res_tri);
-
-  const double Lr = std::log(mu_r * mu_r / s);
-  const double as2pi = alpha_s / (2.0 * PI);
-  const double born = 1.0;
-  FormFactorResult r{};
-  r.born = born;
-  // -2 s I_3 - 3 I_2 - 2, taking the real part (2 Re <M0|M1>).
-  r.v2 = born * as2pi * C_F * (-2.0 * s * h_t(0, 2).real() - 3.0 * h_b(0, 2).real());
-  r.v1 = born * as2pi * C_F * (-2.0 * s * h_t(0, 1).real() - 3.0 * h_b(0, 1).real());
-  r.v0 = born * as2pi * C_F * (-2.0 * s * h_t(0, 0).real() - 3.0 * h_b(0, 0).real() - 2.0);
-  r.i2 = born * as2pi * C_F * 2.0;
-  r.i1 = born * as2pi * C_F * (3.0 + 2.0 * Lr);
-  r.i0 = born * as2pi * C_F * (10.0 - PI * PI + 3.0 * Lr + Lr * Lr);
-  r.vi = r.v0 + r.i0;
-  r.pole2 = std::abs(r.v2 + r.i2) / std::max(std::abs(r.v2), std::abs(r.i2));
-  r.pole1 = std::abs(r.v1 + r.i1) / std::max(std::abs(r.v1), std::abs(r.i1));
-  return r;
+  // Use the same qcdloop-kokkos virtual + Catani-Seymour insertion engine as
+  // the pepper CLI (Tier 1c), so that the standalone check and the generator
+  // can never drift apart.
+  const pepper::nlo::Ee2jViResult r =
+      pepper::nlo::evaluate_ee2j_vi(s, mu_r, alpha_s);
+  FormFactorResult out {};
+  out.born = r.born;
+  out.v2 = r.v_eps2;
+  out.v1 = r.v_eps1;
+  out.v0 = r.v_fin;
+  out.i2 = r.i_eps2;
+  out.i1 = r.i_eps1;
+  out.i0 = r.i_fin;
+  out.vi = r.vi_fin;
+  out.pole2 = r.rel_pole_err_eps2;
+  out.pole1 = r.rel_pole_err_eps1;
+  return out;
 }
 
 std::string form_factor_json(const FormFactorResult& r)
