@@ -317,6 +317,13 @@ target_compile_definitions(pepper_nlo_splitting_host_test PRIVATE
 target_sources(pepper_nlo_check PRIVATE
   src/nlo/dy_splitting_kernels_gpu.cpp)
 
+# Independent host-only soft-gluon finite-limit audit for the Tier-3
+# virtual-remainder decomposition.  Deliberately free of Kokkos so it can
+# run on a CPU/login node; --check-soft turns the diagnostic into a gate.
+add_executable(pepper_nlo_soft_audit_host_test
+  src/nlo/ee3j_soft_audit_host_test.cpp)
+target_compile_features(pepper_nlo_soft_audit_host_test PRIVATE cxx_std_17)
+
 # Install targets
 install(TARGETS pepper DESTINATION bin)
 install(TARGETS pepperlib EXPORT PepperTargets
