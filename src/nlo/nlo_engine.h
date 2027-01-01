@@ -14,6 +14,8 @@
 #ifndef PEPPER_NLO_ENGINE_H
 #define PEPPER_NLO_ENGINE_H
 
+#include <Kokkos_Core.hpp>
+
 #include <string>
 
 namespace pepper::nlo {
@@ -30,6 +32,28 @@ struct Ee2jViResult {
   double rel_pole_err_eps2 {0.0};
   double rel_pole_err_eps1 {0.0};
 };
+
+// Exact massless e+e- -> q qbar g real-emission kernel R and the two
+// final-final Catani-Seymour dipoles D_qg,qbar + D_qbar g,q, in units of
+// B*alpha_s/(2*pi).  The invariants are y=s_qg/s and y'=s_qbarg/s with
+// y+y'<=1, so x_q=1-y', x_qbar=1-y and x_g=y+y'.  Both R and D are
+// evaluated explicitly (not through a pre-cancelled analytic shortcut), so
+// that the subtracted integrand is manifestly the physical R-D.
+KOKKOS_INLINE_FUNCTION
+void ee2j_real_and_dipoles(double y, double yp, double& r, double& d)
+{
+  constexpr double c_f = 4.0 / 3.0;
+  const double x_q = 1.0 - yp;
+  const double x_qbar = 1.0 - y;
+  const double x_g = y + yp;
+  const double z_q = (1.0 - x_g) / x_qbar;
+  const double z_qbar = (1.0 - x_g) / x_q;
+  r = c_f * (x_q * x_q + x_qbar * x_qbar)
+      / ((1.0 - x_q) * (1.0 - x_qbar));
+  const double d_q = c_f / y * (2.0 / x_g - 1.0 - z_q);
+  const double d_qbar = c_f / yp * (2.0 / x_g - 1.0 - z_qbar);
+  d = d_q + d_qbar;
+}
 
 // Evaluate B, V(eps) (qcdloop-kokkos BB+TR) and the Catani-Seymour
 // final-final I(eps) for e+e- -> d dbar.  All V/I entries are normalized to

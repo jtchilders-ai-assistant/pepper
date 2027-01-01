@@ -126,18 +126,11 @@ double ee2j_real_correction(double alpha_s)
 {
   // In the (y,y') triangle y=s_qg/s, y'=s_qbar g/s, y+y'<=1,
   // x_q=1-y', x_qbar=1-y, x_g=y+y'.  With the two standard final-final
-  // dipoles (i=q/qbar, j=g, k=qbar/q),
-  //
-  //   D_i = C_F/(1-x_k) [2/x_g - 1 - z_i],
-  //   z_q = (1-x_g)/x_qbar, z_qbar = (1-x_g)/x_q,
-  //
-  // the exact real matrix element R = C_F (x_q^2+x_qbar^2)/((1-x_q)(1-x_qbar))
-  // and R-D can be simplified analytically to
-  //
-  //   R-D = -C_F [ y/(1-y') + y'/(1-y) ].
-  //
-  // The remaining integral is finite.  We integrate it (including the
-  // Jacobian y'=(1-y)v) with a tensor Gauss-Legendre rule on the GPU.
+  // dipoles (i=q/qbar, j=g, k=qbar/q), we evaluate R and
+  // D_qg,qbar + D_qbar g,q explicitly at every phase-space point and
+  // integrate R-D (including the Jacobian y'=(1-y)v) with a tensor
+  // Gauss-Legendre rule on the GPU.  The subtracted integrand is finite;
+  // no NLO K-factor or pre-cancelled approximation is used.
   constexpr int n = 24;
   std::vector<double> gx, gw;
   gauss_legendre_01(n, gx, gw);
@@ -162,13 +155,16 @@ double ee2j_real_correction(double alpha_s)
         const double v = x_v(iv);
         const double yp = (1.0 - y) * v;
         const double jac = 1.0 - y;
-        const double r_minus_d = -(y / (1.0 - yp) + yp / (1.0 - y));
+        double r = 0.0;
+        double d = 0.0;
+        ee2j_real_and_dipoles(y, yp, r, d);
+        const double r_minus_d = r - d;
         sum += w_v(iu) * w_v(iv) * jac * r_minus_d;
       },
       integral);
   Kokkos::fence();
 
-  return alpha_s / (2.0 * pi) * c_f * integral;
+  return alpha_s / (2.0 * pi) * integral;
 }
 
 double ee2j_weight_factor(double s, double mu_r, double alpha_s,

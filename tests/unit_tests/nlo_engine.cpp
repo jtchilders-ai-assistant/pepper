@@ -24,6 +24,21 @@ void check_close(double actual, double expected, double tol = 1.e-12)
 
 DOCTEST_TEST_CASE("NLO ee2j real-dipole integral")
 {
+  // The device integrand must be the explicit R-D combination, not a
+  // pre-cancelled fit.  Check it against the analytic simplification
+  // R-D = -C_F [y/(1-y') + y'/(1-y)] at interior phase-space points.
+  for (const auto& point : {std::pair<double, double> {0.2, 0.3},
+                            {0.05, 0.4}, {0.3, 0.05}, {0.1, 0.1},
+                            {0.45, 0.45}, {1.e-3, 0.2}}) {
+    const double y = point.first;
+    const double yp = point.second;
+    double r = 0.0;
+    double d = 0.0;
+    pepper::nlo::ee2j_real_and_dipoles(y, yp, r, d);
+    check_close(r - d, -c_f * (y / (1.0 - yp) + yp / (1.0 - y)),
+                1.e-9);
+  }
+
   // The final-final Catani-Seymour dipoles integrated over the complete
   // massless 3-parton phase space give -B*alpha_s/(3*pi).  This is the
   // analytic result of the same subtracted integral that
