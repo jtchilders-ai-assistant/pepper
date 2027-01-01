@@ -40,6 +40,14 @@ void fill_pdf_x12(const event_data& evt, int i, const x_type& x1,
   x2(i) = skipped ? 0.5 : evt.x2(i);
 }
 
+template<typename event_data, typename mu2_type>
+KOKKOS_INLINE_FUNCTION
+void fill_scaled_mu2(const event_data& evt, int i, const mu2_type& mu2_out,
+                     const double scale_factor) {
+  const bool skipped {evt.w(i) == 0.0};
+  mu2_out(i) = (skipped ? 1.0 : evt.mu2(i)) * scale_factor;
+}
+
 template<typename event_data, typename xfx_type>
 KOKKOS_INLINE_FUNCTION
 void combine_xfxs(const event_data& evt, int i, const xfx_type& xfx_products) {

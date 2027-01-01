@@ -68,6 +68,9 @@ private:
   double fixed_mu2 {-1.0};
   /// if fixed_alpha_s is zero, it is evaluated dynamically using LHAPDF
   double fixed_alpha_s {-1.0};
+  /// NLO scale multipliers (applied to sqrt(mu2)); 1.0 unless [nlo] is enabled
+  double nlo_mu_r_factor {1.0};
+  double nlo_mu_f_factor {1.0};
   /// are PDFs enabled? (as determined from user settings and LHAPDF_FOUND)
   bool _pdf_enabled;
   /// when using a dummy PDF, we will use x_i f(x_i, mu2) = x_i
@@ -88,6 +91,8 @@ private:
   mutable Kokkos::View<double*>  xfx_products, abs_xfx_products;
   /// x1, x2 passed to LHAPDF-Kokkos, see fill_pdf_x12
   mutable Kokkos::View<double*>  pdf_x1, pdf_x2;
+  /// mu2 values scaled by the NLO renormalization/factorization factors
+  mutable Kokkos::View<double*>  pdf_mu2_r, pdf_mu2_f;
 #else
   mutable std::vector<double> xfx1, xfx2, xfx_products;
 #endif

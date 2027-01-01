@@ -100,6 +100,8 @@ void validate_and_sync_particle_properties_with_pdf_info(const Settings& s)
 Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s)
     : g_em {sm_properties::getInstance().hg_em()},
       fixed_alpha_s {s.fixed_alpha_s},
+      nlo_mu_r_factor {s.nlo.enabled ? s.nlo.mu_r_factor : 1.0},
+      nlo_mu_f_factor {s.nlo.enabled ? s.nlo.mu_f_factor : 1.0},
       _pdf_enabled {!s.pdf_disabled && !s.me2_only},
       should_count_number_of_negative_pdf_products {s.diagnostics &
                                                     Diagnostic::negative_events}
@@ -124,6 +126,8 @@ Pdf_and_alpha_s::Pdf_and_alpha_s(const Settings& s)
   Kokkos::resize(Kokkos::WithoutInitializing, abs_xfx_products, s.batch_size);
   Kokkos::resize(Kokkos::WithoutInitializing, pdf_x1, s.batch_size);
   Kokkos::resize(Kokkos::WithoutInitializing, pdf_x2, s.batch_size);
+  Kokkos::resize(Kokkos::WithoutInitializing, pdf_mu2_r, s.batch_size);
+  Kokkos::resize(Kokkos::WithoutInitializing, pdf_mu2_f, s.batch_size);
 #else
   xfx1.resize(13);
   xfx2.resize(13);
@@ -259,7 +263,8 @@ void Pdf_and_alpha_s::set_fixed_mu2(double mu2)
   VERBOSE("Scales: constant mu^2 = mu_F^2 = mu_R^2 = ", mu2);
 #if LHAPDF_FOUND
   if (gridpdf) {
-    fixed_alpha_s = gridpdf->alphasQ2(mu2);
+    const double mu2_r {mu2 * nlo_mu_r_factor * nlo_mu_r_factor};
+    fixed_alpha_s = gridpdf->alphasQ2(mu2_r);
     VERBOSE("Strong coupling: constant alpha_s(mu_R^2) = ", fixed_alpha_s);
   }
 #endif
@@ -296,7 +301,10 @@ void Pdf_and_alpha_s::update_couplings(Event_handle& evt, Process& proc) const
 #else
   const auto& flav_proc {proc.current_flavour_process()};
 #if KOKKOS_LHAPDF_FOUND
-  kk_pdf->alphasQ2(evt.device.mu2, evt.device.alpha_s);
+  const auto& _pdf_mu2_r {pdf_mu2_r};
+  const double mu_r_factor_sq {nlo_mu_r_factor * nlo_mu_r_factor};
+  RUN_KERNEL(fill_scaled_mu2, evt, _pdf_mu2_r, mu_r_factor_sq);
+  kk_pdf->alphasQ2(pdf_mu2_r, evt.device.alpha_s);
   const auto& _g_em {g_em};
   const auto& _n_lepton_pairs {flav_proc.n_lepton_pairs()};
   RUN_KERNEL(compute_coupling_factor_kernel, evt, _g_em, _n_lepton_pairs);
@@ -306,11 +314,12 @@ void Pdf_and_alpha_s::update_couplings(Event_handle& evt, Process& proc) const
     if (evt.h.w(i) == 0.0)
       continue;
 
-    // get dynamic or fixed mu2 value
+    // get dynamic or fixed mu2 value, then apply the NLO mu_R factor
     const double mu2 {(fixed_mu2 == -1.0) ? evt.h.mu2(i) : fixed_mu2};
+    const double mu2_r {mu2 * nlo_mu_r_factor * nlo_mu_r_factor};
 
     // evaluate alpha_s and apply
-    const double alpha_s {gridpdf->alphasQ2(mu2)};
+    const double alpha_s {gridpdf->alphasQ2(mu2_r)};
     const double fac {flav_proc.coupling_factor(alpha_to_g(alpha_s), g_em)};
     evt.h.me2(i) *= fac;
     evt.h.alpha_s(i) = alpha_s;
@@ -329,14 +338,17 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
 #if KOKKOS_LHAPDF_FOUND
   const auto& _pdf_x1 {pdf_x1};
   const auto& _pdf_x2 {pdf_x2};
+  const auto& _pdf_mu2_f {pdf_mu2_f};
+  const double mu_f_factor_sq {nlo_mu_f_factor * nlo_mu_f_factor};
   RUN_KERNEL(fill_pdf_x12, evt, _pdf_x1, _pdf_x2);
+  RUN_KERNEL(fill_scaled_mu2, evt, _pdf_mu2_f, mu_f_factor_sq);
   Kokkos::deep_copy(xfx_products,0.0);
   Kokkos::deep_copy(abs_xfx_products,0.0);
   for (int j {0}; j < n_channels; ++j) {
     const auto f1 = flav_proc[j * n_ptcl];
     const auto f2 = flav_proc[j * n_ptcl + 1];
-    kk_pdf->xfxQ2(pdf_x1, evt.device.mu2, evt.device.xfx1, f1);
-    kk_pdf->xfxQ2(pdf_x2, evt.device.mu2, evt.device.xfx2, f2);
+    kk_pdf->xfxQ2(pdf_x1, pdf_mu2_f, evt.device.xfx1, f1);
+    kk_pdf->xfxQ2(pdf_x2, pdf_mu2_f, evt.device.xfx2, f2);
     const auto& _xfx_products {xfx_products};
     const auto& _abs_xfx_products {abs_xfx_products};
     RUN_KERNEL(combine_xfxs, evt, _xfx_products);
@@ -365,8 +377,8 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
   for (int j {0}; j < n_channels; ++j) {
     const auto f1 = flav_proc[j * n_ptcl];
     const auto f2 = flav_proc[j * n_ptcl + 1];
-    kk_pdf->xfxQ2(pdf_x1, evt.device.mu2, evt.device.xfx1, f1);
-    kk_pdf->xfxQ2(pdf_x2, evt.device.mu2, evt.device.xfx2, f2);
+    kk_pdf->xfxQ2(pdf_x1, pdf_mu2_f, evt.device.xfx1, f1);
+    kk_pdf->xfxQ2(pdf_x2, pdf_mu2_f, evt.device.xfx2, f2);
 
     // calculate xfx_products[i] -= xfx1[i] * xfx2[i], until it is <= 0.0; at
     // that point, we select the channel
@@ -382,8 +394,9 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
     if (evt.h.w(i) == 0.0)
       continue;
 
-    // get dynamic or fixed mu2 value
+    // get dynamic or fixed mu2 value, then apply the NLO mu_F factor
     const double mu2 {(fixed_mu2 == -1.0) ? evt.h.mu2(i) : fixed_mu2};
+    const double mu2_f {mu2 * nlo_mu_f_factor * nlo_mu_f_factor};
 
     const double x1 {evt.h.x1(i)};
     const double x2 {evt.h.x2(i)};
@@ -391,8 +404,8 @@ void Pdf_and_alpha_s::update_pdf(Event_handle& evt,
     if (x1 == 1.0 && x2 == 1.0)
       continue;
 
-    update_xfx(flav_proc[0], x1, mu2, xfx1);
-    update_xfx(flav_proc[1], x2, mu2, xfx2);
+    update_xfx(flav_proc[0], x1, mu2_f, xfx1);
+    update_xfx(flav_proc[1], x2, mu2_f, xfx2);
 
     double xfx_products_sum {0.0};
     double abs_xfx_products_sum {0.0};
