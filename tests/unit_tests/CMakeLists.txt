@@ -122,6 +122,16 @@ add_test(NAME pepper_test_fast
 set_tests_properties(pepper_test_fast PROPERTIES LABELS "unit_test;fast")
 set(PEPPER_TEST_NAMES pepper_test_fast)
 
+# The NLO and real-phase-space doctest cases are self-contained: they do not
+# invoke FORM or read process data, so they can run in minimal CPU builds.
+# Give them a dedicated ctest entry instead of leaving them buried in the
+# fast suite, whose other tests require FORM.  This also ensures that a
+# BUILD_TESTING=ON build compiles and links every NLO test source.
+add_test(NAME pepper_test_nlo
+  COMMAND pepper_test "--dt-test-case=*NLO*,massless 3-body phase space:*")
+set_tests_properties(pepper_test_nlo PROPERTIES LABELS "unit_test;fast;nlo")
+list(APPEND PEPPER_TEST_NAMES pepper_test_nlo)
+
 foreach(suite IN LISTS PEPPER_TEST_SUITES)
   file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/${suite})
   add_test(NAME pepper_test_${suite}

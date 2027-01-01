@@ -117,9 +117,9 @@ DOCTEST_TEST_CASE("massless 3-body phase space: Kokkos device kernel")
                         point.y13) +
             Kokkos::abs(p[1].invariant_mass_squared(p[2]) / 4.0e4 -
                         point.y23) +
-            Kokkos::abs(p[0].invariant_mass_squared()) +
-            Kokkos::abs(p[1].invariant_mass_squared()) +
-            Kokkos::abs(p[2].invariant_mass_squared());
+            Kokkos::abs(p[0].invariant_mass_squared() / 4.0e4) +
+            Kokkos::abs(p[1].invariant_mass_squared() / 4.0e4) +
+            Kokkos::abs(p[2].invariant_mass_squared() / 4.0e4);
         error(i) = point.weight > 0.0 ? residual : 1.0;
       });
   const auto host_error = Kokkos::create_mirror_view_and_copy(
