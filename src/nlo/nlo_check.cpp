@@ -269,11 +269,17 @@ double real_ee3j(double x1, double x2)
   return (x1 * x1 + x2 * x2) / ((1.0 - x1) * (1.0 - x2));
 }
 
-// Catani-Seymour final-final dipole for a qg emitter with qbar spectator
-// (and its qbar-g crossed partner).  z is the emitter momentum fraction.
-double cs_dipole(double y, double z)
+// Exact Catani-Seymour final-final dipole for q -> q g with spectator qbar
+// (and its qbar-g crossed partner), in units of B*alpha_s/(2 pi)*C_F:
+//   D_q = (1/y_qg) [2/x_g - 1 - z_q],  z_q = (1-x_g)/x_qbar,
+// with y_qg = s_qg/s = 1-x_qbar and x_g = 2-x_q-x_qbar.  The crossed
+// dipole follows by q <-> qbar.  Unlike the energy-fraction approximation
+// z=x_q/(x_q+x_g), this invariant form has the correct soft AND collinear
+// limits and integrates to the exact inclusive real-subtracted correction
+// (R-D) = -C_F [y/(1-y') + y'/(1-y)] (see nlo_engine.cpp).
+double cs_dipole(double y_qg, double x_g, double z)
 {
-  return (1.0 / y) * (1.0 + z * z) / (1.0 - z);
+  return (1.0 / y_qg) * (2.0 / x_g - 1.0 - z);
 }
 
 } // namespace
@@ -450,10 +456,10 @@ int main(int argc, char** argv) {
         const double s_qbarg = 2.0 * dot(p2, p3);
         const double y1 = s_qg / s;
         const double y2 = s_qbarg / s;
-        const double z1 = x1 / (x1 + x3);
-        const double z2 = x2 / (x2 + x3);
+        const double z1 = (1.0 - x3) / x2;
+        const double z2 = (1.0 - x3) / x1;
         const double R = real_ee3j(x1, x2);
-        const double D = cs_dipole(y1, z1) + cs_dipole(y2, z2);
+        const double D = cs_dipole(y1, x3, z1) + cs_dipole(y2, x3, z2);
         const double rel = std::abs(R - D) / R;
         if (k) os << ", ";
         os << fmt(rel);
