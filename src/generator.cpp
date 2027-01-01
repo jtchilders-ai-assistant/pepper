@@ -39,6 +39,24 @@
 using Pepper::Helicity_treatment;
 using Pepper::Process_treatment;
 
+namespace {
+// The inclusive e+e- -> q qbar NLO correction implemented in
+// src/nlo/nlo_engine.h is only valid for a massless e+e- -> d dbar
+// process.  Identify it from the actual flavour content instead of from a
+// runcard string so that, in a multi-process run, the constant correction is
+// never applied to a different process.
+bool is_ee_to_ddbar(const Flavour_process& proc)
+{
+  if (proc.n_ptcl() != 4)
+    return false;
+  const Ptcl_num p0 {proc[0]};
+  const Ptcl_num p1 {proc[1]};
+  const Ptcl_num p2 {proc[2]};
+  const Ptcl_num p3 {proc[3]};
+  return p0 == -p1 && std::abs(p0) == 11 && p2 == -p3 && std::abs(p2) == 1;
+}
+} // namespace
+
 Generator::Generator(Settings& s)
     : settings {&s},
       mc_targets {s.mc_targets},
@@ -85,22 +103,10 @@ void Generator::initialise_nlo(const Settings& s)
   if (!s.nlo.enabled)
     return;
 
-  auto compact = [](std::string text) {
-    text.erase(std::remove_if(text.begin(), text.end(), [](unsigned char c) {
-                 return std::isspace(c) != 0;
-               }),
-               text.end());
-    std::transform(text.begin(), text.end(), text.begin(),
-                   [](unsigned char c) { return std::tolower(c); });
-    return text;
-  };
-  bool is_ee_to_ddbar = false;
-  for (const auto& spec : s.process_specs) {
-    const std::string p = compact(spec);
-    if (p == "e+e-->ddb" || p == "e+e-->ddbar")
-      is_ee_to_ddbar = true;
-  }
-  if (!is_ee_to_ddbar)
+  bool has_ee_to_ddbar = false;
+  for (int i {0}; i < proc.n_procs(); ++i)
+    has_ee_to_ddbar = has_ee_to_ddbar || is_ee_to_ddbar(proc.flavour_process(i));
+  if (!has_ee_to_ddbar)
     return;
 
   if (s.nlo.mode == "born") {
@@ -1711,7 +1717,8 @@ double Generator::prefactor() const
   prefac *= proc.final_state_symmetry_factor();
   prefac *= proc.sampling_factor();
   prefac *= hel_conf.sampling_factor(proc.n_active_helicities());
-  prefac *= nlo_weight_factor;
+  if (is_ee_to_ddbar(proc.current_flavour_process()))
+    prefac *= nlo_weight_factor;
   if (!me2_only) {
     prefac *= proc.ps_generator().flux_factor();
     prefac *= 3.89379656e8; // conversion from natural units to GeV
