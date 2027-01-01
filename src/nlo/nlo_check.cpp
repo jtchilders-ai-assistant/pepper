@@ -33,6 +33,7 @@
 #include "boxGPU.h"
 #include "vi_dy.h"
 #include "dy_splitting_kernels_gpu.h"
+#include "dy_real_audit.h"
 
 #include <chrono>
 #include <cmath>
@@ -297,6 +298,29 @@ int main(int argc, char** argv) {
 
   Kokkos::initialize(argc, argv);
   {
+    if (mode == "real-dy-audit") {
+      std::string input((std::istreambuf_iterator<char>(std::cin)),
+                        std::istreambuf_iterator<char>());
+      double s = 91.1876 * 91.1876;
+      double alpha_s = 0.118;
+      std::vector<double> y_values = {1.e-3, 1.e-5, 1.e-7};
+      if (input.find_first_not_of(" \t\r\n") != std::string::npos) {
+        Json root = JsonParser(input).parse();
+        s = getNum(root, "s", s);
+        alpha_s = getNum(root, "alpha_s", alpha_s);
+        if (const Json* yv = root.find("y_values"))
+          if (const auto* a = yv->arr()) {
+            y_values.clear();
+            for (const auto& x : *a) y_values.push_back(x.num(1.e-3));
+          }
+      }
+      const auto result =
+          pepper::nlo::run_dy_real_audit(s, alpha_s, y_values);
+      std::cout << pepper::nlo::dy_real_audit_json(result) << "\n";
+      Kokkos::finalize();
+      return 0;
+    }
+
     if (mode == "vi-dy") {
       std::string input((std::istreambuf_iterator<char>(std::cin)),
                         std::istreambuf_iterator<char>());
@@ -472,8 +496,9 @@ int main(int argc, char** argv) {
 
     if (mode != "qcdloop") {
       std::cerr << "pepper_nlo_check: mode '" << mode
-                << "' not implemented in this build (only 'qcdloop', "
-                   "'bench-qcdloop', 'vi-ee2j', 'vi-dy' and 'dipole-ee3j')\n";
+                << "' not implemented in this build (supported: 'qcdloop', "
+                   "'bench-qcdloop', 'vi-ee2j', 'vi-dy', 'dipole-ee3j', "
+                   "'real-dy-audit')\n";
       Kokkos::finalize();
       return 2;
     }

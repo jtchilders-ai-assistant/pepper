@@ -31,6 +31,7 @@ set(PEPPER_TEST_SOURCES
   nlo_ee3j.cpp
   nlo_real_phase_space.cpp
   nlo_engine.cpp
+  nlo_dy_real.cpp
   phase_space_manipulator.cpp
   process.cpp
   progress.cpp

@@ -298,7 +298,7 @@ endif()
 
 # pepper_nlo_check: standalone GPU check binary for the qcdloop-kokkos
 # one-loop integrals and (later) the NLO verification harness.
-add_executable(pepper_nlo_check src/nlo/nlo_check.cpp src/nlo/vi_dy.cpp)
+add_executable(pepper_nlo_check src/nlo/nlo_check.cpp src/nlo/vi_dy.cpp src/nlo/dy_real_audit.cpp)
 target_compile_features(pepper_nlo_check PRIVATE cxx_std_17)
 target_include_directories(pepper_nlo_check PRIVATE
   ${PROJECT_SOURCE_DIR}/third_party/qcdloop-kokkos/src/qcdloop)
