@@ -127,3 +127,37 @@ DOCTEST_TEST_CASE("NLO ee3j insertion scale logarithms")
   check_close(i2.c0,
               factored.c0 + factored.c1 * l + 0.5 * factored.c2 * l * l);
 }
+
+DOCTEST_TEST_CASE("NLO ee3j insertion universal poles and scale covariance sweep")
+{
+  // Deterministic physical phase-space points (y12+y13+y23=1).  These
+  // checks are independent of any particular virtual-amplitude model: the
+  // Catani-Seymour insertion must have the universal double pole
+  // 2*C_F+C_A and the exact MS-bar scale shift of the single pole.
+  const double s = 200.0 * 200.0;
+  const int nf = 5;
+  const double y_points[][3] = {
+      {0.20, 0.30, 0.50}, {0.10, 0.20, 0.70},
+      {0.05, 0.45, 0.50}, {0.34, 0.33, 0.33},
+      {0.02, 0.49, 0.49}, {0.49, 0.02, 0.49},
+      {0.49, 0.49, 0.02}, {0.15, 0.35, 0.50},
+      {0.25, 0.25, 0.50}, {0.12, 0.38, 0.50},
+      {0.08, 0.42, 0.50}, {0.30, 0.20, 0.50},
+      {0.40, 0.30, 0.30}, {0.05, 0.25, 0.70},
+      {0.01, 0.49, 0.50}, {0.22, 0.33, 0.45}};
+  for (const auto& y : y_points) {
+    const Insertion_laurent i1 =
+        pepper::nlo::cs_i_ee3j_raw(y[0], y[1], y[2], s, std::sqrt(s), nf);
+    const Insertion_laurent i2 = pepper::nlo::cs_i_ee3j_raw(
+        y[0], y[1], y[2], s, 2.0 * std::sqrt(s), nf);
+    check_close(i1.c2, 2.0 * c_f + c_a);
+    check_close(i2.c2, i1.c2);
+    check_close(i2.c1 - i1.c1,
+                2.0 * (2.0 * c_f + c_a) * std::log(2.0));
+    check_close(i2.c0 - i1.c0,
+                2.0 * i1.c1 * std::log(2.0)
+                    + 2.0 * (2.0 * c_f + c_a)
+                          * std::log(2.0) * std::log(2.0));
+    DOCTEST_CHECK(std::isfinite(i1.c0));
+  }
+}
